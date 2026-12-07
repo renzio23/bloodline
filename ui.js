@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.1.0";              // keep in step with sw.js
+const APP_VERSION = "v0.1.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -20,12 +20,14 @@ const DB = {
   open() {
     if (this.db) return Promise.resolve(this.db);
     return new Promise(res => {
+      const t = setTimeout(() => res(null), 1500);          // some embedded viewers never answer
+      const done = v => { clearTimeout(t); res(v); };
       try {
         const r = indexedDB.open("bloodline", 1);
         r.onupgradeneeded = () => r.result.createObjectStore("saves");
-        r.onsuccess = () => { this.db = r.result; res(this.db); };
-        r.onerror = () => res(null);
-      } catch (e) { res(null); }
+        r.onsuccess = () => { this.db = r.result; done(this.db); };
+        r.onerror = () => done(null);
+      } catch (e) { done(null); }
     });
   },
   async get(k) {
