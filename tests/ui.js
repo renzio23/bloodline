@@ -42,6 +42,8 @@ const server = http.createServer((q, r) => {
       if (pending) { await resolve(page); continue; }
       await tap(`[data-a="act"][data-id="${i % 2 ? "train_sword" : "pit"}"]`);
       await resolve(page, i === 0 ? shot : null);
+      if (i === 0) await shot("05c-season-busy");
+      await tap('[data-a="endturn"]'); await resolve(page);
     }
     await shot("06-home-later");
     // jump to a sellsword with men to test battles
@@ -71,6 +73,11 @@ const server = http.createServer((q, r) => {
       }
       await resolve(page, null, "15");
     }
+    await shot("15b-after-contract"); await tap('[data-a="endturn"]'); await resolve(page);
+    // a captain takes a contract while you train
+    await tap('[data-a="act"][data-id="train_sword"]'); await resolve(page);
+    if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) { await tap('[data-a="act"][data-id="contracts"]'); await shot("15c-board-captain"); await tap('[data-a="go"][data-id="contracts"][data-cap]'); await resolve(page); await shot("15d-captain-report"); }
+    await tap('[data-a="endturn"]'); await resolve(page);
     // a dungeon
     await page.evaluate(() => { const s = window.__BL_UI.S; if (s.pending) return; });
     if (await page.locator('[data-a="act"][data-id="delve"]:not([disabled])').count()) {

@@ -157,7 +157,7 @@ function botAction(s) {
     const wages = BL.wages(s);
     if (has("contracts")) {
       const pick = s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
-      if (pick && Math.random() < 0.5 + focus * 0.45) return ["contracts", { id: pick.id }];
+      if (pick && !process.env.TRAIN && Math.random() < 0.5 + focus * 0.45) return ["contracts", { id: pick.id }];
     }
   }
   const lair = Object.keys(s.lairs).find(k => s.lairs[k] === 1 && C.CREATURES[k].rank <= Math.max(0, BL.swordRank(s) - 1));
@@ -182,8 +182,25 @@ function life(seed, smart, maxTurns = 200) {
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
+    // the other track: the company's work while you do your own
+    if (!s.dead && s.flow === "act") {
+      const A2 = BL.actions(s).filter(a => a.ok);
+      if (smart) {
+        const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0];
+        const undr = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
+        if (c2 && Math.random() < 0.8) BL.act(s, "contracts", { id: c2.id });
+        else if (A2.find(a => a.id === "drill") && undr.length) BL.act(s, "drill", { tactic: undr[0] });
+      } else if (A2.length && Math.random() < 0.6) {
+        const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
+        BL.act(s, a.id, o);
+      }
+      resolvePending(s, smart);
+    }
+    if (!s.dead && s.flow === "act") { if (!BL.endTurn(s)) throw new Error("couldn't end the season, turn " + s.turn); }
+    resolvePending(s, smart);
     if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);
     for (let t = 1; t <= 6; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
+    for (let r = 1; r < C.RANKS.length; r++) { T.sw = T.sw || []; if (BL.swordRank(s) >= r && T.sw[r] == null) T.sw[r] = s.turn; }
     JSON.parse(BL.serialize(s));   // must stay serialisable
   }
   return { s, T };
@@ -197,11 +214,13 @@ if (mode === "fuzz") {
   for (let i = 0; i < N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
   console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
 } else if (mode === "sim") {
+  const SW = C.RANKS.map(() => []);
   const R = { dead: 0, causes: {}, title: [0, 0, 0, 0, 0], tTurn: [[], [], [], [], []], susp: [], ren: [], men: [], hollow: [], sword: [], necro: [], wins: 0, losses: 0, gold: [], ages: [] };
   for (let i = 0; i < N; i++) {
     const { s, T } = life(9000 + i, true, 200);
     if (s.dead) { R.dead++; const c = s.dead.cause.replace(/ at \d+$/, "").replace(/Slain by .*/, "Slain"); R.causes[c] = (R.causes[c] || 0) + 1; R.ages.push(s.dead.age); }
     for (let t = 1; t <= 4; t++) if (T.title[t] != null) { R.title[t]++; R.tTurn[t].push(T.title[t]); }
+    if (T.sw) T.sw.forEach((v, r) => { if (v != null) SW[r].push(v); });
     R.susp.push(s.suspicion); R.ren.push(s.renown); R.men.push(BL.men(s)); R.hollow.push(BL.hollowCount(s)); R.sword.push(BL.swordRank(s)); R.necro.push(BL.artRank(s)); R.wins += s.wins; R.losses += s.losses; R.gold.push(s.gold);
   }
   const med = a => { if (!a.length) return "-"; const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
@@ -210,5 +229,6 @@ if (mode === "fuzz") {
   for (let t = 1; t <= 4; t++) console.log(`reached ${C.TITLES[t].name}: ${R.title[t]} (${Math.round(R.title[t] / N * 100)}%), median season ${med(R.tTurn[t])} (year ${Math.round(med(R.tTurn[t]) / 4) || "-"})`);
   console.log(`end: renown ${med(R.ren)}, men ${med(R.men)}, hollow ${med(R.hollow)}, sword ${C.RANKS[med(R.sword)]}, necro ${C.RANKS[Math.max(0, med(R.necro))]}, suspicion ${med(R.susp)}, gold ${med(R.gold)}`);
   console.log(`battles won ${R.wins}, lost ${R.losses}`);
+  console.log("sword rank reached (share, median year): " + C.RANKS.map((n, r) => r && SW[r].length ? `${n} ${Math.round(SW[r].length / N * 100)}% y${Math.round(med(SW[r]) / 4)}` : "").filter(Boolean).join(", "));
 }
 module.exports = { life, resolvePending, botAction };

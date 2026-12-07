@@ -290,7 +290,7 @@ BL.extActions = function (s, add) {
   const T = s.title;
   if (T >= 4) {
     const tr = BL.troubles(s);
-    if (tr.length) add("trouble", "Deal with trouble yourself", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
+    if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
     add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : " and Ashford's levies"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
     add("scheme", "Turn a lord", "Bribe or frighten another house's lord into swearing to you.", BL.schemeTargets(s).length > 0, "No lords within reach.");
   }
@@ -301,7 +301,8 @@ BL.schemeTargets = s => BL.warTargets(s).filter(id => s.realm.hold[id].lord && !
 ACT.trouble = function (s, o) {
   const id = o.id || BL.troubles(s)[0]; const r = s.realm.hold[id]; if (!r || !r.trouble) return;
   const t = r.trouble, T = C.TROUBLES[t.kind];
-  X.startBattle(s, { name: `${T.name} at ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: troubleArmy(s, id), enemyName: t.kind === "rebel" ? `${r.lord.name}'s men` : T.name.toLowerCase(), chain: "trouble", war: { kind: "trouble", id },
+  if (o.captain) { const k = s.companies.find(c => c.id === o.captain); if (k) say(s, `${k.captain.name} rode to ${hm(id)} with the company to put an end to it.`); }
+  X.startBattle(s, { name: `${T.name} at ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: troubleArmy(s, id), enemyName: t.kind === "rebel" ? `${r.lord.name}'s men` : T.name.toLowerCase(), chain: "trouble", war: { kind: "trouble", id }, led: o.captain ? s.companies.find(c => c.id === o.captain) : null,
     intro: `You ride to ${hm(id)} to put an end to it.` });
 };
 ACT.war = function (s, o) {

@@ -43,6 +43,12 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - Three new war books and tactics: double envelopment (Polybius), line rotation (Livy) and the longbow line (Gesta Henrici Quinti).
 - Standing orders for lords: send a lord when you're besieged or trouble starts.
 
+## v0.2.6: two tracks a season
+
+- Each season you get one action for yourself and one for your company, then press Next season. Leading the company yourself (contracts, trouble, war, storming) takes both.
+- A captain can take a contract or deal with trouble without you: half the renown, no generalship, nobody raised.
+- An idle company hires out for coin and its employers feed it. Repeat plans end each season for you while the company hires out.
+
 ## Files
 
 - `index.html`: page and styles

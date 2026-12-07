@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.2.5";              // keep in step with sw.js
+const APP_VERSION = "v0.2.6";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -191,12 +191,13 @@ function tabHome(s) {
   if (s.milestones.v02b) h += `<div class="card" style="border-color:#6d5a2a;background:#241d10"><h2>${s.hero.sex === "f" ? "Queen" : "King"} of Thalmere</h2><p class="small muted" style="margin:0">You've reached the top of what v0.2b holds. Your council, the Last Wall and judging your realm arrive in v0.3; heirs in v0.4. Hold what you've taken.</p></div>`;
   else if (s.milestones.v02a && !OPEN["hide-ms2"]) h += `<div class="card" style="border-color:#6d5a2a;background:#241d10"><h2>A High ${s.hero.sex === "f" ? "Lady" : "Lord"}</h2><p class="small muted" style="margin:0">You've reached the top of what v0.2a holds. The throne, laws, buildings, the Church and the reveal arrive in v0.2b; your council and the Last Wall in v0.3. Keep conquering if you like.</p></div>`;
   h += homeAlerts(s);
+  if (seasonBusy(s)) h += nextBar(s, true);
   if (s.siege) h += siegeCard(s);
   if (BL.nightOpen(s)) h += nightCard(s);
   if (s.report.length || s.sys.length) {
     const rep = s.report.filter(Boolean), sysl = s.sys, keep = 3;
     const shown = rep.slice(-keep), older = rep.slice(0, -keep);
-    h += `<div class="card log"><h2>${s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
+    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
   }
   // free actions
   const free = [];
@@ -207,11 +208,32 @@ function tabHome(s) {
   if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="btn" data-a="sendopen"><b>Send a lord</b><span>A sworn lord rides out with his levies. Doesn't use your season.</span></button>`);
   h += `<div class="card"><h2>Before you choose</h2><div class="row free">${free.join("")}</div></div>`;
   // main action
-  h += `<div class="card"><h2>${s.siege ? "The siege" : "This season"}</h2><p class="tiny dim" style="margin:0 0 8px">${s.siege ? "Your army is in the field. Starving them can repeat until it falls." : "One main action. Training, study, lore and rest can repeat."}</p>
-    <div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${BL.actions(s).map(a => `<button class="btn act" data-a="act" data-id="${a.id}" ${a.ok ? "" : "disabled"}><b>${esc(a.name)}${a.plan && V.repeat > 1 ? ` <span class="pill">×${V.repeat}</span>` : ""}</b><span>${esc(a.ok ? a.desc : a.why || a.desc)}</span></button>`).join("")}
-  </div>`;
+  h += seasonCard(s);
   return h;
+}
+/* ---------- the season: one action for you, one for your company, then Next season ---------- */
+function seasonBusy(s) { const U = BL.used(s); return !!(U.hero || U.co); }
+const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", trouble: "Trouble", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
+function nextBar(s, top) {
+  const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
+  const coTxt = !co ? "" : U.co ? "" : s.siege ? "The siege goes on without orders." : s.orders.idlework ? "Your company hires out for coin and food." : "Your company sits idle.";
+  const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
+  return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${U.hero ? "" : "You haven't acted. "}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
+}
+function seasonCard(s) {
+  const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
+  const btn = a => `<button class="btn act" data-a="act" data-id="${a.id}" ${a.ok ? "" : "disabled"}><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.hero && !U.co ? ` <span class="pill">×${V.repeat}</span>` : ""}${a.track === "both" ? ' <span class="pill">you lead</span>' : ""}</b><span>${esc(a.ok ? a.desc : a.why || a.desc)}</span></button>`;
+  const mine = A.filter(a => a.track === "hero"), theirs = A.filter(a => a.track !== "hero");
+  const done = (k, who) => U[k] ? `<span class="pill good">Done: ${esc(actName(U[k]))}</span>` : `<span class="pill">${who}</span>`;
+  let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"}</h2>
+    <p class="tiny dim" style="margin:0 0 8px">${co ? "One action for you and one for your company. Leading the company yourself takes both. Then end the season." : "One action, then end the season."}</p>
+    <h3 class="sub">You ${done("hero", "free")}</h3>`;
+  if (!U.hero) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${V.repeat > 1 && !U.co ? `<p class="tiny dim" style="margin:6px 0 0">Plans end each season for you; your company hires out meanwhile.</p>` : ""}${mine.map(btn).join("")}`;
+  if (co && theirs.length) {
+    h += `<h3 class="sub" style="margin-top:14px">Your company ${done("co", "free")}</h3>`;
+    if (!U.co) h += theirs.map(btn).join("");
+  }
+  return h + nextBar(s, false) + `</div>`;
 }
 function heroBlades(s) {
   if (!s.crown) return "";
@@ -246,7 +268,7 @@ function nightCard(s) {
     <div class="barrow"><span>Legend</span><b>${Math.round(N.legend)} · ${esc(BL.creedName(N.creed))}</b></div>${bar(N.legend, 100, "#a796ff")}
     <div class="barrow"><span>Trail to you</span><b style="color:${N.trail >= 60 ? "var(--bad)" : N.trail >= 30 ? "var(--warn)" : "inherit"}">${esc(BL.trailTier(N.trail))} · ${Math.round(N.trail)}%</b></div>${bar(N.trail, 100, N.trail >= 60 ? "#ea6767" : N.trail >= 30 ? "#e3a44a" : "#7d7381")}
     ${N.fatigue >= 2 ? `<p class="small" style="color:var(--warn);margin:6px 0 0">${N.fatigue >= 3 ? "Exhausted: your days are much weaker." : "Tired: your days are weaker."} A night in will help.</p>` : ""}
-    <button class="btn hollow" data-a="sheet" data-s="night" style="margin-top:8px"><b>Tonight: ${plan ? esc(plan.name) : "stay in"}</b><span>${plan ? `${N.plan.target ? esc(HNm(N.plan.target)) + ". " : ""}Rides out after your day's action. Change it.` : "Choose a night deed. It happens after this season's action."}</span></button></div>`;
+    <button class="btn hollow" data-a="sheet" data-s="night" style="margin-top:8px"><b>Tonight: ${plan ? esc(plan.name) : "stay in"}</b><span>${plan ? `${N.plan.target ? esc(HNm(N.plan.target)) + ". " : ""}Rides out when you end the season. Change it.` : "Choose a night deed. It happens when you end the season."}</span></button></div>`;
 }
 /* folding sections that remember whether they're open */
 const OPEN = load("bl-open") || {};
@@ -561,7 +583,7 @@ function renderSheet(name) {
     const o = s.orders, tog = (k, on, label, desc) => `<button class="btn" data-a="order" data-k="${k}" data-v="${on ? 0 : 1}"><b>${label}: ${on ? "On" : "Off"}</b><span>${desc}</span></button>`;
     h = `<h2>Standing orders</h2><p class="muted small">What your captains do without asking you.</p>
     ${tog("pursue", o.pursue, "Pursue the routed", "Ride down a broken enemy: more dead, more bodies, fewer witnesses.")}
-    ${tog("idlework", o.idlework, "Hire out when idle", "In seasons with no contract or drill, your companies guard walls and caravans for coin.")}
+    ${tog("idlework", o.idlework, "Hire out when idle", "In seasons you give your company no work, it guards walls and caravans for coin, and its employers feed it.")}
     ${tog("autobuy", o.autobuy, "Buy food automatically", "Keep two seasons of food in store.")}
     <label class="lab">Prisoners</label><div class="seg">${[["ransom", "Ransom"], ["release", "Release"], ["execute", "Execute"]].map(([v, n]) => `<button data-a="order" data-k="prisoners" data-v="${v}" class="${o.prisoners === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <p class="tiny dim">Ransom pays. Release earns renown. Execution earns infamy, and leaves more bodies.</p>
@@ -596,7 +618,7 @@ function renderSheet(name) {
 function renderPick(s) {
   const id = V.pick, close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
   if (id === "contracts") return `<h2>The contract board</h2><p class="muted small">Your strength: ${fmt(BL.men(s))} men, plus you (worth ~${fmt(BL.heroWorth(s))}). Difficulty is a guess; scouts can tell you more before the fight.</p>
-    ${s.contracts.map(c => `<button class="btn" data-a="go" data-id="contracts" data-o="${esc(c.id)}"><b>${esc(c.name)} <span class="pill ${c.diff === "Easy" ? "good" : c.diff === "Even" ? "" : "bad"}">${c.diff}</span></b><span>${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. Pays ${fmt(c.pay)} gold plus loot.</span></button>`).join("")}${close}`;
+    ${leadNote(s)}${s.contracts.map(c => `<div class="co"><div class="top"><b>${esc(c.name)}</b><span class="pill ${c.diff === "Easy" ? "good" : c.diff === "Even" ? "" : "bad"}">${c.diff}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. Pays ${fmt(c.pay)} gold plus loot.</p>${leadButtons(s, "contracts", c.id)}</div>`).join("")}${close}`;
   if (id === "delve") return `<h2>Delve</h2>${Object.keys(C.DUNGEONS).map(k => `<button class="btn" data-a="go" data-id="delve" data-o="${k}"><b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b><span>${esc(C.DUNGEONS[k].desc)}</span></button>`).join("")}${close}`;
   if (id === "hunt") {
     const lairs = Object.keys(s.lairs).filter(k => s.lairs[k] === 1), men = BL.men(s);
@@ -606,7 +628,7 @@ function renderPick(s) {
   if (id === "drill") return `<h2>Drill</h2><p class="muted small">Drilling takes the season. Companies that can learn the formation are drilled in it (0.3 gold per man).</p>${Object.keys(s.tactics).filter(t => t !== "line").map(t => { const cos = s.companies.filter(c => BL.drillable(c, t)); return `<button class="btn" data-a="go" data-id="drill" data-o="${t}" ${cos.length ? "" : "disabled"}><b>${esc(C.TACTICS[t].name)}</b><span>${cos.length ? `${cos.map(c => esc(c.name) + (c.drills[t] ? " (done)" : "")).join(", ")}` : "None of your companies can learn this."}</span></button>`; }).join("")}${close}`;
   if (id === "war") return pickWar(s);
   if (id === "scheme") return pickScheme(s);
-  if (id === "trouble") return `<h2>Trouble in your lands</h2><p class="muted small">Ride out with your companies and settle it yourself.</p>${BL.troubles(s).map(tid => { const t = s.realm.hold[tid].trouble; return `<button class="btn" data-a="go" data-id="trouble" data-o="${tid}"><b>${esc(C.TROUBLES[t.kind].name)} at ${esc(HNm(tid))}</b><span>About ${fmt(t.men)} of them, on ${esc(C.TERRAIN[C.HOLDINGS[tid].terrain].name.toLowerCase())}.</span></button>`; }).join("")}${close}`;
+  if (id === "trouble") return `<h2>Trouble in your lands</h2>${leadNote(s)}${BL.troubles(s).map(tid => { const t = s.realm.hold[tid].trouble; return `<div class="co"><div class="top"><b>${esc(C.TROUBLES[t.kind].name)} at ${esc(HNm(tid))}</b></div><p class="small muted" style="margin:2px 0 6px">About ${fmt(t.men)} of them, on ${esc(C.TERRAIN[C.HOLDINGS[tid].terrain].name.toLowerCase())}.</p>${leadButtons(s, "trouble", tid)}</div>`; }).join("")}${close}`;
   if (id === "cover") { const I2 = BL.coverInfo(s); return `<h2>Cover your tracks</h2><p class="muted small">Suspicion ${Math.round(s.suspicion)}%${BL.nightOpen(s) ? `, the rider's trail ${Math.round(s.night.trail)}%` : ""}. Resting takes off about 10 a season; these take off about 20, at a price.</p>${Object.keys(C.COVER).map(k => { const c = C.COVER[k], i = I2[k], ok = i.ok !== false && s.gold >= i.cost; return `<button class="btn" data-a="go" data-id="cover" data-o="${k}" ${ok ? "" : "disabled"}><b>${esc(c.name)} · ${fmt(i.cost)} gold</b><span>${esc(i.ok === false ? i.why : `${c.desc} ${i.gain}${i.odds < 100 ? ` (${i.odds}% chance)` : ""}. ${i.risk}`)}</span></button>`; }).join("")}${close}`; }
   if (id === "study") return `<h2>Study</h2>${s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]).map(b => `<button class="btn" data-a="go" data-id="study" data-o="${b}"><b>${esc(C.BOOKS[b].name)}</b><span>${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.${s.study && s.study.book === b ? " Half read." : ""}</span></button>`).join("")}${close}`;
   return close;
@@ -669,6 +691,14 @@ function sheetCaptain(s) {
   return `<h2>Captain of ${esc(c.name)}</h2><p class="muted small">Now: ${esc(c.captain.name)} (${esc(line(c.captain))}). A captain's command makes his company fight better; his traits colour how.</p>
   ${vets.length ? `<label class="lab">Veterans who stood out</label>${vets.map(v => `<button class="btn" data-a="capset" data-k="v${v.id}"><b>${esc(v.name)}</b><span>${esc(line(v))}. ${esc(BL.bondTier(v.bond))}. Free.</span></button>`).join("")}` : ""}
   <label class="lab">Sellsword captains for hire</label>${hires.map(k => `<button class="btn" data-a="capset" data-k="h${k.id}" ${s.gold >= k.cost ? "" : "disabled"}><b>${esc(k.name)} · ${fmt(k.cost)} gold</b><span>${esc(line(k))}. A stranger.</span></button>`).join("")}${close}`;
+}
+function leadNote(s) {
+  const k = BL.bestCaptain(s), U = BL.used(s);
+  return `<p class="tiny dim" style="margin:0 0 8px">${U.hero ? "You've had your season, so a captain must lead." : "Lead it yourself (uses your season too: full renown, generalship, and you can use the dead), or send a captain (only the company's season: half the renown, no generalship, nobody raised)."}${k ? ` Your best captain: ${esc(k.captain.name)}, command ${k.captain.skill || 1}.` : ""}</p>`;
+}
+function leadButtons(s, id, o) {
+  const U = BL.used(s), k = BL.bestCaptain(s);
+  return `<div class="row">${U.hero ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>`;
 }
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
@@ -771,13 +801,20 @@ function handle(a, d, el) {
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "close": V.sheet = null; V.pick = null; rerender(); return;
     case "repeat": V.repeat = +d.n; render(); return;
+    case "endturn": {
+      if (!BL.endTurn(s)) return;
+      SFX.click(); buzz(10);
+      const msg = s.dead || !s.stop ? "" : s.stop === "suspicion" ? "People are starting to talk." : s.stop === "money" || s.stop === "food" ? "Your company is in trouble." : "";
+      if (msg) toast(msg);
+      window.scrollTo(0, 0); changed(); return;
+    }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover"].includes(A.id)) { if (A.id === "war") V.warT = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
-      const o = {}; if (d.id === "contracts") o.id = d.o; if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o;
+      const o = {}; if (d.id === "contracts") o.id = d.o; if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.cap) o.captain = +d.cap;
       V.sheet = null; V.pick = null;
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
@@ -901,6 +938,8 @@ function runAction(id, opt, repeat) {
     const acc = []; let n = 0;
     for (; n < repeat; n++) {
       if (!BL.act(s, id, opt)) break;
+      if (s.pending || s.dead || s.stop) { acc.push(...s.sys.map(t => ({ sys: 1, t })), ...s.report.map(t => ({ t: `${s.repDate}: ${t}` }))); n++; break; }
+      BL.endTurn(s);
       acc.push(...s.sys.map(t => ({ sys: 1, t })), ...s.report.map(t => ({ t: `${s.repDate}: ${t}` })));
       if (s.pending || s.dead || s.stop) { n++; break; }
     }

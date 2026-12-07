@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v0.2.5").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v0.2.6").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
@@ -41,6 +41,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await tap('[data-a="sumgo"]'); await shot("04-summoned");
     } else errors.push(`${tag}: no fight with a summon move to test`);
     await resolve();
+    if (await page.locator('[data-a="endturn"]').count()) { await tap('[data-a="endturn"]'); await resolve(); }
     // a battle with the summon picker
     await ev(() => { const s = window.__BL_UI.S; s.hero.mana = s.hero.manaMax; s.hollow.skeleton = 120; window.__BL_UI.render(); });
     if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) {

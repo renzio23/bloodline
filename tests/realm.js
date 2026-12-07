@@ -37,7 +37,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="waropen"][data-id="greywood"]'); await shot("05-war-sheet");
     await tap('[data-a="wargo"]'); await page.waitForTimeout(200);
     if ((await pend()) === "battle:setup") await shot("06-battle-setup");
-    await resolve(); await shot("07-after-war");
+    await resolve(); await shot("07-after-war"); await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="endturn"]'); await resolve();
     // siege
     const siege = await page.evaluate(() => !!window.__BL_UI.S.siege);
     if (siege) { await tap('[data-a="tab"][data-t="home"]'); await shot("08-siege-home"); await page.evaluate(() => { window.__BL_UI.S.siege.food = 1; window.__BL_UI.render(); }); await tap('[data-a="act"][data-id="siege_starve"]'); await page.waitForTimeout(200); await shot("09-fall"); }
@@ -48,7 +48,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="home"]'); await shot("11-home-night");
     await tap('[data-a="sheet"][data-s="night"]'); await shot("12-night-sheet");
     await tap('[data-a="nightset"][data-d="bandits"]');
-    await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await shot("13-after-night");
+    await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await shot("13-after-night");
     // army: captains, garrisons
     await tap('[data-a="tab"][data-t="army"]'); await tap('details[data-k^="cap-"] summary'); await shot("14-army-captain");
     await tap('[data-a="capopen"]'); await shot("15-captain-sheet"); await tap('[data-a="close"]');
