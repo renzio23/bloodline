@@ -69,9 +69,12 @@ h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;margin:0;l
 .tabs button svg{width:22px;height:22px}
 .tabs button.on{color:var(--bone)}
 .tabs button.on svg{color:var(--gold)}
-.sheet{position:fixed;inset:0;z-index:20;background:#0f0c11;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(8,6,10,.82);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 0 calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .sheet[hidden]{display:none}
-.sheet .wrap>h2{font-size:24px;margin:6px 0 10px}
+.sheet>.wrap{margin-top:auto;margin-bottom:auto;width:100%}
+.pop{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px 16px;box-shadow:0 24px 60px #000c}
+.pop>h2{font-size:24px;margin:2px 0 10px}
+.pop .card{background:var(--panel)}
 .tell{font-family:var(--head);font-size:18px;line-height:1.35;padding:12px 14px;border-radius:10px;background:#2c1a22;border:1px solid #5a2a38;margin:10px 0}
 .foe{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

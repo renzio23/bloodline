@@ -926,20 +926,21 @@ function finishBattle(s, b) {
   if (won) {
     s.wins++;
     const pay = c ? c.pay : 0, loot = Math.round(dT * 0.6), ren = Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
-    lines.push(`Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
-    lines.push(gain(s, { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }));
+    lines.push(`Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
+    lines.push(gain(s, { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (b.start.them >= 300) s.flags.bigWin = 1;
     // prisoners
     const pris = Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
     if (pris > 0) {
-      if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${fmt(pris)} prisoners. ${gain(s, { gold: pris * 2 })}.`);
-      else if (s.orders.prisoners === "release") lines.push(`Released ${fmt(pris)} prisoners. ${gain(s, { renown: Math.ceil(pris / 20) })}.`);
-      else { lines.push(`Put ${fmt(pris)} prisoners to the sword. ${gain(s, { infamy: Math.ceil(pris / 10) + 2 })}.`); b.extraBodies = pris; }
+      const pn = `${fmt(pris)} prisoner${pris === 1 ? "" : "s"}`;
+      if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${pn}. ${gain(s, { gold: pris * 2 })}.`);
+      else if (s.orders.prisoners === "release") lines.push(`Released ${pn}. ${gain(s, { renown: Math.ceil(pris / 20) })}.`);
+      else { lines.push(`Put ${pn} to the sword. ${gain(s, { infamy: Math.ceil(pris / 10) + 2 })}.`); b.extraBodies = pris; }
     }
   } else {
     s.losses++;
     lines.push(`${b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
-    lines.push(gain(s, { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }));
+    lines.push(gain(s, { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + ".");
   }
   // the dead walked: who saw?
   if (b.summoned) {
@@ -955,8 +956,8 @@ function finishBattle(s, b) {
   b.summary = lines.join(" ");
   say(s, b.summary);
   if (b.big || b.start.them >= 300) chron(s, `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${fmt(b.start.you)} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);
-  // bodies to raise: killed by the living only (soulless rule)
-  const bodies = Math.round((dT * (1 - b.hollowShare) + (won ? dY : 0)) * (won ? 1 : 0)) + (b.extraBodies || 0);
+  // bodies to raise: anyone with a soul, whoever killed them (your own destroyed dead are gone for good)
+  const bodies = Math.round((dT + (won ? dY : 0)) * (won ? 1 : 0)) + (b.extraBodies || 0);
   const champs = b.champDead ? [b.them.champion.name] : [];
   closeBattle(s, b, bodies, champs);
 }

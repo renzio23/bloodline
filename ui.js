@@ -248,7 +248,7 @@ function tabArmy(s) {
       <div class="row" style="margin-top:4px">${c.gear < 3 ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}<button class="btn" data-a="rename" data-id="${c.id}"><b>Rename</b></button>${same.length ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div></div>`; }).join("")}</div>`;
   }
   if (s.origin) {
-    h += `<div class="card" style="border-color:#4b4285"><h2>The Hollow <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span></h2><p class="small muted" style="margin:0 0 6px">Your dead rest here until summoned. Only you know it exists. Anyone killed by your dead can't be raised: the living make the dead.</p>
+    h += `<div class="card" style="border-color:#4b4285"><h2>The Hollow <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span></h2><p class="small muted" style="margin:0 0 6px">Your dead rest here until summoned. Only you know it exists. Anyone with a soul can be raised, whoever killed them; dead that are destroyed are gone for good.</p>
       <dl class="kv">${Object.keys(C.HOLLOW).map(k => `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}</dd>`).join("")}${s.hollow.creatures.map(c => `<dt>Creature</dt><dd>${esc(c.name)}</dd>`).join("")}</dl></div>`;
   }
   return h;
@@ -286,7 +286,7 @@ function renderPending(s) {
   else if (p.type === "raise") h = pRaise(s, p);
   else if (p.type === "trophy") h = pTrophy(s, p);
   else if (p.type === "house") h = pHouse(s, p);
-  sh.innerHTML = `<div class="wrap fade">${h}</div>`;
+  sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`;
   sh.hidden = false; document.body.classList.add("noscroll");
 }
 function pEvent(s, p) {
@@ -439,7 +439,7 @@ function renderSheet(name) {
       <label class="lab" for="imptext">Or paste a save</label><textarea id="imptext" rows="3" placeholder="Paste the save text here">${esc(V.importText)}</textarea>
       <button class="btn" data-a="importtext"><b>Import pasted save</b></button></div>${close}`;
   } else if (name === "pick") h = renderPick(s);
-  sh.innerHTML = `<div class="wrap fade">${h}</div>`; sh.hidden = false; document.body.classList.add("noscroll");
+  sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
 function renderPick(s) {
   const id = V.pick, close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
@@ -457,11 +457,11 @@ function renderPick(s) {
 }
 function renderDeath(s) {
   const d = s.dead, sh = $("#sheet"), big = s.chronicle.filter(e => e.big).slice(-8);
-  sh.innerHTML = `<div class="wrap fade" style="text-align:center"><div class="crest" style="margin-top:20px">${bannerSVG(s.house ? s.house.sigil : s.company ? s.company.banner : null, 90)}</div>
+  sh.innerHTML = `<div class="wrap fade" style="text-align:center"><div class="pop"><div class="crest" style="margin-top:20px">${bannerSVG(s.house ? s.house.sigil : s.company ? s.company.banner : null, 90)}</div>
     <h2 style="font-size:28px">Here lies ${esc(BL.heroName(s))}</h2><p class="muted">${esc(d.cause)}.<br>${esc(BL.titleName(s))}. ${esc(d.date)}, aged ${d.age}.</p>
     <div class="card chron" style="text-align:left"><h2>What the chronicle remembers</h2>${big.map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") || '<p class="muted">Not much.</p>'}</div>
     <p class="small muted">In v0.4 your heir will take up the bloodline here. For now, a new life begins at sixteen.</p>
-    <button class="btn primary center" data-a="new"><b>Begin a new life</b></button><button class="btn center" data-a="totitle"><b>Title screen</b></button></div>`;
+    <button class="btn primary center" data-a="new"><b>Begin a new life</b></button><button class="btn center" data-a="totitle"><b>Title screen</b></button></div></div>`;
   sh.hidden = false; document.body.classList.add("noscroll");
 }
 

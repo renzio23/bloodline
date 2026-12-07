@@ -9,7 +9,7 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - Seven backgrounds (or Random), and an opening event that gives your power its origin: a witch, a cursed book, a bone ring or a pact.
 - Seasons: one main action each (train, practise the art, seek lore, take a contract, delve, hunt, drill, study, rest), repeatable for a year or two until something needs you.
 - Swordsmanship and necromancy ranks from E to S. Lore caps how far necromancy can go.
-- The Hollow: your dead rest in a hidden realm until summoned. Anyone killed by your dead can't be raised.
+- The Hollow: your dead rest in a hidden realm until summoned. Anyone with a soul can be raised; dead that are destroyed are gone for good.
 - Suspicion: use magic carelessly and the Church notices. Whispers, an inquisitor, an accusation, a trial.
 - Duels and fights you read by the enemy's tell: parry attacks, feint guards, don't stand in front of heavy blows.
 - Two delves (the Barrows, the Deep Halls of Wolfgap) and five legendary beasts to hunt and raise.
