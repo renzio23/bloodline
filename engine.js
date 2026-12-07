@@ -190,8 +190,8 @@ BL.actions = function (s) {
 function seekDesc(s) {
   const o = s.origin;
   const t = { witch: "Learn at Morwen's fire in the fen.", book: "Hunt for the book's missing pages.", ring: "Follow the ring's old trail with Ysolde.", pact: "Listen in the dark for the patron's voice." }[o];
-  const need = C.LORE_NEED[s.hero.lore + 1];
-  return `${t} Lore ${s.hero.lore}${need ? ` (${s.hero.lorePts}/${need})` : " (complete)"}.`;
+  const cur = C.LORE_NEED[s.hero.lore], need = C.LORE_NEED[s.hero.lore + 1];
+  return `${t} Lore ${s.hero.lore}${need ? ` (${s.hero.lorePts - cur}/${need - cur} to ${s.hero.lore + 1})` : " (complete)"}.`;
 }
 
 BL.act = function (s, id, opt = {}) {

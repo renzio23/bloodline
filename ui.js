@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.1.1";              // keep in step with sw.js
+const APP_VERSION = "v0.1.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -190,7 +190,9 @@ function tabHome(s) {
   let h = statsBlock(s);
   if (s.milestones.v01) h += `<div class="card" style="border-color:#6d5a2a;background:#241d10"><h2>A lord of the March</h2><p class="small muted" style="margin:0">You've reached the end of what v0.1 holds. The realm map, the great houses, your council and the Kingsguard arrive in v0.2 and v0.3. Your lands pay rents every season and you can keep playing.</p></div>`;
   if (s.report.length || s.sys.length) {
-    h += `<div class="card log"><h2>${s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${s.sys.map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${s.report.filter(Boolean).map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
+    const rep = s.report.filter(Boolean), sysl = s.sys, keep = 3;
+    const shown = rep.slice(-keep), older = rep.slice(0, -keep);
+    h += `<div class="card log"><h2>${s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
   }
   // free actions
   const free = [];
@@ -198,34 +200,42 @@ function tabHome(s) {
   if (s.title >= 1) free.push(`<button class="btn" data-a="sheet" data-s="recruit"><b>Recruit</b><span>${fmt(s.pool.infantry)} infantry, ${fmt(s.pool.archers)} archers${s.pool.cavalry ? `, ${fmt(s.pool.cavalry)} cavalry` : ""} for hire. Doesn't use your season.</span></button>`);
   free.push(`<button class="btn" data-a="sheet" data-s="market"><b>Market</b><span>Food, arms and armour${s.market.books.length ? ", war books" : ""}.</span></button>`);
   if (s.title >= 1) free.push(`<button class="btn" data-a="sheet" data-s="orders"><b>Standing orders</b><span>What your men do without asking.</span></button>`);
-  h += `<div class="card"><h2>Before you choose</h2><div class="row">${free.join("")}</div></div>`;
+  h += `<div class="card"><h2>Before you choose</h2><div class="row free">${free.join("")}</div></div>`;
   // main action
-  h += `<div class="card"><h2>This season</h2><p class="small muted" style="margin:0 0 8px">One main action per season. Training, study, lore and rest can repeat until something needs you.</p>
+  h += `<div class="card"><h2>This season</h2><p class="tiny dim" style="margin:0 0 8px">One main action. Training, study, lore and rest can repeat.</p>
     <div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${BL.actions(s).map(a => `<button class="btn" data-a="act" data-id="${a.id}" ${a.ok ? "" : "disabled"}><b>${esc(a.name)}${a.plan && V.repeat > 1 ? ` <span class="pill">×${V.repeat}</span>` : ""}</b><span>${esc(a.ok ? a.desc : a.why || a.desc)}</span></button>`).join("")}
+    ${BL.actions(s).map(a => `<button class="btn act" data-a="act" data-id="${a.id}" ${a.ok ? "" : "disabled"}><b>${esc(a.name)}${a.plan && V.repeat > 1 ? ` <span class="pill">×${V.repeat}</span>` : ""}</b><span>${esc(a.ok ? a.desc : a.why || a.desc)}</span></button>`).join("")}
   </div>`;
   return h;
 }
+/* folding sections that remember whether they're open */
+const OPEN = load("bl-open") || {};
+const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
+document.addEventListener("toggle", e => { const d = e.target; if (d.tagName === "DETAILS" && d.dataset.k) { OPEN[d.dataset.k] = d.open ? 1 : 0; store("bl-open", OPEN); } }, true);
+function loreLine(h) {
+  const cur = C.LORE_NEED[h.lore], nxt = C.LORE_NEED[h.lore + 1];
+  return nxt ? { text: `level ${h.lore} · ${h.lorePts - cur}/${nxt - cur} to ${h.lore + 1}`, v: h.lorePts - cur, max: nxt - cur } : { text: `level ${h.lore} · complete`, v: 1, max: 1 };
+}
 function tabHero(s) {
-  const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
-  const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[BL.artRankRaw(s) + 1] : null;
-  return `<div class="card"><h2>${esc(h.name)}</h2><p class="small muted" style="margin:0">${esc(bg.name)}, age ${h.age}. ${s.origin ? `Origin: ${esc(C.ORIGINS[s.origin].name.toLowerCase())}.` : ""}</p>
-    <div class="row" style="margin-top:8px">${h.traits.map(t => `<span class="chip" title="${esc(C.TRAITS[t].desc)}">${esc(C.TRAITS[t].name)}</span>`).join("")}</div>
-    <p class="tiny dim" style="margin:6px 0 0">${h.traits.map(t => `${C.TRAITS[t].name}: ${C.TRAITS[t].desc}`).join(" ")}</p></div>
-  <div class="card"><h2>Attributes</h2><div class="grid2">${C.STATS.map(k => `<div class="stat"><div class="k">${C.STAT_NAMES[k]}</div><div class="v">${h.stats[k]}</div></div>`).join("")}</div>
-    <dl class="kv" style="margin-top:10px"><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl></div>
-  <div class="card"><h2>Swordsmanship <span class="pill gold">${R[sr]}</span></h2>
-    <div class="barrow"><span>${nextSw ? `To ${R[sr + 1]}` : "Mastered"}</span><b>${fmt(h.sword)}${nextSw ? ` / ${fmt(nextSw)}` : ""}</b></div>${bar(h.sword - C.SWORD_XP[sr], nextSw ? nextSw - C.SWORD_XP[sr] : 1, "#d8ac3c")}
-    <p class="small" style="margin:8px 0 0">${C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<span class="${i === sr ? "" : "muted"}">${R[i]}: ${esc(t)}</span>`).join("<br>")}</p></div>
+  const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
+  const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[raw + 1] : null, L = loreLine(h);
+  const tacState = t => { const k = s.tactics[t]; return k ? (k.m ? '<span class="pill good">Mastered</span>' : '<span class="pill">Known</span>') : '<span class="pill">Unknown</span>'; };
+  return `<div class="card"><h2>${esc(h.name)}</h2><p class="small muted" style="margin:0">${esc(bg.name)}, age ${h.age}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
+    ${fold("traits", `<span class="row" style="gap:6px">${h.traits.map(t => `<span class="chip">${esc(C.TRAITS[t].name)}</span>`).join("")}</span>`, h.traits.map(t => `<p class="small" style="margin:4px 0"><b>${esc(C.TRAITS[t].name)}</b> <span class="muted">${esc(C.TRAITS[t].desc)}</span></p>`).join(""))}</div>
+  <div class="card"><h2>Attributes</h2><div class="grid3">${C.STATS.map(k => `<div class="stat"><div class="k">${C.STAT_NAMES[k]}</div><div class="v">${h.stats[k]}</div></div>`).join("")}</div>
+    ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
+  <div class="card"><h2>Sword <span class="pill gold">${R[sr]}</span></h2>
+    <div class="barrow"><span>${nextSw ? `To ${R[sr + 1]}` : "Mastered"}</span><b>${nextSw ? `${fmt(h.sword - C.SWORD_XP[sr])} / ${fmt(nextSw - C.SWORD_XP[sr])}` : fmt(h.sword)}</b></div>${bar(h.sword - C.SWORD_XP[sr], nextSw ? nextSw - C.SWORD_XP[sr] : 1, "#d8ac3c")}
+    ${fold("techs", `Techniques <span class="dim">· ${esc(C.SWORD_TECH[sr].split(":")[0])}</span>`, C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<p class="small" style="margin:4px 0"><b>${R[i]}</b> ${esc(t)}</p>`).join(""))}</div>
   ${s.origin ? `<div class="card"><h2>Necromancy <span class="pill hollow">${R[Math.max(0, nr)]}</span></h2>
-    <div class="barrow"><span>${nextN ? `To ${R[BL.artRankRaw(s) + 1]}` : "Mastered"}</span><b>${fmt(h.necro)}${nextN ? ` / ${fmt(nextN)}` : ""}</b></div>${bar(h.necro - C.ART_XP[BL.artRankRaw(s)], nextN ? nextN - C.ART_XP[BL.artRankRaw(s)] : 1, "#8c7cf0")}
-    <div class="barrow"><span>Lore (caps your rank)</span><b>level ${h.lore}${C.LORE_NEED[h.lore + 1] ? ` · ${h.lorePts}/${C.LORE_NEED[h.lore + 1]}` : ""}</b></div>${bar(h.lorePts - C.LORE_NEED[h.lore], C.LORE_NEED[h.lore + 1] ? C.LORE_NEED[h.lore + 1] - C.LORE_NEED[h.lore] : 1, "#6f63c4")}
-    ${BL.artRankRaw(s) > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Your skill is ready for ${R[BL.artRankRaw(s)]} rank, but your lore only allows ${R[h.lore]}. Seek lore.</p>` : ""}
-    <p class="small" style="margin:8px 0 0">${C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.`).join("<br>")}</p>
-    <dl class="kv" style="margin-top:8px"><dt>Dominion</dt><dd>${fmt(BL.hollowUsed(s))} of ${fmt(BL.dominion(s))} used</dd><dt>Mana</dt><dd>${Math.round(h.mana)} / ${BL.maxMana(s)}</dd></dl></div>` : ""}
+    <div class="barrow"><span>${nextN ? `To ${R[raw + 1]}` : "Mastered"}</span><b>${nextN ? `${fmt(h.necro - C.ART_XP[raw])} / ${fmt(nextN - C.ART_XP[raw])}` : fmt(h.necro)}</b></div>${bar(h.necro - C.ART_XP[raw], nextN ? nextN - C.ART_XP[raw] : 1, "#8c7cf0")}
+    <div class="barrow"><span>Lore</span><b>${L.text}</b></div>${bar(L.v, L.max, "#6f63c4")}
+    ${raw > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[h.lore]}. Seek lore.</p>` : ""}
+    <p class="small muted" style="margin:8px 0 0">Hollow ${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))} · Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}</p>
+    ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
   <div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
-    ${Object.keys(C.TACTICS).map(t => { const k = s.tactics[t]; return `<p class="small" style="margin:6px 0"><b>${esc(C.TACTICS[t].name)}</b> ${k ? (k.m ? '<span class="pill good">Mastered</span>' : '<span class="pill">Known</span>') : '<span class="pill">Unknown</span>'}${C.TACTICS[t].inspo ? ` <span class="dim">(${esc(C.TACTICS[t].inspo)})</span>` : ""}<br><span class="muted">${esc(C.TACTICS[t].desc)}</span></p>`; }).join("")}
-    ${s.books.length ? `<p class="small" style="margin:10px 0 0"><b>Your war books:</b> ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
+    ${Object.keys(C.TACTICS).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
+    ${s.books.length ? `<p class="small muted" style="margin:10px 0 0">Your war books: ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
 }
 function tabArmy(s) {
   const men = BL.men(s);
@@ -254,15 +264,15 @@ function tabCourt(s) {
 function tabRealm(s) {
   const lairName = k => C.CREATURES[k].name;
   return `<div class="card"><h2>${esc(C.REGION.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0">Held by ${esc(C.REGION.liege)} for a great house beyond the hills. The full realm map arrives in v0.2.</p></div>
-  <div class="card"><h2>Places</h2>${Object.keys(C.PLACES).map(k => { const p = C.PLACES[k], T = C.TERRAIN[p.terrain]; return `<div class="co"><div class="top"><b>${esc(p.name.replace(/^the /, "The "))}</b><span class="pill">${esc(T.name)}</span></div><div class="small muted">${esc(p.desc)} ${esc(T.note)}${k === "ashford" && s.title >= 4 ? " <b>Yours.</b>" : ""}</div></div>`; }).join("")}</div>
-  <div class="card"><h2>Delves</h2>${Object.keys(C.DUNGEONS).map(k => `<div class="co"><b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b><div class="small muted">${esc(C.DUNGEONS[k].desc)}</div></div>`).join("")}</div>
+  <div class="card"><h2>Places</h2>${Object.keys(C.PLACES).map(k => { const p = C.PLACES[k], T = C.TERRAIN[p.terrain]; return fold("pl-" + k, `<b>${esc(p.name.replace(/^the /, "The "))}</b> <span class="pill">${esc(T.name)}</span>${k === "ashford" && s.title >= 4 ? ' <span class="pill gold">Yours</span>' : ""}`, `<p class="small muted" style="margin:0">${esc(p.desc)} ${esc(T.note)}</p>`, "row-fold"); }).join("")}</div>
+  <div class="card"><h2>Delves</h2>${Object.keys(C.DUNGEONS).map(k => fold("dg-" + k, `<b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b> <span class="pill">Tier ${C.DUNGEONS[k].tier}</span>`, `<p class="small muted" style="margin:0">${esc(C.DUNGEONS[k].desc)}</p>`, "row-fold")).join("")}</div>
   <div class="card"><h2>Beasts</h2>${Object.keys(C.CREATURES).map(k => `<div class="co"><div class="top"><b>${s.lairs[k] ? esc(lairName(k)) : "Unknown"}</b><span class="pill ${s.lairs[k] === 2 ? "good" : ""}">${s.lairs[k] === 2 ? "Slain" : s.lairs[k] ? "Known lair" : "Rumoured"}</span></div>${s.lairs[k] ? `<div class="small muted">Near ${esc(C.PLACES[C.CREATURES[k].place].name)}. Raising it needs ${R[C.CREATURES[k].rank]} rank necromancy.</div>` : ""}</div>`).join("")}</div>`;
 }
 function tabChron(s) {
   const list = s.chronicle.slice().reverse();
   const bat = s.battles.slice().reverse().slice(0, 12);
   return `<div class="card chron"><h2>Chronicle of ${esc(s.hero.name)}</h2>${list.map(e => `<p class="${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`).join("")}</div>
-  ${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => `<p><b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span><br><span class="small muted">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). ${fmt(b.start.you)} against ${fmt(b.start.them)}. Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</span>${b.rounds.length ? `<small>${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</small>` : ""}</p>`).join("")}<p class="tiny dim">Animated replays of these battles arrive in v1.1.</p></div>` : ""}`;
+  ${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}<p class="tiny dim">Animated replays of these battles arrive in v1.1.</p></div>` : ""}`;
 }
 
 /* ---------- pending interactions (sheets) ---------- */
