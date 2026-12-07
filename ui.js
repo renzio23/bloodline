@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.1.2";              // keep in step with sw.js
+const APP_VERSION = "v0.1.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -403,7 +403,11 @@ function renderSheet(name) {
       const max = Math.min(pool, Math.floor(s.gold / u.hire));
       return `<div class="card"><h2>${u.name} <span class="pill">${fmt(pool)} available</span></h2><p class="small muted" style="margin:0">${u.hire} gold each to hire, ${u.wage} a season.</p>
       <label class="lab">Into</label><div class="seg">${[["new", "A new company"], ...cos.map(c => [String(c.id), c.name])].slice(0, 4).map(([id, n]) => `<button data-a="rinto" data-t="${t}" data-id="${id}" class="${(V["into_" + t] || (cos[0] ? String(cos[0].id) : "new")) === id ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
-      <div class="row" style="margin-top:6px">${[10, 50, 200].filter(n => n <= max).map(n => `<button class="btn center" data-a="hire" data-t="${t}" data-n="${n}"><b>+${n}</b><span>${fmt(n * u.hire)} gold</span></button>`).join("")}<button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>All I can (${fmt(max)})</b><span>${fmt(max * u.hire)} gold</span></button></div></div>`; }).join("")}${close}`;
+      ${(() => { const n = Math.max(0, Math.min(max, V["n_" + t] == null ? Math.min(10, max) : V["n_" + t]));
+        return `<div class="stepper" style="margin-top:10px"><button class="btn center" data-a="nstep" data-t="${t}" data-d="-10" aria-label="10 fewer">−10</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="-1" aria-label="One fewer">−</button>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" id="n_${t}" data-max="${max}" value="${n}" aria-label="How many ${esc(u.plural)}">
+        <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
+        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>All I can (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
   } else if (name === "market") {
     const fp = BL.foodPrice(s), need = BL.foodNeed(s);
     h = `<h2>Harrowgate market</h2><p class="muted small">Gold: <b style="color:var(--ink)">${fmt(s.gold)}</b></p>
@@ -505,6 +509,11 @@ document.addEventListener("input", e => {
   if (t.id === "hname") V.house.name = t.value;
   if (t.id === "hwords") V.house.words = t.value;
   if (t.id === "imptext") V.importText = t.value;
+  if (/^n_/.test(t.id)) {                                   // recruit count typed by hand
+    const max = +t.dataset.max || 0, v = Math.max(0, Math.min(max, parseInt(t.value.replace(/\D/g, ""), 10) || 0));
+    V[t.id] = v; const b = t.closest(".card").querySelector('[data-a="hire"]');
+    if (b) { b.dataset.n = v; b.disabled = v <= 0; b.querySelector("b").textContent = `Hire ${fmt(v)}`; const u = C.UNITS[t.id.slice(2)]; b.querySelector("span").textContent = `${fmt(Math.ceil(v * u.hire * (S && S.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold`; }
+  }
 });
 document.addEventListener("change", e => {
   if (e.target.id === "impfile" && e.target.files[0]) {
@@ -589,11 +598,12 @@ function handle(a, d, el) {
     }
     // recruiting and the market
     case "rinto": V["into_" + d.t] = d.id; rerender(true); return;
+    case "nstep": { const inp = document.getElementById("n_" + d.t), max = inp ? +inp.dataset.max : 0; const cur = V["n_" + d.t] == null ? Math.min(10, max) : V["n_" + d.t]; V["n_" + d.t] = Math.max(0, Math.min(max, cur + +d.d)); rerender(true); return; }
     case "hire": {
       const t = d.t, cos = s.companies.filter(c => c.type === t), into = V["into_" + t] || (cos[0] ? String(cos[0].id) : "new");
       const msg = BL.recruit(s, t, +d.n, into === "new" ? null : +into);
       if (into === "new") { const last = s.companies[s.companies.length - 1]; if (last && last.type === t) V["into_" + t] = String(last.id); }
-      SFX.coin(); toast(msg || "Done."); changed({ keep: true }); return;
+      V["n_" + t] = null; SFX.coin(); toast(msg || "Done."); changed({ keep: true }); return;
     }
     case "food": { const n = BL.buyFood(s, +d.n); toast(n ? `Bought ${fmt(n)} food.` : "Not enough gold."); SFX.coin(); changed({ keep: true }); return; }
     case "buyhero": { if (BL.buyHeroGear(s, d.k)) { SFX.coin(); toast("Bought."); } changed({ keep: true }); return; }
