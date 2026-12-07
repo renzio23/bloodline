@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bloodline">
+<meta name="description" content="A text-based medieval dynasty RPG: master the sword and the hidden arts, raise the dead in secret, and climb to lordship.">
+<title>Bloodline</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
+<style>
+:root{--bg:#121014;--bg2:#18141b;--panel:#1f1a24;--panel2:#271f2d;--line:#352c3c;--ink:#efe8ef;--soft:#b3a8b7;--dim:#857a8a;--blood:#6e1222;--blood2:#8f1a2e;--bone:#e9dfc9;--hollow:#a796ff;--gold:#d8ac3c;--ok:#74c487;--warn:#e3a44a;--bad:#ea6767;--head:Cinzel,Georgia,"Times New Roman",serif;--r:12px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+body{overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body.noscroll{overflow:hidden}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;margin:0;line-height:1.15}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
+.hdr{position:sticky;top:0;z-index:5;background:var(--blood);padding:calc(10px + env(safe-area-inset-top)) 0 10px;box-shadow:0 1px 0 #00000055}
+.hdr .wrap{display:flex;gap:10px;align-items:center}
+.hdr .who{flex:1}
+.hdr h1{font-size:20px;color:#fff}
+.hdr .sub{font-size:13px;color:#e9c9cf}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:1px solid #ffffff33;background:#00000022;display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn svg{width:22px;height:22px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel);border-radius:10px;padding:8px 11px;border:1px solid var(--line)}
+.stat .k{font-size:12px;color:var(--soft)}
+.stat .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v small{font-size:12px;font-weight:500;color:var(--soft);margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
+.card h2{font-size:17px;margin-bottom:6px}
+.muted{color:var(--soft)}.dim{color:var(--dim)}
+.small{font-size:14px}.tiny{font-size:13px}
+.bar{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;transition:width .4s ease}
+.barrow{display:flex;justify-content:space-between;font-size:13px;margin:8px 0 4px;gap:8px}
+.barrow b{font-weight:600;white-space:nowrap}
+.btn{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-top:8px;cursor:pointer;min-height:48px}
+.btn:hover{border-color:#5a4c63}
+.btn:active{transform:scale(.99)}
+.btn b{display:block;font-weight:600}
+.btn span{display:block;font-size:13.5px;color:var(--soft);margin-top:1px}
+.btn span.pill{display:inline-block;margin-top:0;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.primary{background:var(--blood2);border-color:#b1384d;color:#fff}
+.btn.primary span{color:#f1d3d8}
+.btn.hollow{border-color:#6c5fb3;background:#241f3a}
+.btn.center{text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.chip.ok{border-color:#3f7a4c;color:#bfe8c8}.chip.no{color:var(--soft)}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:9px 6px;font-size:14px;cursor:pointer;color:var(--soft);min-height:40px}
+.seg button.on{background:var(--blood2);color:#fff}
+.log p{margin:6px 0;font-size:15px}
+.log .sys{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;color:#cfc4ff;background:#2a2346;border-left:3px solid var(--hollow);padding:6px 9px;border-radius:0 6px 6px 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#100d12ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs button{background:none;border:0;padding:8px 0 7px;font-size:11.5px;color:var(--dim);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--bone)}
+.tabs button.on svg{color:var(--gold)}
+.sheet{position:fixed;inset:0;z-index:20;background:#0f0c11;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+.sheet[hidden]{display:none}
+.sheet .wrap>h2{font-size:24px;margin:6px 0 10px}
+.tell{font-family:var(--head);font-size:18px;line-height:1.35;padding:12px 14px;border-radius:10px;background:#2c1a22;border:1px solid #5a2a38;margin:10px 0}
+.foe{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mv .btn{margin-top:0}
+.momentum{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,#5a1b26,#2a2230 50%,#1f3a2a);overflow:hidden;margin:6px 0}
+.momentum i{position:absolute;top:0;bottom:0;width:4px;background:var(--bone);border-radius:2px;transition:left .5s ease}
+.armies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.armies .side{background:var(--panel2);border-radius:10px;padding:10px;border:1px solid var(--line)}
+.armies .side h3{font-size:15px;margin-bottom:4px}
+.armies .side div{font-size:13.5px;color:var(--soft)}
+.title-screen{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:40px;padding-bottom:40px}
+.title-screen h1{font-size:clamp(44px,13vw,64px);text-align:center;color:var(--bone)}
+.title-screen p.tag{text-align:center;color:var(--soft);margin:6px 0 24px}
+.crest{display:flex;justify-content:center;margin-bottom:12px}
+.bgcards{display:grid;gap:8px}
+.bgcard{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer}
+.bgcard.on{border-color:var(--gold);background:#2a2217}
+.bgcard b{display:block}.bgcard span{display:block;font-size:13.5px;color:var(--soft)}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label.lab{display:block;font-size:13px;color:var(--soft);margin:12px 0 5px}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{width:38px;height:38px;border-radius:8px;border:2px solid #ffffff22;cursor:pointer}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.charges{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.charges button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;min-height:52px}
+.charges button.on{border-color:var(--gold)}
+.banner-preview{display:flex;justify-content:center;margin:6px 0}
+.co{border-top:1px solid var(--line);padding:10px 0}
+.co:first-child{border-top:0}
+.co .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.co .top b{font-size:16px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
+.kv dt{color:var(--soft)}.kv dd{margin:0}
+.chron p{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.chron p.big{color:var(--bone);font-weight:600}
+.chron p small{display:block;color:var(--dim);font-size:12.5px;font-weight:400}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#2b2433;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#ffffff12;color:var(--soft);margin-left:6px;vertical-align:middle;white-space:nowrap}
+.pill.hollow{background:#2f2852;color:#cfc4ff}
+.pill.bad{background:#4a1d22;color:#ffc2c2}
+.pill.good{background:#1f3b27;color:#c7efd0}
+.pill.gold{background:#3a2d12;color:#f2d58a}
+.ver{font-size:12px;color:var(--dim);text-align:center;margin-top:18px}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.calm *{animation:none!important}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap title-screen"><h1>Bloodline</h1><p class="tag">Loading…</p></div></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="content.js"></script>
+<script src="events.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

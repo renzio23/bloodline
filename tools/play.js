@@ -1,0 +1,172 @@
+/* Headless player for fuzzing and balance sims.
+   node tools/play.js fuzz 200        random play, looks for crashes and stuck states
+   node tools/play.js sim 500         a sensible bot, reports how far lives get */
+const path = require("path");
+const C = require(path.join(__dirname, "../content.js"));
+require(path.join(__dirname, "../events.js"));
+const BL = require(path.join(__dirname, "../engine.js"));
+
+function rand(n) { return Math.floor(Math.random() * n); }
+function pickR(a) { return a[rand(a.length)]; }
+
+// Resolve whatever is pending. smart=true plays sensibly.
+function resolvePending(s, smart) {
+  let guard = 0;
+  while (s.pending && !s.dead && guard++ < 400) {
+    const p = s.pending;
+    if (p.type === "event") {
+      if (p.result != null) { BL.eventContinue(s); continue; }
+      const ok = p.choices.filter(c => c.ok);
+      if (!ok.length) { BL.choose(s, p.choices[0].i); BL.eventContinue(s); continue; }
+      let c = pickR(ok);
+      if (smart) {
+        // avoid obviously ruinous choices: prefer the first "safe" one for suspicion events
+        if (p.id === "trial") c = ok.find(x => /Open/.test(x.t)) || ok.find(x => /Cut/.test(x.t)) || c;
+        if (p.id === "vane_war") c = ok.find(x => /Redford/.test(x.t)) || c;
+        if (p.id === "accused") c = ok.find(x => /Flee/.test(x.t)) || c;
+        if (p.id === "inquisitor") c = ok.find(x => /Donate/.test(x.t)) || ok.find(x => /Leave/.test(x.t)) || c;
+        if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
+        if (p.id === "witch_dying") c = ok[0];
+      }
+      BL.choose(s, c.i);
+    } else if (p.type === "fight") {
+      if (p.over) { BL.fightContinue(s); continue; }
+      const M = BL.fightMoves(s).filter(m => m.ok && m.id !== "yield" && (!smart || m.id !== "flee" || s.hero.hp < BL.maxHp(s) * 0.25));
+      let m = pickR(M).id;
+      if (smart) {
+        const shown = /guard|waits|defensive|watching|hunkers|coils|crouches behind|paces|beats its wings/i.test(p.tell) ? "guard" : /heavy|crush|winds|high|rears|rises|lifts|arches|glow|spring|everything/i.test(p.tell) ? "heavy" : "attack";
+        m = shown === "guard" ? "feint" : shown === "heavy" ? "parry" : "parry";
+        if (p.foe.hp < BL.swordPow(s) * 1.1 && shown !== "guard") m = "strike";
+        if (s.hero.mana >= 6 && BL.artRank(s) >= 1 && !p.ctx.witnesses && Math.random() < 0.4) m = "spell";
+        if (M.find(x => x.id === "summon") && !p.ctx.witnesses) m = "summon";
+        if (s.hero.hp < BL.maxHp(s) * 0.2 && p.ctx.flee) m = "flee";
+      }
+      BL.fight(s, m);
+    } else if (p.type === "dungeon") {
+      const ch = BL.dungeonChoices(s).filter(c => c.ok);
+      let c = pickR(ch);
+      if (smart) {
+        const hpOk = s.hero.hp > BL.maxHp(s) * 0.55;
+        c = ch.find(x => x.id === "raisebones") || ch.find(x => x.id === "pray" && s.hero.hp < BL.maxHp(s) * 0.8) || ch.find(x => x.id === "rest") || ch.find(x => ["take", "read", "speak", "pick", "disarm", "fight"].includes(x.id)) || (hpOk ? ch.find(x => x.id === "deeper") : null) || ch.find(x => x.id === "leave") || c;
+      }
+      BL.dungeon(s, c.id);
+    } else if (p.type === "battle") {
+      if (p.phase === "setup") {
+        const T = BL.tacticOptions(s).filter(t => t.ok);
+        const pref = ["hammer", "feigned", "pass", "shieldwall", "line"];
+        const t = smart ? pref.map(x => T.find(y => y.id === x)).find(Boolean) : pickR(T);
+        BL.battleSetup(s, "tactic", t.id);
+        if (smart || Math.random() < 0.5) BL.battleSetup(s, "scout");
+        if (!smart && Math.random() < 0.05) BL.battleSetup(s, "withdraw"); else BL.battleSetup(s, "begin");
+      } else if (p.phase === "done") BL.battleContinue(s);
+      else {
+        const ch = BL.roundChoices(s).filter(c => c.ok);
+        let c = pickR(ch).id;
+        if (smart) {
+          const ids = ch.map(x => x.id);
+          if (p.round === 1) c = ids.includes("loose") ? "loose" : p.att === "them" ? "hold" : "advance";
+          if (p.round === 2) c = ids.includes("pursue_feint") ? (p.known && p.tThem === "feigned" ? "hold_line" : "pursue_feint") : ids.includes("feign") ? "feign" : ids.includes("duel") && BL.swordRank(s) >= 3 ? "duel" : "reserve";
+          if (p.round === 3) c = ids.includes("pursue") ? "pursue" : "press";
+          if (ids.includes("summon") && p.mom < -1.5 && BL.hollowPower(s) > 50 && s.suspicion < 40) c = "summon";
+        }
+        BL.battleRound(s, c);
+      }
+    } else if (p.type === "raise") {
+      const I = BL.raiseInfo(s);
+      if (I.dk) BL.raise(s, "dk");
+      else if (I.maxGh > I.maxSk / 3 && I.r >= 1) BL.raise(s, "ghoul");
+      else if (I.maxSk > 0 && (!smart || I.risk < 8 || s.suspicion < 30)) BL.raise(s, "skeleton");
+      else BL.raise(s, "leave");
+    } else if (p.type === "trophy") {
+      const ch = BL.trophyChoices(s).filter(c => c.ok); BL.trophy(s, (ch.find(c => c.id === "raise") || ch[0]).id);
+    } else if (p.type === "house") {
+      BL.houseDone(s, "Bot", "We hold.", null);
+    } else { console.log("unknown pending", p.type); break; }
+  }
+  if (guard >= 400) throw new Error("stuck pending " + (s.pending && s.pending.type) + " " + JSON.stringify(s.pending).slice(0, 300));
+}
+
+function botRecruit(s, keepMult) {
+  if (!BL.canRecruit(s)) return;
+  const keep = Math.max(30, BL.wages(s) * keepMult + 40);
+  for (const t of ["cavalry", "archers", "infantry"]) {
+    const u = C.UNITS[t]; const budget = Math.max(0, s.gold - keep);
+    const share = t === "infantry" ? 1 : t === "archers" ? 0.2 : 0.25;
+    const n = Math.min(Math.floor(budget * share / u.hire), s.pool[t]);
+    if (n > 0) { const co = s.companies.find(c => c.type === t && c.men < 400); BL.recruit(s, t, n, co ? co.id : null); }
+  }
+}
+function botAction(s) {
+  botRecruit(s, process.env.FOCUS ? 1.5 : 2.2);
+  const A = BL.actions(s).filter(a => a.ok);
+  const has = id => A.find(a => a.id === id);
+  const men = BL.men(s), H = s.hero;
+  if (BL.canFound(s)) BL.found(s, null, null);
+  // gear up the hero
+  if (H.weapon < 2 && s.gold > BL.heroGearCost("weapon", H.weapon + 1) * 2 + 40) BL.buyHeroGear(s, "weapon");
+  if (H.armour < 3 && s.gold > BL.heroGearCost("armour", H.armour + 1) * 2 + 40) BL.buyHeroGear(s, "armour");
+  for (const b of s.market.books.slice()) if (s.gold > C.BOOKS[b].price * 2 + 60) BL.buyBook(s, b);
+  for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
+  if (s.hero.hp < BL.maxHp(s) * 0.5 || s.hero.wounds >= 2 || s.suspicion > 55) return ["rest"];
+  const focus = process.env.FOCUS ? 0.9 : 0.5;
+  if (has("study") && Math.random() < 0.5 * (1 - focus)) return ["study"];
+  const undrilled = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
+  if (has("drill") && undrilled.length && Math.random() < 0.5 * (1 - focus) + 0.1) return ["drill", { tactic: undrilled[0] }];
+  if (s.title >= 1) {
+    const wages = BL.wages(s);
+    if (has("contracts")) {
+      const pick = s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
+      if (pick && Math.random() < 0.5 + focus * 0.45) return ["contracts", { id: pick.id }];
+    }
+  }
+  const lair = Object.keys(s.lairs).find(k => s.lairs[k] === 1 && C.CREATURES[k].rank <= Math.max(0, BL.swordRank(s) - 1));
+  if (has("hunt") && lair && Math.random() < 0.3) return ["hunt", { lair }];
+  if (has("seek") && s.hero.lore < 5 && Math.random() < 0.3) return ["seek"];
+  if (BL.swordRank(s) >= 2 && Math.random() < 0.2) return ["delve", { site: BL.swordRank(s) >= 3 ? "deephalls" : "barrows" }];
+  if (BL.swordRank(s) >= 1 && Math.random() < 0.15) return ["delve", { site: "barrows" }];
+  if (s.title === 0 && Math.random() < 0.45) return ["pit"];
+  if (has("train_art") && Math.random() < 0.3) return ["train_art"];
+  if (s.title === 0 && s.gold < 15) return ["labour"];
+  return ["train_sword"];
+}
+
+function life(seed, smart, maxTurns = 200) {
+  const s = BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
+  resolvePending(s, smart);
+  const T = { title: [null, null, null, null, null] };
+  while (!s.dead && s.turn < maxTurns) {
+    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); return [a.id, o]; })();
+    if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
+    const ok = BL.act(s, id, opt || {});
+    if (!ok) { BL.act(s, "rest"); }
+    resolvePending(s, smart);
+    if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);
+    for (let t = 1; t <= 4; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
+    JSON.parse(BL.serialize(s));   // must stay serialisable
+  }
+  return { s, T };
+}
+
+const [mode = "", nArg = "100"] = process.argv.slice(2);
+const N = +nArg;
+if (mode === "fuzz") {
+  let err = 0;
+  for (let i = 0; i < N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) console.log("seed", 1000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
+  for (let i = 0; i < N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
+  console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
+} else if (mode === "sim") {
+  const R = { dead: 0, causes: {}, title: [0, 0, 0, 0, 0], tTurn: [[], [], [], [], []], susp: [], ren: [], men: [], hollow: [], sword: [], necro: [], wins: 0, losses: 0, gold: [], ages: [] };
+  for (let i = 0; i < N; i++) {
+    const { s, T } = life(9000 + i, true, 200);
+    if (s.dead) { R.dead++; const c = s.dead.cause.replace(/ at \d+$/, "").replace(/Slain by .*/, "Slain"); R.causes[c] = (R.causes[c] || 0) + 1; R.ages.push(s.dead.age); }
+    for (let t = 1; t <= 4; t++) if (T.title[t] != null) { R.title[t]++; R.tTurn[t].push(T.title[t]); }
+    R.susp.push(s.suspicion); R.ren.push(s.renown); R.men.push(BL.men(s)); R.hollow.push(BL.hollowCount(s)); R.sword.push(BL.swordRank(s)); R.necro.push(BL.artRank(s)); R.wins += s.wins; R.losses += s.losses; R.gold.push(s.gold);
+  }
+  const med = a => { if (!a.length) return "-"; const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  console.log(`lives ${N} (200 seasons max = 50 years)`);
+  console.log(`died ${R.dead} (median age ${med(R.ages)})`, R.causes);
+  for (let t = 1; t <= 4; t++) console.log(`reached ${C.TITLES[t].name}: ${R.title[t]} (${Math.round(R.title[t] / N * 100)}%), median season ${med(R.tTurn[t])} (year ${Math.round(med(R.tTurn[t]) / 4) || "-"})`);
+  console.log(`end: renown ${med(R.ren)}, men ${med(R.men)}, hollow ${med(R.hollow)}, sword ${C.RANKS[med(R.sword)]}, necro ${C.RANKS[Math.max(0, med(R.necro))]}, suspicion ${med(R.susp)}, gold ${med(R.gold)}`);
+  console.log(`battles won ${R.wins}, lost ${R.losses}`);
+}
+module.exports = { life, resolvePending, botAction };

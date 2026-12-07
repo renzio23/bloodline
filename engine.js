@@ -1,0 +1,1168 @@
+/* Bloodline engine: rules only, no DOM. Runs in the browser (window.BL) and in node (require) for sims.
+   All state is plain JSON so it can be saved; interactive steps live in s.pending with string handler ids. */
+(function (root) {
+const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
+const BL = {};
+BL.VERSION = "0.1.0";
+BL.SAVE_V = 1;
+let EVENTS = null;
+const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
+
+/* ---------- random (seeded, stored in the save) ---------- */
+function rnd(s) { let t = (s.rng = (s.rng + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const ri = (s, a, b) => a + Math.floor(rnd(s) * (b - a + 1));
+const rf = (s, a, b) => a + rnd(s) * (b - a);
+const chance = (s, p) => rnd(s) < p;
+const pick = (s, arr) => arr[Math.floor(rnd(s) * arr.length)];
+function wpick(s, list) { let tot = 0; for (const [, w] of list) tot += Math.max(0, w); let r = rnd(s) * tot; for (const [v, w] of list) { r -= Math.max(0, w); if (r <= 0) return v; } return list[list.length - 1][0]; }
+function gauss(s) { let u = 0, v = 0; while (!u) u = rnd(s); while (!v) v = rnd(s); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sig = x => 1 / (1 + Math.exp(-x));
+const fmt = n => Math.round(n).toLocaleString("en-US");
+BL.fmt = fmt;
+
+/* ---------- derived values ---------- */
+const has = (s, t) => s.hero.traits.includes(t);
+const rankOf = (xp, table) => { let r = 0; for (let i = 0; i < table.length; i++) if (xp >= table[i]) r = i; return r; };
+BL.swordRank = s => rankOf(s.hero.sword, C.SWORD_XP);
+BL.artRankRaw = s => rankOf(s.hero.necro, C.ART_XP);
+BL.artRank = s => s.origin ? Math.min(BL.artRankRaw(s), s.hero.lore) : -1;
+BL.loreLevel = pts => rankOf(pts, C.LORE_NEED);
+BL.genLevel = s => rankOf(s.hero.gen, C.GEN_XP) + 1;
+BL.maxHp = s => { const h = s.hero; let m = 22 + h.stats.might * 2 + (has(s, "strong") ? 6 : 0) + (has(s, "hardy") ? 4 : 0); return Math.round(m * (1 - 0.1 * Math.min(3, h.wounds))); };
+BL.maxMana = s => s.origin ? 6 + s.hero.stats.arcana * 2 + Math.max(0, BL.artRank(s)) * 8 + (C.ORIGINS[s.origin].mana || 0) : 0;
+BL.dominion = s => s.origin ? Math.round((5 + s.hero.stats.will) * C.DOMINION_MULT[Math.max(0, BL.artRank(s))]) : 0;
+BL.hollowUsed = s => { let u = 0; for (const k in C.HOLLOW) u += (s.hollow[k] || 0) * C.HOLLOW[k].dom; for (const c of s.hollow.creatures) u += C.CREATURES[c.key].dom; return u; };
+BL.hollowCount = s => { let n = 0; for (const k in C.HOLLOW) n += s.hollow[k] || 0; return n + s.hollow.creatures.length; };
+BL.hollowPower = s => { let p = 0; for (const k in C.HOLLOW) p += (s.hollow[k] || 0) * C.HOLLOW[k].power; for (const c of s.hollow.creatures) p += C.CREATURES[c.key].power; return p; };
+BL.men = s => s.companies.reduce((a, c) => a + c.men, 0);
+BL.menOf = (s, cls) => s.companies.filter(c => C.UNITS[c.type].cls === cls).reduce((a, c) => a + c.men, 0);
+BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
+const wagesDue = s => s.companies.reduce((a, c) => a + Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
+BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);
+BL.foodPrice = s => (s.season === 3 ? 1.5 : 1) * (s.hero.bg === "farmhand" ? 0.8 : 1);
+BL.foodSeasons = s => Math.floor(s.food / BL.foodNeed(s));
+BL.suspicionTier = s => { let t = C.SUSPICION[0]; for (const x of C.SUSPICION) if (s.suspicion >= x.at) t = x; return t; };
+BL.date = s => `${C.SEASONS[s.season]}, year ${s.year}`;
+BL.titleName = s => {
+  const t = C.TITLES[s.title].name;
+  if (s.title === 4 && s.house) return `${s.hero.sex === "f" ? "Lady" : "Lord"} of ${C.PLACES.ashford.name}`;
+  if (s.title >= 1 && s.company) return s.title === 1 ? `Sellsword of ${s.company.name}` : `${t} of ${s.company.name}`;
+  return t;
+};
+BL.heroName = s => s.hero.name + (s.house ? ` ${s.house.name}` : "");
+BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
+
+/* ---------- logging ---------- */
+const say = (s, t) => { s.report.push(t); };
+const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
+const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), age: s.hero.age, t, big: !!big }); };
+
+/* ---------- applying gains with readable summaries ---------- */
+function gain(s, g) {
+  const out = [];
+  const add = (k, label, v, round = true) => {
+    if (!v) return; const n = round ? Math.round(v) : v;
+    if (k === "gold") s.gold = Math.max(0, s.gold + n);
+    else if (k === "food") s.food = Math.max(0, s.food + n);
+    else if (k === "suspicion") s.suspicion = clamp(s.suspicion + n, 0, 100);
+    else if (k === "renown") s.renown = Math.max(0, s.renown + n);
+    else if (k === "infamy") s.infamy = Math.max(0, s.infamy + n);
+    else if (k === "hp") s.hero.hp = clamp(s.hero.hp + n, 0, BL.maxHp(s));
+    else if (k === "mana") s.hero.mana = clamp(s.hero.mana + n, 0, BL.maxMana(s));
+    else if (k === "lore") addLore(s, n);
+    else if (k === "sword") addSword(s, n);
+    else if (k === "necro") addNecro(s, n);
+    else if (k === "gen") addGen(s, n);
+    out.push(`${n > 0 ? "+" : ""}${fmt(n)} ${label}`);
+  };
+  if (g.suspicion > 0) g.suspicion = susp(s, g.suspicion);
+  add("gold", "gold", g.gold); add("food", "food", g.food); add("renown", "renown", g.renown); add("infamy", "infamy", g.infamy);
+  add("suspicion", "suspicion", g.suspicion); add("hp", "health", g.hp); add("mana", "mana", g.mana); add("lore", "lore", g.lore);
+  add("sword", "sword xp", g.sword); add("necro", "necromancy xp", g.necro); add("gen", "generalship xp", g.gen);
+  return out.join(", ");
+}
+BL.gain = gain;
+function susp(s, n) {   // how much suspicion actually sticks
+  let m = 1 - s.hero.stats.cunning / 50;
+  if (has(s, "shrewd")) m *= 0.85;
+  if (s.origin && C.ORIGINS[s.origin].quiet) m *= C.ORIGINS[s.origin].quiet;
+  if (s.hero.bg === "acolyte") m *= 0.85;
+  if (s.flags.noWitchTrials) m *= 0.8;
+  return Math.max(1, Math.round(n * m));
+}
+function addSword(s, n) {
+  const before = BL.swordRank(s); s.hero.sword += n; const after = BL.swordRank(s);
+  if (after > before) { sys(s, `[SYSTEM] Swordsmanship ${C.RANKS[before]} → ${C.RANKS[after]}. ${C.SWORD_TECH[after]}.`); chron(s, `Reached ${C.RANKS[after]} rank with the sword.`, after >= 4); }
+}
+function addNecro(s, n) {
+  if (!s.origin) return;
+  n = Math.round(n * C.ORIGINS[s.origin].xpMult * (has(s, "gifted") ? 1.2 : 1));
+  const before = BL.artRank(s), rawB = BL.artRankRaw(s); s.hero.necro += n; const after = BL.artRank(s), rawA = BL.artRankRaw(s);
+  if (after > before) necroUp(s, before, after);
+  else if (rawA > rawB && rawA > s.hero.lore) sys(s, `[SYSTEM] Your necromancy is ready for ${C.RANKS[rawA]} rank, but you lack the lore. Seek it.`);
+}
+function addLore(s, n) {
+  const before = BL.artRank(s), lb = s.hero.lore;
+  s.hero.lorePts += n; s.hero.lore = Math.max(s.hero.lore, BL.loreLevel(s.hero.lorePts));
+  if (s.hero.lore > lb) { sys(s, `[SYSTEM] Lore deepened (level ${s.hero.lore}).`); chron(s, `Uncovered deeper lore (level ${s.hero.lore}).`); }
+  const after = BL.artRank(s); if (after > before) necroUp(s, before, after);
+}
+function necroUp(s, b, a) {
+  sys(s, `[SYSTEM] Necromancy ${C.RANKS[b]} → ${C.RANKS[a]}. ${C.NECRO[a].spells.join(". ")}.`);
+  chron(s, `Reached ${C.RANKS[a]} rank in necromancy.`, a >= 3);
+  s.hero.mana = BL.maxMana(s);
+}
+function addGen(s, n) {
+  if (has(s, "strategist")) n *= 1.25;
+  const b = BL.genLevel(s); s.hero.gen += Math.round(n); const a = BL.genLevel(s);
+  if (a > b) sys(s, `[SYSTEM] Generalship ${b} → ${a}.`);
+}
+
+/* ---------- names ---------- */
+BL.nameFor = (s, sex) => pick(s, C.NAMES[sex === "f" ? "f" : "m"]);
+BL.companyName = s => `the ${pick(s, C.NAMES.adj)} ${pick(s, C.NAMES.noun)}`;
+const captain = s => { const sex = chance(s, 0.3) ? "f" : "m"; return { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, sex }; };
+
+/* ---------- new game ---------- */
+BL.newGame = function (o = {}) {
+  const seed = (o.seed >>> 0) || (Math.floor(Math.random() * 2 ** 31) >>> 0);
+  const bg = C.BACKGROUNDS.find(b => b.id === o.background) || C.BACKGROUNDS[0];
+  const s = {
+    v: BL.SAVE_V, ver: BL.VERSION, seed, rng: seed, turn: 0, year: 1, season: 0,
+    hero: { name: o.name || "Aldric", sex: o.sex || "m", age: 16, bg: bg.id, stats: { ...bg.stats }, traits: [...bg.traits], hp: 0, mana: 0,
+      sword: bg.swordXp || 0, necro: 0, lore: 0, lorePts: 0, gen: bg.id === "sellchild" ? 30 : 0, wounds: 0, weapon: 0, armour: bg.gear || 0, kills: 0 },
+    gold: bg.gold, food: 4, renown: bg.renown || 0, infamy: 0, suspicion: bg.suspicion || 0,
+    title: 0, origin: null, companion: null, company: null, house: null, companies: [], nextCo: 1,
+    hollow: { skeleton: 0, ghoul: 0, deathknight: 0, creatures: [] },
+    tactics: { line: { uses: 0, m: 1 } }, books: [], study: null,
+    orders: { pursue: true, prisoners: "ransom", retreat: 0, autobuy: true, idlework: true },
+    lairs: { direwolves: 1 }, contracts: [], pool: { infantry: 0, archers: 0, cavalry: 0 }, market: { books: [] },
+    plan: null, pending: null, stack: [], queue: [], report: [], sys: [], stop: null, flow: "act",
+    chronicle: [], battles: [], flags: {}, cd: {}, seen: {}, dead: null, milestones: {}, wins: 0, losses: 0
+  };
+  if (bg.tactics) for (const t of bg.tactics) s.tactics[t] = { uses: 0, m: 0 };
+  if (o.traits) for (const t of o.traits) if (!s.hero.traits.includes(t)) s.hero.traits.push(t);
+  s.hero.hp = BL.maxHp(s);
+  refreshSeason(s);
+  chron(s, `${s.hero.name}, ${bg.name.toLowerCase()}, sets out from Harrowgate at sixteen.`);
+  s.report.push(`${bg.blurb}`);
+  // The first thing that happens is the origin of your power.
+  openEvent(s, "origin");
+  return s;
+};
+
+/* ---------- pending stack ---------- */
+function push(s, p) { if (s.pending) s.stack.push(s.pending); s.pending = p; }
+function pop(s) { s.pending = s.stack.length ? s.stack.pop() : null; }
+function settle(s) { if (!s.pending && !s.dead) afterPending(s); }
+BL.settle = settle;
+function afterPending(s) {
+  if (s.flow === "action") { s.flow = "events"; endSeason(s); }
+  if (s.flow === "events") nextQueued(s);
+}
+function nextQueued(s) {
+  while (!s.pending && s.queue.length) openEvent(s, s.queue.shift());
+  if (!s.pending && s.flow === "events") { s.flow = "act"; }
+}
+
+/* ---------- actions ---------- */
+const PLANNABLE = { train_sword: 1, train_art: 1, seek: 1, study: 1, rest: 1, labour: 1 };
+BL.actions = function (s) {
+  const A = [];
+  const T = s.title, men = BL.men(s);
+  const add = (id, name, desc, ok = true, why = "", extra = {}) => A.push({ id, name, desc, ok, why, plan: !!PLANNABLE[id], ...extra });
+  add("train_sword", "Train with the sword", `Drill with a master-at-arms (3 gold). Rank ${C.RANKS[BL.swordRank(s)]}.`);
+  if (s.origin) add("train_art", "Practise necromancy", `In secret. Rank ${C.RANKS[Math.max(0, BL.artRank(s))]}. A small risk of being seen.`);
+  if (s.origin) add("seek", `Seek lore`, seekDesc(s));
+  if (T === 0) add("labour", "Work for coin", "Haul, dig and guard for a few coins.");
+  add("pit", "Fight in the pits", "Harrowgate's fighting pits: coin and a name, if you win.");
+  if (T >= 1) add("contracts", "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.` : "Nothing on the board this season.", s.contracts.length > 0 && men > 0, men ? "" : "You have no men yet. Recruit first.");
+  add("delve", "Delve a barrow", "Underground: loot, lore and bodies, with no witnesses.");
+  const lairs = Object.keys(s.lairs).filter(k => s.lairs[k] === 1);
+  add("hunt", "Hunt a monster", lairs.length ? lairs.map(k => C.CREATURES[k].name).join(", ") : "No lairs known. Rumours come with time.", lairs.length > 0, "No lairs known yet.");
+  if (T >= 1) { const ok = men > 0 && Object.keys(s.tactics).some(t => t !== "line"); add("drill", "Drill your companies", "Teach a formation you know to your men.", ok, men ? "You know no formations beyond the battle line." : "You have no men."); }
+  const unread = s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]);
+  add("study", "Study a war book", unread.length ? `${unread.map(b => C.BOOKS[b].name).join("; ")}` : "You own no unread war books. The market sometimes sells them.", unread.length > 0, "No unread war books.");
+  add("rest", "Rest and lie low", "Heal, recover mana, and let suspicion fade.");
+  return A;
+};
+function seekDesc(s) {
+  const o = s.origin;
+  const t = { witch: "Learn at Morwen's fire in the fen.", book: "Hunt for the book's missing pages.", ring: "Follow the ring's old trail with Ysolde.", pact: "Listen in the dark for the patron's voice." }[o];
+  const need = C.LORE_NEED[s.hero.lore + 1];
+  return `${t} Lore ${s.hero.lore}${need ? ` (${s.hero.lorePts}/${need})` : " (complete)"}.`;
+}
+
+BL.act = function (s, id, opt = {}) {
+  if (s.pending || s.dead) return false;
+  const A = BL.actions(s).find(a => a.id === id);
+  if (!A || !A.ok) return false;
+  s.report = []; s.sys = []; s.stop = null; s.flow = "action"; s.repDate = BL.date(s); s.lastAct = id; s.tier0 = BL.suspicionTier(s).at;
+  const f = ACT[id]; f(s, opt);
+  if (!s.pending) { s.flow = "events"; endSeason(s); nextQueued(s); }
+  if (BL.suspicionTier(s).at > s.tier0) s.stop = s.stop || "suspicion";
+  return true;
+};
+const ACT = {
+  train_sword(s) {
+    const paid = s.gold >= 3; if (paid) s.gold -= 3;
+    const base = paid ? ri(s, 32, 46) : ri(s, 18, 26);
+    const x = Math.round(base * (1 + (s.hero.stats.agility + s.hero.stats.might - 20) / 60));
+    say(s, `${paid ? "You trained under the master-at-arms at the Harrowgate yard" : "With no coin for a master, you trained alone"}. ${gain(s, { sword: x })}.`);
+    statGrow(s, chance(s, 0.5) ? "might" : "agility", 0.12);
+  },
+  train_art(s) {
+    const x = ri(s, 30, 46);
+    let t = `You practised the art where no one could see. ${gain(s, { necro: x, mana: -2 })}.`;
+    if (chance(s, 0.12)) t += ` A shepherd saw lights on the Downs. ${gain(s, { suspicion: 5 })}.`;
+    say(s, t); statGrow(s, chance(s, 0.6) ? "arcana" : "will", 0.1);
+    s.companion && (s.companion.bond = clamp(s.companion.bond + 2, 0, 100));
+  },
+  seek(s) {
+    const o = s.origin; let pts = ri(s, 1, 2) * C.ORIGINS[o].loreMult;
+    if (s.companion && s.companion.alive) pts += s.companion.bond >= 60 ? 1 : 0;
+    pts = Math.max(1, Math.round(pts));
+    const flavour = { witch: "Morwen taught you by the fire, her voice like dry reeds.", book: "Brother Aldous traced a trail of pages through old chapels and older graves.",
+      ring: "Ysolde led you to a ruined shrine where the ring grew warm.", pact: "You sat in the dark until the voice came." }[o];
+    let t = `${flavour} ${gain(s, { lore: pts, necro: ri(s, 8, 16) })}.`;
+    if (s.companion) s.companion.bond = clamp(s.companion.bond + 3, 0, 100);
+    if (chance(s, 0.3)) t += " " + revealLair(s);
+    say(s, t);
+  },
+  labour(s) { const g = ri(s, 3, 7) + (s.hero.stats.might > 10 ? 1 : 0); say(s, `You hauled sacks on the Harrowgate docks. ${gain(s, { gold: g })}.`); },
+  pit(s) {
+    const tier = s.renown < 6 ? "pitfighter" : s.renown < 20 ? (chance(s, 0.5) ? "pitfighter" : "pitchamp") : "pitchamp";
+    const foe = foeFrom(s, tier, 1 + Math.min(1.6, s.renown / 60));
+    startFight(s, foe, { kind: "pit", witnesses: true, yield: true, flee: false, done: "pitDone", data: { champ: tier === "pitchamp" } },
+      `The pit roars as you drop onto the sand. Your opponent: ${foe.name}.`);
+  },
+  contracts(s, o) {
+    const c = s.contracts.find(x => x.id === o.id) || s.contracts[0];
+    if (!c) return;
+    s.contracts = s.contracts.filter(x => x !== c);
+    runContract(s, c);
+  },
+  delve(s, o) { startDungeon(s, o.site || "barrows"); },
+  hunt(s, o) { startHunt(s, o.lair || Object.keys(s.lairs).find(k => s.lairs[k] === 1), o.party || 0); },
+  drill(s, o) {
+    const t = o.tactic; if (!t || !s.tactics[t]) return;
+    const cos = s.companies.filter(c => drillable(c, t)); let cost = 0;
+    for (const c of cos) { c.drills[t] = 1; cost += Math.ceil(c.men * 0.3); }
+    s.gold = Math.max(0, s.gold - cost);
+    say(s, cos.length ? `You drilled ${cos.map(c => c.name).join(", ")} in the ${C.TACTICS[t].name.toLowerCase()}. ${cost ? `-${fmt(cost)} gold.` : ""}` : `None of your companies can drill the ${C.TACTICS[t].name.toLowerCase()}.`);
+    if (cos.length) { for (const c of cos) c.xp += 0.5; addGen(s, 6); }
+  },
+  study(s, o) {
+    const b = o.book || s.books.find(x => !s.tactics[C.BOOKS[x].tactic]); if (!b) return;
+    if (!s.study || s.study.book !== b) s.study = { book: b, p: 0 };
+    const need = (s.hero.bg === "acolyte" || s.hero.stats.cunning >= 12 || has(s, "strategist")) ? 1 : 2;
+    s.study.p++;
+    if (s.study.p >= need) {
+      const t = C.BOOKS[b].tactic; s.tactics[t] = { uses: 0, m: 0 }; s.study = null;
+      say(s, `You finished ${C.BOOKS[b].name}. You now know the ${C.TACTICS[t].name.toLowerCase()} (${C.TACTICS[t].inspo}). Drill your companies in it before a battle. ${gain(s, { gen: 25 })}.`);
+      sys(s, `[SYSTEM] Tactic learned: ${C.TACTICS[t].name}.`); chron(s, `Learned the ${C.TACTICS[t].name.toLowerCase()} from ${C.BOOKS[b].name}.`);
+    } else say(s, `You read ${C.BOOKS[b].name} by candlelight. Half done. ${gain(s, { gen: 8 })}.`);
+  },
+  rest(s) {
+    s.hero.hp = BL.maxHp(s); s.hero.mana = BL.maxMana(s);
+    let t = `You rested and kept your head down. ${gain(s, { suspicion: -8 })}.`;
+    if (s.hero.wounds > 0 && chance(s, 0.7)) { s.hero.wounds--; t += " An old wound closed."; s.hero.hp = BL.maxHp(s); }
+    s.restedThisSeason = 1; say(s, t);
+  }
+};
+function statGrow(s, k, p) { if (chance(s, p) && s.hero.stats[k] < 20) { s.hero.stats[k]++; s.sys.push(`[SYSTEM] ${C.STAT_NAMES[k]} ${s.hero.stats[k] - 1} → ${s.hero.stats[k]}.`); } }
+function revealLair(s) {
+  const unknown = Object.keys(C.CREATURES).filter(k => !s.lairs[k]).filter(k => C.CREATURES[k].rank <= Math.max(1, BL.artRank(s) + 1) || chance(s, 0.3));
+  if (!unknown.length) return "";
+  const k = unknown[0]; s.lairs[k] = 1;
+  return `You also heard of the ${C.CREATURES[k].name.toLowerCase()} near ${C.PLACES[C.CREATURES[k].place].name}. It's now a hunt you can take.`;
+}
+BL.revealLair = revealLair;
+
+/* ---------- free actions ---------- */
+BL.canFound = s => s.title === 0 && s.renown >= 5 && s.gold >= 15;
+BL.found = function (s, name, banner) {
+  if (!BL.canFound(s)) return false;
+  s.gold -= 15; s.title = 1;
+  s.company = { name: name || BL.companyName(s), banner: banner || BL.randomBanner(s) };
+  const co = newCompany(s, "infantry", 6, "First Sworn");
+  co.gear = 1; co.fresh = 6;
+  s.report.push(`You founded ${s.company.name}. Six hungry men swore to your banner for coin and a share of the loot.`);
+  sys(s, `[SYSTEM] Title gained: Sellsword.`); chron(s, `Founded ${s.company.name}.`, true);
+  refreshSeason(s, true);
+  return true;
+};
+function newCompany(s, type, men, name) {
+  const c = { id: s.nextCo++, name: name || (type === "cavalry" ? `${pick(s, C.NAMES.adj)} Riders` : type === "archers" ? `${pick(s, C.NAMES.adj)} Bows` : `${pick(s, C.NAMES.adj)} ${pick(s, ["Shields", "Spears", "Blades", "Company"])}`),
+    type, men, gear: 1, xp: 0, captain: captain(s), drills: {} };
+  s.companies.push(c); return c;
+}
+BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
+BL.recruit = function (s, type, n, coId) {
+  if (s.title < 1) return "Found a company first.";
+  const u = C.UNITS[type]; n = Math.floor(n);
+  if (n <= 0) return "";
+  if (type === "cavalry" && s.title < 2) return "Cavalry won't ride for a band this small. Become a Captain first.";
+  n = Math.min(n, s.pool[type]);
+  const cost = Math.ceil(n * u.hire * (has(s, "shrewd") ? 0.9 : 1));
+  if (cost > s.gold) n = Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)));
+  if (n <= 0) return "You can't afford any.";
+  const paid = Math.ceil(n * u.hire * (has(s, "shrewd") ? 0.9 : 1));
+  s.gold -= paid; s.pool[type] -= n;
+  let co = coId ? s.companies.find(c => c.id === coId && c.type === type) : null;
+  if (co) { const old = co.men; co.men += n; co.fresh = (co.fresh || 0) + n; co.xp = co.xp * old / co.men; for (const t in co.drills) if (n > old) delete co.drills[t]; }
+  else { co = newCompany(s, type, n); co.fresh = n; }
+  s.report.push(`Hired ${fmt(n)} ${u.plural} into ${co.name} for ${fmt(paid)} gold.`);
+  return `Hired ${fmt(n)} ${u.plural} for ${fmt(paid)} gold.`;
+};
+const drillable = (c, t) => { const k = C.UNITS[c.type].cls; return (t === "shieldwall" || t === "pass") ? k === "inf" : t === "hammer" ? (k === "inf" || k === "cav") : t === "feigned" ? k === "cav" : false; };
+BL.drillable = drillable;
+BL.renameCompany = (s, id, name) => { const c = s.companies.find(x => x.id === id); if (c && name) c.name = String(name).slice(0, 32); };
+BL.disband = (s, id) => { s.companies = s.companies.filter(c => c.id !== id); };
+BL.mergeCompany = (s, from, into) => {
+  const a = s.companies.find(c => c.id === from), b = s.companies.find(c => c.id === into);
+  if (!a || !b || a === b || a.type !== b.type) return false;
+  const tot = a.men + b.men; b.xp = (a.xp * a.men + b.xp * b.men) / tot; b.gear = Math.min(a.gear, b.gear);
+  for (const t in b.drills) if (!a.drills[t]) delete b.drills[t];
+  b.men = tot; s.companies = s.companies.filter(c => c !== a); return true;
+};
+BL.gearCost = (c, tier) => { const g = C.GEAR[tier]; return Math.ceil(c.men * (c.type === "cavalry" ? g.cavCost : g.cost)); };
+BL.upgradeGear = (s, id) => {
+  const c = s.companies.find(x => x.id === id); if (!c || c.gear >= 3) return false;
+  const cost = BL.gearCost(c, c.gear + 1); if (cost > s.gold) return false;
+  s.gold -= cost; c.gear++; s.report.push(`${c.name} re-equipped in ${C.GEAR[c.gear].name.toLowerCase()} for ${fmt(cost)} gold.`); return true;
+};
+BL.heroGearCost = (slot, tier) => slot === "weapon" ? [0, 25, 90][tier] : [0, 20, 70, 220][tier];
+BL.buyHeroGear = (s, slot) => {
+  const cur = s.hero[slot], max = slot === "weapon" ? 2 : 3; if (cur >= max) return false;
+  const cost = BL.heroGearCost(slot, cur + 1); if (cost > s.gold) return false;
+  s.gold -= cost; s.hero[slot]++; return true;
+};
+BL.buyFood = (s, n) => { const p = BL.foodPrice(s); n = Math.min(n, Math.floor(s.gold / p)); if (n <= 0) return 0; s.gold -= Math.ceil(n * p); s.food += n; return n; };
+BL.buyBook = (s, b) => { if (!s.market.books.includes(b) || s.books.includes(b)) return false; const p = C.BOOKS[b].price; if (s.gold < p) return false; s.gold -= p; s.books.push(b); s.market.books = s.market.books.filter(x => x !== b); s.report.push(`Bought ${C.BOOKS[b].name}.`); return true; };
+BL.setOrder = (s, k, v) => { s.orders[k] = v; };
+BL.setPlan = (s, id, opt, seasons) => { s.plan = seasons > 1 ? { id, opt: opt || {}, left: seasons } : null; };
+BL.stopPlan = s => { s.plan = null; };
+
+/* Run planned seasons until something needs you. Returns how many seasons passed. */
+BL.runPlan = function (s, max = 12) {
+  let n = 0;
+  while (s.plan && !s.pending && !s.dead && n < max) {
+    const p = s.plan; const ok = BL.act(s, p.id, p.opt); n++;
+    if (!ok) { s.plan = null; break; }
+    p.left--; if (p.left <= 0) { s.plan = null; break; }
+    if (s.pending || s.stop) { s.plan = null; break; }
+  }
+  return n;
+};
+
+/* ---------- personal combat ---------- */
+function foeFrom(s, key, scale = 1) {
+  const f = C.FOES[key] || C.CREATURES[key];
+  return { key, name: f.name, hp: Math.round(f.hp * scale), max: Math.round(f.hp * scale), atk: f.atk * Math.sqrt(scale), def: f.def || 0, deceit: f.deceit || 0, undead: !!f.undead, holy: !!f.holy, tells: f.tells || null, boss: !!f.boss };
+}
+BL.foeFrom = foeFrom;
+BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + s.hero.weapon * 2 + (has(s, "strong") ? 1.5 : 0);
+const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
+function startFight(s, foe, ctx, intro) {
+  const f = { type: "fight", foe, ctx, turn: 0, log: [intro], allies: null, over: null };
+  push(s, f); nextIntent(s, f);
+}
+BL.startFight = startFight;
+function nextIntent(s, f) {
+  const w = f.foe.boss ? [["attack", 0.45], ["heavy", 0.35], ["guard", 0.2]] : [["attack", 0.5], ["heavy", 0.25], ["guard", 0.25]];
+  f.intent = wpick(s, w);
+  let shown = f.intent;
+  const dec = f.foe.deceit * (1 - s.hero.stats.cunning / 30) * (has(s, "paranoid") ? 0.5 : 1);
+  if (chance(s, dec)) shown = pick(s, ["attack", "heavy", "guard"].filter(x => x !== f.intent));
+  const n = f.foe.name.replace(/^an? /, "The ").replace(/^the /, "The ");
+  f.tell = f.foe.tells ? f.foe.tells[shown] : pick(s, C.TELLS[shown]).replace("{n}", n);
+}
+BL.fightMoves = function (s) {
+  const f = s.pending; if (!f || f.type !== "fight") return [];
+  const r = BL.artRank(s), M = [
+    { id: "strike", name: "Strike", desc: "Full attack. Weak into a guard." },
+    { id: "parry", name: "Parry", desc: "Turn their attack and counter. Wasted on a guard." },
+    { id: "feint", name: "Feint", desc: "Draw out a guard and punish it. Risky against an attack." }
+  ];
+  if (r >= 0) M.push({ id: "spell", name: "Grave Touch", desc: `Drain that ignores guards (6 mana).${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 6 });
+  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the dead", desc: "Call a band from the Hollow to fight beside you (5 mana).", ok: s.hero.mana >= 5 });
+  if (f.ctx.flee) M.push({ id: "flee", name: "Flee", desc: "Run for it." });
+  if (f.ctx.yield) M.push({ id: "yield", name: "Yield", desc: "Concede the fight." });
+  return M.map(m => ({ ok: true, ...m }));
+};
+BL.fight = function (s, move) {
+  const f = s.pending; if (!f || f.type !== "fight" || f.over) return;
+  const R = BL.swordRank(s), foe = f.foe, i = f.intent;
+  const roll = () => rf(s, 0.85, 1.15);
+  let pow = BL.swordPow(s) * roll(), dealt = 0, taken = 0, line = "";
+  const atk = foe.atk * roll(), heavy = foe.atk * 1.8 * roll(), arm = armour(s);
+  const hit = x => Math.max(1, x - arm);
+  const intentDmg = i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0;
+  if (move === "strike") {
+    if (i === "guard") { dealt = pow * 0.45; line = "Your blow lands on their guard."; }
+    else if (i === "attack") { dealt = pow; taken = intentDmg * 0.8; line = "You trade blows."; }
+    else { dealt = pow; taken = intentDmg; line = "You strike as they swing their heavy blow; both land."; }
+    if (R >= 4 && chance(s, 0.1)) { dealt *= 2; line += " A killing blow!"; }
+  } else if (move === "parry") {
+    if (i === "attack") { dealt = pow * (R >= 1 ? 0.9 : 0.6); line = "You turn their blade and strike back."; }
+    else if (i === "heavy") { taken = intentDmg * 0.5; line = "You catch the heavy blow, but it jars you."; }
+    else { line = "You wait for an attack that never comes."; }
+  } else if (move === "feint") {
+    if (i === "guard") { dealt = pow * (R >= 2 ? 1.8 : 1.4); line = "Your feint draws their guard wide. You cut through."; }
+    else if (i === "attack") { dealt = pow * 0.3; taken = intentDmg; line = "You feint into their attack and pay for it."; }
+    else { dealt = pow * 0.5; taken = intentDmg * 0.7; line = "Your feint half-dodges their heavy blow."; }
+  } else if (move === "spell") {
+    if (s.hero.mana < 6) return;
+    s.hero.mana -= 6; dealt = (4 + s.hero.stats.arcana * 0.5 + BL.artRank(s) * 3) * roll() * (foe.holy ? 0.6 : 1);
+    taken = i === "guard" ? 0 : intentDmg * 0.8; line = "Grave cold pours from your hand into them.";
+    addNecro(s, 3);
+    if (f.ctx.witnesses) { const g = gain(s, { suspicion: f.ctx.kind === "pit" ? 10 : 7 }); line += ` Someone saw. ${g}.`; }
+  } else if (move === "summon") {
+    if (s.hero.mana < 5 || f.allies) return;
+    s.hero.mana -= 5; f.allies = summonBand(s);
+    line = `The air tears. ${f.allies.desc} step out of the Hollow beside you.`;
+    if (f.ctx.witnesses) line += ` ${gain(s, { suspicion: 20 })}.`;
+  } else if (move === "flee") {
+    if (chance(s, 0.45 + s.hero.stats.agility * 0.02)) { f.log.push("You break away and run."); return endFight(s, f, "fled"); }
+    taken = intentDmg; line = "You turn to run, and they catch you.";
+  } else if (move === "yield") { f.log.push("You yield."); return endFight(s, f, "lost"); }
+  if (dealt) dealt = Math.max(1, dealt - foe.def * 0.5);
+  if (f.allies && f.allies.hp > 0) {
+    const ad = f.allies.dmg * roll(); dealt += ad; line += ` Your dead hack at them (${Math.round(ad)}).`;
+    if (taken && chance(s, 0.4)) { f.allies.hp -= taken; line += " The blow falls on your dead instead."; taken = 0; if (f.allies.hp <= 0) { line += " Your summoned band falls apart."; loseAllies(s, f.allies); } }
+  }
+  foe.hp = Math.max(0, foe.hp - dealt); s.hero.hp = Math.max(0, s.hero.hp - taken);
+  f.turn++;
+  f.log.push(`${line}${dealt ? ` You deal ${Math.round(dealt)}.` : ""}${taken ? ` You take ${Math.round(taken)}.` : ""}`);
+  if (foe.hp <= 0) return endFight(s, f, "won");
+  if (s.hero.hp <= 0) return endFight(s, f, "lost", taken);
+  nextIntent(s, f);
+};
+function summonBand(s) {
+  const cap = 12 + Math.max(0, BL.artRank(s)) * 12; let left = cap, dmg = 0, hp = 0; const used = {}, parts = [];
+  for (const k of ["deathknight", "ghoul", "skeleton"]) {
+    const u = C.HOLLOW[k], n = Math.min(s.hollow[k] || 0, Math.floor(left / u.dom)); if (n <= 0) continue;
+    used[k] = n; left -= n * u.dom; dmg += n * u.power * 1.3; hp += n * u.power * 8; parts.push(`${n} ${n === 1 ? u.one : u.name.toLowerCase()}`);
+  }
+  let cre = null;
+  if (!parts.length && s.hollow.creatures.length) { cre = s.hollow.creatures[0]; const c = C.CREATURES[cre.key]; dmg = c.power * 0.5; hp = c.power * 4; parts.push(cre.name); }
+  return { used, cre: cre ? cre.key : null, dmg, hp, desc: parts.join(", ").replace(/^./, c => c.toUpperCase()) };
+}
+function loseAllies(s, a) { for (const k in a.used) s.hollow[k] = Math.max(0, s.hollow[k] - Math.ceil(a.used[k] * 0.5)); }
+function endFight(s, f, result, lastHit = 0) {
+  f.over = result;
+  let dead = false;
+  if (result === "lost" && f.ctx.kind !== "pit") {
+    const risk = { dungeon: 0.22, hunt: 0.28, duel: 0.18, event: 0.2 }[f.ctx.kind] || 0.2;
+    const over = lastHit > BL.maxHp(s) * 0.35 ? 1.4 : 1;
+    if (chance(s, risk * over * (has(s, "hardy") ? 0.7 : 1))) dead = true;
+  }
+  if (result === "lost") {
+    s.hero.wounds = Math.min(3, s.hero.wounds + 1); s.hero.hp = Math.max(1, Math.round(BL.maxHp(s) * 0.3));
+    if (dead) { f.log.push("Darkness takes you."); return die(s, `Slain by ${f.foe.name}`); }
+    f.log.push("You go down, but you live. A wound that will need time.");
+  }
+  if (result === "won") { s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
+  if (f.allies) f.log.push("Your dead sink back into the Hollow.");
+}
+BL.fightContinue = function (s) {
+  const f = s.pending; if (!f || f.type !== "fight" || !f.over) return;
+  const h = f.ctx.done; pop(s);
+  if (h && DONE[h]) DONE[h](s, f.over, f.ctx.data || {}, f);
+  settle(s);
+};
+
+/* ---------- handlers when a fight ends ---------- */
+const DONE = {
+  pitDone(s, r, d) {
+    if (r === "won") { const g = d.champ ? ri(s, 25, 45) : ri(s, 9, 18); say(s, `You won in the pits. ${gain(s, { gold: g, renown: d.champ ? 3 : 2 })}.`); if (d.champ) chron(s, "Beat the pit champion of Harrowgate."); }
+    else say(s, `You lost in the pits and limped home. ${gain(s, { renown: 0 })}`.replace(/\. $/, "."));
+  },
+  dgFight(s, r, d, f) {
+    const g = s.pending; if (!g || g.type !== "dungeon") return;
+    if (r === "won") {
+      g.corpses += f.foe.boss ? 0 : (g.tier === 2 ? 3 : 2); g.loot.gold += ri(s, ...C.DUNGEONS[g.site].gold) / 2;
+      if (f.foe.boss) {
+        g.champions.push(f.foe.name); g.loot.gold += ri(s, 40, 90) * g.tier; g.loot.pages += 2;
+        if (chance(s, 0.5)) { const b = pick(s, Object.keys(C.BOOKS).filter(k => !s.books.includes(k))); if (b) g.loot.books.push(b); }
+        g.cleared = 1; g.room = { kind: "done", text: `${f.foe.name} falls and does not rise, unless you make it.` };
+        chron(s, `Destroyed ${f.foe.name} in ${C.DUNGEONS[g.site].name}.`, true);
+        s.renown += 4 * g.tier;
+      } else g.room = { kind: "clear", text: `${cap(f.foe.name)} lies still.` };
+    } else if (r === "fled") { g.room = { kind: "fled", text: "You fled back the way you came." }; leaveDungeon(s, g, 0.5); }
+    else { g.room = { kind: "lost", text: "You crawl out of the dark, leaving most of the loot behind." }; leaveDungeon(s, g, 0.25); }
+  },
+  huntDone(s, r, d) {
+    const k = d.lair, c = C.CREATURES[k];
+    if (r !== "won") { say(s, r === "fled" ? `You fled from the ${c.name.toLowerCase()}.` : `The ${c.name.toLowerCase()} beat you.`); return; }
+    chron(s, `Slew the ${c.name.toLowerCase()}.`, c.rank >= 3);
+    s.lairs[k] = 2;
+    push(s, { type: "trophy", lair: k, party: d.party });
+  },
+  battleDuel(s, r, d) {
+    const b = s.pending; if (!b || b.type !== "battle") return;
+    b.duel = r;
+    if (r === "won") { b.champDead = 1; chron(s, `Slew ${b.them.champion.name} in single combat at ${b.name}.`, true); s.renown += 4; }
+    resolveRound(s, b, "duel");
+  },
+  eventFight(s, r, d) {
+    const e = EVMAP()[d.ev]; if (!e || !e.after || s.dead) return;
+    const t = clean(e.after(s, H, r, d) || ""); if (s.dead) return;
+    const p = s.pending; if (p && p.type === "event" && p.id === d.ev) p.result = t || p.result;
+    if (t) say(s, `${e.title && typeof e.title === "string" ? e.title : "Outcome"}: ${t}`);
+  }
+};
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*\.\s*$/, "").trim();
+BL.clean = clean;
+
+/* ---------- dungeons ---------- */
+function startDungeon(s, site) {
+  const D = C.DUNGEONS[site];
+  const floors = ri(s, D.floors[0], D.floors[1]);
+  const g = { type: "dungeon", site, tier: D.tier, floor: 0, floors, loot: { gold: 0, pages: 0, books: [], items: [] }, corpses: 0, champions: [], room: null, log: [], cleared: 0 };
+  push(s, g); nextRoom(s, g);
+}
+function nextRoom(s, g) {
+  g.floor++;
+  if (g.floor >= g.floors) { g.room = { kind: "boss", foe: C.DUNGEONS[g.site].boss, text: `The last chamber. Something sits on a throne of bones and turns its head toward you.` }; return; }
+  const kind = wpick(s, [["fight", 40], ["trap", 12], ["shrine", 9], ["treasure", 12], ["door", 8], ["rest", 7], ["bones", 7], ["inscription", 6]]);
+  const D = C.DUNGEONS[g.site], texts = {
+    fight: "Something moves in the dark ahead.", trap: "The floor here is worked stone, too regular. A trap.", shrine: "A shrine to a forgotten god, its offering bowl still full.",
+    treasure: "Grave goods glint in a niche.", door: "A sealed door, carved with warnings.", rest: "A dry chamber, quiet. You could rest a while.",
+    bones: "An ossuary: shelves of old bones, thousands of them.", inscription: "Writing on the wall in the old script."
+  };
+  g.room = { kind, text: texts[kind] };
+  if (kind === "fight") { g.room.foe = pick(s, D.foes); g.room.text = `${cap(C.FOES[g.room.foe].name)} blocks the way.`; }
+}
+BL.dungeonChoices = function (s) {
+  const g = s.pending; if (!g || g.type !== "dungeon") return [];
+  const k = g.room.kind, r = BL.artRank(s), C2 = [];
+  const add = (id, name, desc, ok = true) => C2.push({ id, name, desc, ok });
+  if (k === "fight" || k === "boss") add("fight", "Fight", "Draw steel.");
+  if (k === "trap") { add("disarm", "Disarm it", `Cunning ${s.hero.stats.cunning}.`); add("leap", "Leap across", `Agility ${s.hero.stats.agility}.`); }
+  if (k === "shrine") { add("pray", "Pray", "Ask the old god for healing."); if (r >= 0) add("defile", "Drain the offering", "Mana for you. Old gods hold grudges."); }
+  if (k === "treasure") add("take", "Take it", "");
+  if (k === "door") { add("force", "Force it", `Might ${s.hero.stats.might}.`); add("pick", "Pick the seal", `Cunning ${s.hero.stats.cunning}.`); if (r >= 1) add("speak", "Ask the dead to open it", "Necromancy D."); }
+  if (k === "rest") add("rest", "Rest", "Recover some health and mana.");
+  if (k === "bones" && r >= 0) add("raisebones", "Raise the old bones", "Skeletons for the Hollow. Costs mana.", s.hero.mana >= 3);
+  if (k === "inscription") add("read", "Read it", s.origin === "book" ? "Brother Aldous will know the script." : "Cunning or lore helps.");
+  if (["clear", "trap_done", "done_room", "rest_done", "skip"].includes(k) || g.room.resolved) {
+    C2.length = 0;
+    if (!g.cleared && g.floor < g.floors) add("deeper", `Go deeper (floor ${g.floor + 1} of ${g.floors})`, g.floor + 1 >= g.floors ? "The last chamber." : "");
+    add("leave", "Climb out with your loot", lootLine(g));
+    return C2;
+  }
+  if (k === "done") { add("leave", "Climb out with your loot", lootLine(g)); return C2; }
+  if (!["fight", "boss"].includes(k)) add("skip", "Move on", "Leave it.");
+  if (g.floor > 1 && !["fight", "boss"].includes(k)) add("leave", "Climb out now", lootLine(g));
+  return C2;
+};
+const lootLine = g => `${fmt(g.loot.gold)} gold${g.loot.pages ? `, ${g.loot.pages} lore` : ""}${g.loot.books.length ? `, ${g.loot.books.length} book` : ""}${g.corpses ? `, ${g.corpses} bodies to raise` : ""}`;
+BL.dungeon = function (s, id) {
+  const g = s.pending; if (!g || g.type !== "dungeon") return;
+  const st = s.hero.stats, D = C.DUNGEONS[g.site], rm = g.room;
+  const res = t => { rm.text = t; rm.resolved = 1; };
+  switch (id) {
+    case "fight": {
+      const scale = g.tier === 2 ? 1 : 1 + (g.floor - 1) * 0.08;
+      startFight(s, foeFrom(s, rm.foe || D.boss, scale), { kind: "dungeon", witnesses: false, flee: true, summon: true, done: "dgFight" }, rm.text);
+      return;
+    }
+    case "disarm": case "leap": {
+      const stat = id === "disarm" ? st.cunning : st.agility;
+      if (chance(s, 0.3 + stat * 0.035 - (g.tier - 1) * 0.1)) { res("You get past it cleanly."); g.loot.gold += ri(s, 3, 10); }
+      else { const d = ri(s, 4, 9) * g.tier; s.hero.hp = Math.max(1, s.hero.hp - d); res(`The trap catches you. You lose ${d} health.`); }
+      return;
+    }
+    case "pray": { const hl = Math.round(BL.maxHp(s) * 0.35); s.hero.hp = Math.min(BL.maxHp(s), s.hero.hp + hl); res(`Warmth spreads through you. +${hl} health.`); return; }
+    case "defile": { s.hero.mana = BL.maxMana(s); if (chance(s, 0.3)) { const d = ri(s, 5, 10); s.hero.hp = Math.max(1, s.hero.hp - d); res(`You drink the shrine's power dry. Mana full. Something old bites back: -${d} health.`); } else res("You drink the shrine's power dry. Mana full."); return; }
+    case "take": { if (chance(s, 0.12)) { const d = ri(s, 4, 8); s.hero.hp = Math.max(1, s.hero.hp - d); res(`A needle in the lock. -${d} health. The goods are still yours.`); } else res("Gold, rings, a jewelled cup."); g.loot.gold += ri(s, ...D.gold) * 1.5; if (chance(s, 0.12)) g.loot.pages++; return; }
+    case "force": case "pick": case "speak": {
+      const ok = id === "speak" ? true : chance(s, 0.3 + (id === "force" ? st.might : st.cunning) * 0.035);
+      if (ok) { g.loot.gold += ri(s, ...D.gold) * 2; let t = "The door gives. Beyond it, an untouched tomb."; if (chance(s, 0.35)) { g.loot.pages++; t += " A loose page of the old script."; } if (chance(s, 0.12)) { const b = pick(s, Object.keys(C.BOOKS).filter(k => !s.books.includes(k) && !g.loot.books.includes(k))); if (b) { g.loot.books.push(b); t += ` A war book: ${C.BOOKS[b].name}.`; } } res(t); }
+      else res("The door holds.");
+      return;
+    }
+    case "rest": { s.hero.hp = Math.min(BL.maxHp(s), s.hero.hp + Math.round(BL.maxHp(s) * 0.25)); s.hero.mana = Math.min(BL.maxMana(s), s.hero.mana + 6); res("You rest a while in the dark."); return; }
+    case "raisebones": {
+      const n = Math.min(ri(s, 4, 9) * g.tier, BL.dominion(s) - BL.hollowUsed(s), Math.floor(s.hero.mana / 0.6));
+      if (n <= 0) { res("The Hollow can hold no more."); return; }
+      s.hero.mana -= Math.ceil(n * 0.6); s.hollow.skeleton += n; addNecro(s, n * 2);
+      res(`${n} skeletons clatter up from the shelves and walk into the Hollow.`); return;
+    }
+    case "read": {
+      const ok = s.origin === "book" || chance(s, 0.35 + st.cunning * 0.025 + s.hero.lore * 0.05);
+      if (ok) { g.loot.pages += 1; res("You make out a fragment of the old lore. (+1 lore when you leave)"); } else res("The script means nothing to you.");
+      return;
+    }
+    case "skip": res("You leave it be."); return;
+    case "deeper": nextRoom(s, g); return;
+    case "leave": leaveDungeon(s, g, 1); settle(s); return;
+  }
+};
+function leaveDungeon(s, g, keep) {
+  const gold = Math.round(g.loot.gold * keep), lore = keep >= 1 ? g.loot.pages : 0;
+  const parts = [];
+  const gt = gain(s, { gold, lore, renown: g.cleared ? 0 : Math.round(g.floor / 2) });
+  if (gt) parts.push(gt);
+  if (keep >= 1) for (const b of g.loot.books) if (!s.books.includes(b)) { s.books.push(b); parts.push(C.BOOKS[b].name); }
+  say(s, `You climbed out of ${C.DUNGEONS[g.site].name} after ${g.floor} floor${g.floor === 1 ? "" : "s"}${g.cleared ? ", the place cleared" : ""}. ${parts.join(", ")}.`);
+  const corpses = keep >= 1 ? g.corpses : 0, champs = keep >= 1 ? g.champions : [];
+  pop(s);
+  if (s.origin && (corpses || champs.length)) push(s, raisePending(s, { bodies: corpses, champions: champs, where: "dungeon", witnesses: 0 }));
+}
+
+/* ---------- hunting ---------- */
+function startHunt(s, lair, party) {
+  const c = C.CREATURES[lair]; if (!c) return;
+  const men = Math.min(party || 0, BL.men(s));
+  const f = foeFrom(s, lair, 1);
+  startFight(s, f, { kind: "hunt", witnesses: men > 0, flee: true, summon: men === 0, done: "huntDone", data: { lair, party: men } },
+    `You track the ${c.name.toLowerCase()} to its lair near ${C.PLACES[c.place].name}${men ? `, with ${fmt(men)} of your men` : ", alone"}.`);
+  if (men) { const fp = s.pending; fp.allies = { used: {}, dmg: Math.sqrt(men) * 1.6, hp: men * 3, desc: `${fmt(men)} of your men`, living: 1 }; }
+}
+BL.trophyChoices = function (s) {
+  const t = s.pending; if (!t || t.type !== "trophy") return [];
+  const c = C.CREATURES[t.lair], r = BL.artRank(s), room = BL.dominion(s) - BL.hollowUsed(s);
+  const out = [{ id: "trophy", name: "Take the trophy", desc: `Sell the hide and claim the bounty: about ${c.reward} gold and ${c.renown} renown.`, ok: true }];
+  if (s.origin) {
+    let why = ""; if (r < c.rank) why = `Needs ${C.RANKS[c.rank]} rank necromancy.`; else if (room < c.dom) why = `Needs ${c.dom} free dominion (you have ${room}).`;
+    out.push({ id: "raise", name: `Raise it`, desc: why || `Bind it into the Hollow as ${c.raised}. ${t.party ? "Your men are watching: you'll have to send them away first." : "No one is here to see."}`, ok: !why });
+  }
+  return out;
+};
+BL.trophy = function (s, id) {
+  const t = s.pending; if (!t || t.type !== "trophy") return;
+  const c = C.CREATURES[t.lair];
+  if (id === "raise") {
+    let txt = `You put your hand on the ${c.name.toLowerCase()} and pull. It rises.`;
+    if (t.party && !chance(s, 0.45 + s.hero.stats.cunning * 0.02)) txt += ` One of your men looked back. ${gain(s, { suspicion: 15 })}.`;
+    else if (t.party) txt += " You sent the men ahead first. No one saw.";
+    s.hollow.creatures.push({ key: t.lair, name: c.raised }); addNecro(s, 30 * c.rank);
+    sys(s, `[SYSTEM] Raised ${c.raised}.`); chron(s, `Raised ${c.raised} into the Hollow.`, true);
+    txt += ` ${gain(s, { renown: Math.round(c.renown / 2) })}.`;
+    say(s, txt);
+  } else say(s, `You took the trophy. ${gain(s, { gold: c.reward, renown: c.renown })}.`);
+  pop(s); settle(s);
+};
+
+/* ---------- raising the dead ---------- */
+function raisePending(s, o) { return { type: "raise", bodies: Math.round(o.bodies), champions: o.champions || [], where: o.where, witnesses: o.witnesses || 0, done: 0 }; }
+BL.raiseInfo = function (s) {
+  const p = s.pending; if (!p || p.type !== "raise") return null;
+  const r = BL.artRank(s), room = BL.dominion(s) - BL.hollowUsed(s), perMana = C.RAISE_MANA[Math.max(0, r)];
+  const byMana = Math.floor(s.hero.mana / perMana);
+  const maxSk = Math.max(0, Math.min(p.bodies, room, byMana));
+  const maxGh = r >= 1 ? Math.max(0, Math.min(p.bodies, Math.floor(room / 2), byMana)) : 0;
+  const dk = r >= 2 && p.champions.length && room >= 10 && s.hero.mana >= 10;
+  const risk = p.witnesses ? Math.round(susp(s, 3 + maxSk / 40)) : 0;
+  return { r, room, maxSk, maxGh, dk, risk, perMana };
+};
+BL.raise = function (s, kind, n) {
+  const p = s.pending; if (!p || p.type !== "raise") return;
+  const I = BL.raiseInfo(s);
+  if (kind === "leave") { if (p.bodies) say(s, `You left ${fmt(p.bodies)} dead where they lay.`); pop(s); settle(s); return; }
+  if (kind === "dk" && I.dk) {
+    const name = p.champions.shift(); s.hollow.deathknight++; s.hero.mana -= 10; addNecro(s, 40);
+    sys(s, `[SYSTEM] ${cap(name)} rises as a death knight.`); chron(s, `Bound ${name} as a death knight.`, true);
+    say(s, `${cap(name)} rises again, yours now.`);
+    if (p.witnesses) say(s, `It was done at night, away from camp. ${gain(s, { suspicion: 4 })}.`);
+    if (!p.bodies && !p.champions.length) { pop(s); settle(s); }
+    return;
+  }
+  const max = kind === "ghoul" ? I.maxGh : I.maxSk; n = Math.min(max, n == null ? max : n);
+  if (n <= 0) { pop(s); settle(s); return; }
+  s.hollow[kind === "ghoul" ? "ghoul" : "skeleton"] += n; p.bodies -= n;
+  s.hero.mana = Math.max(0, s.hero.mana - Math.ceil(n * I.perMana)); addNecro(s, Math.min(60, n * 0.8 + 4));
+  let t = `You raised ${fmt(n)} ${kind === "ghoul" ? "ghouls" : "skeletons"} into the Hollow.`;
+  if (p.witnesses) t += ` Grave work at night near your own camp. ${gain(s, { suspicion: 3 + n / 40 })}.`;
+  say(s, t);
+  if (!p.champions.length || !BL.raiseInfo(s).dk) { pop(s); settle(s); }
+};
+
+/* ---------- contracts and battles ---------- */
+function refreshSeason(s, keepPool) {
+  const R = s.renown;
+  if (!keepPool || true) s.pool = { infantry: Math.round(Math.min(700, 10 + R * 2.6 + s.title * 20)), archers: Math.round(Math.min(350, 5 + R * 1.3)), cavalry: s.title >= 2 ? Math.round(Math.min(220, 4 + R * 0.6)) : 0 };
+  s.contracts = s.title >= 1 ? genContracts(s) : [];
+  if (chance(s, 0.35) || s.turn === 0) { const left = Object.keys(C.BOOKS).filter(b => !s.books.includes(b) && !s.market.books.includes(b)); if (left.length && s.market.books.length < 2) s.market.books.push(pick(s, left)); }
+}
+function armyPower(s) { return s.companies.reduce((a, c) => a + c.men * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult, 0); }
+BL.armyPower = armyPower;
+function genContracts(s) {
+  const men = Math.max(5, BL.men(s)), out = [], T = s.title;
+  const kinds = [["escort", 3], ["bandits", 4]];
+  if (T >= 2 || men >= 80) kinds.push(["raiders", 3], ["pass", 2]);
+  if (T >= 3 || men >= 350) kinds.push(["skirmish", 4]);
+  const n = ri(s, 2, 3);
+  for (let i = 0; i < n; i++) out.push(makeContract(s, wpick(s, kinds), men, i));
+  return out;
+}
+const ENEMY = {
+  bandits: { mix: [["bandits", 0.85], ["archers", 0.15]], tactics: ["line"], pay: 2.6, champ: "banditchief" },
+  raiders: { mix: [["raiders", 0.7], ["horsearch", 0.15], ["archers", 0.15]], tactics: ["line", "feigned"], pay: 3, champ: "knight" },
+  clansmen: { mix: [["clansmen", 0.85], ["archers", 0.15]], tactics: ["line", "shieldwall"], pay: 3, champ: "knight" },
+  host: { mix: [["levy", 0.55], ["infantry", 0.25], ["archers", 0.1], ["knights", 0.1]], tactics: ["line", "shieldwall", "hammer"], pay: 3.2, champ: "knight" }
+};
+function enemyArmy(s, kind, menTarget) {
+  const E = ENEMY[kind];
+  const units = E.mix.map(([type, share]) => ({ type, men: Math.max(1, Math.round(menTarget * share)), q: 1, xp: 0 })).filter(u => u.men > 0);
+  return { kind, units, gen: clamp(Math.round(1 + Math.sqrt(menTarget) / 9 + rf(s, -1, 1.5)), 1, 7), tactics: E.tactics.slice(), champion: E.champ };
+}
+function makeContract(s, kind, men, i) {
+  const pw = armyPower(s) + BL.heroWorth(s);
+  const mult = i === 0 ? rf(s, 0.45, 0.8) : rf(s, 0.55, 1.35);
+  const P = { escort: { place: pick(s, ["redford", "harrowgate", "greywood"]), enemy: "bandits", att: "them", name: "Guard a salt caravan", desc: "Escort a caravan. It may be ambushed, or not." },
+    bandits: { place: pick(s, ["greywood", "kessfen", "barrowdowns"]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
+    raiders: { place: pick(s, ["ashford", "redford", "harrowgate"]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
+    pass: { place: "wolfgap", enemy: "clansmen", att: "them", name: "Hold Wolfgap for a season", desc: "Clansmen want the pass. Hold it." },
+    skirmish: { place: pick(s, ["redford", "ashford", "barrowdowns"]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for Lord Vane against ${pick(s, C.NAMES.enemyLord)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
+  const powPerMan = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }[P.enemy];
+  const enemyMen = Math.min(4000, Math.max(8, Math.round(pw * mult / powPerMan)));
+  const e = enemyArmy(s, P.enemy, enemyMen);
+  const ambush = kind === "escort" ? chance(s, 0.6) : true;
+  const pay = Math.round(25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1));
+  const ratio = pw / (enemyMen * powPerMan);
+  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  return { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
+}
+function runContract(s, c) {
+  if (c.kind === "escort" && !c.ambush) { say(s, `The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: 1 })}.`); return; }
+  const est = c.est, mine = BL.men(s);
+  if (s.orders.retreat && est >= mine * s.orders.retreat) { say(s, `Your standing orders say not to fight at ${s.orders.retreat} to 1. You turned the contract down at the last moment. ${gain(s, { renown: -2 })}.`); return; }
+  startBattle(s, { name: `${c.name}`, place: c.place, att: c.att, enemy: c.enemy, contract: c,
+    intro: c.kind === "escort" ? `Bandits burst out of the trees at ${C.PLACES[c.place].name}!` : `${c.desc} At ${C.PLACES[c.place].name}.` });
+}
+BL.startBattle = startBattle;
+function startBattle(s, o) {
+  const T = C.PLACES[o.place].terrain;
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0).map(c => ({ co: c.id, name: c.name, type: c.type, men: c.men, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult })), gen: BL.genLevel(s) };
+  you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
+  if (o.allies) for (const a of o.allies) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, q: 1, vet: 1 });
+  const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, q: u.q || 1, vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06) : null };
+  const b = { type: "battle", id: `b${s.turn}-${s.battles.length}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
+    morale: { you: 100, them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
+    contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null };
+  b.tThem = aiTactic(s, b);
+  push(s, b);
+}
+const sumMen = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0);
+function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
+BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
+function aiTactic(s, b) {
+  const T = C.TERRAIN[b.terrain], them = b.them, opts = [["line", 1]];
+  const def = b.att === "you";
+  for (const t of them.tactics) {
+    if (t === "shieldwall" && shareOf(them, "inf") >= 0.5) opts.push([t, 2]);
+    if (t === "hammer" && shareOf(them, "cav") >= 0.08 && !["forest", "marsh", "pass"].includes(b.terrain)) opts.push([t, 2.5]);
+    if (t === "feigned" && shareOf(them, "cav") >= 0.12 && b.terrain !== "marsh") opts.push([t, 2]);
+  }
+  if (def && T.pass && them.tactics.includes("pass")) opts.push(["pass", 4]);
+  if (def && (b.terrain === "pass" || b.terrain === "ford") && them.kind === "clansmen") opts.push(["pass", 3]);
+  return wpick(s, opts);
+}
+BL.tacticOptions = function (s) {
+  const b = s.pending; if (!b || b.type !== "battle") return [];
+  const out = [], you = b.you, inf = shareOf(you, "inf"), cav = shareOf(you, "cav"), def = b.att === "them";
+  const drilled = (t, cls) => s.companies.some(c => c.men > 0 && C.UNITS[c.type].cls === cls && c.drills[t]);
+  for (const t of Object.keys(C.TACTICS)) {
+    let why = "";
+    if (!s.tactics[t]) why = "You don't know it yet.";
+    else if (t === "shieldwall" && inf < 0.5) why = "Needs infantry to be at least half your army.";
+    else if (t === "hammer") { if (["forest", "marsh", "pass"].includes(b.terrain)) why = "No room for cavalry to wheel here."; else if (cav < 0.1) why = "Needs cavalry to be a tenth of your army."; else if (!drilled("hammer", "inf") || !drilled("hammer", "cav")) why = "Drill infantry and cavalry in it first."; }
+    else if (t === "feigned") { if (b.terrain === "marsh") why = "Not in a marsh."; else if (cav < 0.15) why = "Needs cavalry to be a sixth of your army."; else if (!drilled("feigned", "cav")) why = "Drill your cavalry in it first."; }
+    else if (t === "pass") { if (!def) why = "Only when you're defending."; else if (!["pass", "ford"].includes(b.terrain)) why = "Needs a pass or a ford."; else if (!drilled("pass", "inf")) why = "Drill your infantry in it first."; }
+    out.push({ id: t, name: C.TACTICS[t].name, ok: !why, why, mastered: s.tactics[t] && s.tactics[t].m });
+  }
+  return out;
+};
+BL.battleSetup = function (s, cmd, val) {
+  const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "setup") return;
+  if (cmd === "tactic") { const o = BL.tacticOptions(s).find(x => x.id === val); if (o && o.ok) b.tYou = val; }
+  else if (cmd === "scout" && !b.scouted) {
+    b.scouted = 1;
+    if (chance(s, 0.45 + s.hero.stats.cunning * 0.025 + (b.them.gen < 3 ? 0.1 : 0))) { b.known = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem].name.toLowerCase()}. True numbers: ${fmt(b.start.them)}.`); }
+    else b.log.push("Your scouts came back with nothing useful.");
+  }
+  else if (cmd === "withdraw") { b.phase = "done"; b.result = "declined"; b.log.push("You refuse the fight and march away."); finishBattle(s, b); }
+  else if (cmd === "begin") { b.phase = "r1"; b.round = 1; b.log.push(`You form up in a ${C.TACTICS[b.tYou].name.toLowerCase()}.`); }
+};
+BL.roundChoices = function (s) {
+  const b = s.pending; if (!b || b.type !== "battle" || !/^r/.test(b.phase)) return [];
+  const out = [], add = (id, name, desc, ok = true) => out.push({ id, name, desc, ok });
+  const hasArch = shareOf(b.you, "arch") > 0.05, def = b.att === "them", hollow = s.origin && BL.hollowCount(s) > 0 && !b.summoned;
+  if (b.round === 1) {
+    if (hasArch) add("loose", "Loose arrows", "Your archers open the battle.");
+    add("advance", "Advance", def ? "Leave your ground and meet them." : "Close the distance steadily.");
+    add("hold", "Hold your ground", def ? "Make them come to you." : "Wait for them to move. Attackers gain little by waiting.");
+  } else if (b.round === 2) {
+    if (b.theirFeint === "shown") {
+      const hint = b.known && b.tThem === "feigned" ? " Your scouts said they practise a feigned retreat." : b.known ? " Your scouts saw no sign they drill a feint." : "";
+      add("pursue_feint", "Pursue them", `Ride them down: a rout, or a trap?${hint}`);
+      add("hold_line", "Hold the line", "Let them go and keep your formation.");
+      return out;
+    }
+    add("commit", "Commit the reserves", "Throw everything in now. Less left for the end.");
+    add("reserve", "Hold the reserves", "Weather the clash; keep fresh men for the end.");
+    if (b.tYou === "feigned") add("feign", "Feign flight", "Your cavalry pretends to break. If they chase, turn and crush them.");
+    if (b.them.champion && !b.duel) add("duel", "Challenge their champion", `${cap(b.them.champion.name)} rides along their line. Fight them yourself.`, s.hero.hp > BL.maxHp(s) * 0.4);
+  } else {
+    add("press", "Press the attack", "Everything into one last push.");
+    if (b.mom > 0) add("pursue", "Press and pursue", "Win, then ride down the routed: more dead, fewer survivors.");
+    add("withdraw", "Sound the retreat", "Save your men. Lose the field.");
+  }
+  if (hollow) add("summon", "Summon the Hollow", `${fmt(BL.hollowCount(s))} dead answer. Anyone who survives will talk.`);
+  return out;
+};
+BL.battleRound = function (s, choice) {
+  const b = s.pending; if (!b || b.type !== "battle" || !/^r/.test(b.phase)) return;
+  if (choice === "duel") {
+    b.log.push(`You ride out and call ${b.them.champion.name} to single combat.`);
+    startFight(s, { ...b.them.champion }, { kind: "duel", witnesses: true, yield: true, flee: false, done: "battleDuel" }, `Both armies fall silent as you face ${b.them.champion.name}.`);
+    return;
+  }
+  resolveRound(s, b, choice);
+};
+function sideStrength(s, b, side, who) {
+  const T = C.TERRAIN[b.terrain]; let st = 0;
+  for (const u of side.units) {
+    if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
+    const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
+    if (u.plate && T.plate) p *= T.plate;
+    st += p;
+  }
+  if (who === "you" && b.summoned) st += BL.hollowPower(s) * 0.85;
+  return st;
+}
+function resolveRound(s, b, choice) {
+  const r = b.round, T = C.TERRAIN[b.terrain];
+  let mY = 1, mT = 1; const notes = [];
+  // their choice
+  let ai = r === 1 ? (shareOf(b.them, "arch") > 0.08 && chance(s, 0.5) ? "loose" : (b.att === "you" ? "hold" : "advance")) : r === 2 ? wpick(s, [["commit", 1], ["reserve", 1]]) : "press";
+  if (r === 2 && !b.theirFeint && choice !== "summon" && choice !== "duel") {
+    const fake = b.tThem === "feigned" && chance(s, 0.65), real = !fake && b.mom < -1 && shareOf(b.them, "cav") > 0.05 && chance(s, 0.4);
+    if (fake || real) { b.theirFeint = "shown"; b.fakeFlight = fake ? 1 : 0; b.log.push("Their horsemen suddenly wheel and gallop away, banners streaming. A rout, or a feint?"); return; }
+  }
+  // your choice
+  if (choice === "summon") {
+    b.summoned = 1; const hp = BL.hollowPower(s) * 0.85;
+    b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
+    b.log.push(`You open the Hollow. ${fmt(BL.hollowCount(s))} dead pour onto the field. Men on both sides scream.`);
+    mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
+  }
+  if (choice === "loose") { mY *= 1 + 0.3 * shareOf(b.you, "arch"); notes.push("Your arrows fall on them."); }
+  if (choice === "hold") { if (b.att === "them") { mY *= 1.08; notes.push("You let them come."); } else { mY *= 0.95; notes.push("You wait. They wait too."); } }
+  if (choice === "advance" && b.att === "you") mY *= 1.03;
+  if (ai === "loose") mT *= 1 + 0.3 * shareOf(b.them, "arch");
+  if (choice === "commit") { mY *= 1.2; b.reserve = "spent"; } if (choice === "reserve") { mY *= 0.94; b.reserve = "fresh"; }
+  if (r === 3 && b.reserve === "fresh") { mY *= 1.12; notes.push("Your fresh reserves crash in."); } if (r === 3 && b.reserve === "spent") mY *= 0.95;
+  if (ai === "commit") mT *= 1.2; if (ai === "reserve") mT *= 0.94;
+  if (choice === "duel") { if (b.duel === "won") { mY *= 1.45; b.morale.them -= 20; notes.push(`Their champion is dead. Their line wavers.`); } else { mY *= 0.72; b.morale.you -= 15; b.heroDown = 1; notes.push("Your men saw you fall. Their heart goes out of them."); } }
+  if (choice === "feign") {
+    const disc = avgDiscipline(s, b);
+    if (chance(s, disc < 1.15 ? 0.22 : 0.06)) { mY *= 0.55; b.morale.you -= 20; notes.push("The feint turns real: your green riders keep running."); }
+    else if (chance(s, clamp(0.68 - 0.06 * (b.them.gen - 1), 0.25, 0.75))) { mY *= 1.45; b.morale.them -= 15; notes.push("They took the bait and chased. Your riders wheel and smash into their broken ranks."); }
+    else { mY *= 0.88; notes.push("They didn't follow. Your riders come back sheepish."); }
+  }
+  if (choice === "pursue_feint") {
+    if (b.fakeFlight) { mT *= 1.45; b.morale.you -= 15; notes.push("A trap! Their horse wheels round and hits your strung-out pursuers."); }
+    else { mY *= 1.35; b.morale.them -= 20; notes.push("It was a real rout. You cut them down as they run."); }
+    b.theirFeint = "done";
+  }
+  if (choice === "hold_line") { if (b.fakeFlight) { mT *= 0.88; notes.push("You hold. Their riders come back, the trick wasted."); } else { mY *= 0.95; notes.push("You hold, and watch a real rout get away."); } b.theirFeint = "done"; }
+  // tactics and terrain
+  const MY = C.MATCHUP[b.tYou][b.tThem] * (s.tactics[b.tYou] && s.tactics[b.tYou].m ? 1.06 : 1), MT = C.MATCHUP[b.tThem][b.tYou];
+  mY *= MY; mT *= MT;
+  if (b.att === "them") mY *= T.def; else mT *= T.def;
+  mY *= 1 + 0.035 * (b.you.gen - 1); mT *= 1 + 0.035 * (b.them.gen - 1);
+  mY *= 0.6 + 0.4 * clamp(b.morale.you, 0, 100) / 100; mT *= 0.6 + 0.4 * clamp(b.morale.them, 0, 100) / 100;
+  if (has(s, "brave")) mY *= 1.03;
+  let sY = sideStrength(s, b, b.you, "you"), sT = sideStrength(s, b, b.them, "them");
+  // hold the pass: the attacker can't bring all their numbers to bear
+  // hold the pass: only part of the attacker's numbers can reach the line; the rest count for little
+  const narrow = (att, def) => { const cap = def * 1.35 + 30; return att > cap ? cap + (att - cap) * 0.75 : att; };
+  if (b.tYou === "pass" && b.att === "them") sT = narrow(sT, sY);
+  if (b.tThem === "pass" && b.att === "you") sY = narrow(sY, sT);
+  const skill = clamp(mY / mT, 1 / 3, 3);
+  const x = Math.log((sY / Math.max(1, sT)) * skill) + gauss(s) * 1.05;
+  b.mom += x;
+  const lY = 0.008 + 0.045 * sig(-x * 1.8), lT = 0.008 + 0.045 * sig(x * 1.8);
+  lose(b.you, lY); lose(b.them, lT);
+  b.morale.you -= 6 + 12 * sig(-x); b.morale.them -= 6 + 12 * sig(x);
+  const tone = x > 0.6 ? "You get much the better of it." : x > 0.1 ? "You edge it." : x > -0.1 ? "Neither side gives." : x > -0.6 ? "They edge it." : "They get much the better of it.";
+  b.log.push(`${["", "Opening", "The clash", "The decision"][r]}: ${notes.join(" ")} ${tone}`.replace(/\s+/g, " "));
+  b.rounds.push({ r, you: choice, them: ai, x: +x.toFixed(2), mom: +b.mom.toFixed(2), menYou: sumMen(b.you), menThem: sumMen(b.them), mY: Math.round(b.morale.you), mT: Math.round(b.morale.them) });
+  // end conditions
+  if (choice === "withdraw") return endBattle(s, b, "withdrew");
+  if (r >= 2 && (b.mom < -2.4 || b.morale.you < 15)) return endBattle(s, b, "lost");
+  if (r >= 2 && (b.mom > 2.4 || b.morale.them < 15)) return endBattle(s, b, "won", choice === "pursue" || s.orders.pursue);
+  if (r === 3) return endBattle(s, b, b.mom > 0 ? "won" : "lost", choice === "pursue");
+  b.round++; b.phase = "r" + b.round;
+}
+function avgDiscipline(s, b) { const cav = b.you.units.filter(u => !u.hero && C.UNITS[u.type].cls === "cav"); if (!cav.length) return 1; return cav.reduce((a, u) => a + u.q * u.vet, 0) / cav.length; }
+function lose(side, frac) { for (const u of side.units) if (!u.hero) u.men = Math.max(0, Math.round(u.men * (1 - frac))); }
+function endBattle(s, b, res, pursue) {
+  b.phase = "done"; b.result = res;
+  if (res === "won") {
+    lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0)); lose(b.you, rf(s, 0, 0.015));
+    b.log.push(pursue ? "They break and run. You ride them down." : "They break and run.");
+  } else if (res === "lost") {
+    lose(b.you, rf(s, 0.08, 0.16)); b.log.push("Your line breaks. Men run for their lives.");
+  } else if (res === "withdrew") { lose(b.you, rf(s, 0.01, 0.04)); b.log.push("You pull back in good order and leave them the field."); }
+  b.pursued = !!pursue;
+  finishBattle(s, b);
+}
+function finishBattle(s, b) {
+  const dY = b.start.you - sumMen(b.you), dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
+  // apply losses to companies
+  for (const u of b.you.units) { if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (co) { co.men = u.men; co.xp += won ? 1 : 0.5; } }
+  s.companies = s.companies.filter(x => x.men > 0);
+  if (b.result === "declined") { if (c) say(s, `You turned down ${c.name.toLowerCase()} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
+  if (s.tactics[b.tYou]) { s.tactics[b.tYou].uses++; if (s.tactics[b.tYou].uses >= 3 && !s.tactics[b.tYou].m) { s.tactics[b.tYou].m = 1; sys(s, `[SYSTEM] Tactic mastered: ${C.TACTICS[b.tYou].name}.`); } }
+  const lines = [];
+  if (won) {
+    s.wins++;
+    const pay = c ? c.pay : 0, loot = Math.round(dT * 0.6), ren = Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
+    lines.push(`Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
+    lines.push(gain(s, { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }));
+    if (b.start.them >= 300) s.flags.bigWin = 1;
+    // prisoners
+    const pris = Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
+    if (pris > 0) {
+      if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${fmt(pris)} prisoners. ${gain(s, { gold: pris * 2 })}.`);
+      else if (s.orders.prisoners === "release") lines.push(`Released ${fmt(pris)} prisoners. ${gain(s, { renown: Math.ceil(pris / 20) })}.`);
+      else { lines.push(`Put ${fmt(pris)} prisoners to the sword. ${gain(s, { infamy: Math.ceil(pris / 10) + 2 })}.`); b.extraBodies = pris; }
+    }
+  } else {
+    s.losses++;
+    lines.push(`${b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
+    lines.push(gain(s, { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }));
+  }
+  // the dead walked: who saw?
+  if (b.summoned) {
+    const survivors = won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);
+    const ownMen = BL.men(s);
+    const g = 15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100);
+    lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
+    if (s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
+    for (const k in C.HOLLOW) s.hollow[k] = Math.max(0, Math.round((s.hollow[k] || 0) * (1 - (won ? 0.08 : 0.25))));
+    if (!won && s.hollow.creatures.length && chance(s, 0.2)) { const lost = s.hollow.creatures.pop(); lines.push(`${lost.name} was destroyed.`); }
+    chron(s, `Loosed the dead at ${C.PLACES[b.place].name}.`, true);
+  }
+  b.summary = lines.join(" ");
+  say(s, b.summary);
+  if (b.big || b.start.them >= 300) chron(s, `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${fmt(b.start.you)} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);
+  // bodies to raise: killed by the living only (soulless rule)
+  const bodies = Math.round((dT * (1 - b.hollowShare) + (won ? dY : 0)) * (won ? 1 : 0)) + (b.extraBodies || 0);
+  const champs = b.champDead ? [b.them.champion.name] : [];
+  closeBattle(s, b, bodies, champs);
+}
+function closeBattle(s, b, bodies, champs = []) {
+  s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
+    start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned,
+    you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men })), them: b.them.units.map(u => ({ type: u.type, men: u.men })) });
+  if (s.battles.length > 40) s.battles.shift();
+  const chain = b.chain, result = b.result;
+  b.closed = 1;
+  b.pendingRaise = s.origin && bodies > 0 && result === "won" ? raisePending(s, { bodies, champions: champs, where: "battle", witnesses: 1 }) : null;
+  b.after = chain;
+}
+BL.battleContinue = function (s) {
+  const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "done") return;
+  const rp = b.pendingRaise, chain = b.after, result = b.result;
+  pop(s);
+  if (chain && CHAIN[chain]) CHAIN[chain](s, result);
+  if (rp && !s.dead) push(s, rp);
+  settle(s);
+};
+const CHAIN = {
+  redford(s, r) {
+    if (r === "won") { s.flags.landWon = "service"; s.queue.unshift("grant"); }
+    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, "Lord Vane's war is lost for now. He'll call on you again when he's rebuilt."); }
+  },
+  ashford(s, r) {
+    if (r === "won") { s.flags.landWon = "conquest"; s.flags.vaneHostile = 1; s.queue.unshift("grant"); }
+    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, "Ashford's walls held. You'll need more men."); }
+  },
+  event(s, r) {}
+};
+
+/* ---------- season end ---------- */
+function endSeason(s) {
+  const men = BL.men(s);
+  // idle companies hire out for garrison and escort work
+  const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;
+  if (s.orders.idlework && w > 0 && !["contracts", "drill"].includes(s.lastAct)) {
+    const inc = Math.round(w * 0.9 + 4 * s.title); s.gold += inc; say(s, `Your companies hired out for garrison and escort work: +${fmt(inc)} gold.`);
+  }
+  if (w > 0) {
+    if (s.gold >= w) { s.gold -= w; say(s, `Wages: -${fmt(w)} gold.`); }
+    else {
+      const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
+      const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26);
+      for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert));
+      s.companies = s.companies.filter(c => c.men > 0);
+      say(s, `You couldn't pay full wages (${fmt(paid)} of ${fmt(w)}). ${Math.round(desert * 100)}% of your men deserted. ${gain(s, { renown: -2 })}.`); s.stop = s.stop || "money";
+    }
+  }
+  // food
+  const need = BL.foodNeed(s);
+  if (s.orders.autobuy && s.food < need * 2) { const n = BL.buyFood(s, need * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
+  if (s.food >= need) s.food -= need;
+  else {
+    s.food = 0;
+    if (men) { for (const c of s.companies) c.men = Math.floor(c.men * 0.85); s.companies = s.companies.filter(c => c.men > 0); say(s, "There wasn't enough food. Hungry men deserted (15%)."); s.stop = s.stop || "food"; }
+    else { s.hero.hp = Math.max(1, s.hero.hp - 5); say(s, "You went hungry this season."); }
+  }
+  // recovery
+  if (!s.restedThisSeason) {
+    s.hero.hp = Math.min(BL.maxHp(s), s.hero.hp + Math.round(BL.maxHp(s) * (has(s, "hardy") ? 0.45 : 0.3)));
+    s.hero.mana = Math.min(BL.maxMana(s), s.hero.mana + Math.round(BL.maxMana(s) * 0.5));
+    if (s.hero.wounds && chance(s, has(s, "hardy") ? 0.35 : 0.2)) { s.hero.wounds--; say(s, "An old wound healed."); }
+  }
+  s.restedThisSeason = 0;
+  s.suspicion = clamp(s.suspicion - 2, 0, 100);
+  if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 1, 0, 100);
+  // lordship income
+  if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
+  // titles
+  checkTitles(s);
+  // advance time
+  s.turn++; s.season = (s.season + 1) % 4; if (s.season === 0) { s.year++; s.hero.age++; ageing(s); }
+  if (s.dead) return;
+  // events
+  rollEvents(s);
+  refreshSeason(s);
+}
+function ageing(s) {
+  const a = s.hero.age;
+  if (a >= 50 && chance(s, (a - 48) * 0.012 * (has(s, "hardy") ? 0.7 : 1))) die(s, `Died of old age at ${a}`);
+  if (a >= 40 && chance(s, 0.15)) { const k = pick(s, ["might", "agility"]); if (s.hero.stats[k] > 5) { s.hero.stats[k]--; say(s, `Age is catching up with you (${C.STAT_NAMES[k]} -1).`); } }
+}
+BL.titleProgress = function (s) {
+  const T = s.title, men = BL.men(s);
+  if (T === 0) return { next: "Sellsword", reqs: [{ t: "5 renown", ok: s.renown >= 5, v: `${fmt(s.renown)}/5` }, { t: "15 gold to found a company", ok: s.gold >= 15, v: `${fmt(s.gold)}/15` }], ready: BL.canFound(s) };
+  if (T === 1) return { next: "Captain", reqs: [{ t: "100 men", ok: men >= 100, v: `${fmt(men)}/100` }, { t: "30 renown", ok: s.renown >= 30, v: `${fmt(s.renown)}/30` }] };
+  if (T === 2) return { next: "Warlord", reqs: [{ t: "500 men", ok: men >= 500, v: `${fmt(men)}/500` }, { t: "80 renown", ok: s.renown >= 80, v: `${fmt(s.renown)}/80` }, { t: "Win a battle against 300+", ok: !!s.flags.bigWin, v: s.flags.bigWin ? "done" : "not yet" }] };
+  if (T === 3) return { next: "Lord", reqs: [{ t: "120 renown", ok: s.renown >= 120, v: `${fmt(s.renown)}/120` }, { t: "700 men", ok: men >= 700, v: `${fmt(men)}/700` }, { t: "Win land: Lord Vane's war or Ashford", ok: !!s.flags.landWon, v: s.flags.vaneWar ? "under way" : "waiting for a summons" }] };
+  return { next: null, reqs: [] };
+};
+function checkTitles(s) {
+  const men = BL.men(s), up = (t, txt) => { s.title = t; sys(s, `[SYSTEM] Title gained: ${C.TITLES[t].name}.`); chron(s, txt, true); s.stop = s.stop || "title"; };
+  if (s.title === 1 && men >= 100 && s.renown >= 30) up(2, `Became a captain: ${s.company.name} now ${fmt(men)} strong.`);
+  else if (s.title === 2 && men >= 500 && s.renown >= 80 && s.flags.bigWin) up(3, `Became a warlord at the head of ${fmt(men)} men.`);
+}
+
+/* ---------- events ---------- */
+const EVMAP = () => { if (!BL._evmap) { BL._evmap = {}; for (const e of events()) BL._evmap[e.id] = e; } return BL._evmap; };
+function rollEvents(s) {
+  const E = events(), elig = [];
+  for (const e of E) {
+    if (e.manual) continue;
+    if (e.once && s.seen[e.id]) continue;
+    if (s.cd[e.id] && s.cd[e.id] > s.turn) continue;
+    let ok = false; try { ok = !e.when || e.when(s, H); } catch (err) { ok = false; }
+    if (!ok) continue;
+    const w = typeof e.w === "function" ? e.w(s, H) : (e.w || 1);
+    if (w > 0) elig.push([e, w]);
+  }
+  const forced = elig.filter(([e]) => e.force);
+  for (const [e] of forced) s.queue.push(e.id);
+  const pool = elig.filter(([e]) => !e.force);
+  let n = chance(s, 0.6) ? 1 : chance(s, 0.35) ? 2 : 0; if (s.turn < 3) n = Math.max(n, 1);
+  for (let i = 0; i < n && pool.length; i++) { const e = wpick(s, pool); s.queue.push(e.id); pool.splice(pool.findIndex(([x]) => x === e), 1); }
+}
+function openEvent(s, id) {
+  const e = EVMAP()[id]; if (!e) return;
+  s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd;
+  const p = { type: "event", id, title: typeof e.title === "function" ? e.title(s, H) : e.title, text: typeof e.text === "function" ? e.text(s, H) : e.text, result: null, data: {} };
+  p.choices = evChoices(s, e);
+  push(s, p);
+  if (s.plan && p.choices.filter(c => c.ok).length > 1) s.stop = s.stop || "event";
+}
+function evChoices(s, e) {
+  const ch = typeof e.choices === "function" ? e.choices(s, H) : e.choices;
+  return ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: typeof c.t === "function" ? c.t(s, H) : c.t, hint: c.hint ? (typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
+}
+BL.choose = function (s, i) {
+  const p = s.pending; if (!p || p.type !== "event") return;
+  if (p.result != null) { pop(s); settle(s); return; }
+  const e = EVMAP()[p.id]; const ch = (typeof e.choices === "function" ? e.choices(s, H) : e.choices).filter(c => !c.show || c.show(s, H));
+  const c = ch[i]; if (!c) return; if (c.req && c.req(s, H)) return;
+  const depth = s.stack.length;
+  let res = "";
+  try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
+  p.result = clean(res || "");
+  if (p.result) say(s, `${p.title}: ${p.result}`);
+  // if the choice started a fight or battle, the event waits underneath it
+  if (s.pending !== p) return;
+  if (!p.result) { pop(s); settle(s); }
+};
+BL.eventContinue = s => { const p = s.pending; if (p && p.type === "event" && p.result != null) { pop(s); settle(s); } };
+
+/* ---------- death ---------- */
+function die(s, cause) {
+  s.dead = { cause, age: s.hero.age, date: BL.date(s) };
+  chron(s, `${cause}. ${s.hero.name} was ${s.hero.age}.`, true);
+  s.pending = null; s.stack = []; s.queue = []; s.plan = null; s.flow = "dead";
+}
+BL.die = die;
+
+/* ---------- helpers exposed to events ---------- */
+const H = {
+  C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
+  fight(s, key, scale, intro, ev, data) { startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+  battle(s, o) { startBattle(s, o); },
+  enemy: (s, kind, men) => enemyArmy(s, kind, men),
+  setOrigin(s, o) {
+    s.origin = o; const O = C.ORIGINS[o];
+    s.hero.lore = O.lore; s.hero.lorePts = C.LORE_NEED[O.lore]; if (O.will) s.hero.stats.will += O.will;
+    if (o === "ring") s.hero.necro = C.ART_XP[1];
+    s.companion = { name: O.companion.name, role: O.companion.role, bond: 30, alive: true };
+    s.hero.mana = BL.maxMana(s);
+    chron(s, `${O.name.replace(/^The/, "Found the")}: ${O.companion.name} came into ${s.hero.sex === "f" ? "her" : "his"} life.`, true);
+  },
+  addTrait(s, t) { if (!s.hero.traits.includes(t)) { s.hero.traits.push(t); return ` You gained the trait ${C.TRAITS[t].name}.`; } return ""; },
+  removeTrait(s, t) { s.hero.traits = s.hero.traits.filter(x => x !== t); },
+  bond(s, n) { if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond + n, 0, 100); },
+  men: s => BL.men(s), lair: s => revealLair(s), die,
+  hireFree(s, type, n, name) { if (s.title < 1) return ""; newCompany(s, type, n, name); return ` ${fmt(n)} ${C.UNITS[type].plural} joined you as ${name || "a new company"}.`; },
+  addBook(s, b) { if (!s.books.includes(b)) s.books.push(b); },
+  title: t => C.TITLES[t].name,
+  house(s) { push(s, { type: "house" }); }
+};
+BL.houseDone = function (s, name, words, sigil) {
+  if (!s.pending || s.pending.type !== "house") return;
+  BL.foundHouse(s, name, words, sigil); s.flags.needHouse = 0; pop(s); settle(s);
+};
+BL.H = H;
+
+/* ---------- saves ---------- */
+BL.serialize = s => JSON.stringify(s);
+BL.load = function (json) {
+  const s = typeof json === "string" ? JSON.parse(json) : json;
+  if (!s || !s.hero || !s.v) throw new Error("Not a Bloodline save.");
+  if (s.v > BL.SAVE_V) throw new Error("This save is from a newer version.");
+  s.stack = s.stack || []; s.queue = s.queue || []; s.report = s.report || []; s.sys = s.sys || [];
+  return s;
+};
+
+/* ---------- house founding (on becoming Lord) ---------- */
+BL.foundHouse = function (s, name, words, sigil) {
+  s.house = { name: (name || s.hero.name).replace(/^House\s+/i, "").slice(0, 24), words: (words || C.WORDS_SUGGEST[0]).slice(0, 60), sigil: sigil || (s.company && s.company.banner) || BL.randomBanner(s) };
+  s.title = 4; s.companion && (s.companion.bond += 5);
+  sys(s, `[SYSTEM] Title gained: Lord. House ${s.house.name} is founded.`);
+  chron(s, `Became Lord of Ashford and founded House ${s.house.name}. Words: "${s.house.words}"`, true);
+  s.milestones.v01 = 1;
+};
+BL.randomBanner = s => {
+  const T = Object.keys(C.TINCTURES), c1 = pick(s, T), c2 = pick(s, T.filter(t => t !== c1)), c3 = pick(s, T.filter(t => t !== c1 && t !== c2));
+  return { field: pick(s, Object.keys(C.FIELDS)), c1, c2, charge: pick(s, Object.keys(C.CHARGES).filter(k => k !== "none")), c3 };
+};
+
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+root.BL = BL;
+})(typeof window !== "undefined" ? window : globalThis);
