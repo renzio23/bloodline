@@ -21,7 +21,7 @@ const server = http.createServer((q, r) => {
     page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
     page.on("console", m => { if (m.type() === "error" && !/fonts|ERR_FAILED|net::/.test(m.text())) errors.push(`${vp.width} console: ${m.text()}`); });
     const tag = `${vp.width}x${vp.height}`;
-    const shot = async n => page.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: false });
+    const shot = async n => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); return page.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: false }); };
     const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
     await page.goto("http://localhost:8765/");
     await page.waitForSelector("text=New life");
@@ -109,5 +109,8 @@ async function resolve(page, shot, tagPrefix) {
     else if (p.type === "raise") await click('[data-a="raise"]');
     else if (p.type === "trophy") await click('[data-a="trophy"]');
     else if (p.type === "house") await click('[data-a="housedone"]');
+    else if (p.type === "mask") { await click('[data-a="maskpick"]'); await click('[data-a="maskdone"]'); }
+    else if (p.type === "fall") await click('[data-a="fall"]');
+    else if (p.type === "battle" && (await click('[data-a="sumgo"]'))) {}
   }
 }

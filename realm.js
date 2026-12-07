@@ -28,12 +28,15 @@ BL.initRealm = function (s) {
   s.realm = R;
   s.night = s.night || { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
   s.siege = s.siege || null;
+  if (BL.initCrown) BL.initCrown(s);
 };
 BL.migrate = function (s) {
   if (!s.realm) BL.initRealm(s);
   if (!s.night) s.night = { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
   for (const c of s.companies) if (!c.captain || c.captain.skill == null) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
   if (s.title >= 4 && s.realm.hold.ashford.liege !== "you") BL.onLord(s);
+  if (BL.initCrown) BL.initCrown(s);
+  BL.syncDK(s);
   s.v = BL.SAVE_V; s.ver = BL.VERSION;
 };
 // Becoming a lord: Ashford is yours. How you got it decides who loves you.
@@ -63,6 +66,7 @@ BL.ownerName = (s, id) => { const l = s.realm.hold[id].liege; return l === "you"
 BL.opTier = op => op >= 60 ? "Loyal" : op >= 40 ? "Lukewarm" : op >= 25 ? "Resentful" : "Hostile";
 BL.lordTitle = s => {
   const lady = s.hero.sex === "f";
+  if (s.title >= 6) return `${lady ? "Queen" : "King"} of ${C.KINGDOM.name}`;
   if (s.title >= 5) { const p = BL.provincesHeld(s)[0]; return `High ${lady ? "Lady" : "Lord"} of ${p ? C.PROVINCES[p].short : "the March"}`; }
   const d = BL.direct(s).sort((a, b) => HD(b).levy - HD(a).levy)[0] || BL.mineAll(s).sort((a, b) => HD(b).levy - HD(a).levy)[0];
   return d ? `${lady ? "Lady" : "Lord"} of ${HD(d).name.replace(/^the /, "the ")}` : `Landless ${lady ? "lady" : "lord"}`;
@@ -74,8 +78,8 @@ const bond = (k, n) => { if (k) k.bond = clamp((k.bond || 0) + n * (k.traits && 
 BL.bondTier = b => { let t = C.BOND_TIERS[0]; for (const x of C.BOND_TIERS) if (b >= x.at) t = x; return t.name; };
 
 /* ================= income, levies, opinions (each season) ================= */
-BL.holdingGold = (s, id) => { const H = HD(id), r = s.realm.hold[id]; const base = H.gold || Math.round(H.levy * (H.kind === "town" || H.kind === "city" ? 0.4 : 0.3)); return Math.round(base * Math.sqrt(clamp(r.levy / H.levy, 0.2, 1)) * (r.trouble ? 1 - C.TROUBLES[r.trouble.kind].cut : 1)); };
-BL.holdingFood = (s, id) => { const H = HD(id); return Math.round((H.food || H.levy * 0.04) * (s.realm.hold[id].trouble ? 0.75 : 1)); };
+BL.holdingGold = (s, id) => { const H = HD(id), r = s.realm.hold[id]; const base = H.gold || Math.round(H.levy * (H.kind === "town" || H.kind === "city" ? 0.4 : 0.3)); return Math.round(base * Math.sqrt(clamp(r.levy / H.levy, 0.2, 1)) * (r.trouble ? 1 - C.TROUBLES[r.trouble.kind].cut : 1) * (BL.goldMult ? BL.goldMult(s, id) : 1)); };
+BL.holdingFood = (s, id) => { const H = HD(id); return Math.round((H.food || H.levy * 0.04) * (s.realm.hold[id].trouble ? 0.75 : 1) * (BL.foodMult ? BL.foodMult(s, id) : 1)); };
 BL.garrisonWages = s => BL.direct(s).reduce((a, id) => a + s.realm.hold[id].gar * 0.6 + (s.realm.hold[id].cast && s.realm.hold[id].cast.kind === "knight" ? 10 : 0), 0);
 BL.realmIncome = s => {
   let gold = 0, food = 0;
@@ -100,7 +104,7 @@ BL.realmSeason = function (s) {
     r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07));
     if (r.trouble) { r.trouble.men = Math.round(r.trouble.men * 1.08); if (r.liege === "you" && r.lord) r.lord.op -= 2; }
     if (r.lord && r.liege === "you") {
-      const L = r.lord; let t = 48 + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
+      const L = r.lord; let t = 48 + BL.lawOp(s) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
       if (L.kneeled) L.op -= 0.8;
       if (L.op < 15 && !r.trouble && chance(s, L.kneeled ? 0.3 : 0.2)) startTrouble(s, id, "rebel");
@@ -119,6 +123,7 @@ BL.realmSeason = function (s) {
     if (W.op < -40 && BL.houseStrength(s, h) > 3000 && chance(s, 0.04 * big)) { W.war = 1; W.weary = 0; news(s, `House ${C.HOUSES[h].name} declares war on ${BL.heroName(s)}.`); chron(s, `House ${C.HOUSES[h].name} declared war on you, afraid of how strong you've grown.`, true); say(s, `House ${C.HOUSES[h].name} has declared war on you. The realm is afraid of you.`); s.stop = s.stop || "war"; }
   }
   troublesTick(s); aiWars(s); threatsTick(s); campaignsTick(s); captainsSeason(s);
+  if (BL.crownSeason) BL.crownSeason(s);
   if (s.flags.bribeTalks && s.turn >= s.flags.bribeTalks) { s.flags.bribeTalks = 0; say(s, `A clerk you bribed got drunk and talked. ${gain(s, { suspicion: 12 })}.`); }
   if (s.deferRaise && s.origin) { const n = s.deferRaise; s.deferRaise = 0; push(s, X.raisePending(s, { bodies: n, champions: [], where: "dungeon", witnesses: 0 })); }
   if (s.siege) siegeSupply(s);
@@ -133,6 +138,7 @@ function startTrouble(s, id, kind) {
   r.trouble = { kind, men, since: s.turn };
   say(s, T.text.replace("{h}", hm(id)).replace("{l}", r.lord ? r.lord.name : "A lord"));
   news(s, `${T.name} at ${hm(id)}.`);
+  if (r.liege === "you" && s.orders.troubles === "lord" && BL.autoSend(s, { kind: "trouble", id })) return;
   s.stop = s.stop || "trouble";
 }
 BL.startTrouble = startTrouble;
@@ -141,7 +147,7 @@ function troublesTick(s) {
   const N = s.night, protector = N && N.legend >= 35 && N.creed >= 30;
   for (const id of BL.mineAll(s)) {
     const r = s.realm.hold[id]; if (r.trouble) continue;
-    if (chance(s, 0.035 * (protector ? 0.5 : 1))) startTrouble(s, id, "bandits");
+    if (chance(s, 0.035 * (protector ? 0.5 : 1) * BL.outlawMult(s))) startTrouble(s, id, "bandits");
     else if (chance(s, (HD(id).terrain === "coast" || HD(id).prov === "kess" ? 0.025 : 0.015))) startTrouble(s, id, "raiders");
   }
 }
@@ -182,7 +188,7 @@ function aiWars(s) {
 }
 
 /* ================= war against you: sieges of your holdings ================= */
-BL.holdout = (s, id) => { const r = s.realm.hold[id], H = HD(id); return C.WALLS[H.walls].hold + Math.floor((r.gar || 0) / 150) + (r.cast ? Math.floor((r.cast.skill || 2) / 3) : 0) + (H.seat ? 1 : 0); };
+BL.holdout = (s, id) => { const r = s.realm.hold[id], H = HD(id); return C.WALLS[BL.wallsOf(s, id)].hold + BL.holdoutBonus(s, id) + Math.floor((r.gar || 0) / 150) + (r.cast ? Math.floor((r.cast.skill || 2) / 3) : 0) + (H.seat ? 1 : 0); };
 function threatsTick(s) {
   const R = s.realm;
   for (const h of BL.atWar(s)) {
@@ -191,16 +197,16 @@ function threatsTick(s) {
     if (!chance(s, 0.35 * (1 - Math.min(0.8, W.weary / 14)))) continue;
     const hp = C.HOUSES[h].prov, near = BL.mineAll(s).filter(id => HD(id).prov === hp || C.PROVINCES[HD(id).prov].adj.includes(hp) || C.PROVINCES[hp].adj.includes(HD(id).prov));
     if (!near.length) continue;
-    const id = near.sort((a, b) => (R.hold[a].gar + HD(a).walls * 100) - (R.hold[b].gar + HD(b).walls * 100))[0];
+    const id = near.sort((a, b) => (R.hold[a].gar + BL.wallsOf(s, a) * 100) - (R.hold[b].gar + BL.wallsOf(s, b) * 100))[0];
     const men = Math.round(str * rf(s, 0.08, 0.18));
     R.threats.push({ id, house: h, men, left: BL.holdout(s, id), warned: 0, fresh: 1 });
-    s.queue.unshift("besieged:" + id);
+    if (!(s.orders.relieve === "lord" && BL.autoSend(s, { kind: "threat", id }))) s.queue.unshift("besieged:" + id);
   }
   R.threats = R.threats.filter(t => {
     const r = R.hold[t.id];
     if (r.liege !== "you" || !R.houses[t.house].war) return false;
     if (t.fresh) { t.fresh = 0; return true; }
-    t.left--;
+    t.left--; BL.scar(s, t.id, 0.08);
     const c = r.cast;
     if (c && c.greedy && (c.bond || 0) < 45 && chance(s, 0.25)) { loseHolding(s, t.id, t.house, `${c.name} opened the gates of ${hm(t.id)} to House ${C.HOUSES[t.house].name}. You should have looked closer at your castellan.`); return false; }
     if (t.left <= 0) { loseHolding(s, t.id, t.house, `${hm(t.id)} fell to House ${C.HOUSES[t.house].name} after a siege.`); return false; }
@@ -222,9 +228,9 @@ BL.loseHolding = loseHolding;
 /* ================= calling the banners ================= */
 BL.muster = function (s) {
   const out = [], R = s.realm, harvest = s.season === 2;
-  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8); if (n > 0) out.push({ from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
+  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push({ from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
   for (const id of BL.sworn(s)) {
-    const L = R.hold[id].lord, full = R.hold[id].levy, op = L.op + (L.traits.includes("loyal") ? 15 : 0);
+    const L = R.hold[id].lord, full = Math.round(R.hold[id].levy * BL.levyMult(s, id)), op = L.op + (L.traits.includes("loyal") ? 15 : 0);
     let men = 0, answer;
     if (r_trouble(s, id)) { answer = "busy"; }
     else if (op >= 60) { men = full; answer = "comes"; }
@@ -242,6 +248,7 @@ function callBanners(s, pay) {
   for (const m of M) {
     if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; lines.push(`${m.lord} came once paid (${fmt(m.cost)} gold).`); }
     const L = m.lord && s.realm.hold[m.from].lord;
+    if (m.harvest && m.men > 0) BL.scar(s, m.from, 0.06);
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
     if (m.answer === "refuses") lines.push(`${m.lord} refused your summons.`);
     else if (m.answer === "half") lines.push(`${m.lord} sent half his strength.`);
@@ -256,14 +263,14 @@ BL.callBanners = callBanners;
 BL.warTargets = function (s) {
   const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : ["kess"]);
   for (const id of mine) { const p = HD(id).prov; provs.add(p); for (const q of C.PROVINCES[p].adj) provs.add(q); }
-  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && provs.has(HD(id).prov) && !C.HOUSES[l].crown && !(s.realm.houses[l].truce > s.turn); });
+  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && provs.has(HD(id).prov) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
 };
 BL.defenders = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), house = C.HOUSES[r.liege];
   const terror = s.night && s.night.legend >= 35 && s.night.creed <= -30 ? 0.9 : 1;
   const rest = H.seat && house ? BL.houseStrength(s, r.liege) - r.levy : 0;
   const field = r.fled ? 0 : Math.round((r.levy * 0.85 + rest * 0.5) * terror);
-  const gar = Math.max(40 * H.walls, Math.round(r.levy * (r.fled ? 0.15 : H.seat ? 0.4 : 0.25)));
+  const gar = Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * (r.fled ? 0.15 : H.seat ? 0.4 : 0.25)));
   return { field, gar, q: (house ? house.q : 1) * (H.q || 1), gen: r.lord ? r.lord.gen : 5 };
 };
 BL.yourStrength = s => BL.men(s) + BL.musterTotal(s);
@@ -310,7 +317,7 @@ ACT.war = function (s, o) {
     const e = X.enemyArmy(s, "host", D.field); e.gen = D.gen; e.q = D.q;
     X.startBattle(s, { name: `The battle for ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: e, enemyName: `${BL.lordName(s, id)}'s host`, allies: B.units, chain: "warfield", big: D.field >= 3000 ? 1 : 0, war: { kind: "field", id },
       intro: `${BL.lordName(s, id)} rides out to meet you before ${hm(id)}.` });
-  } else { say(s, `${BL.lordName(s, id)} shut the gates and waits behind ${C.WALLS[HD(id).walls].name.toLowerCase()}.`); beginSiege(s, id, D.gar); }
+  } else { say(s, `${BL.lordName(s, id)} shut the gates and waits behind ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}.`); beginSiege(s, id, D.gar); }
 };
 function placeOf(id) { const map = { highgate: "highgate", ashford: "ashford", harrowgate: "harrowgate", redford: "redford", greywood: "greywood" }; return map[id] || ("h:" + id); }
 BL.placeOf = placeOf;
@@ -324,7 +331,7 @@ BL.siegeActions = function (s) {
   const S2 = s.siege, A = [], id = S2.target;
   const add = (id2, name, desc, ok = true, why = "", extra = {}) => A.push({ id: id2, name, desc, ok, why, plan: !!X.PLANNABLE[id2], ...extra });
   add("siege_starve", "Starve them out", `They can hold about ${Math.max(0, S2.food)} more season${S2.food === 1 ? "" : "s"}. Your ${S2.supply === "haul" ? "wagons feed" : "foragers feed"} the camp.`);
-  add("siege_storm", "Storm the walls", `${fmt(S2.gar)} defenders behind ${C.WALLS[HD(id).walls].name.toLowerCase()}. Bloody, and fast.`);
+  add("siege_storm", "Storm the walls", `${fmt(S2.gar)} defenders behind ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}. Bloody, and fast.`);
   if (s.origin && BL.hollowCount(s) >= 25) add("siege_night", "Send the dead over the walls", "Tonight, while your own camp sleeps. If it works, no defender lives to talk. Your men will wonder.", s.hero.mana >= 12, "Needs 12 mana.");
   add("siege_supply", S2.supply === "haul" ? "Switch to foraging" : "Switch to hauling supplies", S2.supply === "haul" ? "Free, but the land suffers and winter bites." : "Feed the camp from your stores.");
   add("siege_lift", "Lift the siege", "March home. Your banners go back to their fields.");
@@ -335,14 +342,14 @@ ACT.siege_starve = function (s) { say(s, `The siege of ${hm(s.siege.target)} goe
 ACT.siege_lift = function (s) { const id = s.siege.target; say(s, `You lifted the siege of ${hm(id)}. ${gain(s, { renown: -2 })}.`); endSiege(s, false); };
 ACT.siege_storm = function (s) {
   const S2 = s.siege, id = S2.target, D = BL.defenders(s, id);
-  const e = X.enemyArmy(s, "host", S2.gar); e.q = D.q * C.WALLS[HD(id).walls].storm; e.gen = D.gen;
+  const e = X.enemyArmy(s, "host", S2.gar); e.q = D.q * C.WALLS[BL.wallsOf(s, id)].storm; e.gen = D.gen;
   X.startBattle(s, { name: `The storming of ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: e, enemyName: `the garrison of ${hm(id)}`, allies: S2.levies, chain: "storm", war: { kind: "storm", id },
     intro: `Ladders up. ${fmt(S2.gar)} defenders wait on the walls of ${hm(id)}.` });
 };
 ACT.siege_night = function (s) {
   const S2 = s.siege, id = S2.target, D = BL.defenders(s, id);
   s.hero.mana -= 12;
-  const mine = BL.hollowPower(s) * 0.85, theirs = S2.gar * 0.9 * D.q * C.WALLS[HD(id).walls].storm * 0.55;
+  const mine = BL.hollowPower(s) * 0.85, theirs = S2.gar * 0.9 * D.q * C.WALLS[BL.wallsOf(s, id)].storm * 0.55;
   const p = clamp(sig(1.7 * Math.log(mine / Math.max(1, theirs))), 0.05, 0.95);
   if (chance(s, p)) {
     const g = gain(s, { suspicion: 8 + Math.min(14, S2.gar / 80) });
@@ -371,11 +378,12 @@ function siegeSeason(s) {
 function siegeSupply(s) {
   const S2 = s.siege, men = BL.men(s) + S2.levies.reduce((a, u) => a + u.men, 0), winter = s.season === 3;
   if (S2.supply === "haul") {
-    const need = Math.ceil(S2.levies.reduce((a, u) => a + u.men, 0) / 10 * (BL.direct(s).length > 2 ? 1 : 1.2));
+    const need = Math.ceil(S2.levies.reduce((a, u) => a + u.men, 0) / 10 * (BL.direct(s).length > 2 ? 1 : 1.2) * BL.haulMult(s));
     if (s.food >= need) { s.food -= need; say(s, `Supply wagons fed the siege camp: -${fmt(need)} food.`); return; }
     say(s, "Your stores ran dry; the camp had to forage."); S2.supply = "forage";
   }
   const T = HD(S2.target).terrain, loss = (winter ? 0.07 : 0.03) + (T === "marsh" ? 0.02 : 0);
+  BL.scar(s, S2.target, 0.12);
   for (const c of s.companies) c.men = Math.floor(c.men * (1 - loss));
   for (const u of S2.levies) u.men = Math.floor(u.men * (1 - loss));
   s.companies = s.companies.filter(c => c.men > 0);
@@ -390,7 +398,7 @@ function endSiege(s, won) {
 function fall(s, id, how) {
   const S2 = s.siege, r = s.realm.hold[id], H = HD(id), old = r.liege;
   endSiege(s, true);
-  const ren = H.walls * 3 + Math.round(H.levy / 800) + (H.seat ? 15 : 0);
+  const ren = BL.wallsOf(s, id) * 3 + Math.round(H.levy / 800) + (H.seat ? 15 : 0);
   say(s, `${hm(id)} is yours. ${gain(s, { renown: ren, gold: Math.round(H.levy * 0.15) })}.`);
   chron(s, `Took ${hm(id)} from House ${C.HOUSES[old].name}.`, true);
   news(s, `${hm(id)} falls to ${BL.heroName(s)}.`);
@@ -410,6 +418,8 @@ BL.fallChoices = function (s) {
     out.push({ id: "execute", name: `Execute ${head}`, desc: "The realm will remember. So will every lord who serves you." });
   } else if (L) {
     out.push({ id: "oath", name: `Take ${L.name}'s oath`, desc: `${L.name} keeps ${hm(p.id)} as your sworn lord. Resentful at first.` });
+    const bl = BL.bladesAt ? BL.bladesAt(s, p.id).filter(b => !C.BLADES[b].halloran) : [];
+    if (bl.length) out.push({ id: "oathblade", name: `Take his oath, and ${C.BLADES[bl[0]].name}`, desc: `He keeps ${hm(p.id)} but gives up his house's starfall blade. He'll hate you for it.` });
     out.push({ id: "hold", name: `Hold ${hm(p.id)} yourself`, desc: `${L.name} is ransomed back to House ${C.HOUSES[p.from].name} for about ${fmt(H.levy * 0.4)} gold. The rents and levies are yours.` });
     out.push({ id: "execute", name: `Execute ${L.name}`, desc: "Infamy, and fear. The holding is yours." });
   } else out.push({ id: "hold", name: `Hold ${hm(p.id)} yourself`, desc: "Install a castellan and take the rents." });
@@ -431,13 +441,15 @@ BL.fallChoose = function (s, choice) {
       else { say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
   } else if (L) {
-    if (choice === "oath") { L.op = clamp(25 + s.hero.stats.presence + (L.traits.includes("coward") ? 10 : 0) - (L.traits.includes("proud") ? 10 : 0), 5, 60); r.liege = "you"; say(s, `${L.name} kneels and swears to you. ${BL.opTier(L.op)} for now.`); }
+    if (choice === "oath" || choice === "oathblade") { L.op = clamp((choice === "oathblade" ? -15 : 0) + 25 + s.hero.stats.presence + (L.traits.includes("coward") ? 10 : 0) - (L.traits.includes("proud") ? 10 : 0), 5, 60); r.liege = "you"; say(s, `${L.name} kneels and swears to you. ${BL.opTier(L.op)} for now.`); }
     else if (choice === "hold") { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); say(s, `${L.name} is ransomed home. ${gain(s, { gold: Math.round(H.levy * 0.4) })}.`); }
     else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); s.infamy += 6; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 4; say(s, `${L.name} is put to death. ${gain(s, { renown: 2 })}. Your own lords watch, and remember.`); chron(s, `Executed ${L.name} at ${hm(id)}.`, true); }
   } else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); }
   if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
   r.trouble = null; r.haunt = 0; r.fled = 0;
+  const bt = BL.onFall(s, id, choice); if (bt) say(s, bt);
   pop(s);
+  if (id === "kingsreach" && r.liege === "you" && s.title < 6) { const K = s.crown; if (!K.vacant) { say(s, `${K.king.name} has fled Kingsreach. The throne stands empty, and you are sitting nearest to it.`); chron(s, `${K.king.name} fled Kingsreach before you.`, true); } K.vacant = 1; K.succ = null; K.backing = "you"; K.offered = 1; s.queue.unshift("coronation"); }
   const bodies = s.pendingAfterFall; s.pendingAfterFall = 0;
   if (bodies) push(s, X.raisePending(s, { bodies, champions: [], where: "dungeon", witnesses: 0 }));
   BL.checkHighLord(s); settle(s);
@@ -587,7 +599,7 @@ BL.gift = function (s, id) {
 /* ================= sending lords on campaign ================= */
 BL.awayCompanies = s => s.realm ? [].concat(...s.realm.campaigns.map(c => c.cos || [])) : [];
 BL.campaignTargets = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, men: t.men })), ...BL.troubles(s).map(id => ({ kind: "trouble", id, men: s.realm.hold[id].trouble.men })),
-  ...BL.warTargets(s).filter(id => !C.HOUSES[s.realm.hold[id].liege].crown).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];
+  ...BL.warTargets(s).filter(id => !BL.crownHouse(s, s.realm.hold[id].liege)).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];
 BL.sendCampaign = function (s, o) {
   const R = s.realm, L = R.hold[o.lord] && R.hold[o.lord].lord; if (!L || R.hold[o.lord].liege !== "you") return "Choose a sworn lord.";
   if (R.campaigns.some(c => c.lord === o.lord)) return `${L.name} is already in the field.`;
@@ -797,7 +809,7 @@ BL.afterDay = function (s, dayId) {
     }
     case "official": { N.boost = 1; if (s.title < 4) { const g = ri(s, 15, 40); s.gold += g; } txt = `A reeve who robbed the poor woke to find ${who} and the dead around his bed. He confessed everything${s.title >= 4 ? ". Your rents run higher this season" : ", and paid back what he stole to the village, and something to you"}.`; break; }
     case "terror": {
-      if (!r) break; r.levy = Math.round(r.levy - HD(t).levy * 0.08);
+      if (!r) break; r.levy = Math.round(r.levy - HD(t).levy * 0.08); BL.scar(s, t, 0.25);
       txt = `A village of ${hm(t)} was found empty at dawn. ${cap(who)}'s name is whispered with fear. ${BL.lordName(s, t)} loses men and rents.`;
       break;
     }
@@ -830,5 +842,5 @@ BL.maskDone = function (s, name) {
 X.H.mask = s => push(s, { type: "mask" });
 X.H.realm = BL;
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLK) require("./crown.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

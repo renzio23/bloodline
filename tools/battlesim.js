@@ -11,8 +11,9 @@ function setup(seed, myMen, theirMen, o) {
   s.title = 3; s.hero.gen = o.gen ? C.GEN_XP[o.gen - 1] : 0;
   for (const t of Object.keys(C.TACTICS)) s.tactics[t] = { uses: 0, m: o.mastered ? 1 : 0 };
   s.companies = [];
-  const add = (type, men) => s.companies.push({ id: s.nextCo++, name: type, type, men, gear: 1, xp: 0, captain: { name: "x" }, drills: { shieldwall: 1, hammer: 1, feigned: 1, pass: 1 } });
-  add("infantry", Math.round(myMen * 0.75)); add("archers", Math.round(myMen * 0.1)); add("cavalry", Math.round(myMen * 0.15));
+  const add = (type, men) => s.companies.push({ id: s.nextCo++, name: type, type, men, gear: 1, xp: 0, captain: { name: "x" }, drills: Object.fromEntries(Object.keys(C.TACTICS).map(t => [t, 1])) });
+  const mix = o.mix || [0.75, 0.1, 0.15];
+  add("infantry", Math.round(myMen * mix[0])); add("archers", Math.round(myMen * mix[1])); add("cavalry", Math.round(myMen * mix[2]));
   const enemy = { kind: "host", units: [{ type: "infantry", men: Math.round(theirMen * 0.75) }, { type: "archers", men: Math.round(theirMen * 0.1) }, { type: "cavalry", men: Math.round(theirMen * 0.15) }],
     gen: o.theirGen || 3, tactics: o.theirTactics || ["line"], champion: null };
   BL.startBattle(s, { name: "Sim", place: o.place || "harrowgate", att: o.att || "you", enemy, intro: "" });
@@ -54,3 +55,11 @@ console.log("1:3, excellent play, pass:", rate(N, 1000, 3000, { tactic: "best", 
 console.log("1:3, excellent play, open field:", rate(N, 1000, 3000, { tactic: "best", theirTactic: "line", gen: 7, theirGen: 3, mastered: 1, scout: 1, good: 1 }), "% (target ~10-20)");
 console.log("1:5, excellent play, pass:", rate(N, 1000, 5000, { tactic: "best", theirTactic: "line", gen: 8, theirGen: 3, mastered: 1, scout: 1, good: 1, place: "wolfgap", att: "them" }), "% (target <8)");
 console.log("2:1, you play badly (random choices, plain line vs their hammer):", rate(N, 2000, 1000, { tactic: "line", theirTactic: "hammer", gen: 1, theirGen: 5 }), "% (bigger side should still usually win, ~65-80)");
+if (process.env.TAC) {
+  // each of your tactics against each of theirs, equal numbers and generals, mastered, good play: win %
+  const T = Object.keys(C.TACTICS), n = 300;
+  console.log("\nyou \\ them".padEnd(14) + T.map(t => t.slice(0, 7).padStart(8)).join(""));
+  const extra = { pass: { place: "wolfgap", att: "them" }, longbow: { att: "them", mix: [0.6, 0.3, 0.1] } };
+  for (const a of T) console.log(a.padEnd(13) + T.map(t => String(rate(n, 1000, 1000, Object.assign({ tactic: a, theirTactic: t, theirTactics: [t], gen: 3, theirGen: 3, mastered: 1, good: 1 }, extra[a] || {}))).padStart(8)).join(""));
+  console.log("(pass rows: defending Wolfgap; longbow rows: defending with 30% archers)");
+}

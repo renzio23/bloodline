@@ -1,7 +1,7 @@
 /* Offline support: cache the app shell, serve it when there is no network.
    Bump VERSION whenever you change any file so phones pick up the update. */
-const VERSION = "bl-0.2.1";
-const SHELL = ["./", "index.html", "content.js", "events.js", "engine.js", "realm.js", "map.js", "ui.js", "manifest.webmanifest",
+const VERSION = "bl-0.2.5";
+const SHELL = ["./", "index.html", "content.js", "events.js", "engine.js", "realm.js", "crown.js", "map.js", "ui.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

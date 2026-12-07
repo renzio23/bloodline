@@ -160,6 +160,7 @@ ev({ id: "trial", cd: 4, when: s => s.suspicion >= 100, w: 100, force: 1, title:
   choices: [
     { t: "Cut your way out", go(s, h) { h.fight(s, "inquisitor", 1.3, "The inquisitor's champion stands between you and the door.", "trial"); return "You fought."; } },
     { t: "Talk your way out", hint: "Presence. Very hard.", go(s, h) { if (h.chance(s, 0.1 + st(s, "presence") * 0.02)) return `Somehow, impossibly, they let you go. ${h.gain(s, { suspicion: -40 })}.`; h.die(s, "Burned as a necromancer in the square at Harrowgate"); return "They didn't listen."; } },
+    { t: "Reveal yourself", hint: "Not an escape: a declaration. Your lords and your dead stand with you, and the Church calls a holy war.", show: s => s.title >= 3 && root.BL.hollowCount(s) > 0 && s.crown && !s.crown.revealed, go(s, h) { return root.BL.reveal(s, "forced") + " The pyre is never lit."; } },
     { t: "Open the Hollow", hint: "Your dead tear the gaol apart. Everyone will know.", show: s => root.BL.hollowCount(s) > 0, go(s, h) { s.suspicion = 60; s.flags.outed = 1; h.chron(s, "The dead broke Harrowgate's gaol open to free their master.", true); return `The walls come down. You walk out through screaming streets. ${h.gain(s, { infamy: 30, renown: -10 })}.`; } }
   ],
   after(s, h, r) { if (r === "won") { s.suspicion = 70; return `You escape over the walls, a hunted outlaw. ${h.gain(s, { infamy: 12, renown: -5 })}.`; } h.die(s, "Burned as a necromancer in the square at Harrowgate"); return ""; } });
@@ -514,6 +515,55 @@ ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60,
   title: s => `The Church names ${N(s).name} a demon`,
   text: s => `From every pulpit in the March: ${N(s).name} is a creature of the pit, and anyone who shelters it will burn. The inquisitors have a new quarry, and it isn't you. Not by name.`,
   choices: [{ t: "Good", go(s, h) { N(s).trail = Math.min(100, N(s).trail + 10); return `The hunt for the rider sharpens (+10 trail), but eyes slide off you. ${h.gain(s, { suspicion: -8 })}.`; } }] });
+
+
+/* ================= v0.2b: the crown and the Church ================= */
+const K = s => s.crown;
+ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) root.BL.startSuccession(s); return !!K(s).succ; },
+  title: s => `${K(s).king.name} is dead`,
+  text: s => `The king coughed his last at Kingsreach. His heir, ${K(s).heir}, is a boy. ${Object.keys(K(s).succ.claims).filter(c => c !== "heir").map(c => `${K(s).succ.claims[c].name}`).join(" and ")} ${Object.keys(K(s).succ.claims).length > 2 ? "both say" : "says"} the realm needs a grown hand. The great houses are choosing sides. War is coming.`,
+  choices: s => [
+    ...Object.keys(K(s).succ.claims).map(c => ({ t: c === "heir" ? `Declare for the boy king` : `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
+    { t: "Press your own claim", hint: "Take Kingsreach and win the great houses to your side.", show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
+    { t: "Stay out of it", go: () => "Let the great houses bleed each other. You'll be here after." }
+  ] });
+ev({ id: "claimant_wins", manual: 1, title: "Your claimant is crowned",
+  text: s => `${K(s).king.name} sits the throne you helped win. The new court remembers its friends.`,
+  choices: [{ t: "Kneel to your king", go(s, h) {
+    const R = s.realm, loser = RB().warTargets(s).filter(id => !R.hold[id].lord || !C2().HOLDINGS[id].seat).find(id => R.hold[id].liege !== K(s).house);
+    R.houses[K(s).house].op += 40; let t = `${h.gain(s, { renown: 25, gold: 600 })}.`;
+    if (loser) { R.hold[loser].liege = "you"; if (R.hold[loser].lord) R.hold[loser].lord.op = 30; t += ` The king grants you ${HN(loser)}, taken from a house that chose wrong.`; h.chron(s, `Granted ${HN(loser)} by the new king.`, true); }
+    return t; } }] });
+ev({ id: "acclamation", manual: 1, valid: s => K(s).vacant && s.title >= 5 && s.title < 6,
+  title: "The lords offer you the crown",
+  text: s => `With the throne empty, the great houses meet at Kingsreach. ${RB().acclaimers(s).map(x => "House " + HO(x).name).join(", ")} speak for you. The gates of Kingsreach open without a fight.`,
+  choices: [
+    { t: "Accept the crown", go(s) { s.queue.unshift("coronation"); return "Kingsreach prepares a coronation."; } },
+    { t: "Refuse it, for now", go(s) { K(s).offered = 0; return "They'll ask again, or someone else will take it."; } }
+  ] });
+ev({ id: "coronation", manual: 1, valid: s => s.title < 6,
+  title: "The coronation",
+  text: s => { const op = K(s).church.op; return `The crown of Thalmere waits in the cathedral at Kingsreach. ${C2().CHURCH.head} ${K(s).revealed ? "has fled the city rather than crown a necromancer." : op >= 0 && s.suspicion < 60 ? "is ready to anoint you." : `refuses: ${s.suspicion >= 60 ? "there are too many whispers about what you are" : "the Church does not trust you"}.`}`; },
+  choices: [
+    { t: "Be crowned by the Hierarch", req: s => K(s).revealed || K(s).church.op < 0 || s.suspicion >= 60 ? "The Church won't crown you." : null, go(s, h) { RB().becomeKing(s, false); return `The realm has a new ${s.hero.sex === "f" ? "queen" : "king"}. ${h.gain(s, { renown: 30 })}.`; } },
+    { t: "Crown yourself", hint: "Lift it off the altar with your own hands. The Church will never forgive it.", go(s, h) { RB().becomeKing(s, true); K(s).church.op -= 30; for (const id of RB().sworn(s)) s.realm.hold[id].lord.op -= 10; return `You set the crown on your own head. ${h.gain(s, { infamy: 20, renown: 15 })}.`; } },
+    { t: "Not yet", go(s) { K(s).offered = 0; K(s).offerAt = s.turn + 4; return "The crown can wait a little longer."; } }
+  ] });
+ev({ id: "kneel_offer", manual: 1, valid: s => { const h = arg(s); return HO(h) && RB().houseHoldings(s, h).length > 0 && !s.realm.houses[h].war; },
+  title: s => `House ${HO(arg(s)).name} kneels`,
+  text: s => `${HO(arg(s)).head} has seen what walks behind you. An envoy arrives with an offer: House ${HO(arg(s)).name} will kneel, if you leave their halls standing.`,
+  choices: [
+    { t: "Accept their oath", go(s, h) { const hh = arg(s); for (const id of RB().houseHoldings(s, hh)) { const r = s.realm.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: HO(hh).head, sex: /^Lady /.test(HO(hh).head) ? "f" : "m", traits: ["coward"], gen: 4, op: 25, opL: 0, house: HO(hh).name, banner: HO(hh).banner, head: hh }; r.lord.op = 25; r.lord.kneeled = hh; } h.chron(s, `House ${HO(hh).name} knelt out of fear.`, true); RB().checkHighLord(s); return `House ${HO(hh).name} and its lords are sworn to you. Out of fear, which lasts exactly as long as you're stronger.`; } },
+    { t: "Refuse", go: s => `You send the envoy back. House ${HO(arg(s)).name} will have to choose another way.` }
+  ] });
+ev({ id: "crypt_found", manual: 1, title: "The crypt",
+  text: "A mason repairing your cellars knocked through a wall and found your crypt: the bones, the circles on the floor, the smell. He hasn't told anyone. Yet.",
+  choices: [
+    { t: "Silence him", go: (s, h) => `He won't tell anyone now. ${h.gain(s, { infamy: 4, suspicion: 4 })}.` },
+    { t: "Pay him well", req: s => s.gold >= 100 ? null : "Needs 100 gold.", go(s, h) { s.gold -= 100; if (h.chance(s, 0.7)) return "He takes the gold and swears to forget."; return `He took the gold, and talked anyway. ${h.gain(s, { suspicion: 18 })}.`; } },
+    { t: "Wall the crypt up for good", go(s, h) { for (const id of RB().direct(s)) if (s.realm.hold[id].build.crypt) delete s.realm.hold[id].build.crypt; return `Stone over the circles. Your dead will have to rest elsewhere. ${h.gain(s, { suspicion: 6 })}.`; } }
+  ] });
+const C2 = () => root.BLC;
 
 if (typeof module !== "undefined" && module.exports) module.exports = E;
 root.BLE = E;

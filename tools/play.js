@@ -27,6 +27,9 @@ function resolvePending(s, smart) {
         if (p.id === "inquisitor") c = ok.find(x => /Donate/.test(x.t)) || ok.find(x => /Leave/.test(x.t)) || c;
         if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
         if (p.id === "witch_dying") c = ok[0];
+        if (p.id === "king_dies") c = ok.find(x => /own claim/.test(x.t)) || ok[0];
+        if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
+        if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
       }
       BL.choose(s, c.i);
     } else if (p.type === "fight") {
@@ -112,6 +115,7 @@ function botRealm(s, has) {
   if (s.title < 4) return null;
   const R = s.realm;
   for (const id of BL.direct(s)) if (R.hold[id].gar < 120 && s.gold > 400) BL.setGarrison(s, id, 120);
+  for (const id of BL.direct(s)) for (const k of ["market", "granary", "mine", "barracks", "walls"]) { const o = BL.buildOptions(s, id).find(x => x.id === k); if (o && o.ok && s.gold > o.cost * 3 + BL.wages(s)) BL.build(s, id, k); }
   for (const id of BL.sworn(s)) if (R.hold[id].lord.op < 40 && s.gold > 600) BL.gift(s, id);
   for (const h of BL.atWar(s)) if (R.threats.length && s.gold > BL.peaceCost(s, h) * 3 && R.houses[h].weary > 4) BL.suePeace(s, h);
   if (s.siege) {
@@ -124,7 +128,8 @@ function botRealm(s, has) {
   if (has("scheme")) { const c = BL.schemeTargets(s).filter(id => BL.turnChance(s, id, "bribe") >= 0.45 && s.gold > BL.bribeCost(s, id) * 1.6)[0]; if (c && Math.random() < 0.5) return ["scheme", { id: c, how: "bribe" }]; }
   if (has("war") && !R.threats.length && s.food >= BL.foodNeed(s) && s.gold > BL.wages(s) * 0.5 && Math.random() < 0.45) {
     const mine = BL.armyPower(s) + BL.musterTotal(s) * 0.8;
-    const T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
+    let T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
+    const kr = T.find(t => t.id === "kingsreach"); if (kr && (s.crown.backing === "you" || s.title >= 5)) T = [kr];
     if (T.length) return ["war", { target: T[0].id, supply: "haul", pay: s.gold > 2000 }];
   }
   return null;
@@ -169,7 +174,7 @@ function botAction(s) {
 function life(seed, smart, maxTurns = 200) {
   const s = BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
   resolvePending(s, smart);
-  const T = { title: [null, null, null, null, null, null] };
+  const T = { title: [null, null, null, null, null, null, null] };
   if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
   while (!s.dead && s.turn < maxTurns) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
@@ -178,7 +183,7 @@ function life(seed, smart, maxTurns = 200) {
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
     if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);
-    for (let t = 1; t <= 5; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
+    for (let t = 1; t <= 6; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
     JSON.parse(BL.serialize(s));   // must stay serialisable
   }
   return { s, T };

@@ -1,0 +1,89 @@
+/* v0.2b screens: summon picker (fight and battle), laws, Church, throne, buildings, holding wealth, blades, standing orders, the reveal, King.
+   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/crown.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-crown";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8772);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
+    page.on("dialog", d => d.accept());
+    const tag = vp.width;
+    const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const ev = f => page.evaluate(f);
+    const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
+        if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
+        else if (p.type === "battle") { if (p.phase === "setup") BL.battleSetup(s, "begin"); else if (p.phase === "done") BL.battleContinue(s); else BL.battleRound(s, BL.roundChoices(s).find(c => c.ok && c.id !== "summon").id); }
+        else if (p.type === "raise") BL.raise(s, "skeleton"); else if (p.type === "trophy") BL.trophy(s, "sell"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
+        else if (p.type === "fight") { if (p.over) BL.fightContinue(s); else BL.fight(s, "strike"); } else if (p.type === "mask") BL.maskDone(s, "the Grey Rider");
+        else if (p.type === "dungeon") BL.dungeon(s, "leave");
+        window.__BL_UI.render(); }); } };
+    await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
+    const ver = await page.locator("text=v0.2.5").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    // a sellsword with a big host of the dead, in a fight
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 60; s.gold = 3000; BL.found(s, "the Grey Lances", null); s.title = 2;
+      BL.recruit(s, "infantry", 80); s.hollow.skeleton = 120; s.hollow.ghoul = 30; s.hollow.creatures = [{ key: "direwolves", name: "the Greywood Pack" }, { key: "troll", name: "the Troll of Wolfgap" }]; s.hero.manaMax = s.hero.mana = 90; window.__BL_UI.render(); });
+    await tap('[data-a="act"][data-id="hunt"]'); if (await page.locator('[data-a="go"][data-p="0"]').count()) await tap('[data-a="go"][data-p="0"]');
+    for (let g = 0; g < 5; g++) { const t = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (t !== "event") break; await ev(() => { const s = window.__BL_UI.S, p = s.pending; if (p.result != null) window.BL.eventContinue(s); else window.BL.choose(s, p.choices.find(c => c.ok).i); window.__BL_UI.render(); }); }
+    const inFight = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight");
+    if (inFight && await page.locator('[data-a="move"][data-m="summon"]:not([disabled])').count()) {
+      await tap('[data-a="move"][data-m="summon"]'); await shot("01-summon-fight");
+      await tap('[data-a="sumpreset"][data-k="cheap"]'); await shot("02-summon-cheap");
+      await tap('[data-a="sumstep"]'); await tap('[data-a="sumcre"]'); await shot("03-summon-picked");
+      await tap('[data-a="sumgo"]'); await shot("04-summoned");
+    } else errors.push(`${tag}: no fight with a summon move to test`);
+    await resolve();
+    // a battle with the summon picker
+    await ev(() => { const s = window.__BL_UI.S; s.hero.mana = s.hero.manaMax; s.hollow.skeleton = 120; window.__BL_UI.render(); });
+    if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) {
+      await tap('[data-a="act"][data-id="contracts"]'); await tap('[data-a="go"][data-id="contracts"]');
+      if (await page.locator('[data-a="bbegin"]').count()) { await tap('[data-a="bbegin"]');
+        if (await page.locator('[data-a="bround"][data-id="summon"]:not([disabled])').count()) { await tap('[data-a="bround"][data-id="summon"]'); await shot("05-summon-battle"); await tap('[data-a="sumpreset"][data-k="all"]'); await tap('[data-a="sumgo"]'); await shot("06-battle-after-summon"); } }
+      await resolve();
+    }
+    // a lord: laws, Church, throne, buildings, blades, orders
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 160; s.gold = 9000; s.food = 900; s.title = 3; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.queue = []; s.hero.blade = null;
+      const b = Object.keys(s.crown.blades).find(k => k !== "nameless"); s.crown.blades[b].at = "you"; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="home"]'); await shot("07-home-lord");
+    await tap('[data-a="tab"][data-t="court"]'); await shot("08-court");
+    await tap('details[data-k="laws"] summary'); await page.evaluate(() => document.querySelector('details[data-k="laws"]').scrollIntoView()); await shot("09-laws");
+    await tap('[data-a="law"][data-k="tax"][data-v="high"]'); await shot("10-law-set");
+    await tap('[data-a="tithe"][data-n="250"]');
+    await page.evaluate(() => window.scrollTo(0, 99999)); await shot("11-church");
+    await tap('[data-a="tab"][data-t="army"]'); await page.evaluate(() => window.scrollTo(0, 99999)); await shot("12-army-holdings");
+    if (await page.locator('[data-a="buildopen"]').count()) { await tap('[data-a="buildopen"]'); await shot("13-build"); await tap('[data-a="build"][data-k="granary"]:not([disabled])'); await shot("14-built"); await tap('[data-a="close"]'); }
+    else errors.push(`${tag}: no build button`);
+    await tap('[data-a="tab"][data-t="hero"]'); await shot("15-hero-blades");
+    await tap('[data-a="wield"]'); await shot("16-blade-wielded");
+    await tap('[data-a="tab"][data-t="realm"]'); await page.evaluate(() => window.scrollTo(0, 600)); await tap('details[data-k^="ho-"] summary'); await shot("17-holding-wealth");
+    await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sheet"][data-s="orders"]'); await shot("18-orders"); await tap('[data-a="close"]');
+    // High Lord on a dying king's watch: the throne
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.title = 5; s.crown.king.dies = s.turn; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="court"]'); await shot("19-throne");
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; if (BL.startSuccession) BL.startSuccession(s); window.__BL_UI.render(); }); await resolve();
+    await tap('[data-a="tab"][data-t="court"]'); await shot("20-succession");
+    if (await page.locator('[data-a="back"][data-c="you"]').count()) { await tap('[data-a="back"][data-c="you"]'); await shot("21-claim"); }
+    // the reveal
+    await ev(() => { const s = window.__BL_UI.S; s.suspicion = 40; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="hero"]');
+    if (await page.locator('[data-a="reveal"]').count()) { await page.locator('[data-a="reveal"]').scrollIntoViewIfNeeded(); await shot("22-reveal-card"); await tap('[data-a="reveal"]'); await resolve(); await shot("23-revealed"); }
+    else errors.push(`${tag}: no reveal button`);
+    // King
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.becomeKing(s, "usurp"); window.__BL_UI.render(); }); await resolve();
+    await tap('[data-a="tab"][data-t="home"]'); await shot("24-king-home");
+    await tap('[data-a="tab"][data-t="court"]'); await shot("25-king-court");
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "crown UI test passed, no page errors.");
+  process.exit(errors.length ? 1 : 0);
+})();

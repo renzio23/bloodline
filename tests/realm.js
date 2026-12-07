@@ -13,13 +13,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
     page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
     page.on("dialog", d => d.accept());
-    const tag = vp.width, shot = async n => { await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const tag = vp.width, shot = async n => { await page.waitForTimeout(250); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
     const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
     const pend = () => page.evaluate(() => { const p = window.__BL_UI.S.pending; return p ? p.type + (p.phase ? ":" + p.phase : "") : null; });
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await pend(); if (!p) return; await page.evaluate(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
         if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
         else if (p.type === "battle") { if (p.phase === "setup") BL.battleSetup(s, "begin"); else if (p.phase === "done") BL.battleContinue(s); else BL.battleRound(s, BL.roundChoices(s).find(c => c.ok && c.id !== "summon").id); }
-        else if (p.type === "raise") BL.raise(s, "skeleton"); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
+        else if (p.type === "raise") BL.raise(s, "skeleton"); else if (p.type === "trophy") BL.trophy(s, "sell"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
         else if (p.type === "fight") { if (p.over) BL.fightContinue(s); else BL.fight(s, "strike"); } else if (p.type === "mask") BL.maskDone(s, "the Grey Rider");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8771/"); await page.waitForSelector("text=New life");

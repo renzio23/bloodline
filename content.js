@@ -16,7 +16,8 @@ C.TITLES = [
   { id: "captain", name: "Captain" },
   { id: "warlord", name: "Warlord" },
   { id: "lord", name: "Lord" },
-  { id: "highlord", name: "High Lord" }
+  { id: "highlord", name: "High Lord" },
+  { id: "king", name: "King" }
 ];
 
 C.SUSPICION = [
@@ -195,22 +196,34 @@ C.TACTICS = {
   feigned: { name: "Feigned retreat", inspo: "Normans at Hastings, Mongol armies", desc: "Fake a rout to pull the enemy out of formation, then turn. Breaks shield walls. Risk: green troops may really run.",
     needs: "Drilled cavalry (about a sixth of the army or more). Not in a marsh." },
   pass: { name: "Hold the pass", inspo: "Thermopylae", desc: "Fight in a narrow place so their numbers can't all reach you.",
-    needs: "Defending a mountain pass or river ford, with drilled infantry." }
+    needs: "Defending a mountain pass or river ford, with drilled infantry." },
+  envelop: { name: "Double envelopment", inspo: "Hannibal at Cannae", desc: "Your centre gives ground on purpose while the wings close around them. Crushes lines and shield walls. Risk: a green centre breaks for real.",
+    needs: "Drilled infantry and drilled cavalry (a tenth of the army or more). Open ground." },
+  rotation: { name: "Three-line rotation", inspo: "the Roman legions", desc: "Fresh lines take turns at the front. Strongest when the fight drags on; weak to fast flanking horse.",
+    needs: "Drilled infantry, three fifths of the army or more." },
+  longbow: { name: "Stakes and longbows", inspo: "Agincourt", desc: "Archers behind sharpened stakes. Cavalry charges die on them. Useless if you're the one attacking.",
+    needs: "Defending, with drilled archers a quarter of the army or more." }
 };
 // How well tactic A does against tactic B (multiplier on A's strength).
 C.MATCHUP = {
-  line: { line: 1, shieldwall: 0.9, hammer: 0.82, feigned: 0.92, pass: 0.85 },
-  shieldwall: { line: 1.12, shieldwall: 1, hammer: 0.88, feigned: 0.75, pass: 0.92 },
-  hammer: { line: 1.22, shieldwall: 1.15, hammer: 1, feigned: 0.92, pass: 0.7 },
-  feigned: { line: 1.06, shieldwall: 1.22, hammer: 1.04, feigned: 1, pass: 0.85 },
-  pass: { line: 1.08, shieldwall: 1.04, hammer: 1.25, feigned: 1.02, pass: 1 }
+  line: { line: 1, shieldwall: 0.9, hammer: 0.82, feigned: 0.92, pass: 0.85, envelop: 0.85, rotation: 0.88, longbow: 0.9 },
+  shieldwall: { line: 1.12, shieldwall: 1, hammer: 0.88, feigned: 0.75, pass: 0.92, envelop: 0.86, rotation: 0.9, longbow: 0.88 },
+  hammer: { line: 1.22, shieldwall: 1.15, hammer: 1, feigned: 0.92, pass: 0.7, envelop: 0.95, rotation: 1.12, longbow: 0.78 },
+  feigned: { line: 1.06, shieldwall: 1.22, hammer: 1.04, feigned: 1, pass: 0.85, envelop: 1, rotation: 1.1, longbow: 0.8 },
+  pass: { line: 1.08, shieldwall: 1.04, hammer: 1.25, feigned: 1.02, pass: 1, envelop: 1.18, rotation: 0.95, longbow: 1 },
+  envelop: { line: 1.2, shieldwall: 1.18, hammer: 1.05, feigned: 1, pass: 0.78, envelop: 1, rotation: 0.88, longbow: 0.95 },
+  rotation: { line: 1.12, shieldwall: 1.12, hammer: 0.9, feigned: 0.92, pass: 1.04, envelop: 1.12, rotation: 1, longbow: 0.95 },
+  longbow: { line: 1.12, shieldwall: 1.1, hammer: 1.28, feigned: 1.25, pass: 1, envelop: 1.05, rotation: 1.05, longbow: 1 }
 };
 
 C.BOOKS = {
   vegetius: { name: "Vegetius, On Military Matters", tactic: "shieldwall", price: 40, blurb: "The Roman manual of drill and close order." },
   arrian: { name: "Arrian, The Campaigns of Alexander", tactic: "hammer", price: 120, blurb: "How Alexander broke the Persian line at Gaugamela." },
   poitiers: { name: "William of Poitiers, The Deeds of Duke William", tactic: "feigned", price: 110, blurb: "Hastings, and the flight that wasn't." },
-  herodotus: { name: "Herodotus, The Histories", tactic: "pass", price: 90, blurb: "Three hundred at Thermopylae." }
+  herodotus: { name: "Herodotus, The Histories", tactic: "pass", price: 90, blurb: "Three hundred at Thermopylae." },
+  polybius: { name: "Polybius, The Histories", tactic: "envelop", price: 160, blurb: "Cannae: how Hannibal surrounded a Roman army twice his size." },
+  livy: { name: "Livy, The History of Rome", tactic: "rotation", price: 110, blurb: "The legion's lines, and why they never tired." },
+  gesta: { name: "The Deeds of Henry the Fifth", tactic: "longbow", price: 100, blurb: "Agincourt, mud, stakes and arrows." }
 };
 
 C.NAMES = {
@@ -376,6 +389,56 @@ C.ORDERS = {
   careful: { name: "Avoid risks", desc: "Only fight with the odds in your favour." },
   talk: { name: "Talk first", desc: "Try terms before steel. Works on rebels." }
 };
+
+/* ================= v0.2b: land, law, the crown ================= */
+C.RESOURCES = {
+  grain: { name: "Grain fields", gold: 1, food: 1.4 }, market: { name: "Market", gold: 1.35, food: 0.8 }, tolls: { name: "River tolls", gold: 1.25, food: 0.9 },
+  timber: { name: "Timber", gold: 1.1, food: 0.9, note: "Buildings here cost less." }, iron: { name: "Iron mines", gold: 1.15, food: 0.8, note: "Re-equipping companies costs less." },
+  silver: { name: "Silver mines", gold: 1.5, food: 0.7 }, wine: { name: "Vineyards", gold: 1.3, food: 1 }, fish: { name: "Fisheries", gold: 1.05, food: 1.35 },
+  salt: { name: "Salt pans", gold: 1.2, food: 1.1 }, sheep: { name: "Wool and sheep", gold: 1.15, food: 1.1 }
+};
+C.HOLDING_RES = { highgate: "sheep", harrowgate: "market", redford: "tolls", greywood: "timber", ashford: "grain", greyhelm: "iron", thornwatch: "timber", frostford: "tolls", coldbarrow: "iron",
+  brightwater: "tolls", millbrook: "grain", kettlecross: "market", oakhurst: "timber", kingsreach: "market", brindle: "grain", hollin: "wine", skyreach: "silver", needle: "tolls", cragmoor: "silver",
+  mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish" };
+C.HARVESTS = [{ name: "Blighted", m: 0.55, w: 1 }, { name: "Poor", m: 0.8, w: 2 }, { name: "Fair", m: 1, w: 4 }, { name: "Good", m: 1.2, w: 2.5 }, { name: "Bumper", m: 1.4, w: 0.8 }];
+C.BUILDINGS = {
+  walls: { name: "Raise the walls", desc: "One step stronger walls: sieges last longer and storming costs more.", cost: 450, seasons: 3, upkeep: 8, repeat: 1 },
+  granary: { name: "Granary", desc: "+30% food, and a besieged holding holds a season longer.", cost: 250, seasons: 2, upkeep: 4 },
+  market: { name: "Market hall", desc: "+20% rents.", cost: 350, seasons: 2, upkeep: 5 },
+  mine: { name: "Deep mine", desc: "+40% rents. Needs iron or silver.", cost: 550, seasons: 3, upkeep: 8, needs: ["iron", "silver"] },
+  barracks: { name: "Barracks", desc: "+20% levies, and more men for hire.", cost: 300, seasons: 2, upkeep: 8 },
+  road: { name: "Roads", desc: "Supplies move faster: hauling for a siege costs a third less food.", cost: 220, seasons: 2, upkeep: 3 },
+  library: { name: "Library", desc: "War books are studied in one season; +1 lore a year for your companion's research.", cost: 400, seasons: 3, upkeep: 6 },
+  crypt: { name: "Hidden crypt", desc: "Your dead have a place under your walls: +10% dominion, and suspicion fades a little faster. If it's ever found...", cost: 250, seasons: 2, upkeep: 0, hidden: 1 }
+};
+C.BUILD_SLOTS = { keep: 2, castle: 3, town: 3, city: 4 };
+C.LAWS = {
+  tax: { name: "Taxes", opts: { low: { name: "Low", gold: 0.8, op: 6, desc: "Lords and villages love you. Less gold." }, normal: { name: "Normal", gold: 1, op: 0, desc: "What people expect." },
+    high: { name: "High", gold: 1.25, op: -6, desc: "More gold, grumbling lords, more outlaws." }, crushing: { name: "Crushing", gold: 1.5, op: -15, desc: "Rich now. Rebels soon." } } },
+  levy: { name: "Levies", opts: { light: { name: "Light", levy: 0.8, food: 1.1, desc: "Fewer men, fuller barns." }, normal: { name: "Normal", levy: 1, food: 1, desc: "" },
+    heavy: { name: "Heavy", levy: 1.3, food: 0.85, op: -4, desc: "More men when you call. Fields go short." } } },
+  justice: { name: "Justice", opts: { merciful: { name: "Merciful", op: 3, outlaw: 1.3, desc: "Lords like it; outlaws like it more." }, fair: { name: "Fair", op: 0, outlaw: 1, desc: "" },
+    harsh: { name: "Harsh", op: -4, outlaw: 0.6, infamy: 1, desc: "Gallows on every road. Fewer outlaws, more infamy." } } },
+  witch: { name: "Witch trials", opts: { allowed: { name: "Allowed", desc: "The Church is pleased. Its hunters roam freely." }, banned: { name: "Banned", susp: 0.8, church: -25, desc: "Suspicion builds slower. The Church notices." } } }
+};
+C.CHURCH = { name: "the Church", head: "Hierarch Anselm", seat: "Kingsreach" };
+// Legendary blades of starfall iron. at: the holding whose lord carries it, or "lost".
+C.BLADES = {
+  embertide: { name: "Embertide", at: "starcrest", desc: "The realm's most famous starfall blade, pale steel with a faint glow. It goes only to a Halloran judged worthy.", halloran: 1 },
+  riverglass: { name: "Riverglass", at: "brightwater", desc: "Clear as water in the light. House Talbrook's pride." },
+  greyveil: { name: "Greyveil", at: "greyhelm", desc: "A heavy northern blade that never rusts in the snow." },
+  crownfire: { name: "Crownfire", at: "kingsreach", desc: "The blade kings of Thalmere are crowned with." },
+  highwatch: { name: "Highwatch", at: "skyreach", desc: "House Orrin's blade, carried by whoever holds the Needle." },
+  mourncall: { name: "Mourncall", at: "mournhall", desc: "It hums at night. House Vael don't talk about why." },
+  sunder: { name: "Sunder", at: "highsummer", desc: "A greatsword of starfall iron, gilded by House Aurel." },
+  saltgrief: { name: "Saltgrief", at: "gullrock", desc: "Taken from a drowned king, they say." },
+  redthorn: { name: "Redthorn", at: "thornwatch", desc: "Lord Thorne's blade, reddish in the grain." },
+  nameless: { name: "the Nameless Blade", at: "lost", desc: "Lost in the Deep Halls of Wolfgap when the hold drowned." }
+};
+C.KING = { name: "King Osmund Caddoc", heir: "Prince Aldwin", heirSex: "m" };
+// Mana to summon each kind of dead.
+C.SUMMON_MANA = { skeleton: 0.2, ghoul: 0.4, deathknight: 3, direwolves: 4, greatbear: 6, troll: 10, wyvern: 18, basilisk: 24 };
+C.DK_NAMES = ["Ser Brannoc", "Ser Hollis", "Ser Edwyn", "Dame Ysra", "Ser Garrick", "Ser Taddeus", "Dame Morwenna", "Ser Oswy", "Ser Ulfric", "Ser Cadell"];
 
 /* ================= v0.2a: the night identity ================= */
 C.NIGHT_DEEDS = {

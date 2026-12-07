@@ -30,6 +30,19 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - Cover your tracks: rumours, bribes or an alibi.
 - Still battle diagrams with unit blocks that crack, shatter and scatter.
 
+## v0.2b: the land and the crown (v0.2.5)
+
+- Land pays: every holding has its own wealth (grain, wool, iron, silver, timber and more), harvests swing each autumn, and war scars a holding's yield for years.
+- Laws for the lands you rule directly: taxes, levies, justice and witch trials, each changed once a year.
+- Buildings: walls, granary, market hall, deep mine, barracks, roads, library and a hidden crypt for your dead, with build times and upkeep.
+- The Church and Hierarch Anselm: it crowns kings, hunts witches and watches you. Gifts help; suspicion, infamy and banning witch trials don't.
+- Three roads to the throne, all ending in a coronation: usurp Kingsreach as High Lord, win the war of succession when the old king dies, or be acclaimed by four great houses.
+- The reveal: stop hiding and face a holy war.
+- Starfall blades: ten named blades that cut the dead. Carry one or give it to a captain.
+- Choose who comes out of the Hollow: presets, steppers and beasts, with bigger dead costing more mana.
+- Three new war books and tactics: double envelopment (Polybius), line rotation (Livy) and the longbow line (Gesta Henrici Quinti).
+- Standing orders for lords: send a lord when you're besieged or trouble starts.
+
 ## Files
 
 - `index.html`: page and styles
@@ -37,12 +50,14 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - `events.js`: the events
 - `engine.js`: the rules (no DOM; runs in node for sims)
 - `realm.js`: v0.2a realm, war, sieges, campaigns, captains, the night identity (extends the engine)
+- `crown.js`: v0.2b harvests, holding wealth, scars, laws, buildings, the Church, the throne, the reveal, starfall blades
 - `map.js`: the realm map and battle diagrams (SVG)
 - `ui.js`: the screens
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline install
 - `tools/play.js`: headless player. `node tools/play.js fuzz 100` looks for crashes; `FOCUS=1 node tools/play.js sim 300` measures how fast lives progress.
-- `tools/battlesim.js`: battle calibration against the design targets
+- `tools/battlesim.js`: battle calibration against the design targets. `TAC=1` adds a tactic-against-tactic table.
 - `tests/ui.js`: Playwright smoke test at phone sizes
 - `tests/realm.js`: Playwright walkthrough of the v0.2a screens
+- `tests/crown.js`: Playwright walkthrough of the v0.2b screens (summon picker, laws, Church, throne, buildings, blades, reveal, King)
 
 An unofficial, free fan-made game. No affiliation with any book, show or game that inspired it.
