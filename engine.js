@@ -1068,6 +1068,7 @@ function endSeason(s) {
     if (s.hero.wounds && chance(s, has(s, "hardy") ? 0.35 : 0.2)) { s.hero.wounds--; say(s, "An old wound healed."); }
   }
   s.restedThisSeason = 0;
+  s.hero.hp = Math.min(s.hero.hp, BL.maxHp(s)); s.hero.mana = Math.min(s.hero.mana, BL.maxMana(s));
   s.suspicion = clamp(s.suspicion - 2, 0, 100);
   if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 1, 0, 100);
   // lordship income

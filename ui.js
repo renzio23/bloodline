@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.2.0";              // keep in step with sw.js
+const APP_VERSION = "v0.2.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -181,7 +181,7 @@ function statsBlock(s) {
     ${prog}
   </div>
   <div class="card" style="padding:10px 13px">
-    <div class="barrow"><span>Health</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
+    <div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
     ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}
     <div class="barrow"><span>Suspicion</span><b style="color:${s.suspicion >= 60 ? "var(--bad)" : s.suspicion >= 40 ? "var(--warn)" : "inherit"}">${esc(tier.name)} · ${Math.round(s.suspicion)}%</b></div>${bar(s.suspicion, 100, s.suspicion >= 60 ? "#ea6767" : s.suspicion >= 40 ? "#e3a44a" : "#7d7381")}` : ""}
   </div>`;

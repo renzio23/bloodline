@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121014">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6e1222">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bloodline">
@@ -17,13 +17,14 @@
 <style>
 :root{--bg:#121014;--bg2:#18141b;--panel:#1f1a24;--panel2:#271f2d;--line:#352c3c;--ink:#efe8ef;--soft:#b3a8b7;--dim:#857a8a;--blood:#6e1222;--blood2:#8f1a2e;--bone:#e9dfc9;--hollow:#a796ff;--gold:#d8ac3c;--ok:#74c487;--warn:#e3a44a;--bad:#ea6767;--head:Cinzel,Georgia,"Times New Roman",serif;--r:12px;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 body{overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 body.noscroll{overflow:hidden}
-button{font:inherit;color:inherit}
+button{font:inherit;color:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.btn,.chip,.seg button,summary,.tabs button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;margin:0;line-height:1.15}
 .wrap{max-width:560px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
-.hdr{position:sticky;top:0;z-index:5;background:var(--blood);padding:calc(10px + env(safe-area-inset-top)) 0 10px;box-shadow:0 1px 0 #00000055}
+.hdr{position:sticky;top:0;z-index:5;background:var(--blood);padding:calc(18px + env(safe-area-inset-top)) 0 10px;box-shadow:0 1px 0 #00000055}
 .hdr .wrap{display:flex;gap:10px;align-items:center}
 .hdr .who{flex:1}
 .hdr h1{font-size:20px;color:#fff}
