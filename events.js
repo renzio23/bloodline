@@ -401,7 +401,7 @@ ev({ id: "grant", manual: 1, title: "Ashford",
   choices: [{ t: "Found your house", go(s, h) { h.chron(s, s.flags.landWon === "service" ? "Granted Ashford by Lord Vane for victory at Redford." : "Took Ashford by force.", true); s.flags.needHouse = 1; h.house(s); return "Every lord needs a house name, a sigil and words."; } }] });
 ev({ id: "first_court", once: 1, when: s => T(s) === 4, w: 50, force: 1, title: "Your first court",
   text: "Your first morning as lord. A line of petitioners waits in Ashford's hall: a miller with a dispute, a widow owed rent, a boy who wants to be a knight.",
-  choices: [{ t: "Hear them", go(s, h) { return `You do your best. Ruling is a different kind of war. ${h.gain(s, { renown: 3 })}. (The realm, the great houses and lordship arrive in v0.2.)`; } }] });
+  choices: [{ t: "Hear them", go(s, h) { return `You do your best. Ruling is a different kind of war. ${h.gain(s, { renown: 3 })}. The Realm tab now shows Thalmere: its great houses, its lords, and what you could take.`; } }] });
 
 /* ================= omens ================= */
 ev({ id: "starfall_song", once: 1, when: s => s.turn >= 16, w: 1.2, title: "A song of starfall",
@@ -416,6 +416,104 @@ ev({ id: "north_omen", once: 1, when: s => s.turn >= 24, w: 1, title: "A village
 ev({ id: "great_houses", cd: 16, when: s => s.turn >= 8, w: 0.7, title: "News from beyond the hills",
   text: "Merchants bring news of the great houses beyond the hills: marriages, feuds, a king who coughs blood. None of it touches the March. Yet.",
   choices: [{ t: "Interesting", go: () => "" }] });
+
+
+/* ================= v0.2a: the realm ================= */
+const R = s => s.realm, RB = () => root.BL;
+const arg = (s, i = 0) => (s.evArg || [])[i];
+const HN = id => root.BLC.HOLDINGS[id].name.replace(/^the /, "The ");
+const HO = h => root.BLC.HOUSES[h];
+ev({ id: "besieged", manual: 1, valid: s => R(s).threats.some(t => t.id === arg(s)),
+  title: s => `The siege of ${HN(arg(s))}`,
+  text: s => { const t = R(s).threats.find(x => x.id === arg(s)), r = R(s).hold[t.id], c = r.cast;
+    return `House ${HO(t.house).name} has come to ${HN(t.id)} with ${RB().fmt(t.men)} men. Behind the walls: ${RB().fmt(r.gar)} of your men${c ? `, held by ${c.name}` : ", and no castellan"}. They can hold about ${t.left} season${t.left === 1 ? "" : "s"}.${c && c.greedy && (c.bond || 0) < 45 ? ` Word reaches you that ${c.name} has been seen talking with their envoy.` : ""}`; },
+  choices: [
+    { t: "Ride to relieve it", hint: "Your companies and your banners against the besiegers.", req: s => RB().men(s) ? null : "You have no men.", go(s, h) {
+      const t = R(s).threats.find(x => x.id === arg(s)); const B = RB().callBanners(s, false);
+      const e = h.enemy(s, "host", t.men); e.q = HO(t.house).q; e.gen = h.ri(s, 3, 6);
+      h.battle(s, { name: `The relief of ${HN(t.id)}`, place: "h:" + t.id, att: "you", enemy: e, enemyName: `House ${HO(t.house).name}'s besiegers`, allies: B.units, chain: "relieve", big: t.men >= 3000 ? 1 : 0, war: { kind: "relieve", id: t.id, house: t.house },
+        intro: `You ride hard for ${HN(t.id)}. ${B.lines.join(" ")}`.trim() });
+      return "You rode to break the siege."; } },
+    { t: "Send a sworn lord", show: s => RB().sworn(s).some(id => R(s).hold[id].lord.op >= 25 && !R(s).campaigns.some(c => c.lord === id)), hint: "Your strongest willing lord rides, with orders to avoid needless risks.", go(s, h) {
+      const id = RB().sworn(s).filter(x => R(s).hold[x].lord.op >= 25 && !R(s).campaigns.some(c => c.lord === x)).sort((a, b) => R(s).hold[b].levy - R(s).hold[a].levy)[0];
+      return RB().sendCampaign(s, { lord: id, target: { kind: "threat", id: arg(s) }, orders: "careful" }); } },
+    { t: "Trust the walls", go: s => `${HN(arg(s))} will have to hold on its own.` }
+  ] });
+ev({ id: "peace_offer", manual: 1, valid: s => R(s).houses[arg(s)] && R(s).houses[arg(s)].war,
+  title: s => `An envoy from House ${HO(arg(s)).name}`,
+  text: s => `House ${HO(arg(s)).name} is tired of this war. Their envoy offers peace, each side keeping what it holds, and a truce of three years.`,
+  choices: [
+    { t: "Accept", go(s, h) { const W = R(s).houses[arg(s)]; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -10); R(s).threats = R(s).threats.filter(t => t.house !== arg(s)); h.chron(s, `Made peace with House ${HO(arg(s)).name}.`); return `Peace with House ${HO(arg(s)).name}. ${h.gain(s, { renown: 3 })}.`; } },
+    { t: "Refuse: you're winning", go: s => `The envoy rides home. The war goes on.` }
+  ] });
+ev({ id: "liege_call", manual: 1, valid: s => R(s).liege === arg(s),
+  title: s => `House ${HO(arg(s)).name} calls its banners`,
+  text: s => `War between House ${HO(arg(s)).name} and House ${HO(arg(s, 1)).name}. As their sworn ${s.hero.sex === "f" ? "lady" : "lord"}, you're called to send men.`,
+  choices: [
+    { t: "Send a fifth of your men", req: s => RB().men(s) >= 20 ? null : "You have too few men.", hint: "Some won't come back. Your liege remembers who answered.", go(s, h) {
+      const lost = Math.round(RB().men(s) * 0.2 * h.rf(s, 0.25, 0.5)); let left = lost; for (const c of s.companies) { const d = Math.min(c.men, Math.ceil(lost * c.men / Math.max(1, RB().men(s)))); c.men -= d; left -= d; } s.companies = s.companies.filter(c => c.men > 0);
+      R(s).houses[arg(s)].op += 15; return `Your men fought under ${HO(arg(s)).name}'s banner and ${RB().fmt(lost)} didn't come home. ${h.gain(s, { renown: 6, gold: 80 })}.`; } },
+    { t: "Send gold instead", req: s => s.gold >= 150 ? null : "Needs 150 gold.", go(s, h) { s.gold -= 150; R(s).houses[arg(s)].op += 5; return "150 gold buys you out of the fighting. Your liege notes it."; } },
+    { t: "Refuse", go(s, h) { R(s).houses[arg(s)].op -= 25; return `House ${HO(arg(s)).name} will remember that you didn't come.`; } }
+  ] });
+ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses.talbrook.war && R(s).hold.highgate.liege === "you", w: 30, force: 1,
+  title: "Terms from Brightwater",
+  text: "Lady Isolde Talbrook writes: the March was never worth a war. Swear to House Talbrook as Warden of the March, keep Highgate and all you've taken, and this ends today.",
+  choices: [
+    { t: "Kneel and keep the March", go: (s, h) => RB().swearFealty(s, "talbrook") },
+    { t: "Refuse: the March is yours alone", go: (s, h) => `You send the letter back unanswered. ${h.gain(s, { renown: 4 })}.` }
+  ] });
+ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).length >= 1, w: 1.2, valid: s => RB().sworn(s).length >= 1,
+  title: "A lord asks a favour",
+  text: s => { const id = RB().sworn(s)[s.turn % RB().sworn(s).length]; s.flags.reqLord = id; return `${R(s).hold[id].lord.name} of ${HN(id)} writes: his walls need mending after a hard winter. Would his ${s.hero.sex === "f" ? "lady" : "lord"} help with a hundred gold?`; },
+  choices: [
+    { t: "Send the gold", req: s => s.gold >= 100 ? null : "You don't have 100 gold.", go(s, h) { s.gold -= 100; const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.min(100, L.op + 12); return `${L.name} won't forget it.`; } },
+    { t: "Refuse", go(s, h) { const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.max(0, L.op - 8); return `${L.name} mends his walls himself, and grumbles.`; } }
+  ] });
+ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).length >= 2, w: 1,
+  title: "Two of your lords quarrel",
+  text: s => { const L = RB().sworn(s); s.flags.qa = L[0]; s.flags.qb = L[1]; return `${R(s).hold[L[0]].lord.name} and ${R(s).hold[L[1]].lord.name} both claim a mill and the stream that turns it. They want you to judge.`; },
+  choices: [
+    { t: s => `Side with ${R(s).hold[s.flags.qa].lord.name}`, go(s) { R(s).hold[s.flags.qa].lord.op += 10; R(s).hold[s.flags.qb].lord.op -= 12; return "One lord is pleased. The other counts it as a debt."; } },
+    { t: s => `Side with ${R(s).hold[s.flags.qb].lord.name}`, go(s) { R(s).hold[s.flags.qb].lord.op += 10; R(s).hold[s.flags.qa].lord.op -= 12; return "One lord is pleased. The other counts it as a debt."; } },
+    { t: "Split the mill", go(s, h) { R(s).hold[s.flags.qa].lord.op -= 3; R(s).hold[s.flags.qb].lord.op -= 3; return `Neither is happy, which is how you know it was fair. ${h.gain(s, { renown: 1 })}.`; } }
+  ] });
+
+/* ================= v0.2a: the night identity ================= */
+const N = s => s.night;
+ev({ id: "night_call", cd: 10, when: s => O(s) && !N(s).unlocked && root.BL.hollowCount(s) >= 12 && T(s) >= 1, w: 3,
+  title: "The dead grow restless",
+  text: s => `At night you feel them in the Hollow, waiting. By day you're ${root.BL.titleName(s).replace(/^./, c => c.toLowerCase())}, known to half the March. But a rider in a mask, with the dead at his back, would be known to no one.`,
+  choices: [
+    { t: "Ride out, masked", hint: "A second life by night: one night deed a season, on top of your day.", go(s, h) { h.mask(s); return "You'll need a name the March can whisper."; } },
+    { t: "Not yet", go: () => "The dead can wait. They're good at it." }
+  ] });
+ev({ id: "rider_hunter", cd: 8, when: s => N(s).unlocked && N(s).trail >= 60, w: 4,
+  title: s => `Someone hunts ${N(s).name}`,
+  text: s => `A witchfinder named Brother Cole has come to the March. He isn't looking for a witch. He's looking for ${N(s).name}, and he's asking where certain people were on certain nights.`,
+  choices: [
+    { t: "Ambush him at night", hint: "A fight. No witnesses, if you win.", go(s, h) { h.fight(s, "inquisitor", 1, "Brother Cole turns on the dark road, a blade already in his hand. He was expecting you.", "rider_hunter"); return ""; } },
+    { t: "Feed him a false trail", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.3 + st(s, "cunning") * 0.03)) { N(s).trail = Math.max(0, N(s).trail - 20); return "Cole rides off after a carter in the next valley. -20 trail."; } N(s).trail = Math.min(100, N(s).trail + 10); return "Cole sees through it, and now he's looking harder. +10 trail."; } },
+    { t: "Stay in for a while", go(s) { N(s).trail = Math.max(0, N(s).trail - 12); N(s).plan = null; return "The rider doesn't ride. Cole grows bored. -12 trail."; } }
+  ],
+  after(s, h, r) { if (r === "won") { N(s).trail = Math.max(0, N(s).trail - 30); N(s).legend = Math.min(100, N(s).legend + 6); return "Brother Cole will hunt no one again. -30 trail."; } N(s).trail = Math.min(100, N(s).trail + 15); return "Cole got a good look at you before you got away. +15 trail."; } });
+ev({ id: "unmasked", manual: 1, valid: s => N(s).trail >= 100,
+  title: s => `${N(s).name.replace(/^./, c => c.toUpperCase())} has a face`,
+  text: s => `A stable boy saw you come home before dawn, smelling of grave dirt. A widow remembers your voice. Someone has put it together: ${N(s).name} is ${root.BL.heroName(s)}.`,
+  choices: [
+    { t: "Deny everything", go(s, h) { const prot = N(s).creed >= 30; N(s).trail = 40;
+      if (prot) return `The common folk won't hear a word against the rider who saved them, or against you. ${h.gain(s, { suspicion: 18, renown: 3 })}.`;
+      return `Nobody quite believes you. ${h.gain(s, { suspicion: 30, infamy: N(s).creed <= -30 ? 10 : 3 })}.`; } },
+    { t: "Silence the witnesses", hint: "It works. It's also exactly what the rider would do.", go(s, h) { N(s).trail = 25; return `The stable boy and the widow are gone by morning. ${h.gain(s, { suspicion: 10, infamy: 8 })}.`; } }
+  ] });
+ev({ id: "rider_offerings", once: 1, when: s => N(s).unlocked && N(s).legend >= 35 && N(s).creed >= 30, w: 3,
+  title: "Offerings on the road",
+  text: s => `Bread, candles and a clay figure of a masked rider, left at a crossroads. The villages have started praying to ${N(s).name}.`,
+  choices: [{ t: "Leave them be", go: (s, h) => `${h.gain(s, { food: 20 })}. The poor are on your side, if they only knew it.` }] });
+ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60, w: 4,
+  title: s => `The Church names ${N(s).name} a demon`,
+  text: s => `From every pulpit in the March: ${N(s).name} is a creature of the pit, and anyone who shelters it will burn. The inquisitors have a new quarry, and it isn't you. Not by name.`,
+  choices: [{ t: "Good", go(s, h) { N(s).trail = Math.min(100, N(s).trail + 10); return `The hunt for the rider sharpens (+10 trail), but eyes slide off you. ${h.gain(s, { suspicion: -8 })}.`; } }] });
 
 if (typeof module !== "undefined" && module.exports) module.exports = E;
 root.BLE = E;

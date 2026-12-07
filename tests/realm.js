@@ -1,0 +1,70 @@
+/* v0.2a screens: lord, realm map, war, battle diagram, siege, fall, night rider, captains, garrisons, send a lord.
+   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/realm.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-realm";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8771);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
+    page.on("dialog", d => d.accept());
+    const tag = vp.width, shot = async n => { await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const pend = () => page.evaluate(() => { const p = window.__BL_UI.S.pending; return p ? p.type + (p.phase ? ":" + p.phase : "") : null; });
+    const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await pend(); if (!p) return; await page.evaluate(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
+        if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
+        else if (p.type === "battle") { if (p.phase === "setup") BL.battleSetup(s, "begin"); else if (p.phase === "done") BL.battleContinue(s); else BL.battleRound(s, BL.roundChoices(s).find(c => c.ok && c.id !== "summon").id); }
+        else if (p.type === "raise") BL.raise(s, "skeleton"); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
+        else if (p.type === "fight") { if (p.over) BL.fightContinue(s); else BL.fight(s, "strike"); } else if (p.type === "mask") BL.maskDone(s, "the Grey Rider");
+        window.__BL_UI.render(); }); } };
+    await page.goto("http://localhost:8771/"); await page.waitForSelector("text=New life");
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    // make a lord with an army and some dead
+    await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 6000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200;
+      BL.recruit(s, "infantry", 900); BL.recruit(s, "archers", 250); BL.recruit(s, "cavalry", 150); s.hollow.skeleton = 60; s.hero.mana = 40; s.queue = []; window.__BL_UI.render(); });
+    await shot("01-home-lord");
+    await tap('[data-a="tab"][data-t="realm"]'); await shot("02-realm-map");
+    await page.locator('.realm-map [data-a="prov"][data-id="kess"]').first().click(); await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollTo(0, 520)); await shot("03-realm-province");
+    await tap('details[data-k="ho-greywood"] summary'); await shot("04-holding-open");
+    await tap('[data-a="waropen"][data-id="greywood"]'); await shot("05-war-sheet");
+    await tap('[data-a="wargo"]'); await page.waitForTimeout(200);
+    if ((await pend()) === "battle:setup") await shot("06-battle-setup");
+    await resolve(); await shot("07-after-war");
+    // siege
+    const siege = await page.evaluate(() => !!window.__BL_UI.S.siege);
+    if (siege) { await tap('[data-a="tab"][data-t="home"]'); await shot("08-siege-home"); await page.evaluate(() => { window.__BL_UI.S.siege.food = 1; window.__BL_UI.render(); }); await tap('[data-a="act"][data-id="siege_starve"]'); await page.waitForTimeout(200); await shot("09-fall"); }
+    await resolve();
+    // night rider
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.queue = ["night_call"]; s.flow = "events"; window.BL._.nextQueued(s); window.__BL_UI.render(); });
+    await tap('[data-a="choose"]'); await shot("10-mask"); await tap('[data-a="maskpick"]'); await tap('[data-a="maskdone"]'); await resolve();
+    await tap('[data-a="tab"][data-t="home"]'); await shot("11-home-night");
+    await tap('[data-a="sheet"][data-s="night"]'); await shot("12-night-sheet");
+    await tap('[data-a="nightset"][data-d="bandits"]');
+    await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await shot("13-after-night");
+    // army: captains, garrisons
+    await tap('[data-a="tab"][data-t="army"]'); await tap('details[data-k^="cap-"] summary'); await shot("14-army-captain");
+    await tap('[data-a="capopen"]'); await shot("15-captain-sheet"); await tap('[data-a="close"]');
+    await page.evaluate(() => window.scrollTo(0, 3000)); await shot("16-garrisons");
+    // court and send
+    await tap('[data-a="tab"][data-t="court"]'); await shot("17-court");
+    const hasSworn = await page.evaluate(() => window.BL.sworn(window.__BL_UI.S).length);
+    if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); await shot("18-send"); await tap('[data-a="close"]'); }
+    // cover
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");
+    await tap('[data-a="go"][data-id="cover"][data-o="bribe"]'); await resolve();
+    await tap('[data-a="tab"][data-t="chron"]'); await page.evaluate(() => { const d = document.querySelector('details[data-k^="bt-"]'); if (d) d.open = true; }); await shot("20-chronicle");
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "realm UI test passed, no page errors.");
+  process.exit(errors.length ? 1 : 0);
+})();

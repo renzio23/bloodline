@@ -3,8 +3,8 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.1.0";
-BL.SAVE_V = 1;
+BL.VERSION = "0.2.0";
+BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
 
@@ -46,6 +46,7 @@ BL.suspicionTier = s => { let t = C.SUSPICION[0]; for (const x of C.SUSPICION) i
 BL.date = s => `${C.SEASONS[s.season]}, year ${s.year}`;
 BL.titleName = s => {
   const t = C.TITLES[s.title].name;
+  if (s.title >= 4 && BL.lordTitle) return BL.lordTitle(s);
   if (s.title === 4 && s.house) return `${s.hero.sex === "f" ? "Lady" : "Lord"} of ${C.PLACES.ashford.name}`;
   if (s.title >= 1 && s.company) return s.title === 1 ? `Sellsword of ${s.company.name}` : `${t} of ${s.company.name}`;
   return t;
@@ -92,12 +93,13 @@ function susp(s, n) {   // how much suspicion actually sticks
   return Math.max(1, Math.round(n * m));
 }
 function addSword(s, n) {
+  if (n > 0 && s._mult) n = Math.round(n * s._mult);
   const before = BL.swordRank(s); s.hero.sword += n; const after = BL.swordRank(s);
   if (after > before) { sys(s, `[SYSTEM] Swordsmanship ${C.RANKS[before]} → ${C.RANKS[after]}. ${C.SWORD_TECH[after]}.`); chron(s, `Reached ${C.RANKS[after]} rank with the sword.`, after >= 4); }
 }
 function addNecro(s, n) {
   if (!s.origin) return;
-  n = Math.round(n * C.ORIGINS[s.origin].xpMult * (has(s, "gifted") ? 1.2 : 1));
+  n = Math.round(n * C.ORIGINS[s.origin].xpMult * (has(s, "gifted") ? 1.2 : 1) * (n > 0 && s._mult ? s._mult : 1));
   const before = BL.artRank(s), rawB = BL.artRankRaw(s); s.hero.necro += n; const after = BL.artRank(s), rawA = BL.artRankRaw(s);
   if (after > before) necroUp(s, before, after);
   else if (rawA > rawB && rawA > s.hero.lore) sys(s, `[SYSTEM] Your necromancy is ready for ${C.RANKS[rawA]} rank, but you lack the lore. Seek it.`);
@@ -122,7 +124,15 @@ function addGen(s, n) {
 /* ---------- names ---------- */
 BL.nameFor = (s, sex) => pick(s, C.NAMES[sex === "f" ? "f" : "m"]);
 BL.companyName = s => `the ${pick(s, C.NAMES.adj)} ${pick(s, C.NAMES.noun)}`;
-const captain = s => { const sex = chance(s, 0.3) ? "f" : "m"; return { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, sex }; };
+function captain(s, o = {}) {
+  const sex = chance(s, 0.3) ? "f" : "m", T = Object.keys(C.CAPTAIN_TRAITS);
+  const traits = []; const nt = o.traits != null ? o.traits : (chance(s, 0.55) ? 1 : chance(s, 0.5) ? 2 : 0);
+  while (traits.length < nt) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
+  const skill = clamp(o.skill != null ? o.skill : ri(s, 1, 5) + (traits.includes("veteran") ? 1 : 0), 1, 10);
+  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
+    traits, known: traits.filter(t => !C.CAPTAIN_TRAITS[t].hidden), bond: o.bond != null ? o.bond : ri(s, 15, 35), battles: 0, kills: 0, since: s.turn || 0 };
+}
+BL.newCaptain = captain;
 
 /* ---------- new game ---------- */
 BL.newGame = function (o = {}) {
@@ -144,6 +154,7 @@ BL.newGame = function (o = {}) {
   if (bg.tactics) for (const t of bg.tactics) s.tactics[t] = { uses: 0, m: 0 };
   if (o.traits) for (const t of o.traits) if (!s.hero.traits.includes(t)) s.hero.traits.push(t);
   s.hero.hp = BL.maxHp(s);
+  if (BL.initRealm) BL.initRealm(s);
   refreshSeason(s);
   chron(s, `${s.hero.name}, ${bg.name.toLowerCase()}, sets out from Harrowgate at sixteen.`);
   s.report.push(`${bg.blurb}`);
@@ -169,6 +180,7 @@ function nextQueued(s) {
 /* ---------- actions ---------- */
 const PLANNABLE = { train_sword: 1, train_art: 1, seek: 1, study: 1, rest: 1, labour: 1 };
 BL.actions = function (s) {
+  if (s.siege && BL.siegeActions) return BL.siegeActions(s);
   const A = [];
   const T = s.title, men = BL.men(s);
   const add = (id, name, desc, ok = true, why = "", extra = {}) => A.push({ id, name, desc, ok, why, plan: !!PLANNABLE[id], ...extra });
@@ -184,6 +196,7 @@ BL.actions = function (s) {
   if (T >= 1) { const ok = men > 0 && Object.keys(s.tactics).some(t => t !== "line"); add("drill", "Drill your companies", "Teach a formation you know to your men.", ok, men ? "You know no formations beyond the battle line." : "You have no men."); }
   const unread = s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]);
   add("study", "Study a war book", unread.length ? `${unread.map(b => C.BOOKS[b].name).join("; ")}` : "You own no unread war books. The market sometimes sells them.", unread.length > 0, "No unread war books.");
+  if (BL.extActions) BL.extActions(s, add);
   add("rest", "Rest and lie low", "Heal, recover mana, and let suspicion fade.");
   return A;
 };
@@ -199,7 +212,10 @@ BL.act = function (s, id, opt = {}) {
   const A = BL.actions(s).find(a => a.id === id);
   if (!A || !A.ok) return false;
   s.report = []; s.sys = []; s.stop = null; s.flow = "action"; s.repDate = BL.date(s); s.lastAct = id; s.tier0 = BL.suspicionTier(s).at;
+  const fat = s.night && s.night.fatigue || 0; s._mult = fat >= 3 ? 0.6 : fat >= 2 ? 0.8 : 0;
   const f = ACT[id]; f(s, opt);
+  s._mult = 0;
+  if (BL.afterDay) BL.afterDay(s, id);
   if (!s.pending) { s.flow = "events"; endSeason(s); nextQueued(s); }
   if (BL.suspicionTier(s).at > s.tier0) s.stop = s.stop || "suspicion";
   return true;
@@ -248,7 +264,7 @@ const ACT = {
   drill(s, o) {
     const t = o.tactic; if (!t || !s.tactics[t]) return;
     const cos = s.companies.filter(c => drillable(c, t)); let cost = 0;
-    for (const c of cos) { c.drills[t] = 1; cost += Math.ceil(c.men * 0.3); }
+    for (const c of cos) { c.drills[t] = 1; cost += Math.ceil(c.men * 0.3 * (ctr(c, "drillmaster") ? 0.5 : 1)); }
     s.gold = Math.max(0, s.gold - cost);
     say(s, cos.length ? `You drilled ${cos.map(c => c.name).join(", ")} in the ${C.TACTICS[t].name.toLowerCase()}. ${cost ? `-${fmt(cost)} gold.` : ""}` : `None of your companies can drill the ${C.TACTICS[t].name.toLowerCase()}.`);
     if (cos.length) { for (const c of cos) c.xp += 0.5; addGen(s, 6); }
@@ -719,7 +735,7 @@ function makeContract(s, kind, men, i) {
     bandits: { place: pick(s, ["greywood", "kessfen", "barrowdowns"]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
     raiders: { place: pick(s, ["ashford", "redford", "harrowgate"]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
     pass: { place: "wolfgap", enemy: "clansmen", att: "them", name: "Hold Wolfgap for a season", desc: "Clansmen want the pass. Hold it." },
-    skirmish: { place: pick(s, ["redford", "ashford", "barrowdowns"]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for Lord Vane against ${pick(s, C.NAMES.enemyLord)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
+    skirmish: { place: pick(s, ["redford", "ashford", "barrowdowns"]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? "House Talbrook" : "Lord Vane"} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
   const powPerMan = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }[P.enemy];
   const enemyMen = Math.min(4000, Math.max(8, Math.round(pw * mult / powPerMan)));
   const e = enemyArmy(s, P.enemy, enemyMen);
@@ -728,6 +744,11 @@ function makeContract(s, kind, men, i) {
   const ratio = pw / (enemyMen * powPerMan);
   const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
+}
+function enemyLordName(s) {
+  if (!s.realm) return pick(s, C.NAMES.enemyLord);
+  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && ["winter", "spine", "dusk"].includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
+  return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
 }
 function runContract(s, c) {
   if (c.kind === "escort" && !c.ambush) { say(s, `The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: 1 })}.`); return; }
@@ -739,17 +760,23 @@ function runContract(s, c) {
 BL.startBattle = startBattle;
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0).map(c => ({ co: c.id, name: c.name, type: c.type, men: c.men, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult })), gen: BL.genLevel(s) };
+  const away = BL.awayCompanies ? BL.awayCompanies(s) : [];
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id)).map(c => ({ co: c.id, name: c.name, type: c.type, men: c.men, m0: c.men, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) })), gen: BL.genLevel(s) };
   you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
-  if (o.allies) for (const a of o.allies) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, q: 1, vet: 1 });
-  const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, q: u.q || 1, vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06) : null };
+  if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
+  const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06) : null };
   const b = { type: "battle", id: `b${s.turn}-${s.battles.length}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
     morale: { you: 100, them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
-    contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null };
+    contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null };
+  if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
   push(s, b);
 }
 const sumMen = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0);
+const ctr = (c, t) => !!(c && c.captain && c.captain.traits && c.captain.traits.includes(t));
+BL.ctr = ctr;
+function capMult(c) { const k = c.captain; if (!k) return 1; return 1 + 0.015 * (k.skill || 1) + (k.traits && k.traits.includes("bold") ? 0.06 : 0); }
+BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
 BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
 function aiTactic(s, b) {
@@ -784,7 +811,7 @@ BL.battleSetup = function (s, cmd, val) {
   if (cmd === "tactic") { const o = BL.tacticOptions(s).find(x => x.id === val); if (o && o.ok) b.tYou = val; }
   else if (cmd === "scout" && !b.scouted) {
     b.scouted = 1;
-    if (chance(s, 0.45 + s.hero.stats.cunning * 0.025 + (b.them.gen < 3 ? 0.1 : 0))) { b.known = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem].name.toLowerCase()}. True numbers: ${fmt(b.start.them)}.`); }
+    if (chance(s, 0.45 + s.hero.stats.cunning * 0.025 + (b.them.gen < 3 ? 0.1 : 0) + (s.companies.some(c => ctr(c, "scout")) ? 0.12 : 0))) { b.known = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem].name.toLowerCase()}. True numbers: ${fmt(b.start.them)}.`); }
     else b.log.push("Your scouts came back with nothing useful.");
   }
   else if (cmd === "withdraw") { b.phase = "done"; b.result = "declined"; b.log.push("You refuse the fight and march away."); finishBattle(s, b); }
@@ -840,6 +867,13 @@ function sideStrength(s, b, side, who) {
 function resolveRound(s, b, choice) {
   const r = b.round, T = C.TERRAIN[b.terrain];
   let mY = 1, mT = 1; const notes = [];
+  if (r === 2 && !b.turnChecked) {
+    b.turnChecked = 1; b.turned = b.turned || [];
+    for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn)) {
+      b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.morale.you -= 15;
+      notes.push(`${u.name} turn their spears on you!`);
+    }
+  }
   // their choice
   let ai = r === 1 ? (shareOf(b.them, "arch") > 0.08 && chance(s, 0.5) ? "loose" : (b.att === "you" ? "hold" : "advance")) : r === 2 ? wpick(s, [["commit", 1], ["reserve", 1]]) : "press";
   if (r === 2 && !b.theirFeint && choice !== "summon" && choice !== "duel") {
@@ -907,7 +941,9 @@ function lose(side, frac) { for (const u of side.units) if (!u.hero) u.men = Mat
 function endBattle(s, b, res, pursue) {
   b.phase = "done"; b.result = res;
   if (res === "won") {
-    lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0)); lose(b.you, rf(s, 0, 0.015));
+    const butcher = pursue && s.companies.some(c => ctr(c, "butcher"));
+    lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0) + (butcher ? 0.05 : 0)); lose(b.you, rf(s, 0, 0.015));
+    if (butcher) { s.infamy += 1; b.log.push("Your butchers ride down the fleeing without mercy."); }
     b.log.push(pursue ? "They break and run. You ride them down." : "They break and run.");
   } else if (res === "lost") {
     lose(b.you, rf(s, 0.08, 0.16)); b.log.push("Your line breaks. Men run for their lives.");
@@ -918,8 +954,15 @@ function endBattle(s, b, res, pursue) {
 function finishBattle(s, b) {
   const dY = b.start.you - sumMen(b.you), dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
   // apply losses to companies
-  for (const u of b.you.units) { if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (co) { co.men = u.men; co.xp += won ? 1 : 0.5; } }
+  for (const u of b.you.units) {
+    if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (!co) continue;
+    let lost = Math.max(0, (u.m0 || co.men) - u.men);
+    if (ctr(co, "cautious")) { const back = Math.round(lost * 0.25); u.men += back; }
+    co.men = u.men; co.xp += won ? 1 : 0.5;
+  }
   s.companies = s.companies.filter(x => x.men > 0);
+  if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
+  if (BL.onBattleEnd) BL.onBattleEnd(s, b);
   if (b.result === "declined") { if (c) say(s, `You turned down ${c.name.toLowerCase()} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
   if (s.tactics[b.tYou]) { s.tactics[b.tYou].uses++; if (s.tactics[b.tYou].uses >= 3 && !s.tactics[b.tYou].m) { s.tactics[b.tYou].m = 1; sys(s, `[SYSTEM] Tactic mastered: ${C.TACTICS[b.tYou].name}.`); } }
   const lines = [];
@@ -964,7 +1007,7 @@ function finishBattle(s, b) {
 function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
     start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned,
-    you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men })), them: b.them.units.map(u => ({ type: u.type, men: u.men })) });
+    you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name });
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
   b.closed = 1;
@@ -975,7 +1018,7 @@ BL.battleContinue = function (s) {
   const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "done") return;
   const rp = b.pendingRaise, chain = b.after, result = b.result;
   pop(s);
-  if (chain && CHAIN[chain]) CHAIN[chain](s, result);
+  if (chain && CHAIN[chain]) CHAIN[chain](s, result, b);
   if (rp && !s.dead) push(s, rp);
   settle(s);
 };
@@ -996,7 +1039,7 @@ function endSeason(s) {
   const men = BL.men(s);
   // idle companies hire out for garrison and escort work
   const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;
-  if (s.orders.idlework && w > 0 && !["contracts", "drill"].includes(s.lastAct)) {
+  if (s.orders.idlework && w > 0 && !["contracts", "drill", "war", "trouble"].includes(s.lastAct) && !s.siege && !(BL.awayCompanies && BL.awayCompanies(s).length)) {
     const inc = Math.round(w * 0.9 + 4 * s.title); s.gold += inc; say(s, `Your companies hired out for garrison and escort work: +${fmt(inc)} gold.`);
   }
   if (w > 0) {
@@ -1028,7 +1071,8 @@ function endSeason(s) {
   s.suspicion = clamp(s.suspicion - 2, 0, 100);
   if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 1, 0, 100);
   // lordship income
-  if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
+  if (BL.realmSeason) BL.realmSeason(s);
+  else if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
   // titles
   checkTitles(s);
   // advance time
@@ -1049,12 +1093,14 @@ BL.titleProgress = function (s) {
   if (T === 1) return { next: "Captain", reqs: [{ t: "100 men", ok: men >= 100, v: `${fmt(men)}/100` }, { t: "30 renown", ok: s.renown >= 30, v: `${fmt(s.renown)}/30` }] };
   if (T === 2) return { next: "Warlord", reqs: [{ t: "500 men", ok: men >= 500, v: `${fmt(men)}/500` }, { t: "80 renown", ok: s.renown >= 80, v: `${fmt(s.renown)}/80` }, { t: "Win a battle against 300+", ok: !!s.flags.bigWin, v: s.flags.bigWin ? "done" : "not yet" }] };
   if (T === 3) return { next: "Lord", reqs: [{ t: "120 renown", ok: s.renown >= 120, v: `${fmt(s.renown)}/120` }, { t: "700 men", ok: men >= 700, v: `${fmt(men)}/700` }, { t: "Win land: Lord Vane's war or Ashford", ok: !!s.flags.landWon, v: s.flags.vaneWar ? "under way" : "waiting for a summons" }] };
+  if (T === 4 && BL.highLordProgress) return BL.highLordProgress(s);
   return { next: null, reqs: [] };
 };
 function checkTitles(s) {
   const men = BL.men(s), up = (t, txt) => { s.title = t; sys(s, `[SYSTEM] Title gained: ${C.TITLES[t].name}.`); chron(s, txt, true); s.stop = s.stop || "title"; };
   if (s.title === 1 && men >= 100 && s.renown >= 30) up(2, `Became a captain: ${s.company.name} now ${fmt(men)} strong.`);
   else if (s.title === 2 && men >= 500 && s.renown >= 80 && s.flags.bigWin) up(3, `Became a warlord at the head of ${fmt(men)} men.`);
+  if (BL.checkHighLord) BL.checkHighLord(s, up);
 }
 
 /* ---------- events ---------- */
@@ -1076,10 +1122,13 @@ function rollEvents(s) {
   let n = chance(s, 0.6) ? 1 : chance(s, 0.35) ? 2 : 0; if (s.turn < 3) n = Math.max(n, 1);
   for (let i = 0; i < n && pool.length; i++) { const e = wpick(s, pool); s.queue.push(e.id); pool.splice(pool.findIndex(([x]) => x === e), 1); }
 }
-function openEvent(s, id) {
+function openEvent(s, full) {
+  const [id, ...arg] = String(full).split(":");
   const e = EVMAP()[id]; if (!e) return;
+  s.evArg = arg;
+  if (e.valid && !e.valid(s, H)) return;
   s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd;
-  const p = { type: "event", id, title: typeof e.title === "function" ? e.title(s, H) : e.title, text: typeof e.text === "function" ? e.text(s, H) : e.text, result: null, data: {} };
+  const p = { type: "event", id, arg, title: typeof e.title === "function" ? e.title(s, H) : e.title, text: typeof e.text === "function" ? e.text(s, H) : e.text, result: null, data: {} };
   p.choices = evChoices(s, e);
   push(s, p);
   if (s.plan && p.choices.filter(c => c.ok).length > 1) s.stop = s.stop || "event";
@@ -1091,7 +1140,8 @@ function evChoices(s, e) {
 BL.choose = function (s, i) {
   const p = s.pending; if (!p || p.type !== "event") return;
   if (p.result != null) { pop(s); settle(s); return; }
-  const e = EVMAP()[p.id]; const ch = (typeof e.choices === "function" ? e.choices(s, H) : e.choices).filter(c => !c.show || c.show(s, H));
+  const e = EVMAP()[p.id]; s.evArg = p.arg || [];
+  const ch = (typeof e.choices === "function" ? e.choices(s, H) : e.choices).filter(c => !c.show || c.show(s, H));
   const c = ch[i]; if (!c) return; if (c.req && c.req(s, H)) return;
   const depth = s.stack.length;
   let res = "";
@@ -1148,6 +1198,7 @@ BL.load = function (json) {
   if (!s || !s.hero || !s.v) throw new Error("Not a Bloodline save.");
   if (s.v > BL.SAVE_V) throw new Error("This save is from a newer version.");
   s.stack = s.stack || []; s.queue = s.queue || []; s.report = s.report || []; s.sys = s.sys || [];
+  if (BL.migrate) BL.migrate(s);
   return s;
 };
 
@@ -1155,6 +1206,7 @@ BL.load = function (json) {
 BL.foundHouse = function (s, name, words, sigil) {
   s.house = { name: (name || s.hero.name).replace(/^House\s+/i, "").slice(0, 24), words: (words || C.WORDS_SUGGEST[0]).slice(0, 60), sigil: sigil || (s.company && s.company.banner) || BL.randomBanner(s) };
   s.title = 4; s.companion && (s.companion.bond += 5);
+  if (BL.onLord) BL.onLord(s);
   sys(s, `[SYSTEM] Title gained: Lord. House ${s.house.name} is founded.`);
   chron(s, `Became Lord of Ashford and founded House ${s.house.name}. Words: "${s.house.words}"`, true);
   s.milestones.v01 = 1;
@@ -1164,6 +1216,9 @@ BL.randomBanner = s => {
   return { field: pick(s, Object.keys(C.FIELDS)), c1, c2, charge: pick(s, Object.keys(C.CHARGES).filter(k => k !== "none")), c3 };
 };
 
+BL._ = { C, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
+  startBattle, startFight, foeFrom, enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;
+if (typeof module !== "undefined" && module.exports && !root.BLR) require("./realm.js");
 })(typeof window !== "undefined" ? window : globalThis);

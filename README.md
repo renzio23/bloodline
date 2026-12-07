@@ -18,16 +18,31 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - About 60 events, a chronicle of your life, and the road to Lord of Ashford with your own house, sigil and words.
 - Autosave every season, three save slots, and backup export/import.
 
+## v0.2a: the realm and war (v0.2.0)
+
+- The Kingdom of Thalmere on a map drawn in code: eight provinces, six great houses and the Crown, about 30 holdings, each with a lord, levies and walls.
+- From Lord of Ashford: march to war, call your banners (loyal lords come, resentful ones want paying, some turn in battle), fight for the field, then besiege: starve them, storm the walls, or send the dead over at night.
+- Take a lord's oath, ransom him or execute him. Make a great house kneel. Turn lords with gold or fear. Sue for peace or bend the knee.
+- Send sworn lords on campaign with one of your captains at their side, or let them go alone and see what they report.
+- Garrisons and castellans; houses besiege your holdings back, and the realm turns on you if you grow too strong. High Lord when you hold a province seat with three lords sworn.
+- Captains are people now: command, traits (some hidden), bond, and they can fall. Veterans stand out after victories.
+- The night identity: ride masked with your dead, one night deed a season. Legend and trail meters, alibis from your day, exhaustion, and unmasking.
+- Cover your tracks: rumours, bribes or an alibi.
+- Still battle diagrams with unit blocks that crack, shatter and scatter.
+
 ## Files
 
 - `index.html`: page and styles
 - `content.js`: the world as data (backgrounds, origins, places, units, foes, beasts, delves, tactics, war books, heraldry)
 - `events.js`: the events
 - `engine.js`: the rules (no DOM; runs in node for sims)
+- `realm.js`: v0.2a realm, war, sieges, campaigns, captains, the night identity (extends the engine)
+- `map.js`: the realm map and battle diagrams (SVG)
 - `ui.js`: the screens
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline install
 - `tools/play.js`: headless player. `node tools/play.js fuzz 100` looks for crashes; `FOCUS=1 node tools/play.js sim 300` measures how fast lives progress.
 - `tools/battlesim.js`: battle calibration against the design targets
 - `tests/ui.js`: Playwright smoke test at phone sizes
+- `tests/realm.js`: Playwright walkthrough of the v0.2a screens
 
 An unofficial, free fan-made game. No affiliation with any book, show or game that inspired it.

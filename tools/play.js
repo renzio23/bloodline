@@ -81,6 +81,10 @@ function resolvePending(s, smart) {
       const ch = BL.trophyChoices(s).filter(c => c.ok); BL.trophy(s, (ch.find(c => c.id === "raise") || ch[0]).id);
     } else if (p.type === "house") {
       BL.houseDone(s, "Bot", "We hold.", null);
+    } else if (p.type === "fall") {
+      const ch = BL.fallChoices(s); BL.fallChoose(s, smart ? (ch.find(c => c.id === "oath" || c.id === "kneel") || ch[0]).id : pickR(ch).id);
+    } else if (p.type === "mask") {
+      BL.maskDone(s, "the Grey Rider");
     } else { console.log("unknown pending", p.type); break; }
   }
   if (guard >= 400) throw new Error("stuck pending " + (s.pending && s.pending.type) + " " + JSON.stringify(s.pending).slice(0, 300));
@@ -96,6 +100,35 @@ function botRecruit(s, keepMult) {
     if (n > 0) { const co = s.companies.find(c => c.type === t && c.men < 400); BL.recruit(s, t, n, co ? co.id : null); }
   }
 }
+function botNight(s, smart) {
+  if (!BL.nightOpen || !BL.nightOpen(s)) return;
+  const D = BL.nightDeeds(s).filter(d => d.ok); if (!D.length) return;
+  if (smart && (s.night.trail > 45 || s.night.fatigue >= 2 || Math.random() < 0.4)) return;
+  const d = smart ? (D.find(x => x.id === (s.night.last === "bandits" ? "official" : "bandits")) || D[0]) : pickR(D);
+  const T = BL.nightTargets(s, d.id); if (d.target && !T.length) return;
+  BL.setNight(s, d.id, d.target ? pickR(T) : null);
+}
+function botRealm(s, has) {
+  if (s.title < 4) return null;
+  const R = s.realm;
+  for (const id of BL.direct(s)) if (R.hold[id].gar < 120 && s.gold > 400) BL.setGarrison(s, id, 120);
+  for (const id of BL.sworn(s)) if (R.hold[id].lord.op < 40 && s.gold > 600) BL.gift(s, id);
+  for (const h of BL.atWar(s)) if (R.threats.length && s.gold > BL.peaceCost(s, h) * 3 && R.houses[h].weary > 4) BL.suePeace(s, h);
+  if (s.siege) {
+    const S2 = s.siege, D = BL.defenders(s, S2.target);
+    const mine = BL.armyPower(s) + S2.levies.reduce((a, u) => a + u.men * 0.85, 0), theirs = S2.gar * D.q * C.WALLS[C.HOLDINGS[S2.target].walls].storm;
+    if (S2.food > 2 && mine > theirs * 3) return ["siege_storm"];
+    return ["siege_starve"];
+  }
+  if (has("trouble")) { const id = BL.troubles(s)[0]; const e = BL.troubleArmy(s, id); const em = e.units.reduce((a, u) => a + u.men, 0); if (BL.armyPower(s) > em * 0.9) return ["trouble", { id }]; }
+  if (has("scheme")) { const c = BL.schemeTargets(s).filter(id => BL.turnChance(s, id, "bribe") >= 0.45 && s.gold > BL.bribeCost(s, id) * 1.6)[0]; if (c && Math.random() < 0.5) return ["scheme", { id: c, how: "bribe" }]; }
+  if (has("war") && !R.threats.length && s.food >= BL.foodNeed(s) && s.gold > BL.wages(s) * 0.5 && Math.random() < 0.45) {
+    const mine = BL.armyPower(s) + BL.musterTotal(s) * 0.8;
+    const T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
+    if (T.length) return ["war", { target: T[0].id, supply: "haul", pay: s.gold > 2000 }];
+  }
+  return null;
+}
 function botAction(s) {
   botRecruit(s, process.env.FOCUS ? 1.5 : 2.2);
   const A = BL.actions(s).filter(a => a.ok);
@@ -107,7 +140,10 @@ function botAction(s) {
   if (H.armour < 3 && s.gold > BL.heroGearCost("armour", H.armour + 1) * 2 + 40) BL.buyHeroGear(s, "armour");
   for (const b of s.market.books.slice()) if (s.gold > C.BOOKS[b].price * 2 + 60) BL.buyBook(s, b);
   for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
-  if (s.hero.hp < BL.maxHp(s) * 0.5 || s.hero.wounds >= 2 || s.suspicion > 55) return ["rest"];
+  botNight(s, true);
+  if (has("cover") && (s.suspicion > 45 || (s.night && s.night.trail > 60)) && s.gold > 200) return ["cover", { how: s.renown >= 10 ? "alibi" : "bribe" }];
+  if (s.hero.hp < BL.maxHp(s) * 0.5 || s.hero.wounds >= 2 || s.suspicion > 55) return s.siege ? ["siege_starve"] : ["rest"];
+  const rr = botRealm(s, has); if (rr) return rr;
   const focus = process.env.FOCUS ? 0.9 : 0.5;
   if (has("study") && Math.random() < 0.5 * (1 - focus)) return ["study"];
   const undrilled = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
@@ -133,15 +169,16 @@ function botAction(s) {
 function life(seed, smart, maxTurns = 200) {
   const s = BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
   resolvePending(s, smart);
-  const T = { title: [null, null, null, null, null] };
+  const T = { title: [null, null, null, null, null, null] };
+  if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
   while (!s.dead && s.turn < maxTurns) {
-    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); return [a.id, o]; })();
+    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     const ok = BL.act(s, id, opt || {});
-    if (!ok) { BL.act(s, "rest"); }
+    if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
     if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);
-    for (let t = 1; t <= 4; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
+    for (let t = 1; t <= 5; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
     JSON.parse(BL.serialize(s));   // must stay serialisable
   }
   return { s, T };

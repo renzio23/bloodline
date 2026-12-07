@@ -125,6 +125,20 @@ details.row-fold>summary{color:var(--ink);min-height:46px}
 .stepper{display:grid;grid-template-columns:52px 48px minmax(0,1fr) 48px 52px;gap:6px;align-items:center}
 .stepper .btn{margin:0;padding:0;min-height:48px;font-size:17px;font-weight:600}
 .stepper input{text-align:center;font-size:19px;font-weight:600;padding:8px 4px;font-variant-numeric:tabular-nums}
+.realm-map{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin-top:6px;touch-action:manipulation}
+.realm-map .mlab{font:600 9.5px var(--head);fill:#f3ecf3;opacity:.85;letter-spacing:.02em;paint-order:stroke;stroke:#0b0a0d;stroke-width:2.5px}
+.realm-map .mhold{font:600 7px -apple-system,sans-serif;fill:#fff;paint-order:stroke;stroke:#0b0a0d;stroke-width:2px}
+.realm-map .mwarn{font:800 10px sans-serif;fill:#ea6767}
+.realm-map .mwild{font:italic 600 9px var(--head);fill:#8d8594}
+.battle-map{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:10px 0 4px}
+.battle-map .bcap{font:600 10px -apple-system,sans-serif;fill:#efe8efcc}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.hrow{display:flex;align-items:center;gap:8px}
+.hrow .grow{flex:1}
+.opbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.opbar i{display:block;height:100%}
+.night{border-color:#4b4285;background:linear-gradient(180deg,#1d1830,#1a1622)}
+.alert{border-color:#7a2f3a;background:#24161b}
 .chron p{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
 .chron p.big{color:var(--bone);font-weight:600}
 .chron p small{display:block;color:var(--dim);font-size:12.5px;font-weight:400}
@@ -151,6 +165,8 @@ body.calm *{animation:none!important}
 <script src="content.js"></script>
 <script src="events.js"></script>
 <script src="engine.js"></script>
+<script src="realm.js"></script>
+<script src="map.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

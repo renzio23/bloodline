@@ -15,7 +15,8 @@ C.TITLES = [
   { id: "sellsword", name: "Sellsword" },
   { id: "captain", name: "Captain" },
   { id: "warlord", name: "Warlord" },
-  { id: "lord", name: "Lord" }
+  { id: "lord", name: "Lord" },
+  { id: "highlord", name: "High Lord" }
 ];
 
 C.SUSPICION = [
@@ -112,7 +113,8 @@ C.TERRAIN = {
   hills: { name: "Hills", cav: 0.9, inf: 1, arch: 1.1, def: 1.15, note: "The side holding the high ground fights better." },
   marsh: { name: "Marsh", cav: 0.6, inf: 0.9, arch: 1, def: 1.05, plate: 0.9, note: "Horses sink, plate drags." },
   ford: { name: "River ford", cav: 0.9, inf: 1, arch: 1.1, def: 1.18, note: "Attackers must cross the water." },
-  pass: { name: "Mountain pass", cav: 0.7, inf: 1, arch: 1, def: 1.12, pass: 1, note: "Narrow ground: numbers count for less." }
+  pass: { name: "Mountain pass", cav: 0.7, inf: 1, arch: 1, def: 1.12, pass: 1, note: "Narrow ground: numbers count for less." },
+  coast: { name: "Coast", cav: 0.9, inf: 1, arch: 1.05, def: 1.1, note: "Cliffs, shingle and sea wind. Hard to land, hard to hold." }
 };
 
 C.UNITS = {
@@ -124,7 +126,8 @@ C.UNITS = {
   raiders: { name: "Raiders", plural: "raiders", cls: "inf", power: 0.9 },
   knights: { name: "Knights", plural: "knights", cls: "cav", power: 2.8 },
   horsearch: { name: "Horse archers", plural: "horse archers", cls: "cav", power: 1.6 },
-  clansmen: { name: "Clansmen", plural: "clansmen", cls: "inf", power: 0.95 }
+  clansmen: { name: "Clansmen", plural: "clansmen", cls: "inf", power: 0.95 },
+  host: { name: "Sworn levies", plural: "sworn levies", cls: "inf", power: 0.85 }
 };
 C.GEAR = [
   { name: "Rags", mult: 0.8, wage: 0 },
@@ -251,6 +254,152 @@ C.CHARGES = {
 };
 C.HOUSE_NAMES = ["Ashborne", "Greymark", "Holloway", "Ravenmoor", "Kessridge", "Blackwater", "Thornvale", "Dunmarrow", "Coldharbour", "Wyrmwood"];
 C.WORDS_SUGGEST = ["The dead remember.", "We rise.", "Ours is the dusk.", "Iron and ash.", "Nothing is buried.", "We hold.", "By blood, by bone.", "First in, last out."];
+
+/* ================= v0.2a: the realm ================= */
+C.KINGDOM = { name: "Thalmere", long: "the Kingdom of Thalmere" };
+
+// Great houses. Strength comes from the holdings sworn to them (see C.HOLDINGS); q is troop quality.
+C.HOUSES = {
+  talbrook: { name: "Talbrook", prov: "river", seat: "brightwater", head: "Lady Isolde Talbrook", words: "The river remembers.", color: "#3f6f95", q: 1,
+    banner: { field: "fess", c1: "azure", c2: "argent", charge: "tower", c3: "or" }, desc: "River lords at the crossroads of every war. Lord Vane holds the Kessmoor March for them." },
+  garrow: { name: "Garrow", prov: "winter", seat: "greyhelm", head: "Lord Ulric Garrow", words: "Winter takes the weak.", color: "#7f93a6", q: 1.15,
+    banner: { field: "plain", c1: "argent", c2: "sable", charge: "mountain", c3: "sable" }, desc: "A hard northern house under the Teeth. Fewer men, tougher ones." },
+  caddoc: { name: "Caddoc", prov: "crown", seat: "kingsreach", head: "King Osmund Caddoc", words: "By right and by blood.", color: "#8e2a3c", q: 1.05, crown: 1,
+    banner: { field: "plain", c1: "purpure", c2: "or", charge: "crown", c3: "or" }, desc: "The royal house. The king coughs blood, and every house is counting." },
+  orrin: { name: "Orrin", prov: "spine", seat: "skyreach", head: "Lord Dain Orrin", words: "None pass.", color: "#8a7556", q: 1.1,
+    banner: { field: "chevron", c1: "bone", c2: "sable", charge: "bird", c3: "sable" }, desc: "Mountain lords behind the Needle, a pass no army has taken." },
+  vael: { name: "Vael", prov: "dusk", seat: "mournhall", head: "Lady Sabine Vael", words: "We dream deeper.", color: "#5f4c82", q: 1,
+    banner: { field: "bordure", c1: "purpure", c2: "bone", charge: "eye", c3: "bone" }, desc: "An old house of the marshes. People say there is something in their blood." },
+  aurel: { name: "Aurel", prov: "sun", seat: "highsummer", head: "Lord Cassian Aurel", words: "Golden is the harvest.", color: "#c59a32", q: 0.95,
+    banner: { field: "plain", c1: "or", c2: "gules", charge: "sun", c3: "gules" }, desc: "The richest house in Thalmere. It can field a hundred thousand men, if it bothers." },
+  skarde: { name: "Skarde", prov: "salt", seat: "gullrock", head: "Lord Orm Skarde", words: "The sea decides.", color: "#2f7a72", q: 1.05,
+    banner: { field: "saltire", c1: "sable", c2: "azure", charge: "crescent", c3: "argent" }, desc: "Island raiders. Their longships know every beach in the realm." }
+};
+
+// Provinces: map shape (viewBox 360x440), seat, neighbours. The Wilds beyond the Teeth are not a province.
+C.PROVINCES = {
+  kess: { name: "the Kessmoor March", short: "Kessmoor", house: "talbrook", seat: "highgate", adj: ["winter", "river"], lab: [92, 84],
+    pts: "40,70 150,62 165,110 150,165 95,175 45,150 30,110" },
+  winter: { name: "the Wintermarch", short: "Wintermarch", house: "garrow", seat: "greyhelm", adj: ["kess", "river", "crown", "spine"], lab: [252, 74],
+    pts: "150,62 300,55 335,80 330,140 250,150 190,160 165,110" },
+  river: { name: "the Riverholds", short: "Riverholds", house: "talbrook", seat: "brightwater", adj: ["kess", "winter", "crown", "dusk", "salt"], lab: [118, 182],
+    pts: "45,150 95,175 150,165 190,160 200,230 160,270 90,265 50,225" },
+  crown: { name: "the Crownlands", short: "Crownlands", house: "caddoc", seat: "kingsreach", adj: ["winter", "river", "spine", "sun"], lab: [232, 168],
+    pts: "190,160 250,150 275,200 265,270 215,285 160,270 200,230" },
+  spine: { name: "the Greyspine", short: "Greyspine", house: "orrin", seat: "skyreach", adj: ["winter", "crown", "sun"], lab: [306, 152],
+    pts: "250,150 330,140 340,220 325,300 265,270 275,200" },
+  dusk: { name: "Duskmere", short: "Duskmere", house: "vael", seat: "mournhall", adj: ["river", "sun", "salt"], lab: [104, 330],
+    pts: "50,225 90,265 160,270 150,330 100,360 55,320 40,270" },
+  sun: { name: "the Sunvale", short: "Sunvale", house: "aurel", seat: "highsummer", adj: ["crown", "spine", "dusk", "salt"], lab: [222, 300],
+    pts: "160,270 215,285 265,270 325,300 310,380 240,430 160,420 100,360 150,330" },
+  salt: { name: "the Saltreach", short: "Saltreach", house: "skarde", seat: "gullrock", adj: ["river", "dusk", "sun"], lab: [40, 318],
+    pts: "8,250 30,240 35,275 15,290|18,332 45,335 50,370 25,378|60,398 92,392 98,422 66,428" }
+};
+C.WILDS = { name: "the Wilds beyond the Teeth", pts: "40,70 20,45 55,12 200,6 335,12 352,45 335,80 300,55 150,62" };
+C.RIVER = "M105,64 C122,92 140,112 140,128 C140,150 152,172 142,200 C132,226 96,232 48,230";
+
+// Holdings. kind: castle, keep, town, city. walls 1-3. levy = the men it can field. lord: fixed name, or generated.
+C.HOLDINGS = {
+  highgate: { name: "Highgate", prov: "kess", kind: "castle", terrain: "hills", x: 110, y: 95, levy: 1800, walls: 3, gold: 650, lord: "Lord Corwin Vane", minor: "Vane", liege: "talbrook",
+    banner: { field: "pale", c1: "vert", c2: "sable", charge: "tree", c3: "or" }, traits: ["proud", "able"] },
+  harrowgate: { name: "Harrowgate", prov: "kess", kind: "town", terrain: "plains", x: 118, y: 146, levy: 900, walls: 2, gold: 700, lord: "Lord Osric Bale", minor: "Bale", liege: "talbrook", traits: ["greedy"] },
+  redford: { name: "Redford", prov: "kess", kind: "keep", terrain: "ford", x: 143, y: 124, levy: 600, walls: 2, gold: 380, lord: "Lady Edda Rook", minor: "Rook", liege: "talbrook", traits: ["honest", "able"] },
+  greywood: { name: "Greywood Lodge", prov: "kess", kind: "keep", terrain: "forest", x: 62, y: 104, levy: 500, walls: 1, gold: 300, lord: "Lord Piers Dunmere", minor: "Dunmere", liege: "talbrook", traits: ["coward"] },
+  ashford: { name: "Ashford", prov: "kess", kind: "keep", terrain: "plains", x: 74, y: 140, levy: 400, walls: 1, gold: 520, food: 60, lord: null, liege: "talbrook" },
+  greyhelm: { name: "Greyhelm", prov: "winter", kind: "castle", terrain: "hills", x: 250, y: 98, levy: 9000, walls: 3, seat: 1, liege: "garrow" },
+  thornwatch: { name: "Thornwatch", prov: "winter", kind: "castle", terrain: "forest", x: 186, y: 122, levy: 5000, walls: 3, lord: "Lord Harlan Thorne", minor: "Thorne", liege: "garrow", traits: ["glory", "cruel"] },
+  frostford: { name: "Frostford", prov: "winter", kind: "town", terrain: "ford", x: 300, y: 115, levy: 3500, walls: 2, liege: "garrow" },
+  coldbarrow: { name: "Coldbarrow", prov: "winter", kind: "keep", terrain: "hills", x: 222, y: 136, levy: 2500, walls: 2, liege: "garrow" },
+  brightwater: { name: "Brightwater", prov: "river", kind: "castle", terrain: "ford", x: 130, y: 214, levy: 14000, walls: 3, seat: 1, liege: "talbrook" },
+  millbrook: { name: "Millbrook", prov: "river", kind: "town", terrain: "plains", x: 84, y: 200, levy: 6000, walls: 1, liege: "talbrook" },
+  kettlecross: { name: "Kettle Cross", prov: "river", kind: "town", terrain: "ford", x: 176, y: 200, levy: 5000, walls: 2, liege: "talbrook" },
+  oakhurst: { name: "Oakhurst", prov: "river", kind: "keep", terrain: "forest", x: 102, y: 246, levy: 4000, walls: 2, liege: "talbrook" },
+  kingsreach: { name: "Kingsreach", prov: "crown", kind: "city", terrain: "plains", x: 232, y: 226, levy: 22000, walls: 3, seat: 1, liege: "caddoc" },
+  brindle: { name: "Brindle", prov: "crown", kind: "town", terrain: "plains", x: 216, y: 184, levy: 4500, walls: 1, liege: "caddoc" },
+  hollin: { name: "Hollin", prov: "crown", kind: "keep", terrain: "hills", x: 206, y: 262, levy: 3500, walls: 2, liege: "caddoc" },
+  skyreach: { name: "Skyreach", prov: "spine", kind: "castle", terrain: "pass", x: 306, y: 206, levy: 14000, walls: 3, seat: 1, liege: "orrin" },
+  needle: { name: "the Needle", prov: "spine", kind: "keep", terrain: "pass", x: 284, y: 172, levy: 4000, walls: 3, liege: "orrin" },
+  cragmoor: { name: "Cragmoor", prov: "spine", kind: "keep", terrain: "hills", x: 300, y: 266, levy: 6000, walls: 2, liege: "orrin" },
+  mournhall: { name: "Mournhall", prov: "dusk", kind: "castle", terrain: "marsh", x: 96, y: 300, levy: 8000, walls: 3, seat: 1, liege: "vael" },
+  reedwick: { name: "Reedwick", prov: "dusk", kind: "town", terrain: "marsh", x: 132, y: 302, levy: 4000, walls: 1, liege: "vael" },
+  willowmere: { name: "Willowmere", prov: "dusk", kind: "keep", terrain: "forest", x: 66, y: 276, levy: 3000, walls: 2, liege: "vael" },
+  highsummer: { name: "Highsummer", prov: "sun", kind: "castle", terrain: "plains", x: 225, y: 352, levy: 40000, walls: 3, seat: 1, liege: "aurel" },
+  goldenfield: { name: "Goldenfield", prov: "sun", kind: "town", terrain: "plains", x: 182, y: 312, levy: 18000, walls: 1, liege: "aurel" },
+  starcrest: { name: "Starcrest", prov: "sun", kind: "castle", terrain: "hills", x: 288, y: 330, levy: 6000, walls: 3, lord: "Lord Aldren Halloran", minor: "Halloran", liege: "aurel", q: 1.3,
+    banner: { field: "plain", c1: "sable", c2: "argent", charge: "falling", c3: "argent" }, traits: ["honest", "able"] },
+  vinehold: { name: "Vinehold", prov: "sun", kind: "keep", terrain: "plains", x: 160, y: 376, levy: 14000, walls: 2, liege: "aurel" },
+  sunport: { name: "Sunport", prov: "sun", kind: "town", terrain: "coast", x: 246, y: 404, levy: 16000, walls: 2, liege: "aurel" },
+  gullrock: { name: "Gullrock", prov: "salt", kind: "castle", terrain: "coast", x: 31, y: 355, levy: 8000, walls: 3, seat: 1, liege: "skarde" },
+  saltkeep: { name: "Saltkeep", prov: "salt", kind: "keep", terrain: "coast", x: 21, y: 266, levy: 4000, walls: 2, liege: "skarde" },
+  wreckers: { name: "Wrecker's Hold", prov: "salt", kind: "keep", terrain: "coast", x: 80, y: 411, levy: 3000, walls: 2, liege: "skarde" }
+};
+C.MINOR_SURNAMES = ["Ashcombe", "Brask", "Corran", "Dalby", "Elmsworth", "Fenn", "Gorse", "Ivers", "Jessup", "Kell", "Lowe", "Norcott", "Orme", "Penrose", "Quill", "Rendell", "Stroud", "Tavish", "Ullock", "Varley", "Wick", "Yarrow", "Hale", "Morrow"];
+C.KIND_NAMES = { castle: "Castle", keep: "Keep", town: "Walled town", city: "City" };
+
+// Lords sworn to a house (bannermen): traits shape how they answer and how they behave on campaign.
+C.LORD_TRAITS = {
+  loyal: { name: "Loyal", desc: "Answers every summons." },
+  proud: { name: "Proud", desc: "Resents being given a minder." },
+  greedy: { name: "Greedy", desc: "Keeps loot when no one is watching." },
+  glory: { name: "Glory-hound", desc: "Fights at any odds." },
+  coward: { name: "Cautious", desc: "Holds back when it gets bloody." },
+  cruel: { name: "Cruel", desc: "Burns villages in your name." },
+  ambitious: { name: "Ambitious", desc: "Wants more land for himself." },
+  honest: { name: "Honest", desc: "Sends true reports." },
+  able: { name: "Able", desc: "A good commander." }
+};
+
+// Captains of your companies.
+C.CAPTAIN_TRAITS = {
+  steady: { name: "Steady", desc: "His company holds its nerve." },
+  bold: { name: "Bold", desc: "Leads from the front: a stronger company, and he takes more risks." },
+  cautious: { name: "Cautious", desc: "Keeps his men alive: fewer losses." },
+  drillmaster: { name: "Drillmaster", desc: "Drilling his company costs half." },
+  scout: { name: "Scout", desc: "Better scouting before a battle." },
+  loyal: { name: "Loyal", desc: "His bond with you grows faster." },
+  butcher: { name: "Butcher", desc: "Ruthless in a rout: more enemy dead, more infamy." },
+  veteran: { name: "Old soldier", desc: "Seen it all: +1 command." },
+  proud: { name: "Proud", desc: "Bristles when passed over." },
+  greedy: { name: "Greedy", desc: "Skims from the pay chest. As a castellan, he can be bought.", hidden: 1 }
+};
+C.BOND_TIERS = [{ at: 0, name: "Stranger" }, { at: 30, name: "Trusted" }, { at: 60, name: "Friend" }, { at: 85, name: "Sworn brother" }];
+
+// Lordship: seasons a besieged holding can hold out by walls; storm penalty by walls.
+C.WALLS = [{ name: "None", hold: 1, storm: 1 }, { name: "Palisade", hold: 2, storm: 1.35 }, { name: "Stone walls", hold: 3, storm: 1.75 }, { name: "Great walls", hold: 4, storm: 2.2 }];
+C.TROUBLES = {
+  bandits: { name: "Bandits", text: "Outlaws are robbing the roads near {h}.", enemy: "bandits", size: [0.25, 0.5], cut: 0.25 },
+  raiders: { name: "Raiders", text: "Raiders are burning farms around {h}.", enemy: "raiders", size: [0.35, 0.7], cut: 0.35 },
+  rebel: { name: "A rebel lord", text: "{l} has stopped paying his dues and calls up his men at {h}.", enemy: "host", size: [0.8, 1], cut: 0.5 }
+};
+C.ORDERS = {
+  crush: { name: "Crush them", desc: "Attack whatever the odds." },
+  careful: { name: "Avoid risks", desc: "Only fight with the odds in your favour." },
+  talk: { name: "Talk first", desc: "Try terms before steel. Works on rebels." }
+};
+
+/* ================= v0.2a: the night identity ================= */
+C.NIGHT_DEEDS = {
+  bandits: { name: "Raid a bandit camp", desc: "Fall on outlaws in the dark. Loot, bodies for the Hollow, and grateful villages.", mana: 8, legend: 6, creed: 8, trail: 4 },
+  wagon: { name: "Rob a cruel lord's tax wagon", desc: "Take back what a lord squeezed out of his people. Gold, and a lord who wants your head.", mana: 6, legend: 5, creed: 5, trail: 6, target: "lord" },
+  haunt: { name: "Haunt a rival", desc: "Visit a lord's halls three nights running. Frightened men fight badly, and some lords run.", mana: 10, legend: 6, creed: -4, trail: 7, target: "lord" },
+  official: { name: "Punish a corrupt official", desc: "A reeve who robs the poor wakes up with the dead around his bed. Your lands pay better.", mana: 6, legend: 4, creed: 6, trail: 5 },
+  terror: { name: "Terrorise an enemy village", desc: "Leave a village empty by dawn. Your enemy loses men and rents; your legend grows darker.", mana: 8, legend: 8, creed: -10, trail: 6, target: "enemy" },
+  supply: { name: "Burn their supplies", desc: "Fire their stores in the night. A besieged holding starves faster.", mana: 8, legend: 4, creed: -2, trail: 5, needs: "siege" },
+  camp: { name: "Fall on an army camp", desc: "Your dead strike a sleeping host of a house at war with you. Bloody, and fast.", mana: 14, legend: 9, creed: -6, trail: 8, needs: "war" }
+};
+C.LEGEND_TIERS = [{ at: 0, name: "Unknown" }, { at: 15, name: "A rumour" }, { at: 35, name: "A tavern tale" }, { at: 60, name: "A legend" }, { at: 85, name: "A myth" }];
+C.TRAIL_TIERS = [{ at: 0, name: "Cold" }, { at: 30, name: "Questions" }, { at: 60, name: "Hunted" }, { at: 85, name: "Close to the truth" }];
+C.MASK_NAMES = ["the Grey Rider", "the Night Warden", "the Gravelord", "the Lantern Man", "the Hooded Knight", "the Widow's Rider", "the Black Shepherd", "the Thorn"];
+// How well your day action covers for a night deed (lower is a better alibi).
+C.ALIBI = { contracts: 0.35, pit: 0.35, drill: 0.45, war: 0.5, siege: 0.5, labour: 0.6, train_sword: 0.6, scheme: 0.6, study: 0.8, delve: 0.9, hunt: 0.9, seek: 1, train_art: 1, rest: 1, cover: 0.3 };
+C.ALIBI_NAMES = [[0.2, "iron"], [0.45, "strong"], [0.7, "fair"], [2, "weak"]];
+
+/* Cover your tracks */
+C.COVER = {
+  rumours: { name: "Plant rumours", desc: "Pay drunks and gossips to point at someone else. Cunning decides it." },
+  bribe: { name: "Bribe the right people", desc: "A clerk, a priest, the watch captain. Costs more the worse it is. Bribed men sometimes talk." },
+  alibi: { name: "Build an alibi", desc: "Be seen at the right feast, church and court. Covers the night rider too." }
+};
 
 if (typeof module !== "undefined" && module.exports) module.exports = C;
 root.BLC = C;
