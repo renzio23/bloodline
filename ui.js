@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.6.6";              // keep in step with sw.js
+const APP_VERSION = "v0.6.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -167,6 +167,13 @@ function renderGame() {
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + nav;
 }
+// v0.6.7: love (right, green) or fear (left, red), with the middle marked
+const lfBar = b => `<div class="lfbar"><i style="left:${(b + 100) / 2}%"></i></div><div class="lflab"><span>Feared</span><span>Loved</span></div>`;
+function menCard(s) {
+  if (s.title < 1) return "";
+  const p = BL.pop(s), row = k => { const H = C.HABITS[k], o = H.opts[p[k]]; return `<label class="lab">${esc(H.name)}</label><div class="seg">${Object.keys(H.opts).map(v => `<button data-a="habit" data-k="${k}" data-v="${v}" class="${p[k] === v ? "on" : ""}">${esc(H.opts[v].name)}</button>`).join("")}</div>${o.desc ? `<p class="tiny dim" style="margin:4px 0 0">${esc(o.desc)}</p>` : ""}`; };
+  return `<div class="card"><h2>Your men <span class="pill">${esc(BL.bondTier(p.bond))}</span> ${ibtn("menhelp")}</h2>${itxt("menhelp", "Loved men hold longer in battle and rarely desert. Feared men stay even when unpaid, and your lords think twice before turning on you. In the middle you get a little of both.")}${lfBar(p.bond)}${row("table")}${row("spoils")}${row("disc")}</div>`;
+}
 function statsBlock(s) {
   const tier = BL.suspicionTier(s), men = BL.men(s), wages = Math.round(BL.wages(s));
   const tp = BL.titleProgress(s);
@@ -182,6 +189,8 @@ function statsBlock(s) {
   </div>
   <div class="card" style="padding:10px 13px">
     <div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
+    ${s.title >= 4 && BL.pop(s) ? `<div class="barrow"><span>The people</span><b style="color:${s.pop.fav < 35 ? "var(--warn)" : s.pop.fav >= 62 ? "var(--ok)" : "inherit"}">${esc(BL.favourTier(s.pop.fav))} · ${Math.round(s.pop.fav)}</b></div>${bar(s.pop.fav, 100, s.pop.fav < 22 ? "#ea6767" : s.pop.fav < 40 ? "#e3a44a" : "#74c487")}` : ""}
+    ${s.title >= 1 && BL.pop(s) && BL.men(s) ? `<div class="barrow"><span>Your men</span><b>${esc(BL.bondTier(s.pop.bond))}</b></div>${lfBar(s.pop.bond)}` : ""}
     ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}
     ${s.crown && s.crown.revealed ? `<div class="barrow"><span>Suspicion</span><b style="color:#a99cf5">Revealed · the Church wants you dead</b></div>` : `<div class="barrow"><span>Suspicion</span><b style="color:${s.suspicion >= 60 ? "var(--bad)" : s.suspicion >= 40 ? "var(--warn)" : "inherit"}">${esc(tier.name)} · ${Math.round(s.suspicion)}%</b></div>${bar(s.suspicion, 100, s.suspicion >= 60 ? "#ea6767" : s.suspicion >= 40 ? "#e3a44a" : "#7d7381")}`}` : ""}
   </div>`;
@@ -220,7 +229,7 @@ function nextBar(s, top) {
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
   return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${U.hero ? "" : "You haven't acted. "}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
-/* v0.6.6: your actions sit in groups that open like drop-downs (Renzio asked) */
+/* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
@@ -354,6 +363,7 @@ function tabArmy(s) {
     B.hollow += `<div class="card" style="border-color:#4b4285"><h2>The Hollow <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span></h2><p class="small muted" style="margin:0 0 6px">Your dead rest here until summoned. Only you know it exists. Anyone with a soul can be raised, whoever killed them; dead that are destroyed are gone for good.</p>
       <dl class="kv">${Object.keys(C.HOLLOW).map(k => `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}</dd>`).join("")}${s.hollow.creatures.map(c => `<dt>Creature</dt><dd>${esc(c.name)}</dd>`).join("")}</dl></div>`;
   }
+  h += menCard(s);
   return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Hollow", B.hollow]]);
 }
 function lordCard(s, id) {
@@ -464,7 +474,7 @@ function wallCard(s) {
 }
 function prisonersCard(s) {
   const K = s.court; if (!K || !K.prisoners.length) return "";
-  return `<div class="card"><h2>Your cells <span class="pill">${K.prisoners.length}</span></h2>${K.prisoners.map(p => `<div class="co"><div class="top"><b>${esc(p.name)}</b><span class="pill">${p.kind === "head" ? "Head of a house" : p.kind === "lord" ? "Lord" : p.kind === "councillor" ? "Embezzler" : "Prisoner"}</span></div><p class="small muted" style="margin:2px 0 6px">${p.house ? `House ${esc(C.HOUSES[p.house].name)}. ` : ""}${p.kind === "head" ? "While you hold them, their house won't march on you." : ""} In your cells for ${s.turn - p.since} season${s.turn - p.since === 1 ? "" : "s"}.</p><div class="row"><button class="btn center" data-a="judge" data-id="${p.id}" data-h="ransom"><b>Ransom</b><span>${fmt(p.val)} gold</span></button><button class="btn center" data-a="judge" data-id="${p.id}" data-h="release"><b>Release</b><span>Renown</span></button><button class="btn center" data-a="judge" data-id="${p.id}" data-h="execute"><b>Execute</b><span>Infamy</span></button></div></div>`).join("")}</div>`;
+  return `<div class="card"><h2>Your cells <span class="pill">${K.prisoners.length}</span></h2>${K.prisoners.map(p => `<div class="co"><div class="top"><b>${esc(p.name)}</b><span class="pill">${p.kind === "head" ? "Head of a house" : p.kind === "lord" ? "Lord" : p.kind === "councillor" ? "Embezzler" : p.kind === "boss" ? "Gang boss" : "Prisoner"}</span></div><p class="small muted" style="margin:2px 0 6px">${p.house ? `House ${esc(C.HOUSES[p.house].name)}. ` : ""}${p.kind === "head" ? "While you hold them, their house won't march on you." : ""} In your cells for ${s.turn - p.since} season${s.turn - p.since === 1 ? "" : "s"}.</p><div class="row"><button class="btn center" data-a="judge" data-id="${p.id}" data-h="ransom"><b>Ransom</b><span>${fmt(p.val)} gold</span></button><button class="btn center" data-a="judge" data-id="${p.id}" data-h="release"><b>Release</b><span>Renown</span></button><button class="btn center" data-a="judge" data-id="${p.id}" data-h="execute"><b>Execute</b><span>Infamy</span></button></div></div>`).join("")}</div>`;
 }
 /* ---------- v0.3b: marriages and missions ---------- */
 const spTraits = p => p.traits.filter(t => !C.SPOUSE_TRAITS[t].hidden || (p.known || []).includes(t));
@@ -1212,6 +1222,7 @@ function handle(a, d, el) {
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;
     case "grp": V.grpK = d.k; V.tile = null; V.sheet = "acts"; rerender(); return;
+    case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
     case "endturn": {
       if (!BL.endTurn(s)) return;

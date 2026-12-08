@@ -1293,5 +1293,5 @@ ev({ id: "relic_crown", once: 1, when: KG, title: "The old crown",
   ] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLTR) require("./trials.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

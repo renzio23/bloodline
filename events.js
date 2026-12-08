@@ -321,7 +321,7 @@ ev({ id: "book_seller", cd: 8, when: s => T(s) >= 1, w: 1, title: "A travelling 
     { t: "Look through his cart", go(s, h) { const left = Object.keys(h.C.BOOKS).filter(b => !s.books.includes(b) && !s.market.books.includes(b)); if (!left.length) return "Nothing you don't already have."; const b = h.pick(s, left); s.market.books.push(b); return `He has ${h.C.BOOKS[b].name}. It's in the market now.`; } },
     { t: "No time", go: () => "He moves on." }
   ] });
-ev({ id: "captains_feud", cd: 12, when: s => s.companies.length >= 2, w: 1, title: "Captains at odds",
+ev({ id: "captains_feud", cd: 12, when: s => s.companies.length >= 2 && !!s.companies[0].captain && !!s.companies[1].captain, valid: s => s.companies.length >= 2 && !!s.companies[0].captain && !!s.companies[1].captain, w: 1, title: "Captains at odds",
   text: s => `${s.companies[0].captain.name} and ${s.companies[1].captain.name} are at each other's throats over the last share-out.`,
   choices: [
     { t: "Side with the first", go(s, h) { const c = s.companies[1]; c.men = Math.floor(c.men * 0.9); return `${c.name} sulks; a tenth of them drift away.`; } },

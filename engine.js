@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.6.6";
+BL.VERSION = "0.6.7";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -847,7 +847,7 @@ function startBattle(s, o) {
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
   const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06) : null };
   const b = { type: "battle", id: `b${s.turn}-${s.battles.length}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
-    morale: { you: 100, them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
+    morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
   if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
@@ -983,7 +983,7 @@ function resolveRound(s, b, choice) {
   let mY = 1, mT = 1; const notes = [];
   if (r === 2 && !b.turnChecked) {
     b.turnChecked = 1; b.turned = b.turned || [];
-    for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn)) {
+    for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn * (BL.turnMult ? BL.turnMult(s) : 1))) {
       b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.morale.you -= 15;
       notes.push(`${u.name} turn their spears on you!`);
     }
@@ -1168,7 +1168,7 @@ function endSeason(s) {
     if (s.gold >= w) { s.gold -= w; say(s, `Wages: -${fmt(w)} gold.`); }
     else {
       const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
-      const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26);
+      const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
       for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert));
       s.companies = s.companies.filter(c => c.men > 0);
       say(s, `You couldn't pay full wages (${fmt(paid)} of ${fmt(w)}). ${Math.round(desert * 100)}% of your men deserted. ${gain(s, { renown: -2 })}.`); s.stop = s.stop || "money";

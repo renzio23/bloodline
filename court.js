@@ -585,7 +585,7 @@ Object.assign(ASK, {
     if (k === "take") { W.crime = clamp(W.crime + 6, 0, 100); const g = Math.round(BL.holdingGold(s, "kingsreach") * 0.3 + 40); return `${cap(a.gang)} pay for quiet: ${gain(s, { gold: g, infamy: 2 })}.`; }
     if (k !== "raid") { W.crime = clamp(W.crime + 4, 0, 100); return `${cap(a.gang)} are left alone, and grow.`; }
     const p = clamp(0.4 + BL.watchPower(s) * 0.04, 0.35, 0.9);
-    if (chance(s, p)) { W.crime = clamp(W.crime - 14, 0, 100); BL.addPrisoner && chance(s, 0.4) && BL.addPrisoner(s, { name: `the head of ${a.gang}`, sex: "m", kind: "knight", house: null, val: 30 }); return `The Lantern Watch broke ${a.gang}. ${gain(s, { renown: 2 })}.`; }
+    if (chance(s, p)) { W.crime = clamp(W.crime - 14, 0, 100); BL.addPrisoner && chance(s, 0.4) && BL.addPrisoner(s, { name: `the head of ${a.gang}`, sex: "m", kind: "boss", house: null, val: 30 }); return `The Lantern Watch broke ${a.gang}. ${gain(s, { renown: 2 })}.`; }
     W.men = Math.max(100, W.men - 30); return `The raid on ${a.gang} went wrong: 30 watchmen lost, and the gang moved on.`;
   },
   graves(s, a, k) {

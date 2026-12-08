@@ -311,6 +311,10 @@ function life(seed, smart, maxTurns = 200) {
   resolvePending(s, smart);
   const T = { title: [null, null, null, null, null, null, null] };
   if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
+  // v0.6.7: HABITS=love|fear sets how the hero treats the men (sims); random habits on the fuzz
+  const HB = process.env.HABITS, HP = { love: ["eat", "share", "mercy"], fear: ["apart", "keep", "hang"] }[HB];
+  if (HP) { BL.setHabit(s, "table", HP[0]); BL.setHabit(s, "spoils", HP[1]); BL.setHabit(s, "disc", HP[2]); }
+  else if (!smart) for (const k in C.HABITS) BL.setHabit(s, k, pickR(Object.keys(C.HABITS[k].opts)));
   while (!s.dead && s.turn < maxTurns) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
