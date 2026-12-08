@@ -222,6 +222,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - v0.6 content and balance: part 1 built as v0.6.0 (306 events); part 2 built as v0.6.5 (the balance pass, before the playtest); phone polish built as v0.6.6 (from the first playtest note); v1.0 polish (Renzio approves); v1.1 animated BazBattles-style battle replays.
 
 ## Still open
+- **Lands across the sea (Renzio, 8 Dec):** he liked **Serevan** (one vast trading empire with its own magic; Velmar, from the envoy tale, as its northern port). Add it after his playtest, with naval war, after v1.0. Rename "Free Cities" / "the Narrow Water" in `velmar_envoy` then (too close to GoT). Thalmere's own continent is unnamed (suggested: Aldmark).
 - In-game names: the Hollow, the bank (working name "the Ferrant House", `C.BANK`), the cult ("the Grey Choir"), and the darkness (working name "the Gloam", in `C.DARK_NAME`).
 - Renzio hasn't reacted to the kingdom and house names, or to the throne roads.
 - Design doc is draft v9 (up to date with v0.2a; later details live in this file).
