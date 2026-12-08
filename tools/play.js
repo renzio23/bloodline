@@ -325,11 +325,12 @@ function botChoose(s) {
 }
 
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
-function life(seed, smart, maxTurns = 200) {
-  const s = BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
+function life(seed, smart, maxTurns = 200, start = null) {
+  const s = start || BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
   resolvePending(s, smart);
   const T = { title: [null, null, null, null, null, null, null] };
-  if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
+  if (start) maxTurns += s.turn;
+  else if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
   // v0.6.7: HABITS=love|fear sets how the hero treats the men (sims); random habits on the fuzz
   const HB = process.env.HABITS, HP = { love: ["eat", "share", "mercy"], fear: ["apart", "keep", "hang"] }[HB];
   if (HP) { BL.setHabit(s, "table", HP[0]); BL.setHabit(s, "spoils", HP[1]); BL.setHabit(s, "disc", HP[2]); }
@@ -389,6 +390,14 @@ if (mode === "fuzz") {
   for (let i = 0; i < N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) console.log("seed", 1000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
   for (let i = 0; i < N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
   console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
+} else if (mode === "saves") {
+  // v1.0: old saves (JSON files in a folder) must load and play on: node tools/play.js saves <dir> [seasons]
+  const fs = require("fs"), dir = nArg, more = +process.argv[4] || 80; let ok = 0, err = 0;
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json"))) {
+    try { const s = BL.load(fs.readFileSync(dir + "/" + f, "utf8")); if (s.dead) { ok++; continue; } life(1, true, more, s); life(2, false, 20, BL.load(fs.readFileSync(dir + "/" + f, "utf8"))); ok++; }
+    catch (e) { err++; console.log(f, e.stack.split("\n").slice(0, 4).join("\n")); }
+  }
+  console.log(`saves done: ${ok} loaded and played on, ${err} errors`);
 } else if (mode === "sim") {
   const SW = C.RANKS.map(() => []);
   const R = { dead: 0, causes: {}, title: [0, 0, 0, 0, 0], tTurn: [[], [], [], [], []], susp: [], ren: [], men: [], hollow: [], sword: [], necro: [], wins: 0, losses: 0, gold: [], ages: [] };

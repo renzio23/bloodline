@@ -19,6 +19,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Text only, code-drawn visuals. Original names, except war books use real historical names.
 
 ## Tests
+- `node tools/play.js saves <dir> [seasons]` (old saves: loads every .json save in a folder and plays on)
 - `node tools/play.js fuzz 100` (`LORD=1` starts as a lord; `HOUSE=0` on any sim stops the bot taking companies into service; `SLOTS=1` plays the old one-action season for comparison)
 - `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
 - `node tools/battlesim.js` (`TAC=1` adds a tactic table)
