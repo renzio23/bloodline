@@ -6,7 +6,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 ## Status right now
 - **Live: v0.3.0** on GitHub Pages (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
-- History: v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
+- History: docs and sims into the repo `d0a8ee5` and after, v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
 - Check a deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<new query>` and look for the new `VERSION` (the cache-busting query matters; WebFetch caches for 15 min). GitHub Pages takes about a minute.
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
 - **Next: v0.3b (v0.3.5)**: marriages (and the marriage road to the throne), missions, a standing spy network, adventuring companies, the Mind art. Renzio chose to split v0.3 into a and b. Wait for his feedback from playing v0.3.0 first; fixes go in as v0.3.1+.
@@ -90,7 +90,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - `index.html` (page + CSS), `content.js` (`window.BLC`, world data), `events.js` (`window.BLE`), `engine.js` (`window.BL`, rules, no DOM, runs in node), `realm.js`, `crown.js`, `court.js`, `map.js` (`window.BLM`), `ui.js` (screens; saves in IndexedDB with localStorage fallback), `sw.js`, `manifest.webmanifest`, `icons/`.
 - Load order in the browser: content, events, engine, realm, crown, court, map, ui. In node, engine requires realm, which requires crown, which requires court.
 - State is plain JSON; interactive steps in `s.pending` with a stack `s.stack`; done-handlers are string ids; `BL.settle(s)` continues after a pending; `BL.endTurn(s)` ends the season.
-- Tools: `node tools/play.js fuzz 100` (`LORD=1`); `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`); `node tools/battlesim.js` (`TAC=1`); Playwright tests `tests/ui.js`, `tests/realm.js`, `tests/crown.js`, `tests/court.js` (all fail on page errors or screens wider than the phone).
+- Tools: `node tools/play.js fuzz 100` (`LORD=1`); `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`); `node tools/battlesim.js` (`TAC=1`); `LORD=1 FOCUS=1 node tools/crownsim.js 60` (High Lord / King rates, buildings, income, Church); `LORD=1 FOCUS=1 node tools/courtsim.js 40` (council, the Last Wall, secrets, betrayals, wages); Playwright tests `tests/ui.js`, `tests/realm.js`, `tests/crown.js`, `tests/court.js` (all fail on page errors or screens wider than the phone).
 
 ## Roadmap
 - Done and live: v0.1 (v0.1.0–v0.1.3), v0.2a (v0.2.0), v0.2b (v0.2.5), v0.2.6, **v0.3a (v0.3.0)**.

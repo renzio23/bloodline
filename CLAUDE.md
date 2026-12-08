@@ -22,4 +22,5 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `node tools/play.js fuzz 100` (`LORD=1` starts as a lord)
 - `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
 - `node tools/battlesim.js` (`TAC=1` adds a tactic table)
+- `LORD=1 FOCUS=1 node tools/crownsim.js 60` and `LORD=1 FOCUS=1 node tools/courtsim.js 40` (lives that start as a lord: throne, council, the Last Wall)
 - `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`
