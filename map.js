@@ -27,13 +27,14 @@ function realm(s, sel) {
   }).join("");
   const labels = Object.keys(C.PROVINCES).map(p => { const P = C.PROVINCES[p]; return `<text x="${P.lab[0]}" y="${P.lab[1]}" class="mlab" text-anchor="middle" pointer-events="none">${esc(P.short)}</text>`; }).join("");
   const marks = Object.keys(R.hold).map(id => {
-    const H = C.HOLDINGS[id], r = R.hold[id], col = colorOf(s, r.liege), mine = r.liege === "you";
+    const H = C.HOLDINGS[id], r = R.hold[id], fallen = BL.isFallen && BL.isFallen(s, id), col = fallen ? "#5c636b" : colorOf(s, r.liege), mine = r.liege === "you";
     const stroke = mine ? "#fff" : "#0b0a0d", sw = mine ? 1.4 : 0.9;
     let m = H.kind === "city" ? `<circle cx="${H.x}" cy="${H.y}" r="5.2" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/><circle cx="${H.x}" cy="${H.y}" r="2" fill="#0b0a0d"/>`
       : H.kind === "town" ? `<circle cx="${H.x}" cy="${H.y}" r="3.6" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>`
       : `<rect x="${H.x - (H.seat ? 4.5 : 3.4)}" y="${H.y - (H.seat ? 4.5 : 3.4)}" width="${H.seat ? 9 : 6.8}" height="${H.seat ? 9 : 6.8}" fill="${col}" stroke="${stroke}" stroke-width="${sw}"${H.seat ? ' rx="1"' : ""}/>`;
     if (r.trouble) m += `<text x="${H.x + 5}" y="${H.y - 3}" class="mwarn">!</text>`;
     if (R.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) m += `<circle cx="${H.x}" cy="${H.y}" r="8" fill="none" stroke="#ea6767" stroke-width="1.3" stroke-dasharray="2 2"/>`;
+    if (fallen) m += `<circle cx="${H.x}" cy="${H.y}" r="7.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
     if (r.fled) m += `<circle cx="${H.x - 5}" cy="${H.y - 5}" r="1.8" fill="#a796ff"/>`;
     const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${H.x}" y="${H.y + 12}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text>` : "";
     return `<g data-a="prov" data-id="${H.prov}" style="cursor:pointer">${m}${lab}</g>`;
@@ -44,6 +45,7 @@ function realm(s, sel) {
   <rect width="360" height="440" fill="url(#sea)"/>
   <polygon points="${C.WILDS.pts}" fill="#2a2730"/><polygon points="${C.WILDS.pts}" fill="url(#hatch)"/>
   <text x="190" y="32" class="mwild" text-anchor="middle">Beyond the Teeth</text>
+  ${s.dark && s.dark.come && !s.dark.broken ? `<text x="190" y="48" class="mwild" text-anchor="middle" fill="#b9c2ca">${esc(C.DARK_NAME.replace(/^the /, "The "))} ${s.dark.lost ? "holds the realm" : "comes south"}</text>` : ""}
   ${polys}
   <path d="${C.RIVER}" fill="none" stroke="#5f8fb4" stroke-width="2" stroke-linecap="round" opacity=".85" pointer-events="none"/>
   <path d="${peaks}" fill="#6f6875" stroke="#1a171d" stroke-width=".6" pointer-events="none"/>

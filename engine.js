@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.4.0";
+BL.VERSION = "0.5.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -329,7 +329,7 @@ const ACT = {
 };
 function statGrow(s, k, p) { if (chance(s, p) && s.hero.stats[k] < 20) { s.hero.stats[k]++; s.sys.push(`[SYSTEM] ${C.STAT_NAMES[k]} ${s.hero.stats[k] - 1} → ${s.hero.stats[k]}.`); } }
 function revealLair(s) {
-  const unknown = Object.keys(C.CREATURES).filter(k => !s.lairs[k]).filter(k => C.CREATURES[k].rank <= Math.max(1, BL.artRank(s) + 1) || chance(s, 0.3));
+  const unknown = Object.keys(C.CREATURES).filter(k => !s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).filter(k => C.CREATURES[k].rank <= Math.max(1, BL.artRank(s) + 1) || chance(s, 0.3));
   if (!unknown.length) return "";
   const k = unknown[0]; s.lairs[k] = 1;
   return `You also heard of the ${C.CREATURES[k].name.toLowerCase()} near ${C.PLACES[C.CREATURES[k].place].name}. It's now a hunt you can take.`;
@@ -1123,7 +1123,7 @@ function finishBattle(s, b) {
   say(s, b.summary);
   if (b.big || b.start.them >= 300) chron(s, `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${fmt(b.start.you)} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);
   // bodies to raise: anyone with a soul, whoever killed them (your own destroyed dead are gone for good)
-  const bodies = Math.round((dT + (won ? dY : 0)) * (won ? 1 : 0)) + (b.extraBodies || 0);
+  const bodies = b.soulless ? (won ? dY : 0) : Math.round((dT + (won ? dY : 0)) * (won ? 1 : 0)) + (b.extraBodies || 0);   // v0.5: the Gloamed have no souls
   const champs = b.champDead ? [b.them.champion.name] : [];
   closeBattle(s, b, bodies, champs);
 }
@@ -1343,7 +1343,7 @@ BL.randomBanner = s => {
 };
 
 BL._ = { C, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
-  startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue };
+  startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue, ENEMY, endFight, nextIntent };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;
 if (typeof module !== "undefined" && module.exports && !root.BLR) require("./realm.js");

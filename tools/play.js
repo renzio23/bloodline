@@ -31,6 +31,10 @@ function resolvePending(s, smart) {
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
         if (p.id === "royal_inherit") c = ok[0];
+        if (p.id === "gloam_council") c = ok[0];
+        if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
+        if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
+        if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
       }
       BL.choose(s, c.i);
     } else if (p.type === "fight") {
@@ -171,6 +175,21 @@ function botIntrigue(s, smart) {
     const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const t = pickR(T); const pw = smart ? t.powers[t.powers.length - 1] : pickR(t.powers); BL.useMind(s, t.key, pw); }
   }
 }
+function botDark(s, smart) {
+  const D = s.dark; if (!D || process.env.NODARK) return;
+  if (smart && s.origin && D.pressure > 30 && s.hollow.skeleton > 60 && D.watch < 150) BL.postWatch(s, Math.min(50, s.hollow.skeleton - 40));
+  if (!smart && Math.random() < 0.05 && s.hollow.skeleton) BL.postWatch(s, Math.random() < 0.7 ? 10 : -10);
+  for (let i = D.bones.length - 1; i >= 0; i--) BL.raiseFossil(s, i);
+  if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= C.FIRE[3].mana) BL.pyre(s, D.fallen[0]);
+}
+function botDarkAction(s, has) {
+  const D = s.dark; if (!D || process.env.NODARK) return null;
+  if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", {}]; }
+  if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
+  if (has("dig") && D.bones.length === 0 && Math.random() < 0.12) return ["dig", { dead: s.origin && s.hero.mana > 40 && s.hollow.skeleton > 0 }];
+  if (has("wilds") && s.hero.hp > BL.maxHp(s) * 0.8 && (D.pressure > 35 || !D.ring) && Math.random() < 0.1) return ["wilds", { land: !D.ring ? "ashreach" : pickR(Object.keys(C.WILDLANDS)) }];
+  return null;
+}
 function botDynasty(s, smart) {
   const D = s.dyn; if (!D || process.env.NODYN) return;
   const kids = BL.kids(s);
@@ -231,6 +250,8 @@ function botAction(s) {
   botCourt(s, true);
   botIntrigue(s, true);
   botDynasty(s, true);
+  botDark(s, true);
+  { const A0 = BL.actions(s).filter(a => a.ok), has0 = id => A0.find(a => a.id === id); const dk = botDarkAction(s, has0); if (dk) return dk; }
   if (has("train_mind") && Math.random() < 0.12) return ["train_mind"];
   if (has("adventure") && Math.random() < 0.08) { const ad = s.intr.advs.find(x => !x.busy), T = BL.advTargets(s).filter(t => !s.intr.jobs.some(j => j.key === t.key)); if (ad && T.length && s.gold > ad.fee) return ["adventure", { adv: ad.id, key: T[0].key }]; }
   if (has("hold_court") && Math.random() < 0.15) return ["hold_court"];
@@ -270,6 +291,7 @@ function life(seed, smart, maxTurns = 200) {
     if (!smart) botCourt(s, false);
     if (!smart) botIntrigue(s, false);
     if (!smart) botDynasty(s, false);
+    if (!smart) botDark(s, false);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);

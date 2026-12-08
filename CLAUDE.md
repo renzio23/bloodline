@@ -12,7 +12,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `zio23-byte` (`zio23-byte@users.noreply.github.com`), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
-- Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js and tests/dynasty.js.
+- Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js and tests/darkness.js.
 - Push with `git -c push.negotiate=true push`. Check the deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<something new>`.
 - **Every release commit also updates `docs/HANDOFF.md`** (status, what was built, numbers, decisions, what's next), `docs/DESIGN.md` if a design decision changed, and `docs/roadmap.html` (tick shipped items, then republish it as an artifact). If the session has the claude.ai "Games" project, update `claude/bloodline-handoff.md` there too, but the repo copy is the one that counts.
 - He works from his phone: short replies, answer first, phone-friendly. He wants lots of control, honest pushback, and related ideas suggested up front. Offer options before big changes to the core loop.
@@ -25,4 +25,5 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `LORD=1 FOCUS=1 node tools/crownsim.js 60` and `LORD=1 FOCUS=1 node tools/courtsim.js 40` (lives that start as a lord: throne, council, the Last Wall)
 - `node tools/intriguesim.js 40` (marriages, missions, adventurers, the Mind; `ROYAL=1` for the marriage road)
 - `node tools/dynastysim.js 20 400` (children, heirs, successions, death titles over 100 years)
-- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`
+- `node tools/darksim.js 30 400` (the Wilds, Fire, the Gloam over 100 years; `NODARK=1` turns the bot's darkness play off)
+- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`

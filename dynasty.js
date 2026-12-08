@@ -396,5 +396,5 @@ ev({ id: "lich_hunt", valid: s => !!s.hero.lich, title: "They know you don't age
     { t: "Wear a little grey in your hair", hint: "Cunning.", go: (s, h) => h.chance(s, 0.3 + s.hero.stats.cunning * 0.03) ? "Powder and a stoop. It helps, for a while." : `It fools no one. ${h.gain(s, { suspicion: 8 })}.` }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDK) require("./darkness.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

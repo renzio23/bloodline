@@ -145,7 +145,7 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 - **House Halloran of Starcrest** (sworn to Aurel; famed swordsmen): **Embertide** goes to the Halloran judged worthy, **the Starbearer**. The crater holds the forging clue. A Starbearer who learns your secret is your worst enemy or most loyal friend.
 
 ## The darkness
-- **Monster lands** beyond the Teeth; **the old evil** arrives at a random point in generations 2–4 (signs from the first reign); it can turn weakly bound dead, and its army is soulless. The realm must unite; your hidden legion may be the only answer, and the ideal moment for a reveal.
+- **Monster lands** beyond the Teeth; **the old evil** arrives at a random point in generations 2–4 (signs from the first reign); it can turn weakly bound dead, and its army is soulless. The realm must unite; your hidden legion may be the only answer, and the ideal moment for a reveal. **Built in v0.5 part 1 (v0.5.0):** the Wilds (four lands, raids, legendary beasts, fossils), Fire (found at the burnt ring), the old evil under the working name **the Gloam** (Renzio can rename it), the great council and the Warden of the North, saving the realm as the last road to the throne. Details in HANDOFF.
 
 ## Small council (v0.3a, built)
 - As a Lord: Steward, Master-at-arms, Spymaster; High Lord adds a High Justice; as King: Right Hand, Treasurer, Spymaster, Marshal, High Justice, Court Scholar, plus the Keeper of the Wall. A **secret magic advisor** under a cover post.
@@ -188,7 +188,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## Tech
 - Static PWA on GitHub Pages, no build step. Repo `zio23-byte/bloodline`. The repo (with `CLAUDE.md` and `docs/`) is the single source of truth across Claude accounts and chats.
-- Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `intrigue.js`, `dynasty.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
+- Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `intrigue.js`, `dynasty.js`, `darkness.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
 - Seeded randomness; content as data; battles saved as replay records.
 - Testing: node fuzz and balance sims (including lives that start as a lord), battle calibration, Playwright at phone sizes.
 
@@ -199,7 +199,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - **v0.3a: the court.** Done as v0.3.0: council and authority, approval list, audits, secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March, Wraith Host.
 - **v0.3b: marriages and missions.** Built as v0.3.5: marriages and the marriage road (marry the royal child; if the heir dies first, the crown passes to you), arranged matches, agents and eight mission types, the standing spy network and enemy spies, adventurers (lairs, ruins, the Wilds), the Mind (E–B). Details in HANDOFF.
 - **v0.4: the dynasty.** Built as v0.4.0: children, education (arms, statecraft, the Church, the art), wards and hostages, naming an heir or the succession law, regencies, sibling claims, passing on the secret, death titles, the family tree, the Lich's door. Details in HANDOFF.
-- **v0.5: the darkness and depth** (two parts).
+- **v0.5: the darkness and depth** (two parts). **Part 1, the darkness** (Renzio's pick): built as v0.5.0. **Part 2, court depth**: next, as v0.5.5.
 - **v0.6: content and balance.** 300+ events, full tuning.
 - **v1.0: the backbone, complete.** Renzio approves it.
 - **v1.1: animated battle replays.**

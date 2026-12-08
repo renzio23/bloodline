@@ -1,0 +1,455 @@
+/* Bloodline v0.5 part 1: the darkness. The monster lands beyond the Teeth and their raids, legendary beasts and
+   fossils you can dig up and raise, the Fire art, and the old evil (working name: the Gloam), which comes in the
+   second to fourth generation. Saving the realm from it is the last road to the throne.
+   Extends the engine like court.js, intrigue.js and dynasty.js do. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, rf, chance, pick, clamp, fmt, gain, say, sys, chron, cap } = X;
+root.BLDK = 1;
+const HD = id => C.HOLDINGS[id];
+const hm = id => HD(id).name.replace(/^the /, "The ");
+const HN = h => C.HOUSES[h].name;
+
+/* ================= data ================= */
+C.DARK_NAME = "the Gloam";   // working name; Renzio may rename it
+C.WILDLANDS = {
+  fangwood: { name: "the Fangwood", terrain: "forest", danger: 1, beast: "fangmother", desc: "Pines so old the light gives up halfway down. The wolves here are the size of horses, and one of them is older than your house." },
+  ashreach: { name: "the Ashen Reach", terrain: "plains", danger: 2, fossil: 1, desc: "A grey plain where nothing grows. The bones of things bigger than castles stick up out of the ash, and there's a ring of burnt stones nobody built." },
+  sorrowmere: { name: "the Sorrowmere", terrain: "marsh", danger: 2, beast: "mereserpent", desc: "A black lake under the mountains. Fishermen don't go out on it. The ones who did are still out there, under the water." },
+  whitespires: { name: "the White Spires", terrain: "pass", danger: 3, beast: "spirewalker", desc: "Peaks of ice at the top of the world. In winter something walks between them, taller than their shadows." }
+};
+for (const k in C.WILDLANDS) { const W = C.WILDLANDS[k]; C.PLACES[k] = { name: W.name, kind: "The Wilds", terrain: W.terrain, desc: W.desc, wild: 1 }; }
+// legendary beasts of the Wilds: found only by going there (or sending adventurers)
+Object.assign(C.CREATURES, {
+  fangmother: { name: "the Old Mother of the Fangwood", place: "fangwood", hp: 130, atk: 16, def: 2, rank: 3, dom: 30, power: 50, reward: 80, renown: 14, raised: "the Old Mother", wild: 1, legend: 1,
+    tells: { attack: "The great wolf snaps, fast as a dog half her size.", heavy: "The Old Mother drops her head and gathers herself to spring.", guard: "She circles, grey and patient, out of reach." } },
+  mereserpent: { name: "the Serpent of the Sorrowmere", place: "sorrowmere", hp: 200, atk: 21, def: 4, rank: 4, dom: 70, power: 105, reward: 130, renown: 22, deceit: 0.2, raised: "the Sorrowmere Serpent", wild: 1, legend: 1,
+    tells: { attack: "The serpent strikes out of the black water.", heavy: "The serpent rears up, its whole length coming out of the lake.", guard: "The serpent sinks until only its eyes show." } },
+  spirewalker: { name: "the Spirewalker", place: "whitespires", hp: 260, atk: 26, def: 5, rank: 4, dom: 100, power: 150, reward: 180, renown: 30, deceit: 0.25, raised: "the Spirewalker", wild: 1, legend: 1,
+    tells: { attack: "A fist of blue ice comes down at you.", heavy: "The Spirewalker raises both arms, and the wind screams.", guard: "It stands still as a peak, and frost runs over its skin." } }
+});
+// fossils: ancient bones from the Ashen Reach. Dug up, then raised (they have no hunt and no lair)
+C.FOSSILS = {
+  hornback: { name: "Hornback bones", raised: "the Hornback", rank: 2, dom: 35, power: 55, mana: 30, desc: "A beast like a walking wall, with a crest of horns. Old as the mountains." },
+  tusker: { name: "the bones of a tusked giant", raised: "the Old Tusker", rank: 3, dom: 55, power: 85, mana: 40, desc: "Tusks longer than a lance. It must have shaken the ground." },
+  ashdrake: { name: "the skull of an ash drake", raised: "the Ash Drake", rank: 4, dom: 90, power: 150, mana: 60, desc: "Wings of bone forty paces wide. Whatever burned the Reach, this may have been there." }
+};
+for (const k in C.FOSSILS) { const F = C.FOSSILS[k]; C.CREATURES[k] = { name: F.name, hp: 1, atk: 0, def: 0, rank: F.rank, dom: F.dom, power: F.power, reward: 0, renown: 0, raised: F.raised, fossil: 1 }; }
+Object.assign(C.SUMMON_MANA, { fangmother: 10, mereserpent: 20, spirewalker: 26, hornback: 9, tusker: 14, ashdrake: 24 });
+Object.assign(C.UNITS, {
+  wildbeasts: { name: "Beasts of the Wilds", plural: "beasts", cls: "cav", power: 1.4, hire: 0, wage: 0, min: 0 },
+  gloamed: { name: "The Gloamed", plural: "gloamed", cls: "inf", power: 1.1, hire: 0, wage: 0, min: 0 },
+  horrors: { name: "Horrors", plural: "horrors", cls: "cav", power: 2.6, hire: 0, wage: 0, min: 0 }
+});
+Object.assign(C.FOES, {
+  wildalpha: { name: "a wolf as big as a horse", hp: 50, atk: 11, def: 1 },
+  gloamcaptain: { name: "a Gloam-captain", hp: 75, atk: 15, def: 3, undead: 1, deceit: 0.2 }
+});
+X.ENEMY.beasts = { mix: [["wildbeasts", 1]], tactics: ["line"], pay: 3, champ: "wildalpha" };
+X.ENEMY.gloam = { mix: [["gloamed", 0.88], ["horrors", 0.12]], tactics: ["line", "hammer"], pay: 0, champ: "gloamcaptain" };
+C.TROUBLES.beasts = { name: "Beasts from the Wilds", text: "Things out of the Wilds are taking sheep and shepherds around {h}.", enemy: "beasts", size: [0.12, 0.3], cut: 0.3 };
+C.NORTH = ["kess", "winter"];
+// the Fire art: found at the burnt ring in the Ashen Reach (or in the Glass Watchtower)
+C.FIRE_XP = [0, 100, 300, 700];
+C.FIRE = [
+  { rank: "E", name: "Kindle", mana: 5, desc: "Fire from your hand in a fight. It burns through guards, and the dead and the Gloamed burn twice as well." },
+  { rank: "D", name: "Firestorm", mana: 18, desc: "In battle, fire falls on their line: men die, the rest lose heart. Double against the Gloam. Doesn't use the round." },
+  { rank: "C", name: "Wall of flame", mana: 25, desc: "Burn the approaches when the Gloam comes for your holdings: a better chance they hold." },
+  { rank: "B", name: "The pyre", mana: 40, desc: "Burn the Gloamed out of a fallen holding and take it back, without a battle." }
+];
+C.GLOAM_SIGNS = [
+  "Traders from beyond the Teeth stop coming. The last one says the villages up there are empty: doors open, fires cold.",
+  "The snow comes early in the north and stays late. The Garrows write to every house: something is moving in the Wilds, and the beasts are running from it.",
+  "A man walks out of the Teeth into Wolfgap with no eyes, and says one word before he dies. Nobody agrees on what it was.",
+  "Your dead are restless. At night the Hollow pulls north, like a tide."
+];
+
+/* ================= state ================= */
+function initDark(s) {
+  if (!s.dark) s.dark = { pressure: 8, watch: 0, scouted: {}, bones: [], digs: 0, signs: 0, gen: chance(s, 0.45) ? 2 : chance(s, 0.7) ? 3 : 4, at: null, come: 0, host: 0, fallen: [], warden: 0, credit: 0, council: 0, broken: 0, lost: 0, st: { raids: 0, battles: 0, won: 0, turned: 0, retaken: 0 }, log: [] };
+  if (s.hero.fire == null) s.hero.fire = -1;
+}
+BL.initDark = initDark;
+const _ic = BL.initCrown;
+BL.initCrown = function (s) { if (_ic) _ic(s); initDark(s); };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); initDark(s); };
+const dlog = (s, t) => { s.dark.log.unshift({ t, d: BL.date(s) }); if (s.dark.log.length > 12) s.dark.log.pop(); };
+BL.gloamActive = s => !!(s.dark && s.dark.come && !s.dark.broken && !s.dark.lost);
+BL.isFallen = (s, id) => !!(s.dark && s.dark.fallen.includes(id));
+
+/* ================= the Wilds ================= */
+BL.raidChance = function (s) {
+  const D = s.dark; const watch = D.watch / (D.watch + 150);
+  return clamp((0.003 + D.pressure / 5000) * (1 - watch * 0.7), 0.001, 0.025);
+};
+function wildsSeason(s) {
+  const D = s.dark;
+  D.pressure = clamp(D.pressure + 0.4 + D.signs * 0.35 + (BL.gloamActive(s) ? 2 : 0) - D.watch / 400, 0, 100);
+  if (s.title >= 4 && s.realm) {
+    for (const id of BL.mineAll(s)) {
+      const r = s.realm.hold[id]; if (r.trouble || BL.isFallen(s, id) || !C.NORTH.includes(HD(id).prov)) continue;
+      if (chance(s, BL.raidChance(s))) { D.st.raids++; BL.startTrouble(s, id, "beasts"); break; }
+    }
+  }
+  // the dead on watch on the Teeth
+  if (D.watch > 0) {
+    if (BL.gloamActive(s)) { const lost = Math.ceil(D.watch * rf(s, 0.03, 0.08)); D.watch -= lost; }
+    if (chance(s, 0.03) && !(s.crown && s.crown.revealed)) say(s, `A shepherd on the Teeth saw your dead walking the ridge at dusk. ${gain(s, { suspicion: 3 })}.`);
+  }
+}
+// the Hollow counts the dead on watch
+const _hu = BL.hollowUsed;
+BL.hollowUsed = s => _hu(s) + (s.dark ? s.dark.watch : 0);
+BL.postWatch = function (s, n) {
+  initDark(s); n = Math.round(n);
+  if (n > 0) { n = Math.min(n, s.hollow.skeleton); if (!n) return "No skeletons to send."; s.hollow.skeleton -= n; s.dark.watch += n; return `${fmt(n)} of your dead climb into the Teeth by night to watch the passes. Fewer raids; the Wilds press less.`; }
+  const back = Math.min(-n, s.dark.watch); s.dark.watch -= back; s.hollow.skeleton += back; return `${fmt(back)} of your dead come down from the Teeth.`;
+};
+// ride into the Wilds yourself
+BL.wildsOdds = (s, land) => clamp(0.75 - C.WILDLANDS[land].danger * 0.12 + BL.swordRank(s) * 0.04 + s.hero.stats.cunning * 0.01, 0.2, 0.92);
+X.ACT.wilds = function (s, o) {
+  initDark(s); const land = C.WILDLANDS[o.land] ? o.land : "fangwood", W = C.WILDLANDS[land], D = s.dark;
+  const ok = chance(s, BL.wildsOdds(s, land)), out = [];
+  D.scouted[land] = (D.scouted[land] || 0) + 1;
+  out.push(`You rode into ${W.name} for a season.`);
+  if (!ok) { const dmg = Math.round(BL.maxHp(s) * rf(s, 0.2, 0.45)); s.hero.hp = Math.max(1, s.hero.hp - dmg); if (chance(s, 0.25)) s.hero.wounds = (s.hero.wounds || 0) + 1; out.push(`It nearly killed you: −${dmg} health. You came back with little.`); }
+  else {
+    D.pressure = Math.max(0, D.pressure - 10 - W.danger * 3);
+    out.push(`You broke up what was gathering there. The Wilds press less on your lands. ${gain(s, { renown: 2 + W.danger, gold: ri(s, 20, 60) * W.danger })}.`);
+    if (W.beast && !s.lairs[W.beast]) { s.lairs[W.beast] = 1; out.push(`And you found where ${C.CREATURES[W.beast].name} lairs. It's a hunt now.`); }
+    if (W.fossil) {
+      if (!D.bed) { D.bed = 1; out.push("Huge bones stick out of the ash everywhere. You could dig them up: men by day, or your dead by night."); }
+      if (!D.ring && D.scouted[land] >= 1) { D.ring = 1; if (s.origin && s.hero.fire < 0) s.queue.push("fire_found:ring"); else out.push("A ring of burnt stones stands in the middle of the Reach. Nothing grows inside it."); }
+    }
+    if (D.come || D.signs >= 2) out.push(chance(s, 0.5) ? "Further north, the sky is the wrong colour." : "Tracks everywhere, all going south.");
+  }
+  say(s, out.join(" "));
+};
+if (C.ALIBI) { C.ALIBI.wilds = 0.7; C.ALIBI.dig = 0.6; C.ALIBI.train_fire = 0.9; C.ALIBI.gloam = 1; }
+// dig for fossils in the Ashen Reach
+X.ACT.dig = function (s, o) {
+  initDark(s); const D = s.dark, dead = !!o.dead;
+  if (dead) { if (s.hero.mana < 15 || !s.hollow.skeleton) { say(s, "You need 15 mana and some skeletons to dig by night."); return; } s.hero.mana -= 15; }
+  else if (BL.men(s) < 40 || s.gold < 60) { say(s, "You need 40 men and 60 gold to dig."); return; } else s.gold -= 60;
+  D.digs++;
+  const p = dead ? 0.6 : 0.45;
+  if (!chance(s, p)) { say(s, `A season of digging in the ash${dead ? " by your dead" : ""}. Bones, but nothing whole.${dead ? "" : " Your men grumble."}`); return; }
+  const have = D.bones.concat(s.hollow.creatures.map(c => c.key));
+  const pool = Object.keys(C.FOSSILS).filter(k => !have.includes(k) || chance(s, 0.2));
+  const k = pool.length ? (chance(s, 0.55) ? pool[0] : pick(s, pool)) : "hornback";
+  D.bones.push(k);
+  let t = `They found ${C.FOSSILS[k].name}, whole. ${C.FOSSILS[k].desc}`;
+  if (!dead && chance(s, 0.35) && !(s.crown && s.crown.revealed)) t += ` Talk spreads about the lord who digs up monsters. ${gain(s, { suspicion: 3 })}.`;
+  chron(s, `Dug ${C.FOSSILS[k].name} out of the Ashen Reach.`); say(s, t);
+};
+BL.raiseFossil = function (s, i) {
+  initDark(s); const D = s.dark, k = D.bones[i]; if (!k) return "";
+  const F = C.FOSSILS[k], room = BL.dominion(s) - BL.hollowUsed(s);
+  if (!s.origin) return "You have no art to raise them.";
+  if (BL.artRank(s) < F.rank) return `Needs ${C.RANKS[F.rank]} rank necromancy.`;
+  if (room < F.dom) return `Needs ${F.dom} free dominion (you have ${room}).`;
+  if (s.hero.mana < F.mana) return `Needs ${F.mana} mana.`;
+  s.hero.mana -= F.mana; D.bones.splice(i, 1);
+  s.hollow.creatures.push({ key: k, name: F.raised }); X.addNecro(s, 40 * F.rank);
+  sys(s, `[SYSTEM] Raised ${F.raised}.`); chron(s, `Raised ${F.raised} from bones older than the kingdom.`, true);
+  return `The bones knit, and something that hasn't moved in ten thousand years stands up for you: ${F.raised}.`;
+};
+
+/* ================= the Fire art ================= */
+BL.fireRank = s => !s.origin || s.hero.fire == null || s.hero.fire < 0 ? -1 : Math.min(C.FIRE_XP.filter(x => s.hero.fire >= x).length - 1, Math.max(0, Math.floor((s.hero.stats.arcana - 4) / 3)));
+function addFire(s, n) {
+  if (BL.fireRank(s) < 0) return;
+  const b = BL.fireRank(s); s.hero.fire += n; const a = BL.fireRank(s);
+  if (a > b) { sys(s, `[SYSTEM] Fire: ${C.RANKS[a]} rank. ${C.FIRE[a].name}.`); s.stop = s.stop || "rank"; }
+}
+BL.addFire = addFire;
+BL.unlockFire = function (s, from) { if (s.hero.fire >= 0) return; s.hero.fire = 0; s.dark.fireFound = 1; sys(s, "[SYSTEM] A new art: Fire. E rank, Kindle."); chron(s, `Learned the Fire art from ${from}.`, true); s.milestones.v05 = 1; };
+X.ACT.train_fire = function (s) {
+  const x = ri(s, 24, 38); addFire(s, x); s.hero.mana = Math.max(0, s.hero.mana - 3);
+  let t = `You burned a field of stubble down to the stones, alone, at night. +${x} Fire.`;
+  if (chance(s, 0.1) && !(s.crown && s.crown.revealed)) t += ` Someone saw the fire come from your hands. ${gain(s, { suspicion: 5 })}.`;
+  say(s, t);
+};
+const fireSeen = (s, n) => s.crown && s.crown.revealed ? "" : ` ${gain(s, { suspicion: n })}.`;
+// in a fight: Kindle
+const _fm = BL.fightMoves;
+BL.fightMoves = function (s) {
+  const M = _fm(s), f = s.pending;
+  if (f && f.type === "fight" && BL.fireRank(s) >= 0) M.splice(M.findIndex(m => m.id === "flee" || m.id === "yield") < 0 ? M.length : M.findIndex(m => m.id === "flee" || m.id === "yield"), 0, { id: "fire", name: "Kindle", desc: `Fire from your hand (5 mana). Burns through guards; the dead burn twice.${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 5 });
+  return M;
+};
+const _fi = BL.fight;
+BL.fight = function (s, move, arg) {
+  const f = s.pending;
+  if (move === "fire") {
+    if (!f || f.type !== "fight" || f.over || s.hero.mana < 5 || BL.fireRank(s) < 0) return;
+    s.hero.mana -= 5;
+    const dmg = Math.round((6 + s.hero.stats.arcana * 0.6 + BL.fireRank(s) * 4) * rf(s, 0.85, 1.15) * (f.foe.undead ? 2 : 1));
+    f.foe.hp = Math.max(0, f.foe.hp - dmg); addFire(s, 3);
+    const taken = f.intent === "guard" ? 0 : Math.max(1, Math.round(f.foe.atk * (f.intent === "heavy" ? 1.8 : 1) * 0.7 - 2));
+    s.hero.hp = Math.max(0, s.hero.hp - taken);
+    let line = `Fire leaps from your hand${f.foe.undead ? " and they go up like dry thatch" : ""}. You deal ${dmg}.${taken ? ` You take ${taken}.` : ""}`;
+    if (f.ctx.witnesses) line += fireSeen(s, 6);
+    f.log.push(line); f.turn++;
+    if (f.foe.hp <= 0) return X.endFight(s, f, "won");
+    if (s.hero.hp <= 0) return X.endFight(s, f, "lost", taken);
+    return X.nextIntent(s, f);
+  }
+  return _fi(s, move, arg);
+};
+// in battle: Firestorm (D)
+const _rc = BL.roundChoices;
+BL.roundChoices = function (s) {
+  const A = _rc(s), b = s.pending;
+  if (b && b.type === "battle" && !b.led && !b.fire && BL.fireRank(s) >= 1) A.unshift({ id: "firestorm", name: "Call down fire", desc: `${C.FIRE[1].mana} mana. Fire falls on their line: some die, the rest waver.${b.gloam ? " The Gloamed burn twice as well." : ""} Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Everyone will see."}`, ok: s.hero.mana >= C.FIRE[1].mana });
+  return A;
+};
+const _br = BL.battleRound;
+BL.battleRound = function (s, choice, arg) {
+  const b = s.pending;
+  if (choice === "firestorm") {
+    if (!b || b.type !== "battle" || b.fire || BL.fireRank(s) < 1 || s.hero.mana < C.FIRE[1].mana) return;
+    s.hero.mana -= C.FIRE[1].mana; b.fire = 1;
+    const frac = (0.04 + BL.fireRank(s) * 0.015 + s.hero.stats.arcana * 0.002) * (b.gloam ? 2 : 1);
+    let killed = 0; for (const u of b.them.units) { const k = Math.round(u.men * frac); u.men -= k; killed += k; }
+    b.morale.them -= b.gloam ? 12 : 22; b.mom = (b.mom || 0) + 0.3; addFire(s, 8);
+    b.log.push(`You raise your hands and the sky over their line catches fire. ${fmt(killed)} of them burn${b.gloam ? ", and the Gloamed burn like tallow" : ""}.${b.gloam ? "" : " The rest scream and break ranks."}`);
+    if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: b.gloam ? 5 : 10 }) + ".");
+    return;
+  }
+  return _br(s, choice, arg);
+};
+
+/* ================= the Gloam ================= */
+function signsSeason(s) {
+  const D = s.dark, gen = s.dyn ? s.dyn.gen : 1, yrs = s.turn / 4;
+  const want = D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
+  if (want > D.signs && s.season === 1 && !s.queue.some(q => /^gloam_sign/.test(q))) { D.signs++; s.queue.push("gloam_sign:" + D.signs); }
+  if (!D.at && gen >= D.gen && s.title >= 4) D.at = s.turn + ri(s, 6, 20);
+  if (D.at && !D.come && s.turn >= D.at) { D.come = 1; const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0); D.host = Math.round(total * rf(s, 0.11, 0.16) + 1000 * gen); D.host0 = D.host; s.queue.unshift("gloam_comes"); }
+}
+// where it strikes next: the northernmost holdings that still stand
+function frontTargets(s) {
+  const D = s.dark, all = Object.keys(s.realm.hold).filter(id => !D.fallen.includes(id));
+  return all.sort((a, b) => HD(a).y - HD(b).y).slice(0, 4);
+}
+BL.gloamFront = s => s.dark && BL.gloamActive(s) ? frontTargets(s) : [];
+function fall(s, id) {
+  const D = s.dark, r = s.realm.hold[id];
+  D.fallen.push(id); D.host += Math.round(r.levy * 0.2); D.maxFallen = Math.max(D.maxFallen || 0, D.fallen.length);
+  const mine = r.liege === "you";
+  r.gloamLevy = r.levy; r.levy = 0; r.gar = 0; r.trouble = null;
+  if (s.realm.threats) s.realm.threats = s.realm.threats.filter(t => t.id !== id);
+  if (s.siege && s.siege.target === id) s.siege = null;
+  BL.news(s, `${hm(id)} has fallen to ${C.DARK_NAME}.`);
+  chron(s, `${hm(id)} fell to ${C.DARK_NAME}.`, mine);
+  dlog(s, `${hm(id)} fell.`);
+  if (mine) { say(s, `${hm(id)} has fallen to ${C.DARK_NAME}. Its people walk with them now.`); s.stop = s.stop || "war"; for (const x of BL.sworn(s)) s.realm.hold[x].lord.op = clamp(s.realm.hold[x].lord.op - 3, 0, 100); }
+  if (!D.council && D.fallen.length >= 1) { D.council = 1; s.queue.push("gloam_council"); }
+}
+BL.retake = function (s, id, how) {
+  const D = s.dark, r = s.realm.hold[id]; if (!D.fallen.includes(id)) return;
+  D.fallen = D.fallen.filter(x => x !== id); r.levy = Math.round((r.gloamLevy || HD(id).levy) * 0.35); r.gar = r.liege === "you" ? 100 : 0;
+  D.st.retaken++; D.credit += 10;
+  BL.news(s, `${hm(id)} is free of ${C.DARK_NAME}${how ? ` ${how}` : ""}.`); chron(s, `Took ${hm(id)} back from ${C.DARK_NAME}.`, true); dlog(s, `${hm(id)} retaken.`);
+  for (const h in C.HOUSES) if (s.realm.houses[h]) s.realm.houses[h].op = clamp(s.realm.houses[h].op + (r.liege === h ? 15 : 3), -100, 100);
+};
+function gloamSeason(s) {
+  const D = s.dark, R = s.realm;
+  // it grows: the dead of the fallen, and the dead it takes from you
+  D.host += Math.round(250 + D.host * 0.01 + D.fallen.length * 70);
+  if (s.origin && s.hollow.skeleton > 0 && BL.artRank(s) < 3) {
+    const n = Math.round(s.hollow.skeleton * (0.04 - BL.artRank(s) * 0.01)); if (n > 0) { s.hollow.skeleton -= n; D.host += n; D.st.turned += n; if (!D.turnWarned) { D.turnWarned = 1; s.queue.push("gloam_turns"); } }
+  }
+  // the realm fights it with or without you
+  const realmStr = Object.keys(R.hold).reduce((a, id) => a + (R.hold[id].liege === "you" && !R.hold[id].lord ? 0 : R.hold[id].levy), 0);   // every lord fights for his own walls
+  D.host -= Math.round(realmStr * 0.0018 * (D.warden ? 1.3 : 1));
+  if (D.watch > 0) D.host -= Math.round(D.watch * 0.5);
+  if (D.host <= 0) { D.host = 0; D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); return; }
+  // it strikes
+  const adv = clamp(0.4 + D.host / 80000 - D.watch / 2000, 0.15, 0.8);
+  if (chance(s, adv)) {
+    const T = frontTargets(s); if (!T.length) return;
+    const id = pick(s, T.slice(0, 3)), r = R.hold[id];
+    if (r.liege === "you") { if (!s.queue.some(q => /^gloam_assault/.test(q))) s.queue.unshift("gloam_assault:" + id); }
+    else {
+      const def = Math.max(r.levy, 200) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3);
+      if (att > def) fall(s, id); else { D.host -= Math.round(att * 0.25); BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.`); }
+    }
+  }
+  // overrun
+  if (D.fallen.includes("kingsreach") || D.fallen.length >= 14) { D.lost = 1; s.queue.unshift("gloam_overrun"); }
+}
+// your battles against it
+BL.gloamArmy = function (s, share) {
+  const D = s.dark, men = Math.max(400, Math.round(D.host * (share || rf(s, 0.2, 0.32))));
+  const e = X.enemyArmy(s, "gloam", men); e.gen = clamp(4 + Math.floor(D.host / 15000), 4, 8); return e;
+};
+function gloamAllies(s) {
+  const B = BL.callBanners(s, false), D = s.dark;
+  if (D.warden) for (const h in C.HOUSES) {
+    const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20) continue;
+    const n = Math.round(BL.houseStrength(s, h) * 0.07); if (n > 50) B.units.push({ name: `House ${HN(h)}`, type: "host", men: n, q: C.HOUSES[h].q || 1, from: C.HOUSES[h].seat, turn: 0 });
+  }
+  return B;
+}
+BL.gloamAllies = gloamAllies;
+function gloamBattle(s, id, kind, led) {
+  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.25, 0.35) : rf(s, 0.18, 0.28));
+  D.st.battles++;
+  X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
+    att: kind === "defend" ? "them" : "you", enemy: e, enemyName: C.DARK_NAME, allies: B.units, chain: "gloam", big: 1, war: { kind: "gloam", id, how: kind }, led,
+    intro: `${kind === "defend" ? `${cap(C.DARK_NAME)} comes for ${hm(id)}.` : `You march north to meet ${C.DARK_NAME}.`} Grey shapes fill the valley, silent, in no hurry. ${B.lines.join(" ")}`.trim() });
+  const b = s.pending; if (b && b.type === "battle") { b.gloam = 1; b.soulless = 1; if (BL.fireRank(s) >= 0) b.morale.you += 4; }
+}
+X.CHAIN.gloam = function (s, res, b) {
+  const D = s.dark, w = b.war || {}, killed = Math.max(0, b.start.them - (b.them.units || []).reduce((a, u) => a + u.men, 0));
+  if (res === "won") {
+    D.st.won++; D.host = Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : 0.6) + D.host * 0.02));   // unburned, half of them get up again D.credit += 4 + Math.round(killed / 300);
+    if (w.how === "retake" && D.fallen.includes(w.id)) BL.retake(s, w.id, "by your hand");
+    if (w.how === "defend") say(s, `${hm(w.id)} stands. ${cap(C.DARK_NAME)} pulls back into the north to gather again.`);
+    if (b.summoned && !(s.crown && s.crown.revealed) && !D.revealAsked && D.credit >= 12) { D.revealAsked = 1; s.queue.push("gloam_reveal"); }
+  } else {
+    const yours = Math.max(0, b.start.you - (b.you.units || []).filter(u => !u.hero).reduce((a, u) => a + u.men, 0));
+    D.host += Math.round(yours * 0.5);   // your dead rise for them
+    if (w.how === "defend" && !D.fallen.includes(w.id)) fall(s, w.id);
+  }
+  if (D.host <= 0 && !D.broken) { D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); }
+};
+X.TRACK.BOTH.gloam = 1;
+X.ACT.gloam = function (s, o) {
+  if (!BL.gloamActive(s)) return;
+  const D = s.dark, id = o.id && (D.fallen.includes(o.id) || BL.gloamFront(s).includes(o.id)) ? o.id : (D.fallen.slice(-1)[0] || BL.gloamFront(s)[0]);
+  gloamBattle(s, id, D.fallen.includes(id) ? "retake" : "field", o.captain ? s.companies.find(c => c.id === o.captain) : null);
+};
+// the pyre (Fire B): take a fallen holding back without a battle
+BL.pyre = function (s, id) {
+  const D = s.dark; if (!D.fallen.includes(id) || BL.fireRank(s) < 3 || s.hero.mana < C.FIRE[3].mana) return "";
+  s.hero.mana -= C.FIRE[3].mana; addFire(s, 20); D.host = Math.max(0, D.host - Math.round(D.host * 0.06));
+  BL.retake(s, id, "in fire");
+  return `You walk into ${hm(id)} alone at night and set it burning from the inside. In the morning the Gloamed are ash, and the people who hid in the cellars come out.${fireSeen(s, 14)}`;
+};
+BL.fallenTargets = s => s.dark ? s.dark.fallen.slice() : [];
+// a fallen holding gives nothing
+const _gm = BL.goldMult;
+BL.goldMult = function (s, id) { return BL.isFallen(s, id) ? 0 : (_gm ? _gm(s, id) : 1); };
+const _fm2 = BL.foodMult;
+if (_fm2) BL.foodMult = function (s, id) { return BL.isFallen(s, id) ? 0 : _fm2(s, id); };
+const _lm = BL.levyMult;
+if (_lm) BL.levyMult = function (s, id) { return BL.isFallen(s, id) ? 0 : _lm(s, id); };
+// reveal while the Gloam is at the gates: the realm needs you more than it hates you
+const _rv = BL.reveal;
+BL.reveal = function (s, why) {
+  const atGates = BL.gloamActive(s) && s.dark.credit >= 10;
+  const before = atGates ? Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && !s.realm.houses[h].war) : [];
+  const t = _rv(s, why);
+  if (!atGates || !t) return t;
+  const stood = [];
+  for (const h of before) { const W = s.realm.houses[h]; if (W.war && chance(s, 0.65)) { W.war = 0; W.truce = s.turn + 8; W.op = Math.max(W.op, -20); stood.push(HN(h)); } }
+  s.crown.church.op = -60;
+  return `${t} But ${C.DARK_NAME} is at the gates.${stood.length ? ` House${stood.length > 1 ? "s" : ""} ${stood.join(", ")} won't fight you while it is.` : ""} Even the Hierarch only preaches against you; he calls no crusade yet.`;
+};
+
+/* ================= each season ================= */
+function darkSeason(s) {
+  initDark(s); if (!s.realm) return;
+  wildsSeason(s); signsSeason(s);
+  if (BL.gloamActive(s)) gloamSeason(s);
+  // the Glass Watchtower held the Fire too
+  if (s.origin && s.hero.fire < 0 && s.intr && s.intr.ruins && s.intr.ruins.glasswatch === 1 && !s.dark.towerFire) { s.dark.towerFire = 1; s.queue.push("fire_found:tower"); }
+}
+BL.darkSeason = darkSeason;
+const _cs = BL.courtSeason;
+BL.courtSeason = function (s) { if (_cs) _cs(s); darkSeason(s); };
+// the dead lands die with you: a line ends if the realm is overrun
+const _od = BL.onDeath;
+BL.onDeath = function (s, cause) {
+  if (s.dark && s.dark.lost) return false;
+  const fire = s.hero.fire, r = _od ? _od(s, cause) : false;
+  if (r && fire >= 0 && s.origin && s.hero.necro > 0) s.hero.fire = 0;   // an heir taught the art keeps the fire, from the start
+  return r;
+};
+
+/* ================= actions ================= */
+const _ext = BL.extActions;
+BL.extActions = function (s, add) {
+  if (_ext) _ext(s, add);
+  initDark(s);
+  if (s.title >= 1) add("wilds", "Ride into the Wilds", "A season beyond the Teeth: break up what's gathering, find lairs, bones and older things. Dangerous.");
+  if (s.dark.bed) add("dig", "Dig in the Ashen Reach", "Dig up the bones of ancient beasts: 40 men and 60 gold, or your dead by night (15 mana).");
+  if (BL.fireRank(s) >= 0) add("train_fire", "Practise Fire", `Alone, at night, somewhere that can burn. Rank ${C.RANKS[BL.fireRank(s)]}.`);
+  if (BL.gloamActive(s)) add("gloam", `Fight ${C.DARK_NAME}`, `Take the war to it, or take a fallen holding back. Its host: about ${fmt(s.dark.host)}.`, BL.men(s) > 0, "You have no men.");
+};
+
+/* ================= events ================= */
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+const ev = o => { o.manual = 1; E.push(o); };
+const arg = s => s.evArg && s.evArg[0];
+ev({ id: "gloam_sign", valid: s => !!s.dark, title: s => +arg(s) >= 4 ? "The Hollow pulls north" : "News from the north",
+  text: s => C.GLOAM_SIGNS[clamp(+arg(s) - 1, 0, 3)] + (+arg(s) === 4 && !s.origin ? " Your hounds won't stop howling at the north." : ""),
+  choices: s => [{ t: "Listen", go(s2) { chron(s2, ["Heard that the villages beyond the Teeth are empty.", "The Garrows warned every house that something moves in the Wilds.", "A blind man came out of the Teeth and died at Wolfgap.", "The dead pulled north. Something is coming."][clamp(+arg(s2) - 1, 0, 3)]); s2.dark.pressure += 5; return "You keep it in mind. The Wilds press harder on the north."; } },
+    { t: "Send riders to look", hint: "40 gold.", req: s2 => s2.gold < 40 ? "Not enough gold." : null, go(s2) { s2.gold -= 40; s2.dark.pressure = Math.max(0, s2.dark.pressure - 4); return +arg(s2) >= 3 ? `Two of the five come back. They saw a grey army with no fires, far in the north. ${s2.dark.at ? "It's coming." : "Not yet coming. Waiting."}` : "They come back with furs and stories, and a sense that something is wrong."; } }] });
+ev({ id: "gloam_comes", valid: s => BL.gloamActive(s), title: `${cap(C.DARK_NAME)} crosses the Teeth`,
+  text: s => `It comes down out of the north in the dead of winter: a grey host with no banners and no fires, about ${fmt(s.dark.host)} strong, and every village it passes walks on with it. The Garrows ride out to meet it. ${s.origin ? "Your own dead turn their heads north and listen to something you can't hear." : ""} Every house in Thalmere looks to its walls.`,
+  choices: [{ t: "Ride north", hint: "You'll be remembered for it.", go(s, h) { s.dark.credit += 4; return `You send word to every house: ${BL.heroName(s)} rides against it. ${h.gain(s, { renown: 6 })}.`; } },
+    { t: "Look to your own walls", go: s => "You double the watch and wait to see where it strikes." }] });
+ev({ id: "gloam_turns", valid: s => BL.gloamActive(s), title: "Your dead hear another voice",
+  text: s => `Some of your skeletons walked north in the night, out of the Hollow, toward ${C.DARK_NAME}. The weakly bound ones answer it now. Stronger necromancy (B rank) holds them; until then you lose a few each season.`,
+  choices: [{ t: "Hold them tighter", go: s => "You'll have to grow stronger, or lose them." }] });
+ev({ id: "gloam_council", valid: s => BL.gloamActive(s), title: "The great council",
+  text: s => `With ${hm(s.dark.fallen[0])} fallen, the great houses meet at Kingsreach under the King's eye. Old enemies sit at one table. Someone has to lead the defence of the realm, and every house will send men to whoever does.`,
+  choices: [{ t: "Claim the command", hint: "Renown and presence. The houses send you their levies against the Gloam.", show: s => s.title >= 4, go(s, h) {
+      const p = clamp(0.25 + s.renown / 1500 + s.hero.stats.presence * 0.02 + s.title * 0.06 + s.dark.credit * 0.01, 0.1, 0.9);
+      if (h.chance(s, p)) { s.dark.warden = 1; s.dark.credit += 8; h.chron(s, `Named Warden of the North by the great council, against ${C.DARK_NAME}.`, true); return `They name you Warden of the North. The great houses will send levies when you march against ${C.DARK_NAME}. The realm is watching.`; }
+      return "They argue for three days and name no one. Each house will fight it alone."; } },
+    { t: "Pledge your men to the defence", go(s) { s.dark.credit += 5; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 5, -100, 100); return "The houses think better of you for it. +5 opinion with every great house."; } },
+    { t: "Stay home", go(s) { for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 8, -100, 100); return "The houses remember who stayed home. −8 opinion with every great house."; } }] });
+ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] && s.realm.hold[arg(s)].liege === "you" && !BL.isFallen(s, arg(s)), title: s => `${cap(C.DARK_NAME)} comes for ${hm(arg(s))}`,
+  text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${fmt(r.gar || 0)} men and ${fmt(r.levy)} levies. If it falls, its people join them.`; },
+  choices: s => { const id = arg(s); return [
+    { t: "Ride to meet them", hint: "Your army, your banners, and the council's levies if you're Warden.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { gloamBattle(s2, id, "defend"); return "You ride to meet it."; } },
+    { t: "Send the dead by night", hint: "Your Hollow against theirs, out of sight. Some of yours won't come back.", show: s2 => s2.origin && BL.hollowPower(s2) > 0, req: s2 => s2.hero.mana < 20 ? "Needs 20 mana." : null, go(s2, h) {
+        s2.hero.mana -= 20; const pw = BL.hollowPower(s2), need = s2.dark.host * 0.3 * 1.1, ok = h.chance(s2, clamp(pw / need, 0.1, 0.85));
+        for (const k of ["skeleton", "ghoul"]) s2.hollow[k] = Math.max(0, Math.round(s2.hollow[k] * h.rf(s2, 0.7, 0.9)));
+        X.addNecro(s2, 15);
+        if (ok) { s2.dark.host = Math.max(0, Math.round(s2.dark.host - pw * 0.8)); s2.dark.credit += 3; return `Your dead meet theirs in the dark below ${hm(id)}. By dawn the valley is full of bones that don't move, and the grey host has gone back north.${h.chance(s2, 0.3) ? fireSeen(s2, 5) : ""}`; }
+        fall(s2, id); return `Your dead weren't enough. ${hm(id)} falls before morning.`; } },
+    { t: "Burn the approaches", hint: `Wall of flame (Fire C, ${C.FIRE[2].mana} mana). Much better odds for the walls.`, show: s2 => BL.fireRank(s2) >= 2, req: s2 => s2.hero.mana < C.FIRE[2].mana ? "Not enough mana." : null, go(s2, h) {
+        s2.hero.mana -= C.FIRE[2].mana; addFire(s2, 12); s2.dark.host = Math.max(0, Math.round(s2.dark.host * 0.93));
+        if (h.chance(s2, 0.75 + BL.wallsOf(s2, id) * 0.05)) { s2.dark.credit += 3; return `You ring ${hm(id)} with fire for three nights. The Gloamed walk into it and burn, and in the end they stop coming.${fireSeen(s2, 8)}`; }
+        fall(s2, id); return `The fire burned for two nights. On the third it went out, and so did ${hm(id)}.`; } },
+    { t: "Trust the walls", go(s2, h) {
+        const r = s2.realm.hold[id], def = (Math.max(r.levy, 100) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32);
+        if (att > def) { fall(s2, id); return `${hm(id)} falls.`; }
+        s2.dark.host -= Math.round(att * 0.3); return `${hm(id)}'s walls hold. ${cap(C.DARK_NAME)} leaves its dead under them and goes looking for something softer.`; } }]; } });
+ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.canReveal(s), title: "They saw your dead save them",
+  text: s => `Everyone on that field saw your dead fight ${C.DARK_NAME}, and everyone knows whose they are. The men are saying it at every fire: the dead fought for us. This is the moment, if there is one. While ${C.DARK_NAME} is at the gates, most houses won't turn on you for it.`,
+  choices: [{ t: "Reveal yourself now", hint: "The Church still hates you, but it won't call a crusade while the Gloam lives. Most houses stand down.", go(s) { return BL.reveal(s, "gloam"); } },
+    { t: "Let it be a rumour", go(s, h) { return `Your captains tell the men they saw a miracle. Some believe it. ${h.gain(s, { suspicion: 6 })}.`; } }] });
+ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: `${cap(C.DARK_NAME)} is broken`,
+  text: s => `The grey host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}`,
+  choices: s => [{ t: "Bury the dead", go(s2) {
+      const D = s2.dark; for (const id of D.fallen.slice()) { D.fallen = D.fallen.filter(x => x !== id); s2.realm.hold[id].levy = Math.round((s2.realm.hold[id].gloamLevy || HD(id).levy) * 0.3); }
+      chron(s2, `${cap(C.DARK_NAME)} was broken in ${BL.date(s2)}.`, true);
+      const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
+      for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
+      if (credit >= 30 && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
+      return `+${Math.min(80, Math.round(credit))} renown. Every great house thinks better of you (+${Math.min(30, Math.round(credit / 2))}).`; } }] });
+ev({ id: "saviour_crown", valid: s => s.title >= 4 && s.title < 6 && !!s.crown, title: "The realm's saviour",
+  text: s => `The great houses come to you, one after another, and then the Hierarch himself. The Caddocs hid behind Kingsreach's walls while you held the north. "The realm needs a ${s.hero.sex === "f" ? "queen" : "king"} who fought for it," they say. "Take the crown."`,
+  choices: [{ t: "Take the crown", hint: "Crowned by the Hierarch, with the great houses kneeling.", go(s) { BL.becomeKing(s, false); s.dark.saviour = 1; chron(s, `Crowned for saving the realm from ${C.DARK_NAME}.`, true); return `You are crowned in Kingsreach, and for once nobody argues.`; } },
+    { t: "Kneel to the King", hint: "Refuse it. Renown, and the Caddocs' gratitude.", go(s, h) { const W = s.realm.houses.caddoc; if (W) W.op = clamp(W.op + 40, -100, 100); return `You kneel. The Caddocs will never forget it. ${h.gain(s, { renown: 25 })}.`; } }] });
+ev({ id: "gloam_overrun", valid: s => !!(s.dark && s.dark.lost), title: `${cap(C.DARK_NAME)} takes Thalmere`,
+  text: s => `${s.dark.fallen.includes("kingsreach") ? "Kingsreach falls" : "Too much of the realm has fallen"}. The grey host walks south through empty towns, and the living go with it, or under it. There is no house left to rule.`,
+  choices: [{ t: "The end", go(s) { X.die(s, `Lost the realm to ${C.DARK_NAME}`); return ""; } }] });
+ev({ id: "fire_found", valid: s => s.origin && s.hero.fire < 0, title: "A door made of fire",
+  text: s => arg(s) === "tower" ? "At the top of the Glass Watchtower, where the stones ran like wax, the heat is still in the walls. You put your hand on them and it goes into you, and stays." :
+    "Inside the ring of burnt stones the ash is warm, though there's been no fire here for a thousand years. You step in. The heat comes up through your boots and into your hands, and when you open them, they're burning, and it doesn't hurt.",
+  choices: [{ t: "Take the fire", go(s) { BL.unlockFire(s, arg(s) === "tower" ? "the Glass Watchtower" : "the burnt ring in the Ashen Reach"); return "A new art: Fire. Practise it as your season's action. It's strong against the dead, and against what's coming."; } },
+    { t: "Step out of the ring", hint: "The Church burns witches. Fire is their art.", go: () => "You step back out. The heat fades from your hands, slowly." }] });
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

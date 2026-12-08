@@ -385,7 +385,7 @@ function lootRuin(s, k) {
   if (R.loot === "mind" && s.origin && s.hero.mind < 0) s.queue.push("mind_found:chapel");
   if (R.loot === "mind" && !(s.origin && s.hero.mind < 0)) { gain(s, { renown: 3 }); out.push("silver plate from the altar"); }
   if (R.loot === "starfall") { const lost = Object.keys(C.BLADES).find(b => s.crown && s.crown.blades[b] && s.crown.blades[b].at === "lost"); if (lost && chance(s, 0.5)) { s.crown.blades[lost].at = "you"; if (!s.hero.blade) s.hero.blade = lost; out.push(`a sword of starfall iron: ${C.BLADES[lost].name}`); } else { s.gold += 150; out.push("melted glass that jewellers pay for"); } }
-  if (R.loot === "wilds") { s.gold += 200; out.push("furs and old gold"); s.flags.wildsSigns = (s.flags.wildsSigns || 0) + 1; const un = Object.keys(C.CREATURES).filter(c => !s.lairs[c]); if (un.length) { const c = pick(s, un); s.lairs[c] = 1; out.push(`word of ${C.CREATURES[c].name.toLowerCase()}`); }
+  if (R.loot === "wilds") { s.gold += 200; out.push("furs and old gold"); s.flags.wildsSigns = (s.flags.wildsSigns || 0) + 1; const un = Object.keys(C.CREATURES).filter(c => !s.lairs[c] && !C.CREATURES[c].fossil); if (un.length) { const c = pick(s, un); s.lairs[c] = 1; out.push(`word of ${C.CREATURES[c].name.toLowerCase()}`); }
     if (s.flags.wildsSigns === 1) chron(s, "Adventurers came back from the Wilds with tales of villages emptied, and tracks that weren't any beast's.", true); }
   return out.join(", ");
 }

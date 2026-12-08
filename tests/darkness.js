@@ -1,0 +1,114 @@
+/* v0.5 part 1 screens: the Wilds, beast raids, fossils, the Fire art (fight and battle), signs, the Gloam, its assault,
+   the council, taking a holding back, the pyre, its end, the saviour's crown, and the realm lost. node tests/darkness.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-darkness";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8776);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
+    page.on("dialog", d => d.accept());
+    const tag = vp.width;
+    const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const has = async sel => (await page.locator(sel).count()) > 0;
+    const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
+    const ev = f => page.evaluate(f);
+    const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
+        if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
+        else if (p.type === "battle") { if (p.phase === "setup") BL.battleSetup(s, "begin"); else if (p.phase === "done") BL.battleContinue(s); else BL.battleRound(s, BL.roundChoices(s).find(c => c.ok && !["summon", "wraiths"].includes(c.id)).id); }
+        else if (p.type === "raise") BL.raise(s, "leave"); else if (p.type === "trophy") BL.trophy(s, BL.trophyChoices(s).find(c => c.ok).id); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
+        else if (p.type === "fight") { if (p.over) BL.fightContinue(s); else BL.fight(s, "strike"); } else if (p.type === "mask") BL.maskDone(s, "the Grey Rider");
+        else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
+        window.__BL_UI.render(); }); } };
+    await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
+    if (!(await has("text=v0.5.0"))) errors.push(`${tag}: version not on the title screen`);
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    // a lord of Ashford with a Hollow and some art
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900); s.hollow.skeleton = 300;
+      if (!s.origin) window.BL._.H.setOrigin(s, "witch"); s.hero.necro = 1500; s.hero.lore = 4; s.hero.stats.arcana = 16; s.hero.mana = BL.maxMana(s); s.queue = [];
+      s.dark.pressure = 60; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="realm"]'); await page.locator('text=The Wilds').first().scrollIntoViewIfNeeded(); await shot("01-wilds");
+    // ride into the Ashen Reach: the bones and the burnt ring
+    await tap('[data-a="tab"][data-t="home"]');
+    if (await need('[data-a="act"][data-id="wilds"]', "ride into the Wilds")) { await tap('[data-a="act"][data-id="wilds"]'); await shot("02-pick-wilds");
+      await ev(() => { window.BL._.H.chance = () => true; });
+      await tap('[data-a="go"][data-id="wilds"][data-o="ashreach"]'); await page.waitForTimeout(200); }
+    await resolve(); if (await has('[data-a="endturn"]')) { await tap('[data-a="endturn"]'); } 
+    await ev(() => { const s = window.__BL_UI.S; s.dark.bed = 1; s.dark.ring = 1; s.queue = s.queue.filter(q => !/fire_found/.test(q)); if (s.hero.fire < 0 && !(s.pending && s.pending.id === "fire_found")) { if (s.pending) return; window.BL._.openEvent(s, "fire_found:ring"); } window.__BL_UI.render(); });
+    if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.id === "fire_found"); })) { await shot("03-fire-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await resolve();
+    if (await ev(() => window.__BL_UI.S.hero.fire < 0)) errors.push(`${tag}: Fire not found`);
+    // fossils dug and raised
+    await ev(() => { const s = window.__BL_UI.S; s.dark.bones = ["hornback", "ashdrake"]; s.hero.necro = 1500; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="realm"]'); await page.locator('text=Bones from the Ashen Reach').first().scrollIntoViewIfNeeded(); await shot("04-bones");
+    if (await need('[data-a="fossil"][data-i="0"]', "raise a fossil")) await tap('[data-a="fossil"][data-i="0"]');
+    if (!(await ev(() => window.__BL_UI.S.hollow.creatures.some(c => c.key === "hornback")))) errors.push(`${tag}: Hornback not raised`);
+    if (await need('[data-a="watch"][data-n="100"]', "dead on watch")) await tap('[data-a="watch"][data-n="100"]');
+    await page.locator('text=Dead on watch').first().scrollIntoViewIfNeeded(); await shot("05-watch");
+    // the Fire card
+    await ev(() => { const s = window.__BL_UI.S; s.hero.fire = 320; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="hero"]'); await ev(() => { const h = [...document.querySelectorAll(".card h2")].find(x => /^Fire/.test(x.textContent)); if (h) h.scrollIntoView(); }); await shot("06-fire-card");
+    await resolve(); await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) await tap('[data-a="endturn"]'); await resolve();
+    // a beast raid, fought with fire
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.realm.hold.ashford.trouble = null; BL.startTrouble(s, "ashford", "beasts"); window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="home"]');
+    if (await need('[data-a="act"][data-id="trouble"]', "beast raid")) { await tap('[data-a="act"][data-id="trouble"]'); await tap('[data-a="go"][data-id="trouble"]');
+      if (await has('[data-a="bbegin"]')) await tap('[data-a="bbegin"]');
+      if (await need('[data-a="bround"][data-id="firestorm"]', "call down fire")) { await shot("07-battle-fire"); await tap('[data-a="bround"][data-id="firestorm"]'); await shot("08-after-fire"); } }
+    await resolve();
+    // a fight with Kindle
+    await ev(() => { const s = window.__BL_UI.S; window.BL.startFight(s, window.BL._.foeFrom(s, "wight", 1), { kind: "test", witnesses: false, flee: true, done: null }, "A wight steps out of the barrow."); window.__BL_UI.render(); });
+    if (await need('[data-a="move"][data-m="fire"]', "Kindle")) { await tap('[data-a="move"][data-m="fire"]'); await shot("09-kindle"); }
+    await resolve();
+    // the signs
+    await ev(() => { const s = window.__BL_UI.S; s.dark.signs = 2; window.BL._.openEvent(s, "gloam_sign:2"); window.__BL_UI.render(); });
+    await shot("10-sign"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); await resolve();
+    // the Gloam comes
+    await ev(() => { const s = window.__BL_UI.S, D = s.dark; s.title = 5; D.gen = 1; D.at = s.turn; D.come = 1; D.host = 30000; D.host0 = 30000; window.BL._.openEvent(s, "gloam_comes"); window.__BL_UI.render(); });
+    await shot("11-gloam-comes"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); await resolve();
+    // a holding falls; the council
+    await ev(() => { const s = window.__BL_UI.S; s.realm.hold.greyhelm.levy = 10; window.BL._.H.chance = () => false; for (let i = 0; i < 1; i++) { s.dark.fallen.push("greyhelm"); s.realm.hold.greyhelm.levy = 0; } s.dark.council = 1; window.BL._.openEvent(s, "gloam_council"); window.__BL_UI.render(); });
+    await shot("12-council"); await ev(() => { window.BL._.H.chance = () => true; }); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); await resolve();
+    if (!(await ev(() => window.__BL_UI.S.dark.warden))) errors.push(`${tag}: not named Warden`);
+    await tap('[data-a="tab"][data-t="realm"]'); await shot("13-realm-gloam"); await page.locator('text=March against it').first().scrollIntoViewIfNeeded(); await shot("14-gloam-card");
+    // it comes for Ashford
+    await ev(() => { const s = window.__BL_UI.S; window.BL._.openEvent(s, "gloam_assault:ashford"); window.__BL_UI.render(); });
+    if (await need('[data-a="choose"]', "assault event")) { await shot("15-assault"); }
+    await ev(() => { const s = window.__BL_UI.S, p = s.pending; window.BL.choose(s, p.choices.find(c => /Trust/.test(c.t)).i); window.__BL_UI.render(); }); await tap('[data-a="evcont"]'); await resolve();
+    await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) await tap('[data-a="endturn"]'); await resolve();
+    await ev(() => { const s = window.__BL_UI.S; if (!s.dark.fallen.includes("greyhelm")) s.dark.fallen.push("greyhelm"); s.dark.host = Math.max(s.dark.host, 20000); s.dark.lost = 0; s.dark.broken = 0; window.__BL_UI.render(); });
+    // march to take Greyhelm back
+    await tap('[data-a="tab"][data-t="home"]');
+    if (await need('[data-a="act"][data-id="gloam"]', "fight the Gloam")) { await tap('[data-a="act"][data-id="gloam"]'); await shot("16-pick-gloam"); await tap('[data-a="go"][data-id="gloam"][data-o="greyhelm"]'); await shot("17-gloam-battle"); }
+    await resolve();
+    // the pyre
+    await ev(() => { const s = window.__BL_UI.S; s.hero.fire = 800; s.hero.stats.arcana = 18; s.hero.mana = window.BL.maxMana(s) + 60; if (!s.dark.fallen.includes("frostford")) { s.dark.fallen.push("frostford"); s.realm.hold.frostford.levy = 0; } window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="realm"]');
+    if (await need('[data-a="pyre"]', "the pyre")) { await page.locator('[data-a="pyre"]').first().scrollIntoViewIfNeeded(); await shot("18-pyre-button"); await tap('[data-a="pyre"]'); await shot("19-pyre-done"); }
+    // it breaks; the realm offers the crown
+    await ev(() => { const s = window.__BL_UI.S; s.dark.host = 0; s.dark.broken = 1; s.dark.credit = 60; s.dark.crownOffered = 0; window.BL._.openEvent(s, "gloam_broken"); window.__BL_UI.render(); });
+    await shot("20-broken"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.id === "saviour_crown"); })) { await shot("21-saviour-crown"); await tap('[data-a="choose"]'); await shot("22-crowned"); await tap('[data-a="evcont"]'); }
+    else { await ev(() => { window.BL._.nextQueued(window.__BL_UI.S); window.__BL_UI.render(); }); if (await has('text=The realm\'s saviour')) { await shot("21-saviour-crown"); await tap('[data-a="choose"]'); await shot("22-crowned"); await tap('[data-a="evcont"]'); } else errors.push(`${tag}: no saviour crown`); }
+    await resolve();
+    if (!(await ev(() => window.__BL_UI.S.title >= 6))) errors.push(`${tag}: not crowned as saviour`);
+    await tap('[data-a="tab"][data-t="realm"]'); await shot("23-realm-after");
+    // another life where the realm is lost
+    await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
+    await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);
+    if (await has('[data-a="evcont"]')) await tap('[data-a="evcont"]');
+    await page.waitForTimeout(300); if (!(await has("text=Here lies"))) errors.push(`${tag}: no end screen after the realm is lost`); await shot("25-realm-lost");
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "darkness UI test passed, no page errors.");
+  process.exit(errors.length ? 1 : 0);
+})();
