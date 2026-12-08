@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.0.0";              // keep in step with sw.js
+const APP_VERSION = "v1.1.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -945,7 +945,7 @@ function tabChron(s) {
   const big = list.filter(e => e.big), n = V.chronN || 30;
   const P1 = `<div class="card chron"><h2>The great moments of ${who}</h2>${big.slice(0, n).map(line).join("") || '<p class="small muted">Nothing worth a song yet.</p>'}${big.length > n ? `<button class="btn center" data-a="chronmore"><b>Show more</b><span>${fmt(big.length - n)} older</span></button>` : ""}</div>`;
   const P2 = `<div class="card chron"><h2>Everything, newest first</h2>${list.slice(0, n).map(line).join("")}${list.length > n ? `<button class="btn center" data-a="chronmore"><b>Show ${Math.min(30, list.length - n)} more</b><span>${fmt(list.length - n)} older entries</span></button>` : ""}</div>`;
-  const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? window.BLM.battle(b, s) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}<p class="tiny dim">Still diagrams for now; animated replays arrive in v1.1.</p></div>` : ""}`;
+  const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? (b.rounds.length && b.start ? window.BLM.replay(b, s) + (SET.motion ? `<button class="btn center" data-a="replay" data-id="${esc(b.id)}" style="margin:0 0 6px"><b>Replay</b></button>` : "") : window.BLM.battle(b, s)) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}</div>` : ""}`;
   return sections(s, "chron", [["big", "Great moments", P1], ["all", "Everything", P2], ["battles", "Battles", P3], ["tree", "Family tree", treeCard(s)]]);
 }
 
@@ -1026,7 +1026,7 @@ function pBattle(s, b) {
   } else if (b.phase === "done") {
     const won = b.result === "won";
     h += `<div class="tell" style="${won ? "background:#1d2c22;border-color:#3f7a4c" : ""}">${won ? "Victory." : b.result === "declined" ? "No battle." : b.result === "withdrew" ? "Retreat." : "Defeat."}</div>
-    ${liveDiagram(s, b)}<p>${esc(b.summary || "")}</p><div class="log">${b.log.slice(-4).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
+    ${(() => { const rec = s.battles.find(x => x.id === b.id); return rec && rec.rounds.length && rec.you.length && rec.start ? window.BLM.replay(rec, s, true) : liveDiagram(s, b); })()}<p>${esc(b.summary || "")}</p><div class="log">${b.log.slice(-4).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <button class="btn primary center" data-a="bcont"><b>Continue</b></button>`;
   } else {
     const pos = Math.max(2, Math.min(98, 50 + b.mom * 16));
@@ -1302,7 +1302,8 @@ function renderDeath(s) {
 }
 
 /* ---------- master render ---------- */
-function render() {
+function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); }
+function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
   if (V.screen === "title") { renderTitle(); if (V.sheet) renderSheet(V.sheet); else { sh.hidden = true; document.body.classList.remove("noscroll"); } return; }
@@ -1454,6 +1455,8 @@ function handle(a, d, el) {
       changed(); return;
     }
     case "bcont": BL.battleContinue(s); changed(); return;
+    case "rpskip": window.BLM.skipReplay(d.id); window.BLM.startReplays(s, SET.motion); return;
+    case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;
     case "words": V.house.words = d.w; rerender(true); return;

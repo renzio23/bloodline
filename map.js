@@ -66,15 +66,17 @@ function terrainArt(t) {
   if (t === "coast") a += `<path d="M300 0 C320 60 330 140 315 200 H360 V0Z" fill="#244a63"/>`;
   return a;
 }
-function blocks(units, per, side, tactic, terrain, col, ally) {
+function blocks(units, per, side, tactic, terrain, col) { return layout(units, per, side, tactic, terrain).map(b => block(b, col, side === "them")); }
+// where each block stands (v1.1: shared with the replays; ui = the unit it belongs to)
+function layout(units, per, side, tactic, terrain) {
   // one block per `per` men (at least one per unit, at most 6)
   const B = [];
-  for (const u of units) {
-    if (u.hero) continue;
+  units.forEach((u, ui) => {
+    if (u.hero) return;
     const U = C.UNITS[u.type] || C.UNITS.infantry, n = Math.max(1, Math.min(6, Math.round((u.m0 || u.men) / per)));
     const frac = (u.m0 || u.men) ? u.men / (u.m0 || u.men) : 1;
-    for (let i = 0; i < n; i++) B.push({ cls: U.cls, frac, ally: u.ally, host: u.type === "host" || u.type === "levy" });
-  }
+    for (let i = 0; i < n; i++) B.push({ cls: U.cls, frac, ally: u.ally, host: u.type === "host" || u.type === "levy", ui });
+  });
   const inf = B.filter(b => b.cls !== "cav"), cav = B.filter(b => b.cls === "cav");
   const out = [], top = side === "them", baseY = top ? 58 : 132, dir = top ? 1 : -1, narrow = terrain === "pass" && tactic === "pass";
   const row = (list, y, gap, cx = 180) => { const w = 22 + gap, x0 = cx - (list.length * w - gap) / 2; list.forEach((b, i) => out.push({ ...b, x: x0 + i * w, y })); };
@@ -83,16 +85,19 @@ function blocks(units, per, side, tactic, terrain, col, ally) {
   else if (tactic === "feigned") { row(cav, baseY + dir * 16, 4); row(inf, baseY - dir * 4, 4); }
   else if (tactic === "shieldwall") { row(inf, baseY, 0); row(cav, baseY - dir * 16, 4); }
   else { const all = inf.concat(cav); if (all.length > 9) { row(all.slice(0, 9), baseY, 4); row(all.slice(9), baseY - dir * 16, 4); } else row(all, baseY, 4); }
-  return out.map(b => block(b, col, top));
+  return out;
 }
 function block(b, col, top) {
   const w = 22, h = 12, f = b.frac, fill = b.ally ? col + "bb" : col;
-  const state = f >= 0.85 ? 0 : f >= 0.6 ? 1 : f >= 0.35 ? 2 : 3;
-  const mark = b.cls === "cav" ? `<path d="M${b.x + 3} ${b.y + h - 2} L${b.x + w - 3} ${b.y + 2}" stroke="#0008" stroke-width="2"/>` : b.cls === "arch" ? `<circle cx="${b.x + 7}" cy="${b.y + 6}" r="1.3" fill="#0008"/><circle cx="${b.x + 11}" cy="${b.y + 6}" r="1.3" fill="#0008"/><circle cx="${b.x + 15}" cy="${b.y + 6}" r="1.3" fill="#0008"/>` : b.host ? `<line x1="${b.x + 4}" y1="${b.y + 6}" x2="${b.x + w - 4}" y2="${b.y + 6}" stroke="#0006" stroke-width="1.5"/>` : "";
+  const state = b.crack != null ? b.crack : f >= 0.85 ? 0 : f >= 0.6 ? 1 : f >= 0.35 ? 2 : 3;
+  // map-style markers (v1.1): foot an X, horse a single slash, bows a dot; levies and hosts a bar under the X
+  const X1 = b.x + 2.5, X2 = b.x + w - 2.5, Y1 = b.y + 2, Y2 = b.y + h - 2;
+  const mark = b.cls === "cav" ? `<path d="M${X1} ${Y2} L${X2} ${Y1}" stroke="#0009" stroke-width="1.6"/>` : b.cls === "arch" ? `<circle cx="${b.x + w / 2}" cy="${b.y + h / 2}" r="2.3" fill="#0009"/>`
+    : `<path d="M${X1} ${Y1} L${X2} ${Y2} M${X1} ${Y2} L${X2} ${Y1}" stroke="#0009" stroke-width="1.3"/>${b.host ? `<line x1="${X1}" y1="${Y2 + 0.5}" x2="${X2}" y2="${Y2 + 0.5}" stroke="#0009" stroke-width="1.2"/>` : ""}`;
   if (state === 3) { // scattered
     return [[2, 1], [10, 6], [16, 0], [5, 8]].map(([dx, dy]) => `<rect x="${b.x + dx}" y="${b.y + dy + (top ? -6 : 6)}" width="5" height="4" fill="${fill}" opacity=".55"/>`).join("");
   }
-  const crack = state >= 1 ? `<path d="M${b.x + 9} ${b.y} l3 5 l-3 3 l4 4" stroke="#0b0a0d" stroke-width="1.3" fill="none"/>` : "";
+  const crack = state >= 1 ? `<path d="M${b.x + 9} ${b.y} l3 5 l-3 3 l4 4" stroke="#0b0a0d" stroke-width="1.3" fill="none"/>${state >= 2 ? `<path d="M${b.x + w} ${b.y + 3} l-5 2 l2 3 l-6 3" stroke="#0b0a0d" stroke-width="1.1" fill="none"/>` : ""}` : "";
   const broken = state === 2 ? `<path d="M${b.x + w - 6} ${b.y} L${b.x + w} ${b.y} L${b.x + w} ${b.y + 5}Z" fill="${FIELD.plains}"/><path d="M${b.x} ${b.y + h - 4} L${b.x} ${b.y + h} L${b.x + 5} ${b.y + h}Z" fill="${FIELD.plains}"/>` : "";
   return `<g opacity="${state === 2 ? 0.75 : 1}"><rect x="${b.x}" y="${b.y}" width="${w}" height="${h}" rx="1.5" fill="${fill}" stroke="#0b0a0d" stroke-width="1"/>${mark}${crack}${broken}</g>`;
 }
@@ -117,5 +122,116 @@ function battle(rec, s) {
   <text x="44" y="43" class="bcap" font-size="9">1 block ≈ ${BL.fmt(per)} men</text>
 </svg>`;
 }
-window.BLM = { realm, battle, youColor };
+
+/* ---------- v1.1: animated battle replays ----------
+   The same field and blocks as the still diagram. Each block keeps its place (laid out from the men at the start)
+   and only its damage changes; the sides close in round by round, lean with the momentum, and the loser breaks.
+   rec is a saved battle (s.battles); rounds carry each unit's men (uY/uT) from v1.1 on, older battles are estimated. */
+const RP = { done: {}, timers: {} };
+const ROUND = ["The armies form up", "Opening", "The clash", "The decision"];
+function unitMenAt(units, r, key, startTot, endTot, menNow) {
+  if (r && r[key] && r[key].length === units.length) return r[key];
+  const p = !r ? 0 : startTot > endTot ? Math.min(1, Math.max(0, (startTot - menNow) / (startTot - endTot))) : 1;
+  return units.map(u => Math.round((u.m0 || u.men) - ((u.m0 || u.men) - u.men) * p));
+}
+function frames(rec) {
+  const R = rec.rounds || [], sY = rec.start ? rec.start.you : 0, sT = rec.start ? rec.start.them : 0, eY = rec.end ? rec.end.you : 0, eT = rec.end ? rec.end.them : 0;
+  const F = [{ cap: `${ROUND[0]}: ${BL.fmt(sY)} against ${BL.fmt(sT)}.`, y: rec.you.map(u => u.m0 || u.men), t: rec.them.map(u => u.m0 || u.men), adv: 0, push: 0 }];
+  R.forEach((r, i) => F.push({ cap: `${ROUND[Math.min(3, r.r || i + 1)]}: ${r.x > 0.6 ? "you get much the better of it" : r.x > 0.1 ? "you edge it" : r.x > -0.1 ? "neither side gives" : r.x > -0.6 ? "they edge it" : "they get much the better of it"} (${BL.fmt(r.menYou)} v ${BL.fmt(r.menThem)}).`,
+    y: unitMenAt(rec.you, r, "uY", sY, eY, r.menYou), t: unitMenAt(rec.them, r, "uT", sT, eT, r.menThem), adv: [0, 12, 20, 24][Math.min(3, i + 1)], push: Math.max(-14, Math.min(14, (r.mom || 0) * 5)) }));
+  const res = rec.result;
+  F.push({ cap: `${res === "won" ? "Victory" : res === "lost" ? "Defeat" : res === "withdrew" ? "You fall back" : "It ends"}: ${BL.fmt(eY)} of yours and ${BL.fmt(eT)} of theirs still stand.`,
+    y: rec.you.map(u => u.men), t: rec.them.map(u => u.men), adv: res === "withdrew" ? 0 : 22, push: res === "won" ? 10 : res === "lost" ? -10 : 0, end: res });
+  return F;
+}
+function replaySvg(rec, s, id) {
+  const yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
+  const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0)));
+  const per = Math.max(1, Math.ceil(tot / 9));
+  const LY = layout(rec.you, per, "you", rec.tYou, rec.terrain), LT = layout(rec.them, per, "them", rec.tThem, rec.terrain);
+  const g = (L, side) => L.map((b, i) => `<g class="rp-b" data-s="${side}" data-i="${i}">${block({ ...b, frac: 1 }, side === "you" ? yc : tc, side === "them")}</g>`).join("");
+  const dead = rec.summoned ? `<g class="rp-dead" style="opacity:0;transform:translate(90px,0)">${[0, 1, 2].map(i => `<rect x="${292 + (i % 2) * 26}" y="${140 + Math.floor(i / 2) * 16 - (i % 2) * 4}" width="22" height="12" rx="1.5" fill="#a796ff" fill-opacity=".55" stroke="#cfc4ff" stroke-width=".8"/>`).join("")}</g>` : "";
+  return `<svg class="battle-map rp-svg" viewBox="0 0 360 200" role="img" aria-label="Battle replay">
+  <rect width="360" height="200" fill="${FIELD[rec.terrain] || FIELD.plains}"/>${terrainArt(rec.terrain)}
+  <text x="8" y="14" class="bcap">${esc(C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
+  <text x="8" y="194" class="bcap">${esc(C.TACTICS[rec.tYou] ? C.TACTICS[rec.tYou].name : "")}</text>
+  <g class="rp-side" data-s="them">${g(LT, "them")}</g><g class="rp-side" data-s="you">${g(LY, "you")}</g>${dead}
+  ${(() => { const e = rec.result; if (!["won", "lost", "withdrew"].includes(e)) return ""; const mine = e !== "won", x = 262, y = mine ? 128 : 70, ty = mine ? y + 22 : y - 22;
+    return `<g class="rp-bubble" style="opacity:0"><path d="M${x - 14} ${y + (mine ? 8 : -8)} L${x - 26} ${ty} L${x - 2} ${y + (mine ? 8 : -8)}Z" fill="#f1ece2" stroke="#0b0a0d" stroke-width="1"/><rect x="${x - 38}" y="${y - 10}" width="76" height="20" rx="10" fill="#f1ece2" stroke="#0b0a0d" stroke-width="1"/><rect x="${x - 20}" y="${y + (mine ? 7 : -9)}" width="16" height="3" fill="#f1ece2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Georgia,serif" fill="#1a171d">${e === "withdrew" ? "Fall back!" : "Retreat!"}</text></g>`; })()}
+  <g class="rp-badges">${badge(28, 40, "E", 0, tc)}${badge(28, 160, s ? s.hero.name.charAt(0) : "Y", 0, yc)}</g>
+  <text x="44" y="43" class="bcap" font-size="9">1 block ≈ ${BL.fmt(per)} men</text>
+</svg>`;
+}
+// the HTML for a replay box; startReplays (after every render) sets it moving
+function replay(rec, s, auto) {
+  return `<div class="replay" data-id="${esc(rec.id)}"${auto ? " data-auto=\"1\"" : ""}>${replaySvg(rec, s)}<div class="rp-bar"><p class="tiny rp-cap" aria-live="polite"></p><button class="btn rp-skip" data-a="rpskip" data-id="${esc(rec.id)}"><b>Skip</b></button></div></div>`;
+}
+// v1.1 (Renzio): smooth, continuous movement (eased, frame by frame), and no cracks on contact: a block cracks only
+// when its side is losing more men than the other, and the cracks grow as that gap widens.
+const SEG = 2600, HOLD = 800, ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, lerp = (a, b, p) => a + (b - a) * p;
+function keys(rec, F) {
+  const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0))), per = Math.max(1, Math.ceil(tot / 9));
+  const L = { you: layout(rec.you, per, "you", rec.tYou, rec.terrain), them: layout(rec.them, per, "them", rec.tThem, rec.terrain) }, U = { you: rec.you, them: rec.them };
+  const m0 = side => Math.max(1, U[side].reduce((a, u) => a + (u.m0 || u.men), 0));
+  const K = { L, loss: { you: [], them: [] }, b: { you: [], them: [] } };
+  F.forEach((f, k) => {
+    const M = { you: f.y, them: f.t };
+    for (const side of ["you", "them"]) {
+      K.loss[side][k] = 1 - M[side].reduce((a, x) => a + (x || 0), 0) / m0(side);
+      const dir = side === "them" ? 1 : -1, broke = f.end && ((f.end === "won" && side === "them") || ((f.end === "lost" || f.end === "withdrew") && side === "you"));
+      L[side].forEach((b, i) => {
+        const u = U[side][b.ui], frac = (M[side][b.ui] || 0) / (u.m0 || u.men || 1);
+        const r = (i * 37 + (side === "you" ? 11 : 0)) % 25 - 12;
+        const st = broke ? { dy: -dir * (f.end === "withdrew" ? 24 : 38 + (i % 3) * 9), dx: f.end === "withdrew" ? 0 : ((i % 5) - 2) * 5, rot: f.end === "withdrew" ? 0 : r, op: f.end === "withdrew" ? 0.85 : frac < 0.6 ? 0.35 : 0.6 }
+          : { dy: dir * f.adv - f.push * 0.6, dx: 0, rot: 0, op: 1 };
+        (K.b[side][i] = K.b[side][i] || [])[k] = { ...st, frac, broke: broke ? 1 : 0 };
+      });
+    }
+  });
+  return K;
+}
+function draw(el, rec, s, F, K, T) {   // T: time along the timeline in segments (0 .. F.length-1)
+  const k = Math.min(F.length - 2, Math.floor(T)), p = ease(Math.min(1, Math.max(0, T - k))), yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
+  const loss = side => lerp(K.loss[side][k], K.loss[side][k + 1], p);
+  const lY = loss("you"), lT = loss("them"), contact = F[k + 1] && !F[k + 1].end ? Math.sin(Math.PI * p) : 0, now = performance.now() / 1000;
+  el.querySelectorAll(".rp-b").forEach(n => {
+    const side = n.dataset.s, i = +n.dataset.i, b = K.L[side][i], A = K.b[side][i][k], B = K.b[side][i][k + 1]; if (!b || !A || !B) return;
+    const frac = lerp(A.frac, B.frac, p), mine = side === "you" ? lY : lT, theirs = side === "you" ? lT : lY, gap = mine - theirs;
+    const breaking = B.broke && p > 0.25;
+    const crack = breaking ? 2 : gap > 0.03 && mine > 0.04 ? (gap > 0.12 || frac < 0.6 ? 2 : 1) : 0;
+    const state = frac < 0.35 && (crack || breaking) ? 3 : crack;
+    if (n._st !== state) { n._st = state; n.innerHTML = block({ ...b, frac: 1, crack: state }, side === "you" ? yc : tc, side === "them"); }
+    const jit = contact * 0.9 * Math.sin(now * 9 + i * 1.7);   // a little push and shove while the lines are locked
+    const dx = lerp(A.dx, B.dx, p) + jit, dy = lerp(A.dy, B.dy, p), rot = lerp(A.rot, B.rot, p);
+    n.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(1)} ${b.x + 11} ${b.y + 6})`);
+    n.style.opacity = lerp(A.op, B.op, p).toFixed(2);
+  });
+  const d = el.querySelector(".rp-dead"); if (d) { const q = T >= 1 ? 1 : ease(Math.max(0, T)); d.setAttribute("transform", `translate(${(90 * (1 - q)).toFixed(1)} ${(-(F[Math.min(F.length - 1, k + 1)].adv || 0) * q).toFixed(1)})`); d.style.opacity = q.toFixed(2); }
+  const last = F[F.length - 1], fin = T >= F.length - 2 ? p : 0;
+  const bub = el.querySelector(".rp-bubble"); if (bub) bub.style.opacity = (last.end && last.end !== "won" && last.end !== "lost" && last.end !== "withdrew" ? 0 : Math.max(0, (fin - 0.45) / 0.55)).toFixed(2);
+  if (fin > 0.6 && !el._badged) { el._badged = 1; const bd = el.querySelector(".rp-badges"); if (bd) bd.innerHTML = badge(28, 40, "E", rec.champDead, tc) + badge(28, 160, s ? s.hero.name.charAt(0) : "Y", rec.heroDown, yc); }
+  const cap = el.querySelector(".rp-cap"), c = T <= 0 ? F[0].cap : (F[k + 1] || last).cap; if (cap && cap.textContent !== c) cap.textContent = c;
+  const sk = el.querySelector(".rp-skip"); if (sk) sk.style.visibility = T >= F.length - 1 ? "hidden" : "visible";
+}
+// after each render: start any replay box on the page (motion off, or seen before: show the end at once)
+function startReplays(s, motion) {
+  document.querySelectorAll(".replay:not([data-run])").forEach(el => {
+    el.dataset.run = "1";
+    const id = el.dataset.id, rec = s && s.battles.find(b => b.id === id); if (!rec) return;
+    const F = frames(rec), K = keys(rec, F), end = F.length - 1;
+    cancelAnimationFrame(RP.timers[id]);
+    if (!motion || RP.done[id] || !el.dataset.auto) { el._badged = 0; draw(el, rec, s, F, K, end); return; }
+    const t0 = performance.now() + HOLD; el._badged = 0;
+    const step = () => {
+      if (!el.isConnected || el.dataset.stop) return;
+      const T = Math.min(end, Math.max(0, (performance.now() - t0) / SEG)); draw(el, rec, s, F, K, T);
+      if (T >= end) { RP.done[id] = 1; return; }
+      RP.timers[id] = requestAnimationFrame(step);
+    };
+    draw(el, rec, s, F, K, 0); RP.timers[id] = requestAnimationFrame(step);
+  });
+}
+function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }
+function replayAgain(id) { delete RP.done[id]; }
+window.BLM = { realm, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames };
 })();

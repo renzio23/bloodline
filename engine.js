@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.0.0";
+BL.VERSION = "1.1.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1088,7 +1088,8 @@ function resolveRound(s, b, choice) {
   b.morale.you -= 6 + 12 * sig(-x); b.morale.them -= 6 + 12 * sig(x);
   const tone = x > 0.6 ? "You get much the better of it." : x > 0.1 ? "You edge it." : x > -0.1 ? "Neither side gives." : x > -0.6 ? "They edge it." : "They get much the better of it.";
   b.log.push(`${["", "Opening", "The clash", "The decision"][r]}: ${notes.join(" ")} ${tone}`.replace(/\s+/g, " "));
-  b.rounds.push({ r, you: choice, them: ai, x: +x.toFixed(2), mom: +b.mom.toFixed(2), menYou: sumMen(b.you), menThem: sumMen(b.them), mY: Math.round(b.morale.you), mT: Math.round(b.morale.them) });
+  b.rounds.push({ r, you: choice, them: ai, x: +x.toFixed(2), mom: +b.mom.toFixed(2), menYou: sumMen(b.you), menThem: sumMen(b.them), mY: Math.round(b.morale.you), mT: Math.round(b.morale.them),
+    uY: b.you.units.filter(u => !u.hero).map(u => u.men), uT: b.them.units.map(u => u.men) });   // v1.1: each unit's men, for replays
   // end conditions
   if (choice === "withdraw") return endBattle(s, b, "withdrew");
   if (r >= 2 && (b.mom < -2.4 || b.morale.you < 15)) return endBattle(s, b, "lost");
