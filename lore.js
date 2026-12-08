@@ -121,7 +121,7 @@ BL.digHouse = function (s, k) {
   if (W.dug > s.turn - 4) return "Your spymaster looked into them this year.";
   if (s.gold < 80) return "It costs 80 gold."; s.gold -= 80; W.dug = s.turn;
   const lean = Object.keys(s.realm.lean || {}).filter(id => s.realm.hold[id].liege === k);
-  return `Your spymaster's people spend a season in ${who(s, k)}'s halls.${lean.length ? ` ${lean.map(id => `${s.realm.hold[id].lord.name} of ${hm(id)} is ${C.HOUSES[k].name}'s man in name only: his heart is with House ${C.HOUSES[s.realm.lean[id]].name}`).join(". ")}.` : " Every one of their sworn lords seems true to them."}`;
+  return `Your spymaster's people spend a season in ${who(s, k)}'s halls.${lean.length ? ` ${lean.map(id => `${s.realm.hold[id].lord.name} of ${hm(id)} is ${C.HOUSES[k].name}'s ${s.realm.hold[id].lord.sex === "f" ? "woman" : "man"} in name only: ${s.realm.hold[id].lord.sex === "f" ? "her" : "his"} heart is with House ${C.HOUSES[s.realm.lean[id]].name}`).join(". ")}.` : " Every one of their sworn lords seems true to them."}`;
 };
 BL.leanKnown = (s, id) => { const r = s.realm.hold[id], W = r && s.realm.houses[r.liege]; return s.realm.lean && s.realm.lean[id] && W && W.dug != null ? s.realm.lean[id] : null; };
 // the realm knows of a blade only if a house holds it openly; blades you forged in secret never show

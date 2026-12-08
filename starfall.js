@@ -81,9 +81,10 @@ ev({ id: "blade_thief", manual: 1, title: "A thief in the hall",
   after(s, h, r) { const b = s.sfThief; s.sfThief = null; if (!b) return ""; if (r === "won") return `You walk home with ${BL.bladeName(b)} in your hand. ${h.gain(s, { renown: 2 })}.`; loseBlade(s, b); return `The thief is over the wall with ${BL.bladeName(b)}.`; } });
 
 /* ================= forging ================= */
-/* The lore (Renzio's design): starfall iron was never from the sky. In the First Dark, an age ago, the dead came out
-   of the north, and the first smiths went into the Hollow itself and brought back its black iron. Raw, it pulls toward
-   the dead; burned clean in holy fire, it became the only steel that cuts them. The common folk think all of it,
+/* The lore (Renzio's design, corrected v0.7.7): a star did fall, but not from heaven. In the First Dark, an age ago,
+   when the dead came out of the north, a star of black shadow ore fell out of the Hollow and came down at Starcrest.
+   The old smiths burned it clean in holy fire and forged the blades; when it ran out, they followed its road down into
+   the Hollow for more. Raw, the ore pulls toward the dead; burned clean, it became the only steel that cuts them. The common folk think all of it,
    the Hollow, the First Dark, the walking dead, is a tale for children. Only someone who can walk the Hollow can find more. */
 // great blades: enough iron for two swords when melted
 C.BLADES.sunder.great = 1; C.BLADES.sunder.desc = "A greatsword of starfall iron, taller than a boy and gilded by House Aurel. There's iron enough in it for two blades.";
@@ -118,7 +119,7 @@ function callSeason(s) {
   F.calledAt = s.turn; s.queue.push("hollow_call");
 }
 ev({ id: "hollow_call", manual: 1, valid: s => s.origin && !SF(s).stars, title: "Black iron in the deep Hollow",
-  text: s => `${SF(s).calls ? "Your dead are at it again." : "Since you took your seat, your dead have been restless."} At night they turn their empty faces downward, past the grey where they rest, toward something deep and cold. In the nursery tales, the first smiths went down into a land under the world for the iron of the old blades. Your dead seem to know the way.`,
+  text: s => `${SF(s).calls ? "Your dead are at it again." : "Since you took your seat, your dead have been restless."} At night they turn their empty faces downward, past the grey where they rest, toward something deep and cold. In the nursery tales, when the fallen star's iron ran out, the first smiths went down into a land under the world for more. Your dead seem to know the way.`,
   choices: [
     { t: "Go down after it", hint: "30 mana and a season's walk through the deep Hollow. Something will be waiting.", req: s => s.hero.mana < 30 ? "Needs 30 mana." : null, go(s, h) { const F = SF(s); s.hero.mana -= 30; F.calls = (F.calls || 0) + 1; F.walks = (F.walks || 0) + 1; X.addNecro(s, 10);
       h.fight(s, "hollowthing", 0.9, "Far below where your dead rest, the grey turns black. Something that was never alive is curled around a lump of dark iron, and it uncurls as you come.", "hollow_call", { risk: 0.05 }); if (s.pending && s.pending.type === "fight") Object.assign(s.pending.ctx, { hollow: 1, summon: true, witnesses: false }); return ""; } },
@@ -136,7 +137,7 @@ BL.forgeLore = s => Math.round(SF(s).lore);
 function loreSeason(s) {
   const F = SF(s); if (F.lore >= 100 || s.title < 4 || !s.crown) return;
   const hall = s.realm && s.realm.hold.starcrest && (s.realm.hold.starcrest.liege === "you" || BL.bladesAt(s, "you").includes("embertide"));
-  if (hall && !F.taught) { F.taught = 1; F.lore = Math.max(F.lore, 60); say(s, "The Halloran smiths of Starcrest have shown you how starfall iron is worked: the slow fire, the salt, the songs, and a family story even they half-believe: that the iron never fell from the sky. It came up out of a grey land under the world in the First Dark, and was burned clean in holy fire until it glittered like stars. Your own smiths could finish learning it."); chron(s, "Learned the old way of starfall iron from the Hallorans.", true); }
+  if (hall && !F.taught) { F.taught = 1; F.lore = Math.max(F.lore, 60); say(s, "The Halloran smiths of Starcrest have shown you how starfall iron is worked: the slow fire, the salt, the songs, and a family story even they half-believe: that the star which fell at Starcrest came not from heaven but out of a grey land under the world, in the First Dark, and had to be burned clean in holy fire before it could be worked. Your own smiths could finish learning it."); chron(s, "Learned the old way of starfall iron from the Hallorans.", true); }
   const sch = s.court && s.court.seats.scholar ? BL.seatWork(s, "scholar") : 0, lib = BL.hasBuilding && BL.hasBuilding(s, "library");
   if ((F.iron > 0 || F.raw > 0 || BL.bladesAt(s, "you").length) && (sch || hall)) F.lore = clamp(F.lore + (sch ? 0.25 + sch * 0.12 : 0) * (lib ? 2 : 1) + (hall ? 1 : 0), 0, 100);
   if (F.lore >= 100 && !F.ready) { F.ready = 1; say(s, "Your smiths think they have it: the way to work starfall iron. You could forge a blade."); }
