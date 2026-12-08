@@ -15,8 +15,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("dialog", d => d.accept());
     const tag = vp.width;
     const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
-    const has = async sel => (await page.locator(sel).count()) > 0;
+    const P = require("./phone.js")(page), tap = P.tap;
+    const has = P.has;
     const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
     const ev = (f, a) => page.evaluate(f, a);
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8778/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.5"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.6"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     const n = await ev(() => window.BLE.filter(e => e.tale).length);

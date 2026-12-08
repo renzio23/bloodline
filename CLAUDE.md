@@ -28,4 +28,4 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `node tools/darksim.js 30 400` (the Wilds, Fire, the Gloam over 100 years; `NODARK=1` turns the bot's darkness play off)
 - `node tools/depthsim.js 20 240` (agendas, factions, the ledger, rivals, feasts, trade, witches, the cult; `NODEPTH=1` turns the bot's court play off)
 - `node tools/talecheck.js 6` (every tale event, every choice, from ~70 states) and `node tools/talesim.js 20 240` (how often tales fire; `NOTALES=1` on any sim leaves them out)
-- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`, `tests/depth.js`, `tests/tales.js`
+- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`, `tests/depth.js`, `tests/tales.js` (they share `tests/phone.js` for tiles and section pills)

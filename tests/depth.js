@@ -16,8 +16,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("dialog", d => d.accept());
     const tag = vp.width;
     const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
-    const has = async sel => (await page.locator(sel).count()) > 0;
+    const P = require("./phone.js")(page), tap = P.tap;
+    const has = P.has;
     const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
     const ev = f => page.evaluate(f);
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8777/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.5"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.6"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a High Lord with sworn lords, a spymaster, a Wall and a town
@@ -48,8 +48,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       s.dep.cult = { str: 34, known: 1, rooted: 0 }; s.realm.houses.talbrook.op = 40; s.realm.houses.aurel.op = 30; for (const k in s.hero.stats) s.hero.stats[k] = Math.max(s.hero.stats[k], 14); s.hero.hp = BL.maxHp(s);
       window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="court"]'); await shot("01-court-lords");
-    await page.locator('text=The ledger').first().scrollIntoViewIfNeeded(); await shot("02-ledger");
-    await page.locator('text=Other witches').first().scrollIntoViewIfNeeded(); await shot("03-witches");
+    await P.has('text=The ledger'); await page.locator('text=The ledger').first().scrollIntoViewIfNeeded(); await shot("02-ledger");
+    await P.has('text=Other witches'); await page.locator('text=Other witches').first().scrollIntoViewIfNeeded(); await shot("03-witches");
     // the faction comes
     await ev(() => { const s = window.__BL_UI.S; window.BL._.openEvent(s, "faction_ultimatum:900"); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "faction ultimatum")) { await shot("04-ultimatum"); await ev(() => { const s = window.__BL_UI.S, p = s.pending; window.BL.choose(s, p.choices.find(c => /secret/.test(c.t)).i); window.__BL_UI.render(); }); await shot("05-ultimatum-done"); await tap('[data-a="evcont"]'); }
@@ -59,24 +59,24 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, w = s.court.wall[0]; if (w) window.BL._.openEvent(s, "wall_redline:" + w.id); window.__BL_UI.render(); });
     if (await has('[data-a="choose"]')) { await shot("07-redline"); await ev(() => { const s = window.__BL_UI.S, p = s.pending; window.BL.choose(s, p.choices.find(c => /Release/.test(c.t)).i); window.__BL_UI.render(); }); await tap('[data-a="evcont"]'); }
     // ledger: call a favour
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('text=The ledger').first().scrollIntoViewIfNeeded();
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('text=The ledger'); await page.locator('text=The ledger').first().scrollIntoViewIfNeeded();
     if (await need('[data-a="callfav"][data-k="gold"]', "call a favour")) await tap('[data-a="callfav"][data-k="gold"]');
     // a rival comes back
     await ev(() => { const s = window.__BL_UI.S, r = s.dep.rivals.find(x => x.name === "Ser Hal Ivers"); r.as = "church"; window.BL._.openEvent(s, "rival_back:" + r.id); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "rival back")) { await shot("08-rival-back"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await resolve();
     // seek the witch
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('text=Other witches').first().scrollIntoViewIfNeeded();
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('text=Other witches'); await page.locator('text=Other witches').first().scrollIntoViewIfNeeded();
     if (await need('[data-a="seekwitch"]', "seek a witch")) { await ev(() => { window.BL._.H.chance = () => true; }); await tap('[data-a="seekwitch"]'); await shot("09-witch-meet"); await tap('[data-a="choose"]'); await shot("10-witch-ally"); await tap('[data-a="evcont"]'); }
     await resolve();
     // the Realm tab: trade and the bank
-    await tap('[data-a="tab"][data-t="realm"]'); await page.locator('text=Trade and coin').first().scrollIntoViewIfNeeded(); await shot("11-trade");
+    await tap('[data-a="tab"][data-t="realm"]'); await P.has('text=Trade and coin'); await page.locator('text=Trade and coin').first().scrollIntoViewIfNeeded(); await shot("11-trade");
     await page.evaluate(() => { const d = document.querySelector('details[data-k="routeopen"]'); if (d) d.open = true; });
     if (await need('[data-a="openroute"][data-h="talbrook"]', "open a route")) await tap('[data-a="openroute"][data-h="talbrook"]');
     await page.evaluate(() => { const d = document.querySelector('details[data-k="gu-harrowgate"]'); if (d) d.open = true; });
     if (await need('[data-a="charter"][data-id="harrowgate"][data-k="merchants"]', "charter a guild")) await tap('[data-a="charter"][data-id="harrowgate"][data-k="merchants"]');
     if (await need('[data-a="borrow"]', "borrow")) await tap('[data-a="borrow"]');
-    await page.locator('text=Trade and coin').first().scrollIntoViewIfNeeded(); await shot("12-trade-after");
+    await P.has('text=Trade and coin'); await page.locator('text=Trade and coin').first().scrollIntoViewIfNeeded(); await shot("12-trade-after");
     if (!(await ev(() => Object.keys(window.__BL_UI.S.dep.routes).length && window.__BL_UI.S.dep.loans.length))) errors.push(`${tag}: route or loan missing`);
     // the bank wants its gold
     await ev(() => { const s = window.__BL_UI.S, l = s.dep.loans[0]; s.gold = 10; window.BL._.openEvent(s, "bank_default:" + l.id); window.__BL_UI.render(); });
@@ -97,7 +97,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.dep.cult.gone = 0; s.dep.cult.known = 1; s.dep.cult.str = Math.max(30, s.dep.cult.str); window.__BL_UI.render(); });
     await need('[data-a="act"][data-id="root_cult"]', "root out the cult");
     // the command box
-    await page.locator('#cmdbox').scrollIntoViewIfNeeded(); await page.fill('#cmdbox', "help"); await tap('[data-a="cmd"]'); await shot("19-command-help");
+    await P.has('#cmdbox'); await page.locator('#cmdbox').first().scrollIntoViewIfNeeded(); await page.fill('#cmdbox', "help"); await tap('[data-a="cmd"]'); await shot("19-command-help");
     await page.fill('#cmdbox', "feast"); await tap('[data-a="cmd"]'); await page.waitForTimeout(200); await shot("20-command-feast");
     if (!(await ev(() => window.__BL_UI.S.dep.st.feasts >= 2))) errors.push(`${tag}: the command box didn't hold a feast`);
     await resolve();

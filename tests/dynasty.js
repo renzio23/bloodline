@@ -15,8 +15,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("dialog", d => d.accept());
     const tag = vp.width;
     const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
-    const has = async sel => (await page.locator(sel).count()) > 0;
+    const P = require("./phone.js")(page), tap = P.tap;
+    const has = P.has;
     const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
     const ev = f => page.evaluate(f);
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8775/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.5"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.6"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a married lord with four children of different ages
@@ -38,7 +38,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       const t = s.turn; for (const [age, sex] of [[19, "m"], [14, "f"], [8, "m"], [2, "f"]]) BL.addChild(s, { born: t - age * 4, sex });
       BL.growKid(s, s.dyn.kids[0]); s.realm.hold.redford.liege = "you"; if (!s.realm.hold.redford.lord) s.realm.hold.redford.lord = { name: "Lord Test", sex: "m", traits: [], gen: 3, op: 30, opL: 0, house: "Test" };
       window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('text=Your family').first().scrollIntoViewIfNeeded(); await shot("01-family");
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('text=Your family'); await page.locator('text=Your family').first().scrollIntoViewIfNeeded(); await shot("01-family");
     const kid = async i => page.evaluate(i2 => window.__BL_UI.S.dyn.kids[i2].id, i);
     const k1 = await kid(1), k2 = await kid(2), k0 = await kid(0);
     await page.evaluate(id => { const d = document.querySelector(`details[data-k="kid-${id}"]`); d.open = true; d.scrollIntoView(); }, k1); await shot("02-kid-open");
@@ -53,15 +53,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.evaluate(id => { const d = document.querySelector(`details[data-k="kid-${id}"]`); d.open = true; d.scrollIntoView(); }, k2);
     if (await need(`[data-a="fosteropen"][data-id="${k2}"]`, "foster")) { await tap(`[data-a="fosteropen"][data-id="${k2}"]`); await shot("05-foster"); await tap('[data-a="foster"]'); }
     if (await need('[data-a="wardopen"]', "take a ward")) { await tap('[data-a="wardopen"]'); await shot("06-take-ward"); await tap('[data-a="takeward"]'); }
-    await page.locator('text=Wards in your hall').scrollIntoViewIfNeeded(); await shot("07-wards");
+    await P.has('text=Wards in your hall'); await page.locator('text=Wards in your hall').first().scrollIntoViewIfNeeded(); await shot("07-wards");
     // the succession law
-    await page.evaluate(() => { const d = document.querySelector('details[data-k="laws"]'); if (d) { d.open = true; d.scrollIntoView(); } }); await shot("08-laws");
+    await has('details[data-k="laws"]'); await page.evaluate(() => { const d = document.querySelector('details[data-k="laws"]'); if (d) { d.open = true; d.scrollIntoView(); } }); await shot("08-laws");
     if (await need('[data-a="law"][data-k="succession"][data-v="ablest"]', "succession law")) await tap('[data-a="law"][data-k="succession"][data-v="ablest"]');
     // seasons pass; school happens
     await tap('[data-a="tab"][data-t="home"]'); for (let i = 0; i < 3; i++) { await tap('[data-a="endturn"]'); await resolve(); }
     // the Lich's door
     await tap('[data-a="tab"][data-t="hero"]');
-    if (await need('[data-a="lich"]', "the Lich's door")) { await page.locator('[data-a="lich"]').scrollIntoViewIfNeeded(); await shot("09-lich-door"); }
+    if (await need('[data-a="lich"]', "the Lich's door")) { await P.has('[data-a="lich"]'); await page.locator('[data-a="lich"]').first().scrollIntoViewIfNeeded(); await shot("09-lich-door"); }
     await tap('[data-a="tab"][data-t="chron"]'); await shot("10-tree-before");
     // death: the heir takes over
     await ev(() => { const s = window.__BL_UI.S; window.BL.die(s, "Slain by a test"); window.__BL_UI.render(); });
@@ -69,7 +69,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await ev(() => !!window.__BL_UI.S.dead)) errors.push(`${tag}: the game ended instead of passing to the heir`);
     await tap('[data-a="tab"][data-t="home"]'); await shot("13-home-heir");
     await tap('[data-a="tab"][data-t="hero"]'); await shot("14-hero-heir");
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('text=Your family').first().scrollIntoViewIfNeeded(); await shot("15-family-after");
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('text=Your family'); await page.locator('text=Your family').first().scrollIntoViewIfNeeded(); await shot("15-family-after");
     await tap('[data-a="tab"][data-t="chron"]'); await shot("16-tree-after");
     // the Lich's door, opened
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.hero.necro = 3300; s.hero.lore = 5; BL.openLichDoor(s); window.__BL_UI.render(); });

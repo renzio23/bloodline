@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => {
     page.on("console", m => { if (m.type() === "error" && !/fonts|ERR_FAILED|net::/.test(m.text())) errors.push(`${vp.width} console: ${m.text()}`); });
     const tag = `${vp.width}x${vp.height}`;
     const shot = async n => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); return page.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: false }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const P = require("./phone.js")(page), tap = P.tap;
     await page.goto("http://localhost:8765/");
     await page.waitForSelector("text=New life");
     await shot("01-title");

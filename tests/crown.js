@@ -15,7 +15,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("dialog", d => d.accept());
     const tag = vp.width;
     const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const P = require("./phone.js")(page), tap = P.tap;
     const ev = f => page.evaluate(f);
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
         if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v0.6.5").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v0.6.6").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
@@ -61,7 +61,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tithe"][data-n="250"]');
     await page.evaluate(() => window.scrollTo(0, 99999)); await shot("11-church");
     await tap('[data-a="tab"][data-t="army"]'); await page.evaluate(() => window.scrollTo(0, 99999)); await shot("12-army-holdings");
-    if (await page.locator('[data-a="buildopen"]').count()) { await tap('[data-a="buildopen"]'); await shot("13-build"); await tap('[data-a="build"][data-k="granary"]:not([disabled])'); await shot("14-built"); await tap('[data-a="close"]'); }
+    if (await P.has('[data-a="buildopen"]')) { await tap('[data-a="buildopen"]'); await shot("13-build"); await tap('[data-a="build"][data-k="granary"]:not([disabled])'); await shot("14-built"); await tap('[data-a="close"]'); }
     else errors.push(`${tag}: no build button`);
     await tap('[data-a="tab"][data-t="hero"]'); await shot("15-hero-blades");
     await tap('[data-a="wield"]'); await shot("16-blade-wielded");
@@ -76,7 +76,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // the reveal
     await ev(() => { const s = window.__BL_UI.S; s.suspicion = 40; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]');
-    if (await page.locator('[data-a="reveal"]').count()) { await page.locator('[data-a="reveal"]').scrollIntoViewIfNeeded(); await shot("22-reveal-card"); await tap('[data-a="reveal"]'); await resolve(); await shot("23-revealed"); }
+    if (await page.locator('[data-a="reveal"]').count()) { await P.has('[data-a="reveal"]'); await page.locator('[data-a="reveal"]').first().scrollIntoViewIfNeeded(); await shot("22-reveal-card"); await tap('[data-a="reveal"]'); await resolve(); await shot("23-revealed"); }
     else errors.push(`${tag}: no reveal button`);
     // King
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.becomeKing(s, "usurp"); window.__BL_UI.render(); }); await resolve();

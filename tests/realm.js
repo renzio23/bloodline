@@ -14,7 +14,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
     page.on("dialog", d => d.accept());
     const tag = vp.width, shot = async n => { await page.waitForTimeout(250); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const P = require("./phone.js")(page), tap = P.tap;
     const pend = () => page.evaluate(() => { const p = window.__BL_UI.S.pending; return p ? p.type + (p.phase ? ":" + p.phase : "") : null; });
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await pend(); if (!p) return; await page.evaluate(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
         if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }

@@ -15,8 +15,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("dialog", d => d.accept());
     const tag = vp.width;
     const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
-    const has = async sel => (await page.locator(sel).count()) > 0;
+    const P = require("./phone.js")(page), tap = P.tap;
+    const has = P.has;
     const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
     const ev = f => page.evaluate(f);
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.5"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.6"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -36,15 +36,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!s.origin) { window.BL._.H.setOrigin(s, "witch"); } s.hero.necro = 1700; s.hero.lore = 4; s.hero.mana = BL.maxMana(s); s.queue = [];
       BL.refreshCourt(s); const K = s.court; BL.appoint(s, "spymaster", K.cands.spymaster[0].id); BL.appoint(s, "treasurer", K.cands.treasurer[0].id);
       s.realm.houses.caddoc.op = 40; s.realm.houses.talbrook.op = 30; s.crown.church.op = 20; s.crown.church.gift = 20; BL.refreshMatches(s); BL.refreshRecruits(s); window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('[data-a="matchopen"]').scrollIntoViewIfNeeded(); await shot("01-court-marriage");
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="matchopen"]'); await page.locator('[data-a="matchopen"]').first().scrollIntoViewIfNeeded(); await shot("01-court-marriage");
     // a match: the royal one
     await tap('[data-a="matchopen"]'); await shot("02-matches");
-    if (await need('.co[style*="6d5a2a"] [data-a="marry"]:not([disabled])', "royal match")) { await page.locator('.co[style*="6d5a2a"] [data-a="marry"]').scrollIntoViewIfNeeded(); await shot("03-royal-match"); await tap('.co[style*="6d5a2a"] [data-a="marry"]'); }
-    await page.locator('[data-a="sfocus"]').first().scrollIntoViewIfNeeded(); await shot("04-spouse");
+    if (await need('.co[style*="6d5a2a"] [data-a="marry"]:not([disabled])', "royal match")) { await P.has('.co[style*="6d5a2a"] [data-a="marry"]'); await page.locator('.co[style*="6d5a2a"] [data-a="marry"]').first().scrollIntoViewIfNeeded(); await shot("03-royal-match"); await tap('.co[style*="6d5a2a"] [data-a="marry"]'); }
+    await P.has('[data-a="sfocus"]'); await page.locator('[data-a="sfocus"]').first().scrollIntoViewIfNeeded(); await shot("04-spouse");
     await tap('[data-a="sfocus"][data-v="shadows"]'); await tap('[data-a="sgift"]');
     // agents and missions
     await tap('[data-a="agentsopen"]'); await shot("05-hire-agents"); await tap('[data-a="hireag"]'); await tap('[data-a="hireag"]'); await tap('[data-a="close"]');
-    await page.locator('[data-a="misopen"]').scrollIntoViewIfNeeded(); await shot("06-agents-card");
+    await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("06-agents-card");
     await tap('[data-a="misopen"]'); await shot("07-mission-types");
     await tap('[data-a="misset"][data-v="assassinate"]'); await shot("08-mission-targets");
     if (await need('[data-a="misset"][data-v="heir"]', "the heir as a target")) { await tap('[data-a="misset"][data-v="heir"]'); await shot("09-mission-who"); await tap('[data-a="misgo"]'); }
@@ -52,7 +52,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // a season passes; the missions come back
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve();
     await ev(() => { const s = window.__BL_UI.S; s.intr.secrets.garrow = 1; s.intr.net.garrow = { ag: null, lvl: 1, since: s.turn, double: 1 }; window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('[data-a="misopen"]').scrollIntoViewIfNeeded(); await shot("10-network");
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("10-network");
     if (await need('[data-a="secret"]', "use a secret")) await tap('[data-a="secret"]');
     // arranged match for a lord
     await ev(() => { const s = window.__BL_UI.S, R = s.realm; R.hold.redford.liege = "you"; if (!R.hold.redford.lord) R.hold.redford.lord = { name: "Lord Test", sex: "m", traits: ["ambitious"], gen: 3, op: 40, opL: 0, house: "Test" }; window.__BL_UI.render(); });
@@ -63,7 +63,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await has('[data-a="choose"]')) { await shot("13-assassin"); await resolve(); }
     // adventurers
     await ev(() => { const s = window.__BL_UI.S; s.lairs.troll = 1; window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('[data-a="advopen"]').first().scrollIntoViewIfNeeded(); await shot("14-adventurers");
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="advopen"]'); await page.locator('[data-a="advopen"]').first().scrollIntoViewIfNeeded(); await shot("14-adventurers");
     await tap('[data-a="advopen"]'); await shot("15-adv-hire"); await tap('[data-a="advhire"]');
     await ev(() => { const s = window.__BL_UI.S; s.intr.advs.push(Object.assign({}, s.intr.advs[0], { id: 9901, name: "the Copper Crows", busy: null })); s.gold = Math.max(s.gold, 3000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]');
@@ -72,11 +72,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.queue = ["mind_found:companion"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "mind found")) { await shot("19-mind-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.hero.mind = 750; s.hero.mana = window.BL.maxMana(s); window.BL.addPrisoner(s, { name: "Lord Ulric Garrow", kind: "head", house: "garrow", val: 3000 }); window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="hero"]'); await page.locator('[data-a="mindopen"]').scrollIntoViewIfNeeded(); await shot("20-mind-card");
+    await tap('[data-a="tab"][data-t="hero"]'); await P.has('[data-a="mindopen"]'); await page.locator('[data-a="mindopen"]').first().scrollIntoViewIfNeeded(); await shot("20-mind-card");
     await tap('[data-a="mindopen"]'); await shot("21-mind-sheet"); await tap('[data-a="mind"][data-p="0"]'); await shot("22-mind-read");
     if (await need('[data-a="mind"][data-p="3"]', "domination")) await tap('[data-a="mind"][data-p="3"]');
     await shot("23-mind-dominate"); await tap('[data-a="close"]');
-    await tap('[data-a="tab"][data-t="court"]'); await page.locator('[data-a="wallopen"]').scrollIntoViewIfNeeded(); await tap('[data-a="wallopen"]');
+    await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="wallopen"]'); await page.locator('[data-a="wallopen"]').first().scrollIntoViewIfNeeded(); await tap('[data-a="wallopen"]');
     if (await need('[data-a="mind"][data-k^="wc:"]', "read a Wall candidate")) { await tap('[data-a="mind"][data-k^="wc:"]'); await shot("24-wall-read"); }
     await tap('[data-a="close"]');
     // the royal road: the heir dies, then the king
