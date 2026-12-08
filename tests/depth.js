@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8777/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.8"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.9"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a High Lord with sworn lords, a spymaster, a Wall and a town
@@ -89,7 +89,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) await tap('[data-a="endturn"]'); await resolve();
     if (await need('[data-a="act"][data-id="hunt_guest"]', "hunt")) { await tap('[data-a="act"][data-id="hunt_guest"]'); await shot("16-hunt-pick"); await tap('[data-a="close"]'); }
     if (await need('[data-a="act"][data-id="tourney"]', "tourney")) { await tap('[data-a="act"][data-id="tourney"]'); await page.waitForTimeout(150); }
-    await ev(() => { const s = window.__BL_UI.S; if (!(s.pending && s.pending.id === "tourney_lists")) { s.queue = s.queue.filter(q => !/tourney/.test(q)); window.BL._.openEvent(s, "tourney_lists:clean"); } window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S; s.hero.wounds = 0; s.hero.hp = window.BL.maxHp(s); if (!(s.pending && s.pending.id === "tourney_lists")) { s.queue = s.queue.filter(q => !/tourney/.test(q)); window.BL._.openEvent(s, "tourney_lists:clean"); } window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "the lists")) { await shot("17-lists"); await tap('[data-a="choose"]'); await page.waitForTimeout(150); await shot("18-joust"); }
     await resolve();
     // the cult, and rooting it out

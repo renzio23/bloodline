@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.6.8"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.6.9"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -49,6 +49,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await ev(() => window.__BL_UI.S.hero.fire < 0)) errors.push(`${tag}: Fire not found`);
     // fossils dug and raised
     await ev(() => { const s = window.__BL_UI.S; s.dark.bones = ["hornback", "ashdrake"]; s.hero.necro = 1500; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); });
+    await resolve();
     await tap('[data-a="tab"][data-t="realm"]'); await P.has('text=Bones from the Ashen Reach'); await page.locator('text=Bones from the Ashen Reach').first().scrollIntoViewIfNeeded(); await shot("04-bones");
     if (await need('[data-a="fossil"][data-i="0"]', "raise a fossil")) await tap('[data-a="fossil"][data-i="0"]');
     if (!(await ev(() => window.__BL_UI.S.hollow.creatures.some(c => c.key === "hornback")))) errors.push(`${tag}: Hornback not raised`);

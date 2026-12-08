@@ -142,7 +142,10 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 
 ## Heirlooms: starfall iron and House Halloran
 - About 10–15 legendary **starfall iron** blades, each named and held by a house (10 in now): duel bonus, renown, legitimacy; dowries, ransoms, theft, lost and found; **they cut the dead**. A late quest relearns the forging.
-- **House Halloran of Starcrest** (sworn to Aurel; famed swordsmen): **Embertide** goes to the Halloran judged worthy, **the Starbearer**. The crater holds the forging clue. A Starbearer who learns your secret is your worst enemy or most loyal friend.
+- **Where the iron came from (Renzio's design, v0.6.9):** not the sky. In the First Dark the dead came out of the north, and the first smiths (Wendric Halloran first of them) went down into the Hollow for its black iron and burned it clean in holy fire at the burnt ring in the Ashen Reach, until it glittered like stars; hence "starfall". The common folk think the Hollow and the First Dark are nursery tales; an inner circle of the Church knows better; the Hallorans half-believe their own family story. When the Gloam crosses the Teeth, the tales turn out true.
+- **New iron is very rare:** only a necromancer can bring it up (a mission once you're a Lord, then at most one find a generation). Raw iron must be cleansed (your Fire, a priest's blessing, or left raw and tainted, which draws the Gloam). Any lord can melt an old blade; Sunder and Greyveil hold iron for two. Raising Wendric gives the old way at once. Gifting a new blade to someone who doesn't know your secret raises questions.
+- **No dragons in the living world.** The ash drake bones in the Reach hint at what burned there.
+- **House Halloran of Starcrest** (sworn to Aurel; famed swordsmen): **Embertide** goes to the Halloran judged worthy, **the Starbearer**. The burnt ring in the Ashen Reach holds the forging clue (v0.6.9). A Starbearer who learns your secret is your worst enemy or most loyal friend.
 
 ## The darkness
 - **Monster lands** beyond the Teeth; **the old evil** arrives at a random point in generations 2–4 (signs from the first reign); it can turn weakly bound dead, and its army is soulless. The realm must unite; your hidden legion may be the only answer, and the ideal moment for a reveal. **Built in v0.5 part 1 (v0.5.0):** the Wilds (four lands, raids, legendary beasts, fossils), Fire (found at the burnt ring), the old evil under the working name **the Gloam** (Renzio can rename it), the great council and the Warden of the North, saving the realm as the last road to the throne. Details in HANDOFF.
@@ -208,3 +211,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 ## Open questions
 - In-game names still to settle: the Hollow, the darkness (the Gloam), the bank (the Ferrant House), the cult (the Grey Choir).
 - Renzio may rename the kingdom and houses.
+
+## The realm's lore and candidate files (v0.6.9, Renzio's calls)
+- Each great house has a lore page: family (ages, roles; they age, die and inherit), sworn lords, public starfall blades, rough strength (exact only with a spymaster's dig, an ally or a marriage tie), and a history that grows only on big moments. Some sworn lords secretly lean to another great house; only a spymaster's dig shows it (lore only for now).
+- Candidates for council seats and the Last Wall have a file: accolades, the skill the seat needs, why they'd fit, and what people say. No loyalty meter: hidden flaws show only as subtle tells in their story; the spymaster, asking around or the Mind show them plainly.

@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.6.8";              // keep in step with sw.js
+const APP_VERSION = "v0.6.9";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -230,7 +230,7 @@ function nextBar(s, top) {
   return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${U.hero ? "" : "You haven't acted. "}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
-const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
+const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
@@ -262,11 +262,28 @@ function seasonCard(s) {
   }
   return h + nextBar(s, false) + `</div>`;
 }
+/* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
+function bladeSvg(b) {
+  const nm = C.BLADES[b] ? C.BLADES[b].name : b; let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const T = C.BLADES[b] && C.BLADES[b].tainted, steel = T ? "#2a2633" : `hsl(${h},18%,${C.BLADES[b] && C.BLADES[b].forged ? 82 : 74}%)`, glow = T ? "#6d5fb0" : `hsl(${h},70%,70%)`;
+  return `<svg viewBox="0 0 120 22" class="bladesvg" aria-hidden="true"><path d="M30 11 L108 8.5 L117 11 L108 13.5 Z" fill="${steel}" stroke="${glow}" stroke-width=".6"/><path d="M34 11 H106" stroke="${glow}" stroke-width=".7" opacity=".7"/><rect x="25" y="2" width="5" height="18" rx="1.5" fill="#b08a3c"/><rect x="6" y="9" width="19" height="4" rx="1.5" fill="#5a3d26"/><circle cx="5" cy="11" r="3.2" fill="#b08a3c"/></svg>`;
+}
+const FORGE_WAY = { iron: ["Forge a blade", "Clean iron left from a great blade."], fire: ["Burn it clean with your Fire", "Fire D rank, 30 mana. Three nights alone. Someone may see."], church: ["Have a priest bless the fire", "600 gold more. He'll ask where the iron came from."], taint: ["Forge it raw", "Never cleansed. It cuts harder, and draws the Gloam on."] };
+function forgeCard(s) {
+  if (!s.crown || s.title < 4 || !BL.sf) return "";
+  const F = BL.sf(s); if (!F.iron && !F.raw && !F.lore && !F.n) return "";
+  const cost = BL.forgeCost(s), ready = F.lore >= 100, ways = BL.forgeWays(s), melts = ready ? BL.bladesAt(s, "you").filter(b => !C.BLADES[b].forged) : [];
+  const btns = ready ? ways.map(w => { const why = BL.canForge(s, null, w); return `<button class="btn${w === "iron" || w === "fire" ? " primary" : w === "taint" ? " hollow" : ""}" data-a="forge" data-how="${w}" ${why ? "disabled" : ""}><b>${FORGE_WAY[w][0]}</b><span>${esc(why || `${fmt(cost)} gold. ${FORGE_WAY[w][1]}`)}</span></button>`; }).join("")
+    + melts.map(b => `<button class="btn" data-a="forge" data-from="${b}" ${s.gold >= cost ? "" : "disabled"}><b>Melt down ${esc(C.BLADES[b].name)}</b><span>${C.BLADES[b].great ? "A great blade: iron for two swords. " : ""}Its name and story are gone for good. ${fmt(cost)} gold.</span></button>`).join("") : "";
+  return `<div class="card"><h2>The starfall forge ${ibtn("forgehelp")}</h2>${itxt("forgehelp", "Starfall iron never fell from the sky. In the First Dark the old smiths brought it up out of the Hollow and burned it clean in holy fire until it glittered like stars, and the tale grew that it fell from them. The common folk think the Hollow and the First Dark are stories for children. Only someone who can walk the Hollow can find more: your first find comes soon, then at most one a generation. Any lord can melt an old blade down. The Hallorans of Starcrest know the old way; otherwise your scholar works it out over years (a library doubles the pace).")}
+    <dl class="kv"><dt>Clean iron</dt><dd>${F.iron}</dd>${F.raw || s.origin ? `<dt>Raw Hollow iron</dt><dd>${F.raw}</dd>` : ""}<dt>The old way</dt><dd>${Math.round(F.lore)}%${F.taught ? " · taught by the Hallorans" : ""}</dd>${F.n ? `<dt>Forged</dt><dd>${F.n}</dd>` : ""}${F.smith ? `<dt>At your forge</dt><dd>Wendric, the first smith</dd>` : ""}</dl>
+    ${btns ? `<label class="lab" for="bladename">Name it</label><input type="text" id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}">${btns}` : `<p class="tiny dim" style="margin:6px 0 0">${esc(ready ? "No iron to forge. Melt down a blade you hold, or find more in the deep Hollow." : `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`)}</p>`}</div>`;
+}
 function heroBlades(s) {
   if (!s.crown) return "";
   const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^cap:/.test(s.crown.blades[b].at));
   if (!mine.length && !given.length) return "";
-  return `<div class="card"><h2>Starfall blades</h2>${mine.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b>${s.hero.blade === b ? '<span class="pill gold">You carry it</span>' : ""}</div><p class="small muted" style="margin:2px 0">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
+  return `<div class="card"><h2>Starfall blades</h2>${mine.map(b => `<div class="co">${bladeSvg(b)}<div class="top"><b>${esc(C.BLADES[b].name)}</b>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}${s.hero.blade === b ? '<span class="pill gold">You carry it</span>' : ""}</div><p class="small muted" style="margin:2px 0">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
     <div class="row">${s.hero.blade !== b ? `<button class="btn" data-a="wield" data-b="${b}"><b>Carry it</b></button>` : ""}${s.companies.slice(0, 3).map(c => `<button class="btn" data-a="giveblade" data-b="${b}" data-co="${c.id}"><b>Give to ${esc(c.captain.name.split(" ")[0])}</b><span>${esc(c.name)}</span></button>`).join("")}</div></div>`).join("")}
     ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}
     <p class="tiny dim" style="margin:6px 0 0">Carrying a blade makes you deadlier and your lords prouder to serve. Given to a captain, it binds them to you.</p></div>`;
@@ -328,7 +345,7 @@ function tabHero(s) {
     ${raw > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[h.lore]}. Seek lore.</p>` : ""}
     <p class="small muted" style="margin:8px 0 0">Hollow ${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))} · Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}</p>
     ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
-  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal</h2><p class="small muted" style="margin:0 0 6px">Stop hiding. Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}`;
+  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${forgeCard(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal</h2><p class="small muted" style="margin:0 0 6px">Stop hiding. Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}`;
   const P3 = `<div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
     ${Object.keys(C.TACTICS).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
     ${s.books.length ? `<p class="small muted" style="margin:10px 0 0">Your war books: ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
@@ -395,7 +412,7 @@ function tabCourt(s) {
   }
   B.circle += c ? `<div class="card"><h2>${esc(c.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(c.role)}${c.alive ? "" : " (gone)"}</p>${c.alive ? `<div class="barrow"><span>Bond</span><b>${Math.round(c.bond)} / 100</b></div>${bar(c.bond, 100, "#d8ac3c")}<p class="small muted" style="margin:8px 0 0">The one person who knows what you are. Seeking lore together deepens the bond; a strong bond speeds your lore.${s.title >= 4 ? " Seat them on your council under a cover post and they teach you in secret: faster necromancy, more lore, and suspicion that fades faster." : " Once you hold land they can sit on your council under a cover post."}</p>` : ""}</div>` : `<div class="card"><p class="muted">You walk alone, for now.</p></div>`;
   if (BL.nightOpen(s)) { const N = s.night; B.circle += `<div class="card night"><h2>${esc(N.name.replace(/^./, x => x.toUpperCase()))}</h2><p class="small muted" style="margin:0">Your second life. ${N.deeds} night${N.deeds === 1 ? "" : "s"} ridden. ${esc(BL.creedLine(N.creed))} Your day is your alibi: being seen with your men or at court covers you well; nights alone don't.</p></div>`; }
-  if (s.crown) { const op = BL.churchOp(s); B.crown += `<div class="card"><h2>The Church <span class="pill" style="color:${opColor(op + 50)}">${op}</span></h2><p class="small muted" style="margin:0 0 6px">${esc(C.CHURCH.head)} at ${esc(C.CHURCH.seat)}. ${s.crown.revealed ? "The Church has called a holy war against you." : "The Church crowns kings, hunts witches, and watches you. It won't crown anyone it distrusts (below 0), or anyone the realm whispers about. Suspicion, infamy and banning witch trials sour it; gifts sweeten it."}</p>${s.crown.revealed ? "" : `<div class="row"><button class="btn" data-a="tithe" data-n="50" ${s.gold >= 50 ? "" : "disabled"}><b>Give 50 gold</b></button><button class="btn" data-a="tithe" data-n="250" ${s.gold >= 250 ? "" : "disabled"}><b>Give 250 gold</b></button></div>`}</div>`; }
+  if (s.crown) { const op = BL.churchOp(s); B.crown += `<div class="card"><h2>The Church <span class="pill" style="color:${opColor(op + 50)}">${op}</span></h2><p class="small muted" style="margin:0 0 6px">${esc(C.CHURCH.head)} at ${esc(C.CHURCH.seat)}. ${s.crown.revealed ? "The Church has called a holy war against you." : "The Church crowns kings, hunts witches, and watches you. The common folk think the burnings are for heresy; only an inner circle of priests knows the dead can truly walk. It won't crown anyone it distrusts (below 0), or anyone the realm whispers about. Suspicion, infamy and banning witch trials sour it; gifts sweeten it."}</p>${s.crown.revealed ? "" : `<div class="row"><button class="btn" data-a="tithe" data-n="50" ${s.gold >= 50 ? "" : "disabled"}><b>Give 50 gold</b></button><button class="btn" data-a="tithe" data-n="250" ${s.gold >= 250 ? "" : "disabled"}><b>Give 250 gold</b></button></div>`}</div>`; }
   if (s.title < 4) B.wall += `<div class="card"><h2>The Last Wall</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
   if (s.title < 4) B.family += familyCard(s);
   B.shadows += advCard(s);
@@ -731,14 +748,64 @@ function sheetCouncil(s) {
   const comp = s.companion && s.companion.alive && !Object.values(K.seats).some(c => c && c.companion);
   return `<h2>Choose a ${esc(nm.toLowerCase())}</h2><p class="muted small">${esc(C.SEATS[k].desc)} You only see what people show you; an audit or your spymaster finds the rest.</p>
   ${comp ? `<div class="co" style="border-color:#4b4285"><div class="top"><b>${esc(s.companion.name)}</b><span class="pill hollow">Under cover</span></div><p class="small muted" style="margin:2px 0 6px">To the court, a ${esc(nm.toLowerCase())} like any other. To you, your teacher: faster necromancy, lore, and suspicion that fades. No wages. Skill about ${Math.min(8, 3 + Math.floor(s.companion.bond / 25))}.</p><button class="btn center hollow" data-a="appoint" data-k="${k}" data-id="companion"><b>Seat ${esc(s.companion.name)}</b></button></div>` : ""}
-  ${(K.cands[k] || []).map(c => `<div class="co"><div class="top"><b>${esc(c.name)}</b><span class="pill">Skill ${c.skill}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(c.src))}. ${fmt(Math.round((10 + c.skill * 6) * (s.title >= 6 ? 2 : 1)))} gold a season.</p><p style="margin:0 0 6px">${traitPills(BL.candTraits(c), C.COUNCIL_TRAITS) || '<span class="small dim">Nothing notable on the surface.</span>'}</p><button class="btn center" data-a="appoint" data-k="${k}" data-id="${c.id}"><b>Appoint ${esc(c.name.split(" ")[0])}</b></button></div>`).join("") || `<p class="muted">No one suitable at court this year.</p>`}${close}`;
+  ${(K.cands[k] || []).map(c => `<div class="co"><div class="top"><b>${esc(c.name)}</b><span class="pill">Skill ${c.skill}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(c.src))}. ${fmt(Math.round((10 + c.skill * 6) * (s.title >= 6 ? 2 : 1)))} gold a season.</p><p style="margin:0 0 6px">${traitPills(BL.candTraits(c), C.COUNCIL_TRAITS) || '<span class="small dim">Nothing notable on the surface.</span>'}</p><div class="row"><button class="btn center" data-a="cand" data-kind="cou" data-seat="${k}" data-id="${c.id}"><b>About them</b></button><button class="btn center" data-a="appoint" data-k="${k}" data-id="${c.id}"><b>Appoint ${esc(c.name.split(" ")[0])}</b></button></div></div>`).join("") || `<p class="muted">No one suitable at court this year.</p>`}${close}`;
 }
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+/* v0.6.9: a candidate's file. Accolades, the skill the seat needs, and their story. No loyalty meter: a hidden flaw shows only
+   as a small tell woven into the story (and not always). Your spymaster, asking around or the Mind tell you plainly. */
+const SEAT_SKILL = { hand: "Statecraft", treasurer: "Head for numbers", marshal: "Command", spymaster: "Cunning", justice: "Law and judgement", scholar: "Learning" };
+const ACCOLADES = {
+  hand: ["Ran a great house's affairs through a winter of plague", "Talked two feuding lords out of a war", "Kept a dying lord's lands whole until his son came of age"],
+  treasurer: ["Kept a merchant house's books for ten years without a missing penny", "Found the leak in a lord's salt tolls", "Paid off a castle's debts in three harvests"],
+  marshal: ["Held a ford against raiders with forty men", "Drilled a lord's levies into something like soldiers", "Brought a garrison through a siege with no mutiny"],
+  spymaster: ["Knew of a plot against their old lord a month before it moved", "Speaks the cant of three cities' thieves", "Has never once been seen arriving anywhere"],
+  justice: ["Hanged a lord's own nephew when the law said so", "Settled a border quarrel that had lasted forty years", "Cleared the river road of outlaws in a summer"],
+  scholar: ["Copied the Annals of the First Kings by hand", "Corresponds with half the libraries of the realm", "Taught two great houses' children their letters"],
+  wall: ["Won the lists at Harrowgate, and was gracious about it", "Held a bridge alone while their lord got away", "Has never lost a duel to first blood", "Rode down an outlaw band with six men"]
+};
+const TELLS = {
+  greedy: ["Wears rings worth more than a year's wages.", "Asks, before anything else, what the seat pays."],
+  ambitious: ["Asks a lot of questions about who sits where at your table.", "Talks about their old lord in the past tense, though he's alive."],
+  zealous: ["Never misses dawn prayers, and asks whether your chapel is kept.", "Carries a Hierarch's letter of thanks everywhere."],
+  zealot: ["Keeps a prayer book in their saddlebag, worn soft.", "Spoke well, once, of the last witch-burning at Kingsreach."],
+  lazy: ["Their last master says they 'never once worked past supper'.", "Came three days later than they said they would."],
+  bitter: ["Their last lord forgot their name at a feast. They haven't.", "Still talks about a reward that never came."],
+  ruthless: ["Their last lord's prisoners rarely reached a trial.", "Smiles at the wrong moments in the old stories."],
+  honourable: ["Turned down a bribe at the lists, loudly.", "Left a rich lord's service over a broken oath."]
+};
+const NEUTRAL = ["Keeps a dog that follows them everywhere.", "Writes to their mother every month.", "Laughs easily and drinks little.", "Has a scar they won't talk about.", "Rises before the servants.", "Collects old maps."];
+const hsh = (id, n) => { let h = (+id || 0) * 2654435761 % 4294967296; return Math.floor((h / 4294967296) * n); };
+function candFile(s) {
+  const d = V.cand || {}, K = s.court; let c, role, skillTxt, rank, tells = [], plain = [], src, acc;
+  if (d.kind === "wall") { c = (K.wallC || []).find(x => x.id === +d.id); if (!c) return "<p class='muted'>They've left court.</p>"; role = "the Last Wall"; acc = ACCOLADES.wall;
+    skillTxt = `<dt>Sword</dt><dd>${C.RANKS[c.sword]} rank</dd><dt>Command</dt><dd>${c.skill} of 10</dd>`; rank = c.sword;
+    if (c.flaw !== "none" && !c.flawKnown) tells.push(c.flaw); if (c.con !== "pragmatic" && !c.conKnown) tells.push(c.con);
+    if (c.conKnown) plain.push(C.CONSCIENCE[c.con].name); if (c.flawKnown) plain.push(C.FLAWS[c.flaw].name); }
+  else { c = (K.cands[d.seat] || []).find(x => x.id === +d.id); if (!c) return "<p class='muted'>They've left court.</p>"; role = BL.seatName(s, d.seat).toLowerCase(); acc = ACCOLADES[d.seat] || ACCOLADES.hand;
+    skillTxt = `<dt>${esc(SEAT_SKILL[d.seat] || "Skill")}</dt><dd>${c.skill} of 10</dd>`; rank = c.skill;
+    for (const t of c.traits || []) if (C.COUNCIL_TRAITS[t] && C.COUNCIL_TRAITS[t].hidden && !(c.known || []).includes(t)) tells.push(t);
+    plain = BL.candTraits(c).map(t => C.COUNCIL_TRAITS[t].name); }
+  // accolades scale with skill; a tell shows two times in three; a neutral line always, so a story with a tell doesn't stand out
+  const nAcc = rank >= 7 || (d.kind === "wall" && rank >= 4) ? 2 : 1, lines = [];
+  for (let i = 0; i < nAcc; i++) lines.push(acc[(hsh(c.id, acc.length) + i) % acc.length]);
+  const story = [NEUTRAL[hsh(c.id + 7, NEUTRAL.length)]];
+  for (const t of tells) if (TELLS[t] && hsh(c.id * 3 + t.length, 3) < 2) story.push(TELLS[t][hsh(c.id + t.length, TELLS[t].length)]);
+  if (hsh(c.id + 11, 2)) story.reverse();
+  const fit = d.kind === "wall" ? (c.sword >= 4 ? "One of the best swords you'll find outside the Wall." : "Good enough with a sword to stand beside you.") + (c.skill >= 6 ? " Could lead the Wall one day." : "")
+    : c.skill >= 7 ? "Better at this work than anyone else at court." : c.skill >= 5 ? "Capable. They'd do the seat justice." : "Willing, but this would be a stretch for them.";
+  return `<h2>${esc(c.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(cap1(c.src))}${c.age ? `, ${c.age}` : ""}. For ${esc(role)}.</p>
+    <dl class="kv">${skillTxt}</dl>
+    <h3 class="sub">Known for</h3>${lines.map(l => `<p class="small" style="margin:2px 0">· ${esc(l)}.</p>`).join("")}
+    <h3 class="sub">Why they'd fit</h3><p class="small" style="margin:2px 0">${esc(fit)}</p>
+    <h3 class="sub">What people say</h3>${story.map(l => `<p class="small muted" style="margin:2px 0">${esc(l)}</p>`).join("")}
+    ${plain.length ? `<p style="margin:8px 0 0">${plain.map(p => `<span class="pill">${esc(p)}</span>`).join(" ")}</p>` : `<p class="tiny dim" style="margin:8px 0 0">Your spymaster, asking around or reading their mind would tell you more.</p>`}
+    <button class="btn center" data-a="candback" style="margin-top:14px"><b>Back</b></button>`;
+}
 function sheetWall(s) {
   const K = s.court, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   return `<h2>The Last Wall</h2><p class="muted small">Candidates of B rank with the sword or better. Their conscience and any flaw are hidden until you look into them. A zealot or a greedy guard who learns what you are is a danger; a friend is not.</p>
   ${K.wallC.map(w => `<div class="co"><div class="top"><b>${esc(w.name)}</b><span class="pill">Sword ${C.RANKS[w.sword]}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(w.src))}. Command ${w.skill}. ${w.conKnown ? `${esc(C.CONSCIENCE[w.con].name)}.` : "Conscience unknown."} ${w.flawKnown ? `${esc(C.FLAWS[w.flaw].name)}.` : "Flaw unknown."}</p>
-    <div class="row"><button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>${K.seats.spymaster ? "Free" : "No spymaster"}</span></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="ask" ${w.asked || s.gold < 40 ? "disabled" : ""}><b>Ask around</b><span>40 gold</span></button>${BL.mindRank(s) >= 0 && (!w.conKnown || !w.flawKnown) ? `<button class="btn center hollow" data-a="mind" data-k="wc:${w.id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Read their mind</b><span>${C.MIND[0].mana} mana</span></button>` : ""}<button class="btn center primary" data-a="swear" data-id="${w.id}"><b>Swear them in</b></button></div></div>`).join("") || `<p class="muted">No candidates this year.</p>`}${close}`;
+    <div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${w.id}"><b>About them</b></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>${K.seats.spymaster ? "Free" : "No spymaster"}</span></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="ask" ${w.asked || s.gold < 40 ? "disabled" : ""}><b>Ask around</b><span>40 gold</span></button>${BL.mindRank(s) >= 0 && (!w.conKnown || !w.flawKnown) ? `<button class="btn center hollow" data-a="mind" data-k="wc:${w.id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Read their mind</b><span>${C.MIND[0].mana} mana</span></button>` : ""}<button class="btn center primary" data-a="swear" data-id="${w.id}"><b>Swear them in</b></button></div></div>`).join("") || `<p class="muted">No candidates this year.</p>`}${close}`;
 }
 function sheetGrant(s) {
   const id = V.grantId, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
@@ -780,17 +847,41 @@ function tabRealm(s) {
     <p class="tiny dim" style="margin:6px 0 0">Tap a province. Squares are castles and keeps, circles towns; ! is trouble, a red ring a siege.</p></div>`;
   B.north += gloamCard(s) + wildsCard(s); B.trade += tradeCard(s);
   h += `<div class="card"><h2>${esc(P.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0 0 6px">${own === "you" ? `Yours: you hold its seat, ${esc(HNm(P.seat))}.` : `Held by House ${esc(C.HOUSES[own].name)}${BL.crownHouse(s, own) && s.title < 5 && !s.crown.vacant ? ". The Crown's lands are beyond you until you are a High Lord, or the throne stands empty." : ""}.`}</p>
-    ${Object.keys(R.hold).filter(id => C.HOLDINGS[id].prov === sel).map(id => holdingRow(s, id)).join("")}</div>`;
+    ${C.HOUSES[own] ? `<button class="btn" data-a="lore" data-h="${own}"><b>House ${esc(C.HOUSES[own].name)}</b><span>Family, sworn houses, blades and history</span></button>` : ""}${Object.keys(R.hold).filter(id => C.HOLDINGS[id].prov === sel).map(id => holdingRow(s, id)).join("")}</div>`;
   B.houses += `<div class="card"><h2>The great houses</h2>${Object.keys(C.HOUSES).map(k => { const H = C.HOUSES[k], W = R.houses[k], str = BL.houseStrength(s, k);
     const status = W.war ? '<span class="pill bad">At war with you</span>' : W.truce > s.turn ? '<span class="pill">Truce</span>' : R.liege === k ? '<span class="pill gold">Your liege</span>' : "";
     return fold("house-" + k, `<span class="hrow" style="width:100%">${bannerSVG(H.banner, 22)}<span class="grow"><b>${esc(H.name)}</b> ${status}</span><span class="small muted">${fmt(str)}</span></span>`,
-      `<p class="small muted" style="margin:0 0 4px">${esc(H.desc)}</p><dl class="kv"><dt>Head</dt><dd>${esc(H.head)}</dd><dt>Words</dt><dd>"${esc(H.words)}"</dd><dt>Swords</dt><dd>${fmt(str)} across ${BL.houseHoldings(s, k).length} holdings</dd><dt>Opinion of you</dt><dd>${Math.round(W.op)}</dd>${W.war ? `<dt>War-weariness</dt><dd>${Math.round(W.weary)}</dd>` : ""}</dl>
+      `<p class="small muted" style="margin:0 0 4px">${esc(H.desc)}</p><dl class="kv"><dt>Head</dt><dd>${esc(H.head)}</dd><dt>Words</dt><dd>"${esc(H.words)}"</dd><dt>Swords</dt><dd>${fmt(str)} across ${BL.houseHoldings(s, k).length} holdings</dd><dt>Opinion of you</dt><dd>${Math.round(W.op)}</dd>${W.war ? `<dt>War-weariness</dt><dd>${Math.round(W.weary)}</dd>` : ""}</dl><button class="btn" data-a="lore" data-h="${k}"><b>Their family and history</b></button>
       ${W.war ? `<div class="row"><button class="btn" data-a="peace" data-h="${k}" ${s.gold >= BL.peaceCost(s, k) ? "" : "disabled"}><b>Sue for peace</b><span>${fmt(BL.peaceCost(s, k))} gold. Each side keeps what it holds.</span></button><button class="btn" data-a="kneel" data-h="${k}"><b>Bend the knee</b><span>Swear to House ${esc(H.name)} and keep your lands.</span></button></div>` : ""}`, "row-fold"); }).join("")}</div>`;
   if (R.news.length) B.news += `<div class="card">${fold("news", `<b>News of the realm</b> <span class="pill">${R.news.length}</span>`, R.news.map(t => `<p class="small" style="margin:4px 0">${esc(t)}</p>`).join(""))}</div>`;
   B.news += `<div class="card">${fold("local", "<b>Around Harrowgate</b>: places, delves and beasts", `${Object.keys(C.PLACES).filter(k => !/^h:/.test(k) && !C.PLACES[k].wild).map(k => { const p = C.PLACES[k], T = C.TERRAIN[p.terrain]; return fold("pl-" + k, `<b>${esc(p.name.replace(/^the /, "The "))}</b> <span class="pill">${esc(T.name)}</span>`, `<p class="small muted" style="margin:0">${esc(p.desc)} ${esc(T.note)}</p>`, "row-fold"); }).join("")}
     ${Object.keys(C.DUNGEONS).map(k => fold("dg-" + k, `<b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b> <span class="pill">Tier ${C.DUNGEONS[k].tier}</span>`, `<p class="small muted" style="margin:0">${esc(C.DUNGEONS[k].desc)}</p>`, "row-fold")).join("")}
     ${Object.keys(C.CREATURES).filter(k => !C.CREATURES[k].wild && !C.CREATURES[k].fossil).map(k => `<div class="co"><div class="top"><b>${s.lairs[k] ? esc(lairName(k)) : "Unknown beast"}</b><span class="pill ${s.lairs[k] === 2 ? "good" : ""}">${s.lairs[k] === 2 ? "Slain" : s.lairs[k] ? "Known lair" : "Rumoured"}</span></div>${s.lairs[k] ? `<div class="small muted">Near ${esc(C.PLACES[C.CREATURES[k].place].name)}. Raising it needs ${R2[C.CREATURES[k].rank]} rank necromancy.</div>` : ""}</div>`).join("")}`)}</div>`;
   return sections(s, "realm", [["map", "Map", h], ["houses", "Houses", B.houses], ["north", "The North", B.north], ["trade", "Trade", B.trade], ["news", "News", B.news]]);
+}
+/* v0.6.9: a great house's lore, from the map or the Houses list */
+const ROLE = { head: "Head of the house", spouse: "Spouse", heir: "Heir", child: "Child", widow: "Widowed" };
+function loreSheet(s) {
+  const k = V.loreHouse, H = C.HOUSES[k], R = s.realm, W = R.houses[k]; if (!H) return "";
+  const fam = BL.houseFamily(s, k), N = BL.houseNumbers(s, k), blades = BL.houseBlades(s, k), seatHeld = R.hold[H.seat] && R.hold[H.seat].liege;
+  const kingName = k === "caddoc" && s.crown && s.crown.king && !s.crown.vacant && s.crown.house === "caddoc" ? s.crown.king.name : null;
+  const famRows = fam.map(p => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(p.king && kingName ? kingName : p.name)}</b> <span class="dim">· ${s.year - p.born}</span></span><span class="muted">${esc(p.king && kingName ? (/^Queen/.test(kingName) ? "The Queen" : "The King") : ROLE[p.role] || "")}</span></div>`).join("");
+  const sworn = BL.houseHoldings(s, k).filter(id => id !== H.seat && R.hold[id].lord).map(id => { const L = R.hold[id].lord, lean = BL.leanKnown(s, id);
+    return `<div class="hrow small" style="margin:3px 0"><span class="grow">${esc(L.name)} <span class="dim">of ${esc(HNm(id))}</span></span>${lean ? `<span class="pill bad">Leans to ${esc(C.HOUSES[lean].name)}</span>` : ""}</div>`; }).join("");
+  const past = (C.HOUSE_PAST[k] || []).map(t => `<p class="small" style="margin:4px 0">${esc(t)}</p>`).join("") + (W.hist || []).slice().reverse().map(e => `<p class="small" style="margin:4px 0">${esc(e.t)} <span class="tiny dim">${esc(e.d)}</span></p>`).join("");
+  const spy = s.court && s.court.seats && s.court.seats.spymaster;
+  return `<div class="hrow">${bannerSVG(H.banner, 34)}<div class="grow"><h2 style="margin:0">House ${esc(H.name)}</h2><p class="small muted" style="margin:0">"${esc(H.words)}"</p></div></div>
+    <p class="small muted" style="margin:8px 0">${esc(H.desc)}</p>
+    <dl class="kv"><dt>Seat</dt><dd>${esc(HNm(H.seat))}${seatHeld && seatHeld !== k ? ` <span class="pill bad">held by ${seatHeld === "you" ? "you" : esc(C.HOUSES[seatHeld] ? C.HOUSES[seatHeld].name : seatHeld)}</span>` : ""}</dd>
+      <dt>Sworn to</dt><dd>${k === "caddoc" ? "The royal house" : s.crown && s.crown.house === "you" ? "You" : W.war ? "At war with you" : "The Crown"}</dd>
+      <dt>Swords</dt><dd>${N.men}</dd><dt>Rents a season</dt><dd>${N.gold} gold</dd><dt>Lands</dt><dd>${N.lands} holding${N.lands === 1 ? "" : "s"}</dd></dl>
+    <p class="tiny dim" style="margin:2px 0 6px">${N.known ? "Exact: you have eyes in their hall." : "A rough guess. Your spymaster, an alliance or a marriage would tell you more."}</p>
+    ${spy ? `<button class="btn" data-a="dighouse" data-h="${k}" ${W.dug > s.turn - 4 || s.gold < 80 ? "disabled" : ""}><b>Have your spymaster dig</b><span>80 gold. Exact numbers, and which of their lords lean elsewhere.</span></button>` : ""}
+    <h3 class="sub">The family</h3>${famRows || '<p class="small dim">No one left.</p>'}
+    ${blades.length ? `<h3 class="sub">Starfall blades</h3>${blades.map(b => `<p class="small" style="margin:3px 0"><b>${esc(C.BLADES[b].name)}</b>, at ${esc(HNm(s.crown.blades[b].at))}. <span class="muted">${esc(C.BLADES[b].desc)}</span></p>`).join("")}` : ""}
+    ${sworn ? `<h3 class="sub">Sworn houses</h3>${sworn}` : ""}
+    <h3 class="sub">History ${ibtn("lorehist")}</h3>${OPEN.lorehist ? past : `<p class="tiny dim" style="margin:0">Tap the i for their story.</p>`}
+    <button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
 }
 const R2 = C.RANKS;
 function tabChron(s) {
@@ -1015,6 +1106,8 @@ function renderSheet(name) {
   else if (name === "castellan") h = sheetCastellan(s);
   else if (name === "build") h = sheetBuild(s);
   else if (name === "council") h = sheetCouncil(s);
+  else if (name === "cand") h = candFile(s);
+  else if (name === "lore") h = loreSheet(s);
   else if (name === "match") h = sheetMatch(s);
   else if (name === "arrange") h = sheetArrange(s);
   else if (name === "agents") h = sheetAgents(s);
@@ -1180,6 +1273,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "cname") V.create.name = t.value;
+  if (t.id === "bladename") V.bladeName = t.value;
   if (t.id === "cshare") { V.share = +t.value; const sh = V.share / 100, l = $("#csharelab"); if (l) l.textContent = `${V.share}% · ${fmt(Math.round(BL.men(S) * sh))} men`; for (const c of S.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = oddsPill(S, c, sh); } }
   if (t.id === "fname") V.found.name = t.value;
   if (t.id === "hname") V.house.name = t.value;
@@ -1225,10 +1319,15 @@ function handle(a, d, el) {
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "close": V.sheet = null; V.pick = null; rerender(); return;
+    case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
+    case "lore": V.loreHouse = d.h; V.sheet = "lore"; rerender(); return;
+    case "dighouse": toast(BL.digHouse(s, d.h)); changed({ keep: true }); return;
+    case "candback": V.sheet = V.candBack || null; rerender(); return;
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;
     case "grp": V.grpK = d.k; V.tile = null; V.sheet = "acts"; rerender(); return;
     case "cosworn": toast(BL.takeIntoService(s, +d.id)); changed({ keep: true }); return;
+    case "forge": if (d.from && window.confirm && !window.confirm("Melt it down for good?")) return; toast(BL.forgeBlade(s, V.bladeName, d.from, d.how)); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
     case "endturn": {

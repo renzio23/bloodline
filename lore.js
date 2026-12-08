@@ -1,0 +1,137 @@
+/* Bloodline v0.6.9: the realm's lore (Renzio's design). Tap a province for its great house: seat, words, the family
+   now (ages and roles), the houses sworn to it, any starfall blade the realm knows of, rough strength, and a history
+   that grows only on big moments (a seat changing hands, a war, a blade won or lost, a crown, a death, a marriage).
+   Exact numbers need your spymaster, an ally or a marriage tie; a lord's secret leaning only shows when your spymaster digs.
+   Loaded after starfall.js. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, chance, pick, clamp, fmt } = X;
+root.BLLO = 1;
+const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The ");
+
+C.HOUSE_PAST = {
+  talbrook: ["The Talbrooks were ferrymen before they were lords. They charged both sides of the War of the Fords for crossings, and came out of it owning the river.", "Riverglass was a gift from the first Caddoc king, for opening the fords to him."],
+  garrow: ["The Garrows have held Greyhelm under the Teeth since before there was a Thalmere. Their old songs talk about the dead coming down out of the north; their children are told it's only a song.", "Greyveil, their great northern sword, has never been carried south of the Wintermarch."],
+  caddoc: ["Aldren Caddoc united the seven provinces three hundred years ago with a crown he had made from his enemies' helms. His line has held Kingsreach ever since.", "Crownfire is laid across every new king's knees at the crowning."],
+  orrin: ["No army has ever forced the Needle. Two have tried; the Orrins built a wall out of the bones of the second.", "Highwatch goes to whoever holds the Needle, not to the eldest child."],
+  vael: ["The Vaels were old in the marshes when the Caddocs were cattle thieves. People say they marry their cousins and dream the future. Neither is quite true.", "Mourncall hums at night. The Vaels have never said why."],
+  aurel: ["The Aurels bought their lordship with grain in the Hungry Years and have been buying things ever since.", "Sunder, a greatsword taller than a boy, hangs over the hall at Highsummer, gilded."],
+  skarde: ["The Skardes came over the sea as raiders and stayed as lords. They still raid, but now they call it tolls.", "Saltgrief was taken from a drowned king. The Skardes won't say whose."]
+};
+
+const HEAD0 = {}; for (const k in C.HOUSES) HEAD0[k] = C.HOUSES[k].head;
+/* ---------- families: made once, from the game's own dice, and they age and die ---------- */
+function person(s, house, role, age, sex) {
+  sex = sex || (chance(s, 0.5) ? "f" : "m");
+  return { name: `${pick(s, C.NAMES[sex])} ${C.HOUSES[house].name}`, sex, born: s.year - age, role, die: ri(s, 55, 80) };
+}
+function initLore(s) {
+  const R = s.realm; if (!R) return;
+  for (const k in C.HOUSES) {
+    const W = R.houses[k]; if (!W || W.fam) continue;
+    const H = C.HOUSES[k], h0 = HEAD0[k], hs = /^Lady /.test(h0) ? "f" : "m", age = ri(s, 38, 58);
+    const head = { name: h0.replace(/^(Lord|Lady|King|Queen) /, ""), sex: hs, born: s.year - age, role: "head", die: ri(s, 64, 82) };
+    W.fam = [head, person(s, k, "spouse", age - ri(s, 0, 8), hs === "f" ? "m" : "f"), person(s, k, "heir", ri(s, 12, age - 18)), person(s, k, "child", ri(s, 6, 16))];
+    W.fam[2].die = Math.max(W.fam[2].die, age + 10); W.hist = W.hist || [];
+    if (k === "caddoc") { W.fam[2].name = `${C.KING.heir.replace(/^Prince /, "")} Caddoc`; W.fam[2].sex = C.KING.heirSex || "m"; W.fam[0].king = C.KING.name; }
+  }
+  if (!R.lean) { R.lean = {}; for (const id in R.hold) { const r = R.hold[id], h = HD(id); if (!h.seat && r.lord && C.HOUSES[r.liege] && chance(s, 0.15)) R.lean[id] = pick(s, Object.keys(C.HOUSES).filter(x => x !== r.liege)); } }
+  if (!R.snap) R.snap = snapshot(s);
+}
+BL.initLore = initLore;
+const ageOf = (s, p) => s.year - p.born;
+BL.houseFamily = (s, k) => { initLore(s); return (s.realm.houses[k].fam || []).filter(p => !p.dead); };
+function hist(s, k, t) { const W = s.realm.houses[k]; if (!W) return; W.hist = W.hist || []; W.hist.push({ t, d: BL.date(s) }); if (W.hist.length > 30) W.hist.shift(); }
+BL.houseHist = hist;
+// the realm's head of house: the content table follows the living family
+function teachHeads(s) {
+  if (!s.realm) return;
+  for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F || k === "caddoc") continue; const h = F.find(p => p.role === "head" && !p.dead); if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
+}
+// the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
+function syncRoyals(s) {
+  const K = s.crown, F = s.realm.houses.caddoc && s.realm.houses.caddoc.fam; if (!K || !F) return;
+  const head = F.find(p => p.role === "head" && !p.dead), heir = F.find(p => p.role === "heir" && !p.dead);
+  if (K.heirDead && heir && !heir.mourned) { heir.dead = 1; heir.mourned = 1; hist(s, "caddoc", `${heir.name}, the king's heir, was murdered.`); }
+  const kingNow = K.house === "caddoc" && !K.vacant && !K.succ ? K.king.name : null;
+  if (head && head.king && head.king !== kingNow) { head.dead = 1; hist(s, "caddoc", `${head.king} died.`);
+    if (kingNow) { const n = F.find(p => !p.dead && kingNow.includes(p.name.split(" ")[0])) || person(s, "caddoc", "head", ri(s, 20, 40)); if (!F.includes(n)) F.push(n); n.role = "head"; n.king = kingNow; n.die = 999; hist(s, "caddoc", `${kingNow} was crowned.`); }
+    else { const n = F.find(p => !p.dead && (p.role === "heir" || p.role === "child")); if (n) { n.role = "head"; n.die = Math.max(n.die, s.year - n.born + 15); } } }
+  if (head && head.king) head.die = 999;
+}
+function familySeason(s) {
+  syncRoyals(s);
+  for (const k in C.HOUSES) {
+    const W = s.realm.houses[k], F = W && W.fam; if (!F) continue;
+    for (const p of F) {
+      if (p.dead || ageOf(s, p) < p.die || p.king) continue;
+      if (s.season !== 2 || !chance(s, 0.5)) continue;
+      p.dead = 1; hist(s, k, `${p.name} died, aged ${ageOf(s, p)}.`);
+      if (p.role === "head") {
+        const heir = F.find(x => !x.dead && x.role === "heir") || F.find(x => !x.dead && x.role === "child");
+        if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
+          const a = ageOf(s, heir); if (a > 22) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
+          const rest = F.find(x => !x.dead && x.role === "child"); if (rest) rest.role = "heir"; else F.push(person(s, k, "heir", Math.max(1, a - ri(s, 20, 28)))); }
+        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`; F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
+        teachHeads(s);
+      } else if (p.role === "heir") { const c = F.find(x => !x.dead && x.role === "child"); if (c) { c.role = "heir"; } }
+    }
+    // a new child now and then for a head young enough
+    const head = F.find(p => p.role === "head" && !p.dead);
+    if (head && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { F.push(person(s, k, F.some(p => !p.dead && p.role === "heir") ? "child" : "heir", 0)); }
+    if (F.length > 14) W.fam = F.filter(p => !p.dead || p.role === "head").slice(-10);
+  }
+}
+
+/* ---------- history grows on big moments ---------- */
+function snapshot(s) {
+  const R = s.realm, o = { hold: {}, blades: {}, war: {}, king: s.crown ? s.crown.house : null, spouse: s.intr && s.intr.spouse ? s.intr.spouse.id : null };
+  for (const id in R.hold) o.hold[id] = R.hold[id].liege;
+  if (s.crown) for (const b in s.crown.blades) if (!(C.BLADES[b] && C.BLADES[b].forged)) o.blades[b] = s.crown.blades[b].at;
+  for (const k in R.houses) o.war[k] = R.houses[k].war ? 1 : 0;
+  return o;
+}
+const who = (s, h) => h === "you" ? `House ${s.house ? s.house.name : BL.heroName(s)}` : C.HOUSES[h] ? `House ${C.HOUSES[h].name}` : "outlaws";
+const ownerOf = (s, at) => at === "you" ? "you" : s.realm.hold[at] ? s.realm.hold[at].liege : null;
+function historySeason(s) {
+  const R = s.realm, o = R.snap, n = snapshot(s); if (!o) { R.snap = n; return; }
+  for (const id in n.hold) { const a = o.hold[id], b = n.hold[id]; if (a === b || !a) continue;
+    if (HD(id).seat || HD(id).kind === "castle") { const t = `${hm(id)} passed from ${who(s, a)} to ${who(s, b)}.`; if (C.HOUSES[a]) hist(s, a, t); if (C.HOUSES[b]) hist(s, b, t); } }
+  for (const b in n.blades) { const a = o.blades[b], c = n.blades[b]; if (a === c || a == null) continue;
+    const from = ownerOf(s, a), to = ownerOf(s, c), nm = C.BLADES[b] ? C.BLADES[b].name : b;
+    if (C.HOUSES[from] && from !== to) hist(s, from, to ? `Lost ${nm} to ${who(s, to)}.` : `Lost ${nm}. Nobody knows where it went.`);
+    if (C.HOUSES[to] && from !== to) hist(s, to, `Won ${nm}${from ? ` from ${who(s, from)}` : ""}.`); }
+  for (const k in n.war) if (n.war[k] && !o.war[k]) hist(s, k, `Went to war with ${who(s, "you")}.`);
+  if (n.king && n.king !== o.king && C.HOUSES[n.king]) { hist(s, n.king, `Took the crown of Thalmere.`); if (C.HOUSES[o.king]) hist(s, o.king, "Lost the crown."); }
+  if (n.spouse && n.spouse !== o.spouse && s.intr.spouse.house) hist(s, s.intr.spouse.house, `${s.intr.spouse.name} married ${BL.heroName(s)}.`);
+  R.snap = n;
+}
+
+/* ---------- what you can see: rough numbers, unless you have eyes in their hall ---------- */
+BL.houseIncome = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (HD(id).gold || 0), 0);
+BL.houseKnown = (s, k) => { const W = s.realm.houses[k]; return !!(W && (W.dug > s.turn - 8 || W.op >= 60 || (s.intr && s.intr.spouse && s.intr.spouse.house === k))); };
+const rough = n => { if (n < 100) return "a handful"; const lo = Math.round(n * 0.8 / 500) * 500, hi = Math.round(n * 1.25 / 500) * 500; return `${fmt(Math.max(lo, 100))} to ${fmt(Math.max(hi, 500))}`; };
+BL.houseNumbers = (s, k) => { const m = BL.houseStrength(s, k), g = BL.houseIncome(s, k), ok = BL.houseKnown(s, k);
+  return { known: ok, men: ok ? fmt(m) : rough(m), gold: ok ? fmt(g) : rough(g), lands: BL.houseHoldings(s, k).length }; };
+// your spymaster digs into a house: exact numbers for two years, and the lords who lean elsewhere
+BL.digHouse = function (s, k) {
+  const K = s.court, W = s.realm.houses[k]; if (!K || !K.seats.spymaster) return "You have no spymaster.";
+  if (W.dug > s.turn - 4) return "Your spymaster looked into them this year.";
+  if (s.gold < 80) return "It costs 80 gold."; s.gold -= 80; W.dug = s.turn;
+  const lean = Object.keys(s.realm.lean || {}).filter(id => s.realm.hold[id].liege === k);
+  return `Your spymaster's people spend a season in ${who(s, k)}'s halls.${lean.length ? ` ${lean.map(id => `${s.realm.hold[id].lord.name} of ${hm(id)} is ${C.HOUSES[k].name}'s man in name only: his heart is with House ${C.HOUSES[s.realm.lean[id]].name}`).join(". ")}.` : " Every one of their sworn lords seems true to them."}`;
+};
+BL.leanKnown = (s, id) => { const r = s.realm.hold[id], W = r && s.realm.houses[r.liege]; return s.realm.lean && s.realm.lean[id] && W && W.dug != null ? s.realm.lean[id] : null; };
+// the realm knows of a blade only if a house holds it openly; blades you forged in secret never show
+BL.houseBlades = (s, k) => s.crown ? Object.keys(s.crown.blades).filter(b => !(C.BLADES[b] && C.BLADES[b].forged) && BL.houseHoldings(s, k).includes(s.crown.blades[b].at)) : [];
+
+const _ir = BL.initRealm;
+BL.initRealm = function (s) { for (const k in HEAD0) C.HOUSES[k].head = HEAD0[k]; const r = _ir.apply(this, arguments); initLore(s); return r; };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); for (const k in HEAD0) C.HOUSES[k].head = HEAD0[k]; if (s.realm) { initLore(s); teachHeads(s); } };
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.realm) return; initLore(s); familySeason(s); historySeason(s); };
+
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

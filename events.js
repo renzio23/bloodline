@@ -81,7 +81,7 @@ ev({ id: "pact_favour", cd: 8, when: s => O(s) === "pact" && s.turn >= 3, w: 3, 
     { t: "Do it", hint: "Power, at a price.", go(s, h) { h.chron(s, "Did the Envoy's bloody errand."); return `It's done by moonlight. Something pours into you. ${h.gain(s, { necro: 90, infamy: 4, suspicion: 6 })}.${h.has(s, "cruel") ? "" : h.addTrait(s, "cruel")}`; } },
     { t: "Refuse", go(s, h) { h.bond(s, -12); s.hero.necro = Math.max(0, s.hero.necro - 40); return "The Envoy says nothing. That night your power feels thinner. (-40 necromancy xp)"; } }
   ] });
-ev({ id: "pact_price", once: 1, when: s => O(s) === "pact" && s.turn >= 18 && s.companies.length > 0, w: 4, title: "The patron's price",
+ev({ id: "pact_price", once: 1, when: s => O(s) === "pact" && s.turn >= 18 && s.companies.length > 0 && !!(s.companies[0] && s.companies[0].captain), w: 4, valid: s => !!(s.companies[0] && s.companies[0].captain), title: "The patron's price",
   text: s => `"My master has been patient," says the Envoy. "Now he wants a life of value. ${s.companies[0].captain.name}, perhaps. Your loyal captain."`,
   choices: [
     { t: "Give him the captain", go(s, h) { const c = s.companies[0]; h.chron(s, `Gave ${c.captain.name} to the patron.`); c.captain = { name: `${h.pick(s, h.C.NAMES.m)} ${h.pick(s, h.C.NAMES.by)}`, sex: "m" }; return `${s.companies[0].name} wake to find their captain gone, and never learn why. ${h.gain(s, { necro: 220, infamy: 6 })}.`; } },

@@ -31,6 +31,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       BL.recruit(s, "infantry", 900); BL.recruit(s, "archers", 250); BL.recruit(s, "cavalry", 150); s.hollow.skeleton = 60; s.hero.mana = 40; s.queue = []; window.__BL_UI.render(); });
     await shot("01-home-lord");
     await tap('[data-a="tab"][data-t="realm"]'); await shot("02-realm-map");
+    if (await P.has('[data-a="lore"]')) { await tap('[data-a="lore"]'); await tap('[data-a="info"][data-k="lorehist"]'); await shot("02b-lore");
+      if (!(await page.locator("text=The family").count())) errors.push(`${tag}: lore sheet empty`); await tap('[data-a="close"]'); } else errors.push(`${tag}: no house lore button`);
     await page.locator('.realm-map [data-a="prov"][data-id="kess"]').first().click(); await page.waitForTimeout(200);
     await page.evaluate(() => window.scrollTo(0, 520)); await shot("03-realm-province");
     await tap('details[data-k="ho-greywood"] summary'); await shot("04-holding-open");
@@ -45,7 +47,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // night rider
     await page.evaluate(() => { const s = window.__BL_UI.S; s.queue = ["night_call"]; s.flow = "events"; window.BL._.nextQueued(s); window.__BL_UI.render(); });
     await tap('[data-a="choose"]'); await shot("10-mask"); await tap('[data-a="maskpick"]'); await tap('[data-a="maskdone"]'); await resolve();
-    await tap('[data-a="tab"][data-t="home"]'); await shot("11-home-night");
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.hero.mana = Math.max(s.hero.mana, 40); window.__BL_UI.render(); }); await tap('[data-a="tab"][data-t="home"]'); await shot("11-home-night");
     await tap('[data-a="sheet"][data-s="night"]'); await shot("12-night-sheet");
     await tap('[data-a="nightset"][data-d="bandits"]');
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await shot("13-after-night");

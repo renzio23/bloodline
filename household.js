@@ -109,5 +109,5 @@ const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; };
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLSF) require("./starfall.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

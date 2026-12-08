@@ -191,6 +191,8 @@ function botDarkAction(s, has) {
   const D = s.dark; if (!D || process.env.NODARK) return null;
   if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", {}]; }
   if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
+  if (has("hollowiron") && BL.canSeekIron(s) === "" && Math.random() < 0.08) return ["hollowiron"];
+  if (has("raisesmith") && BL.canRaiseSmith(s) === "" && Math.random() < 0.3) return ["raisesmith"];
   if (has("dig") && D.bones.length === 0 && Math.random() < 0.12) return ["dig", { dead: s.origin && s.hero.mana > 40 && s.hollow.skeleton > 0 }];
   if (has("wilds") && s.hero.hp > BL.maxHp(s) * 0.8 && (D.pressure > 35 || !D.ring) && Math.random() < 0.1) return ["wilds", { land: !D.ring ? "ashreach" : pickR(Object.keys(C.WILDLANDS)) }];
   return null;
@@ -318,6 +320,8 @@ function life(seed, smart, maxTurns = 200) {
   while (!s.dead && s.turn < maxTurns) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
+    // v0.6.9: forge a blade when the bot can
+    if (BL.forgeWays && s.crown && !s.pending) { const w = BL.forgeWays(s).find(x => BL.canForge(s, null, x) === ""); if (w) BL.forgeBlade(s, "Bot's Star", null, w); }
     // v0.6.8: household men (HOUSE=0 turns it off for sims)
     if (s.title >= 4 && process.env.HOUSE !== "0") for (const c of s.companies.slice()) if (BL.canSwear(s, c) === "" && (smart || Math.random() < 0.3)) BL.takeIntoService(s, c.id);
     if (!smart) botCourt(s, false);
