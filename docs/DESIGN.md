@@ -163,7 +163,7 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 - Holding court and judging, prisoners and your cells, granting titles and land, wardens (v0.3a, built). Arranging marriages (v0.3b). Wards and hostages (v0.4). Feasts, tourneys and hunts, where plots strike (v0.5).
 
 ## Ruling your lands (v0.2b, built)
-- Laws (taxes, levies, justice, witch trials; succession law in v0.4); holdings and buildings (walls, granaries, mines, markets, barracks, roads, libraries, a hidden crypt); harvests; trade and loans with a foreign bank (original name) in v0.5.
+- Laws (taxes, levies, justice, witch trials; succession law in v0.4); holdings and buildings (walls, granaries, mines, markets, barracks, roads, libraries, a hidden crypt); harvests; trade and loans with a foreign bank in v0.5 (built; working name **the Ferrant House**).
 
 ## Intel and secrets
 - Standing spy network, missions and adventuring companies (v0.3b); favours and secrets ledger (v0.5).
@@ -199,12 +199,12 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - **v0.3a: the court.** Done as v0.3.0: council and authority, approval list, audits, secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March, Wraith Host.
 - **v0.3b: marriages and missions.** Built as v0.3.5: marriages and the marriage road (marry the royal child; if the heir dies first, the crown passes to you), arranged matches, agents and eight mission types, the standing spy network and enemy spies, adventurers (lairs, ruins, the Wilds), the Mind (E–B). Details in HANDOFF.
 - **v0.4: the dynasty.** Built as v0.4.0: children, education (arms, statecraft, the Church, the art), wards and hostages, naming an heir or the succession law, regencies, sibling claims, passing on the secret, death titles, the family tree, the Lich's door. Details in HANDOFF.
-- **v0.5: the darkness and depth** (two parts). **Part 1, the darkness** (Renzio's pick): built as v0.5.0. **Part 2, court depth**: next, as v0.5.5.
+- **v0.5: the darkness and depth** (two parts). **Part 1, the darkness** (Renzio's pick): built as v0.5.0. **Part 2, court depth**: built as v0.5.5 (agendas and factions, the ledger, rivals, feasts/tourneys/hunts, trade/guilds/the bank, witches and the cult, new missions and tactics, the command box). Starfall theft and forging moves to later.
 - **v0.6: content and balance.** 300+ events, full tuning.
 - **v1.0: the backbone, complete.** Renzio approves it.
 - **v1.1: animated battle replays.**
 - **Later:** Veil, Blood and Sight arts, more origins, more kingdoms, fleets and naval war, achievements, Ironman mode.
 
 ## Open questions
-- In-game names still to settle: the Hollow, the darkness, the bank.
+- In-game names still to settle: the Hollow, the darkness (the Gloam), the bank (the Ferrant House), the cult (the Grey Choir).
 - Renzio may rename the kingdom and houses.

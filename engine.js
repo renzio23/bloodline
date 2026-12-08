@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.5.0";
+BL.VERSION = "0.5.5";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -372,7 +372,7 @@ BL.recruit = function (s, type, n, coId) {
   s.report.push(`Hired ${fmt(n)} ${u.plural} into ${co.name} for ${fmt(paid)} gold.`);
   return `Hired ${fmt(n)} ${u.plural} for ${fmt(paid)} gold.`;
 };
-const drillable = (c, t) => { const k = C.UNITS[c.type].cls; return (t === "shieldwall" || t === "pass" || t === "rotation") ? k === "inf" : (t === "hammer" || t === "envelop") ? (k === "inf" || k === "cav") : t === "feigned" ? k === "cav" : t === "longbow" ? k === "arch" : false; };
+const drillable = (c, t) => { const k = C.UNITS[c.type].cls; return (t === "shieldwall" || t === "pass" || t === "rotation") ? k === "inf" : (t === "hammer" || t === "envelop") ? (k === "inf" || k === "cav") : t === "feigned" ? k === "cav" : t === "longbow" ? k === "arch" : (t === "oblique" || t === "pikering") ? k === "inf" : t === "night" ? (k === "inf" || k === "cav") : false; };
 BL.drillable = drillable;
 BL.renameCompany = (s, id, name) => { const c = s.companies.find(x => x.id === id); if (c && name) c.name = String(name).slice(0, 32); };
 BL.disband = (s, id) => { s.companies = s.companies.filter(c => c.id !== id); };
@@ -549,7 +549,7 @@ function endFight(s, f, result, lastHit = 0) {
   f.over = result;
   let dead = false;
   if (result === "lost" && f.ctx.kind !== "pit") {
-    const risk = { dungeon: 0.22, hunt: 0.28, duel: 0.18, event: 0.2 }[f.ctx.kind] || 0.2;
+    const risk = f.ctx.risk != null ? f.ctx.risk : { dungeon: 0.22, hunt: 0.28, duel: 0.18, event: 0.2 }[f.ctx.kind] || 0.2;
     const over = lastHit > BL.maxHp(s) * 0.35 ? 1.4 : 1;
     if (chance(s, risk * over * (has(s, "hardy") ? 0.7 : 1))) dead = true;
   }
@@ -1291,7 +1291,7 @@ BL.die = die;
 /* ---------- helpers exposed to events ---------- */
 const H = {
   C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
-  fight(s, key, scale, intro, ev, data) { startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+  fight(s, key, scale, intro, ev, data) { startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {

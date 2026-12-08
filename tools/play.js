@@ -32,6 +32,9 @@ function resolvePending(s, smart) {
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
         if (p.id === "royal_inherit") c = ok[0];
         if (p.id === "gloam_council") c = ok[0];
+        if (p.id === "faction_ultimatum") c = ok.find(x => /secret/.test(x.t)) || (BL.factionPower(s, BL.factionById(s, p.arg[0]) || { members: [] }) > 0.9 ? ok[0] : ok.find(x => /Arrest/.test(x.t))) || c;
+        if (p.id === "bank_default") c = ok[0];
+        if (p.id === "witch_meet") c = ok.find(x => /ally/.test(x.t)) || c;
         if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
@@ -190,6 +193,24 @@ function botDarkAction(s, has) {
   if (has("wilds") && s.hero.hp > BL.maxHp(s) * 0.8 && (D.pressure > 35 || !D.ring) && Math.random() < 0.1) return ["wilds", { land: !D.ring ? "ashreach" : pickR(Object.keys(C.WILDLANDS)) }];
   return null;
 }
+function botDepth(s, smart) {
+  const D = s.dep; if (!D || process.env.NODEPTH || s.title < 4) return;
+  if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => s.realm.houses[h].op >= 10); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
+  if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length && s.gold > 600) BL.charter(s, T[0], smart ? "merchants" : pickR(Object.keys(C.GUILDS))); }
+  for (const e of BL.lordSecrets(s)) { const L = s.realm.hold[e.hold].lord; if (L && (L.op < 30 || D.factions.some(F => F.members.includes(e.hold)))) BL.useSecret2(s, e.id, smart ? "silence" : pickR(["silence", "gold"])); }
+  { const W = BL.knownWitches(s).filter(w => w.status === "free"); if (W.length && Math.random() < 0.08) BL.seekWitch(s, W[0].id); }
+  if (!smart && Math.random() < 0.03 && BL.loanMax(s) > 200) BL.borrow(s, Math.round(BL.loanMax(s) / 2));
+  for (const l of D.loans.slice()) if (s.gold > l.owed * 2) BL.repay(s, l.id);
+  for (const e of BL.favoursOwed(s)) if (Math.random() < 0.2) { const o = BL.callOptions(s, e); if (o.length) BL.callFavour(s, e.id, smart ? (o.find(x => x.id === "peace") || o.find(x => x.id === "gold") || o[0]).id : pickR(o).id); }
+}
+function botDepthAction(s, has) {
+  const D = s.dep; if (!D || process.env.NODEPTH) return null;
+  if (has("root_cult") && D.cult.str >= 25 && Math.random() < 0.4) return ["root_cult"];
+  if (has("feast") && (D.factions.length || BL.sworn(s).some(id => s.realm.hold[id].lord.op < 40)) && s.turn - (D.last.feast || -99) >= 4 && s.gold > BL.feastCost(s) * 3 && Math.random() < 0.3) return ["feast"];
+  if (has("hunt_guest") && Math.random() < 0.04) { const low = BL.sworn(s).sort((a, b) => s.realm.hold[a].lord.op - s.realm.hold[b].lord.op)[0]; if (low) return ["hunt_guest", { guest: "x:" + low }]; }
+  if (has("tourney") && s.turn - (D.last.tourney || -99) >= 12 && s.gold > BL.tourneyCost(s) * 4 && Math.random() < 0.15) return ["tourney"];
+  return null;
+}
 function botDynasty(s, smart) {
   const D = s.dyn; if (!D || process.env.NODYN) return;
   const kids = BL.kids(s);
@@ -251,6 +272,8 @@ function botAction(s) {
   botIntrigue(s, true);
   botDynasty(s, true);
   botDark(s, true);
+  botDepth(s, true);
+  { const A1 = BL.actions(s).filter(a => a.ok), has1 = id => A1.find(a => a.id === id); const dp = botDepthAction(s, has1); if (dp) return dp; }
   { const A0 = BL.actions(s).filter(a => a.ok), has0 = id => A0.find(a => a.id === id); const dk = botDarkAction(s, has0); if (dk) return dk; }
   if (has("train_mind") && Math.random() < 0.12) return ["train_mind"];
   if (has("adventure") && Math.random() < 0.08) { const ad = s.intr.advs.find(x => !x.busy), T = BL.advTargets(s).filter(t => !s.intr.jobs.some(j => j.key === t.key)); if (ad && T.length && s.gold > ad.fee) return ["adventure", { adv: ad.id, key: T[0].key }]; }
@@ -292,6 +315,7 @@ function life(seed, smart, maxTurns = 200) {
     if (!smart) botIntrigue(s, false);
     if (!smart) botDynasty(s, false);
     if (!smart) botDark(s, false);
+    if (!smart) botDepth(s, false);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);

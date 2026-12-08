@@ -249,6 +249,7 @@ function fall(s, id) {
   if (mine) { say(s, `${hm(id)} has fallen to ${C.DARK_NAME}. Its people walk with them now.`); s.stop = s.stop || "war"; for (const x of BL.sworn(s)) s.realm.hold[x].lord.op = clamp(s.realm.hold[x].lord.op - 3, 0, 100); }
   if (!D.council && D.fallen.length >= 1) { D.council = 1; s.queue.push("gloam_council"); }
 }
+BL.gloamFall = (s, id) => fall(s, id);
 BL.retake = function (s, id, how) {
   const D = s.dark, r = s.realm.hold[id]; if (!D.fallen.includes(id)) return;
   D.fallen = D.fallen.filter(x => x !== id); r.levy = Math.round((r.gloamLevy || HD(id).levy) * 0.35); r.gar = r.liege === "you" ? 100 : 0;
@@ -451,5 +452,5 @@ ev({ id: "fire_found", valid: s => s.origin && s.hero.fire < 0, title: "A door m
     { t: "Step out of the ring", hint: "The Church burns witches. Fire is their art.", go: () => "You step back out. The heat fades from your hands, slowly." }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDP) require("./depth.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

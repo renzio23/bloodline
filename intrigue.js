@@ -294,6 +294,7 @@ function resolveMission(s, m) {
       case "turn": { const r = R.hold[v]; if (r && r.lord && r.liege !== "you") { const old = r.liege; r.liege = "you"; r.lord.op = 45; R.houses[old].op -= 15; chron(s, `${r.lord.name} of ${hm(v)} swore to you, quietly.`, true); BL.news(s, `${r.lord.name} abandons House ${HN(old)}.`); BL.checkHighLord(s); I.wary[old] = (I.wary[old] || 0) + 0.12; t = `${nm} did it: ${r.lord.name} of ${hm(v)} is sworn to you now. House ${HN(old)} doesn't know how.`; } else t = `${nm} came back: the lord had already changed sides.`; break; }
       case "steal": if (!s.books.includes(v)) s.books.push(v); s.market.books = s.market.books.filter(b => b !== v); t = `${nm} came back with a copy of ${C.BOOKS[v].name}. Study it to learn the tactic.`; break;
       case "assassinate": t = kill(s, m.key, nm, false); break;
+      default: t = BL.missionEffect ? BL.missionEffect(s, m, h, nm) : ""; break;
     }
   } else {
     const caught = chance(s, clamp((1 - odds) * 0.7, 0.1, 0.6));

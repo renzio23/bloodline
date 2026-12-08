@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.5.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.5.5"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -42,6 +42,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await ev(() => { window.BL._.H.chance = () => true; });
       await tap('[data-a="go"][data-id="wilds"][data-o="ashreach"]'); await page.waitForTimeout(200); }
     await resolve(); if (await has('[data-a="endturn"]')) { await tap('[data-a="endturn"]'); } 
+    await ev(() => { const s = window.__BL_UI.S; if (s.pending && s.pending.id !== "fire_found" && s.pending.type !== "fight") { s.queue = s.queue.filter(q => !/fire_found/.test(q)); window.BL._.openEvent(s, "fire_found:ring"); } });
     await ev(() => { const s = window.__BL_UI.S; s.dark.bed = 1; s.dark.ring = 1; s.queue = s.queue.filter(q => !/fire_found/.test(q)); if (s.hero.fire < 0 && !(s.pending && s.pending.id === "fire_found")) { if (s.pending) return; window.BL._.openEvent(s, "fire_found:ring"); } window.__BL_UI.render(); });
     if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.id === "fire_found"); })) { await shot("03-fire-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await resolve();

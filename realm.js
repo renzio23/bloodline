@@ -304,7 +304,7 @@ ACT.trouble = function (s, o) {
   const id = o.id || BL.troubles(s)[0]; const r = s.realm.hold[id]; if (!r || !r.trouble) return;
   const t = r.trouble, T = C.TROUBLES[t.kind];
   if (o.captain) { const k = s.companies.find(c => c.id === o.captain); if (k) say(s, `${k.captain.name} rode to ${hm(id)} with the company to put an end to it.`); }
-  X.startBattle(s, { name: `${T.name} at ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: troubleArmy(s, id), enemyName: t.kind === "rebel" ? `${r.lord.name}'s men` : T.name.toLowerCase(), chain: "trouble", war: { kind: "trouble", id }, led: o.captain ? s.companies.find(c => c.id === o.captain) : null,
+  X.startBattle(s, { name: `${T.name} at ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: troubleArmy(s, id), enemyName: t.kind === "rebel" && r.lord ? `${r.lord.name}'s men` : T.name.toLowerCase(), chain: "trouble", war: { kind: "trouble", id }, led: o.captain ? s.companies.find(c => c.id === o.captain) : null,
     intro: `You ride to ${hm(id)} to put an end to it.` });
 };
 ACT.war = function (s, o) {
