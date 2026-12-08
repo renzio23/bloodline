@@ -1,0 +1,156 @@
+/* Bloodline v0.7.0: the Unburied (Renzio's design). Your army of the dead gets a name, ranks and a marshal; you choose
+   how many come when you summon; in the Hollow itself they come free; you can explore the deep Hollow, and post
+   Unburied patrols there that bring back finds and warnings. Plus taming: a dire wolf of your own, and war wolves.
+   Loaded after lore.js. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, rf, chance, pick, wpick, clamp, fmt, gain, say, sys, chron, cap } = X;
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+root.BLUB = 1;
+const ev = o => E.push(o);
+
+C.ARMY_NAME = "the Unburied";
+/* ================= ranks: named champions who earn their titles ================= */
+C.UB_RANKS = [[0, "Raised"], [3, "Bound Blade"], [8, "Grave Captain"]];
+const UB = s => { const H = s.hollow; H.dkXp = H.dkXp || []; while (H.dkXp.length < (H.dkNames || []).length) H.dkXp.push(0); while (H.dkXp.length > (H.dkNames || []).length) H.dkXp.pop(); if (H.patrol == null) H.patrol = 0; return H; };
+BL.ub = UB;
+BL.ubRank = xp => { let r = 0; C.UB_RANKS.forEach(([n], i) => { if (xp >= n) r = i; }); return r; };
+BL.ubTitle = xp => C.UB_RANKS[BL.ubRank(xp)][1];
+BL.marshal = s => { const H = UB(s); return H.marshal && (H.dkNames || []).includes(H.marshal) ? H.marshal : null; };
+BL.setMarshal = function (s, name) {
+  const H = UB(s); BL.syncDK(s); if (!H.dkNames.includes(name)) return "No such knight.";
+  H.marshal = name; chron(s, `Named ${name} Marshal of ${C.ARMY_NAME}.`, true);
+  return `${name} kneels, and rises Marshal of ${C.ARMY_NAME}. Your dead fight harder with them at the front.`;
+};
+// keep the record lined up when knights are bound or lost (the engine adds and drops names at the end)
+const _sync = BL.syncDK;
+BL.syncDK = function (s) { _sync(s); UB(s); if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal}, your marshal, is gone for good.`); s.hollow.marshal = null; } };
+// how much stronger a summon is: knights' ranks, and the marshal
+BL.ubBonus = function (s, sel) {
+  const H = UB(s), n = sel ? sel.deathknight || 0 : H.deathknight || 0; let b = 1;
+  for (let i = 0; i < n; i++) b += BL.ubRank(H.dkXp[i] || 0) * 0.04;
+  if (BL.marshal(s) && H.dkNames.indexOf(H.marshal) < n) b += 0.1;
+  return Math.min(b, 1.6);
+};
+function blooded(s, sel) { const H = UB(s); for (let i = 0; i < (sel.deathknight || 0); i++) { const before = BL.ubRank(H.dkXp[i] || 0); H.dkXp[i] = (H.dkXp[i] || 0) + 1; if (BL.ubRank(H.dkXp[i]) > before) { sys(s, `[SYSTEM] ${H.dkNames[i]} is now a ${BL.ubTitle(H.dkXp[i])} of ${C.ARMY_NAME}.`); } } }
+const _sp = BL.summonPower;
+BL.summonPower = (s, sel) => _sp(s, sel) * BL.ubBonus(s, sel);
+const _f = BL.fight;
+BL.fight = function (s, move, arg) {
+  const f = s.pending, had = f && f.allies; const r = _f.apply(this, arguments);
+  if (move === "summon" && f && f.allies && !had) { const b = BL.ubBonus(s, s.lastSummon); f.allies.dmg *= b; f.allies.hp *= b; blooded(s, s.lastSummon || {}); }
+  return r;
+};
+const _br = BL.battleRound;
+BL.battleRound = function (s, choice, arg) { const b = s.pending, had = b && b.summonSel; const r = _br.apply(this, arguments); if (choice === "summon" && b && b.summonSel && !had) blooded(s, b.summonSel); return r; };
+
+/* ================= in the Hollow itself, your dead come free ================= */
+BL.inHollow = function (s) {
+  const p = s.pending; if (!p || p.type !== "fight") return false;
+  if (p.ctx.hollow || (p.ctx.data && p.ctx.data.ev === "hollow_call")) return true;
+  const g = s.stack[s.stack.length - 1]; return !!(g && g.type === "dungeon" && C.DUNGEONS[g.site] && C.DUNGEONS[g.site].hollow);
+};
+const _sc = BL.summonCost;
+BL.summonCost = (s, sel, where) => where === "fight" && BL.inHollow(s) ? 0 : _sc(s, sel, where);
+// in the Hollow nobody living can see, and there's no cap on how many come: it's their home
+const _cs = BL.clampSummon;
+BL.clampSummon = (s, sel, where) => _cs(s, sel, where === "fight" && BL.inHollow(s) ? "hollow" : where);
+// choose how many come: a share of everything you'd send
+BL.summonShare = function (s, share, where) {
+  const all = BL.summonPreset(s, "all", where), k = clamp(share, 0.1, 1);
+  return BL.clampSummon(s, { skeleton: Math.round((all.skeleton || 0) * k), ghoul: Math.round((all.ghoul || 0) * k), deathknight: Math.round((all.deathknight || 0) * k), creatures: k >= 1 ? all.creatures : all.creatures.slice(0, Math.round(all.creatures.length * k)) }, where);
+};
+
+/* ================= exploring the deep Hollow ================= */
+C.DUNGEONS.deephollow = { name: "the deep Hollow", place: "ashreach", tier: 2, floors: [4, 6], foes: ["hollowthing", "hollowshade", "hollowthing", "hollowhound"], boss: "firstknight", gold: [10, 30], hollow: 1,
+  desc: "Under the grey where your dead rest. Your dead come free here, and nothing down here has a soul to raise." };
+Object.assign(C.FOES, {
+  hollowshade: { name: "a shade with no face", hp: 55, atk: 13, def: 1, undead: 1, deceit: 0.3 },
+  hollowhound: { name: "a hound of the deep Hollow", hp: 60, atk: 15, def: 2, undead: 1 },
+  firstknight: { name: "a knight of the First Dark", hp: 150, atk: 19, def: 5, undead: 1, boss: 1, deceit: 0.2 }
+});
+const ROOM = {
+  fight: null, trap: "The grey floor gives way here into something darker. A wrong step and you'd fall forever.",
+  shrine: "A cairn of black stones, and offerings on it: rings, a child's shoe. Someone living came here, long ago.",
+  treasure: "Things the dead brought down with them: purses, rings, a sword hilt.", door: "A gate of black iron set into nothing, carved with the old smiths' marks.",
+  rest: "A quiet place. Your own dead stand around you without being asked.", bones: "Souls that never found rest drift here like fog. They could be bound.",
+  inscription: "Words scratched into the black stone by someone living: names, and a warning about the north."
+};
+function hollowRoom(s) { const g = s.pending; if (!g || g.type !== "dungeon" || g.site !== "deephollow" || !g.room || g.room.hk === g.floor) return; g.room.hk = g.floor; g.corpses = 0;
+  if (g.room.kind === "boss") g.room.text = "At the bottom of the deep Hollow a knight in old black armour sits on a cairn of swords. He has been waiting since the First Dark, and he stands.";
+  else if (ROOM[g.room.kind]) g.room.text = ROOM[g.room.kind]; }
+const _dg = BL.dungeon;
+BL.dungeon = function (s, id) { const r = _dg.apply(this, arguments); hollowRoom(s); const g = s.pending; if (g && g.type === "dungeon" && g.site === "deephollow") g.corpses = 0; return r; };
+const _dgDone = X.DONE.dgFight;
+X.DONE.dgFight = function (s, r, d, f) { _dgDone.call(this, s, r, d, f); const g = s.pending; if (g && g.type === "dungeon" && g.site === "deephollow") { g.corpses = 0; if (f.foe.boss && r === "won") { const H = UB(s); H.deepCleared = (H.deepCleared || 0) + 1;
+    if ((H.firstKnights || 0) < 3) { H.firstKnights = (H.firstKnights || 0) + 1; g.room.text = "The knight of the First Dark goes down on one knee, and stays there. He has a soul, and it's tired. You could bind him."; }
+    else { g.champions = []; g.room.text = "The knight crumbles to grey dust. There was nothing left in him to bind: the deep Hollow had worn him away."; } } } };
+BL.canExplore = s => !s.origin ? "Only a necromancer can go down there." : BL.artRankRaw(s) < 1 ? "You'd need D rank necromancy to go that deep." : s.hero.hp < BL.maxHp(s) * 0.5 ? "You're too hurt." : s.hero.mana < 20 ? "Needs 20 mana to open the way down." : UB(s).lastDeep != null && s.turn - UB(s).lastDeep < 4 ? "The deep Hollow is still stirred up from your last visit. Give it a year." : "";
+X.ACT.hollowexplore = function (s) { const why = BL.canExplore(s); if (why) { say(s, why); return; } s.hero.mana -= 20; UB(s).lastDeep = s.turn; X.ACT.delve(s, { site: "deephollow" }); hollowRoom(s); };
+
+/* ================= patrols of the Unburied in the deep Hollow ================= */
+BL.postPatrol = function (s, n) {
+  const H = UB(s); n = Math.round(n);
+  if (n > 0) { n = Math.min(n, H.skeleton || 0); H.skeleton -= n; H.patrol += n; return n ? `${n} skeletons walk down into the deep Hollow to keep watch.` : "You have no skeletons to spare."; }
+  n = Math.min(-n, H.patrol); H.patrol -= n; H.skeleton += n; return `${n} skeletons come back up out of the deep.`;
+};
+const _hu = BL.hollowUsed;
+BL.hollowUsed = s => _hu(s) + (s.hollow.patrol || 0);
+function patrolSeason(s) {
+  const H = UB(s); if (!s.origin || H.patrol < 10) return;
+  const p = clamp(H.patrol / 300, 0.05, 0.45) * (BL.marshal(s) ? 1.25 : 1);
+  if (!chance(s, p)) return;
+  const k = wpick(s, [["souls", 30], ["goods", 25], ["lore", 15], ["warn", s.dark && !BL.gloamActive(s) ? 12 : 0], ["attack", 18], ["knight", (H.firstKnights || 0) < 3 ? 4 : 0]]);
+  if (k === "souls") { const n = ri(s, 6, 20); H.skeleton += n; say(s, `Your patrol in the deep Hollow came back with ${n} lost souls, bound and willing.`); }
+  else if (k === "goods") { const g = ri(s, 40, 140); s.gold += g; say(s, `Your patrol found what the dead brought down with them: rings and coin. +${g} gold.`); }
+  else if (k === "lore") { X.addNecro(s, 25); const F = BL.sf && BL.sf(s); if (F && F.lore < 100 && chance(s, 0.4)) { F.lore = Math.min(100, F.lore + 8); say(s, "Your patrol found the old smiths' marks on the black stone and brought you rubbings. +8% on the old way of starfall iron."); } else say(s, "Your patrol found writing in the deep, older than any house. +25 necromancy."); }
+  else if (k === "warn") { s.dark.pressure = Math.max(0, s.dark.pressure - 4); say(s, "Your patrol felt the deep Hollow pull north, like a tide, and followed it until they saw something grey gathering beyond the Teeth. You know where it's coming from, now, and you can be ready."); chron(s, "Your patrols in the deep Hollow saw the Gloam gathering.", true); }
+  else if (k === "attack") { const n = Math.max(1, Math.round(H.patrol * rf(s, 0.1, 0.25))); H.patrol -= n; say(s, `Something in the deep Hollow fell on your patrol. ${n} of them didn't come back.`); }
+  else if (k === "knight") { H.firstKnights = (H.firstKnights || 0) + 1; BL.syncDK(s); H.deathknight = (H.deathknight || 0) + 1; const nm = `${pick(s, C.NAMES.m)} of the First Dark`; H.dkNames.push(nm); UB(s); H.dkXp[H.dkXp.length - 1] = 3; sys(s, `[SYSTEM] ${nm} joins ${C.ARMY_NAME} as a Bound Blade.`); chron(s, `Your patrol brought back ${nm}, a knight who fell in the First Dark.`, true); say(s, `Your patrol brought someone back: a knight in old black armour who fell in the First Dark and has walked the deep Hollow ever since. He kneels to you.`); }
+}
+// starfall iron burns the dead: your patrols can't carry it, so they never bring it back
+
+/* ================= taming: a dire wolf of your own, and war wolves ================= */
+C.UNITS.warwolves = { name: "War wolves", plural: "war wolves", cls: "cav", power: 1.7, hire: 0, wage: 0.6, min: 0 };
+const W = s => s.wolf;
+BL.wolf = W;
+const _hd = X.DONE.huntDone;
+X.DONE.huntDone = function (s, r, d) { _hd.call(this, s, r, d); if (r === "won" && d.lair === "direwolves" && !s.wolf) s.queue.push("wolf_pup"); };
+ev({ id: "wolf_pup", manual: 1, title: "A pup in the den",
+  text: "The pack is dead. In the back of the den something whimpers: a pup, grey and too big for its age, growling at you with everything it has.",
+  choices: [
+    { t: "Take it home", hint: "Raise it yourself. A dire wolf grows fast, and only ever has one master.", go(s) { s.wolf = { name: pick(s, ["Ash", "Thorn", "Grey", "Smoke", "Fang", "Winter", "Shade", "Bram"]), born: s.turn, alive: 1, pack: 0 }; chron(s, `Took a dire wolf pup, ${s.wolf.name}, from the den.`, true); return `You carry it out under your cloak. You call it ${s.wolf.name}. By spring it will be the size of a dog; in two years, the size of a pony.`; } },
+    { t: "Leave it", go: () => "You leave it. Something else will find it, or it will find something else." }
+  ] });
+BL.wolfGrown = s => !!(s.wolf && s.wolf.alive && s.turn - s.wolf.born >= 8);
+const _swp = BL.swordPow;
+BL.swordPow = s => _swp(s) + (BL.wolfGrown(s) ? 2 : 0);
+function wolfSeason(s) {
+  const w = s.wolf; if (!w || !w.alive) return;
+  const age = (s.turn - w.born) / 4;
+  if (age >= 12 && chance(s, 0.15)) { w.alive = 0; chron(s, `${w.name}, your dire wolf, died old, by the fire.`, true); say(s, `${w.name} died in the night, old and grey, at the foot of your bed.`); return; }
+  if (BL.wolfGrown(s) && !w.grownSaid) { w.grownSaid = 1; say(s, `${w.name} is grown: the size of a pony, and goes everywhere you go. In a fight, ${w.name} goes for their throat.`); }
+  // with a grown wolf and your own lands, a pack grows around it: war wolves
+  if (BL.wolfGrown(s) && s.title >= 4 && s.season === 1) {
+    let co = s.companies.find(c => c.type === "warwolves");
+    const cap0 = 20 + (BL.hasBuilding && BL.hasBuilding(s, "barracks") ? 20 : 0);
+    if (!co) { co = X.newCompany(s, "warwolves", 0, `${w.name}'s Pack`); co.house = 1; co.trained = 1; co.gear = 1; }
+    if (co.men < cap0) { const n = Math.min(cap0 - co.men, ri(s, 3, 6)); co.men += n; if (n) say(s, `${n} more wolves have come to ${w.name}'s pack. Your kennel-masters are learning to fight with them.`); }
+  }
+}
+
+/* ================= the season and actions ================= */
+const _ext = BL.extActions;
+BL.extActions = function (s, add) {
+  if (_ext) _ext(s, add);
+  if (s.origin) { const why = BL.canExplore(s); add("hollowexplore", "Explore the deep Hollow", `Down past where your dead rest. 20 mana to open the way; once a year. Your dead come free there. ${C.DUNGEONS.deephollow.floors.join(" to ")} floors.`, !why, why); }
+};
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) UB(s); };
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

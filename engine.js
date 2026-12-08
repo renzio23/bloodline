@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.6.9";
+BL.VERSION = "0.7.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -444,7 +444,7 @@ BL.fightMoves = function (s) {
     { id: "feint", name: "Feint", desc: "Draw out a guard and punish it. Risky against an attack." }
   ];
   if (r >= 0) M.push({ id: "spell", name: "Grave Touch", desc: `Drain that ignores guards (6 mana).${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 6 });
-  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the dead", desc: "Choose who comes out of the Hollow. Bigger dead cost more mana.", ok: (() => { const p = BL.summonPreset(s, "all", "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
+  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the Unburied", desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.summonPreset(s, "all", "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
   if (f.ctx.flee) M.push({ id: "flee", name: "Flee", desc: "Run for it." });
   if (f.ctx.yield) M.push({ id: "yield", name: "Yield", desc: "Concede the fight." });
   return M.map(m => ({ ok: true, ...m }));
@@ -959,7 +959,7 @@ BL.roundChoices = function (s) {
     if (b.mom > 0) add("pursue", "Press and pursue", "Win, then ride down the routed: more dead, fewer survivors.");
     add("withdraw", "Sound the retreat", "Save your men. Lose the field.");
   }
-  if (hollow) add("summon", "Summon the Hollow", `Choose who comes. ${fmt(BL.hollowCount(s))} dead wait. Anyone who survives will talk.`, (() => { const p = BL.summonPreset(s, "all", "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
+  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. Anyone who survives will talk.`, (() => { const p = BL.summonPreset(s, "all", "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
   return out;
 };
 BL.battleRound = function (s, choice, arg) {

@@ -215,3 +215,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 ## The realm's lore and candidate files (v0.6.9, Renzio's calls)
 - Each great house has a lore page: family (ages, roles; they age, die and inherit), sworn lords, public starfall blades, rough strength (exact only with a spymaster's dig, an ally or a marriage tie), and a history that grows only on big moments. Some sworn lords secretly lean to another great house; only a spymaster's dig shows it (lore only for now).
 - Candidates for council seats and the Last Wall have a file: accolades, the skill the seat needs, why they'd fit, and what people say. No loyalty meter: hidden flaws show only as subtle tells in their story; the spymaster, asking around or the Mind show them plainly.
+
+## The Unburied (v0.7.0, Renzio's calls)
+- Your army of the dead is **the Unburied**; they rest in the Hollow (the shadow realm). Death knights earn ranks in battle (Raised, Bound Blade, Grave Captain) and one is named Marshal. You choose how many come with a slider. Inside the Hollow they come free. You can explore the deep Hollow (a knight of the First Dark waits at the bottom) and post patrols there that bring back finds and warnings, but never starfall iron, which burns the dead.
+- Taming: ordinary beasts can be tamed alive (a dire wolf pup from the den; a pack of war wolves once you hold land). Legendary beasts stay unique and are only ever raised after death.

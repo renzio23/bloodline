@@ -185,6 +185,8 @@ function botDark(s, smart) {
   if (smart && s.origin && D.pressure > 30 && s.hollow.skeleton > 60 && D.watch < 150) BL.postWatch(s, Math.min(50, s.hollow.skeleton - 40));
   if (!smart && Math.random() < 0.05 && s.hollow.skeleton) BL.postWatch(s, Math.random() < 0.7 ? 10 : -10);
   for (let i = D.bones.length - 1; i >= 0; i--) BL.raiseFossil(s, i);
+  // v0.7.0: the Unburied: a marshal, and patrols in the deep Hollow
+  if (s.origin && BL.ub) { const H = BL.ub(s); BL.syncDK(s); if (!BL.marshal(s) && H.dkNames.length) BL.setMarshal(s, H.dkNames[0]); if (H.patrol < 40 && (H.skeleton || 0) > 120 && Math.random() < 0.2) BL.postPatrol(s, 30); if (!smart && Math.random() < 0.03 && H.patrol) BL.postPatrol(s, -10); }
   if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= C.FIRE[3].mana) BL.pyre(s, D.fallen[0]);
 }
 function botDarkAction(s, has) {
@@ -192,6 +194,7 @@ function botDarkAction(s, has) {
   if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", {}]; }
   if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
   if (has("hollowiron") && BL.canSeekIron(s) === "" && Math.random() < 0.08) return ["hollowiron"];
+  if (has("hollowexplore") && Math.random() < 0.05) return ["hollowexplore"];
   if (has("raisesmith") && BL.canRaiseSmith(s) === "" && Math.random() < 0.3) return ["raisesmith"];
   if (has("dig") && D.bones.length === 0 && Math.random() < 0.12) return ["dig", { dead: s.origin && s.hero.mana > 40 && s.hollow.skeleton > 0 }];
   if (has("wilds") && s.hero.hp > BL.maxHp(s) * 0.8 && (D.pressure > 35 || !D.ring) && Math.random() < 0.1) return ["wilds", { land: !D.ring ? "ashreach" : pickR(Object.keys(C.WILDLANDS)) }];

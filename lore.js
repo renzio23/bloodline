@@ -133,5 +133,5 @@ BL.migrate = function (s) { if (_mig) _mig(s); for (const k in HEAD0) C.HOUSES[k
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.realm) return; initLore(s); familySeason(s); historySeason(s); };
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLUB) require("./unburied.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

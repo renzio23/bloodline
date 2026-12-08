@@ -107,7 +107,7 @@ X.ACT.hollowiron = function (s) {
     F.raw++; F.stars++; F.foundGen = gen(s); chron(s, "Found raw starfall iron in the deep Hollow.", true);
     say(s, `Far down, past where your dead rest, the grey gives way to black. Something lies there half sunk in it, heavy as a millstone and cold enough to burn: raw star iron, the stuff of the old blades. It pulls at you as you carry it out.${first} It has to be burned clean before it's forged, or it stays the Hollow's.`); return;
   }
-  if (chance(s, 0.25)) { BL.startFight(s, X.foeFrom(s, "hollowthing", 1), { kind: "hollow", witnesses: false, flee: true, yield: false, summon: true, risk: 0.06, done: "hollowThing", data: {} }, "Something that was never alive comes up out of the grey and puts itself between you and the way out."); return; }
+  if (chance(s, 0.25)) { BL.startFight(s, X.foeFrom(s, "hollowthing", 1), { kind: "hollow", hollow: 1, witnesses: false, flee: true, yield: false, summon: true, risk: 0.06, done: "hollowThing", data: {} }, "Something that was never alive comes up out of the grey and puts itself between you and the way out."); return; }
   say(s, pick(s, ["Grey, and more grey. The deep Hollow goes on further than you can walk in a season.", "You find the marks of tools in the black stone, older than any house. Someone dug here once, and took it all.", "You walk until your mana runs thin. Nothing but the dead, and the cold."]) + first);
 };
 // your first iron: once you're a Lord, your dead show you the way down, as a mission of its own (Renzio's call)
@@ -121,7 +121,7 @@ ev({ id: "hollow_call", manual: 1, valid: s => s.origin && !SF(s).stars, title: 
   text: s => `${SF(s).calls ? "Your dead are at it again." : "Since you took your seat, your dead have been restless."} At night they turn their empty faces downward, past the grey where they rest, toward something deep and cold. In the nursery tales, the first smiths went down into a land under the world for the iron of the old blades. Your dead seem to know the way.`,
   choices: [
     { t: "Go down after it", hint: "30 mana and a season's walk through the deep Hollow. Something will be waiting.", req: s => s.hero.mana < 30 ? "Needs 30 mana." : null, go(s, h) { const F = SF(s); s.hero.mana -= 30; F.calls = (F.calls || 0) + 1; F.walks = (F.walks || 0) + 1; X.addNecro(s, 10);
-      h.fight(s, "hollowthing", 0.9, "Far below where your dead rest, the grey turns black. Something that was never alive is curled around a lump of dark iron, and it uncurls as you come.", "hollow_call", { risk: 0.05 }); return ""; } },
+      h.fight(s, "hollowthing", 0.9, "Far below where your dead rest, the grey turns black. Something that was never alive is curled around a lump of dark iron, and it uncurls as you come.", "hollow_call", { risk: 0.05 }); if (s.pending && s.pending.type === "fight") Object.assign(s.pending.ctx, { hollow: 1, summon: true, witnesses: false }); return ""; } },
     { t: "Not yet", hint: "They'll show you again in a couple of years.", go(s) { SF(s).calls = (SF(s).calls || 0) + 1; return "You hold your dead still. The pull downward fades, for now."; } }
   ],
   after(s, h, r) {
