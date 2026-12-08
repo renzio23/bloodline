@@ -383,13 +383,23 @@ function asksCard(s) {
 }
 // v0.6.6: the council around a table. Tap a seat to manage it.
 const SEAT_SHORT = { hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };
+/* v0.6.6: each seat's symbol, drawn on a 24-unit grid (stroke only) */
+const SEAT_ICON = {
+  hand: "M8 12.5V5.2a1.4 1.4 0 0 1 2.8 0V11 M10.8 11V3.7a1.4 1.4 0 0 1 2.8 0V11 M13.6 11V5a1.4 1.4 0 0 1 2.8 0v6.2 M16.4 9a1.4 1.4 0 0 1 2.8 0v5.5a7 7 0 0 1-7 7h-.6a6.5 6.5 0 0 1-5.4-2.9L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14.6",
+  treasurer: "M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19 M7.5 15.5V9l2.5 2.5L12 7.5l2 4L16.5 9v6.5z",
+  marshal: "M4.5 4.5L15 15 M19.5 4.5L9 15 M12.5 17.5l5-5 M11.5 17.5l-5-5 M16 16l3.5 3.5 M8 16l-3.5 3.5",
+  spymaster: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+  justice: "M12 3v17 M7.5 20.5h9 M4 6.5h16 M12 3.5l-1 1.5h2z M6 6.5l-3 7h6z M18 6.5l-3 7h6z M3 13.5a3 2 0 0 0 6 0 M15 13.5a3 2 0 0 0 6 0",
+  scholar: "M12 6.5C10 4.8 7 4.5 3 5v13c4-.5 7-.2 9 1.5 M12 6.5c2-1.7 5-2 9-1.5v13c-4-.5-7-.2-9 1.5z M12 6.5v13 M6 8.5c1.6-.1 3 .1 4 .6 M6 11.5c1.6-.1 3 .1 4 .6 M14 9.1c1-.5 2.4-.7 4-.6 M14 12.1c1-.5 2.4-.7 4-.6"
+};
+const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" transform="translate(${x - 13.8} ${y - 13.8}) scale(1.15)" fill="none" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` : "";
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 function councilTable(s) {
   const K = s.court, seats = BL.seatsFor(s), n = seats.length + 1, cx = 170, cy = 138;
   const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 136, cy + Math.sin(a) * 106]; };
   const seat = (k, i) => { const c = K.seats[k], [x, y] = pos(i + 1), lab = SEAT_SHORT[k] || k;
-    if (!c) return `<g class="seat" data-a="councilopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#1d1a24" stroke="#77707f" stroke-width="2" stroke-dasharray="4 4"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="18" fill="#a59fae">+</text><text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" fill="#a59fae">${esc(lab)}</text></g>`;
-    return `<g class="seat" data-a="seatopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#2a2433" stroke="${opColor(c.op)}" stroke-width="4"/>${c.knows ? `<circle cx="${x + 16}" cy="${y - 16}" r="5" fill="#9b8cf2"/>` : ""}<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#f1ecf5">${esc(initials(c.name))}</text><text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="#e6dfea">${esc(lab)}</text><text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(c.name).split(" ")[0])}</text></g>`; };
+    if (!c) return `<g class="seat" data-a="councilopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#1d1a24" stroke="#77707f" stroke-width="2" stroke-dasharray="4 4"/>${SEAT_ICON[k] ? seatIcon(k, x, y, "#6f6879") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="18" fill="#a59fae">+</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" fill="#a59fae">${esc(lab)}</text></g>`;
+    return `<g class="seat" data-a="seatopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#2a2433" stroke="${opColor(c.op)}" stroke-width="4"/>${c.knows ? `<circle cx="${x + 16}" cy="${y - 16}" r="5" fill="#9b8cf2"/>` : ""}${SEAT_ICON[k] ? seatIcon(k, x, y, "#f1ecf5") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#f1ecf5">${esc(initials(c.name))}</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="#e6dfea">${esc(lab)}</text><text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(c.name).split(" ")[0])}</text></g>`; };
   const [yx, yy] = pos(0);
   return `<svg class="ctable" viewBox="0 0 340 310" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="58" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="46" fill="none" stroke="#5e412a" stroke-width="2"/>
     <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" fill="#c9a77d" letter-spacing="1">${s.title >= 6 ? "THE SMALL COUNCIL" : "YOUR COUNCIL"}</text>
