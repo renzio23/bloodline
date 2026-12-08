@@ -44,6 +44,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await shot("03a-council-table"); await tap('[data-a="seatopen"][data-k="treasurer"]'); await shot("03-councillor");
     await tap('[data-a="auth"][data-k="treasurer"][data-v="limits"]'); await tap('[data-a="audit"][data-k="treasurer"]'); await shot("04-audit");
     if (await page.locator('[data-a="close"]').count()) await tap('[data-a="close"]');
+    if (await page.locator('[data-a="sheet"][data-s="watch"]').count()) { await tap('[data-a="sheet"][data-s="watch"]'); await shot("04b-watch"); await tap('[data-a="watchmen"][data-d="-1"]'); await tap('[data-a="close"]'); }
     // the Last Wall
     await tap('[data-a="wallopen"]'); await shot("05-wall-sheet");
     await tap('[data-a="vet"][data-h="spy"]'); await tap('[data-a="vet"][data-h="ask"]'); await shot("06-wall-vetted");

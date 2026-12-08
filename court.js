@@ -538,6 +538,67 @@ ev({ id: "court_witch", title: "The hedge-witch", text: "Villagers drag in an ol
     { t: "Give her to the Church", go: (s, h) => { church(s, 8); if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 5, 0, 100); return `She doesn't look back at you as they take her. ${h.gain(s, { infamy: 1 })}.`; } },
     { t: "Take her into your household, quietly", hint: "She knows things.", go: (s, h) => `She works in your kitchens now, and talks at night. ${h.gain(s, { lore: 1, suspicion: 6 })}.` }] });
 
+
+/* ---------- v0.6.6: the Lantern Watch of Kingsreach (Renzio asked) ----------
+   A King's city watch. Its Lord Commander answers to the High Justice, and crime reports come to you through the Justice's asks.
+   Crime 0-100 rises each season; the watch's men, its commander and the Justice push it down. */
+C.WATCH = { name: "the Lantern Watch", head: "Lord Commander of the Lantern Watch", short: "Watch",
+  gangs: ["the Tallow Men", "the Knives of the Low Quay", "the Grey Hands", "the Rook's Nest", "the Bell Street crew", "the Nine Fingers", "the Mudlark boys", "the Saltgate smugglers"],
+  cmdFrom: ["a sergeant of the old watch", "a knight from the Kingsreach garrison", "a reformed thief-taker", "a sworn lord's bastard", "a veteran of your companies", "a magistrate's son"] };
+BL.watchOn = s => !!(s.court && s.title >= 6 && s.realm && s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you");
+function newWatchCmd(s) { const sex = chance(s, 0.25) ? "f" : "m"; return { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, skill: ri(s, 3, 7), op: ri(s, 50, 65), honest: chance(s, 0.75) ? 1 : 0, src: pick(s, C.WATCH.cmdFrom), since: s.turn }; }
+function initWatch(s) { const K = s.court; if (!K.watch) K.watch = { cmd: newWatchCmd(s), men: 400, crime: 45, log: [] }; return K.watch; }
+BL.watch = s => BL.watchOn(s) ? initWatch(s) : null;
+BL.watchWages = s => { const W = s.court && s.court.watch; return BL.watchOn(s) && W ? Math.round(W.men * 0.5 + (W.cmd ? 20 + W.cmd.skill * 8 : 0)) : 0; };
+BL.watchPower = s => { const W = s.court.watch; return W.men / 150 + (W.cmd ? W.cmd.skill * (W.cmd.honest ? 1 : 0.6) : 0) + BL.seatWork(s, "justice") * 0.5; };
+BL.crimeTier = c => c >= 75 ? "lawless" : c >= 55 ? "rife" : c >= 35 ? "common" : c >= 15 ? "kept down" : "quiet";
+BL.watchMen = function (s, d) {
+  const W = BL.watch(s); if (!W) return "";
+  if (d > 0) { if (s.gold < 200) return "Not enough gold."; s.gold -= 200; W.men += 100; return "100 more lanterns on the streets (-200 gold)."; }
+  if (W.men <= 100) return "The watch can't get smaller."; W.men -= 100; return "100 watchmen let go.";
+};
+BL.watchReplace = function (s) {
+  const W = BL.watch(s); if (!W) return ""; if (s.gold < 100) return "Not enough gold.";
+  s.gold -= 100; const old = W.cmd; W.cmd = newWatchCmd(s); return `${old ? `${old.name} is relieved. ` : ""}${W.cmd.name}, ${W.cmd.src}, takes the lantern (-100 gold).`;
+};
+function watchSeason(s) {
+  const W = BL.watch(s); if (!W) return; const K = s.court;
+  const w = BL.watchWages(s);
+  if (s.gold >= w) s.gold -= w; else { s.gold = 0; if (W.cmd) W.cmd.op -= 6; W.men = Math.max(100, Math.round(W.men * 0.9)); say(s, "The Lantern Watch went unpaid. Some watchmen didn't come back."); }
+  const pw = BL.watchPower(s);
+  W.target = clamp(72 - pw * 5, 5, 90); W.crime = clamp(W.crime + (W.target - W.crime) * 0.25 + rf(s, -4, 5), 0, 100);
+  if (W.cmd) { W.cmd.op = clamp(W.cmd.op + 0.5, 0, 100); if (!W.cmd.honest && chance(s, 0.04)) { W.cmd.known = 1; W.log.unshift(`${W.cmd.name} has been taking money from ${pick(s, C.WATCH.gangs)}.`); } }
+  if (W.crime >= 75 && chance(s, 0.25)) { const g = Math.round(BL.holdingGold(s, "kingsreach") * 0.5); s.gold = Math.max(0, s.gold - g); gain(s, { renown: -3 }); say(s, `Riots in Kingsreach. The Lantern Watch couldn't hold the streets (-${fmt(g)} gold).`); }
+  else if (W.crime < 20 && chance(s, 0.2)) gain(s, { renown: 1 });
+  // the report, through the High Justice
+  const J = K.seats.justice, line = `${C.WATCH.short}: crime ${BL.crimeTier(W.crime)} in Kingsreach (${Math.round(W.crime)}).`;
+  W.log.unshift(line); W.log = W.log.slice(0, 6);
+  if (!J) return;
+  const gang = pick(s, C.WATCH.gangs), cmd = W.cmd ? W.cmd.name : "the watch";
+  if (W.crime >= 35 && chance(s, 0.3)) ask(s, "justice", { kind: "crime", key: gang, def: "raid", title: `${cap(gang)}`, text: `${cmd} of the Lantern Watch reports ${gang} running ${pick(s, ["the docks", "the dice-houses", "the night markets", "the tanneries", "the river gate"])}. ${J.name} wants your word.`, gang, cost: 0, opts: [["raid", "Raid them"], ["take", "Take a cut"], ["leave", "Leave it"]] });
+  else if (s.origin && (BL.used(s).hero === "train_art" || BL.used(s).hero === "dig") && chance(s, 0.25)) ask(s, "justice", { kind: "graves", key: "graves", def: J.knows ? "close" : "look", title: "Empty graves", text: `${cmd} reports graves dug up in the Old Yard, and the bodies gone. ${J.name} asks whether the watch should look into it.`, cost: 0, opts: [["close", "Close the case"], ["hang", "Hang a gravedigger"], ["look", "Let them look"]] });
+  else if (W.crime >= 50 && chance(s, 0.2)) ask(s, "justice", { kind: "watchmen", key: "watchmen", def: "yes", title: "More watchmen", text: `${cmd} says the Lantern Watch is stretched thin: 100 more men would cost 200 gold.`, cost: 200, opts: [["yes", "Pay for them"], ["no", "Not now"]] });
+}
+Object.assign(ASK, {
+  crime(s, a, k) {
+    const W = BL.watch(s); if (!W) return "";
+    if (k === "take") { W.crime = clamp(W.crime + 6, 0, 100); const g = Math.round(BL.holdingGold(s, "kingsreach") * 0.3 + 40); return `${cap(a.gang)} pay for quiet: ${gain(s, { gold: g, infamy: 2 })}.`; }
+    if (k !== "raid") { W.crime = clamp(W.crime + 4, 0, 100); return `${cap(a.gang)} are left alone, and grow.`; }
+    const p = clamp(0.4 + BL.watchPower(s) * 0.04, 0.35, 0.9);
+    if (chance(s, p)) { W.crime = clamp(W.crime - 14, 0, 100); BL.addPrisoner && chance(s, 0.4) && BL.addPrisoner(s, { name: `the head of ${a.gang}`, sex: "m", kind: "knight", house: null, val: 30 }); return `The Lantern Watch broke ${a.gang}. ${gain(s, { renown: 2 })}.`; }
+    W.men = Math.max(100, W.men - 30); return `The raid on ${a.gang} went wrong: 30 watchmen lost, and the gang moved on.`;
+  },
+  graves(s, a, k) {
+    if (k === "close") { const J = s.court.seats.justice; if (J && !J.knows) { J.op = clamp(J.op - 4, 0, 100); s.suspicion = clamp(s.suspicion + 2, 0, 100); return "The case is closed. Your High Justice wonders why."; } return "The case is closed, quietly."; }
+    if (k === "hang") { s.suspicion = clamp(s.suspicion - 4, 0, 100); return `A gravedigger hangs for it. ${gain(s, { infamy: 3 })}. The talk dies down.`; }
+    if (chance(s, 0.35)) { s.suspicion = clamp(s.suspicion + 8, 0, 100); return "The watch looked, and found more than it should have. Suspicion rises."; }
+    return "The watch looked and found nothing worth the name.";
+  },
+  watchmen(s, a, k) { return k === "yes" ? BL.watchMen(s, 1) : "The watch makes do."; }
+});
+const _cs = BL.courtSeason;
+BL.courtSeason = function (s) { _cs(s); if (s.court) watchSeason(s); };
+
 BL._evmap = null;   // rebuild the event map with the court's events
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLIN) require("./intrigue.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -399,7 +399,7 @@ function asksCard(s) {
   return `<div class="card" style="border-color:#6d5a2a"><h2>Your council asks <span class="pill">${K.asks.length}</span></h2>${K.asks.map(a => `<div class="co"><div class="top"><b>${esc(a.title)}</b><span class="pill">${esc(BL.seatName(s, a.seat))}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(a.text)} <span class="dim">${esc(a.who)} would say: ${esc((a.opts.find(o => o[0] === a.def) || a.opts[0])[1].toLowerCase())}.</span></p><div class="row">${a.opts.map(o => `<button class="btn center" data-a="askans" data-id="${a.id}" data-k="${o[0]}"><b>${esc(o[1])}</b></button>`).join("")}</div></div>`).join("")}<p class="tiny dim" style="margin:6px 0 0">Unanswered asks lapse after two seasons. Trust a seat more in the Court tab and it acts alone.</p></div>`;
 }
 // v0.6.6: the council around a table. Tap a seat to manage it.
-const SEAT_SHORT = { hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };
+const SEAT_SHORT = { keeper: "Keeper", watch: "Watch", hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };
 /* v0.6.6: each seat's symbol, drawn on a 24-unit grid (stroke only) */
 const SEAT_ICON = {
   hand: "M8 12.5V5.2a1.4 1.4 0 0 1 2.8 0V11 M10.8 11V3.7a1.4 1.4 0 0 1 2.8 0V11 M13.6 11V5a1.4 1.4 0 0 1 2.8 0v6.2 M16.4 9a1.4 1.4 0 0 1 2.8 0v5.5a7 7 0 0 1-7 7h-.6a6.5 6.5 0 0 1-5.4-2.9L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14.6",
@@ -407,20 +407,28 @@ const SEAT_ICON = {
   marshal: "M4.5 4.5L15 15 M19.5 4.5L9 15 M12.5 17.5l5-5 M11.5 17.5l-5-5 M16 16l3.5 3.5 M8 16l-3.5 3.5",
   spymaster: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
   justice: "M12 3v17 M7.5 20.5h9 M4 6.5h16 M12 3.5l-1 1.5h2z M6 6.5l-3 7h6z M18 6.5l-3 7h6z M3 13.5a3 2 0 0 0 6 0 M15 13.5a3 2 0 0 0 6 0",
+  keeper: "M12 3l7 2.8v5.7c0 4.6-3 7.8-7 9.5-4-1.7-7-4.9-7-9.5V5.8z M12 7.5v9 M8.5 11h7",
+  watch: "M10 4.5a2 2 0 0 1 4 0 M8.5 6.5h7 M9 6.5L7.8 9v7.5L9 19h6l1.2-2.5V9L15 6.5 M7.5 20.5h9 M12 10.5c-1.4 1.6-1.4 3.4 0 4.6 1.4-1.2 1.4-3 0-4.6z",
   scholar: "M12 6.5C10 4.8 7 4.5 3 5v13c4-.5 7-.2 9 1.5 M12 6.5c2-1.7 5-2 9-1.5v13c-4-.5-7-.2-9 1.5z M12 6.5v13 M6 8.5c1.6-.1 3 .1 4 .6 M6 11.5c1.6-.1 3 .1 4 .6 M14 9.1c1-.5 2.4-.7 4-.6 M14 12.1c1-.5 2.4-.7 4-.6"
 };
 const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" transform="translate(${x - 13.8} ${y - 13.8}) scale(1.15)" fill="none" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` : "";
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 function councilTable(s) {
-  const K = s.court, seats = BL.seatsFor(s), n = seats.length + 1, cx = 170, cy = 138;
-  const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 136, cy + Math.sin(a) * 106]; };
+  const K = s.court, seats = BL.seatsFor(s), cx = 170, cy = 148;
+  // v0.6.6: the Keeper of the Wall and the Lord Commander of the Lantern Watch sit at a King's table too
+  const extra = [];
+  if (s.title >= 6) { const kp = K.wall.find(w => w.keeper); extra.push({ k: "keeper", lab: "Keeper", p: kp, op: kp ? Math.min(100, kp.bond + 25) : 0, a: `data-a="sec" data-t="court" data-v="wall"` }); }
+  const WT = BL.watch && BL.watch(s); if (WT) extra.push({ k: "watch", lab: "Watch", p: WT.cmd, op: WT.cmd ? WT.cmd.op : 0, a: `data-a="sheet" data-s="watch"` });
+  const n = seats.length + extra.length + 1;
+  const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 138, cy + Math.sin(a) * (n > 7 ? 124 : 106)]; };
   const seat = (k, i) => { const c = K.seats[k], [x, y] = pos(i + 1), lab = SEAT_SHORT[k] || k;
     if (!c) return `<g class="seat" data-a="councilopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#1d1a24" stroke="#77707f" stroke-width="2" stroke-dasharray="4 4"/>${SEAT_ICON[k] ? seatIcon(k, x, y, "#6f6879") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="18" fill="#a59fae">+</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" fill="#a59fae">${esc(lab)}</text></g>`;
     return `<g class="seat" data-a="seatopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#2a2433" stroke="${opColor(c.op)}" stroke-width="4"/>${c.knows ? `<circle cx="${x + 16}" cy="${y - 16}" r="5" fill="#9b8cf2"/>` : ""}${SEAT_ICON[k] ? seatIcon(k, x, y, "#f1ecf5") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#f1ecf5">${esc(initials(c.name))}</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="#e6dfea">${esc(lab)}</text><text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(c.name).split(" ")[0])}</text></g>`; };
   const [yx, yy] = pos(0);
-  return `<svg class="ctable" viewBox="0 0 340 310" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="58" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="46" fill="none" stroke="#5e412a" stroke-width="2"/>
+  return `<svg class="ctable" viewBox="0 0 340 ${n > 7 ? 340 : 320}" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="58" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="46" fill="none" stroke="#5e412a" stroke-width="2"/>
     <path d="${s.title >= 6 ? "M3.5 17L2.5 7.5l5 4L12 4.5l4.5 7 5-4-1 9.5z M3.5 20h17 M12 12.5v1" : "M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z M12 7v10 M8 11h8"}" transform="translate(${cx - 26.4} ${cy - 27.4}) scale(2.2)" fill="none" stroke="#c9a77d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    ${seats.map(seat).join("")}
+    ${seats.map(seat).join("")}${extra.map((e, j) => { const [x, y] = pos(seats.length + j + 1);
+      return `<g class="seat" ${e.a}><circle cx="${x}" cy="${y}" r="22" fill="${e.p ? "#2a2433" : "#1d1a24"}" stroke="${e.p ? opColor(e.op) : "#77707f"}" stroke-width="${e.p ? 4 : 2}" ${e.p ? "" : 'stroke-dasharray="4 4"'}/>${seatIcon(e.k, x, y, e.p ? "#f1ecf5" : "#6f6879")}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="${e.p ? "#e6dfea" : "#a59fae"}">${e.lab}</text>${e.p ? `<text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(e.p.name).replace(/^Ser /, "").split(" ")[0])}</text>` : ""}</g>`; }).join("")}
     <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="12" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
 }
 function seatDetail(s, k) {
@@ -430,6 +438,15 @@ function seatDetail(s, k) {
       <p style="margin:4px 0">${traitPills(BL.candTraits(c), C.COUNCIL_TRAITS) || '<span class="small dim">Nothing notable found yet.</span>'}</p>
       <label class="lab">Authority</label><div class="seg">${Object.keys(C.AUTH).map(a => `<button data-a="auth" data-k="${k}" data-v="${a}" class="${c.auth === a ? "on" : ""}">${esc(C.AUTH[a].name)}</button>`).join("")}</div><p class="tiny dim">${esc(C.AUTH[c.auth].desc)} War, arrests, executing nobles, your heir's marriage and your magic are always yours.</p>
       <div class="row">${c.companion ? "" : `<button class="btn center" data-a="audit" data-k="${k}" ${s.turn - c.audited < 4 ? "disabled" : ""}><b>Audit</b><span>${BL.auditCost(s)} gold</span></button>`}<button class="btn center" data-a="reward" data-k="${k}" ${c.rewarded > s.turn - 4 ? "disabled" : ""}><b>Reward</b><span>${BL.rewardCost(s)} gold</span></button><button class="btn center" data-a="dismiss" data-k="${k}"><b>Dismiss</b></button>${c.caught ? `<button class="btn center" data-a="jail" data-k="${k}"><b>To the cells</b></button>` : ""}</div>`;
+}
+function watchSheet(s) {
+  const W = BL.watch(s); if (!W) return "<p>There is no watch.</p>";
+  const c = W.cmd, J = s.court.seats.justice, cr = Math.round(W.crime);
+  return `<h2>The Lantern Watch</h2><p class="small muted" style="margin:0 0 6px">Kingsreach's watch. Its Lord Commander answers to your ${J ? `High Justice, ${esc(J.name)}, who brings you its reports` : "High Justice, but that seat is empty: no reports reach you, and the watch works worse"}.</p>
+    <div class="barrow"><span>Crime</span><b style="color:${cr >= 55 ? "var(--bad)" : cr >= 35 ? "var(--warn)" : "inherit"}">${esc(BL.crimeTier(cr))} · ${cr}</b></div>${bar(cr, 100, cr >= 55 ? "#ea6767" : cr >= 35 ? "#e3a44a" : "#74c487")}
+    <dl class="kv">${c ? `<dt>Lord Commander</dt><dd>${esc(c.name)}</dd><dt>Skill</dt><dd>${c.skill} / 10</dd><dt>Opinion of you</dt><dd>${Math.round(c.op)}</dd><dt>Was</dt><dd>${esc(c.src)}</dd>${c.known ? `<dt>Honest</dt><dd style="color:var(--bad)">Takes bribes</dd>` : ""}` : ""}<dt>Watchmen</dt><dd>${fmt(W.men)}</dd><dt>Wages</dt><dd>${fmt(BL.watchWages(s))} a season</dd></dl>
+    <div class="row"><button class="btn center" data-a="watchmen" data-d="1" ${s.gold >= 200 ? "" : "disabled"}><b>+100 men</b><span>200 gold</span></button><button class="btn center" data-a="watchmen" data-d="-1" ${W.men > 100 ? "" : "disabled"}><b>−100 men</b></button><button class="btn center" data-a="watchcmd" ${s.gold >= 100 ? "" : "disabled"}><b>New commander</b><span>100 gold</span></button></div>
+    ${W.log.length ? `<h3 class="sub" style="margin-top:12px">Reports</h3>${W.log.slice(0, 4).map(t => `<p class="small" style="margin:3px 0">${esc(t)}</p>`).join("")}` : ""}`;
 }
 function councilCard(s) {
   const K = s.court; if (!K) return "";
@@ -925,6 +942,8 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
+  } else if (name === "watch") {
+    h = watchSheet(s) + close;
   } else if (name === "acts") {
     h = actsSheet(s) + close;
   } else if (name === "seat") {
@@ -1338,6 +1357,8 @@ function handle(a, d, el) {
     case "askans": toast(BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "chronmore": V.chronN = (V.chronN || 30) + 30; rerender(); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
+    case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
+    case "watchcmd": toast(BL.watchReplace(s)); changed({ keep: true }); return;
     case "seatopen": V.seatK = d.k; V.sheet = "seat"; rerender(); return;
     case "councilopen": if (!s.court.cands[d.k] || !s.court.cands[d.k].length) BL.refreshCourt(s); V.councilSeat = d.k; V.sheet = "council"; rerender(); return;
     case "appoint": toast(BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;
