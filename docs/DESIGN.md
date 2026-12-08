@@ -172,7 +172,7 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 Enemies you beat but don't kill come back changed and remember what happened (v0.5).
 
 ## Dynasty (v0.4)
-- Marriage and children with inherited traits; raising heirs; passing on the secret; succession by your house's law; everything passes down (titles, holdings, laws, gold and debts, heirlooms, companies, sworn lords, council, the Last Wall, the ledger, the Hollow if the heir can hold it); death titles; Chronicle and family tree; the Lich's door. Game over only if the bloodline ends, you're dethroned with no family left, or the darkness overruns the realm.
+- Marriage and children with inherited traits; raising heirs; passing on the secret; succession by your house's law; everything passes down (titles, holdings, laws, gold and debts, heirlooms, companies, sworn lords, council, the Last Wall, the ledger, the Hollow if the heir can hold it); death titles; Chronicle and family tree; the Lich's door. **Heir (Renzio's call, v0.4):** you can name any child as heir at any time; if you don't, the succession law (eldest, eldest son, the ablest) decides, and a passed-over child may resent it and press a claim. The secret passes only to an heir who knows it. Game over only if the bloodline ends, you're dethroned with no family left, or the darkness overruns the realm.
 
 ## Events
 A few hundred hand-written event cards with conditions and 2–4 choices; event chains for the bigger stories. About 90 now.
@@ -188,7 +188,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## Tech
 - Static PWA on GitHub Pages, no build step. Repo `zio23-byte/bloodline`. The repo (with `CLAUDE.md` and `docs/`) is the single source of truth across Claude accounts and chats.
-- Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
+- Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `intrigue.js`, `dynasty.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
 - Seeded randomness; content as data; battles saved as replay records.
 - Testing: node fuzz and balance sims (including lives that start as a lord), battle calibration, Playwright at phone sizes.
 
@@ -198,7 +198,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - **v0.2b: throne and Church.** Done as v0.2.5. **v0.2.6:** two tracks a season.
 - **v0.3a: the court.** Done as v0.3.0: council and authority, approval list, audits, secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March, Wraith Host.
 - **v0.3b: marriages and missions.** Built as v0.3.5: marriages and the marriage road (marry the royal child; if the heir dies first, the crown passes to you), arranged matches, agents and eight mission types, the standing spy network and enemy spies, adventurers (lairs, ruins, the Wilds), the Mind (E–B). Details in HANDOFF.
-- **v0.4: the dynasty** (with the Lich's door).
+- **v0.4: the dynasty.** Built as v0.4.0: children, education (arms, statecraft, the Church, the art), wards and hostages, naming an heir or the succession law, regencies, sibling claims, passing on the secret, death titles, the family tree, the Lich's door. Details in HANDOFF.
 - **v0.5: the darkness and depth** (two parts).
 - **v0.6: content and balance.** 300+ events, full tuning.
 - **v1.0: the backbone, complete.** Renzio approves it.

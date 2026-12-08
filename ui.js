@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v0.3.5";              // keep in step with sw.js
+const APP_VERSION = "v0.4.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -283,7 +283,7 @@ function tabHero(s) {
   const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
   const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[raw + 1] : null, L = loreLine(h);
   const tacState = t => { const k = s.tactics[t]; return k ? (k.m ? '<span class="pill good">Mastered</span>' : '<span class="pill">Known</span>') : '<span class="pill">Unknown</span>'; };
-  return `<div class="card"><h2>${esc(h.name)}</h2><p class="small muted" style="margin:0">${esc(bg.name)}, age ${h.age}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
+  return `<div class="card"><h2>${esc(h.name)}</h2><p class="small muted" style="margin:0">${s.dyn && s.dyn.gen > 1 ? `Of House ${esc(s.house ? s.house.name : "")}, generation ${s.dyn.gen}` : esc(bg.name)}, age ${h.age}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
     ${fold("traits", `<span class="row" style="gap:6px">${h.traits.map(t => `<span class="chip">${esc(C.TRAITS[t].name)}</span>`).join("")}</span>`, h.traits.map(t => `<p class="small" style="margin:4px 0"><b>${esc(C.TRAITS[t].name)}</b> <span class="muted">${esc(C.TRAITS[t].desc)}</span></p>`).join(""))}</div>
   <div class="card"><h2>Attributes</h2><div class="grid3">${C.STATS.map(k => `<div class="stat"><div class="k">${C.STAT_NAMES[k]}</div><div class="v">${h.stats[k]}</div></div>`).join("")}</div>
     ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
@@ -296,7 +296,7 @@ function tabHero(s) {
     ${raw > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[h.lore]}. Seek lore.</p>` : ""}
     <p class="small muted" style="margin:8px 0 0">Hollow ${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))} · Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}</p>
     ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
-  ${mindCard(s)}${heroBlades(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal</h2><p class="small muted" style="margin:0 0 6px">Stop hiding. Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}
+  ${mindCard(s)}${lichCard(s)}${heroBlades(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal</h2><p class="small muted" style="margin:0 0 6px">Stop hiding. Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}
   <div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
     ${Object.keys(C.TACTICS).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
     ${s.books.length ? `<p class="small muted" style="margin:10px 0 0">Your war books: ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
@@ -346,7 +346,7 @@ function tabCourt(s) {
   if (s.title >= 4) {
     const L = R.liege;
     h += `<div class="card"><h2>Fealty</h2><p class="small muted" style="margin:0">${L ? `You are sworn to House ${esc(C.HOUSES[L].name)} (${esc(C.HOUSES[L].head)}). They expect men when they go to war, and they'll protect what's theirs. Attacking their lords breaks the oath.` : "You are sworn to no one. Nobody protects you, and nobody calls on you."}</p>${L ? `<button class="btn" data-a="renounce"><b>Renounce your oath</b><span>House ${esc(C.HOUSES[L].name)} will take it badly.</span></button>` : ""}</div>`;
-    h += councilCard(s) + marriageCard(s) + agentsCard(s) + wallCard(s) + prisonersCard(s);
+    h += councilCard(s) + marriageCard(s) + familyCard(s) + agentsCard(s) + wallCard(s) + prisonersCard(s);
     h += throneCard(s) + lawsCard(s);
     const sw = BL.sworn(s);
     h += `<div class="card"><h2>Sworn lords <span class="pill">${sw.length}</span></h2>${sw.length ? sw.sort((a, b) => R.hold[b].levy - R.hold[a].levy).map(id => lordCard(s, id)).join("") : `<p class="small muted" style="margin:0">No lords are sworn to you yet. Take a holding and accept its lord's oath, or turn a lord with gold or fear.</p>`}</div>`;
@@ -355,6 +355,7 @@ function tabCourt(s) {
   if (BL.nightOpen(s)) { const N = s.night; h += `<div class="card night"><h2>${esc(N.name.replace(/^./, x => x.toUpperCase()))}</h2><p class="small muted" style="margin:0">Your second life. ${N.deeds} night${N.deeds === 1 ? "" : "s"} ridden. ${esc(BL.creedLine(N.creed))} Your day is your alibi: being seen with your men or at court covers you well; nights alone don't.</p></div>`; }
   if (s.crown) { const op = BL.churchOp(s); h += `<div class="card"><h2>The Church <span class="pill" style="color:${opColor(op + 50)}">${op}</span></h2><p class="small muted" style="margin:0 0 6px">${esc(C.CHURCH.head)} at ${esc(C.CHURCH.seat)}. ${s.crown.revealed ? "The Church has called a holy war against you." : "The Church crowns kings, hunts witches, and watches you. It won't crown anyone it distrusts (below 0), or anyone the realm whispers about. Suspicion, infamy and banning witch trials sour it; gifts sweeten it."}</p>${s.crown.revealed ? "" : `<div class="row"><button class="btn" data-a="tithe" data-n="50" ${s.gold >= 50 ? "" : "disabled"}><b>Give 50 gold</b></button><button class="btn" data-a="tithe" data-n="250" ${s.gold >= 250 ? "" : "disabled"}><b>Give 250 gold</b></button></div>`}</div>`; }
   if (s.title < 4) h += `<div class="card"><h2>The Last Wall</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
+  if (s.title < 4) h += familyCard(s);
   h += advCard(s);
   if (s.house) h += `<div class="card"><h2>House ${esc(s.house.name)}</h2><div class="banner-preview">${bannerSVG(s.house.sigil, 96)}</div><p style="text-align:center;font-family:var(--head);margin:4px 0 0">"${esc(s.house.words)}"</p></div>`;
   else if (s.company) h += `<div class="card"><h2>${esc(s.company.name)}</h2><div class="banner-preview">${bannerSVG(s.company.banner, 96)}</div><p class="small muted" style="text-align:center;margin:0">When you become a lord, this banner can become your house sigil.</p></div>`;
@@ -486,6 +487,56 @@ function sheetMind(s) {
   return `<h2>The Mind</h2>${V.mindLast ? `<div class="co" style="border-color:#4b4285"><p class="small" style="margin:0">${esc(V.mindLast)}</p></div>` : ""}<p class="muted small">Mana ${Math.round(s.hero.mana)}. The chance they feel it is shown on each.</p>
   ${T.map(t => `<div class="co"><div class="top"><b>${esc(t.name)}</b><span class="pill">${Math.round(BL.mindChance(s, t.will) * 100)}% to feel it</span></div>${t.note ? `<p class="small muted" style="margin:2px 0 4px">${esc(t.note)}</p>` : ""}<div class="row">${t.powers.map(p => `<button class="btn center" data-a="mind" data-k="${esc(t.key)}" data-p="${p}" ${s.hero.mana < C.MIND[p].mana ? "disabled" : ""}><b>${esc(C.MIND[p].name)}</b><span>${C.MIND[p].mana} mana</span></button>`).join("")}</div></div>`).join("") || `<p class="muted">No one your Mind can reach right now.</p>`}${close}`;
 }
+/* ---------- v0.4: the dynasty ---------- */
+const kidLine = (s, k) => { const a = BL.kidAge(s, k); return `${k.sex === "f" ? "Daughter" : "Son"}, ${a || "under a year"}${a ? "" : ""}`; };
+function familyCard(s) {
+  const D = s.dyn; if (!D) return "";
+  const kids = BL.kids(s), heir = BL.heir(s), named = D.heir && BL.kidById(s, D.heir), lawH = BL.lawHeir(s);
+  const sp = BL.spouse && BL.spouse(s);
+  if (!kids.length && !(D.sibs || []).some(x => x.alive) && !D.wards.length && !D.regent) return sp || s.title < 4 ? `<div class="card"><h2>Your family</h2><p class="small muted" style="margin:0">${sp ? `No children yet. With ${esc(sp.name)}, they'll come.` : "No children. When you marry, they'll come, and one of them will carry the line on when you die."}${s.hero.lich ? " Not any more: the dead don't have children." : ""}</p></div>` : "";
+  const rows = kids.map(k => { const a = BL.kidAge(s, k), isH = heir === k, T = BL.tutors(s, k), canEdu = a >= 6 && a < 16 && !k.ward;
+    const pills = `${isH ? ` <span class="pill gold">${named === k ? "Your heir" : "Heir by law"}</span>` : ""}${k.knows ? ' <span class="pill hollow">Knows</span>' : ""}${k.ward ? ` <span class="pill">Ward of ${esc(C.HOUSES[k.ward].name)}</span>` : ""}${k.resent >= 40 ? ' <span class="pill bad">Resentful</span>' : ""}`;
+    return fold("kid-" + k.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(k.name)}</b> <span class="small muted">${kidLine(s, k)}</span></span>${pills}</span>`,
+      `<p class="small muted" style="margin:0 0 4px">${k.traits.length ? traitPills(k.traits, C.TRAITS) : "No marked traits yet."}${k.blood ? ' <span class="pill hollow" title="The dead and the dreaming come easier to them.">Old blood</span>' : ""}${k.touched ? ' <span class="pill">Touched by death</span>' : ""}</p>
+      ${a >= 6 ? `<p class="tiny dim" style="margin:0 0 4px">${a >= 16 ? "" : "Shaping up: "}might ${Math.round(k.pot.might)}, agility ${Math.round(k.pot.agility)}, arcana ${Math.round(k.pot.arcana)}, will ${Math.round(k.pot.will)}, presence ${Math.round(k.pot.presence)}, cunning ${Math.round(k.pot.cunning)}. Love for you ${Math.round(k.love)}.</p>` : ""}
+      ${canEdu ? `<label class="lab">Taught${k.edu ? ` · ${esc(C.EDU[k.edu].name)}, by ${esc((T.find(t => t.id === k.tutor) || { name: "no one" }).name.split(",")[0])}` : ""}</label><div class="seg">${Object.keys(C.EDU).filter(e => e !== "arts" || s.origin).map(e => `<button data-a="eduopen" data-id="${k.id}" data-v="${e}" class="${k.edu === e ? "on" : ""}">${esc(C.EDU[e].name)}</button>`).join("")}</div>` : a < 6 ? `<p class="tiny dim" style="margin:0">Lessons start at six.</p>` : ""}
+      <div class="row">${!isH || !named ? `<button class="btn center" data-a="nameheir" data-id="${k.id}" ${D.namedAt > s.turn - 4 ? "disabled" : ""}><b>Name as heir</b></button>` : ""}${s.origin && !k.knows && a >= 12 ? `<button class="btn center hollow" data-a="tell" data-id="${k.id}"><b>Tell the secret</b></button>` : ""}${a >= 7 && a < 16 && !k.ward && s.title >= 4 ? `<button class="btn center" data-a="fosteropen" data-id="${k.id}"><b>Send as a ward</b></button>` : ""}${k.ward ? `<button class="btn center" data-a="recallward" data-id="${k.id}"><b>Bring home</b></button>` : ""}</div>`, "row-fold"); }).join("");
+  const sibs = (D.sibs || []).filter(x => x.alive);
+  const law = s.realm && s.realm.laws ? C.LAWS.succession.opts[s.realm.laws.succession || "eldest"].name.toLowerCase() : "eldest child";
+  return `<div class="card"><h2>Your family <span class="pill">Generation ${D.gen}</span></h2>
+    ${D.regent ? `<p class="small" style="color:var(--warn);margin:0 0 6px">${esc(D.regent.who)} rules as regent until you come of age.</p>` : ""}
+    <p class="tiny dim" style="margin:0 0 6px">When you die you go on as your heir: the one you name, or by your law (${esc(law)}) ${lawH ? `: now ${esc(lawH.name)}` : ""}. A passed-over child may resent it. ${s.origin ? "Only an heir who knows the secret keeps the Hollow." : ""}</p>
+    ${rows}${sibs.length ? `<label class="lab">Brothers and sisters</label>${sibs.map(x => `<p class="small" style="margin:3px 0"><b>${esc(x.name)}</b> <span class="muted">${x.landed ? `lord of ${esc(HNm(x.landed))}` : x.resent >= 40 ? "resentful" : "at court"}</span></p>`).join("")}` : ""}
+    ${s.title >= 4 ? `<label class="lab">Wards in your hall</label>${D.wards.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="muted">of ${esc(HNm(w.from))}${w.hostage ? ", a hostage in all but name" : ""}</span></span><button class="btn" style="width:auto;padding:4px 10px;margin:0" data-a="returnward" data-id="${w.id}"><b>Send home</b></button></div>`).join("") || `<p class="tiny dim" style="margin:0">None. A lord whose child grows up at your table doesn't rise against you.</p>`}${BL.wardTargets(s).length ? `<button class="btn center" data-a="wardopen"><b>Take a lord's child as a ward</b></button>` : ""}` : ""}</div>`;
+}
+function sheetEdu(s) {
+  const k = BL.kidById(s, V.eduKid), e = V.eduKind, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+  if (!k) return close;
+  const T = BL.tutors(s, k).filter(t => t.kinds.includes(e));
+  return `<h2>${esc(k.name)}: ${esc(C.EDU[e].name)}</h2><p class="muted small">${esc(C.EDU[e].desc)} A better tutor teaches more, and a well-taught child often comes of age with a trait from it.</p>
+  ${T.map(t => `<button class="btn" data-a="educate" data-t="${esc(t.id)}"><b>${esc(t.name)}</b><span>${t.id === "you" ? "Your own time. They'll love you for it." : t.id === "companion" ? "Your teacher." : `Skill ${t.skill}`}${t.cost ? ` · ${t.cost} gold a season` : ""}</span></button>`).join("")}${close}`;
+}
+function sheetFoster(s) {
+  const k = BL.kidById(s, V.fosterKid), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+  return `<h2>Send ${esc(k ? k.name : "")} as a ward</h2><p class="muted small">Fostered at a great house until sixteen: the house warms to you (+20), and your child learns presence and cunning, and may come home silver-tongued. If you go to war with them, your child is their hostage.</p>
+  ${BL.fosterTargets(s).map(h => `<button class="btn" data-a="foster" data-h="${h}"><b>House ${esc(C.HOUSES[h].name)}</b><span>${esc(C.HOUSES[h].head)} · opinion of you ${Math.round(s.realm.houses[h].op)}</span></button>`).join("")}${close}`;
+}
+function sheetWard(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+  return `<h2>Take a ward</h2><p class="muted small">A sworn lord's child raised at your court. A loyal lord is honoured; a doubtful or beaten one sends a hostage and resents it, but won't rebel while you hold them.</p>
+  ${BL.wardTargets(s).map(id => { const L = s.realm.hold[id].lord; return `<button class="btn" data-a="takeward" data-id="${id}"><b>${esc(L.name)}</b><span>${esc(HNm(id))} · opinion ${Math.round(L.op)}${L.op < 40 || L.kneeled ? " · would be a hostage" : ""}</span></button>`; }).join("")}${close}`;
+}
+function lichCard(s) {
+  if (s.hero.lich) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">You walked through it ${Math.floor((s.turn - (s.hero.lichAt || 0)) / 4)} years ago. You don't age. You'll have no more children. Your lords, your kin and your companion feel you growing cold, and every year someone notices you haven't changed.</p></div>`;
+  if (!BL.canLich(s)) return "";
+  return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0 0 6px">Necromancy S. Stop your heart and go on without it: no more ageing, ever. The price: no more children, a little of your humanity gone every year (lords, kin and companion drift away), and the Church hunting you forever.</p><button class="btn center hollow" data-a="lich"><b>Open the door</b><span>It never closes again.</span></button></div>`;
+}
+function treeCard(s) {
+  const D = s.dyn; if (!D || D.rulers.length < 2 && !BL.kids(s).length) return "";
+  const rows = D.rulers.map((r, i) => `<p class="${i === D.rulers.length - 1 ? "big" : ""}" style="margin:4px 0">${"&nbsp;".repeat(0)}<b>${esc(r.name)}${r.title ? " " + esc(r.title) : ""}</b> <small>Generation ${r.gen}${r.peak ? ` · ${esc(r.peak)}` : ""}${r.age ? ` · died at ${r.age}` : " · rules now"}</small></p>`).join("");
+  const kids = BL.kids(s);
+  return `<div class="card chron"><h2>House ${esc(s.house ? s.house.name : s.hero.name)}</h2>${rows}${kids.length ? `<p class="small muted" style="margin:6px 0 0">Children of ${esc(s.hero.name)}: ${kids.map(k => esc(k.name) + (BL.heir(s) === k ? " (heir)" : "")).join(", ")}.</p>` : ""}${(D.dead || []).length ? `<p class="tiny dim" style="margin:4px 0 0">Gone before their time: ${D.dead.map(x => esc(x.name)).join(", ")}.</p>` : ""}</div>`;
+}
 function sheetCouncil(s) {
   const k = V.councilSeat, K = s.court, nm = BL.seatName(s, k), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const comp = s.companion && s.companion.alive && !Object.values(K.seats).some(c => c && c.companion);
@@ -554,7 +605,7 @@ const R2 = C.RANKS;
 function tabChron(s) {
   const list = s.chronicle.slice().reverse();
   const bat = s.battles.slice().reverse().slice(0, 12);
-  return `<div class="card chron"><h2>Chronicle of ${esc(s.hero.name)}</h2>${list.map(e => `<p class="${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`).join("")}</div>
+  return `${treeCard(s)}<div class="card chron"><h2>Chronicle of ${esc(s.dyn && s.dyn.gen > 1 && s.house ? "House " + s.house.name : s.hero.name)}</h2>${list.map(e => `<p class="${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`).join("")}</div>
   ${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? window.BLM.battle(b, s) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}<p class="tiny dim">Still diagrams for now; animated replays arrive in v1.1.</p></div>` : ""}`;
 }
 
@@ -769,6 +820,9 @@ function renderSheet(name) {
   else if (name === "mission") h = sheetMission(s);
   else if (name === "adv") h = sheetAdv(s);
   else if (name === "mind") h = sheetMind(s);
+  else if (name === "edu") h = sheetEdu(s);
+  else if (name === "foster") h = sheetFoster(s);
+  else if (name === "ward") h = sheetWard(s);
   else if (name === "wall") h = sheetWall(s);
   else if (name === "grant") h = sheetGrant(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
@@ -874,9 +928,9 @@ function sheetCastellan(s) {
 function renderDeath(s) {
   const d = s.dead, sh = $("#sheet"), big = s.chronicle.filter(e => e.big).slice(-8);
   sh.innerHTML = `<div class="wrap fade" style="text-align:center"><div class="pop"><div class="crest" style="margin-top:20px">${bannerSVG(s.house ? s.house.sigil : s.company ? s.company.banner : null, 90)}</div>
-    <h2 style="font-size:28px">Here lies ${esc(BL.heroName(s))}</h2><p class="muted">${esc(d.cause)}.<br>${esc(BL.titleName(s))}. ${esc(d.date)}, aged ${d.age}.</p>
+    <h2 style="font-size:28px">Here lies ${esc(BL.heroName(s))}${s.dyn && s.dyn.rulers.length ? " " + esc(s.dyn.rulers[s.dyn.rulers.length - 1].title || "") : ""}</h2><p class="muted">${esc(d.cause)}.<br>${esc(BL.titleName(s))}. ${esc(d.date)}, aged ${d.age}.</p>
     <div class="card chron" style="text-align:left"><h2>What the chronicle remembers</h2>${big.map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") || '<p class="muted">Not much.</p>'}</div>
-    <p class="small muted">In v0.4 your heir will take up the bloodline here. For now, a new life begins at sixteen.</p>
+    <p class="small muted">${s.dyn && s.dyn.gen > 1 ? `The line of House ${esc(s.house ? s.house.name : "")} ends after ${s.dyn.gen} generations, with no child to carry it on.` : "No child to carry the line on. The bloodline ends here."}</p>
     <button class="btn primary center" data-a="new"><b>Begin a new life</b></button><button class="btn center" data-a="totitle"><b>Title screen</b></button></div></div>`;
   sh.hidden = false; document.body.classList.add("noscroll");
 }
@@ -1067,6 +1121,17 @@ function handle(a, d, el) {
     case "advhire": toast(BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
     case "mindopen": V.mindLast = null; V.sheet = "mind"; rerender(); return;
     case "mind": { const t = BL.useMind(s, d.k, +d.p); SFX.spell(); if (V.sheet === "mind") V.mindLast = t; else toast(t); changed({ keep: true }); return; }
+    case "eduopen": V.eduKid = +d.id; V.eduKind = d.v; V.sheet = "edu"; rerender(); return;
+    case "educate": toast(BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
+    case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { toast(BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
+    case "tell": if (!window.confirm || window.confirm("Tell them what you are?")) { toast(BL.tellSecret(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;
+    case "fosteropen": V.fosterKid = +d.id; V.sheet = "foster"; rerender(); return;
+    case "foster": toast(BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;
+    case "recallward": toast(BL.recallWard(s, +d.id)); changed({ keep: true }); return;
+    case "wardopen": V.sheet = "ward"; rerender(); return;
+    case "takeward": toast(BL.takeWard(s, d.id)); V.sheet = null; changed({ keep: true }); return;
+    case "returnward": toast(BL.returnWard(s, +d.id)); changed({ keep: true }); return;
+    case "lich": if (!window.confirm || window.confirm("Open the Lich's door? It never closes again.")) { const t = BL.openLichDoor(s); s.report = [t]; s.repDate = "The Lich's door"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "askans": toast(BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "councilopen": if (!s.court.cands[d.k] || !s.court.cands[d.k].length) BL.refreshCourt(s); V.councilSeat = d.k; V.sheet = "council"; rerender(); return;
     case "appoint": toast(BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;

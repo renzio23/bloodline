@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.3.5";
+BL.VERSION = "0.4.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1207,6 +1207,7 @@ function endSeason(s) {
   refreshSeason(s);
 }
 function ageing(s) {
+  if (s.hero.lich) return;   // v0.4: the Lich's door
   const a = s.hero.age;
   if (a >= 50 && chance(s, (a - 48) * 0.012 * (has(s, "hardy") ? 0.7 : 1))) die(s, `Died of old age at ${a}`);
   if (a >= 40 && chance(s, 0.15)) { const k = pick(s, ["might", "agility"]); if (s.hero.stats[k] > 5) { s.hero.stats[k]--; say(s, `Age is catching up with you (${C.STAT_NAMES[k]} -1).`); } }
@@ -1280,6 +1281,7 @@ BL.eventContinue = s => { const p = s.pending; if (p && p.type === "event" && p.
 
 /* ---------- death ---------- */
 function die(s, cause) {
+  if (!s.dead && BL.onDeath && BL.onDeath(s, cause)) return;   // v0.4: the line goes on through an heir
   s.dead = { cause, age: s.hero.age, date: BL.date(s) };
   chron(s, `${cause}. ${s.hero.name} was ${s.hero.age}.`, true);
   s.pending = null; s.stack = []; s.queue = []; s.plan = null; s.flow = "dead";

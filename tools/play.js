@@ -171,6 +171,28 @@ function botIntrigue(s, smart) {
     const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const t = pickR(T); const pw = smart ? t.powers[t.powers.length - 1] : pickR(t.powers); BL.useMind(s, t.key, pw); }
   }
 }
+function botDynasty(s, smart) {
+  const D = s.dyn; if (!D || process.env.NODYN) return;
+  const kids = BL.kids(s);
+  for (const k of kids) {
+    const a = BL.kidAge(s, k);
+    if (a >= 6 && a < 16 && !k.edu && !k.ward) {
+      const T = BL.tutors(s, k), heir = BL.heir(s) === k;
+      const edu = smart ? (heir && s.origin && s.suspicion < 50 ? "arts" : k.pot.might >= k.pot.cunning ? "arms" : "rule") : pickR(Object.keys(C.EDU));
+      const t = T.find(x => x.kinds.includes(edu) && (x.id === "companion" || x.id === "you" || (x.skill || 0) >= 5)) || T.find(x => x.kinds.includes(edu));
+      if (t) BL.educate(s, k.id, edu, t.id);
+    }
+    if (a >= 7 && a < 12 && !k.ward && BL.heir(s) !== k && Math.random() < (smart ? 0.03 : 0.05)) { const F = BL.fosterTargets(s); if (F.length) BL.foster(s, k.id, pickR(F)); }
+    if (a >= 13 && s.origin && !k.knows && (BL.heir(s) === k || !smart) && Math.random() < 0.2) BL.tellSecret(s, k.id);
+    if (!smart && k.ward && Math.random() < 0.02) BL.recallWard(s, k.id);
+  }
+  const ad = BL.adults(s);
+  if (smart && ad.length && !D.heir) { const best = ad.slice().sort((a, b) => (b.knows - a.knows) || BL.ability(b) - BL.ability(a))[0]; BL.nameHeir(s, best.id); }
+  if (!smart && kids.length && Math.random() < 0.03) BL.nameHeir(s, pickR(kids).id);
+  if (s.title >= 4) { const W = BL.wardTargets(s).filter(id => s.realm.hold[id].lord.op < 40); if (W.length && Math.random() < 0.1) BL.takeWard(s, W[0]); if (!smart && D.wards.length && Math.random() < 0.03) BL.returnWard(s, pickR(D.wards).id); }
+  if (BL.canLich(s) && s.hero.age >= (smart ? 55 : 30) && Math.random() < 0.3) BL.openLichDoor(s);
+  if (!smart && Math.random() < 0.02 && s.title >= 4) BL.setLaw(s, "succession", pickR(Object.keys(C.LAWS.succession.opts)));
+}
 function botRealm(s, has) {
   if (s.title < 4) return null;
   const R = s.realm;
@@ -208,6 +230,7 @@ function botAction(s) {
   botNight(s, true);
   botCourt(s, true);
   botIntrigue(s, true);
+  botDynasty(s, true);
   if (has("train_mind") && Math.random() < 0.12) return ["train_mind"];
   if (has("adventure") && Math.random() < 0.08) { const ad = s.intr.advs.find(x => !x.busy), T = BL.advTargets(s).filter(t => !s.intr.jobs.some(j => j.key === t.key)); if (ad && T.length && s.gold > ad.fee) return ["adventure", { adv: ad.id, key: T[0].key }]; }
   if (has("hold_court") && Math.random() < 0.15) return ["hold_court"];
@@ -246,6 +269,7 @@ function life(seed, smart, maxTurns = 200) {
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     if (!smart) botCourt(s, false);
     if (!smart) botIntrigue(s, false);
+    if (!smart) botDynasty(s, false);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);

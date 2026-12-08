@@ -1,0 +1,400 @@
+/* Bloodline v0.4: the dynasty. Children with inherited traits, education, wards and hostages, naming an heir and the
+   succession law, playing on as your heir, death titles, passing on the secret, and the Lich's door.
+   Extends the engine like court.js and intrigue.js do. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, rf, chance, pick, clamp, fmt, has, gain, say, sys, chron, cap } = X;
+root.BLDY = 1;
+const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
+
+/* ================= data ================= */
+C.ADULT = 16;
+// what a spouse's nature passes to a child
+C.SPOUSE_TO_TRAIT = { martial: "strong", sly: "shrewd", shrewd: "shrewd", gentle: "silver", pious: "pious", cold: "paranoid", dark: "gifted" };
+C.SPOUSE_STATS = { martial: { might: 3, agility: 1 }, sly: { cunning: 3 }, shrewd: { cunning: 2, presence: 1 }, gentle: { presence: 3 }, pious: { will: 2 }, cold: { will: 2, presence: -1 }, dark: { arcana: 4, will: 2 } };
+C.EDU = {
+  arms: { name: "Arms", desc: "The yard and the saddle. Might, agility, a head start with the sword.", stats: { might: 0.5, agility: 0.5 }, traits: ["strong", "brave", "quick", "hardy"] },
+  rule: { name: "Statecraft", desc: "Ledgers, law and people. Presence and cunning, a little generalship.", stats: { presence: 0.5, cunning: 0.5 }, traits: ["shrewd", "silver", "strategist"] },
+  faith: { name: "The Church", desc: "Letters and prayer with the priests. Will, presence; the Church will love them.", stats: { will: 0.6, presence: 0.4 }, traits: ["pious"] },
+  arts: { name: "The art", desc: "In secret: what you are. Arcana and will, and a start in necromancy. Children talk.", stats: { arcana: 0.6, will: 0.4 }, traits: ["gifted"], secret: 1 }
+};
+C.TUTOR_KINDS = {
+  you: { name: "You", desc: "Your own time. The best bond, and they become like you." },
+  companion: { name: "Your companion", desc: "Your teacher, teaching your child." },
+  council: { name: "A councillor", desc: "Skill matters." },
+  wall: { name: "A Wallsworn", desc: "Arms only." },
+  priest: { name: "A priest from Kingsreach", desc: "Faith only. 30 gold a season." },
+  master: { name: "A hired master", desc: "Arms or statecraft. 40 gold a season." }
+};
+C.LAWS.succession = { name: "Succession", opts: {
+  eldest: { name: "Eldest child", desc: "The eldest inherits, son or daughter." },
+  male: { name: "Eldest son first", desc: "Sons before daughters, then by age. The old way; your lords like it." },
+  ablest: { name: "The ablest", desc: "Whichever grown child is the strongest ruler. Passed-over elders resent it." }
+} };
+
+/* ================= state ================= */
+function initDyn(s) {
+  const D = s.dyn = s.dyn || {};
+  D.kids = D.kids || []; D.next = D.next || 1; D.heir = D.heir || null; D.gen = D.gen || 1; D.rulers = D.rulers || []; D.wards = D.wards || []; D.hostages = D.hostages || []; D.dead = D.dead || [];
+  if (s.realm && s.realm.laws && !s.realm.laws.succession) s.realm.laws.succession = "eldest";
+  if (!D.rulers.length) D.rulers.push({ name: s.hero.name, sex: s.hero.sex, from: s.turn, gen: 1 });
+  if (s.hero.lich == null) s.hero.lich = 0;
+}
+const _ic = BL.initCrown;
+BL.initCrown = function (s) { if (_ic) _ic(s); initDyn(s); };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); initDyn(s); };
+const nid = s => s.dyn.next++;
+BL.kidAge = (s, k) => Math.floor((s.turn - k.born) / 4);
+BL.kids = s => s.dyn ? s.dyn.kids.filter(k => k.alive) : [];
+BL.adults = s => BL.kids(s).filter(k => BL.kidAge(s, k) >= C.ADULT);
+BL.kidById = (s, id) => s.dyn && s.dyn.kids.find(k => k.id === +id);
+function spouseStats(s, p) {
+  if (!p.stats) { p.stats = {}; for (const k of C.STATS) p.stats[k] = ri(s, 6, 12); for (const t of p.traits) for (const k in (C.SPOUSE_STATS[t] || {})) p.stats[k] += C.SPOUSE_STATS[t][k]; }
+  return p.stats;
+}
+
+/* ================= births ================= */
+function fertile(s) {
+  const p = BL.spouse && BL.spouse(s); if (!p || p.dead || s.hero.lich) return false;
+  const mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25);
+  const father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age;
+  return mother >= 16 && mother <= 44 && father <= 65;
+}
+function newChild(s, o = {}) {
+  const p = BL.spouse(s), sex = o.sex || (chance(s, 0.5) ? "f" : "m"), ps = p ? spouseStats(s, p) : null;
+  const pool = C.NAMES[sex].filter(n => n !== s.hero.name && !s.dyn.kids.some(k => k.name === n));
+  const pot = {}; for (const k of C.STATS) pot[k] = clamp(Math.round(((s.hero.stats[k] + (ps ? ps[k] : 9)) / 2) * 0.75 + ri(s, 1, 5)), 3, 18);
+  const traits = [];
+  for (const t of s.hero.traits) if (C.TRAITS[t] && chance(s, 0.3) && traits.length < 2) traits.push(t);
+  if (p) for (const t of p.traits) { const m = C.SPOUSE_TO_TRAIT[t]; if (m && C.TRAITS[m] && !traits.includes(m) && chance(s, t === "dark" ? 0.6 : 0.3) && traits.length < 2) traits.push(m); }
+  if (!traits.length && chance(s, 0.4)) traits.push(pick(s, Object.keys(C.TRAITS)));
+  const blood = !!(p && p.traits.includes("dark")) || (s.origin && chance(s, 0.25));
+  return Object.assign({ id: nid(s), name: pick(s, pool.length ? pool : C.NAMES[sex]), sex, born: s.turn, alive: 1, pot, traits, blood, other: p ? p.name : null,
+    edu: null, tutor: null, eduPts: 0, love: ri(s, 55, 75), knows: 0, ward: null, wed: null, resent: 0 }, o);
+}
+BL.addChild = (s, o) => { initDyn(s); const k = newChild(s, o || {}); s.dyn.kids.push(k); return k; };
+function births(s) {
+  if (!fertile(s)) return;
+  const p = BL.spouse(s), n = BL.kids(s).length;
+  let ch = 0.09 * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1) * (n >= 7 ? 0 : 1);
+  if (!chance(s, ch)) return;
+  const twins = chance(s, 0.03), a = newChild(s);
+  s.dyn.kids.push(a); let t = `${p.name} gave you a ${a.sex === "f" ? "daughter" : "son"}: ${a.name}.`;
+  if (twins) { const b = newChild(s); s.dyn.kids.push(b); t = `${p.name} gave you twins: ${a.name} and ${b.name}.`; }
+  chron(s, t.replace(/^.*?gave you /, `Born to ${BL.heroName(s)} and ${p.name}: `).replace(/: (a (daughter|son)): /, ": "));
+  const mother = s.hero.sex === "f" ? null : p;
+  if (mother && chance(s, 0.02)) { p.dead = 1; s.queue.push("spouse_died:birth"); }
+  if (!mother && chance(s, 0.25)) { s.hero.hp = Math.max(1, Math.round(s.hero.hp * 0.5)); t += " It was a hard birth."; }
+  say(s, t); s.stop = s.stop || "event";
+}
+
+/* ================= education ================= */
+BL.tutors = function (s, k) {
+  const out = [{ id: "you", name: "You", kinds: ["arms", "rule", "arts", "faith"] }];
+  if (s.companion && s.companion.alive) out.push({ id: "companion", name: s.companion.name, kinds: ["arts", "rule"] });
+  if (s.court) for (const seat in s.court.seats) { const c = s.court.seats[seat]; if (c && !c.companion) out.push({ id: "cou:" + seat, name: `${c.name}, your ${BL.seatName(s, seat).toLowerCase()}`, kinds: ["rule"], skill: c.skill }); }
+  if (s.court) for (const w of s.court.wall) out.push({ id: "wall:" + w.id, name: `${w.name} of the Last Wall`, kinds: ["arms"], skill: clamp(w.sword * 2, 1, 10) });
+  out.push({ id: "priest", name: "A priest from Kingsreach", kinds: ["faith"], skill: 6, cost: 30 }, { id: "master", name: "A hired master", kinds: ["arms", "rule"], skill: 5, cost: 40 });
+  return out;
+};
+BL.educate = function (s, id, edu, tutor) {
+  const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  const a = BL.kidAge(s, k); if (a < 6 || a >= C.ADULT) return "Only children between six and sixteen are taught.";
+  if (k.ward) return `${k.name} is a ward at another hall.`;
+  const T = BL.tutors(s, k).find(t => t.id === tutor); if (!T || !T.kinds.includes(edu)) return "That tutor can't teach that.";
+  if (C.EDU[edu].secret && !s.origin) return "You have no art to teach.";
+  k.edu = edu; k.tutor = tutor;
+  return `${k.name} will be taught ${C.EDU[edu].name.toLowerCase()} by ${T.name.split(",")[0]}.${edu === "arts" ? " In secret. Children talk." : ""}`;
+};
+function tutorSkill(s, k) {
+  const t = k.tutor || ""; if (t === "you") return 7; if (t === "companion") return s.companion && s.companion.alive ? 8 : 0;
+  if (t.startsWith("cou:")) { const c = s.court && s.court.seats[t.slice(4)]; return c ? c.skill : 0; }
+  if (t.startsWith("wall:")) { const w = BL.wallById(s, +t.slice(5)); return w ? clamp(w.sword * 2, 1, 10) : 0; }
+  return t === "priest" ? 6 : t === "master" ? 5 : 0;
+}
+function schooling(s) {
+  for (const k of BL.kids(s)) {
+    const a = BL.kidAge(s, k);
+    if (k.ward) { k.eduPts += 0.5; for (const st of ["presence", "cunning"]) k.pot[st] = clamp(k.pot[st] + 0.12, 1, 20); continue; }
+    if (!k.edu || a < 6 || a >= C.ADULT) continue;
+    const sk = tutorSkill(s, k); if (!sk) { k.tutor = null; continue; }
+    const E = C.EDU[k.edu];
+    if (k.tutor === "priest" || k.tutor === "master") { const c = k.tutor === "priest" ? 30 : 40; if (s.gold < c) { k.tutor = null; say(s, `You couldn't pay ${k.name}'s tutor. ${cap(he(k))} runs wild for now.`); continue; } s.gold -= c; }
+    k.eduPts += 0.5 + sk * 0.08;
+    for (const st in E.stats) k.pot[st] = clamp(k.pot[st] + E.stats[st] * (0.15 + sk * 0.02), 1, 20);
+    if (k.tutor === "you") k.love = clamp(k.love + 1, 0, 100);
+    if (k.edu === "arts" && !k.knows) { k.knows = 1; }
+    if (k.edu === "arts" && s.title >= 1 && !(s.crown && s.crown.revealed) && chance(s, 0.02 + (a < 10 ? 0.02 : 0))) s.queue.push("child_talks:" + k.id);
+    if (k.edu === "faith" && s.crown) s.crown.church.gift += 0.2;
+  }
+}
+
+/* ================= wards and hostages ================= */
+// send a child to be fostered by a great house: the house warms to you, the child learns statecraft and is in their power
+BL.fosterTargets = s => Object.keys(C.HOUSES).filter(h => BL.houseHoldings(s, h).length && !s.realm.houses[h].war);
+BL.foster = function (s, id, h) {
+  const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  const a = BL.kidAge(s, k); if (a < 7 || a >= C.ADULT) return "Wards go between seven and sixteen.";
+  if (!BL.fosterTargets(s).includes(h)) return "Not there.";
+  k.ward = h; k.edu = null; k.tutor = null; s.realm.houses[h].op = clamp(s.realm.houses[h].op + 20, -100, 100);
+  chron(s, `Sent ${k.name} to be fostered by House ${C.HOUSES[h].name}.`);
+  return `${k.name} rides to ${C.HOUSES[h].head}'s hall as a ward. House ${C.HOUSES[h].name} takes it as an honour (+20), and holds a piece of your heart.`;
+};
+BL.recallWard = function (s, id) {
+  const k = BL.kidById(s, id); if (!k || !k.ward) return "";
+  const h = k.ward; k.ward = null; s.realm.houses[h].op -= 10;
+  return `${k.name} comes home from House ${C.HOUSES[h].name}, early. They're offended (-10).`;
+};
+// take a sworn lord's child as your ward: a lord whose child sits at your table doesn't rebel
+BL.wardTargets = s => BL.sworn(s).filter(id => !s.dyn.wards.some(w => w.from === id));
+BL.takeWard = function (s, hid) {
+  const r = s.realm.hold[hid]; if (!r || r.liege !== "you" || !r.lord) return "";
+  if (s.dyn.wards.some(w => w.from === hid)) return "You already hold one of theirs.";
+  const L = r.lord, sex = chance(s, 0.5) ? "f" : "m";
+  const w = { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${L.house}`, sex, from: hid, since: s.turn, hostage: L.op < 40 || !!L.kneeled };
+  s.dyn.wards.push(w); L.op = clamp(L.op + (w.hostage ? -6 : 6), 0, 100);
+  return w.hostage ? `${L.name} sends ${w.name} to your hall, under protest. A hostage, whatever anyone calls it. ${cap(L.name.split(" ")[0])}'s house won't rise while you hold them.` : `${L.name} sends ${w.name} to be raised at your court, and is proud of it.`;
+};
+BL.returnWard = function (s, id) {
+  const w = s.dyn.wards.find(x => x.id === +id); if (!w) return "";
+  s.dyn.wards = s.dyn.wards.filter(x => x !== w); const r = s.realm.hold[w.from];
+  if (r && r.lord) r.lord.op = clamp(r.lord.op + (w.hostage ? 8 : 3), 0, 100);
+  return `${w.name} goes home to ${r ? r.lord ? r.lord.name : "their family" : "their family"}.`;
+};
+
+/* ================= naming an heir, and the law ================= */
+BL.lawHeir = function (s) {
+  const law = (s.realm && s.realm.laws && s.realm.laws.succession) || "eldest";
+  let L = BL.kids(s); if (!L.length) return null;
+  const grown = L.filter(k => BL.kidAge(s, k) >= C.ADULT);
+  const byAge = (a, b) => a.born - b.born || a.id - b.id;
+  if (law === "male") L = L.slice().sort((a, b) => (a.sex === "m" ? 0 : 1) - (b.sex === "m" ? 0 : 1) || byAge(a, b));
+  else if (law === "ablest" && grown.length) L = grown.slice().sort((a, b) => BL.ability(b) - BL.ability(a) || byAge(a, b));
+  else L = L.slice().sort(byAge);
+  return L[0];
+};
+BL.ability = k => Math.round(k.pot.presence + k.pot.cunning + k.pot.will * 0.5 + k.pot.might * 0.5 + (k.traits.includes("strategist") ? 4 : 0) + (k.traits.includes("shrewd") ? 3 : 0));
+BL.heir = s => { const D = s.dyn; if (!D) return null; const h = D.heir && BL.kidById(s, D.heir); return h && h.alive ? h : BL.lawHeir(s); };
+BL.nameHeir = function (s, id) {
+  const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  const D = s.dyn, lawH = BL.lawHeir(s);
+  if (D.heir === k.id) return `${k.name} is already your heir.`;
+  if (D.namedAt > s.turn - 4) return "You named an heir this year. Changing it again so soon would look like weakness.";
+  D.heir = k.id; D.namedAt = s.turn; k.resent = 0;
+  let t = `${k.name} is your named heir.`;
+  if (lawH && lawH !== k) { lawH.resent = Math.max(lawH.resent, 40); t += ` By law it should have been ${lawH.name}, who won't forget it.`; if (s.realm.laws.succession === "male" && k.sex === "f" && lawH.sex === "m") for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op - 3, 0, 100); }
+  chron(s, `Named ${k.name} heir.`);
+  return t;
+};
+
+/* ================= death and succession ================= */
+const reignYears = s => { const R = s.dyn && s.dyn.rulers[s.dyn.rulers.length - 1]; return R ? Math.floor((s.turn - (R.from || 0)) / 4) : 0; };
+const TITLE_FOR = [
+  [s => s.crown && s.crown.revealed, "the Necromancer"],
+  [s => s.hero.lich, "the Undying"],
+  [(s, c) => /Burned/.test(c), "the Burned"],
+  [s => s.title >= 6 && s.dyn.usurp, "the Usurper"],
+  [s => s.title >= 6 && BL.royalMatch && BL.royalMatch(s), "the Consort"],
+  [s => s.infamy >= 120 && s.infamy > s.renown / 3, "the Cruel"],
+  [s => s.hero.age < 30, "the Young"],
+  [s => s.title >= 6 && reignYears(s) >= 25, "the Great"],
+  [s => s.renown >= 1500 && s.infamy < 30, "the Just"],
+  [s => s.hero.age >= 70, "the Old"],
+  [s => BL.swordRank(s) >= 4, "the Blade"],
+  [s => BL.mineAll && BL.mineAll(s).length >= 14 && reignYears(s) < 25, "the Conqueror"],
+  [s => s.wins >= 150, "the Victorious"],
+  [s => s.title >= 6 && reignYears(s) < 6, "the Brief"],
+  [s => s.title >= 6, "the Crowned"],
+  [s => s.title >= 4, "the Builder"],
+  [() => true, "the Sellsword"]
+];
+BL.deathTitle = (s, cause) => TITLE_FOR.find(([f]) => { try { return f(s, cause || ""); } catch (e) { return false; } })[1];
+BL.onDeath = function (s, cause) {
+  initDyn(s); const D = s.dyn, k = BL.heir(s);
+  const title = BL.deathTitle(s, cause), old = s.hero.name;
+  const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: cause, age: s.hero.age, title, peak: BL.titleName(s) });
+  if (!k) return false;   // the line ends
+  chron(s, `${cause}. ${old} ${title} was ${s.hero.age}.`, true);
+  succeed(s, k, cause, title);
+  return true;
+};
+function succeed(s, k, cause, title) {
+  const D = s.dyn, H = s.hero, oldName = H.name, wasLaw = BL.lawHeir(s), K = s.court, R = s.realm;
+  const lines = [`${oldName} ${title} is dead. ${cause}.`];
+  if (!k.grown) BL.growKid(s, k);
+  const minor = BL.kidAge(s, k) < C.ADULT, knows = !!(k.knows || k.edu === "arts");
+  // the new hero
+  const nh = { name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
+    sword: k.sword || 0, necro: 0, lore: 0, lorePts: 0, gen: k.gen || 0, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
+  for (const st of C.STATS) nh.stats[st] = clamp(Math.round(nh.stats[st]), 3, 20);
+  if (s.origin && knows) {
+    nh.necro = Math.max(k.necro || 0, Math.round(H.necro * 0.15)); nh.lore = Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];
+    if (H.mind >= 0 && k.edu === "arts") nh.mind = 0;
+  }
+  s.hero = nh;
+  D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen });
+  // the secret and the Hollow
+  if (s.origin && !knows) {
+    s.origin = null; const n = BL.hollowCount(s);
+    s.hollow = { skeleton: 0, ghoul: 0, deathknight: 0, creatures: [], dkNames: [] };
+    if (n) lines.push(`${k.name} never knew what ${his({ sex: D.rulers[D.rulers.length - 2].sex })} parent was. ${fmt(n)} dead in the Hollow go back to the earth.`);
+    if (s.companion && s.companion.alive) { s.companion.alive = false; lines.push(`${s.companion.name} leaves the funeral early and isn't seen again.`); }
+    if (s.night) s.night.unlocked = 0;
+    s.suspicion = /Burned/.test(cause) ? 35 : Math.round(s.suspicion * 0.2);
+  } else if (s.origin) {
+    // trim the Hollow to what the heir can hold
+    const cap2 = BL.dominion(s); let trimmed = 0;
+    while (BL.hollowUsed(s) > cap2 && BL.hollowCount(s) > 0) { if (s.hollow.creatures.length) { s.hollow.creatures.pop(); trimmed++; } else if (s.hollow.deathknight) { s.hollow.deathknight--; trimmed++; } else if (s.hollow.ghoul) { const d = Math.min(s.hollow.ghoul, 20); s.hollow.ghoul -= d; trimmed += d; } else { const d = Math.min(s.hollow.skeleton, 50); s.hollow.skeleton -= d; trimmed += d; } }
+    lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
+    if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
+    if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }
+    s.suspicion = Math.round(s.suspicion * 0.5);
+  }
+  s.hero.hp = BL.maxHp(s); s.hero.mana = BL.maxMana(s);
+  s.renown = Math.round(s.renown * 0.5); s.infamy = Math.round(s.infamy * 0.5);
+  if (/Burned/.test(cause)) s.infamy += 10;
+  // the spouse becomes the dowager; their house is still kin
+  if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }
+  // brothers and sisters
+  const sibs = D.kids.filter(x => x !== k);
+  D.dead = D.dead.concat(D.kids.filter(x => !x.alive).map(x => ({ name: x.name, gen: D.gen - 1 })));
+  D.sibs = sibs.filter(x => x.alive).map(x => Object.assign(x, { sib: 1 }));
+  D.kids = []; D.heir = null;
+  // the people around the throne
+  const drop = minor ? 15 : 8;
+  if (R) for (const id of BL.sworn(s)) R.hold[id].lord.op = clamp(R.hold[id].lord.op - drop + (k.traits.includes("silver") ? 4 : 0), 0, 100);
+  if (K) { for (const c of Object.values(K.seats)) if (c) { c.op = clamp(c.op - 6, 0, 100); if (c.knows && !knows) c.knows = 0; } for (const w of K.wall) { w.bond = Math.round(w.bond * 0.5); w.knows = knows ? w.knows : 0; } }
+  for (const c of s.companies) if (c.captain) c.captain.bond = Math.round((c.captain.bond || 20) * 0.6);
+  if (s.crown && !s.crown.revealed) { if (k.edu === "faith" || k.traits.includes("pious")) s.crown.church.gift += 10; }
+  if (minor) { D.regent = { until: k.born + C.ADULT * 4, who: D.dowager ? D.dowager.name : K && K.seats.hand ? K.seats.hand.name : "your council" }; lines.push(`${k.name} is only ${s.hero.age}. ${D.regent.who} rules as regent until ${he(k)} comes of age, and your lords are uneasy.`); }
+  // a passed-over child
+  const rival = wasLaw && wasLaw !== k && wasLaw.alive ? wasLaw : sibs.find(x => x.alive && x.resent >= 40);
+  if (rival) { rival.resent = Math.max(rival.resent, 50); s.queue.push("sibling_claim:" + rival.id); }
+  D.lastSucc = { lines, from: oldName, title, to: k.name };
+  // clear the stage, as death does
+  s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^sibling_claim/.test(q)); s.plan = null;
+  if (s.flow === "dead") s.flow = "act";
+  X.openEvent(s, "succeeded");
+  s.stop = s.stop || "event";
+  chron(s, `${k.name} became head of House ${s.house ? s.house.name : BL.heroName(s)}.`, true);
+}
+BL.sibById = (s, id) => s.dyn && (s.dyn.sibs || []).find(x => x.id === +id);
+
+/* ================= telling the secret, and the Lich's door ================= */
+BL.tellSecret = function (s, id) {
+  const k = BL.kidById(s, id); if (!k || !k.alive || !s.origin) return "";
+  if (k.knows) return `${k.name} already knows.`;
+  if (BL.kidAge(s, k) < 12) return `${k.name} is too young to keep it.`;
+  const p = clamp(0.35 + k.love / 150 + (k.blood ? 0.2 : 0) - (k.traits.includes("pious") || k.edu === "faith" ? 0.35 : 0) + s.hero.stats.presence * 0.01, 0.05, 0.95);
+  if (chance(s, p)) { k.knows = 1; k.love = clamp(k.love + 5, 0, 100); return `You tell ${k.name} everything. ${k.blood ? `${cap(he(k))} isn't even surprised. "I hear them too."` : `${cap(he(k))} is quiet a long time, and then asks to see.`} When you die, the Hollow can pass to ${him(k)}.`; }
+  k.love = clamp(k.love - 25, 0, 100); k.knows = 1; k.horror = 1;
+  return `${k.name} hears you out, white-faced, and leaves without a word. ${cap(he(k))} knows now, and wishes ${he(k)} didn't. ${gain(s, { suspicion: 5 })}.`;
+};
+BL.canLich = s => !!s.origin && BL.artRank(s) >= 5 && !s.hero.lich;
+BL.openLichDoor = function (s) {
+  if (!BL.canLich(s)) return "";
+  s.hero.lich = 1; s.hero.lichAt = s.turn;
+  chron(s, `${BL.heroName(s)} opened the Lich's door, at ${s.hero.age}.`, true);
+  return `You open the last door and walk through it. Your heart stops, and you go on. You will not age again. You will have no more children. And something warm in you is going out, a little more each year.`;
+};
+function lichSeason(s) {
+  if (!s.hero.lich) return;
+  for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 0.3, 0, 100);
+  if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 0.3, 0, 100);
+  for (const k of BL.kids(s)) k.love = clamp(k.love - 0.4, 0, 100);
+  if (s.crown && !s.crown.revealed) s.crown.church.gift -= 0.5;
+  if (s.season === 0) { gain(s, { suspicion: 3 }); if (chance(s, 0.25)) s.queue.push("lich_hunt"); }
+}
+/* ================= each season ================= */
+function dynSeason(s) {
+  initDyn(s); const D = s.dyn;
+  const p = BL.spouse && BL.spouse(s);
+  if (p && !p.dead && s.season === 0) { p.age = (p.age || 25) + 1; if (p.age > 55 && chance(s, (p.age - 53) * 0.015)) { p.dead = 1; s.queue.push("spouse_died:age"); } }
+  births(s);
+  schooling(s);
+  lichSeason(s);
+  if (D.regent && s.turn >= D.regent.until) { say(s, `${s.hero.name} is of age, and the regency ends.`); D.regent = null; }
+  for (const x of D.sibs || []) if (x.alive && x.resent >= 70 && s.season === 2 && chance(s, 0.15) && !s.queue.some(q => /^sibling_claim/.test(q))) s.queue.push("sibling_claim:" + x.id);
+  for (const k of BL.kids(s)) {
+    const a = BL.kidAge(s, k);
+    if (a < 5 && chance(s, 0.006)) s.queue.push("child_sick:" + k.id);
+    if (s.season === 0 && (s.turn - k.born) / 4 === C.ADULT) s.queue.push("coming_of_age:" + k.id);
+    if (k.ward) { const W = s.realm.houses[k.ward]; if (!W || !BL.houseHoldings(s, k.ward).length) { k.ward = null; continue; } if (W.war && !k.warned) { k.warned = 1; s.queue.push("ward_hostage:" + k.id); } if (a >= C.ADULT) { say(s, `${k.name} comes home from House ${C.HOUSES[k.ward].name}, grown.`); k.wardOf = k.ward; k.ward = null; } }
+    if (a >= C.ADULT && D.heir && D.heir !== k.id && k.resent > 0 && k.resent < 100) k.resent = clamp(k.resent + 0.5, 0, 100);
+  }
+  // wards in your hall
+  for (const w of D.wards.slice()) {
+    const r = s.realm.hold[w.from]; if (!r || r.liege !== "you" || !r.lord) { D.wards = D.wards.filter(x => x !== w); continue; }
+    if (r.lord.op < 25) r.lord.op += 1.5;   // a lord with a child at your table thinks twice
+    if (s.turn - w.since >= 32) { D.wards = D.wards.filter(x => x !== w); r.lord.op = clamp(r.lord.op + 10, 0, 100); say(s, `${w.name}, grown at your court, goes home to ${hm(w.from)} as one of yours.`); }
+  }
+}
+const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The ");
+const _cos = BL.courtSeason;
+BL.courtSeason = function (s) { if (_cos) _cos(s); dynSeason(s); };
+BL.dynSeason = dynSeason;
+// a lord with a child in your hall won't rise against you
+const _troubleOk = BL.startTrouble;
+if (_troubleOk) BL.startTrouble = function (s, id, kind) { if (kind === "rebel" && s.dyn && s.dyn.wards.some(w => w.from === id)) return; return _troubleOk(s, id, kind); };
+
+/* ================= events ================= */
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+const ev = o => { o.manual = 1; E.push(o); };
+const arg = s => s.evArg && s.evArg[0];
+const KID = s => BL.kidById(s, arg(s));
+ev({ id: "child_sick", valid: s => !!(KID(s) && KID(s).alive), title: s => `${KID(s).name} is sick`,
+  text: s => `A fever. ${KID(s).name} is ${BL.kidAge(s, KID(s)) || "not yet a year"}${BL.kidAge(s, KID(s)) ? " years old" : ""}, and burning. The physicians shake their heads.`,
+  choices: s => { const k = KID(s); return [
+    { t: "The best physicians in Thalmere", hint: "100 gold.", req: s2 => s2.gold < 100 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 100; if (h.chance(s2, 0.6)) return `${k.name} pulls through.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died of a fever, aged ${BL.kidAge(s2, k)}.`, true); return `${k.name} dies before dawn.`; } },
+    { t: "Pray", go(s2, h) { if (s2.crown) s2.crown.church.gift += 2; if (h.chance(s2, 0.4)) return `${k.name} pulls through. The priests take the credit.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died of a fever, aged ${BL.kidAge(s2, k)}.`, true); return `${k.name} dies with a priest's hand on ${his(k)} brow.`; } },
+    { t: "Hold death back yourself", hint: "Your art. It always works. It leaves a mark.", show: s2 => !!s2.origin && BL.artRank(s2) >= 1, req: s2 => s2.hero.mana < 10 ? "Needs 10 mana." : null, go(s2, h) { s2.hero.mana -= 10; k.blood = true; if (!k.traits.includes("gifted")) k.traits.push("gifted"); k.touched = 1; return `You sit by the bed all night with your hand on ${his(k)} chest, and hold the door shut. ${k.name} wakes in the morning, cold to the touch for a week. ${h.gain(s2, { suspicion: 4 })}.`; } }]; } });
+ev({ id: "coming_of_age", valid: s => !!(KID(s) && KID(s).alive), title: s => `${KID(s).name} comes of age`,
+  text: s => { const k = KID(s); return `${k.name} is sixteen. ${k.edu ? `Years of ${C.EDU[k.edu].name.toLowerCase()} show.` : k.wardOf ? `Fostering at House ${C.HOUSES[k.wardOf].name} shows.` : "Nobody taught them much."} ${traitLine(k)}`; },
+  choices: s => [{ t: "Welcome them to your table", go(s2, h) { const k = KID(s2); grow(s2, k); return `${k.name} takes a seat among the grown. ${statLine(k)}`; } }] });
+function grow(s, k) {
+  if (k.grown) return; k.grown = 1;
+  const E = k.edu && C.EDU[k.edu], q = k.eduPts || 0;
+  if (E && q >= 4 && chance(s, clamp(q / 8, 0.3, 0.9))) { const t = pick(s, E.traits); if (!k.traits.includes(t)) k.traits.push(t); }
+  if (k.wardOf && chance(s, 0.5) && !k.traits.includes("silver")) k.traits.push("silver");
+  for (const st of C.STATS) k.pot[st] = Math.round(k.pot[st]);
+  k.sword = k.edu === "arms" ? Math.round(80 + q * 25) : 20; k.necro = k.edu === "arts" ? Math.round(30 + q * 15) : 0; k.gen = k.edu === "rule" ? Math.round(q * 10) : k.edu === "arms" ? Math.round(q * 5) : 0;
+}
+BL.growKid = grow;
+const traitLine = k => k.traits.length ? `${cap(he(k))} is ${k.traits.map(t => C.TRAITS[t].name.toLowerCase()).join(" and ")}.` : "";
+const statLine = k => `Might ${k.pot.might}, agility ${k.pot.agility}, arcana ${k.pot.arcana}, will ${k.pot.will}, presence ${k.pot.presence}, cunning ${k.pot.cunning}.`;
+ev({ id: "child_talks", valid: s => !!(KID(s) && KID(s).alive), title: s => `${KID(s).name} told a friend`,
+  text: s => `${KID(s).name} told the stable-master's boy that ${his(KID(s))} parent can talk to dead people, and showed him a dead mouse that walked. The boy told his father.`,
+  choices: s => [{ t: "Pay the family to forget it", hint: "60 gold.", req: s2 => s2.gold < 60 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 60; return h.chance(s2, 0.8) ? "A purse, and a long talk with your child." : `They took the purse, and talked anyway. ${h.gain(s2, { suspicion: 8 })}.`; } },
+    { t: "Laugh it off: children's stories", hint: "Presence.", go(s2, h) { return h.chance(s2, 0.35 + s2.hero.stats.presence * 0.025) ? "Everyone laughs. Children say such things." : `Not everyone laughs. ${h.gain(s2, { suspicion: 10 })}.`; } }] });
+ev({ id: "ward_hostage", valid: s => !!(KID(s) && KID(s).ward), title: s => `${KID(s).name} is a hostage now`,
+  text: s => `You're at war with House ${C.HOUSES[KID(s).ward].name}, and your child is in their hall. ${C.HOUSES[KID(s).ward].head} sends word: ${KID(s).name} is well, and will stay well, if you make peace.`,
+  choices: s => { const k = KID(s), h0 = k.ward; return [
+    { t: "Make peace for your child", go(s2, h) { const W = s2.realm.houses[h0]; W.war = 0; W.truce = s2.turn + 8; W.op = Math.max(W.op, 0); k.ward = null; h.chron(s2, `Made peace with House ${C.HOUSES[h0].name} to bring ${k.name} home.`, true); return `Peace, and ${k.name} rides home.`; } },
+    { t: "Send someone to steal them back", hint: "Your agents or the Wall. Risky.", go(s2, h) { if (h.chance(s2, 0.5)) { k.ward = null; return `Your people bring ${k.name} home over the walls at night.`; } k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died a hostage of House ${C.HOUSES[h0].name}.`, true); return `It went wrong. ${k.name} is dead.`; } },
+    { t: "Let them hold the child", hint: "They might not harm a ward. Might.", go(s2, h) { if (h.chance(s2, 0.75)) return `${C.HOUSES[h0].head} doesn't harm ${k.name}. Not yet.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} was killed by House ${C.HOUSES[h0].name}.`, true); s2.infamy += 0; return `${C.HOUSES[h0].head} sends ${k.name} home in a box.`; } }]; } });
+ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.dead), title: s => `${s.intr.spouse.name} is dead`,
+  text: s => arg(s) === "birth" ? `The birth went wrong. ${s.intr.spouse.name} lived long enough to hold the child.` : `${s.intr.spouse.name} died in ${his(s.intr.spouse)} sleep, old and tired.`,
+  choices: s => [{ t: "Mourn", go(s2, h) { const p = s2.intr.spouse; h.chron(s2, `${p.name} died.`, true); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ name: p.name, house: p.house, died: s2.turn }); s2.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s2); return `You bury ${p.name}${p.house ? ` and House ${C.HOUSES[p.house].name} grieves with you` : ""}. In time, you could marry again.`; } },
+    { t: "Raise them", hint: "Never alone again. Monstrous, if anyone finds out.", show: s2 => !!s2.origin && BL.artRank(s2) >= 2, go(s2, h) { const p = s2.intr.spouse; s2.intr.spouse = null; s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(p.name); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ name: p.name, house: p.house, died: s2.turn, raised: 1 }); for (const k of BL.kids(s2)) k.love = clamp(k.love - 15, 0, 100); return `The coffin they bury is full of stones. ${p.name} walks in the Hollow now, and doesn't know you. ${h.gain(s2, { infamy: 4, suspicion: 6 })}.`; } }] });
+
+ev({ id: "succeeded", valid: s => !!(s.dyn && s.dyn.lastSucc), title: s => `${s.dyn.lastSucc.from} ${s.dyn.lastSucc.title}`,
+  text: s => s.dyn.lastSucc.lines.join(" "),
+  choices: s => [{ t: `Rule as ${s.hero.name}`, go(s2) { const D = s2.dyn; const t = `The lords come to kneel to ${s2.hero.name}, head of House ${s2.house ? s2.house.name : s2.hero.name}. Generation ${D.gen}.`; s2.milestones.v04 = 1; return t; } }] });
+const SIB = s => BL.sibById(s, arg(s)) || BL.kidById(s, arg(s));
+ev({ id: "sibling_claim", valid: s => !!(SIB(s) && SIB(s).alive), title: s => `${SIB(s).name} wants more`,
+  text: s => { const x = SIB(s); return `${x.name} ${x.sib ? "was passed over, and has been dining with your lords" : "says the law made " + him(x) + " the heir, not you"}. ${cap(he(x))} wants land of ${his(x)} own, or ${he(x)}'ll find lords who'll give ${him(x)} more.`; },
+  choices: s => { const x = SIB(s); const done = () => { x.resent = 0; }; return [
+    { t: `Grant ${him(x)} a holding`, show: s2 => BL.grantables && BL.grantables(s2).length > 0, go(s2) { const id = BL.grantables(s2).slice(-1)[0]; const r = s2.realm.hold[id]; r.lord = { name: `${x.sex === "f" ? "Lady" : "Lord"} ${x.name} ${s2.house ? s2.house.name : ""}`.trim(), sex: x.sex, traits: ["loyal"], gen: 3, op: 75, opL: 0, house: s2.house ? s2.house.name : x.name, banner: s2.house ? s2.house.sigil : null, granted: 1, kin: 1 }; done(); x.landed = id; return `${x.name} kneels as lord of ${hm(id)}. Kin, and sworn.`; } },
+    { t: "Buy them off", hint: "300 gold.", req: s2 => s2.gold < 300 ? "Not enough gold." : null, go(s2) { s2.gold -= 300; x.resent = 20; return `${x.name} takes the gold. For now.`; } },
+    { t: "Send them abroad", hint: "Exile, with a purse. Your lords think you cold.", go(s2) { x.alive = 0; x.exiled = 1; for (const id of BL.sworn(s2)) s2.realm.hold[id].lord.op = clamp(s2.realm.hold[id].lord.op - 2, 0, 100); return `${x.name} takes ship for the free cities. You may never see ${him(x)} again.`; } },
+    { t: "Ignore it", go(s2, h) { const sw = BL.sworn(s2); if (sw.length && h.chance(s2, 0.5)) { const id = h.pick(s2, sw); s2.realm.hold[id].lord.op = clamp(s2.realm.hold[id].lord.op - 20, 0, 100); return `${s2.realm.hold[id].lord.name} takes ${x.name}'s side. Opinion of you -20.`; } return `${x.name} sulks.`; } }]; } });
+ev({ id: "lich_hunt", valid: s => !!s.hero.lich, title: "They know you don't age",
+  text: s => `${BL.heroName(s)} has looked ${s.hero.age - Math.floor((s.turn - s.hero.lichAt) / 4)} for ${Math.floor((s.turn - s.hero.lichAt) / 4)} years. A preacher in the market says what everyone is thinking.`,
+  choices: [{ t: "Let them talk", go: (s, h) => `${h.gain(s, { suspicion: 6 })}.` },
+    { t: "Wear a little grey in your hair", hint: "Cunning.", go: (s, h) => h.chance(s, 0.3 + s.hero.stats.cunning * 0.03) ? "Powder and a stoop. It helps, for a while." : `It fools no one. ${h.gain(s, { suspicion: 8 })}.` }] });
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

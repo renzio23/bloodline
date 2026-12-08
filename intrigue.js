@@ -661,5 +661,5 @@ ev({ id: "mind_found", valid: s => s.origin && s.hero.mind < 0, title: "Another 
     { t: "Close it", hint: "One damned art is enough.", go: () => "You put it away. It may knock again." }] });
 
 BL._evmap = null;   // rebuild the event map with these events
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDY) require("./dynasty.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
