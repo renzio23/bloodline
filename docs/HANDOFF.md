@@ -11,6 +11,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
 - **Next: v0.3b (v0.3.5)**: marriages (and the marriage road to the throne), missions, a standing spy network, adventuring companies, the Mind art. Renzio chose to split v0.3 into a and b. Wait for his feedback from playing v0.3.0 first; fixes go in as v0.3.1+.
 - Version naming: v0.2a = v0.2.0, v0.2b = v0.2.5, v0.3a = v0.3.0, v0.3b = v0.3.5. Fixes are the patch number.
+- **Roadmap page:** `docs/roadmap.html` is the source copy of the roadmap checklist. Publish it as an artifact on whichever account you're on (if none exists there yet), and when a version ships, mark its items done (third array value `1`), update the header line, republish, and commit the file.
 - Renzio may work from two Claude accounts. Only what's pushed here carries over. On claude.ai there's also a "Games" project with `claude/bloodline-handoff.md` and `claude/bloodline-design.md`, and a roadmap checklist artifact ("Bloodline roadmap", https://claude.ai/artifact/5rWcE13a5VLHRH5jM62i5Q) — those belong to his first account; update them when you can reach them, but this repo copy is the one that counts.
 
 ## How Renzio likes to work

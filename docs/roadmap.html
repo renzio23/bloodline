@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodline roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Bloodline roadmap: the source copy lives in the repo (docs/roadmap.html). Publish it as an artifact on any
+   Claude account; when a version ships, mark its items done (third array value 1) and update the header line.
+   VOICE everyday project tracker with a medieval-dark world
+   IDEA a campaign march route: each version is a stop on the road to the throne
+   COLOUR oxblood band, white or night ground, slate ink, Hollow violet for the current stop
+   TYPE Cinzel for the title and stop names, Inter for everything else */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141116);--ink:light-dark(#1d1a1f,#ece8ee);--soft:light-dark(#5e5862,#a79fac);--line:light-dark(#e6e1e8,#2c2730);--card:light-dark(#faf8fb,#1b171e);--blood:#5c0f1c;--blood2:#7d1a2a;--hollow:#a796ff;--done:light-dark(#5c0f1c,#e0687c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--blood);color:#f6eef0}
+.hero h1{font:700 clamp(32px,6vw,52px)/1.05 Cinzel,Georgia,serif;letter-spacing:-.01em;margin:0}
+.hero p{margin:.4em 0 0;color:#e7cfd4;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;font-size:15px;color:#f1dfe3}
+.stats b{font-size:22px;color:#fff;font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+.route{position:relative;margin-top:26px;height:96px}
+.road{position:absolute;left:18px;right:18px;top:22px;height:6px;border-radius:3px;background:#3c0912}
+.trail{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#f0d6db;transition:width .6s ease}
+.stops{position:absolute;inset:0;display:flex;justify-content:space-between}
+.stop{display:flex;flex-direction:column;align-items:center;width:36px;text-decoration:none;color:#f1dfe3}
+.dot{width:50px;height:50px;display:grid;place-items:center}
+.dot i{display:block;width:18px;height:18px;border-radius:50%;background:#3c0912;border:3px solid #9c4555}
+.stop.done .dot i{background:#f0d6db;border-color:#f0d6db}
+.stop.now .dot i{width:26px;height:26px;background:var(--hollow);border-color:#fff;box-shadow:0 0 0 6px rgba(167,150,255,.28);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 11px rgba(167,150,255,.12)}}
+.stop span{font-size:13px;font-weight:600;white-space:nowrap}
+.stop small{font-size:12px;color:#d9b9c0;white-space:nowrap}
+@media(max-width:600px){.stop small{display:none}.dot{width:40px}.stop.now .dot i{width:22px;height:22px}}
+.list{display:grid;gap:18px}
+.ver{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px clamp(16px,3vw,24px);scroll-margin-top:16px}
+.ver.now{border-color:var(--hollow);box-shadow:0 0 0 1px var(--hollow)}
+.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.vh h2{font:700 22px/1.2 Cinzel,Georgia,serif;margin:0}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--soft)}
+.ver.now .tag{background:var(--hollow);color:#1b1230}
+.ver.shipped .tag{background:var(--blood);color:#fff}
+.vh .count{margin-left:auto;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.sum{margin:4px 0 10px;color:var(--soft);font-size:15px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:var(--done);transition:width .4s ease}
+ul{list-style:none;margin:0;padding:0}
+li label{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
+li:first-child label{border-top:0}
+input[type=checkbox]{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--soft);border-radius:6px;display:grid;place-items:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--done);border-color:var(--done)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translate(0,-1px) rotate(45deg)}
+input[type=checkbox]:focus-visible{outline:3px solid var(--hollow);outline-offset:2px}
+li .t{flex:1}
+li .t small{display:block;color:var(--soft);font-size:14px}
+li.on .t>span{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--soft)}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;color:var(--soft);font-size:14px}
+.foot button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.foot button:hover{border-color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<h1>Bloodline roadmap</h1>
+<p>From one life to a full dynasty. v0.3.0 (v0.3a, the court) is live. Next: v0.3b, marriages and missions.</p>
+<div class="stats" id="stats"></div>
+<div class="route" aria-label="Version route">
+<div class="road"><div class="trail" id="trail" style="width:0"></div></div>
+<div class="stops" id="stops"></div>
+</div>
+</div>
+</header>
+<main class="band">
+<div class="wrap">
+<div class="list" id="list"></div>
+<div class="foot" style="margin-top:22px">
+<span>Ticks are saved in this browser. Items already done are marked as the build ships.</span>
+<button type="button" id="reset">Reset my ticks</button>
+</div>
+</div>
+</main>
+<script>
+{
+const V=[
+{id:"setup",n:"Setup",s:"Ready",sum:"Everything needed before building starts.",items:[
+["Design doc agreed","docs/DESIGN.md in the repo",1],
+["War book names decided","Real names: Alexander, Hannibal, Rome and others",1],
+["GitHub repo created","zio23-byte/bloodline",1],
+["Claude has push access","Connected and cloned",1]]},
+{id:"v01",n:"v0.1",s:"One life",sum:"From nobody to Lord: the core loop, your power and your first battles.",items:[
+["Character creation","Pick a background, or Random",1],
+["Origin opening event","Witch, book, ring or pact, with a companion",1],
+["Main screen","Gold, food, men, the Hollow, realm held, suspicion",1],
+["Seasons, plans and auto-stop","",1],
+["Swordsmanship ranks E to S","",1],
+["Necromancy and the Hollow","Anyone with a soul can be raised (v0.1.2)",1],
+["Suspicion and cover-ups","",1],
+["Dungeons, two tiers","",1],
+["Hunt and raise living monsters","",1],
+["Retinue, named companies, basic gear","",1],
+["Company banner and sigil builder","",1],
+["Terrain","",1],
+["Battles with 3 to 4 starter tactics","Saved as replay records",1],
+["Basic standing orders","",1],
+["60 events","",1],
+["Climb to Lord","House sigil and words",1],
+["Status window, sounds, saves and export","",1],
+["Sims and phone tests","",1],
+["You play it and say push it","",1],
+["Turn on GitHub Pages","",1],
+["Feedback fixes","v0.1.2 folding and pop-ups, v0.1.3 recruit numbers",1]]},
+{id:"v02",n:"v0.2a",s:"Realm and war",sum:"The map, the great houses and war at Game of Thrones scale. Live as v0.2.0.",items:[
+["Realm map with conquest shown","Thalmere: 8 provinces, 30 holdings",1],
+["Still battle diagrams","",1],
+["6 great houses with bannermen","",1],
+["Calling the banners and turning bannermen","",1],
+["Sending lords on campaign","Captains as co-commanders until the Last Wall",1],
+["War and sieges","",1],
+["Supply lines","",1],
+["Garrisons and castellans","",1],
+["Captains as characters","",1],
+["The night identity","",1],
+["Cover your tracks","",1],
+["High Lord","",1]]},
+{id:"v02b",n:"v0.2b",s:"Throne and Church",sum:"Ruling what you've taken, and the crown itself. Live as v0.2.5, then v0.2.6 (two tracks a season).",items:[
+["Full standing orders","Send a lord when besieged or when trouble starts",1],
+["More tactics, war books and drilling","Envelopment, line rotation, longbow line",1],
+["Holdings and buildings","8 buildings, slots by holding size",1],
+["Harvests, holding wealth and war scars","",1],
+["Laws and edicts","Taxes, levies, justice, witch trials",1],
+["The throne","Usurp, war of succession or acclamation, then a coronation",1],
+["The Church, inquisitors and the reveal","",1],
+["Starfall blades held by houses","House Halloran and Embertide",1],
+["Choose who you summon","Bigger dead cost more mana",1],
+["Late-game gold and army sinks","Buildings and upkeep; more in v0.3",1],
+["Two tracks a season","One action for you, one for your company (v0.2.6)",1]]},
+{id:"v03",n:"v0.3a",s:"The court",sum:"The people around you, and how much you trust them. Live as v0.3.0.",items:[
+["Council seats and jobs","Steward, Master-at-arms, Spymaster as lord; six seats as king",1],
+["Authority levels and approval list","",1],
+["Audits and rewards","",1],
+["Secret magic adviser","Your companion under a cover post",1],
+["The Last Wall","Choosing, vetting, bonds, co-commanders, the secret",1],
+["Holding court and judging prisoners","",1],
+["Granting titles and land","Grants and wardens",1],
+["Night March and Wraith Host","Necromancy B and A",1]]},
+{id:"v03b",n:"v0.3b",s:"Marriages and missions",sum:"Alliances by marriage, and people you send into the dark.",items:[
+["Arranging marriages","And the marriage road to the throne"],
+["Missions, core types"],
+["Standing spy network"],
+["Adventuring companies"],
+["Mind art"]]},
+{id:"v04",n:"v0.4",s:"The dynasty",sum:"Children, succession and the family story.",items:[
+["Children, traits and education"],
+["Wards and hostages"],
+["Passing on the secret"],
+["Succession and inheritance","Hollow, council, ledger, guards"],
+["Death titles"],
+["Chronicle and family tree"],
+["The Lich's door","S necromancy: no ageing, at a terrible price"]]},
+{id:"v05",n:"v0.5",s:"The darkness",sum:"The second front, and the deeper systems.",items:[
+["Monster lands and raids"],
+["The old evil","Arrives in generations 2 to 4"],
+["Fossils, monuments and legendary creatures"],
+["Fire art"],
+["Rival witches and the cult"],
+["Rivals who return"],
+["Guard conscience and red lines"],
+["Lords' agendas and council factions"],
+["Trade, guilds and the bank"],
+["Feasts, tourneys and hunts"],
+["Favours and secrets ledger"],
+["All mission types and tactics"],
+["Command box"]]},
+{id:"v06",n:"v0.6",s:"Content and balance",sum:"Filling the world and tuning it.",items:[
+["300+ events"],
+["Full balance tuning with sims"],
+["Phone polish pass"]]},
+{id:"v10",n:"v1.0",s:"Backbone complete",sum:"The whole game, stable and polished.",items:[
+["Full playthrough across generations"],
+["Your approval"]]},
+{id:"v11",n:"v1.1",s:"Battle replays",sum:"Animated unit blocks, after you approve v1.0.",items:[
+["Animated unit blocks per round"],
+["Scaled blocks and damage states"],
+["Rewatch past battles from the Chronicle"]]},
+{id:"later",n:"Later",s:"Ideas parked",sum:"Not scheduled yet.",items:[
+["Veil, Blood and Sight arts"],
+["More origins, regions and kingdoms"],
+["Fleets and naval war"],
+["Achievements"],
+["Ironman mode"]]}
+];
+const KEY="bloodline-roadmap-ticks";
+let ticks={};
+try{ticks=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){ticks={}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isOn=(v,i)=>!!(v.items[i][2]||ticks[v.id+"."+i]);
+const prog=v=>{const n=v.items.length;let d=0;v.items.forEach((_,i)=>{if(isOn(v,i))d++});return{d,n}};
+const route=V.filter(v=>v.id!=="later");
+function current(){for(const v of route){const p=prog(v);if(p.d<p.n)return v.id}return null}
+function render(){
+const cur=current();
+document.getElementById("list").innerHTML=V.map(v=>{
+const p=prog(v),shipped=p.d===p.n,now=v.id===cur;
+const tag=shipped?"Done":now?"Up next":v.id==="later"?"Parked":"Planned";
+return `<section class="ver${now?" now":""}${shipped?" shipped":""}" id="${v.id}">
+<div class="vh"><h2>${esc(v.n)} ${esc(v.s)}</h2><span class="tag">${tag}</span><span class="count">${p.d} of ${p.n}</span></div>
+<p class="sum">${esc(v.sum)}</p>
+<div class="bar"><i style="width:${Math.round(p.d/p.n*100)}%"></i></div>
+<ul>${v.items.map((it,i)=>{const on=isOn(v,i),fixed=!!it[2];return `<li class="${on?"on":""}"><label><input type="checkbox" id="c-${v.id}-${i}" data-k="${v.id}.${i}" ${on?"checked":""} ${fixed?"disabled":""}><span class="t"><span>${esc(it[0])}</span>${it[1]?`<small>${esc(it[1])}</small>`:""}</span></label></li>`}).join("")}</ul>
+</section>`}).join("");
+document.getElementById("stops").innerHTML=route.map(v=>{const p=prog(v),done=p.d===p.n,now=v.id===cur;
+return `<a class="stop${done?" done":""}${now?" now":""}" href="#${v.id}" aria-label="${esc(v.n)} ${esc(v.s)}"><span class="dot"><i></i></span><span>${esc(v.n==="Setup"?"Start":v.n)}</span><small>${p.d}/${p.n}</small></a>`}).join("");
+const idx=cur?route.findIndex(v=>v.id===cur):route.length-1;
+document.getElementById("trail").style.width=(idx/(route.length-1)*100)+"%";
+let all=0,done=0;route.forEach(v=>{const p=prog(v);all+=p.n;done+=p.d});
+const cv=route.find(v=>v.id===cur);
+document.getElementById("stats").innerHTML=`<span><b>${done}</b>of ${all} items done</span><span><b>${Math.round(done/all*100)}%</b>to v1.1</span><span><b>${cv?esc(cv.n):"All"}</b>${cv?esc(cv.s):"shipped"}</span>`;
+}
+document.getElementById("list").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;if(e.target.checked)ticks[k]=1;else delete ticks[k];try{localStorage.setItem(KEY,JSON.stringify(ticks))}catch(err){}render()});
+document.getElementById("reset").addEventListener("click",()=>{ticks={};try{localStorage.removeItem(KEY)}catch(err){}render()});
+render();
+}
+</script>
+</body>
+</html>
