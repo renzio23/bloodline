@@ -220,6 +220,23 @@ function nextBar(s, top) {
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
   return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${U.hero ? "" : "You haven't acted. "}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
+/* v0.6.6: your actions sit in groups that open like drop-downs (Renzio asked) */
+const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
+function actGroups(list, tile, detail) {
+  const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
+  const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
+  // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
+  return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`;
+}
+function actsSheet(s) {
+  const g = ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
+  const U = BL.used(s), acts = BL.actions(s).filter(a => a.track === "hero" && g[2].includes(a.id));
+  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b></button>`;
+  const a = acts.find(x => x.id === V.tile);
+  return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles">${acts.map(tile).join("")}</div>
+    ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok ? `<button class="btn primary center" data-a="act" data-id="${a.id}"><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.hero && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
+}
 function seasonCard(s) {
   const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
   const mine = A.filter(a => a.track === "hero"), theirs = A.filter(a => a.track !== "hero");
@@ -229,7 +246,7 @@ function seasonCard(s) {
   let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", co ? "One action for you and one for your company. Leading the company yourself takes both. Tap a tile to see it, then end the season." : "One action, then end the season. Tap a tile to see it.")}
     <h3 class="sub">You ${done("hero", "free")}</h3>`;
-  if (!U.hero) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div><div class="tiles">${mine.map(tile).join("")}</div>${detail(mine)}`;
+  if (!U.hero) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${actGroups(mine, tile, detail)}`;
   if (co && theirs.length) {
     h += `<h3 class="sub" style="margin-top:14px">Your company ${done("co", "free")}</h3>`;
     if (!U.co) h += `<div class="tiles">${theirs.map(tile).join("")}</div>${detail(theirs)}`;
@@ -386,7 +403,7 @@ const SEAT_SHORT = { hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymas
 /* v0.6.6: each seat's symbol, drawn on a 24-unit grid (stroke only) */
 const SEAT_ICON = {
   hand: "M8 12.5V5.2a1.4 1.4 0 0 1 2.8 0V11 M10.8 11V3.7a1.4 1.4 0 0 1 2.8 0V11 M13.6 11V5a1.4 1.4 0 0 1 2.8 0v6.2 M16.4 9a1.4 1.4 0 0 1 2.8 0v5.5a7 7 0 0 1-7 7h-.6a6.5 6.5 0 0 1-5.4-2.9L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14.6",
-  treasurer: "M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19 M7.5 15.5V9l2.5 2.5L12 7.5l2 4L16.5 9v6.5z",
+  treasurer: "M5 6.5a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0 M5 6.5v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4 M5 10.5v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4 M5 14.5v3c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-3",
   marshal: "M4.5 4.5L15 15 M19.5 4.5L9 15 M12.5 17.5l5-5 M11.5 17.5l-5-5 M16 16l3.5 3.5 M8 16l-3.5 3.5",
   spymaster: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
   justice: "M12 3v17 M7.5 20.5h9 M4 6.5h16 M12 3.5l-1 1.5h2z M6 6.5l-3 7h6z M18 6.5l-3 7h6z M3 13.5a3 2 0 0 0 6 0 M15 13.5a3 2 0 0 0 6 0",
@@ -402,7 +419,7 @@ function councilTable(s) {
     return `<g class="seat" data-a="seatopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#2a2433" stroke="${opColor(c.op)}" stroke-width="4"/>${c.knows ? `<circle cx="${x + 16}" cy="${y - 16}" r="5" fill="#9b8cf2"/>` : ""}${SEAT_ICON[k] ? seatIcon(k, x, y, "#f1ecf5") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#f1ecf5">${esc(initials(c.name))}</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="#e6dfea">${esc(lab)}</text><text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(c.name).split(" ")[0])}</text></g>`; };
   const [yx, yy] = pos(0);
   return `<svg class="ctable" viewBox="0 0 340 310" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="58" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="46" fill="none" stroke="#5e412a" stroke-width="2"/>
-    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" fill="#c9a77d" letter-spacing="1">${s.title >= 6 ? "THE SMALL COUNCIL" : "YOUR COUNCIL"}</text>
+    <path d="${s.title >= 6 ? "M3.5 17L2.5 7.5l5 4L12 4.5l4.5 7 5-4-1 9.5z M3.5 20h17 M12 12.5v1" : "M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z M12 7v10 M8 11h8"}" transform="translate(${cx - 26.4} ${cy - 27.4}) scale(2.2)" fill="none" stroke="#c9a77d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
     ${seats.map(seat).join("")}
     <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="12" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
 }
@@ -908,6 +925,8 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
+  } else if (name === "acts") {
+    h = actsSheet(s) + close;
   } else if (name === "seat") {
     h = seatDetail(s, V.seatK) + close;
   } else if (name === "recruit") {
@@ -1173,6 +1192,7 @@ function handle(a, d, el) {
     case "close": V.sheet = null; V.pick = null; rerender(); return;
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;
+    case "grp": V.grpK = d.k; V.tile = null; V.sheet = "acts"; rerender(); return;
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
     case "endturn": {
       if (!BL.endTurn(s)) return;
@@ -1184,6 +1204,7 @@ function handle(a, d, el) {
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
+      if (V.sheet === "acts") V.sheet = null;
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
