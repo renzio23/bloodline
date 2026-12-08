@@ -1,0 +1,543 @@
+/* Bloodline v0.3a: the court. Your council and how far you trust it, the approval list, audits, the secret
+   magic adviser, the Last Wall, holding court, prisoners, granting land and titles, Night March and Wraith Host.
+   Extends the engine like realm.js and crown.js do. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, rf, chance, pick, clamp, fmt, has, gain, say, sys, chron, cap } = X;
+root.BLCT = 1;
+const HD = id => C.HOLDINGS[id];
+const hm = id => HD(id).name.replace(/^the /, "The ");
+const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
+
+/* ================= data ================= */
+C.SEATS = {
+  hand: { name: "Right Hand", desc: "Speaks with your voice. Every other seat works a little better, and your lords feel heard.", from: 6 },
+  treasurer: { name: "Treasurer", lordName: "Steward", desc: "Rents, tolls and the books. More gold from your own lands, if honest.", from: 4 },
+  marshal: { name: "Marshal", lordName: "Master-at-arms", desc: "Recruits and garrisons. Deals with trouble in your lands if you let him.", from: 4 },
+  spymaster: { name: "Spymaster", desc: "Hidden traits, plotting lords, and what people whisper about you.", from: 4 },
+  justice: { name: "High Justice", desc: "Judges the small cases so you don't have to. Fewer outlaws.", from: 5 },
+  scholar: { name: "Court Scholar", desc: "Books and letters. War books take half the time; your generalship grows.", from: 6 }
+};
+C.AUTH = { ask: { name: "Ask me", desc: "Everything comes to you." }, limits: { name: "Within limits", desc: "Acts alone on small things (up to 10% of your gold); asks about the rest." }, full: { name: "Full trust", desc: "Acts alone on everything except what's always yours." } };
+C.COUNCIL_TRAITS = {
+  honest: { name: "Honest", desc: "Keeps clean books." },
+  sharp: { name: "Sharp", desc: "Better at the work than most." },
+  discreet: { name: "Discreet", desc: "Secrets are safe with them." },
+  loyal: { name: "Loyal", desc: "Slow to turn against you." },
+  greedy: { name: "Greedy", desc: "Skims from what passes through their hands.", hidden: 1 },
+  ambitious: { name: "Ambitious", desc: "Wants more than the seat. Dangerous if unhappy.", hidden: 1 },
+  zealous: { name: "Zealous", desc: "The Church comes first. Would report a witch.", hidden: 1 },
+  lazy: { name: "Lazy", desc: "Does less than the seat needs.", hidden: 1 }
+};
+C.COUNCIL_SOURCES = ["a sworn lord's younger brother", "a scholar from Kingsreach", "a merchant's son with a head for numbers", "a knight too old to ride", "a priest's clerk", "a widow who ran her husband's lands", "a former steward of House Talbrook", "a reformed smuggler"];
+C.CONSCIENCE = { honourable: { name: "Honourable", desc: "Keeps oaths and hates crimes." }, pragmatic: { name: "Pragmatic", desc: "Weighs what is useful." }, ruthless: { name: "Ruthless", desc: "Does what's needed and sleeps well." } };
+C.FLAWS = { none: { name: "No flaw found" }, greedy: { name: "Greedy", desc: "Can be bought." }, zealot: { name: "Zealot", desc: "The Church would hear of a witch." }, bitter: { name: "Bitter", desc: "Leaves if neglected." } };
+C.WALL_TIERS = [[0, "Stranger"], [25, "Trusted"], [50, "Friend"], [80, "Sworn brother"]];
+C.WALL_SOURCES = ["champion of the Harrowgate tourney", "a younger son of House Garrow", "a knight of House Aurel", "a hedge knight with no lord", "a reformed outlaw", "a Halloran cousin from Starcrest", "a knight who once fought against you"];
+C.NIGHT_MARCH_MANA = 15; C.WRAITH_MANA = 25; C.WRAITH_SIEGE_MANA = 30;
+
+/* ================= state ================= */
+function initCourt(s) {
+  if (!s.realm) return;
+  const K = s.court = s.court || {};
+  K.seats = K.seats || {}; K.cands = K.cands || {}; K.asks = K.asks || []; K.wall = K.wall || []; K.wallC = K.wallC || []; K.roll = K.roll || [];
+  K.prisoners = K.prisoners || []; K.wardens = K.wardens || {}; K.next = K.next || 1; K.log = K.log || [];
+}
+const _ic = BL.initCrown;
+BL.initCrown = function (s) { if (_ic) _ic(s); initCourt(s); };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); };
+BL.seatsFor = s => s.title < 4 ? [] : Object.keys(C.SEATS).filter(k => s.title >= C.SEATS[k].from);
+BL.seatName = (s, k) => (s.title < 6 && C.SEATS[k].lordName) || C.SEATS[k].name;
+BL.wallSeats = s => s.title >= 6 ? 7 : s.title >= 4 ? 3 : 0;
+BL.wallTier = b => C.WALL_TIERS.filter(t => b >= t[0]).pop()[1];
+BL.wallById = (s, id) => s.court && s.court.wall.find(w => w.id === id);
+const nid = s => s.court.next++;
+const wageOf = (s, c) => c.companion ? 0 : Math.round((10 + c.skill * 6) * (s.title >= 6 ? 2 : 1));
+BL.councilWages = s => s.court ? Object.values(s.court.seats).filter(Boolean).reduce((a, c) => a + wageOf(s, c), 0) : 0;
+const work = (s, c) => c ? (c.skill + (c.traits.includes("sharp") ? 2 : 0) - (c.traits.includes("lazy") ? 3 : 0)) * (s.court.seats.hand && s.court.seats.hand !== c ? 1.1 : 1) : 0;
+BL.seatWork = (s, k) => s.court && s.court.seats[k] ? Math.max(0, work(s, s.court.seats[k])) : 0;
+const knownTraits = c => c.traits.filter(t => !C.COUNCIL_TRAITS[t].hidden || c.known.includes(t));
+
+/* ---------- people ---------- */
+function newCouncillor(s, seat) {
+  const sex = chance(s, 0.35) ? "f" : "m", T = Object.keys(C.COUNCIL_TRAITS), traits = [];
+  const n = chance(s, 0.5) ? 1 : 2; while (traits.length < n) { const t = pick(s, T); if (!traits.includes(t) && !(t === "honest" && traits.includes("greedy")) && !(t === "greedy" && traits.includes("honest"))) traits.push(t); }
+  const skill = clamp(ri(s, 2, 7) + (s.title >= 6 ? 1 : 0), 1, 10);
+  return { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 26, 58), skill, traits, known: [], op: ri(s, 45, 65), src: pick(s, C.COUNCIL_SOURCES), auth: "ask", since: s.turn, stolen: 0, audited: -99, seat };
+}
+function newWallsworn(s, o = {}) {
+  const sex = o.sex || (chance(s, 0.25) ? "f" : "m");
+  return { id: nid(s), name: o.name || `Ser ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
+    con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
+    conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src: o.src || pick(s, C.WALL_SOURCES), capId: o.capId || null, battles: 0 };
+}
+function refreshCands(s, force) {
+  const K = s.court;
+  for (const k of BL.seatsFor(s)) if (force || !K.cands[k] || !K.cands[k].length || s.season === 0) K.cands[k] = [newCouncillor(s, k), newCouncillor(s, k), newCouncillor(s, k)];
+  if (BL.wallSeats(s) && (force || !K.wallC.length || s.season === 0)) {
+    const c = [];
+    for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id)) c.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id }));
+    while (c.length < 4) c.push(newWallsworn(s));
+    K.wallC = c.slice(0, 5);
+  }
+}
+BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
+
+/* ---------- appointing ---------- */
+BL.appoint = function (s, seat, cid) {
+  const K = s.court; if (!BL.seatsFor(s).includes(seat)) return "No such seat.";
+  if (K.seats[seat]) return "Dismiss whoever holds it first.";
+  let c;
+  if (cid === "companion") {
+    const P = s.companion; if (!P || !P.alive) return "Your companion is gone.";
+    if (Object.values(K.seats).some(x => x && x.companion)) return `${P.name} already sits on your council.`;
+    c = { id: nid(s), companion: 1, name: P.name, sex: P.sex || (/Brother|Envoy/.test(P.name) ? "m" : "f"), skill: clamp(3 + Math.floor(P.bond / 25), 1, 8), traits: ["discreet", "loyal"], known: [], op: P.bond, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, knows: 1 };
+  } else {
+    const L = K.cands[seat] || []; c = L.find(x => x.id === +cid); if (!c) return "They're no longer at court.";
+    K.cands[seat] = L.filter(x => x !== c);
+  }
+  c.seat = seat; c.since = s.turn; K.seats[seat] = c;
+  return c.companion ? `${c.name} takes the ${BL.seatName(s, seat)}'s seat. To the court it's a post like any other. To you it's a teacher at your side.` : `${c.name} is your new ${BL.seatName(s, seat)}.`;
+};
+BL.dismiss = function (s, seat, jail) {
+  const K = s.court, c = K.seats[seat]; if (!c) return "";
+  K.seats[seat] = null;
+  let t = `${c.name} leaves the ${BL.seatName(s, seat)}'s seat.`;
+  if (jail) { BL.addPrisoner(s, { name: c.name, sex: c.sex, kind: "councillor", val: Math.round(c.stolen * 0.5) + 40 }); t = `${c.name} goes from your council to your cells.`; }
+  else if (c.knows && !c.companion && !c.traits.includes("discreet") && c.op < 50) t += ` ${cap(he(c))} knows what you are, and leaves angry. ${gain(s, { suspicion: 15 })}.`;
+  if (c.companion) t += " Your companion stays close, off the books.";
+  return t;
+};
+BL.setAuth = function (s, seat, a) { const c = s.court.seats[seat]; if (c && C.AUTH[a]) c.auth = a; return ""; };
+BL.auditCost = s => s.title >= 6 ? 150 : 60;
+BL.audit = function (s, seat) {
+  const c = s.court.seats[seat]; if (!c) return "";
+  if (s.turn - c.audited < 4) return "You audited them this year already.";
+  const cost = BL.auditCost(s); if (s.gold < cost) return `An audit costs ${cost} gold.`;
+  s.gold -= cost; c.audited = s.turn;
+  const found = [];
+  for (const t of c.traits) if (C.COUNCIL_TRAITS[t].hidden && !c.known.includes(t) && (t === "greedy" || t === "lazy" ? chance(s, 0.85) : chance(s, 0.45))) { c.known.push(t); found.push(t); }
+  let txt = `Your clerks went through ${c.name}'s work (-${cost} gold).`;
+  if (c.traits.includes("greedy") && c.stolen > 0 && c.known.includes("greedy")) { const back = Math.round(c.stolen * 0.5); s.gold += back; txt += ` ${cap(he(c))} has been skimming: about ${fmt(c.stolen)} gold gone. You claw back ${fmt(back)}.`; c.stolen = 0; c.caught = 1; c.op -= 10; }
+  if (found.includes("lazy")) txt += ` ${cap(he(c))} does half the work the seat needs.`;
+  if (found.includes("ambitious")) txt += ` ${cap(he(c))} has been writing to your lords about ${his(c)} own future.`;
+  if (found.includes("zealous")) txt += ` ${cap(he(c))} writes to the Hierarch every week.`;
+  if (!found.length && !c.caught) { txt += " The books are clean."; c.op += 3; }
+  return txt;
+};
+BL.candTraits = c => knownTraits(c);
+BL.rewardCost = s => s.title >= 6 ? 200 : 100;
+BL.reward = function (s, seat) {
+  const c = s.court.seats[seat]; if (!c) return "";
+  if (c.rewarded > s.turn - 4) return "You rewarded them this year.";
+  const cost = BL.rewardCost(s); if (s.gold < cost) return `A fitting reward costs ${cost} gold.`;
+  s.gold -= cost; c.rewarded = s.turn; c.op = clamp(c.op + (c.traits.includes("greedy") ? 14 : 10), 0, 100);
+  return `${c.name} accepts a gift of ${fmt(cost)} gold and a place at your table.`;
+};
+
+/* ---------- the approval list ---------- */
+const always = new Set(["arrest"]);
+function limitOf(s) { return Math.max(100, Math.round(s.gold * 0.1)); }
+function ask(s, seat, o) {
+  const K = s.court, c = K.seats[seat]; if (!c || K.asks.some(a => a.kind === o.kind && a.key === o.key)) return;
+  const a = Object.assign({ id: nid(s), seat, who: c.name, until: s.turn + 2, cost: 0 }, o);
+  const can = !always.has(a.def) && (c.auth === "full" || (c.auth === "limits" && a.cost <= limitOf(s)));
+  if (can) { const t = ASK[a.kind](s, a, a.def); K.log.unshift(`${BL.seatName(s, seat)} ${c.name}: ${t}`); say(s, `Your ${BL.seatName(s, seat).toLowerCase()} acted: ${t}`); }
+  else K.asks.push(a);
+}
+const ASK = {
+  levy(s, a, k) {
+    if (k !== "yes") return "No special levy this season.";
+    const c = s.court.seats.treasurer, g = a.gold;
+    let take = g; if (c && c.traits.includes("greedy")) { const sk = Math.round(g * 0.25); c.stolen += sk; take -= sk; }
+    s.gold += take; for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 3, 0, 100);
+    for (const id of BL.direct(s)) s.realm.hold[id].scar = clamp((s.realm.hold[id].scar || 0) + 0.03, 0, 0.6);
+    return `A special levy: +${fmt(take)} gold. Your lords grumble.`;
+  },
+  trouble(s, a, k) {
+    const r = s.realm.hold[a.key]; if (!r || !r.trouble) return "The trouble had already ended.";
+    if (k !== "yes") return `The trouble at ${hm(a.key)} is left to you.`;
+    const w = BL.seatWork(s, "marshal");
+    if (chance(s, clamp(0.35 + w * 0.06, 0.3, 0.9))) { BL.clearTrouble(s, a.key, "by your marshal's men"); return `The garrison of ${hm(a.key)} put an end to the trouble.`; }
+    r.gar = Math.round(r.gar * 0.8); return `The garrison of ${hm(a.key)} went out and came back bloodied. The trouble goes on.`;
+  },
+  garrison(s, a, k) {
+    if (k !== "yes") return "No new men for the garrison.";
+    if (s.gold < a.cost) return "There wasn't the gold.";
+    s.gold -= a.cost; const r = s.realm.hold[a.key]; r.gar += 150; return `${hm(a.key)}'s garrison grows by 150 (-${fmt(a.cost)} gold).`;
+  },
+  plot(s, a, k) {
+    const r = s.realm.hold[a.key]; if (!r || !r.lord || r.liege !== "you") return "The plot came to nothing.";
+    const L = r.lord;
+    if (k === "gift") { if (s.gold < a.cost) return "There wasn't the gold."; s.gold -= a.cost; L.op = clamp(L.op + 15, 0, 100); return `${L.name} accepts your gift and stops answering other houses' letters.`; }
+    if (k === "arrest") {
+      BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: null, val: Math.round(HD(a.key).levy * 0.4), from: a.key });
+      r.lord = null; r.gar = Math.max(r.gar, 80); for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 5, 0, 100);
+      return `${L.name} is taken in the night and goes to your cells. ${hm(a.key)} is yours to rule. Your other lords are uneasy.`;
+    }
+    L.watched = s.turn + 4; return `Your spymaster keeps watching ${L.name}.`;
+  },
+  favour(s, a, k) {
+    const r = s.realm.hold[a.key]; if (!r || !r.lord) return "";
+    if (k !== "yes") { r.lord.op = clamp(r.lord.op - 4, 0, 100); return `${r.lord.name} is refused, and takes it badly.`; }
+    if (s.gold < a.cost) return "There wasn't the gold.";
+    s.gold -= a.cost; r.lord.op = clamp(r.lord.op + 12, 0, 100); return `${r.lord.name} gets ${fmt(a.cost)} gold for ${his(r.lord)} harvest and remembers it.`;
+  },
+  book(s, a, k) {
+    if (k !== "yes") return "The scholar's copy goes elsewhere.";
+    if (s.gold < a.cost) return "There wasn't the gold."; if (s.books.includes(a.key)) return "";
+    s.gold -= a.cost; s.books.push(a.key); s.market.books = s.market.books.filter(b => b !== a.key); return `A copy of ${C.BOOKS[a.key].name} for your library (-${fmt(a.cost)} gold).`;
+  }
+};
+BL.answerAsk = function (s, id, k) {
+  const K = s.court, a = K.asks.find(x => x.id === id); if (!a) return "";
+  K.asks = K.asks.filter(x => x !== a);
+  const t = ASK[a.kind](s, a, k); if (t) K.log.unshift(t); return t;
+};
+function makeAsks(s) {
+  const K = s.court, R = s.realm;
+  K.asks = K.asks.filter(a => a.until > s.turn);
+  if (K.seats.treasurer && chance(s, 0.25)) {
+    const g = Math.round(BL.direct(s).reduce((a, id) => a + BL.holdingGold(s, id), 0) * 0.35); const c = K.seats.treasurer;
+    if (g >= 60) ask(s, "treasurer", { kind: "levy", key: "levy", title: "A special levy", text: `${c.name} proposes a special levy on your own lands: about ${fmt(g)} gold now. Your lords will grumble and the villages will feel it.`, gold: g, cost: 0, opts: [["yes", "Raise it"], ["no", "Not now"]], def: c.traits.includes("greedy") || s.gold < BL.councilWages(s) * 3 ? "yes" : "no" });
+  }
+  if (K.seats.marshal) {
+    for (const id of BL.troubles(s)) if (!R.hold[id].lord) { const t = R.hold[id].trouble; ask(s, "marshal", { kind: "trouble", key: id, title: `Trouble at ${hm(id)}`, text: `${C.TROUBLES[t.kind].name} at ${hm(id)}. Your ${BL.seatName(s, "marshal").toLowerCase()} can send its garrison out against them.`, opts: [["yes", "Send the garrison"], ["no", "Leave it to me"]], def: "yes" }); break; }
+    for (const th of R.threats) { const r = R.hold[th.id]; if (r && r.liege === "you" && !r.lord && r.gar < 300) { ask(s, "marshal", { kind: "garrison", key: th.id, title: `${hm(th.id)} is besieged`, text: `House ${C.HOUSES[th.house].name} besieges ${hm(th.id)}. Smuggle in 150 more men?`, cost: 300, opts: [["yes", "Send 150 men (300 gold)"], ["no", "No"]], def: s.gold >= 900 ? "yes" : "no" }); break; } }
+  }
+  if (K.seats.spymaster) {
+    const w = BL.seatWork(s, "spymaster");
+    const sus = BL.sworn(s).filter(id => R.hold[id].lord.op < 30 && !(R.hold[id].lord.watched > s.turn) && !R.hold[id].lord.head);
+    if (sus.length && chance(s, clamp(0.2 + w * 0.06, 0.2, 0.75))) { const id = sus[0], L = R.hold[id].lord; ask(s, "spymaster", { kind: "plot", key: id, title: `${L.name} is plotting`, text: `${L.name} of ${hm(id)} has been writing to other houses and counting ${his(L)} spears. Opinion of you: ${Math.round(L.op)}.`, cost: 200, opts: [["gift", "Win him back (200 gold)"], ["arrest", "Arrest him"], ["watch", "Keep watching"]], def: s.gold >= 600 ? "gift" : "watch" }); }
+  }
+  if (K.seats.hand && chance(s, 0.3)) {
+    const ids = BL.sworn(s).filter(id => R.hold[id].lord.op < 55); if (ids.length) { const id = pick(s, ids), L = R.hold[id].lord; ask(s, "hand", { kind: "favour", key: id, title: `${L.name} asks for help`, text: `A poor harvest at ${hm(id)}. ${L.name} asks for 150 gold.`, cost: 150, opts: [["yes", "Give it"], ["no", "Refuse"]], def: s.gold >= 800 ? "yes" : "no" }); }
+  }
+  if (K.seats.scholar && chance(s, 0.2)) {
+    const left = Object.keys(C.BOOKS).filter(b => !s.books.includes(b)); if (left.length) { const b = pick(s, left), cost = Math.round(C.BOOKS[b].price * 0.7); ask(s, "scholar", { kind: "book", key: b, title: "A copy for sale", text: `A travelling scholar offers a copy of ${C.BOOKS[b].name} for ${fmt(cost)} gold.`, cost, opts: [["yes", `Buy it (${fmt(cost)} gold)`], ["no", "No"]], def: s.gold >= cost * 4 ? "yes" : "no" }); }
+  }
+}
+
+/* ---------- prisoners ---------- */
+BL.addPrisoner = function (s, o) { initCourt(s); s.court.prisoners.push(Object.assign({ id: nid(s), since: s.turn, house: null, val: 50, kind: "knight" }, o)); };
+BL.judge = function (s, id, how) {
+  const K = s.court, p = K.prisoners.find(x => x.id === id); if (!p) return "";
+  K.prisoners = K.prisoners.filter(x => x !== p);
+  const W = p.house && s.realm.houses[p.house];
+  if (how === "ransom") { if (W) W.op += 5; return `${p.name} is ransomed home. ${gain(s, { gold: p.val })}.`; }
+  if (how === "release") { if (W) W.op += 12; for (const k of BL.sworn(s)) s.realm.hold[k].lord.op = clamp(s.realm.hold[k].lord.op + 1, 0, 100); return `${p.name} walks free. ${gain(s, { renown: p.kind === "head" ? 8 : 3 })}.`; }
+  if (how === "execute") {
+    const big = p.kind === "head" || p.kind === "lord";
+    if (W) W.op -= p.kind === "head" ? 40 : 20;
+    if (big) for (const k of BL.sworn(s)) { const L = s.realm.hold[k].lord; if (!L.traits.includes("cruel")) L.op = clamp(L.op - (p.kind === "head" ? 6 : 3), 0, 100); }
+    chron(s, `Executed ${p.name}.`, p.kind === "head");
+    return `${p.name} dies on the block. ${gain(s, { infamy: p.kind === "head" ? 12 : big ? 5 : 1, renown: big ? 2 : 0 })}.`;
+  }
+  return "";
+};
+
+/* ---------- the Last Wall ---------- */
+BL.swear = function (s, cid) {
+  const K = s.court; if (K.wall.length >= BL.wallSeats(s)) return "Every seat on the Last Wall is taken.";
+  const w = K.wallC.find(x => x.id === +cid); if (!w) return "They're gone.";
+  K.wallC = K.wallC.filter(x => x !== w);
+  if (w.capId) { const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (co) co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
+  w.since = s.turn; K.wall.push(w); K.roll.push(w.name);
+  if (s.title >= 6 && !K.wall.some(x => x.keeper)) w.keeper = 1;
+  chron(s, `${w.name} swore to the Last Wall.`);
+  return `${w.name} kneels and swears to the Last Wall, for life.${w.capId ? " A new captain takes the company." : ""}`;
+};
+BL.vetWall = function (s, cid, how) {
+  const w = s.court.wallC.find(x => x.id === +cid) || BL.wallById(s, +cid); if (!w) return "";
+  if (how === "spy") {
+    const sp = s.court.seats.spymaster; if (!sp) return "You have no spymaster.";
+    if (w.spied) return "Your spymaster has looked already.";
+    w.spied = 1; const p = clamp(0.4 + BL.seatWork(s, "spymaster") * 0.06, 0.4, 0.95);
+    w.conKnown = 1; if (chance(s, p)) w.flawKnown = 1;
+    return `${sp.name} looked into ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "and no flaw worth knowing" : `and ${C.FLAWS[w.flaw].name.toLowerCase()}`}` : ", but nothing more"}.`;
+  }
+  if (s.gold < 40) return "Asking around costs 40 gold.";
+  if (w.asked) return "You've asked already.";
+  s.gold -= 40; w.asked = 1; w.conKnown = 1; if (chance(s, 0.4)) w.flawKnown = 1;
+  return `Old comrades talk about ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "nothing worse" : C.FLAWS[w.flaw].name.toLowerCase()}` : ""} (-40 gold).`;
+};
+BL.wallGift = function (s, id) {
+  const w = BL.wallById(s, +id); if (!w) return "";
+  if (w.gift > s.turn - 4) return "You gave them something this year.";
+  if (s.gold < 60) return "A fitting gift costs 60 gold.";
+  s.gold -= 60; w.gift = s.turn; w.bond = clamp(w.bond + (w.flaw === "greedy" ? 10 : 6), 0, 100); return `${w.name} accepts a fine horse and harness (-60 gold).`;
+};
+BL.makeKeeper = function (s, id) { for (const w of s.court.wall) w.keeper = w.id === +id ? 1 : 0; const w = BL.wallById(s, +id); return w ? `${w.name} is Keeper of the Wall.` : ""; };
+BL.release = function (s, id) {
+  const K = s.court, w = BL.wallById(s, +id); if (!w) return "";
+  K.wall = K.wall.filter(x => x !== w);
+  let t = `You release ${w.name} from vows meant to last a lifetime. ${gain(s, { renown: -3 })}.`;
+  if (w.knows && w.bond < 50 && w.con !== "ruthless") t += ` ${cap(he(w))} knows what you are. ${gain(s, { suspicion: 20 })}.`;
+  return t;
+};
+BL.wallFall = function (s, w, where) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Last Wall fell ${where}.`, true); };
+function wallSees(s, why) {
+  const K = s.court; if (!K || (s.crown && s.crown.revealed)) return;
+  for (const w of K.wall) if (!w.knows && !s.queue.includes("wall_secret:" + w.id)) { w.knows = 1; s.queue.push("wall_secret:" + w.id); w.sawWhy = why; }
+}
+BL.wallSees = wallSees;
+
+/* ---------- land and titles ---------- */
+BL.grantables = s => BL.direct(s).filter(id => id !== "kingsreach" && BL.direct(s).length > 1);
+BL.grantees = function (s) {
+  const out = [];
+  for (const co of s.companies) if (co.captain) out.push({ id: "cap:" + co.id, name: co.captain.name, desc: `Captain of ${co.name}, command ${co.captain.skill}. The company gets a new captain.` });
+  for (const k in s.court.seats) { const c = s.court.seats[k]; if (c && !c.companion) out.push({ id: "cou:" + k, name: c.name, desc: `Your ${BL.seatName(s, k)}. Keeps the seat.` }); }
+  out.push({ id: "knight", name: "A knight of your household", desc: "Someone loyal, with no great talent." });
+  return out;
+};
+BL.grantLand = function (s, hid, who) {
+  const r = s.realm.hold[hid]; if (!BL.grantables(s).includes(hid)) return "You can't grant that.";
+  let p = null, src = "";
+  if (who.startsWith("cap:")) { const co = s.companies.find(c => c.id === +who.slice(4)); if (!co) return ""; p = co.captain; src = "captain"; co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
+  else if (who.startsWith("cou:")) { p = s.court.seats[who.slice(4)]; if (!p) return ""; p.op = clamp(p.op + 20, 0, 100); p.landed = hid; src = "councillor"; }
+  else p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4) };
+  const sex = p.sex || "m", nm = p.name.replace(/^Ser /, "");
+  r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
+  r.cast = null;
+  for (const id of BL.sworn(s)) if (id !== hid) { const L = s.realm.hold[id].lord; if (L.traits.includes("proud")) L.op = clamp(L.op - 3, 0, 100); }
+  chron(s, `Granted ${hm(hid)} to ${r.lord.name}.`, true);
+  return `${r.lord.name} kneels as lord of ${hm(hid)}. You lose its rents but gain a lord who owes you everything.`;
+};
+BL.wardenOf = (s, prov) => s.court && s.court.wardens[prov];
+BL.makeWarden = function (s, hid) {
+  const r = s.realm.hold[hid]; if (!r || r.liege !== "you" || !r.lord) return "";
+  const prov = HD(hid).prov; const old = s.court.wardens[prov];
+  if (old && s.realm.hold[old] && s.realm.hold[old].lord) s.realm.hold[old].lord.op = clamp(s.realm.hold[old].lord.op - 30, 0, 100);
+  s.court.wardens[prov] = hid; r.lord.op = clamp(r.lord.op + 20, 0, 100);
+  return `${r.lord.name} is Warden of ${C.PROVINCES[prov].name}${old ? `. ${s.realm.hold[old].lord ? s.realm.hold[old].lord.name : "The old warden"} won't forget being passed over` : ""}. Wardens deal with trouble in their province themselves.`;
+};
+BL.revokeWarden = function (s, prov) {
+  const id = s.court.wardens[prov]; if (!id) return ""; delete s.court.wardens[prov];
+  const L = s.realm.hold[id] && s.realm.hold[id].lord; if (L) L.op = clamp(L.op - 35, 0, 100);
+  for (const k of BL.sworn(s)) s.realm.hold[k].lord.op = clamp(s.realm.hold[k].lord.op - 3, 0, 100);
+  return `${L ? L.name : "The warden"} is stripped of the wardenship. Every lord takes note.`;
+};
+
+/* ---------- the arts: Night March (B) and Wraith Host (A) ---------- */
+BL.canNightMarch = s => !!s.origin && BL.artRank(s) >= 3 && s.hero.mana >= C.NIGHT_MARCH_MANA;
+BL.canWraiths = s => !!s.origin && BL.artRank(s) >= 4;
+const _rc = BL.roundChoices;
+BL.roundChoices = function (s) {
+  const A = _rc(s), b = s.pending;
+  if (b && b.type === "battle" && !b.led && !b.wraiths && BL.canWraiths(s)) A.unshift({ id: "wraiths", name: "Loose the Wraith Host", desc: `${C.WRAITH_MANA} mana. Cold shapes in the fog break their nerve and show you their formation. Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Some will talk."}`, ok: s.hero.mana >= C.WRAITH_MANA });
+  return A;
+};
+const _br = BL.battleRound;
+BL.battleRound = function (s, choice, arg) {
+  const b = s.pending;
+  if (choice === "wraiths") {
+    if (!b || b.type !== "battle" || b.wraiths || !BL.canWraiths(s) || s.hero.mana < C.WRAITH_MANA) return;
+    s.hero.mana -= C.WRAITH_MANA; b.wraiths = 1; b.known = 1; b.morale.them -= 30; b.mom = (b.mom || 0) + 0.4;
+    b.log.push(`A grey fog rolls over their line, and the Wraith Host walks in it. Men scream at shapes that aren't there. Their ${C.TACTICS[b.tThem].name.toLowerCase()} falls apart at the edges.`);
+    if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: 7 }) + ".");
+    X.addNecro(s, 6); wallSees(s, "the Wraith Host");
+    return;
+  }
+  return _br(s, choice, arg);
+};
+const _sa = BL.siegeActions;
+BL.siegeActions = function (s) {
+  const A = _sa(s);
+  if (BL.canWraiths(s)) A.splice(2, 0, { id: "siege_wraiths", name: "Send the wraiths into the walls", desc: `${C.WRAITH_SIEGE_MANA} mana. A season of nights nobody inside sleeps through. They'll hold a season less, and some will desert.`, ok: s.hero.mana >= C.WRAITH_SIEGE_MANA, why: `Needs ${C.WRAITH_SIEGE_MANA} mana.`, plan: false });
+  return A;
+};
+X.TRACK.BOTH.siege_wraiths = 1;
+X.ACT.siege_wraiths = function (s) {
+  const S2 = s.siege; if (!S2) return;
+  s.hero.mana -= C.WRAITH_SIEGE_MANA; S2.food -= 1; S2.gar = Math.round(S2.gar * 0.88); X.addNecro(s, 8);
+  say(s, `For a whole season the wraiths walked the walls of ${hm(S2.target)}. Men threw themselves from the battlements. ${s.crown && s.crown.revealed ? "" : gain(s, { suspicion: 6 }) + "."}`.trim());
+  wallSees(s, "the wraiths on the walls");
+  X.ACT.siege_starve(s);
+};
+// Night March also makes the rider harder to trace
+const _ad = BL.afterDay;
+BL.afterDay = function (s, dayId) {
+  const before = s.night ? s.night.trail : 0;
+  if (_ad) _ad(s, dayId);
+  if (s.night && s.origin && BL.artRank(s) >= 3 && s.night.trail > before) s.night.trail = Math.round((before + (s.night.trail - before) * 0.8) * 10) / 10;
+};
+
+/* ---------- holding court ---------- */
+X.ACT.hold_court = function (s) {
+  const pool = ["court_land", "court_thief", "court_widow", "court_deserter", "court_tithe", "court_duel", "court_merchant"];
+  if (s.origin) pool.push("court_witch", "court_witch");
+  const a = pick(s, pool); let b = pick(s, pool.filter(x => x !== a));
+  for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + 1, 0, 100);
+  say(s, `You held court at ${s.title >= 6 ? "Kingsreach" : "your hall"}. Lords and commoners came with their troubles.`);
+  X.openEvent(s, b); X.openEvent(s, a);
+};
+const _ext = BL.extActions;
+BL.extActions = function (s, add) {
+  if (_ext) _ext(s, add);
+  if (s.title >= 4) add("hold_court", "Hold court", "Judge two cases in your hall. Your lords like to be heard, and it's a fine alibi.");
+};
+
+/* ---------- hooks into the rest ---------- */
+const _gm = BL.goldMult;
+BL.goldMult = function (s, id) {
+  let m = _gm ? _gm(s, id) : 1;
+  const c = s.court && s.court.seats.treasurer;
+  if (c) m *= 1 + Math.min(0.25, BL.seatWork(s, "treasurer") * 0.025) - (c.traits.includes("greedy") ? 0.06 : 0);
+  return m;
+};
+const _pm = BL.poolMult;
+BL.poolMult = s => (_pm ? _pm(s) : 1) * (s.court && s.court.seats.marshal ? 1 + Math.min(0.3, BL.seatWork(s, "marshal") * 0.03) : 1);
+const _om = BL.outlawMult;
+BL.outlawMult = s => (_om ? _om(s) : 1) * (s.court && s.court.seats.justice ? 1 - Math.min(0.4, BL.seatWork(s, "justice") * 0.04) : 1);
+BL.scholarHelps = s => !!(s.court && s.court.seats.scholar && BL.seatWork(s, "scholar") >= 3);
+const _obs = BL.onBattleStart;
+BL.onBattleStart = function (s, b) {
+  if (_obs) _obs(s, b);
+  const K = s.court; if (!K || b.led || !K.wall.length) return;
+  const bonus = Math.min(20, K.wall.length * 4) + (K.wall.some(w => w.keeper) ? 4 : 0);
+  b.morale.you += bonus; b.wallsworn = K.wall.map(w => w.id);
+  b.log.push(`The Last Wall rides at your side: ${K.wall.map(w => w.name).join(", ")}.`);
+};
+const _obe = BL.onBattleEnd;
+BL.onBattleEnd = function (s, b) {
+  if (_obe) _obe(s, b);
+  const K = s.court; if (!K || !b.wallsworn) return;
+  for (const id of b.wallsworn) { const w = BL.wallById(s, id); if (!w) continue; w.battles++; w.bond = clamp(w.bond + (b.result === "won" ? 3 : 1), 0, 100);
+    if (b.result !== "won" && chance(s, 0.04)) { say(s, `${w.name} of the Last Wall fell covering your retreat.`); BL.wallFall(s, w, `at ${C.PLACES[b.place].name}`); } }
+  if (b.summoned) wallSees(s, "the dead in battle");
+};
+// the dead over the walls at night: your guards are there
+const _sn = X.ACT.siege_night;
+if (_sn) X.ACT.siege_night = function (s, o) { wallSees(s, "the dead going over the walls"); return _sn(s, o); };
+
+/* ---------- each season ---------- */
+BL.courtSeason = function (s) {
+  if (s.title < 4) return;
+  initCourt(s); const K = s.court, R = s.realm;
+  if (!Object.keys(K.cands).length || s.season === 0) refreshCands(s);
+  for (const k in K.seats) if (K.seats[k] && !BL.seatsFor(s).includes(k)) K.seats[k] = null;
+  // companion gone?
+  for (const k in K.seats) { const c = K.seats[k]; if (c && c.companion && !(s.companion && s.companion.alive)) K.seats[k] = null; }
+  // wages
+  const w = BL.councilWages(s);
+  if (w > 0) {
+    if (s.gold >= w) { s.gold -= w; say(s, `Your council's wages: -${fmt(w)} gold.`); }
+    else { s.gold = 0; for (const c of Object.values(K.seats)) if (c) c.op -= 8; say(s, "You couldn't pay your council in full. They noticed."); }
+  }
+  for (const k in K.seats) {
+    const c = K.seats[k]; if (!c) continue;
+    c.op = clamp(c.op + (c.traits.includes("ambitious") && !c.landed ? -0.5 : 0.5) + (c.traits.includes("loyal") ? 0.5 : 0), 0, 100);
+    if (c.traits.includes("greedy") && k === "treasurer") c.stolen += Math.round(BL.direct(s).reduce((a, id) => a + BL.holdingGold(s, id), 0) * 0.06);
+    // the spymaster reads people
+    if (k === "spymaster") {
+      const sw = BL.seatWork(s, "spymaster");
+      const others = Object.values(K.seats).filter(x => x && x !== c);
+      for (const o of others) for (const t of o.traits) if (C.COUNCIL_TRAITS[t].hidden && !o.known.includes(t) && chance(s, sw * 0.02)) { o.known.push(t); K.log.unshift(`${c.name} found out ${o.name} is ${C.COUNCIL_TRAITS[t].name.toLowerCase()}.`); }
+      if (c.knows) s.suspicion = clamp(s.suspicion - 2, 0, 100);
+      else if (s.suspicion >= 40 && !s.queue.includes("spy_knows") && chance(s, sw * 0.012)) s.queue.push("spy_knows");
+    }
+    // an unhappy ambitious councillor schemes; you're warned first
+    if (c.traits.includes("ambitious") && c.op < 30 && !c.companion) {
+      if (!c.warned) { c.warned = 1; say(s, `Rumour at court: ${c.name} has been dining with your lords a great deal.`); }
+      else if (chance(s, 0.25)) {
+        const stole = Math.round(s.gold * 0.1); s.gold -= stole; K.seats[k] = null;
+        const id = BL.sworn(s).sort((a, b) => R.hold[a].lord.op - R.hold[b].lord.op)[0]; if (id) R.hold[id].lord.op = clamp(R.hold[id].lord.op - 15, 0, 100);
+        say(s, `${c.name} has fled your court with ${fmt(stole)} gold${id ? `, and ${R.hold[id].lord.name} took ${his(c)} side` : ""}.`); chron(s, `${c.name} betrayed the council.`, true);
+      }
+    }
+    // the High Justice keeps the small courts
+    if (k === "justice" && BL.used(s).hero !== "hold_court" && chance(s, 0.5)) gain(s, { renown: 1 });
+    if (k === "scholar") gain(s, { gen: Math.round(BL.seatWork(s, "scholar") * 2) });
+    if (k === "hand") for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L.op < 55) L.op = clamp(L.op + 0.5, 0, 100); }
+  }
+  // the secret adviser
+  const adv = Object.values(K.seats).find(c => c && c.companion);
+  if (adv) {
+    s.suspicion = clamp(s.suspicion - 2, 0, 100);
+    if (BL.used(s).hero === "train_art") X.addNecro(s, Math.round(8 + adv.skill * 2));
+    if (s.season === 3 && s.hero.lore < 5) say(s, `${adv.name}'s lessons, hidden among the ${BL.seatName(s, adv.seat).toLowerCase()}'s papers: ${gain(s, { lore: 1 })}.`);
+  }
+  // wardens settle trouble in their provinces
+  for (const prov in K.wardens) {
+    const id = K.wardens[prov], r = R.hold[id];
+    if (!r || r.liege !== "you" || !r.lord) { delete K.wardens[prov]; continue; }
+    for (const t of BL.troubles(s)) if (HD(t).prov === prov && R.hold[t].lord && chance(s, 0.4)) BL.clearTrouble(s, t, `by ${r.lord.name}, Warden of ${C.PROVINCES[prov].name}`);
+  }
+  // the Last Wall
+  for (const wl of K.wall.slice()) {
+    wl.bond = clamp(wl.bond + 1 + (wl.flaw === "bitter" && wl.bond < 30 ? -2 : 0), 0, 100);
+    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { K.wall = K.wall.filter(x => x !== wl); say(s, `${wl.name} of the Last Wall has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
+  }
+  if (s.title >= 6 && K.wall.length && !K.wall.some(x => x.keeper)) K.wall[0].keeper = 1;
+  // prisoners: a house's head in your cells keeps the house quiet
+  for (const p of K.prisoners) if (p.house && s.realm.houses[p.house]) { const W = s.realm.houses[p.house]; if (p.kind === "head") { W.truce = Math.max(W.truce || 0, s.turn + 2); } W.op -= 1; }
+  makeAsks(s);
+  K.log = K.log.slice(0, 12);
+};
+
+/* ================= events ================= */
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+const ev = o => { o.manual = 1; E.push(o); };
+const cw = s => BL.wallById(s, +s.evArg[0]);
+const church = (s, n) => { if (s.crown) s.crown.church.gift += n; };
+ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
+  text: s => { const w = cw(s); return `${w.name} saw ${w.sawWhy || "the dead walk"}. ${w.bond >= 50 ? `${cap(he(w))} finds you alone that night. "I swore to you, not to the Church," ${he(w)} says.` : `${cap(he(w))} has barely spoken since. The Last Wall swore to guard you, not to keep a witch's secrets.`} (${BL.wallTier(w.bond)}, ${w.conKnown ? C.CONSCIENCE[w.con].name.toLowerCase() : "conscience unknown"}.)`; },
+  choices: s => { const w = cw(s); return w.bond >= 50 && w.flaw !== "zealot" ? [{ t: "Tell them everything", go(s2, h) { w.bond = clamp(w.bond + 8, 0, 100); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret.`; } }] : [
+    { t: "Talk to them, honestly", hint: "Presence and your bond.", go(s2, h) { const p = clamp(0.25 + w.bond / 100 + s2.hero.stats.presence * 0.02 + (w.con === "ruthless" ? 0.25 : w.con === "pragmatic" ? 0.1 : -0.05) - (w.flaw === "zealot" ? 0.35 : 0), 0.05, 0.95);
+      if (h.chance(s2, p)) { w.bond = clamp(w.bond + 10, 0, 100); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too."`; }
+      s2.court.wall = s2.court.wall.filter(x => x !== w); church(s2, -10); return `${w.name} hears you out, then leaves your service before dawn. By the next new moon the Hierarch knows. ${h.gain(s2, { suspicion: 25 })}.`; } },
+    { t: "Pay for silence", hint: "300 gold. Works on the greedy and the practical.", req: s2 => s2.gold < 300 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 300;
+      if (w.flaw === "greedy" || w.con !== "honourable" ? h.chance(s2, 0.85) : h.chance(s2, 0.3)) { w.bond = clamp(w.bond - 5, 0, 100); return `${w.name} takes the gold and says nothing. It sits between you now.`; }
+      s2.court.wall = s2.court.wall.filter(x => x !== w); return `${w.name} throws the purse at your feet and leaves. ${h.gain(s2, { suspicion: 20 })}.`; } },
+    { t: "Make sure they never speak", hint: "Your guard, murdered. The Hollow takes them.", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w);
+      s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(w.name);
+      for (const o of s2.court.wall) o.bond = clamp(o.bond - 6, 0, 100);
+      return `${w.name} doesn't come back from the night watch. Three days later ${he(w)} stands in the Hollow among your death knights, and doesn't remember why. ${h.gain(s2, { infamy: 8, suspicion: 5 })}.`; } }]; } });
+ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows, title: "Your spymaster knows",
+  text: s => { const c = s.court.seats.spymaster; return `${c.name} closes the door. "The rumours about you. I've been tracing them, as is my job. They lead back here, and they're true." ${cap(he(c))} waits.`; },
+  choices: s => { const c = s.court.seats.spymaster; return [
+    { t: "Make them part of it", hint: "Discreet and loyal spymasters keep it.", go(s2, h) { const ok = c.traits.includes("discreet") || c.traits.includes("loyal") || c.op >= 60 ? h.chance(s2, 0.85) : h.chance(s2, 0.45); if (c.traits.includes("zealous")) { s2.court.seats.spymaster = null; church(s2, -15); return `${c.name} goes straight to the Hierarch. ${h.gain(s2, { suspicion: 30 })}.`; }
+      if (ok) { c.knows = 1; c.op = clamp(c.op + 10, 0, 100); return `${c.name} nods slowly. From now on the reports about you get lost.`; }
+      s2.court.seats.spymaster = null; return `${c.name} resigns that night and rides for Kingsreach. ${h.gain(s2, { suspicion: 20 })}.`; } },
+    { t: "Dismiss them, with a purse", hint: "400 gold.", req: s2 => s2.gold < 400 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 400; s2.court.seats.spymaster = null; return h.chance(s2, 0.7) ? `${c.name} takes the purse and retires to the coast.` : `${c.name} takes the purse, and talks anyway. ${h.gain(s2, { suspicion: 15 })}.`; } },
+    { t: "Silence them for good", go(s2, h) { s2.court.seats.spymaster = null; return `Your spymaster drowns in the moat. An accident, everyone agrees. ${h.gain(s2, { infamy: 6 })}.`; } }]; } });
+// court cases
+const lordsOp = (s, n) => { for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + n, 0, 100); };
+ev({ id: "court_land", title: "A field with two owners", text: "Two families claim the same field by the river. Both have witnesses; both witnesses are lying.",
+  choices: [{ t: "Split it down the middle", go: (s, h) => `Neither family is happy, which means it was fair. ${h.gain(s, { renown: 1 })}.` },
+    { t: "Favour the family your lord vouches for", go: (s, h) => { lordsOp(s, 2); return "Your lords see you back their people."; } },
+    { t: "Take the field for yourself", go: (s, h) => `Your steward adds it to your rolls. ${h.gain(s, { gold: 40, renown: -1 })}.` }] });
+ev({ id: "court_thief", title: "Bread from the granary", text: "A boy of twelve stole bread from your own granary in a hungry winter. His mother is on her knees.",
+  choices: [{ t: "Let him go, and feed the family", go: (s, h) => `${h.gain(s, { renown: 2, gold: -5 })}. The story goes round the villages.` },
+    { t: "A day in the stocks", go: (s, h) => "Justice is done, and nobody remembers it." },
+    { t: "The law is the law: his hand", go: (s, h) => { lordsOp(s, 1); return `${h.gain(s, { infamy: 2 })}. Nobody steals from you again this year.`; } }] });
+ev({ id: "court_widow", title: "A widow's son", text: "A knight's widow says her husband's brother is stealing her son's inheritance. The brother is a friend of one of your lords.",
+  choices: [{ t: "Protect the boy's inheritance", go: (s, h) => { const id = BL.sworn(s)[0]; if (id) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 5, 0, 100); return `${h.gain(s, { renown: 3 })}.${id ? ` ${s.realm.hold[id].lord.name} is displeased.` : ""}`; } },
+    { t: "Side with the brother", go: (s, h) => { lordsOp(s, 2); return "The brother keeps the land, and your lords keep their friend."; } }] });
+ev({ id: "court_deserter", title: "A deserter", text: "One of your own soldiers ran from the line in your last fight. He says his wife was dying. She was.",
+  choices: [{ t: "Pardon him", go: (s, h) => `${h.gain(s, { renown: 1 })}. Some of your sergeants grumble.` },
+    { t: "Flog him and send him back", go: () => "He goes back to the ranks with a scarred back." },
+    { t: "Hang him in front of the companies", go: (s, h) => `${h.gain(s, { infamy: 2 })}. No one else runs this year.` }] });
+ev({ id: "court_tithe", title: "The Church's tithe", text: "A priest from Kingsreach says your lands owe the Church three years of tithes. He has the ledgers.",
+  choices: [{ t: "Pay it (150 gold)", req: s => s.gold < 150 ? "Not enough gold." : null, go: (s, h) => { s.gold -= 150; church(s, 8); return "The priest blesses your hall on his way out."; } },
+    { t: "Pay half and argue the rest", req: s => s.gold < 75 ? "Not enough gold." : null, go: (s, h) => { s.gold -= 75; church(s, 2); return "He leaves with half, and a grudge."; } },
+    { t: "Throw out the ledgers", go: (s, h) => { church(s, -8); return `${h.gain(s, { renown: 1 })}. Your villages cheer; the Hierarch doesn't.`; } }] });
+ev({ id: "court_duel", title: "Trial by combat", text: "Two knights accuse each other of murder and demand trial by combat before you.",
+  choices: [{ t: "Allow it", go: (s, h) => `One of them dies on your floor. The court talks of nothing else. ${h.gain(s, { renown: 1 })}.` },
+    { t: "Forbid it and judge yourself", go: (s, h) => { lordsOp(s, -1); return "You hang the one whose story falls apart. The old lords mutter about tradition."; } },
+    { t: "Fight the winner yourself", go: (s, h) => { h.fight(s, "knight", 1, "The winner wipes his blade and faces you.", "court_duel"); return ""; } }],
+  after: (s, h, r) => r === "won" ? `You put the winner on the floor beside the loser. ${h.gain(s, { renown: 6 })}.` : "You yield before the whole court. It will be a long time before they forget." });
+ev({ id: "court_merchant", title: "Tolls on the road", text: "Merchants complain your toll-keepers charge them twice. The toll-keepers say the merchants lie.",
+  choices: [{ t: "Side with the merchants", go: (s, h) => `Trade picks up on your roads. ${h.gain(s, { gold: 30, renown: 1 })}.` },
+    { t: "Side with your toll-keepers", go: (s, h) => `${h.gain(s, { gold: 60 })}. The merchants take the long road next year.` }] });
+ev({ id: "court_witch", title: "The hedge-witch", text: "Villagers drag in an old woman. They say she raised a dead dog. The dog is here, and very dead. She looks at you a long moment, as if she knows something.",
+  choices: [{ t: "Free her: there's no proof", go: (s, h) => { church(s, -6); return `The villagers mutter. A priest writes it down. ${h.gain(s, { suspicion: 4 })}.`; } },
+    { t: "Give her to the Church", go: (s, h) => { church(s, 8); if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 5, 0, 100); return `She doesn't look back at you as they take her. ${h.gain(s, { infamy: 1 })}.`; } },
+    { t: "Take her into your household, quietly", hint: "She knows things.", go: (s, h) => `She works in your kitchens now, and talks at night. ${h.gain(s, { lore: 1, suspicion: 6 })}.` }] });
+
+BL._evmap = null;   // rebuild the event map with the court's events
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

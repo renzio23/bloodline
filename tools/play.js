@@ -111,6 +111,21 @@ function botNight(s, smart) {
   const T = BL.nightTargets(s, d.id); if (d.target && !T.length) return;
   BL.setNight(s, d.id, d.target ? pickR(T) : null);
 }
+function botCourt(s, smart) {
+  const K = s.court; if (!K || s.title < 4) return;
+  if (!Object.keys(K.cands).length) BL.refreshCourt(s);
+  for (const k of BL.seatsFor(s)) if (!K.seats[k]) {
+    if (k === "scholar" && s.companion && s.companion.alive && !Object.values(K.seats).some(c => c && c.companion)) { BL.appoint(s, k, "companion"); continue; }
+    const c = (K.cands[k] || []).slice().sort((a, b) => b.skill - a.skill)[0]; if (c && (s.gold > 300 || !smart)) { BL.appoint(s, k, c.id); BL.setAuth(s, k, smart ? "limits" : pickR(["ask", "limits", "full"])); }
+  }
+  for (const k in K.seats) { const c = K.seats[k]; if (!c) continue; if (s.turn - c.audited >= 4 && s.gold > 600 && Math.random() < 0.3) BL.audit(s, k); if (c.caught && smart) BL.dismiss(s, k, true); else if (smart && c.op < 40 && s.gold > 500) BL.reward(s, k); }
+  for (const a of K.asks.slice()) BL.answerAsk(s, a.id, smart ? a.def : pickR(a.opts)[0]);
+  while (K.wall.length < BL.wallSeats(s) && K.wallC.length) { const w = K.wallC[0]; if (K.seats.spymaster) BL.vetWall(s, w.id, "spy"); if (smart && w.flawKnown && w.flaw === "zealot") { K.wallC.shift(); continue; } BL.swear(s, w.id); }
+  for (const w of K.wall) if (s.gold > 800 && Math.random() < 0.3) BL.wallGift(s, w.id);
+  for (const p of K.prisoners.slice()) if (s.turn - p.since > 2 || !smart) BL.judge(s, p.id, smart ? "ransom" : pickR(["ransom", "release", "execute"]));
+  if (BL.grantables(s).length > 2 && Math.random() < 0.05) { const g = BL.grantees(s); BL.grantLand(s, BL.grantables(s).slice(-1)[0], pickR(g).id); }
+  const sw = BL.sworn(s); if (sw.length && Math.random() < 0.05) { const id = pickR(sw); if (!K.wardens[C.HOLDINGS[id].prov]) BL.makeWarden(s, id); }
+}
 function botRealm(s, has) {
   if (s.title < 4) return null;
   const R = s.realm;
@@ -130,7 +145,7 @@ function botRealm(s, has) {
     const mine = BL.armyPower(s) + BL.musterTotal(s) * 0.8;
     let T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
     const kr = T.find(t => t.id === "kingsreach"); if (kr && (s.crown.backing === "you" || s.title >= 5)) T = [kr];
-    if (T.length) return ["war", { target: T[0].id, supply: "haul", pay: s.gold > 2000 }];
+    if (T.length) return ["war", { target: T[0].id, supply: "haul", pay: s.gold > 2000, night: Math.random() < 0.5 }];
   }
   return null;
 }
@@ -146,6 +161,8 @@ function botAction(s) {
   for (const b of s.market.books.slice()) if (s.gold > C.BOOKS[b].price * 2 + 60) BL.buyBook(s, b);
   for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
   botNight(s, true);
+  botCourt(s, true);
+  if (has("hold_court") && Math.random() < 0.15) return ["hold_court"];
   if (has("cover") && (s.suspicion > 45 || (s.night && s.night.trail > 60)) && s.gold > 200) return ["cover", { how: s.renown >= 10 ? "alibi" : "bribe" }];
   if (s.hero.hp < BL.maxHp(s) * 0.5 || s.hero.wounds >= 2 || s.suspicion > 55) return s.siege ? ["siege_starve"] : ["rest"];
   const rr = botRealm(s, has); if (rr) return rr;
@@ -179,6 +196,7 @@ function life(seed, smart, maxTurns = 200) {
   while (!s.dead && s.turn < maxTurns) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
+    if (!smart) botCourt(s, false);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);

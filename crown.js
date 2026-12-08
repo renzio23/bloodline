@@ -273,5 +273,5 @@ BL.autoSend = function (s, target) {
   const t = BL.sendCampaign(s, { lord: id, target, orders: "careful" }); say(s, `Standing orders: ${t}`); return true;
 };
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLCT) require("./court.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

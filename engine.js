@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.2.6";
+BL.VERSION = "0.3.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -312,7 +312,7 @@ const ACT = {
   study(s, o) {
     const b = o.book || s.books.find(x => !s.tactics[C.BOOKS[x].tactic]); if (!b) return;
     if (!s.study || s.study.book !== b) s.study = { book: b, p: 0 };
-    const need = (s.hero.bg === "acolyte" || s.hero.stats.cunning >= 12 || has(s, "strategist") || (BL.hasBuilding && s.realm && BL.hasBuilding(s, "library"))) ? 1 : 2;
+    const need = (s.hero.bg === "acolyte" || s.hero.stats.cunning >= 12 || has(s, "strategist") || (BL.hasBuilding && s.realm && BL.hasBuilding(s, "library")) || (BL.scholarHelps && BL.scholarHelps(s))) ? 1 : 2;
     s.study.p++;
     if (s.study.p >= need) {
       const t = C.BOOKS[b].tactic; s.tactics[t] = { uses: 0, m: 0 }; s.study = null;
@@ -853,6 +853,7 @@ function startBattle(s, o) {
   if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
   push(s, b);
+  if (BL.onBattleStart) BL.onBattleStart(s, b);
   if (b.led) autoBattle(s, b);
 }
 /* A captain fights it out without you: sensible choices, no dead, no duels. */
@@ -1340,7 +1341,7 @@ BL.randomBanner = s => {
 };
 
 BL._ = { C, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
-  startBattle, startFight, foeFrom, runContract, enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue };
+  startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;
 if (typeof module !== "undefined" && module.exports && !root.BLR) require("./realm.js");

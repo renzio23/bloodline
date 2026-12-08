@@ -454,7 +454,7 @@ C.LEGEND_TIERS = [{ at: 0, name: "Unknown" }, { at: 15, name: "A rumour" }, { at
 C.TRAIL_TIERS = [{ at: 0, name: "Cold" }, { at: 30, name: "Questions" }, { at: 60, name: "Hunted" }, { at: 85, name: "Close to the truth" }];
 C.MASK_NAMES = ["the Grey Rider", "the Night Warden", "the Gravelord", "the Lantern Man", "the Hooded Knight", "the Widow's Rider", "the Black Shepherd", "the Thorn"];
 // How well your day action covers for a night deed (lower is a better alibi).
-C.ALIBI = { idle: 1, contracts: 0.35, pit: 0.35, drill: 0.45, war: 0.5, siege: 0.5, labour: 0.6, train_sword: 0.6, scheme: 0.6, study: 0.8, delve: 0.9, hunt: 0.9, seek: 1, train_art: 1, rest: 1, cover: 0.3 };
+C.ALIBI = { idle: 1, hold_court: 0.2, contracts: 0.35, pit: 0.35, drill: 0.45, war: 0.5, siege: 0.5, labour: 0.6, train_sword: 0.6, scheme: 0.6, study: 0.8, delve: 0.9, hunt: 0.9, seek: 1, train_art: 1, rest: 1, cover: 0.3 };
 C.ALIBI_NAMES = [[0.2, "iron"], [0.45, "strong"], [0.7, "fair"], [2, "weak"]];
 
 /* Cover your tracks */

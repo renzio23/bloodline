@@ -49,6 +49,17 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - A captain can take a contract or deal with trouble without you: half the renown, no generalship, nobody raised.
 - An idle company hires out for coin and its employers feed it. Repeat plans end each season for you while the company hires out.
 
+## v0.3a: the court (v0.3.0)
+
+- Your council: Steward, Master-at-arms and Spymaster as a lord, a High Justice as High Lord, and a Right Hand and Court Scholar as king. Each seat has a person with skill, opinion and traits, some hidden; wages every season.
+- Authority for each seat: ask me, within limits, or full trust. Councillors bring proposals to an approval list on Home, or act alone if you let them. War, arrests, executing nobles and your magic stay yours.
+- Audits and rewards. Greedy stewards skim, lazy ones slack, ambitious ones scheme when unhappy (with a warning first), and a spymaster can work out what you are.
+- Your companion can sit on the council under a cover post: faster necromancy, lore, and suspicion that fades.
+- The Last Wall: three sworn swords as a lord, seven as king, with a Keeper. Vet candidates, earn their bond, take them into battle or send them beside your lords. When one sees the dead, it's their bond and conscience that decide what happens next.
+- Hold court: judge two cases a season. Your cells: imprison captured lords and heads of houses; ransom, release or execute them.
+- Grant land to a captain, councillor or household knight; make a sworn lord Warden of a province.
+- Night March (B necromancy): march unseen, shake their line, delay relief. Wraith Host (A): break their nerve in battle, or haunt a besieged holding.
+
 ## Files
 
 - `index.html`: page and styles
@@ -56,6 +67,7 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - `events.js`: the events
 - `engine.js`: the rules (no DOM; runs in node for sims)
 - `realm.js`: v0.2a realm, war, sieges, campaigns, captains, the night identity (extends the engine)
+- `court.js`: v0.3a council, authority and the approval list, audits, the secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March and Wraith Host
 - `crown.js`: v0.2b harvests, holding wealth, scars, laws, buildings, the Church, the throne, the reveal, starfall blades
 - `map.js`: the realm map and battle diagrams (SVG)
 - `ui.js`: the screens
@@ -64,6 +76,7 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - `tools/battlesim.js`: battle calibration against the design targets. `TAC=1` adds a tactic-against-tactic table.
 - `tests/ui.js`: Playwright smoke test at phone sizes
 - `tests/realm.js`: Playwright walkthrough of the v0.2a screens
+- `tests/court.js`: Playwright walkthrough of the v0.3a screens
 - `tests/crown.js`: Playwright walkthrough of the v0.2b screens (summon picker, laws, Church, throne, buildings, blades, reveal, King)
 
 An unofficial, free fan-made game. No affiliation with any book, show or game that inspired it.

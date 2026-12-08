@@ -1,0 +1,89 @@
+/* v0.3a screens: council, approval list, audits, the secret adviser, the Last Wall, cells, grants, wardens,
+   holding court, Night March, Wraith Host. PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/court.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-court";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8773);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
+    page.on("dialog", d => d.accept());
+    const tag = vp.width;
+    const shot = async n => { await page.waitForTimeout(200); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+    const has = async sel => (await page.locator(sel).count()) > 0;
+    const need = async (sel, what) => { if (!(await has(sel))) { errors.push(`${tag}: missing ${what}`); return false; } return true; };
+    const ev = f => page.evaluate(f);
+    const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (!p) return; await ev(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
+        if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
+        else if (p.type === "battle") { if (p.phase === "setup") BL.battleSetup(s, "begin"); else if (p.phase === "done") BL.battleContinue(s); else BL.battleRound(s, BL.roundChoices(s).find(c => c.ok && !["summon", "wraiths"].includes(c.id)).id); }
+        else if (p.type === "raise") BL.raise(s, "leave"); else if (p.type === "trophy") BL.trophy(s, BL.trophyChoices(s).find(c => c.ok).id); else if (p.type === "fall") BL.fallChoose(s, BL.fallChoices(s)[0].id);
+        else if (p.type === "fight") { if (p.over) BL.fightContinue(s); else BL.fight(s, "strike"); } else if (p.type === "mask") BL.maskDone(s, "the Grey Rider");
+        else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
+        window.__BL_UI.render(); }); } };
+    await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
+    if (!(await has("text=v0.3.0"))) errors.push(`${tag}: version not on the title screen`);
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    // a lord with an army, strong in the art
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 160; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200;
+      BL.recruit(s, "infantry", 900); BL.recruit(s, "archers", 250); BL.recruit(s, "cavalry", 150); s.hollow.skeleton = 200;
+      s.hero.necro = 3300; s.hero.lore = 5; s.hero.mana = BL.maxMana(s); s.queue = []; s.companies[0].captain.sword = 3; BL.refreshCourt(s); window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="court"]'); await shot("01-court");
+    // the council
+    await tap('[data-a="councilopen"][data-k="treasurer"]'); await shot("02-council-sheet");
+    await tap('[data-a="appoint"][data-k="treasurer"]:not([data-id="companion"])'); 
+    await tap('[data-a="councilopen"][data-k="spymaster"]'); if (await need('[data-a="appoint"][data-id="companion"]', "companion option")) await tap('[data-a="appoint"][data-id="companion"]');
+    await tap('[data-a="councilopen"][data-k="marshal"]'); await tap('[data-a="appoint"][data-k="marshal"]');
+    await page.evaluate(() => document.querySelector('details[data-k="cou-treasurer"]').open = true); await page.locator('details[data-k="cou-treasurer"]').scrollIntoViewIfNeeded(); await shot("03-councillor");
+    await tap('[data-a="auth"][data-k="treasurer"][data-v="limits"]'); await tap('[data-a="audit"][data-k="treasurer"]'); await shot("04-audit");
+    // the Last Wall
+    await tap('[data-a="wallopen"]'); await shot("05-wall-sheet");
+    await tap('[data-a="vet"][data-h="spy"]'); await tap('[data-a="vet"][data-h="ask"]'); await shot("06-wall-vetted");
+    await tap('[data-a="swear"]'); await tap('[data-a="wallopen"]'); await tap('[data-a="swear"]');
+    await page.locator('[data-a="wallopen"]').scrollIntoViewIfNeeded(); await shot("07-wall-card");
+    // prisoners and the approval list
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.addPrisoner(s, { name: "Lord Corwin Vane", kind: "lord", house: "talbrook", val: 700 }); BL.addPrisoner(s, { name: "Lady Isolde Talbrook", sex: "f", kind: "head", house: "talbrook", val: 3000 });
+      const K = s.court; K.asks.push({ id: 999, seat: "marshal", who: K.seats.marshal.name, until: s.turn + 2, kind: "levy", key: "x", title: "A special levy", text: "Your steward proposes a special levy: about 300 gold now.", gold: 300, cost: 0, opts: [["yes", "Raise it"], ["no", "Not now"]], def: "no" }); window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="court"]'); await page.locator('[data-a="judge"]').first().scrollIntoViewIfNeeded(); await shot("08-cells");
+    await tap('[data-a="judge"][data-h="ransom"]');
+    await tap('[data-a="tab"][data-t="home"]'); await shot("09-home-asks"); await tap('[data-a="askans"][data-k="yes"]');
+    // holding court
+    if (await need('[data-a="act"][data-id="hold_court"]:not([disabled])', "hold court")) { await tap('[data-a="act"][data-id="hold_court"]'); await shot("10-court-case"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); await shot("11-court-case-2"); await resolve(); }
+    await tap('[data-a="endturn"]'); await resolve();
+    // grants and wardens
+    await ev(() => { const s = window.__BL_UI.S, R = s.realm; for (const id of ["highgate", "harrowgate"]) { R.hold[id].liege = "you"; R.hold[id].lord = null; } R.hold.redford.liege = "you"; if (!R.hold.redford.lord) R.hold.redford.lord = { name: "Lord Test", sex: "m", traits: ["proud"], gen: 3, op: 50, opL: 50, house: "Test" }; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="army"]');
+    if (await need('[data-a="grantopen"]', "grant button")) { await tap('[data-a="grantopen"]'); await shot("12-grant"); await tap('[data-a="grant"]'); }
+    await tap('[data-a="tab"][data-t="court"]'); await page.evaluate(() => { const d = document.querySelector('details[data-k^="lord-"]'); if (d) { d.open = true; d.scrollIntoView(); } }); await shot("13-lord-warden");
+    if (await need('[data-a="warden"]', "warden button")) await tap('[data-a="warden"]');
+    // Night March
+    await ev(() => { const s = window.__BL_UI.S; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="home"]');
+    await tap('[data-a="act"][data-id="war"]');
+    if (await has('[data-a="warpick"]')) { await tap('[data-a="warpick"]'); if (await need('[data-a="warnight"][data-v="1"]', "night march")) { await tap('[data-a="warnight"][data-v="1"]'); await shot("14-war-night"); }
+      await tap('[data-a="wargo"]'); await page.waitForTimeout(150);
+      const p = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type);
+      if (p === "battle") { await tap('[data-a="bbegin"]'); await shot("15-battle-round"); if (await need('[data-a="bround"][data-id="wraiths"]:not([disabled])', "wraith host")) { await tap('[data-a="bround"][data-id="wraiths"]'); await shot("16-wraiths"); } }
+      await resolve();
+    } else await tap('[data-a="close"]');
+    await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) { await tap('[data-a="endturn"]'); await resolve(); }
+    if (await ev(() => !!window.__BL_UI.S.siege)) { await ev(() => { const s = window.__BL_UI.S; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); }); await need('[data-a="act"][data-id="siege_wraiths"]', "siege wraiths"); await shot("17-siege"); }
+    // a Wallsworn learns the secret
+    await ev(() => { const s = window.__BL_UI.S, X = window.BL._; const w = s.court.wall[0]; if (w) { w.knows = 1; w.sawWhy = "the dead in battle"; s.queue = ["wall_secret:" + w.id]; s.flow = "events"; X.nextQueued(s); } window.__BL_UI.render(); });
+    if (await has('[data-a="choose"]')) { await shot("18-wall-secret"); await tap('[data-a="choose"]'); await shot("19-wall-secret-result"); await resolve(); }
+    // King: six seats and seven swords
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.becomeKing(s, "usurp"); BL.refreshCourt(s); window.__BL_UI.render(); }); await resolve();
+    await tap('[data-a="tab"][data-t="court"]'); await shot("20-king-court");
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "court UI test passed, no page errors.");
+  process.exit(errors.length ? 1 : 0);
+})();
