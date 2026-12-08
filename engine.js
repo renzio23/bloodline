@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "0.6.7";
+BL.VERSION = "0.6.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -37,8 +37,9 @@ BL.hollowCount = s => { let n = 0; for (const k in C.HOLLOW) n += s.hollow[k] ||
 BL.hollowPower = s => { let p = 0; for (const k in C.HOLLOW) p += (s.hollow[k] || 0) * C.HOLLOW[k].power; for (const c of s.hollow.creatures) p += C.CREATURES[c.key].power; return p; };
 BL.men = s => s.companies.reduce((a, c) => a + c.men, 0);
 BL.menOf = (s, cls) => s.companies.filter(c => C.UNITS[c.type].cls === cls).reduce((a, c) => a + c.men, 0);
-BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
-const wagesDue = s => s.companies.reduce((a, c) => a + Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
+const houseWage = c => c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords
+BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
+const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c)), 0);
 BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);
 BL.foodPrice = s => (s.season === 3 ? 1.5 : 1) * (s.hero.bg === "farmhand" ? 0.8 : 1);
 BL.foodSeasons = s => Math.floor(s.food / BL.foodNeed(s));
@@ -297,7 +298,7 @@ const ACT = {
     const c = s.contracts.find(x => x.id === o.id) || s.contracts[0];
     if (!c) return;
     s.contracts = s.contracts.filter(x => x !== c);
-    runContract(s, c, o.captain ? s.companies.find(x => x.id === o.captain) : null);
+    runContract(s, c, o.captain ? s.companies.find(x => x.id === o.captain) : null, o.share);
   },
   delve(s, o) { startDungeon(s, o.site || "barrows"); },
   hunt(s, o) { startHunt(s, o.lair || Object.keys(s.lairs).find(k => s.lairs[k] === 1), o.party || 0); },
@@ -351,7 +352,7 @@ BL.found = function (s, name, banner) {
 };
 function newCompany(s, type, men, name) {
   const c = { id: s.nextCo++, name: name || (type === "cavalry" ? `${pick(s, C.NAMES.adj)} Riders` : type === "archers" ? `${pick(s, C.NAMES.adj)} Bows` : `${pick(s, C.NAMES.adj)} ${pick(s, ["Shields", "Spears", "Blades", "Company"])}`),
-    type, men, gear: 1, xp: 0, captain: captain(s), drills: {} };
+    type, men, gear: 1, xp: 0, captain: captain(s), drills: {}, born: s.turn };
   s.companies.push(c); return c;
 }
 BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
@@ -829,19 +830,27 @@ function enemyLordName(s) {
   const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && ["winter", "spine", "dusk"].includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
   return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
 }
-function runContract(s, c, led) {
+function runContract(s, c, led, share) {
+  share = clamp(+share || 1, 0.1, 1);
   const who = led ? `${led.captain.name} took ${led.name} and the rest of the company on the contract. ` : "";
   if (c.kind === "escort" && !c.ambush) { say(s, `${who}The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: led ? 0 : 1 })}.`); return; }
-  const est = c.est, mine = BL.men(s);
+  const est = c.est, mine = BL.men(s) * share;
   if (s.orders.retreat && est >= mine * s.orders.retreat) { say(s, `${who}Your standing orders say not to fight at ${s.orders.retreat} to 1, so the contract was turned down at the last moment. ${gain(s, { renown: -2 })}.`); return; }
-  startBattle(s, { name: `${c.name}`, place: c.place, att: c.att, enemy: c.enemy, contract: c, led,
+  startBattle(s, { name: `${c.name}`, place: c.place, att: c.att, enemy: c.enemy, contract: c, led, share,
     intro: c.kind === "escort" ? `Bandits burst out of the trees at ${C.PLACES[c.place].name}!` : `${c.desc} At ${C.PLACES[c.place].name}.` });
 }
 BL.startBattle = startBattle;
+// v0.6.8: the odds of a contract if you send only part of your men (share 0.1-1). Rough: your tactics move it.
+const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
+BL.contractOdds = function (s, c, share = 1, led = false) {
+  const pw = armyPower(s) * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
+  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men: Math.round(BL.men(s) * clamp(share, 0.1, 1)) };
+};
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
   const away = BL.awayCompanies ? BL.awayCompanies(s) : [];
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id)).map(c => ({ co: c.id, name: c.name, type: c.type, men: c.men, m0: c.men, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) })), gen: BL.genLevel(s) };
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id)).map(c => { const n = o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round((o.led.captain.skill || 1) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
@@ -1078,7 +1087,7 @@ function finishBattle(s, b) {
     if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (!co) continue;
     let lost = Math.max(0, (u.m0 || co.men) - u.men);
     if (ctr(co, "cautious")) { const back = Math.round(lost * 0.25); u.men += back; }
-    co.men = u.men; co.xp += won ? 1 : 0.5;
+    co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += won ? 1 : 0.5;   // v0.6.8: only the men who went can fall
   }
   s.companies = s.companies.filter(x => x.men > 0);
   if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
@@ -1163,13 +1172,14 @@ function endSeason(s) {
   // idle companies hire out for garrison and escort work
   const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;
   const hired = s.orders.idlework && w > 0 && !BL.used(s).co && !s.siege && !(BL.awayCompanies && BL.awayCompanies(s).length);
-  if (hired) { const inc = Math.round(w * 0.9 + 4 * s.title); s.gold += inc; say(s, `Your companies hired out for garrison and escort work: +${fmt(inc)} gold, and their employers fed them.`); }
+  const wSell = Math.round(wagesDue(s, true));   // household companies don't hire out
+  if (hired && wSell > 0) { const inc = Math.round(wSell * 0.9 + 4 * s.title); s.gold += inc; say(s, `Your companies hired out for garrison and escort work: +${fmt(inc)} gold, and their employers fed them.`); }
   if (w > 0) {
     if (s.gold >= w) { s.gold -= w; say(s, `Wages: -${fmt(w)} gold.`); }
     else {
       const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
       const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
-      for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert));
+      for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert * (c.house ? 0.5 : 1)));
       s.companies = s.companies.filter(c => c.men > 0);
       say(s, `You couldn't pay full wages (${fmt(paid)} of ${fmt(w)}). ${Math.round(desert * 100)}% of your men deserted. ${gain(s, { renown: -2 })}.`); s.stop = s.stop || "money";
     }

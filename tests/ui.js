@@ -65,6 +65,11 @@ const server = http.createServer((q, r) => {
     const hasC = await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count();
     if (hasC) {
       await tap('[data-a="act"][data-id="contracts"]'); await shot("12-board");
+      // v0.6.8: the slider changes the men sent and the odds
+      const before = await page.locator('[data-codds]').first().textContent();
+      await page.locator('#cshare').fill("20"); await page.waitForTimeout(100); await shot("12b-board-slider");
+      const after = await page.locator('[data-codds]').first().textContent();
+      if (before === after) errors.push("contract odds didn't change with the slider");
       await tap('[data-a="go"][data-id="contracts"]');
       if (await page.locator('[data-a="bbegin"]').count()) {
         await shot("13-battle-setup");

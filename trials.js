@@ -203,5 +203,5 @@ const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); P(s); };
 
 BL._evmap = null;   // rebuild the event map with the trials
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLHH) require("./household.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

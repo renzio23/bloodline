@@ -1,0 +1,113 @@
+/* Bloodline v0.6.8 (Renzio's ideas): household men, the barracks, a cap on your household, and tourneys for the Last Wall.
+   Loaded after trials.js. Sellswords are hired for pay; household men are sworn to your house.
+   Only two ways in: a company that served you before you were a Lord (or one that asks, after long loyal service),
+   or men trained from your own levies in a barracks. New sellswords stay sellswords. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, chance, pick, clamp, fmt, gain, say, chron, cap } = X;
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+root.BLHH = 1;
+
+C.BUILDINGS.barracks.desc = "+20% levies, more men for hire, and it trains 40 of your levies a season into household men.";
+const NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
+const houseName = s => (s.house && s.house.name) || "House";
+BL.isHousehold = c => !!c.house;
+BL.householdMen = s => s.companies.filter(c => c.house).reduce((a, c) => a + c.men, 0);
+// how many household men your lands can keep: by title, and by the holdings you rule yourself
+BL.householdCap = s => s.title < 4 ? 0 : ({ 4: 400, 5: 1000, 6: 2500 }[Math.min(6, s.title)] || 0) + BL.direct(s).length * 120;
+const lordAt = s => s.flags.lordAt != null ? s.flags.lordAt : (s.title >= 4 ? -1 : Infinity);
+// may this company be taken into service?
+BL.canSwear = function (s, c) {
+  if (s.title < 4 || c.house) return null;
+  if (!(c.born == null || c.born <= lordAt(s) || c.offer)) return "Sellswords hired since you became a lord stay sellswords.";
+  if (BL.householdMen(s) + c.men > BL.householdCap(s)) return `Your lands can keep ${fmt(BL.householdCap(s))} household men; this would make ${fmt(BL.householdMen(s) + c.men)}.`;
+  if (s.gold < BL.swearCost(s, c)) return "Not enough gold for the bounty.";
+  return "";
+};
+BL.swearCost = (s, c) => Math.round(c.men * (2 + c.gear));
+BL.takeIntoService = function (s, id) {
+  const c = s.companies.find(x => x.id === +id); if (!c) return "";
+  const why = BL.canSwear(s, c); if (why) return why || "";
+  const cost = BL.swearCost(s, c); s.gold -= cost;
+  const old = c.name; c.house = 1; c.offer = 0;
+  c.name = `the ${houseName(s)} ${NAMES[c.type] || "Guard"}`.replace(/^the the /, "the ");
+  if (s.companies.filter(x => x.house && x.name === c.name).length > 1) c.name += ` ${["II", "III", "IV", "V", "VI"][s.companies.filter(x => x.house && x.type === c.type).length - 2] || ""}`.trimEnd();
+  if (c.captain) c.captain.bond = clamp((c.captain.bond || 0) + 15, 0, 100);
+  if (s.pop) s.pop.bond = clamp(s.pop.bond + 3, -100, 100);
+  chron(s, `${old} swore to House ${houseName(s)} and became ${c.name}.`);
+  return `${old} kneel and take the oath: they are ${c.name} now (-${fmt(cost)} gold). Wages drop by about a third, and they no longer hire out.`;
+};
+// recruits never join a household company: they're sellswords
+const _rec = BL.recruit;
+BL.recruit = function (s, type, n, coId) {
+  const co = coId && s.companies.find(c => c.id === coId);
+  if (co && co.house) { const sell = s.companies.find(c => !c.house && c.type === type); return _rec(s, type, n, sell ? sell.id : null); }
+  return _rec(s, type, n, coId);
+};
+// the barracks: each one turns 40 levies a season into household men, while there's room
+function barracksSeason(s) {
+  if (s.title < 4 || !s.realm) return;
+  if (s.flags.lordAt == null) s.flags.lordAt = s.turn;
+  let room = BL.householdCap(s) - BL.householdMen(s); if (room <= 0) return;
+  let trained = 0;
+  for (const id of BL.direct(s)) {
+    if (!BL.hasBuilt(s, id, "barracks") || room <= 0) continue;
+    const r = s.realm.hold[id], n = Math.min(40, room, Math.floor(r.levy * 0.1)); if (n <= 0) continue;
+    if (s.gold < n) break;
+    s.gold -= n; r.levy -= n; room -= n; trained += n;
+  }
+  if (!trained) return;
+  let co = s.companies.find(c => c.house && c.type === "infantry" && c.trained);
+  if (!co) { co = X.newCompany(s, "infantry", 0, `the ${houseName(s)} Guard`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
+  const old = co.men; co.men += trained; co.xp = co.xp * old / Math.max(1, co.men);
+  say(s, `Your barracks trained ${fmt(trained)} levies into ${co.name} (-${fmt(trained)} gold).`);
+}
+// a sellsword company that has served long and loyally may ask to swear to your house
+function offerSeason(s) {
+  if (s.title < 4) return;
+  for (const c of s.companies) {
+    if (c.house || c.offer || c.born == null || c.born <= lordAt(s)) continue;
+    if (s.turn - c.born >= 12 && c.captain && (c.captain.bond || 0) >= 70 && chance(s, 0.04)) {
+      c.offer = 1; say(s, `Captain ${c.captain.name} asks that ${c.name} be taken into your house's service. They've fought for you long enough to want it.`); break;
+    }
+  }
+}
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rs) _rs(s); barracksSeason(s); offerSeason(s); };
+
+/* ---------- a tourney for the Last Wall ---------- */
+// hold a tourney with a seat open on the Last Wall and its champion is offered the seat: skill proven, the rest unknown
+C.TOURNEY_CHAMPS = ["a hedge knight from the Spine nobody had heard of", "a younger son of a minor house", "a sellsword who fought under a borrowed name", "a knight from across the Narrows", "a squire who won his spurs that day", "a woman in plain grey armour"];
+const _tour = X.ACT.tourney;
+X.ACT.tourney = function (s, o) {
+  const r = _tour ? _tour(s, o) : undefined;
+  const K = s.court;
+  if (K && BL.wallSeats(s) > K.wall.length && !s.dead) {
+    const sex = chance(s, 0.25) ? "f" : "m";
+    K.tchamp = { id: K.next++, name: `Ser ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 20, 34), sword: ri(s, 4, 5), skill: ri(s, 3, 6),
+      con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
+      conKnown: 0, flawKnown: 0, bond: ri(s, 15, 28), knows: 0, since: s.turn, src: `champion of your tourney: ${pick(s, C.TOURNEY_CHAMPS)}`, capId: null, battles: 0 };
+    s.queue.unshift("tourney_wall");
+  }
+  return r;
+};
+E.push({ id: "tourney_wall", manual: 1, title: "The tourney's champion",
+  text: s => { const c = s.court && s.court.tchamp; return c ? `${c.name}, ${c.src.replace(/^champion of your tourney: /, "")}, unhorsed every rider in the lists. The crowd wants to know if you'll offer ${c.sex === "f" ? "her" : "him"} the open seat on the Last Wall. The sword is proven. What's under the armour, nobody knows yet.` : "The lists are empty."; },
+  choices: [
+    { t: "Offer the seat on the Last Wall", hint: "Their conscience and flaws stay hidden until you look into them.", go(s) {
+      const K = s.court, c = K && K.tchamp; if (!c) return ""; K.tchamp = null;
+      if (K.wall.length >= BL.wallSeats(s)) return "The seat was filled before you could offer it.";
+      K.wall.push(c); K.roll.push(c.name); if (s.title >= 6 && !K.wall.some(x => x.keeper)) c.keeper = 1;
+      if (s.pop) s.pop.fav = clamp(s.pop.fav + 3, 0, 100);
+      chron(s, `${c.name}, champion of the lists, swore to the Last Wall.`);
+      return `${c.name} kneels in the dust of the lists and swears. The crowd roars. ${gain(s, { renown: 2 })}.`; } },
+    { t: "Give a purse and a handshake instead", go(s) { const K = s.court; if (K) K.tchamp = null; return "The champion rides away richer, and a little disappointed."; } }
+  ] });
+
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; };
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);
