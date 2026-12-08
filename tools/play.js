@@ -27,7 +27,9 @@ function resolvePending(s, smart) {
         if (p.id === "inquisitor") c = ok.find(x => /Donate/.test(x.t)) || ok.find(x => /Leave/.test(x.t)) || c;
         if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
         if (p.id === "witch_dying") c = ok[0];
-        if (p.id === "king_dies") c = ok.find(x => /own claim/.test(x.t)) || ok[0];
+        if (p.id === "king_dies") { const S = s.crown.succ, best = S ? Object.keys(S.claims).sort((a, b) => BL.houseStrength(s, S.claims[b].house) - BL.houseStrength(s, S.claims[a].house))[0] : null, top = best ? BL.houseStrength(s, S.claims[best].house) : 0;
+          const D = BL.defenders(s, "kingsreach"), canKR = BL.armyPower(s) + BL.musterTotal(s) * 0.8 > D.field * 0.55 * 0.9 * D.q * 1.35;
+          c = ((BL.yourStrength(s) >= top * 0.75 || canKR) && ok.find(x => /own claim/.test(x.t))) || (best && ok.find(x => x.t.includes(S.claims[best].name))) || ok[0]; }
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
         if (p.id === "royal_inherit") c = ok[0];
@@ -248,7 +250,8 @@ function botRealm(s, has) {
   }
   if (has("trouble")) { const id = BL.troubles(s)[0]; const e = BL.troubleArmy(s, id); const em = e.units.reduce((a, u) => a + u.men, 0); if (BL.armyPower(s) > em * 0.9) return ["trouble", { id }]; }
   if (has("scheme")) { const c = BL.schemeTargets(s).filter(id => BL.turnChance(s, id, "bribe") >= 0.45 && s.gold > BL.bribeCost(s, id) * 1.6)[0]; if (c && Math.random() < 0.5) return ["scheme", { id: c, how: "bribe" }]; }
-  if (has("war") && !R.threats.length && s.food >= BL.foodNeed(s) && s.gold > BL.wages(s) * 0.5 && Math.random() < 0.45) {
+  const claimWar = s.crown && s.crown.succ && s.crown.backing === "you";   // pressing your claim: Kingsreach first
+  if (has("war") && (claimWar || (!R.threats.length && Math.random() < 0.45)) && s.food >= BL.foodNeed(s) && s.gold > BL.wages(s) * 0.5) {
     const mine = BL.armyPower(s) + BL.musterTotal(s) * 0.8;
     let T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
     const kr = T.find(t => t.id === "kingsreach"); if (kr && (s.crown.backing === "you" || s.title >= 5)) T = [kr];

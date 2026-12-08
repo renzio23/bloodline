@@ -524,7 +524,7 @@ ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) 
   text: s => `The king coughed his last at Kingsreach. ${K(s).heirDead ? "His son went into the ground before him." : `His heir, ${K(s).heir}, is a boy.`} ${Object.keys(K(s).succ.claims).filter(c => c !== "heir").map(c => `${K(s).succ.claims[c].name}`).join(" and ")} ${Object.keys(K(s).succ.claims).length > 2 ? "both say" : "says"} the realm needs a grown hand. The great houses are choosing sides. War is coming.`,
   choices: s => [
     ...Object.keys(K(s).succ.claims).map(c => ({ t: c === "heir" ? `Declare for the boy king` : `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
-    { t: "Press your own claim", hint: "Take Kingsreach and win the great houses to your side.", show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
+    { t: "Press your own claim", hint: s => `Take Kingsreach and win the great houses, or be the strongest claim when the war ends. You: ${RB().fmt(RB().yourStrength(s))} swords.`, show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
     { t: "Stay out of it", go: () => "Let the great houses bleed each other. You'll be here after." }
   ] });
 ev({ id: "claimant_wins", manual: 1, title: "Your claimant is crowned",

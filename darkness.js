@@ -228,7 +228,7 @@ function signsSeason(s) {
   const want = D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
   if (want > D.signs && s.season === 1 && !s.queue.some(q => /^gloam_sign/.test(q))) { D.signs++; s.queue.push("gloam_sign:" + D.signs); }
   if (!D.at && gen >= D.gen && s.title >= 4) D.at = s.turn + ri(s, 6, 20);
-  if (D.at && !D.come && s.turn >= D.at) { D.come = 1; const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0); D.host = Math.round(total * rf(s, 0.11, 0.16) + 1000 * gen); D.host0 = D.host; s.queue.unshift("gloam_comes"); }
+  if (D.at && !D.come && s.turn >= D.at) { D.come = 1; const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0); D.host = Math.round(total * rf(s, 0.13, 0.18) + 1000 * gen); /* v0.6.5: was 0.11-0.16 */ D.host0 = D.host; s.queue.unshift("gloam_comes"); }
 }
 // where it strikes next: the northernmost holdings that still stand
 function frontTargets(s) {
@@ -298,7 +298,7 @@ function gloamAllies(s) {
 }
 BL.gloamAllies = gloamAllies;
 function gloamBattle(s, id, kind, led) {
-  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.25, 0.35) : rf(s, 0.18, 0.28));
+  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.34, 0.46) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
   D.st.battles++;
   X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
     att: kind === "defend" ? "them" : "you", enemy: e, enemyName: C.DARK_NAME, allies: B.units, chain: "gloam", big: 1, war: { kind: "gloam", id, how: kind }, led,

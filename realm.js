@@ -271,7 +271,9 @@ BL.defenders = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), house = C.HOUSES[r.liege];
   const terror = s.night && s.night.legend >= 35 && s.night.creed <= -30 ? 0.9 : 1;
   const rest = H.seat && house ? BL.houseStrength(s, r.liege) - r.levy : 0;
-  const field = r.fled ? 0 : Math.round((r.levy * 0.85 + rest * 0.5) * terror);
+  // v0.6.5: in a war of succession the crown's host is out fighting the claimants, and its seat is thinly held
+  const away = id === "kingsreach" && s.crown && s.crown.succ ? 0.55 : 1;
+  const field = r.fled ? 0 : Math.round((r.levy * 0.85 + rest * 0.5) * terror * away);
   const gar = Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * (r.fled ? 0.15 : H.seat ? 0.4 : 0.25)));
   return { field, gar, q: (house ? house.q : 1) * (H.q || 1), gen: r.lord ? r.lord.gen : 5 };
 };

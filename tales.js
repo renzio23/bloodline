@@ -6,13 +6,14 @@ const C = BL._.C, X = BL._;
 const { clamp, fmt } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
 const ids = new Set(E.map(e => e.id));
+let STAGE = 1;   // which part of a life a tale belongs to (1 road, 2 land, 3 court, 4 family, 5 art, 6 dark and crown)
 const OFF = typeof process !== "undefined" && process.env && process.env.NOTALES;   // sims: NOTALES=1 leaves the tales out
-const ev = o => { if (OFF) return; if (ids.has(o.id)) throw new Error("tales: duplicate event " + o.id); ids.add(o.id); o.tale = 1; o.w = o.w || 0.4; if (o.when && !o.valid) o.valid = o.when; E.push(o); };   // re-checked when it opens: the world may have moved on
+const ev = o => { if (OFF) return; if (ids.has(o.id)) throw new Error("tales: duplicate event " + o.id); ids.add(o.id); o.tale = 1; o.stage = STAGE; o.w = o.w || (STAGE === 1 ? (s => s.title <= 3 ? 0.8 : 0.3) : 0.4); if (o.when && !o.valid) o.valid = o.when; E.push(o); };   // re-checked when it opens: the world may have moved on
 root.BLTL = 1;
 
 /* ---------- helpers ---------- */
 const T = s => s.title, O = s => s.origin, st = (s, k) => s.hero.stats[k];
-const GS = [1, 2, 5, 10, 25, 50, 100];
+const GS = [1, 2, 5, 14, 25, 70, 180];   // about a tenth of a season's wages for g(s, 10), from the v0.6.5 sims
 const g = (s, n) => Math.max(1, Math.round(n * GS[Math.max(0, Math.min(6, s.title))]));   // gold scaled to rank
 const D = (s, arr, k = 0) => arr.length ? arr[Math.abs((s.turn * 7 + (s.seed | 0) + k * 13)) % arr.length] : null;   // stable pick for this season
 const nm = (s, k = 0, sex) => `${D(s, C.NAMES[sex || (k % 2 ? "f" : "m")], k)} ${D(s, C.NAMES.by, k + 3)}`;
@@ -262,6 +263,7 @@ ev({ id: "escort_job", cd: 10, when: s => T(s) <= 2, title: "A quick job",
   ],
   after: (s, h, r) => r === "won" ? `He pays double, shaking. ${h.gain(s, { gold: g(s, 12), renown: 1 })}.` : `They take the mule and the spice. He doesn't pay. ${h.gain(s, { hp: -5 })}.` });
 
+STAGE = 2;
 /* ================= Stage 2: the land (holdings, harvests, peasants, laws) ================= */
 const LAND = s => T(s) >= 4 && direct(s).length > 0;
 const H1 = (s, k = 0) => D(s, direct(s), k);
@@ -473,6 +475,7 @@ ev({ id: "dry_summer", cd: 16, when: s => LAND(s) && s.season === 1, title: "The
     { t: "Wait for the autumn rains", go(s, h) { return `${h.gain(s, { food: -30 })}.`; } }
   ] });
 
+STAGE = 3;
 /* ================= Stage 3: court and the great houses ================= */
 const CT = s => T(s) >= 4 && s.court && s.realm;
 const seat = (s, k) => s.court && s.court.seats[k];
@@ -696,6 +699,7 @@ ev({ id: "prisoner_plot", cd: 20, when: s => CT(s) && s.court.prisoners.length, 
     { t: "Hang the baker", go(s, h) { return `He didn't know. ${h.gain(s, { infamy: 2 })}.`; } }
   ] });
 
+STAGE = 4;
 /* ================= Stage 4: family and dynasty ================= */
 const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
 const He = p => p.sex === "f" ? "She" : "He", His = p => p.sex === "f" ? "Her" : "His";
@@ -895,6 +899,7 @@ ev({ id: "heir_first_blood", once: 1, when: s => KDY(s) && BL.heir && BL.heir(s)
     { t: "Toast them before the men", go(s, h) { const k = BL.heir(s); love(k, 2); potUp(k, "presence", 1); return "The men cheer. Your heir smiles with the mouth only."; } }
   ] });
 
+STAGE = 5;
 /* ================= Stage 5: the secret art and the Church ================= */
 const ART = s => O(s) && !(s.crown && s.crown.revealed);
 const ARTR = s => (O(s) ? BL.artRank(s) : -1);
@@ -1097,6 +1102,7 @@ ev({ id: "tithe_audit", cd: 30, when: s => T(s) >= 4 && s.crown, title: "The Chu
     { t: "Lose the old books", go(s, h) { church(s, -4); return "A fire in the muniment room. Very sad."; } }
   ] });
 
+STAGE = 6;
 /* ================= Stage 6: the darkness, court depth, war and the crown ================= */
 const DK = s => s.dark && T(s) >= 3;
 const GA = s => BL.gloamActive && BL.gloamActive(s);
