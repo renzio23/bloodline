@@ -230,3 +230,4 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 ## Seasons and starfall blades (v0.7.6, Renzio's calls)
 - You take two actions a season; leading the army or a long venture takes both, only one court action a season, and the second action makes less of a name. Each company does one job a season, so with several you can split them (one on a contract, the rest drilling). Your sword and arts grow about twice as fast as before; titles and the throne keep their old pace.
 - Starfall blades are spread out: of ten, eight are held (three great houses, five old lesser lords) and two are lost. Carrying one matters: much stronger in duels, deadly to the dead, and your men fight harder beside it.
+- Every province has at least four sworn lords besides its seat (v0.7.7: ten more, 32 in all; Renzio chose "about 8 more" over 2-3 per region, to keep each lord mattering).

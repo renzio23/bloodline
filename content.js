@@ -305,8 +305,8 @@ C.PROVINCES = {
     pts: "50,225 90,265 160,270 150,330 100,360 55,320 40,270" },
   sun: { name: "the Sunvale", short: "Sunvale", house: "aurel", seat: "highsummer", adj: ["crown", "spine", "dusk", "salt"], lab: [222, 300],
     pts: "160,270 215,285 265,270 325,300 310,380 240,430 160,420 100,360 150,330" },
-  salt: { name: "the Saltreach", short: "Saltreach", house: "skarde", seat: "gullrock", adj: ["river", "dusk", "sun"], lab: [40, 318],
-    pts: "8,250 30,240 35,275 15,290|18,332 45,335 50,370 25,378|60,398 92,392 98,422 66,428" }
+  salt: { name: "the Saltreach", short: "Saltreach", house: "skarde", seat: "gullrock", adj: ["river", "dusk", "sun"], lab: [76, 388],
+    pts: "18,196 40,192 42,216 22,222|8,250 30,240 35,275 15,290|6,300 26,297 30,320 10,324|18,332 45,335 50,370 25,378|60,398 92,392 98,422 66,428" }
 };
 C.WILDS = { name: "the Wilds beyond the Teeth", pts: "40,70 20,45 55,12 200,6 335,12 352,45 335,80 300,55 150,62" };
 C.RIVER = "M105,64 C122,92 140,112 140,128 C140,150 152,172 142,200 C132,226 96,232 48,230";
@@ -344,7 +344,18 @@ C.HOLDINGS = {
   sunport: { name: "Sunport", prov: "sun", kind: "town", terrain: "coast", x: 246, y: 404, levy: 16000, walls: 2, liege: "aurel" },
   gullrock: { name: "Gullrock", prov: "salt", kind: "castle", terrain: "coast", x: 31, y: 355, levy: 8000, walls: 3, seat: 1, liege: "skarde" },
   saltkeep: { name: "Saltkeep", prov: "salt", kind: "keep", terrain: "coast", x: 21, y: 266, levy: 4000, walls: 2, liege: "skarde" },
-  wreckers: { name: "Wrecker's Hold", prov: "salt", kind: "keep", terrain: "coast", x: 80, y: 411, levy: 3000, walls: 2, liege: "skarde" }
+  wreckers: { name: "Wrecker's Hold", prov: "salt", kind: "keep", terrain: "coast", x: 80, y: 411, levy: 3000, walls: 2, liege: "skarde" },
+  // v0.7.7: ten more sworn lords, so every province has at least four
+  rimehold: { name: "Rimehold", prov: "winter", kind: "keep", terrain: "hills", x: 198, y: 90, levy: 2000, walls: 2, minor: "Frane", liege: "garrow" },
+  sallowford: { name: "Sallowford", prov: "river", kind: "town", terrain: "ford", x: 152, y: 244, levy: 3000, walls: 1, minor: "Pell", liege: "talbrook" },
+  wexley: { name: "Wexley", prov: "crown", kind: "town", terrain: "plains", x: 254, y: 196, levy: 2500, walls: 1, minor: "Ancel", liege: "caddoc" },
+  crowmere: { name: "Crowmere", prov: "crown", kind: "keep", terrain: "forest", x: 238, y: 262, levy: 2000, walls: 2, minor: "Hollis", liege: "caddoc" },
+  hawkcliff: { name: "Hawkcliff", prov: "spine", kind: "keep", terrain: "hills", x: 322, y: 184, levy: 2000, walls: 3, minor: "Crane", liege: "orrin" },
+  stonewatch: { name: "Stonewatch", prov: "spine", kind: "keep", terrain: "hills", x: 318, y: 236, levy: 1500, walls: 2, minor: "Bracken", liege: "orrin" },
+  fenwatch: { name: "Fenwatch", prov: "dusk", kind: "keep", terrain: "marsh", x: 66, y: 310, levy: 1500, walls: 2, minor: "Sedge", liege: "vael" },
+  blackpool: { name: "Blackpool", prov: "dusk", kind: "town", terrain: "marsh", x: 120, y: 280, levy: 2000, walls: 1, minor: "Teague", liege: "vael" },
+  kelpstone: { name: "Kelpstone", prov: "salt", kind: "keep", terrain: "coast", x: 30, y: 206, levy: 1500, walls: 2, minor: "Drace", liege: "skarde" },
+  tidewall: { name: "Tidewall", prov: "salt", kind: "keep", terrain: "coast", x: 18, y: 310, levy: 1200, walls: 2, minor: "Merrick", liege: "skarde" }
 };
 C.MINOR_SURNAMES = ["Ashcombe", "Brask", "Corran", "Dalby", "Elmsworth", "Fenn", "Gorse", "Ivers", "Jessup", "Kell", "Lowe", "Norcott", "Orme", "Penrose", "Quill", "Rendell", "Stroud", "Tavish", "Ullock", "Varley", "Wick", "Yarrow", "Hale", "Morrow"];
 C.KIND_NAMES = { castle: "Castle", keep: "Keep", town: "Walled town", city: "City" };
@@ -399,7 +410,8 @@ C.RESOURCES = {
 };
 C.HOLDING_RES = { highgate: "sheep", harrowgate: "market", redford: "tolls", greywood: "timber", ashford: "grain", greyhelm: "iron", thornwatch: "timber", frostford: "tolls", coldbarrow: "iron",
   brightwater: "tolls", millbrook: "grain", kettlecross: "market", oakhurst: "timber", kingsreach: "market", brindle: "grain", hollin: "wine", skyreach: "silver", needle: "tolls", cragmoor: "silver",
-  mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish" };
+  mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish",
+  rimehold: "sheep", sallowford: "market", wexley: "grain", crowmere: "timber", hawkcliff: "silver", stonewatch: "sheep", fenwatch: "fish", blackpool: "market", kelpstone: "salt", tidewall: "fish" };
 C.HARVESTS = [{ name: "Blighted", m: 0.55, w: 1 }, { name: "Poor", m: 0.8, w: 2 }, { name: "Fair", m: 1, w: 4 }, { name: "Good", m: 1.2, w: 2.5 }, { name: "Bumper", m: 1.4, w: 0.8 }];
 C.BUILDINGS = {
   walls: { name: "Raise the walls", desc: "One step stronger walls: sieges last longer and storming costs more.", cost: 450, seasons: 3, upkeep: 8, repeat: 1 },
