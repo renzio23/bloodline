@@ -631,5 +631,5 @@ ev({ id: "cult_found", valid: s => !!(s.dep && s.dep.cult), title: C.CULT.name.r
     { t: "Let the Church deal with it", go(s, h) { if (s.crown) s.crown.church.op = clamp(s.crown.church.op + 5, -100, 100); s.dep.cult.str = Math.max(0, s.dep.cult.str - 6); return "The Hierarch sends witchfinders, who find some of them, and look at everyone else too."; } }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLTL) require("./tales.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

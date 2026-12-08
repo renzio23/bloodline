@@ -58,7 +58,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const hasSworn = await page.evaluate(() => window.BL.sworn(window.__BL_UI.S).length);
     if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); await shot("18-send"); await tap('[data-a="close"]'); }
     // cover
-    await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; window.__BL_UI.render(); });
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");
     await tap('[data-a="go"][data-id="cover"][data-o="bribe"]'); await resolve();
     await tap('[data-a="tab"][data-t="chron"]'); await page.evaluate(() => { const d = document.querySelector('details[data-k^="bt-"]'); if (d) d.open = true; }); await shot("20-chronicle");
