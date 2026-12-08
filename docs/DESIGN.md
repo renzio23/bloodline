@@ -197,7 +197,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - **v0.2a: realm and war.** Done as v0.2.0.
 - **v0.2b: throne and Church.** Done as v0.2.5. **v0.2.6:** two tracks a season.
 - **v0.3a: the court.** Done as v0.3.0: council and authority, approval list, audits, secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March, Wraith Host.
-- **v0.3b: marriages and missions** (v0.3.5): marriages, missions, spy network, adventurers, Mind art.
+- **v0.3b: marriages and missions.** Built as v0.3.5: marriages and the marriage road (marry the royal child; if the heir dies first, the crown passes to you), arranged matches, agents and eight mission types, the standing spy network and enemy spies, adventurers (lairs, ruins, the Wilds), the Mind (E–B). Details in HANDOFF.
 - **v0.4: the dynasty** (with the Lich's door).
 - **v0.5: the darkness and depth** (two parts).
 - **v0.6: content and balance.** 300+ events, full tuning.

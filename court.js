@@ -539,5 +539,5 @@ ev({ id: "court_witch", title: "The hedge-witch", text: "Villagers drag in an ol
     { t: "Take her into your household, quietly", hint: "She knows things.", go: (s, h) => `She works in your kitchens now, and talks at night. ${h.gain(s, { lore: 1, suspicion: 6 })}.` }] });
 
 BL._evmap = null;   // rebuild the event map with the court's events
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLIN) require("./intrigue.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

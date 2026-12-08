@@ -30,6 +30,7 @@ function resolvePending(s, smart) {
         if (p.id === "king_dies") c = ok.find(x => /own claim/.test(x.t)) || ok[0];
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
+        if (p.id === "royal_inherit") c = ok[0];
       }
       BL.choose(s, c.i);
     } else if (p.type === "fight") {
@@ -126,6 +127,50 @@ function botCourt(s, smart) {
   if (BL.grantables(s).length > 2 && Math.random() < 0.05) { const g = BL.grantees(s); BL.grantLand(s, BL.grantables(s).slice(-1)[0], pickR(g).id); }
   const sw = BL.sworn(s); if (sw.length && Math.random() < 0.05) { const id = pickR(sw); if (!K.wardens[C.HOLDINGS[id].prov]) BL.makeWarden(s, id); }
 }
+function botIntrigue(s, smart) {
+  const I = s.intr; if (!I || process.env.NOINTR) return;
+  if (s.title >= 4) {
+    if (!I.spouse && I.matches.length && (Math.random() < (smart ? 0.25 : 0.5))) {
+      const ok = I.matches.map(m => [m, BL.matchInfo(s, m)]).filter(([m, x]) => x.ok && x.price <= s.gold * (smart ? 0.4 : 1));
+      const best = ok.slice().sort((a, b) => (b[0].house ? BL.houseStrength(s, b[0].house) : 0) - (a[0].house ? BL.houseStrength(s, a[0].house) : 0))[0];
+      const pickM = smart ? (ok.find(([m]) => m.royal) || (process.env.ROYAL && s.turn < 140 ? null : best)) : pickR(ok);
+      if (pickM) BL.marry(s, pickM[0].id);
+    }
+    if (I.spouse && Math.random() < 0.1) BL.setSpouseFocus(s, pickR(["household", "court", "shadows"]));
+    if (I.spouse && s.gold > 800 && Math.random() < 0.2) BL.spouseGift(s);
+    while (I.agents.length < BL.agentCap(s) && I.recruits.length && s.gold > (smart ? 600 : 0)) BL.hireAgent(s, I.recruits.sort((a, b) => b.skill - a.skill)[0].id);
+    if (!smart && I.agents.length && Math.random() < 0.03) BL.dismissAgent(s, pickR(I.agents).id);
+    if (!I.guard && I.agents.length > 1 && BL.atWar(s).length) { const g = I.agents.find(a => a.kind === "blade" && !a.away && !a.planted); if (g) BL.setGuard(s, "ag:" + g.id); }
+    for (const type of Object.keys(C.MISSIONS)) {
+      if (Math.random() < (smart ? 0.5 : 0.7)) continue;
+      const ops = BL.operatives(s, type); if (!ops.length) continue;
+      let T = BL.missionTargets(s, type); if (!T.length) continue;
+      if (smart) {
+        if (type === "assassinate" && !(BL.royalMatch(s) && T.find(t => t.key === "heir"))) continue;
+        if (type === "assassinate") T = T.filter(t => t.key === "heir");
+        if (type === "envoy") T = T.filter(t => s.realm.houses[t.house].op < 30 && !s.realm.houses[t.house].war).sort((a, b) => process.env.ROYAL ? (b.house === "caddoc") - (a.house === "caddoc") : 0);
+        if (type === "plant") T = T.filter(t => t.key === "church" || BL.atWar(s).includes(t.house)).concat(T.filter(t => t.key === "church"));
+        if (type === "turn") T = T.filter(t => BL.missionOdds(s, type, ops[0].ref, t.key) > 0.4);
+        if (!T.length) continue;
+      }
+      const o = smart ? ops.sort((a, b) => (b.kind === C.MISSIONS[type].kind) - (a.kind === C.MISSIONS[type].kind) || b.skill - a.skill)[0] : pickR(ops);
+      if (smart && o.ref.startsWith("cou:") && Math.random() < 0.7) continue;
+      const tk = (smart ? T[0] : pickR(T)).key;
+      if (smart && BL.missionCost(s, type, tk) * 4 > s.gold) continue;
+      BL.sendMission(s, type, o.ref, tk);
+    }
+    for (const h in I.secrets) if (I.secrets[h] > 0 && (s.realm.houses[h].war || !smart) && Math.random() < 0.5) BL.useSecret(s, h);
+    if (!smart && Object.keys(I.net).length && Math.random() < 0.05) BL.recallAgent(s, pickR(Object.keys(I.net)));
+    const sw = BL.sworn(s); if (sw.length && s.gold > (smart ? 1200 : 100) && Math.random() < 0.08) BL.arrangeMatch(s, pickR(sw), pickR(BL.arrangeTargets(s).length ? BL.arrangeTargets(s) : ["aurel"]));
+  }
+  if (I.advs.length && Math.random() < (smart ? 0.25 : 0.4)) {
+    const a = pickR(I.advs.filter(x => !x.busy)); const T = BL.advTargets(s).filter(t => !I.jobs.some(j => j.key === t.key));
+    if (a && T.length) { const t = smart ? T.map(t => [t, BL.advOdds(s, a, t.key)]).sort((x, y) => y[1] - x[1])[0][0] : pickR(T); if (!smart || (BL.advOdds(s, a, t.key) > 0.45 && s.gold > a.fee * 3)) BL.hireAdv(s, a.id, t.key); }
+  }
+  if (BL.mindRank(s) >= 0 && s.hero.mana >= 12 && Math.random() < (smart ? 0.3 : 0.5)) {
+    const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const t = pickR(T); const pw = smart ? t.powers[t.powers.length - 1] : pickR(t.powers); BL.useMind(s, t.key, pw); }
+  }
+}
 function botRealm(s, has) {
   if (s.title < 4) return null;
   const R = s.realm;
@@ -162,6 +207,9 @@ function botAction(s) {
   for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
   botNight(s, true);
   botCourt(s, true);
+  botIntrigue(s, true);
+  if (has("train_mind") && Math.random() < 0.12) return ["train_mind"];
+  if (has("adventure") && Math.random() < 0.08) { const ad = s.intr.advs.find(x => !x.busy), T = BL.advTargets(s).filter(t => !s.intr.jobs.some(j => j.key === t.key)); if (ad && T.length && s.gold > ad.fee) return ["adventure", { adv: ad.id, key: T[0].key }]; }
   if (has("hold_court") && Math.random() < 0.15) return ["hold_court"];
   if (has("cover") && (s.suspicion > 45 || (s.night && s.night.trail > 60)) && s.gold > 200) return ["cover", { how: s.renown >= 10 ? "alibi" : "bribe" }];
   if (s.hero.hp < BL.maxHp(s) * 0.5 || s.hero.wounds >= 2 || s.suspicion > 55) return s.siege ? ["siege_starve"] : ["rest"];
@@ -197,6 +245,7 @@ function life(seed, smart, maxTurns = 200) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     if (!smart) botCourt(s, false);
+    if (!smart) botIntrigue(s, false);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
@@ -209,7 +258,7 @@ function life(seed, smart, maxTurns = 200) {
         if (c2 && Math.random() < 0.8) BL.act(s, "contracts", { id: c2.id });
         else if (A2.find(a => a.id === "drill") && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {
-        const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
+        const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
         BL.act(s, a.id, o);
       }
       resolvePending(s, smart);

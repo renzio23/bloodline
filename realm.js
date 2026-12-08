@@ -405,6 +405,7 @@ function endSiege(s, won) {
 function fall(s, id, how) {
   const S2 = s.siege, r = s.realm.hold[id], H = HD(id), old = r.liege;
   endSiege(s, true);
+  if (old === "you" || !C.HOUSES[old]) { say(s, `${hm(id)} had already come to you by the time the gates opened.`); return; }   // knelt or crowned mid-siege
   const ren = BL.wallsOf(s, id) * 3 + Math.round(H.levy / 800) + (H.seat ? 15 : 0);
   say(s, `${hm(id)} is yours. ${gain(s, { renown: ren, gold: Math.round(H.levy * 0.15) })}.`);
   chron(s, `Took ${hm(id)} from House ${C.HOUSES[old].name}.`, true);

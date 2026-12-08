@@ -25,6 +25,7 @@ BL.initCrown = function (s) {
   if (s.orders.relieve == null) s.orders.relieve = "ask";
   if (s.orders.troubles == null) s.orders.troubles = "ask";
 };
+BL.acclaimNeed = (s, n) => n;   // the marriage road (intrigue.js) lowers it
 BL.wallsOf = (s, id) => (s.realm && s.realm.hold[id] && s.realm.hold[id].walls) || HD(id).walls;
 BL.crownHouse = (s, h) => s.crown ? s.crown.house === h : !!(C.HOUSES[h] && C.HOUSES[h].crown);
 BL.hasBuilt = (s, id, k) => s.realm.hold[id].build && s.realm.hold[id].build[k] === 1;
@@ -152,14 +153,14 @@ function throneSeason(s) {
     S.left--;
     // claimants' strength
     for (const c in S.claims) S.claims[c].str = (c === "you" ? BL.yourStrength(s) : BL.houseStrength(s, S.claims[c].house)) + Object.keys(S.backers).filter(h => S.backers[h] === c).reduce((a, h) => a + BL.houseStrength(s, h) * 0.5, 0) + (K.backing === c && c !== "you" ? BL.yourStrength(s) * 0.7 : 0);
-    if (K.backing === "you" && R.hold.kingsreach.liege === "you" && BL.acclaimers(s).length >= 2 && !K.offered) { K.offered = 1; s.queue.unshift("coronation"); return; }
+    if (K.backing === "you" && R.hold.kingsreach.liege === "you" && BL.acclaimers(s).length >= BL.acclaimNeed(s, 2) && !K.offered) { K.offered = 1; s.queue.unshift("coronation"); return; }
     if (S.left <= 0) {
       const list = Object.keys(S.claims).filter(c => c !== "you");
       const win = list.sort((a, b) => S.claims[b].str * rf(s, 0.7, 1.3) - S.claims[a].str * rf(s, 0.7, 1.3))[0];
       endSuccession(s, win);
     }
   }
-  if (K.vacant && !S && s.title >= 5 && !K.offered && BL.acclaimers(s).length >= 4) { K.offered = 1; s.queue.unshift("acclamation"); }
+  if (K.vacant && !S && s.title >= 5 && !K.offered && BL.acclaimers(s).length >= BL.acclaimNeed(s, 4)) { K.offered = 1; s.queue.unshift("acclamation"); }
   if (K.vacant && R.hold.kingsreach.liege === "you" && !K.offered && !(K.offerAt > s.turn)) { K.offered = 1; s.queue.unshift("coronation"); }
 }
 // houses that would name you king: knelt to you, or think well of you

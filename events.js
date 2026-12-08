@@ -521,7 +521,7 @@ ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60,
 const K = s => s.crown;
 ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) root.BL.startSuccession(s); return !!K(s).succ; },
   title: s => `${K(s).king.name} is dead`,
-  text: s => `The king coughed his last at Kingsreach. His heir, ${K(s).heir}, is a boy. ${Object.keys(K(s).succ.claims).filter(c => c !== "heir").map(c => `${K(s).succ.claims[c].name}`).join(" and ")} ${Object.keys(K(s).succ.claims).length > 2 ? "both say" : "says"} the realm needs a grown hand. The great houses are choosing sides. War is coming.`,
+  text: s => `The king coughed his last at Kingsreach. ${K(s).heirDead ? "His son went into the ground before him." : `His heir, ${K(s).heir}, is a boy.`} ${Object.keys(K(s).succ.claims).filter(c => c !== "heir").map(c => `${K(s).succ.claims[c].name}`).join(" and ")} ${Object.keys(K(s).succ.claims).length > 2 ? "both say" : "says"} the realm needs a grown hand. The great houses are choosing sides. War is coming.`,
   choices: s => [
     ...Object.keys(K(s).succ.claims).map(c => ({ t: c === "heir" ? `Declare for the boy king` : `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
     { t: "Press your own claim", hint: "Take Kingsreach and win the great houses to your side.", show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
