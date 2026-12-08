@@ -77,6 +77,7 @@ Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's sh
 - `tests/ui.js`: Playwright smoke test at phone sizes
 - `tests/realm.js`: Playwright walkthrough of the v0.2a screens
 - `tests/court.js`: Playwright walkthrough of the v0.3a screens
+- `CLAUDE.md`, `docs/HANDOFF.md`, `docs/DESIGN.md`: where things stand and the full plan, for any Claude chat picking this up
 - `tests/crown.js`: Playwright walkthrough of the v0.2b screens (summon picker, laws, Church, throne, buildings, blades, reveal, King)
 
 An unofficial, free fan-made game. No affiliation with any book, show or game that inspired it.

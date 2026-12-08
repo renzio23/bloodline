@@ -1,0 +1,210 @@
+# Bloodline: game design (draft v10, 8 Dec 2026)
+
+Text-only medieval dynasty RPG with a realm map. Start as a nobody who stumbles on forbidden power, master the sword and the hidden arts, raise an army of the dead in secret, take the throne, rule it in detail (or hand the work to a council you trust), and pass all of it down to your children, while something old wakes in the dark. One long campaign that spans generations.
+
+Inspirations: AI Dungeon (the "anything goes" feel), BitLife (text life sim, carry on as your child), Solo Leveling (status windows, ranks, a hidden power, an army of the dead kept out of sight until summoned, a son who inherits it), Game of Thrones / Crusader Kings (houses, bannermen, army sizes in the tens of thousands, small council, sworn royal guards who are also friends, wards and hostages, tourneys, marriages, betrayal, succession, a threat beyond the realm's politics), Batman (a second identity by night), Shadow of Mordor (rivals who remember you), real military history (formations and strategies from famous battles), BazBattles-style battle explainers (unit blocks on a terrain map; our own art). All names and terms are original: no "Arise", "Shadow Monarch", "shadow extraction", "Gates", "White Book", "Hand of the King", "Master of Whispers", "White Walkers", "Iron Bank", "Kingsguard" or other borrowed terms. Exception: war books use real historical names.
+
+**v10 changes:** two tracks a season (v0.2.6), v0.2b and v0.3a built, v0.3 split into a and b, Night March and Wraith Host built, the Lich's door moved to v0.4. **v9 changes:** raising rule (replaces the soulless rule), the Last Wall (the Kingsguard's in-game name), real war-book names, Thalmere and its houses, captains as characters, the night identity, Cover your tracks, v0.2 split into v0.2a and v0.2b. `docs/HANDOFF.md` has build details and is newer where they differ.
+
+## Decisions so far (Renzio)
+- **Text first.** No character art or character animation. UI polish (sounds, haptics, coloured text, typed-out reveals) is fine. **Code-drawn visuals** (realm map, battle diagrams, later animated battle replays) are fine; no outside art tools.
+- **Backbone first, big visuals later:** terrain from v0.1, realm map and still battle diagrams in v0.2a (done), animated battle replays only after Renzio approves v1.0.
+- **Lots of control, with delegation.** Deep control over ruling, war and court; most of it can be handed to council members, who ask for approval unless told they don't need to.
+- **One long campaign save** that carries on through your children, not short roguelite runs.
+- **Tone: mix.** A power climb early on (status windows, ranks, loot). Politics gets heavier and harsher once you hold land.
+- **Writing: grounded and serious, not jokey.** Still kept short for a phone screen.
+- **No AI/API.** All text is written ahead of time or built from templates.
+- **Working name: Bloodline.**
+- **Background: you pick it, with a Random button.** Female rulers and heirs: yes. No Ironman mode for now. Death titles: yes.
+- **Two tracks a season (v0.2.6):** one action for you and one for your company, then Next season. Leading the company yourself takes both; captains can take contracts and trouble alone.
+- **The Last Wall** (in-game name for the Kingsguard; members are Wallsworn, the leader is the Keeper of the Wall): the realm's finest warriors, sworn for life, who can become **true friends**. A friend who learns your secret keeps it and protects you anyway.
+- **Game of Thrones-style bannermen and army scale**; you can **send lords on campaign** with a co-commander (a captain or a Wallsworn).
+- **Small council** with jobs and approval levels, including a **secret magic advisor** under a cover post (built v0.3a).
+- **Adventurers:** hireable companies for lairs, ruins and expeditions (v0.3b).
+- **Magic is secret.** Rare, feared, hunted by the Church. **No magic schools:** power comes from an **origin** in an opening event in your first year; more arts are found, not studied. **Mind reading: yes** (v0.3b).
+- **The Hollow:** your dead rest in a hidden realm and are summoned out of it. You choose who is summoned (presets, counts, beasts); bigger dead cost more mana.
+- **Raising rule:** anyone with a soul can be raised, whoever killed them, people and monsters alike. Soulless things can't: your own destroyed dead, creatures of the Hollow and of the darkness (so the darkness can't be farmed). The Hollow's capacity is what stops snowballing.
+- **Legendary creatures:** fossils of ancient beasts and living monsters you can kill and raise.
+- **Two kinds of enemy:** the politics of the living, and the darkness.
+- **Clear roles:** the human army fights human wars; the dead fight the darkness and do secret work, until you reveal yourself.
+- **The night identity:** a masked second life that rides with the dead (see its section).
+- **Missions:** guards, council and other subjects can be sent as spies, infiltrators, assassins, envoys, bodyguards and more (v0.3b).
+- **War books and tactics** from real history, with real names. A smaller, better-led army can beat a bigger one. **Terrain matters.**
+- **All 16 extra control features:** laws and edicts, building up holdings, holding court and judging, trade and loans, named companies and gear, supply lines, garrisons and castellans, standing orders, wards and hostages, arranging marriages, feasts/tourneys/hunts, granting titles and land, delegation, a standing spy network, a favours and secrets ledger, house sigil and words.
+- **Starfall iron** legendary blades and **House Halloran of Starcrest** (see Heirlooms).
+- **The Lich's door** (S necromancy) waits for v0.4, where its price (no more children) bites.
+
+## Design pillars
+1. **Numbers you can feel going up.** Every session should give you at least one level-up, rank-up or unlock. From 20 men to 30,000.
+2. **Choices with a cost.** No action is free or obviously best.
+3. **The world pushes back.** Houses scheme, bannermen waver, rivals return, inquisitors hunt, the darkness grows, heirs can die, and the realm turns on a power that grows too fast.
+4. **Power in the shadows.** For much of the game, your true strength is a secret. Hiding it, and choosing when to reveal it, is part of the game.
+5. **Two fronts.** The living fight over the throne; the dark doesn't care who sits on it.
+6. **Skill beats size, within limits.** Good tactics, ground and intelligence can overturn bad odds, but numbers still matter.
+7. **Control without chores.** You can touch everything, but you never have to.
+8. **Your family's story is the reward.** The game writes a running history of your dynasty.
+9. **Betrayal is earned, never random.** When something turns on you, the game can always point to why, and it usually warned you first.
+
+## Character creation and the opening
+- Pick a **background**, or tap **Random**: farmhand, squire, orphan, noble bastard, temple acolyte, sellsword's child, hedge-witch's apprentice. Each sets starting stats, a trait, a little gold or gear, and a starting hook.
+- Pick name and sex (both can rule and inherit).
+- **Opening event (first year): the origin of your power.** 2–3 origins offered by background: the witch (Old Morwen), the barrow book (Brother Aldous), the bone ring (Ysolde), the pact (the Pale Envoy). Each comes with a companion who can become your secret magic advisor.
+
+## House sigil and words
+- Your first company gets a **banner** built in code from parts. As a Lord it becomes your **house sigil** with **house words**. Shown on the main screen, the realm map and the Chronicle. Heirs can change it at a cost in tradition; cadet branches get a variant.
+
+## Main screen
+- **Header:** name and title, sigil, age, season and year.
+- **Key numbers:** gold (income/wages), food in seasons, men (and banners that would answer), the Hollow (held / capacity), realm held (provinces of 8, holdings, banners, harvest) or progress to the next title, suspicion.
+- **Your lands** alerts (sieges, troubles, lords in the field), **Your council asks** (the approval list), the **siege** card while you besiege, the **night** card once you ride.
+- **This season:** "You" and "Your company" sections, then **Next season**. Events pop up as cards.
+- **Tabs:** Home, Hero, Army (companies, captains, garrisons, buildings, grants, the Hollow), Court (fealty, council, the Last Wall, cells, throne, laws, sworn lords, companion, the rider, the Church, house), Realm (map, provinces and holdings, great houses, news, local places), Chronicle (history, battles with diagrams).
+
+## Core loop and pacing
+- **Turn = one season.** One action for you plus one for your company (leading the company yourself takes both), free actions, then **Next season**. **One night deed** on top once you have the night identity, resolved when the season ends.
+- Your actions: Train, Practise the art, Seek lore, Study, Delve, Hunt, Fight in the pits, Rest, Cover your tracks, Turn a lord, Hold court. Company actions: Take a contract, Drill, Deal with trouble (lead or send a captain). Both: March to war, storm the walls, the dead or the wraiths over the walls. While besieging, the siege's own actions replace the company's.
+- Free actions: recruit, market, standing orders, send a lord, gifts, garrisons, castellans, captains, peace and fealty, laws, buildings, council, the Last Wall, judging prisoners, grants.
+- Then **events**, 0–2 a season.
+- **Pacing:** commit to a plan ("Train for a year") and seasons pass quickly, stopping automatically when something needs you (Crusader Kings style).
+- Life length: start at 16; most rulers die between 45 and 70.
+
+## The character
+- **Stats:** Might, Agility, Arcana, Will, Presence, Cunning. Plus Health, Mana, Age. **Traits** 2–4. **Renown** and **Infamy**. **Suspicion** while magic is secret. **Generalship** 1–10. `[SYSTEM]` status window.
+
+## Swordsmanship
+Ranks E → S, each unlocking a technique. Your **public** strength while your magic stays hidden.
+
+## The hidden arts
+- **Necromancy (signature):** E Raise Dead, Grave Touch → D ghouls, small beasts → C death knights, great beasts → B **Night March** (armies move unseen) → A **Wraith Host** (break their nerve), basilisks → S **the Lich's door** (v0.4). Lore caps the rank.
+- **Mind:** Read Thoughts → Memories → Suggestion → Domination; a strong-willed target may feel it, inquisitors can sense it (v0.3b).
+- **Fire** (v0.5). **Later:** Veil, Blood, Sight.
+- More arts come from pages, artifacts, monuments, captured witches, cult secrets, and dead sorcerers you raise and question.
+
+## The Hollow (your army of the dead)
+- A hidden realm bound to you. **Capacity = Dominion** (Will × necromancy rank). Skeleton 1, ghoul 2, death knight 10, raised beasts far more.
+- **Raising rule:** see Decisions. After a battle, a delve, a night raid or a siege taken by the dead, the fallen can be raised.
+- Summoning costs mana by who comes; anyone who sees the dead and lives raises suspicion.
+- Bound to your blood: at succession it passes to an heir who can hold it; otherwise some break free.
+
+## The night identity (v0.2a, built)
+- Unlocks by event once you have a company and 12+ dead: choose a name (the Grey Rider, the Night Warden, the Gravelord, or your own).
+- **One night deed a season**, resolved at the end of the season: raid a bandit camp, rob a cruel lord's tax wagon, haunt a rival (three nights and he flees), punish a corrupt official, terrorise an enemy village, burn a besieged holding's supplies, fall on an army camp of a house at war with you.
+- **Legend** with a **creed**: protector of the poor ↔ terror in the dark.
+- **Trail:** your day is your alibi (contracts, drilling, the pits, holding court, the siege camp are strong; resting or practising alone is weak; an iron alibi from Cover your tracks). Repeating a deed or striking near where you are leaves a clearer trail. Night March makes the trail cool faster. A witchfinder hunts the rider at 60; at 100 you're unmasked.
+- **Exhaustion:** too many nights in a row weaken your days.
+
+## Secrecy
+- **Suspicion:** magic used carelessly, witnesses, the dead seen walking. Whispers → inquisitor (60) → accusation (85) → trial (100).
+- **Lowering it:** Rest and lie low; events; **Cover your tracks** (rumours, bribes, an alibi); a secret adviser on the council; a spymaster who knows.
+- **Who might find out:** people close to you, by bond, traits and conscience: Wallsworn who see the dead, a spymaster who traces the rumours, councillors, hired adventurers.
+- **The reveal (v0.2b, built):** your choice of moment; the Church calls a holy war, some houses kneel. Can be forced if you're exposed.
+
+## Dungeons
+Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, inscription) and a boss. No witnesses underground. Two tiers now; more later with pages, artifacts, monuments and fossils.
+
+## The realm: Thalmere (names Claude's, Renzio can rename)
+- **The Kingdom of Thalmere:** 8 provinces, about 30 holdings, roughly 230,000 swords, and the Wilds beyond the Teeth to the north.
+- **Great houses:** Talbrook (Riverholds), Garrow (Wintermarch), Caddoc (Crownlands, the royal house), Orrin (Greyspine), Vael (Duskmere), Aurel (Sunvale, richest), Skarde (Saltreach). **House Halloran of Starcrest** is sworn to Aurel.
+- Each holding has a lord, levies, walls, rents, a resource (grain, wool, iron, silver…), and scars from war.
+- **Ladder:** Nobody → Sellsword → Captain → Warlord → Lord (Ashford) → **High Lord** (a province seat and 3 sworn lords) → **King** (usurp, war of succession, acclamation; marriage in v0.3b; saving the realm in v0.5).
+- **The Church:** Hierarch Anselm; crowns kings, hunts witches, holy war after the reveal.
+- AI houses fight each other, holdings change hands, and the realm declares war on a power that grows too fast.
+
+## Army and war
+### Scale (Game of Thrones numbers)
+| Stage | Your own troops | Bannermen you can call | The Hollow |
+|---|---|---|---|
+| Sellsword | 10–50 | none | a handful to dozens |
+| Captain / Warlord | 200–3,000 | none | dozens to hundreds |
+| Lord | 1,000–5,000 | 5,000–20,000 | hundreds to a few thousand |
+| High Lord / great house | 3,000–10,000 | 15,000–60,000 | thousands |
+| King | 10,000+ royal troops | up to ~100,000 for the richest house | up to tens of thousands |
+
+### Who fights what
+- **Human army → human wars.** **The dead → the darkness, secret work, the night identity**, a last resort in a losing battle, and openly after the reveal. The dead can't govern, garrison or hold land; weaker in daylight; holy ground harms them.
+
+### Your own forces
+- **Companies** with gear, veterancy, drilled formations, and a **captain** each.
+- **Captains:** named people with command (1–10), sword rank, traits and a bond. They can fall or retire, stand out after victories, lead contracts and trouble without you, co-command lords' campaigns, be granted land, and the best swords can join the Last Wall.
+
+### Bannermen, conquest, sending lords, garrisons (v0.2a, built)
+- Calling the banners by opinion; lords who resent you may turn mid-battle. Turning a rival's lords with bribes or threats.
+- March to war, field battle, siege (starve, storm, the dead at night, supply), relief armies, fall choices (oath, hold, cells, execute; great seats: kneel, take, execute). Peace, bend the knee, your liege's wars.
+- Sending lords with a captain or Wallsworn and orders. Garrisons and castellans; troubles; houses besiege your holdings.
+
+### Tactics and war books
+- 8 so far: battle line; shield wall (Vegetius); hammer and anvil (Arrian on Alexander); feigned retreat (William of Poitiers on Hastings); hold the pass (Herodotus on Thermopylae); double envelopment (Polybius on Cannae); line rotation (Livy); longbow line (Gesta Henrici Quinti on Agincourt). Still to come: oblique order, pike ring, avoid battle (Fabius), night attack.
+
+### Battle resolution and balance
+- Formation, ground, scouting; three rounds of choices; champions' duels; feints; summoning; the Wraith Host; the Last Wall's morale.
+- Effective strength = numbers × quality × morale × tactic matchup × terrain × generalship × captains. Best play is worth about 2–3× your numbers. Sim targets: 1:2 with excellent play ~40–50%; 1:3 ~15–25%; 1:5 almost never; equal armies, outplayed side loses ~75–85%.
+- **Still battle diagrams:** unit blocks that crack, shatter and scatter; commander badges with a skull when they fall. Animated replays in v1.1.
+
+## Heirlooms: starfall iron and House Halloran
+- About 10–15 legendary **starfall iron** blades, each named and held by a house (10 in now): duel bonus, renown, legitimacy; dowries, ransoms, theft, lost and found; **they cut the dead**. A late quest relearns the forging.
+- **House Halloran of Starcrest** (sworn to Aurel; famed swordsmen): **Embertide** goes to the Halloran judged worthy, **the Starbearer**. The crater holds the forging clue. A Starbearer who learns your secret is your worst enemy or most loyal friend.
+
+## The darkness
+- **Monster lands** beyond the Teeth; **the old evil** arrives at a random point in generations 2–4 (signs from the first reign); it can turn weakly bound dead, and its army is soulless. The realm must unite; your hidden legion may be the only answer, and the ideal moment for a reveal.
+
+## Small council (v0.3a, built)
+- As a Lord: Steward, Master-at-arms, Spymaster; High Lord adds a High Justice; as King: Right Hand, Treasurer, Spymaster, Marshal, High Justice, Court Scholar, plus the Keeper of the Wall. A **secret magic advisor** under a cover post.
+- **Authority levels:** ask me first / act within limits / full trust, with an approval list. Always yours: war, arrests, executing nobles, your heir's marriage, succession law, the reveal, anything touching your magic.
+- Delegation has risks (embezzling, ambition, zeal); audits; rewards; vetting. Factions in v0.5.
+
+## The Last Wall (v0.3a, built)
+- As a Lord, 3 sworn swords; as King, 7 seats with the Keeper of the Wall. B rank swordsmanship or better.
+- Candidates have hidden conscience and flaws; look into them (your spymaster, their old comrades; reading their mind in v0.3b). Sources: your veteran captains, knights of the houses, hedge knights, tourney champions; later adventurers, sworn rivals, a death knight.
+- **Bonds:** Stranger → Trusted → Friend → Sworn brother/sister. Friends keep your secret.
+- **Loyalty is an oath:** betrayal only from a flaw you didn't uncover or your own crimes, with warnings first. Conscience: honourable, pragmatic, ruthless.
+- Duties: ride beside you in battle, co-commanders on lords' campaigns; later duels, missions, castellans, guarding your family. Roll of the Sworn.
+
+## Court and people
+- Holding court and judging, prisoners and your cells, granting titles and land, wardens (v0.3a, built). Arranging marriages (v0.3b). Wards and hostages (v0.4). Feasts, tourneys and hunts, where plots strike (v0.5).
+
+## Ruling your lands (v0.2b, built)
+- Laws (taxes, levies, justice, witch trials; succession law in v0.4); holdings and buildings (walls, granaries, mines, markets, barracks, roads, libraries, a hidden crypt); harvests; trade and loans with a foreign bank (original name) in v0.5.
+
+## Intel and secrets
+- Standing spy network, missions and adventuring companies (v0.3b); favours and secrets ledger (v0.5).
+
+## Rivals
+Enemies you beat but don't kill come back changed and remember what happened (v0.5).
+
+## Dynasty (v0.4)
+- Marriage and children with inherited traits; raising heirs; passing on the secret; succession by your house's law; everything passes down (titles, holdings, laws, gold and debts, heirlooms, companies, sworn lords, council, the Last Wall, the ledger, the Hollow if the heir can hold it); death titles; Chronicle and family tree; the Lich's door. Game over only if the bloodline ends, you're dethroned with no family left, or the darkness overruns the realm.
+
+## Events
+A few hundred hand-written event cards with conditions and 2–4 choices; event chains for the bigger stories. About 90 now.
+
+## Command box (v0.5)
+An optional typed-command box with fixed verbs and names; buttons stay the main way to play.
+
+## Feel
+Typed-out text at key moments, synthesized sounds and haptics, rank and house colours, a darkening suspicion meter, a reduced-motion setting.
+
+## Saving
+Autosave every season, 3 slots, export/import, home-screen install. Old saves migrate when the format changes.
+
+## Tech
+- Static PWA on GitHub Pages, no build step. Repo `zio23-byte/bloodline`. The repo (with `CLAUDE.md` and `docs/`) is the single source of truth across Claude accounts and chats.
+- Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
+- Seeded randomness; content as data; battles saved as replay records.
+- Testing: node fuzz and balance sims (including lives that start as a lord), battle calibration, Playwright at phone sizes.
+
+## Roadmap
+- **v0.1: one life.** Done (v0.1.0–v0.1.3).
+- **v0.2a: realm and war.** Done as v0.2.0.
+- **v0.2b: throne and Church.** Done as v0.2.5. **v0.2.6:** two tracks a season.
+- **v0.3a: the court.** Done as v0.3.0: council and authority, approval list, audits, secret adviser, the Last Wall, holding court, prisoners, grants and wardens, Night March, Wraith Host.
+- **v0.3b: marriages and missions** (v0.3.5): marriages, missions, spy network, adventurers, Mind art.
+- **v0.4: the dynasty** (with the Lich's door).
+- **v0.5: the darkness and depth** (two parts).
+- **v0.6: content and balance.** 300+ events, full tuning.
+- **v1.0: the backbone, complete.** Renzio approves it.
+- **v1.1: animated battle replays.**
+- **Later:** Veil, Blood and Sight arts, more origins, more kingdoms, fleets and naval war, achievements, Ironman mode.
+
+## Open questions
+- In-game names still to settle: the Hollow, the darkness, the bank.
+- Renzio may rename the kingdom and houses.

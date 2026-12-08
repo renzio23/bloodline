@@ -1,0 +1,25 @@
+# Bloodline: instructions for Claude
+
+This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Pages: https://zio23-byte.github.io/bloodline/). He may work on it from more than one Claude account, so **this repo is the single source of truth**. Chats don't share memory; only what's committed here carries over.
+
+## Start of every session
+1. Read `docs/HANDOFF.md` (where we are, what's built, numbers, what's next). It's newer than anything else.
+2. Read `docs/DESIGN.md` for the full plan and every design decision.
+3. Check `git log --oneline -5` to confirm the last version matches the handoff.
+4. Give Renzio a short summary before building anything big.
+
+## Workflow (Renzio's rules)
+- Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
+- **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
+- Commit as `zio23-byte` (`zio23-byte@users.noreply.github.com`), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
+- Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js and tests/court.js.
+- Push with `git -c push.negotiate=true push`. Check the deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<something new>`.
+- **Every release commit also updates `docs/HANDOFF.md`** (status, what was built, numbers, decisions, what's next), and `docs/DESIGN.md` if a design decision changed. If the session has the claude.ai "Games" project, update `claude/bloodline-handoff.md` there too, but the repo copy is the one that counts.
+- He works from his phone: short replies, answer first, phone-friendly. He wants lots of control, honest pushback, and related ideas suggested up front. Offer options before big changes to the core loop.
+- Text only, code-drawn visuals. Original names, except war books use real historical names.
+
+## Tests
+- `node tools/play.js fuzz 100` (`LORD=1` starts as a lord)
+- `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
+- `node tools/battlesim.js` (`TAC=1` adds a tactic table)
+- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`
