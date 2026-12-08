@@ -226,3 +226,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - Every great house has a master-at-arms, a steward and a captain of the guard. Duel the master-at-arms; buy the steward for their books and easier missions.
 - Squires (10-12, a lord's child or a commoner) learn their knight's sword and habits, are knighted at 16 (15 with a proven deed), and can join the Last Wall at 15+ (under 18 only with a deed). A fostered child who comes to rule their house keeps a strong bond.
 - The realm house pop-up shows that house's opinion of you as a meter.
+
+## Seasons and starfall blades (v0.7.6, Renzio's calls)
+- You take two actions a season; leading the army or a long venture takes both, only one court action a season, and the second action makes less of a name. Each company does one job a season, so with several you can split them (one on a contract, the rest drilling). Your sword and arts grow about twice as fast as before; titles and the throne keep their old pace.
+- Starfall blades are spread out: of ten, eight are held (three great houses, five old lesser lords) and two are lost. Carrying one matters: much stronger in duels, deadly to the dead, and your men fight harder beside it.

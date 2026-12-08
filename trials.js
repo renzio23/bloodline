@@ -183,7 +183,7 @@ function popSeason(s) {
     let d = (50 - p.fav) * 0.04;
     d += { low: 1.2, normal: 0, high: -1.2, crushing: -3 }[R.laws && R.laws.tax] || 0;
     d += { merciful: 0.5, fair: 0, harsh: -0.5 }[R.laws && R.laws.justice] || 0;
-    if (U.hero === "feast") d += 5; if (U.co === "tourney" || U.hero === "tourney") d += 6; if (U.hero === "hunt_guest") d += 1; if (U.hero === "hold_court") d += 2;
+    if (BL.did(s, "feast")) d += 5; if (BL.did(s, "tourney")) d += 6; if (BL.did(s, "hunt_guest")) d += 1; if (BL.did(s, "hold_court")) d += 2;
     d -= 0.6 * BL.troubles(s).length;
     d -= 2 * BL.direct(s).reduce((a, id) => a + (R.hold[id].scar || 0), 0);
     const W = s.court && s.court.watch; if (W && BL.watchOn && BL.watchOn(s)) d += W.crime >= 55 ? -1 : W.crime < 20 ? 0.5 : 0;

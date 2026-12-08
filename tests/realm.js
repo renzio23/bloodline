@@ -33,7 +33,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="realm"]'); await shot("02-realm-map");
     if (await P.has('[data-a="lore"]')) { await tap('[data-a="lore"]'); await tap('[data-a="info"][data-k="lorehist"]'); await shot("02b-lore");
       if (!(await page.locator("text=The family").count())) errors.push(`${tag}: lore sheet empty`); await tap('[data-a="close"]'); } else errors.push(`${tag}: no house lore button`);
-    // v0.7.5: the legends, the royal court, a house's people
+    // v0.7.6: the legends, the royal court, a house's people
     await page.evaluate(() => { const s = window.__BL_UI.S; if (!s.crown) window.BL.initCrown(s); window.BL.initLegends(s); s.gold += 2000; window.__BL_UI.render(); });
     if (await P.has('[data-a="courtlegend"]')) { await shot("02c-legends"); } else errors.push(`${tag}: no legends card`);
     if (await P.has('details[data-k="house-caddoc"] summary')) await tap('details[data-k="house-caddoc"] summary');

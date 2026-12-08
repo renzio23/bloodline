@@ -86,7 +86,7 @@ function heroLegend(s) {
   const mine = s.legends.find(l => l.alive && l.at === "hero");
   if (mine && mine.heroName !== s.hero.name) { mine.alive = 0; }
   if (s.legends.some(l => l.alive && l.at === "hero")) return;
-  if (BL.swordRank(s) >= 4 && s.renown >= 250 && s.legends.filter(l => l.alive).length < LMAX + 1) {
+  if (BL.swordRank(s) >= 5 && s.renown >= 250 && s.legends.filter(l => l.alive).length < LMAX + 1) {
     const used = s.legends.map(l => l.epithet), ep = pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
     s.legends.push({ id: (s.legendN = (s.legendN || 0) + 1), name: s.hero.name, heroName: s.hero.name, sex: s.hero.sex, born: s.year - s.hero.age, sword: BL.swordRank(s), epithet: ep, at: "hero", deed: "rose from nothing to carry a house", alive: 1 });
     s.hero.epithet = ep; sys(s, `[SYSTEM] The realm has a name for you: ${s.hero.name}, ${ep}.`); chron(s, `The realm began to call ${s.hero.name} "${ep}". A legend in their own time.`, true);

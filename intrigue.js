@@ -590,7 +590,7 @@ function intrigueSeason(s) {
       if (p.traits.includes("gentle")) lordsOp(s, 0.2);
       if (p.traits.includes("pious")) church(s, 0.4);
       if (p.house && !R.houses[p.house].war) { R.houses[p.house].op = Math.max(R.houses[p.house].op, 25); R.houses[p.house].truce = Math.max(R.houses[p.house].truce || 0, s.turn + 2); }
-      if (!p.knows && s.origin && !(s.crown && s.crown.revealed) && (s.suspicion >= 25 || BL.used(s).hero === "train_art" || (s.night && s.night.rode)) && !s.queue.includes("spouse_suspects") && chance(s, p.traits.includes("dark") ? 0.12 : 0.05)) s.queue.push("spouse_suspects");
+      if (!p.knows && s.origin && !(s.crown && s.crown.revealed) && (s.suspicion >= 25 || BL.did(s, "train_art") || (s.night && s.night.rode)) && !s.queue.includes("spouse_suspects") && chance(s, p.traits.includes("dark") ? 0.12 : 0.05)) s.queue.push("spouse_suspects");
       if (p.knows && s.origin) s.suspicion = clamp(s.suspicion - (p.bond >= 60 ? 1 : 0), 0, 100);
     }
   }

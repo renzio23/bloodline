@@ -425,14 +425,14 @@ C.CHURCH = { name: "the Church", head: "Hierarch Anselm", seat: "Kingsreach" };
 // Legendary blades of starfall iron. at: the holding whose lord carries it, or "lost".
 C.BLADES = {
   embertide: { name: "Embertide", at: "starcrest", desc: "The realm's most famous starfall blade, pale steel with a faint glow. It goes only to a Halloran judged worthy.", halloran: 1 },
-  riverglass: { name: "Riverglass", at: "brightwater", desc: "Clear as water in the light. House Talbrook's pride." },
+  riverglass: { name: "Riverglass", at: "millbrook", desc: "Clear as water in the light. Once House Talbrook's pride; sold to the lords of Millbrook to pay for a lost war." },
   greyveil: { name: "Greyveil", at: "greyhelm", desc: "A heavy northern blade that never rusts in the snow." },
   crownfire: { name: "Crownfire", at: "kingsreach", desc: "The blade kings of Thalmere are crowned with." },
-  highwatch: { name: "Highwatch", at: "skyreach", desc: "House Orrin's blade, carried by whoever holds the Needle." },
-  mourncall: { name: "Mourncall", at: "mournhall", desc: "It hums at night. House Vael don't talk about why." },
+  highwatch: { name: "Highwatch", at: "needle", desc: "Carried by whoever holds the Needle, the pass no army has taken. House Orrin's sworn lords keep it there, not at Skyreach." },
+  mourncall: { name: "Mourncall", at: "lost", desc: "It hums at night. A Vael son carried it into the Deep Halls of Wolfgap and never came out; miners say it still hums down there." },
   sunder: { name: "Sunder", at: "highsummer", desc: "A greatsword of starfall iron, gilded by House Aurel." },
-  saltgrief: { name: "Saltgrief", at: "gullrock", desc: "Taken from a drowned king, they say." },
-  redthorn: { name: "Redthorn", at: "thornwatch", desc: "Lord Thorne's blade, reddish in the grain." },
+  saltgrief: { name: "Saltgrief", at: "wreckers", desc: "Taken from a drowned king, they say. The wreckers who found it never gave it up to House Skarde." },
+  redthorn: { name: "Redthorn", at: "thornwatch", desc: "The Thornes' blade, reddish in the grain. Older than House Garrow's claim to the Wintermarch." },
   nameless: { name: "the Nameless Blade", at: "lost", desc: "Lost in the Deep Halls of Wolfgap when the hold drowned." }
 };
 C.KING = { name: "King Osmund Caddoc", heir: "Prince Aldwin", heirSex: "m" };

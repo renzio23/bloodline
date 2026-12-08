@@ -268,7 +268,11 @@ function botRealm(s, has) {
   }
   return null;
 }
-function botAction(s) {
+function botAction(s, second) {
+  if (!second) botSetup(s);
+  return botChoose(s);
+}
+function botSetup(s) {
   botRecruit(s, process.env.FOCUS ? 1.5 : 2.2);
   const A = BL.actions(s).filter(a => a.ok);
   const has = id => A.find(a => a.id === id);
@@ -285,6 +289,11 @@ function botAction(s) {
   botDynasty(s, true);
   botDark(s, true);
   botDepth(s, true);
+}
+function botChoose(s) {
+  const A = BL.actions(s).filter(a => a.ok);
+  const has = id => A.find(a => a.id === id);
+  const men = BL.men(s), H = s.hero;
   { const A1 = BL.actions(s).filter(a => a.ok), has1 = id => A1.find(a => a.id === id); const dp = botDepthAction(s, has1); if (dp) return dp; }
   { const A0 = BL.actions(s).filter(a => a.ok), has0 = id => A0.find(a => a.id === id); const dk = botDarkAction(s, has0); if (dk) return dk; }
   if (has("train_mind") && Math.random() < 0.12) return ["train_mind"];
@@ -315,6 +324,7 @@ function botAction(s) {
   return ["train_sword"];
 }
 
+if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
 function life(seed, smart, maxTurns = 200) {
   const s = BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
   resolvePending(s, smart);
@@ -339,16 +349,25 @@ function life(seed, smart, maxTurns = 200) {
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
+    // v0.7.6: your second action (SLOTS=1 plays the old one-action season, for comparison)
+    if (process.env.SLOTS !== "1" && !s.dead && s.flow === "act" && BL.slotsLeft(s) > 0) {
+      if (smart) { const [id2, o2] = botAction(s, true); if (process.env.TALLY) { global.T2 = global.T2 || {}; T2[id2] = (T2[id2] || 0) + 1; } const a2 = BL.actions(s).find(a => a.id === id2 && a.ok && a.track === "hero"); if (a2) BL.act(s, id2, o2 || {}); else BL.act(s, "train_sword"); }
+      else { const A = BL.actions(s).filter(a => a.ok && a.track === "hero"); if (A.length) { const a = pickR(A), o = {}; if (a.id === "delve") o.site = "barrows"; if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } BL.act(s, a.id, o); } }
+      resolvePending(s, smart);
+    }
+    if (process.env.SLOTS === "1" && !s.dead && s.used) s.used.h = BL.HERO_SLOTS;
     // the other track: the company's work while you do your own
     if (!s.dead && s.flow === "act") {
       const A2 = BL.actions(s).filter(a => a.ok);
       if (smart) {
         const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0];
         const undr = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
-        if (c2 && Math.random() < 0.8) BL.act(s, "contracts", { id: c2.id });
-        else if (A2.find(a => a.id === "drill") && undr.length) BL.act(s, "drill", { tactic: undr[0] });
+        // with 2+ free companies the bot sometimes splits: the best captain's company on the contract, the rest drill
+        const F = BL.freeCos(s), split = F.length > 1 && undr.length && Math.random() < 0.5;
+        if (c2 && Math.random() < 0.8) { BL.act(s, "contracts", split ? { id: c2.id, captain: (BL.bestCaptain(s) || {}).id, cos: [(BL.bestCaptain(s) || F[0]).id] } : { id: c2.id }); resolvePending(s, smart); }
+        if (s.flow === "act" && !s.dead && BL.freeCos(s).length && BL.actions(s).find(a => a.id === "drill" && a.ok) && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {
-        const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
+        const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.track !== "hero" && BL.freeCos(s).length > 1 && Math.random() < 0.5) o.cos = [pickR(BL.freeCos(s)).id]; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
         BL.act(s, a.id, o);
       }
       resolvePending(s, smart);

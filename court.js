@@ -449,7 +449,7 @@ BL.courtSeason = function (s) {
       }
     }
     // the High Justice keeps the small courts
-    if (k === "justice" && BL.used(s).hero !== "hold_court" && chance(s, 0.5)) gain(s, { renown: 1 });
+    if (k === "justice" && !BL.did(s, "hold_court") && chance(s, 0.5)) gain(s, { renown: 1 });
     if (k === "scholar") gain(s, { gen: Math.round(BL.seatWork(s, "scholar") * 2) });
     if (k === "hand") for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L.op < 55) L.op = clamp(L.op + 0.5, 0, 100); }
   }
@@ -457,7 +457,7 @@ BL.courtSeason = function (s) {
   const adv = Object.values(K.seats).find(c => c && c.companion);
   if (adv) {
     s.suspicion = clamp(s.suspicion - 2, 0, 100);
-    if (BL.used(s).hero === "train_art") X.addNecro(s, Math.round(8 + adv.skill * 2));
+    if (BL.did(s, "train_art")) X.addNecro(s, Math.round(8 + adv.skill * 2));
     if (s.season === 3 && s.hero.lore < 5) say(s, `${adv.name}'s lessons, hidden among the ${BL.seatName(s, adv.seat).toLowerCase()}'s papers: ${gain(s, { lore: 1 })}.`);
   }
   // wardens settle trouble in their provinces
@@ -576,7 +576,7 @@ function watchSeason(s) {
   if (!J) return;
   const gang = pick(s, C.WATCH.gangs), cmd = W.cmd ? W.cmd.name : "the watch";
   if (W.crime >= 35 && chance(s, 0.3)) ask(s, "justice", { kind: "crime", key: gang, def: "raid", title: `${cap(gang)}`, text: `${cmd} of the Lantern Watch reports ${gang} running ${pick(s, ["the docks", "the dice-houses", "the night markets", "the tanneries", "the river gate"])}. ${J.name} wants your word.`, gang, cost: 0, opts: [["raid", "Raid them"], ["take", "Take a cut"], ["leave", "Leave it"]] });
-  else if (s.origin && (BL.used(s).hero === "train_art" || BL.used(s).hero === "dig") && chance(s, 0.25)) ask(s, "justice", { kind: "graves", key: "graves", def: J.knows ? "close" : "look", title: "Empty graves", text: `${cmd} reports graves dug up in the Old Yard, and the bodies gone. ${J.name} asks whether the watch should look into it.`, cost: 0, opts: [["close", "Close the case"], ["hang", "Hang a gravedigger"], ["look", "Let them look"]] });
+  else if (s.origin && (BL.did(s, "train_art") || BL.did(s, "dig")) && chance(s, 0.25)) ask(s, "justice", { kind: "graves", key: "graves", def: J.knows ? "close" : "look", title: "Empty graves", text: `${cmd} reports graves dug up in the Old Yard, and the bodies gone. ${J.name} asks whether the watch should look into it.`, cost: 0, opts: [["close", "Close the case"], ["hang", "Hang a gravedigger"], ["look", "Let them look"]] });
   else if (W.crime >= 50 && chance(s, 0.2)) ask(s, "justice", { kind: "watchmen", key: "watchmen", def: "yes", title: "More watchmen", text: `${cmd} says the Lantern Watch is stretched thin: 100 more men would cost 200 gold.`, cost: 200, opts: [["yes", "Pay for them"], ["no", "Not now"]] });
 }
 Object.assign(ASK, {

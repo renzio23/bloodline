@@ -11,13 +11,13 @@ root.BLLO = 1;
 const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The ");
 
 C.HOUSE_PAST = {
-  talbrook: ["The Talbrooks were ferrymen before they were lords. They charged both sides of the War of the Fords for crossings, and came out of it owning the river.", "Riverglass was a gift from the first Caddoc king, for opening the fords to him."],
+  talbrook: ["The Talbrooks were ferrymen before they were lords. They charged both sides of the War of the Fords for crossings, and came out of it owning the river.", "Riverglass was a gift from the first Caddoc king, for opening the fords to him. A Talbrook sold it to Millbrook to pay for a lost war, and the family still won't speak of it."],
   garrow: ["The Garrows have held Greyhelm under the Teeth since before there was a Thalmere. Their old songs talk about the dead coming down out of the north; their children are told it's only a song.", "Greyveil, their great northern sword, has never been carried south of the Wintermarch."],
   caddoc: ["Aldren Caddoc united the seven provinces three hundred years ago with a crown he had made from his enemies' helms. His line has held Kingsreach ever since.", "Crownfire is laid across every new king's knees at the crowning."],
-  orrin: ["No army has ever forced the Needle. Two have tried; the Orrins built a wall out of the bones of the second.", "Highwatch goes to whoever holds the Needle, not to the eldest child."],
-  vael: ["The Vaels were old in the marshes when the Caddocs were cattle thieves. People say they marry their cousins and dream the future. Neither is quite true.", "Mourncall hums at night. The Vaels have never said why."],
+  orrin: ["No army has ever forced the Needle. Two have tried; the Orrins built a wall out of the bones of the second.", "Highwatch goes to whoever holds the Needle, not to the eldest child, so it stays with the pass and not at Skyreach."],
+  vael: ["The Vaels were old in the marshes when the Caddocs were cattle thieves. People say they marry their cousins and dream the future. Neither is quite true.", "Mourncall hummed at night. A Vael son took it into the Deep Halls of Wolfgap and never came back, and the Vaels have never said why he went."],
   aurel: ["The Aurels bought their lordship with grain in the Hungry Years and have been buying things ever since.", "Sunder, a greatsword taller than a boy, hangs over the hall at Highsummer, gilded."],
-  skarde: ["The Skardes came over the sea as raiders and stayed as lords. They still raid, but now they call it tolls.", "Saltgrief was taken from a drowned king. The Skardes won't say whose."]
+  skarde: ["The Skardes came over the sea as raiders and stayed as lords. They still raid, but now they call it tolls.", "Saltgrief was taken from a drowned king by the wreckers of their coast, who never handed it over. The Skardes call that a debt."]
 };
 
 const HEAD0 = {}; for (const k in C.HOUSES) HEAD0[k] = C.HOUSES[k].head;
