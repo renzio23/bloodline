@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 9 Dec 2026, v0.7.6 (two actions a season, split companies, starfall blades spread out and stronger) built and committed, not pushed yet. v0.7.5 is live.**
+**Last updated: 9 Dec 2026, v0.7.6 (two actions a season, split companies, starfall blades spread out and stronger) pushed live 9 Dec 2026.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 ## Status right now
-- **Live: v0.7.5** on GitHub Pages. **v0.7.6 is committed, waiting for "push it".** (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
+- **Live: v0.7.6** on GitHub Pages (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
 - History: v0.7.5 `bda1e29` (King's court, legends, house people, squires), v0.7.0 `5eb50ce` (the Unburied, taming), v0.6.9 `9795e26` (starfall, candidate files, realm lore), v0.6.8 `edd89b8` (household men), v0.6.7 `81d24d1` (trials, favour, love or fear), v0.6.6 `be071b5` (phone polish), v0.6.5 `1e131db` (the balance pass), v0.6.0 `35a1e7a` (the tales), v0.5.5 `8eb859e` (v0.5 part 2, court depth), v0.5.0 `81c397d` (v0.5 part 1, the darkness), v0.4.0 `762e587` (v0.4, the dynasty), v0.3.5 `3fd5603` (v0.3b, marriages and missions), docs and sims into the repo `d0a8ee5` and after, v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
 - Check a deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<new query>` and look for the new `VERSION` (the cache-busting query matters; WebFetch caches for 15 min). GitHub Pages takes about a minute.
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
