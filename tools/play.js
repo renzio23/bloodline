@@ -185,6 +185,10 @@ function botDark(s, smart) {
   if (smart && s.origin && D.pressure > 30 && s.hollow.skeleton > 60 && D.watch < 150) BL.postWatch(s, Math.min(50, s.hollow.skeleton - 40));
   if (!smart && Math.random() < 0.05 && s.hollow.skeleton) BL.postWatch(s, Math.random() < 0.7 ? 10 : -10);
   for (let i = D.bones.length - 1; i >= 0; i--) BL.raiseFossil(s, i);
+  // v0.7.5: court a legend now and then, turn a steward
+  if (BL.legends && s.crown && s.court && Math.random() < 0.05) { const l = BL.legends(s).find(x => BL.canCourtLegend(s, x) === "" && BL.courtLegendOdds(s, x) > 0); if (l) BL.courtLegend(s, l.id); }
+  if (BL.turnSteward && s.realm && Math.random() < 0.03) { const k = pickR(Object.keys(C.HOUSES)); if (BL.canTurnSteward(s, k) === "") BL.turnSteward(s, k); }
+  if (BL.squires && s.squires) for (const q of BL.squires(s)) if (!q.knight) { const w = s.court && s.court.wall.length ? pickR(s.court.wall) : null; BL.assignSquire(s, q.id, w ? w.id : "you"); }
   // v0.7.0: the Unburied: a marshal, and patrols in the deep Hollow
   if (s.origin && BL.ub) { const H = BL.ub(s); BL.syncDK(s); if (!BL.marshal(s) && H.dkNames.length) BL.setMarshal(s, H.dkNames[0]); if (H.patrol < 40 && (H.skeleton || 0) > 120 && Math.random() < 0.2) BL.postPatrol(s, 30); if (!smart && Math.random() < 0.03 && H.patrol) BL.postPatrol(s, -10); }
   if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= C.FIRE[3].mana) BL.pyre(s, D.fallen[0]);

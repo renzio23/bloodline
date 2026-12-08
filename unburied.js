@@ -152,5 +152,5 @@ const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) UB(s); };
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

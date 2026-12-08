@@ -109,11 +109,12 @@ function historySeason(s) {
 }
 
 /* ---------- what you can see: rough numbers, unless you have eyes in their hall ---------- */
-BL.houseIncome = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (HD(id).gold || 0), 0);
+BL.houseIncome = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (BL.holdingGold ? BL.holdingGold(s, id) : HD(id).gold || 0), 0);
+BL.houseFood = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (BL.holdingFood ? BL.holdingFood(s, id) : 0), 0);
 BL.houseKnown = (s, k) => { const W = s.realm.houses[k]; return !!(W && (W.dug > s.turn - 8 || W.op >= 60 || (s.intr && s.intr.spouse && s.intr.spouse.house === k))); };
 const rough = n => { if (n < 100) return "a handful"; const lo = Math.round(n * 0.8 / 500) * 500, hi = Math.round(n * 1.25 / 500) * 500; return `${fmt(Math.max(lo, 100))} to ${fmt(Math.max(hi, 500))}`; };
 BL.houseNumbers = (s, k) => { const m = BL.houseStrength(s, k), g = BL.houseIncome(s, k), ok = BL.houseKnown(s, k);
-  return { known: ok, men: ok ? fmt(m) : rough(m), gold: ok ? fmt(g) : rough(g), lands: BL.houseHoldings(s, k).length }; };
+  const f = BL.houseFood(s, k); return { known: ok, men: ok ? fmt(m) : rough(m), gold: ok ? fmt(g) : rough(g), food: ok ? fmt(f) : rough(f), lands: BL.houseHoldings(s, k).length }; };
 // your spymaster digs into a house: exact numbers for two years, and the lords who lean elsewhere
 BL.digHouse = function (s, k) {
   const K = s.court, W = s.realm.houses[k]; if (!K || !K.seats.spymaster) return "You have no spymaster.";

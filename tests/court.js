@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v0.7.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v0.7.5"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -61,6 +61,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await has('[data-a="forge"]:not([data-from])')) { await page.fill('#bladename', 'Duskfang'); await shot("04f-forge"); await tap('[data-a="forge"]:not([data-from])'); await shot("04g-forged");
       if (!(await page.evaluate(() => (() => { const s = window.__BL_UI.S, F = window.BL.sf(s); return Object.keys(F.forged).some(k => F.forged[k].name === "Duskfang" && s.crown.blades[k] && s.crown.blades[k].at === "you"); })()))) errors.push(`${tag}: blade not forged`); }
     else errors.push(`${tag}: no forge button`);
+    await tap('[data-a="tab"][data-t="court"]');
+    // v0.7.5: a squire: offered, taken, and put with you
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.sqOffer = { id: 99, sex: "m", born: s.year - 11, rank: 0, habits: [], knight: null, deed: 0, name: "Pip Harrow", from: "common" }; window.BL._.openEvent(s, "squire_offer"); window.__BL_UI.render(); });
+    if (await need('[data-a="choose"]', "squire offer")) { await shot("04h-squire-offer"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await tap('[data-a="tab"][data-t="army"]');
+    if (await need('[data-a="squireto"][data-k="you"]', "squire assign")) { await tap('[data-a="squireto"][data-k="you"]'); await shot("04i-squires");
+      if (!(await page.evaluate(() => (window.__BL_UI.S.squires || []).some(q => q.knight === "you")))) errors.push(`${tag}: squire not assigned`); }
     await tap('[data-a="tab"][data-t="court"]');
     // the Last Wall
     await tap('[data-a="wallopen"]'); await shot("05-wall-sheet");

@@ -219,3 +219,10 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 ## The Unburied (v0.7.0, Renzio's calls)
 - Your army of the dead is **the Unburied**; they rest in the Hollow (the shadow realm). Death knights earn ranks in battle (Raised, Bound Blade, Grave Captain) and one is named Marshal. You choose how many come with a slider. Inside the Hollow they come free. You can explore the deep Hollow (a knight of the First Dark waits at the bottom) and post patrols there that bring back finds and warnings, but never starfall iron, which burns the dead.
 - Taming: ordinary beasts can be tamed alive (a dire wolf pup from the den; a pack of war wolves once you hold land). Legendary beasts stay unique and are only ever raised after death.
+
+## The King's court, legends, house people, squires (v0.7.5, Renzio's calls)
+- The King keeps a King's Wall (a named Lord Commander and knights) and a council. They make killing the King harder, the Lord Commander fights for Kingsreach, and when the crown changes hands the King's Wall kneels to the new King or scatters.
+- Legendary knights are few (3-4 alive, about one a decade), mostly sworn to a house or the King, so winning one over is rare. Retired legends may come free. You or your heirs can become one. Now and then a Halloran of Starcrest rises as the Starbearer with Embertide, the hardest to win.
+- Every great house has a master-at-arms, a steward and a captain of the guard. Duel the master-at-arms; buy the steward for their books and easier missions.
+- Squires (10-12, a lord's child or a commoner) learn their knight's sword and habits, are knighted at 16 (15 with a proven deed), and can join the Last Wall at 15+ (under 18 only with a deed). A fostered child who comes to rule their house keeps a strong bond.
+- The realm house pop-up shows that house's opinion of you as a meter.
