@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 8 Dec 2026, v0.6.6 (phone polish: sections, tiles, council table) built and committed. Live once Renzio says "push it" (until then the site serves v0.6.5).**
+**Last updated: 8 Dec 2026, v0.6.6 (phone polish: sections, tiles, council table) pushed live 8 Dec 2026.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 ## Status right now
-- **Built: v0.6.6 (phone polish).** Live before that push: **v0.6.5** on GitHub Pages (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
+- **Live: v0.6.6 (phone polish)** on GitHub Pages (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
 - History: v0.6.5 `1e131db` (the balance pass), v0.6.0 `35a1e7a` (the tales), v0.5.5 `8eb859e` (v0.5 part 2, court depth), v0.5.0 `81c397d` (v0.5 part 1, the darkness), v0.4.0 `762e587` (v0.4, the dynasty), v0.3.5 `3fd5603` (v0.3b, marriages and missions), docs and sims into the repo `d0a8ee5` and after, v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
 - Check a deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<new query>` and look for the new `VERSION` (the cache-busting query matters; WebFetch caches for 15 min). GitHub Pages takes about a minute.
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
