@@ -78,7 +78,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const tr = await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.pending = null; s.flow = "act"; s.used = null; U.V.grpK = "train"; U.V.tile = null; U.V.sheet = "acts"; U.render(); return !!document.querySelector('[data-a="tile"][data-id="train_sword"]'); });
     if (!tr) errors.push(`${tag}: no train tile in the actions sheet`);
     else { // v1.3.5: the tile itself shows the xp and this season's gain
-      await shot("train-tiles"); if (!(await page.locator('[data-a="tile"][data-id="train_sword"] .txp').count())) errors.push(`${tag}: train tile shows no xp`);
+      await shot("train-tiles"); if (!(await page.locator('[data-a="tile"][data-id="train_sword"] .txp', { hasText: "/" }).count())) errors.push(`${tag}: train tile shows no xp`);
       await tap('[data-a="tile"][data-id="train_sword"]');
       if (!(await page.locator("#sheet", { hasText: "This season" }).count())) errors.push(`${tag}: no training pop-up`);
       else { await shot("train-confirm"); const want = await page.evaluate(() => window.BL.trainPreview(window.__BL_UI.S, "train_sword").sword), x0 = await page.evaluate(() => window.__BL_UI.S.hero.sword);

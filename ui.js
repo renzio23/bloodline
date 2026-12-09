@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.5";              // keep in step with sw.js
+const APP_VERSION = "v1.3.6";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1333,9 +1333,10 @@ function trainSheet(s, id) {
 // v1.3.5 (Renzio): the training tiles show where you stand and this season's gain, without a tap
 function tileXP(s, id) {
   const P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS; if (!P) return "";
-  const r = { train_sword: [BL.swordRank(s), H.sword, P.sword], train_art: [BL.artRankRaw(s), H.necro, P.necro], train_mind: [BL.mindRank(s), H.mind || 0, P.mind], train_fire: [BL.fireRank(s), H.fire || 0, P.fire] }[id];
-  if (r) return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1])} xp <em>+${fmt(r[2])}</em></i>`;
-  if (id === "seek") return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts)} pts <em>+${P.lore}</em></i>`;
+  const r = { train_sword: [BL.swordRank(s), H.sword, P.sword, C.SWORD_XP], train_art: [BL.artRankRaw(s), H.necro, P.necro, C.ART_XP], train_mind: [BL.mindRank(s), H.mind || 0, P.mind, C.MIND_XP], train_fire: [BL.fireRank(s), H.fire || 0, P.fire, C.FIRE_XP] }[id];
+  // v1.3.6 (Renzio): out of how much, e.g. 875/1,000
+  if (r) { const nx = r[3][r[0] + 1]; return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1])}${nx != null ? `/${fmt(nx)}` : ""} xp <em>+${fmt(r[2])}</em></i>`; }
+  if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts)}${nx != null ? `/${fmt(nx)}` : ""} pts <em>+${P.lore}</em></i>`; }
   return "";
 }
 function trainKV(s, id) {

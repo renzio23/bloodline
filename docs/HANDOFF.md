@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.5 (Recruit shows how many you have; XP on the training tiles) pushed live (09ab4dc).**
+**Last updated: 10 Dec 2026, v1.3.6 (training tiles show xp out of the next rank) built, not pushed yet. Live is v1.3.5 (09ab4dc).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.6 as built: xp out of the next rank (Renzio, 10 Dec)
+- Training tiles now read "B · 875/1,000 xp +38" (lore: "Lore 3 · 16/20 pts +1"); at the top rank, no "/". `tests/forge.js` checks the "/".
+- **Numbers:** fuzz 0 errors; all 11 phone tests pass.
 
 ## v1.3.5 pushed live (09ab4dc): Recruit shows how many you have (Renzio, 10 Dec)
 - Each unit card now says **"you have N"** (and "in K companies" if more than one). The live preview gains a **Men** row: the chosen company before → after (e.g. First Sworn 6 → 16), or "A new company of N"; with two or more companies, a small line shows that type's total before → after.
