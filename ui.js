@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.1.4";              // keep in step with sw.js
+const APP_VERSION = "v1.1.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1123,18 +1123,17 @@ function renderSheet(name) {
   } else if (name === "seat") {
     h = seatDetail(s, V.seatK) + close;
   } else if (name === "recruit") {
-    h = `<h2>Recruit</h2><p class="muted small">Gold: <b style="color:var(--ink)">${fmt(s.gold)}</b> · wages now ${fmt(Math.round(BL.wages(s)))} a season. New men draw no wages until next season.</p>
+    h = `<h2>Recruit</h2><p class="muted small">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · wages ${fmt(Math.round(BL.wages(s)))} a season. New men are paid from next season.</p>
     ${["infantry", "archers", "cavalry"].map(t => { const u = C.UNITS[t], pool = s.pool[t], cos = s.companies.filter(c => c.type === t);
-      if (t === "cavalry" && s.title < 2) return `<div class="card"><h2>Cavalry</h2><p class="small muted" style="margin:0">Riders won't sign with a band this small. Become a Captain.</p></div>`;
+      if (t === "cavalry" && s.title < 2) return `<div class="card"><h2>Cavalry</h2><p class="small muted" style="margin:0">From Captain rank.</p></div>`;
       const cash = Math.min(pool, Math.floor(s.gold / (u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))), max = BL.recruitMax(s, t);
-      return `<div class="card"><h2>${u.name} <span class="pill">${fmt(pool)} available</span></h2><p class="small muted" style="margin:0">${u.hire} gold each to hire, ${u.wage} a season.</p>
-      <label class="lab">Into</label><div class="seg">${[["new", "A new company"], ...cos.map(c => [String(c.id), c.name])].slice(0, 4).map(([id, n]) => `<button data-a="rinto" data-t="${t}" data-id="${id}" class="${(V["into_" + t] || (cos[0] ? String(cos[0].id) : "new")) === id ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+      return `<div class="card"><h2>${u.name} <span class="pill">${fmt(pool)} available</span></h2><p class="small muted" style="margin:0 0 6px">${u.hire} gold each, ${u.wage} a season</p><div class="seg">${[["new", "A new company"], ...cos.map(c => [String(c.id), c.name])].slice(0, 4).map(([id, n]) => `<button data-a="rinto" data-t="${t}" data-id="${id}" class="${(V["into_" + t] || (cos[0] ? String(cos[0].id) : "new")) === id ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
       ${(() => { const n = Math.max(0, Math.min(cash, V["n_" + t] == null ? Math.min(10, max) : V["n_" + t]));
         return `<div class="stepper" style="margin-top:10px"><button class="btn center" data-a="nstep" data-t="${t}" data-d="-10" aria-label="10 fewer">−10</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="-1" aria-label="One fewer">−</button>
         <input type="text" inputmode="numeric" pattern="[0-9]*" id="n_${t}" data-max="${cash}" value="${n}" aria-label="How many ${esc(u.plural)}">
         <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
         <div id="rprev_${t}">${recruitPreview(s, t, n)}</div>
-        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 && n <= max ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>All I can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 && n <= max ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
   } else if (name === "market") {
     const fp = BL.foodPrice(s), need = BL.foodNeed(s);
     h = `<h2>Harrowgate market</h2><p class="muted small">Gold: <b style="color:var(--ink)">${fmt(s.gold)}</b></p>
@@ -1296,16 +1295,17 @@ function coPicker(s) {
    before and after (wages plus food), and how long it lasts. Amber when it's tight, red past what you can keep: the
    only hard stop is hiring men you'd be unable to pay and feed through next season. */
 function recruitPreview(s, t, n) {
-  const fp = BL.foodPrice(s), K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
+  const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
   const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : null, net = I ? Math.max(0, I.gold - I.wages) : 0;
-  const up0 = Math.round(K0.wage + K0.foodGold), up1 = Math.round(K.wage + K.foodGold);
   const cost = Math.ceil(n * C.UNITS[t].hire * (s.hero.traits.includes("shrewd") ? 0.9 : 1));
-  const bad = n > max, tight = !bad && K.seasons < 3, col = bad ? "var(--bad,#e05a5a)" : tight ? "var(--warn,#e0a050)" : "var(--ink)";
+  const bad = n > max, tight = !bad && n && K.seasons < 3, col = bad ? "var(--bad,#e05a5a)" : tight ? "var(--warn,#e0a050)" : "var(--ink)";
+  const up0 = Math.round(K0.wage + K0.foodGold), up1 = Math.round(K.wage + K.foodGold);
+  const note = !max && (s.pool[t] || 0) > 0 ? "You can't keep any more men right now." : bad ? `Too many: you could keep ${fmt(max)}.` : tight ? "Tight: you'll need work or income soon." : "";
   return `<dl class="kv" style="margin:8px 0 0"><dt>Gold</dt><dd>${fmt(s.gold)} → <b style="color:${col}">${fmt(s.gold - cost)}</b></dd>
-    <dt>Upkeep a season</dt><dd>${fmt(up0)} → <b style="color:${col}">${fmt(up1)}</b> <span class="tiny dim">(wages ${fmt(K.wage)}${K.foodGold ? `, food ${fmt(K.foodGold)}` : ", fed by your lands"})</span></dd>
-    ${I ? `<dt>Your lands</dt><dd>+${fmt(net)} gold, +${fmt(I.food)} food a season</dd>` : ""}
-    <dt>Lasts</dt><dd><b style="color:${col}">${K.seasons >= 99 ? "your lands cover it" : `about ${K.seasons} season${K.seasons === 1 ? "" : "s"}`}</b>${K.seasons >= 99 ? "" : ` <span class="tiny dim">${I ? "with your lands, and no other income" : "with no other income"}</span>`}</dd></dl>
-    ${!max && !n && (s.pool[t] || 0) > 0 ? `<p class="tiny" style="margin:4px 0 0;color:var(--bad,#e05a5a)">You can't keep any more men now: you couldn't pay and feed everyone through next season.</p>` : bad ? `<p class="tiny" style="margin:4px 0 0;color:var(--bad,#e05a5a)">Too many: you couldn't pay and feed everyone through next season. You can keep ${fmt(max)}.</p>` : tight && n ? `<p class="tiny" style="margin:4px 0 0;color:var(--warn,#e0a050)">Tight: find work or income soon, or men will desert.</p>` : ""}`;
+    <dt>Upkeep</dt><dd>${fmt(up0)} → <b style="color:${col}">${fmt(up1)}</b> a season<br><span class="tiny dim">wages ${fmt(K.wage)} · ${K.foodGold ? `food ${fmt(K.foodGold)}` : "fed by your lands"}</span></dd>
+    ${I ? `<dt>Income</dt><dd>+${fmt(net)} a season <span class="tiny dim">from your lands</span></dd>` : ""}
+    <dt>Lasts</dt><dd><b style="color:${col}">${K.seasons >= 99 ? "paid for by your lands" : `~${K.seasons} season${K.seasons === 1 ? "" : "s"}`}</b></dd></dl>
+    ${note ? `<p class="tiny" style="margin:4px 0 0;color:${bad || !max ? "var(--bad,#e05a5a)" : "var(--warn,#e0a050)"}">${note}</p>` : ""}`;
 }
 function nightRow(s, sel, id) {
   const r = s.realm.hold[id], h = r.liege, H = h && h !== "you" ? s.realm.houses[h] : null, D = C.NIGHT_DEEDS[sel], N = s.night || {};
