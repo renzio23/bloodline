@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.2.0";
+BL.VERSION = "1.3.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -953,9 +953,35 @@ function startBattle(s, o) {
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
   if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
+  b.cmd = battleCmd(s, o, them);   // v1.3: who leads each side, for the replay's commander symbols
   push(s, b);
   if (BL.onBattleStart) BL.onBattleStart(s, b);
   if (b.led) autoBattle(s, b);
+}
+/* v1.3 (Renzio): each side's commander gets a symbol: your crest (a crown once you're King); anyone holding a seat shows
+   that seat's symbol (Keeper of the Wall, Marshal...); other captains a helm; enemy lords their house crest. */
+BL.roleSym = function (s, name) {
+  if (!name) return null;
+  const K = s.court;
+  if (K) {
+    for (const k in K.seats || {}) if (K.seats[k] && K.seats[k].name === name) return k;
+    if ((K.wall || []).some(w => w.keeper && w.name === name)) return "keeper";
+  }
+  const W = BL.watch && s.realm && BL.watch(s); if (W && W.cmd && W.cmd.name === name) return "watch";
+  if (BL.marshal && s.hollow && BL.marshal(s) === name) return "marshal";
+  return null;
+};
+function battleCmd(s, o, them) {
+  let you;
+  if (o.led) you = { n: o.led.captain.name, sym: BL.roleSym(s, o.led.captain.name) || "helm" };
+  else you = { n: s.hero.name, sym: BL.roleSym(s, s.hero.name) || "crest", crest: (s.house && s.house.sigil) || (s.company && s.company.banner) || null, crown: s.title >= 6 ? 1 : 0 };
+  const k = o.enemy.kind, wid = o.war && o.war.id, R = s.realm;
+  const house = o.house || (wid && o.war && ["field", "storm", "relief"].includes(o.war.kind) && R && R.hold[wid] && C.HOUSES[R.hold[wid].liege] ? R.hold[wid].liege : null);
+  const ch = them.champion && them.champion.name;
+  let n = ch || them.name, sym = k === "gloam" ? "skull" : k === "beasts" ? "claw" : "helm";
+  if (o.war && o.war.kind === "field" && wid && BL.lordName) n = BL.lordName(s, wid);
+  else if (house && o.war && o.war.kind === "relief") n = C.HOUSES[house].head;
+  return { you, them: { n: String(n || "The enemy").replace(/^./, c => c.toUpperCase()), sym: house ? "crest" : sym, house: house || null } };
 }
 /* A captain fights it out without you: sensible choices, no dead, no duels. */
 function autoBattle(s, b) {
@@ -1235,7 +1261,7 @@ function finishBattle(s, b) {
 function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
     start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned,
-    you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name });
+    you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null });
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
   b.closed = 1;

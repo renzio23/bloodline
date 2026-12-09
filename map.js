@@ -144,6 +144,58 @@ function frames(rec) {
     y: rec.you.map(u => u.men), t: rec.them.map(u => u.men), adv: res === "withdrew" ? 0 : 22, push: res === "won" ? 10 : res === "lost" ? -10 : 0, end: res });
   return F;
 }
+/* ---------- v1.3 (Renzio): commanders, a zoom, and real melee ----------
+   The replay opens zoomed out on the field like a war map: each side's commander as a symbol in a ring (your crest,
+   a seat's symbol, a helm, a house crest), a name banner, and one square per unit (half shaded when hurt, crossed out
+   when broken). Then it zooms in to the blocks. Foot and horse march until the lines actually meet; only then do
+   blocks crack. Horse swings round the flanks where the ground allows, and archers hang back and loose volleys. */
+const SEG = 2600, OVER = 1500, ZOOM = 1100, ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, lerp = (a, b, p) => a + (b - a) * p;
+const GAP = 62;   // between the two front lines at the start (them: y 58..70, you: y 132..)
+const SYM = {   // 24-box stroke icons, same style as the council seats
+  helm: "M5.5 20V11.5a6.5 6.5 0 0 1 13 0V20z M7.5 12.5h9 M12 12.5V19 M9 16h1.5 M13.5 16H15 M12 5V2.5",
+  claw: "M6 3.5c2.5 5 2.6 10.5-.5 17 M11.5 3c2.6 5.5 2.7 11-.4 17.5 M17 3.5c2.5 5 2.6 10.5-.5 17",
+  skull: "M12 3.5c-4.4 0-7 3-7 7 0 2.6 1.2 4.2 2.7 5.1V19h8.6v-3.4c1.5-.9 2.7-2.5 2.7-5.1 0-4-2.6-7-7-7z M9.3 11.2h.1 M14.6 11.2h.1 M10.5 19v-2 M13.5 19v-2"
+};
+function cmdOf(rec, s) {
+  const c = rec.cmd || {};
+  const you = c.you || { n: s ? s.hero.name : "You", sym: "crest", crest: s ? ((s.house && s.house.sigil) || (s.company && s.company.banner)) : null, crown: s && s.title >= 6 ? 1 : 0 };
+  const them = c.them || { n: String(rec.foe || "The enemy").replace(/^./, x => x.toUpperCase()), sym: "helm" };
+  return { you, them };
+}
+function medalInner(m, side, dead) {
+  const A = window.BLM && window.BLM.art, stroke = '#f1ecf5';
+  const icon = d => `<path d="${d}" transform="translate(-13.8 -13.8) scale(1.15)" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (dead) return icon(SYM.skull);
+  if (m.sym === "crest" && A && A.bannerSVG) {
+    const b = m.house && C.HOUSES[m.house] ? C.HOUSES[m.house].banner : m.crest;
+    if (b) return `<g transform="translate(-12 -14.5)">${A.bannerSVG(b, 24)}</g>`;
+  }
+  if (A && A.SEAT_ICON && A.SEAT_ICON[m.sym]) return icon(A.SEAT_ICON[m.sym]);
+  return icon(SYM[m.sym] || SYM.helm);
+}
+function medal(m, side, col, dead) {   // drawn at 0,0 with radius 20
+  const crown = m.crown ? `<path d="M-9 -16.5l1.6-8 3.6 4.4 3.8-6.6 3.8 6.6 3.6-4.4 1.6 8z" fill="#e2b84a" stroke="#0b0a0d" stroke-width=".9"/>` : "";
+  return `<circle r="20" fill="#1d1a22" stroke="${col}" stroke-width="3.2"/><circle r="16.6" fill="none" stroke="#0b0a0d" stroke-width="1"/>${medalInner(m, side, dead)}${crown}`;
+}
+// one square per unit: whole, half shaded (hurt), or crossed out (broken)
+function squares(fr, col, x0, y0, w, h, gap, perRow, rightAlign) {
+  const n = fr.length, rows = Math.ceil(n / perRow);
+  return fr.map((f, i) => {
+    const r = Math.floor(i / perRow), inRow = r < rows - 1 ? perRow : n - r * perRow, c = i % perRow;
+    const x = rightAlign ? x0 - (inRow - c) * (w + gap) + gap : x0 + c * (w + gap), y = y0 + r * (h + gap);
+    const box = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${f === 2 ? "#2a2530" : f === 1 ? "#2a2530" : col}" stroke="#0b0a0d" stroke-width=".8"/>`;
+    if (f === 1) return box + `<path d="M${x + 0.5} ${y + h - 0.5} L${x + w - 0.5} ${y + 0.5} L${x + w - 0.5} ${y + h - 0.5}Z" fill="${col}"/>`;
+    if (f === 2) return box + `<path d="M${x + 1.5} ${y + 1.5} L${x + w - 1.5} ${y + h - 1.5} M${x + 1.5} ${y + h - 1.5} L${x + w - 1.5} ${y + 1.5}" stroke="${col}" stroke-width="1.1"/>`;
+    return box;
+  }).join("");
+}
+const sqState = (fr, broke) => fr < 0.35 || (broke && fr < 0.6) ? 2 : fr < 0.7 || broke ? 1 : 0;
+const MAXSQ = 10;
+function sqFracs(units, menNow) {   // up to 10 squares; extra units share the last one
+  const out = [];
+  units.forEach((u, i) => { const j = Math.min(MAXSQ - 1, i), f = (menNow[i] || 0); (out[j] = out[j] || [0, 0]); out[j][0] += f; out[j][1] += (u.m0 || u.men || 1); });
+  return out.map(([a, b]) => a / Math.max(1, b));
+}
 function replaySvg(rec, s, id) {
   const yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
   const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0)));
@@ -151,65 +203,147 @@ function replaySvg(rec, s, id) {
   const LY = layout(rec.you, per, "you", rec.tYou, rec.terrain), LT = layout(rec.them, per, "them", rec.tThem, rec.terrain);
   const g = (L, side) => L.map((b, i) => `<g class="rp-b" data-s="${side}" data-i="${i}">${block({ ...b, frac: 1 }, side === "you" ? yc : tc, side === "them")}</g>`).join("");
   const dead = rec.summoned ? `<g class="rp-dead" style="opacity:0;transform:translate(90px,0)">${[0, 1, 2].map(i => `<rect x="${292 + (i % 2) * 26}" y="${140 + Math.floor(i / 2) * 16 - (i % 2) * 4}" width="22" height="12" rx="1.5" fill="#a796ff" fill-opacity=".55" stroke="#cfc4ff" stroke-width=".8"/>`).join("")}</g>` : "";
+  const P = C.PLACES[rec.place], place = P ? String(BL.htext ? BL.htext(s, P.name) : P.name).replace(/^the /i, "").toUpperCase() : "";
+  const M = cmdOf(rec, s);
+  const contours = [0, 1, 2, 3, 4].map(i => `<path d="M${-10 + i * 6} ${30 + i * 38} C80 ${10 + i * 40} 150 ${60 + i * 30} 220 ${40 + i * 36} S330 ${20 + i * 40} 380 ${36 + i * 34}" fill="none" stroke="#3a3a2c" stroke-width="1"/>`).join("");
+  const panel = (side, m, col) => { const top = side === "them";
+    const big = top ? { bx: 4, by: 60, lx: 88, ly: 67 } : { bx: 272, by: 162, lx: 272, ly: 169 };
+    const nm = esc(String(m.n).length > 24 ? String(m.n).slice(0, 23) + "…" : m.n), fs = Math.min(8.4, 150 / Math.max(1, nm.length)).toFixed(1);
+    return `<g class="rp-over" data-s="${side}"><line x1="${big.lx}" y1="${big.ly}" x2="180" y2="${top ? 82 : 118}" stroke="#0b0a0d" stroke-width="1.6" opacity=".7"/><circle cx="180" cy="${top ? 82 : 118}" r="2.6" fill="${col}" stroke="#0b0a0d"/>
+      <rect x="${big.bx}" y="${big.by}" width="84" height="15" rx="2" fill="#24212a" stroke="${col}" stroke-width="1.3"/><text x="${big.bx + 42}" y="${big.by + 10.5}" text-anchor="middle" font-size="${fs}" font-weight="700" font-family="Georgia,serif" fill="#f1ece2">${nm}</text>
+      <g class="rp-sq-big" data-s="${side}"></g></g>
+      <g class="rp-small" data-s="${side}" style="opacity:0"><text x="324" y="${top ? 15 : 177}" text-anchor="end" font-size="8.5" font-weight="700" font-family="Georgia,serif" fill="#f1ece2" stroke="#0b0a0d" stroke-width="2.4" paint-order="stroke">${nm}</text><g class="rp-sq-small" data-s="${side}"></g></g>
+      <g class="rp-medal" data-s="${side}">${medal(m, side, col, 0)}</g>`; };
   return `<svg class="battle-map rp-svg" viewBox="0 0 360 200" role="img" aria-label="Battle replay">
-  <rect width="360" height="200" fill="${FIELD[rec.terrain] || FIELD.plains}"/>${terrainArt(rec.terrain)}
+  <rect width="360" height="200" fill="#23261d"/>${contours}<text x="180" y="196" text-anchor="middle" font-size="9" letter-spacing="2" font-family="Georgia,serif" fill="#8d8a74" class="rp-place">${esc(place)}</text>
+  <g class="rp-field"><rect width="360" height="200" fill="${FIELD[rec.terrain] || FIELD.plains}"/>${terrainArt(rec.terrain)}
   <text x="8" y="14" class="bcap">${esc(C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
   <text x="8" y="194" class="bcap">${esc(C.TACTICS[rec.tYou] ? C.TACTICS[rec.tYou].name : "")}</text>
-  <g class="rp-side" data-s="them">${g(LT, "them")}</g><g class="rp-side" data-s="you">${g(LY, "you")}</g>${dead}
+  <g class="rp-side" data-s="them">${g(LT, "them")}</g><g class="rp-side" data-s="you">${g(LY, "you")}</g><g class="rp-fx"></g>${dead}
   ${(() => { const e = rec.result; if (!["won", "lost", "withdrew"].includes(e)) return ""; const mine = e !== "won", x = 262, y = mine ? 128 : 70, ty = mine ? y + 22 : y - 22;
     return `<g class="rp-bubble" style="opacity:0"><path d="M${x - 14} ${y + (mine ? 8 : -8)} L${x - 26} ${ty} L${x - 2} ${y + (mine ? 8 : -8)}Z" fill="#f1ece2" stroke="#0b0a0d" stroke-width="1"/><rect x="${x - 38}" y="${y - 10}" width="76" height="20" rx="10" fill="#f1ece2" stroke="#0b0a0d" stroke-width="1"/><rect x="${x - 20}" y="${y + (mine ? 7 : -9)}" width="16" height="3" fill="#f1ece2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Georgia,serif" fill="#1a171d">${e === "withdrew" ? "Fall back!" : "Retreat!"}</text></g>`; })()}
-  <g class="rp-badges">${badge(28, 40, "E", 0, tc)}${badge(28, 160, s ? s.hero.name.charAt(0) : "Y", 0, yc)}</g>
-  <text x="44" y="43" class="bcap" font-size="9">1 block ≈ ${BL.fmt(per)} men</text>
+  <text x="8" y="26" class="bcap rp-per" font-size="8">1 block ≈ ${BL.fmt(per)} men</text>
+  <rect class="rp-frame" width="360" height="200" fill="none" stroke="#0b0a0d" stroke-width="3"/></g>
+  ${panel("them", M.them, tc)}${panel("you", M.you, yc)}
 </svg>`;
 }
 // the HTML for a replay box; startReplays (after every render) sets it moving
 function replay(rec, s, auto) {
   return `<div class="replay" data-id="${esc(rec.id)}"${auto ? " data-auto=\"1\"" : ""}>${replaySvg(rec, s)}<div class="rp-bar"><p class="tiny rp-cap" aria-live="polite"></p><button class="btn rp-skip" data-a="rpskip" data-id="${esc(rec.id)}"><b>Skip</b></button></div></div>`;
 }
-// v1.1 (Renzio): smooth, continuous movement (eased, frame by frame), and no cracks on contact: a block cracks only
-// when its side is losing more men than the other, and the cracks grow as that gap widens.
-const SEG = 2600, HOLD = 800, ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, lerp = (a, b, p) => a + (b - a) * p;
 function keys(rec, F) {
   const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0))), per = Math.max(1, Math.ceil(tot / 9));
   const L = { you: layout(rec.you, per, "you", rec.tYou, rec.terrain), them: layout(rec.them, per, "them", rec.tThem, rec.terrain) }, U = { you: rec.you, them: rec.them };
   const m0 = side => Math.max(1, U[side].reduce((a, u) => a + (u.m0 || u.men), 0));
-  const K = { L, loss: { you: [], them: [] }, b: { you: [], them: [] } };
+  const share = { you: rec.att === "you" ? 0.62 : rec.att === "them" ? 0.38 : 0.5 }; share.them = 1 - share.you;
+  const nR = F.length - 2, tight = ["pass", "forest", "marsh"].includes(rec.terrain) || rec.tYou === "pass" || rec.tThem === "pass";
+  // how far into the gap the foot has come at each frame: 0 formed up, about half on the first round, locked after
+  const reach = F.map((f, k) => k === 0 ? 0 : f.end ? 1 : (nR === 1 || k >= 2) ? 1 : 0.55);
+  const K = { L, loss: { you: [], them: [] }, b: { you: [], them: [] }, sq: { you: [], them: [] }, lock: [], yc: [], reach, share, nR };
+  const ext = side => { const xs = L[side].filter(b => b.cls !== "cav" && b.cls !== "arch").map(b => b.x); return xs.length ? [Math.min(...xs), Math.max(...xs) + 22] : [150, 210]; };
+  const flankN = { you: {}, them: {} };
   F.forEach((f, k) => {
-    const M = { you: f.y, them: f.t };
+    const M = { you: f.y, them: f.t }, push = reach[k] >= 1 ? f.push * 0.6 : 0;
+    const Yc = 70 + GAP * share.them * reach[k] - push;   // where the two front lines meet (moves with the shove)
+    K.lock[k] = !f.end && reach[k] >= 1 ? 1 : 0; K.yc[k] = Yc;
     for (const side of ["you", "them"]) {
       K.loss[side][k] = 1 - M[side].reduce((a, x) => a + (x || 0), 0) / m0(side);
-      const dir = side === "them" ? 1 : -1, broke = f.end && ((f.end === "won" && side === "them") || ((f.end === "lost" || f.end === "withdrew") && side === "you"));
+      const dir = side === "them" ? 1 : -1, other = side === "you" ? "them" : "you", broke = f.end && ((f.end === "won" && side === "them") || ((f.end === "lost" || f.end === "withdrew") && side === "you"));
+      const won = f.end && !broke && f.end !== "withdrew";
+      K.sq[side][k] = sqFracs(U[side], M[side]).map(x => sqState(x, broke));
+      const [ex0, ex1] = ext(other); flankN[side] = { l: 0, r: 0 };
       L[side].forEach((b, i) => {
         const u = U[side][b.ui], frac = (M[side][b.ui] || 0) / (u.m0 || u.men || 1);
         const r = (i * 37 + (side === "you" ? 11 : 0)) % 25 - 12;
-        const st = broke ? { dy: -dir * (f.end === "withdrew" ? 24 : 38 + (i % 3) * 9), dx: f.end === "withdrew" ? 0 : ((i % 5) - 2) * 5, rot: f.end === "withdrew" ? 0 : r, op: f.end === "withdrew" ? 0.85 : frac < 0.6 ? 0.35 : 0.6 }
-          : { dy: dir * f.adv - f.push * 0.6, dx: 0, rot: 0, op: 1 };
-        (K.b[side][i] = K.b[side][i] || [])[k] = { ...st, frac, broke: broke ? 1 : 0 };
+        let st;
+        if (broke) st = { dy: dir * GAP * share[side] * reach[Math.max(0, k - 1)] - dir * (f.end === "withdrew" ? 24 : 38 + (i % 3) * 9), dx: f.end === "withdrew" ? 0 : ((i % 5) - 2) * 5, rot: f.end === "withdrew" ? 0 : r, op: f.end === "withdrew" ? 0.85 : frac < 0.6 ? 0.35 : 0.6 };
+        else if (b.cls === "arch") st = { dy: dir * (GAP * share[side] * Math.min(reach[k], 0.55) * 0.25) - dir * 14 + (won ? dir * 10 : 0), dx: 0, rot: 0, op: 1 };
+        else if (b.cls === "cav" && !tight && reach[k] >= 1 && k > 0) {   // round the flank
+          const left = b.x + 11 < 180, j = left ? flankN[side].l++ : flankN[side].r++;
+          const tx = Math.max(2, Math.min(336, left ? ex0 - 25 : ex1 + 3)), ty = side === "them" ? Yc + 1 + j * 14 : Yc - 13 - j * 14;
+          st = { dy: ty - b.y + (won ? dir * 8 : 0), dx: tx - b.x, rot: 0, op: 1 };
+        } else {
+          const a = b.cls === "cav" && k > 0 && reach[k] < 1 ? 0.35 : reach[k];
+          st = { dy: dir * GAP * share[side] * a - push + (won ? dir * 10 : 0), dx: 0, rot: 0, op: 1 };
+        }
+        (K.b[side][i] = K.b[side][i] || [])[k] = { ...st, frac, broke: broke ? 1 : 0, arch: b.cls === "arch" ? 1 : 0 };
       });
     }
   });
   return K;
 }
+function zoomTo(el, z) {
+  const e = ease(Math.max(0, Math.min(1, z))), sc = lerp(0.5, 1, e);
+  const f = el.querySelector(".rp-field"); if (f) f.setAttribute("transform", `translate(${(180 * (1 - sc)).toFixed(2)} ${(100 * (1 - sc)).toFixed(2)}) scale(${sc.toFixed(4)})`);
+  const fr = el.querySelector(".rp-frame"); if (fr) fr.style.opacity = (1 - e).toFixed(2);
+  for (const side of ["them", "you"]) {
+    const top = side === "them", A = top ? { x: 46, y: 38, r: 1 } : { x: 314, y: 138, r: 1 }, B = top ? { x: 342, y: 18, r: 0.62 } : { x: 342, y: 182, r: 0.62 };
+    const m = el.querySelector(`.rp-medal[data-s="${side}"]`); if (m) m.setAttribute("transform", `translate(${lerp(A.x, B.x, e).toFixed(2)} ${lerp(A.y, B.y, e).toFixed(2)}) scale(${lerp(A.r, B.r, e).toFixed(3)})`);
+    const o = el.querySelector(`.rp-over[data-s="${side}"]`); if (o) o.style.opacity = Math.max(0, 1 - e * 1.6).toFixed(2);
+    const sm = el.querySelector(`.rp-small[data-s="${side}"]`); if (sm) sm.style.opacity = Math.max(0, e * 1.6 - 0.6).toFixed(2);
+  }
+  const pl = el.querySelector(".rp-place"); if (pl) pl.style.opacity = (1 - e).toFixed(2);
+}
+function drawSquares(el, K, k, p, col) {
+  for (const side of ["them", "you"]) {
+    const st = (p > 0.5 ? K.sq[side][Math.min(K.sq[side].length - 1, k + 1)] : K.sq[side][k]) || [], key = st.join("");
+    const g1 = el.querySelector(`.rp-sq-big[data-s="${side}"]`), g2 = el.querySelector(`.rp-sq-small[data-s="${side}"]`);
+    if (g1 && g1._k !== key) { g1._k = key; g1.innerHTML = side === "them" ? squares(st, col[side], 6, 78, 14, 9, 2, 5, false) : squares(st, col[side], 356, 179, 14, 9, 2, 5, true); }
+    if (g2 && g2._k !== key) { g2._k = key; g2.innerHTML = squares(st, col[side], 326, side === "them" ? 19 : 181, 7, 5, 1.5, 10, true); }
+  }
+}
 function draw(el, rec, s, F, K, T) {   // T: time along the timeline in segments (0 .. F.length-1)
   const k = Math.min(F.length - 2, Math.floor(T)), p = ease(Math.min(1, Math.max(0, T - k))), yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
   const loss = side => lerp(K.loss[side][k], K.loss[side][k + 1], p);
-  const lY = loss("you"), lT = loss("them"), contact = F[k + 1] && !F[k + 1].end ? Math.sin(Math.PI * p) : 0, now = performance.now() / 1000;
+  const lY = loss("you"), lT = loss("them"), lock = lerp(K.lock[k], K.lock[k + 1], p), now = performance.now() / 1000;
+  const pos = {};
   el.querySelectorAll(".rp-b").forEach(n => {
     const side = n.dataset.s, i = +n.dataset.i, b = K.L[side][i], A = K.b[side][i][k], B = K.b[side][i][k + 1]; if (!b || !A || !B) return;
     const frac = lerp(A.frac, B.frac, p), mine = side === "you" ? lY : lT, theirs = side === "you" ? lT : lY, gap = mine - theirs;
-    const breaking = B.broke && p > 0.25;
-    const crack = breaking ? 2 : gap > 0.03 && mine > 0.04 ? (gap > 0.12 || frac < 0.6 ? 2 : 1) : 0;
+    const breaking = B.broke && p > 0.25, inMelee = lock > 0.85 && !A.arch;
+    // no cracks until the lines have met: then only the side losing more, growing with the gap
+    const crack = breaking ? 2 : inMelee && gap > 0.03 && mine > 0.04 ? (gap > 0.12 || frac < 0.6 ? 2 : 1) : 0;
     const state = frac < 0.35 && (crack || breaking) ? 3 : crack;
     if (n._st !== state) { n._st = state; n.innerHTML = block({ ...b, frac: 1, crack: state }, side === "you" ? yc : tc, side === "them"); }
-    const jit = contact * 0.9 * Math.sin(now * 9 + i * 1.7);   // a little push and shove while the lines are locked
-    const dx = lerp(A.dx, B.dx, p) + jit, dy = lerp(A.dy, B.dy, p), rot = lerp(A.rot, B.rot, p);
+    const jit = A.arch ? 0 : lock * 1.1 * Math.sin(now * 9 + i * 1.7);   // push and shove while the lines are locked
+    const dx = lerp(A.dx, B.dx, p) + jit, dy = lerp(A.dy, B.dy, p) + (A.arch ? 0 : lock * 0.8 * Math.sin(now * 6.3 + i * 2.1)), rot = lerp(A.rot, B.rot, p);
     n.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(1)} ${b.x + 11} ${b.y + 6})`);
     n.style.opacity = lerp(A.op, B.op, p).toFixed(2);
+    (pos[side] = pos[side] || []).push({ x: b.x + dx + 11, y: b.y + dy + 6, arch: A.arch, live: frac > 0.15 && !B.broke, cav: b.cls === "cav" });
   });
-  const d = el.querySelector(".rp-dead"); if (d) { const q = T >= 1 ? 1 : ease(Math.max(0, T)); d.setAttribute("transform", `translate(${(90 * (1 - q)).toFixed(1)} ${(-(F[Math.min(F.length - 1, k + 1)].adv || 0) * q).toFixed(1)})`); d.style.opacity = q.toFixed(2); }
+  // volleys and the clash
+  const fx = el.querySelector(".rp-fx");
+  if (fx) {
+    let h = "";
+    const fight = T > 0.15 && T < F.length - 1.6;
+    if (fight) for (const side of ["them", "you"]) {
+      const other = side === "them" ? "you" : "them", dir = side === "them" ? 1 : -1, foes = (pos[other] || []).filter(q => !q.arch && q.live);
+      (pos[side] || []).forEach((a, i) => {
+        if (!a.arch || !a.live || !foes.length) return;
+        for (let j = 0; j < 3; j++) {
+          const ph = (now * 0.8 + i * 0.37 + j / 3) % 1, t = foes[(i * 3 + j) % foes.length];
+          const tx = t.x + (j - 1) * 5, ty = t.y + dir * (lock > 0.5 ? 6 : 0), x = lerp(a.x, tx, ph), y = lerp(a.y, ty, ph) - Math.sin(Math.PI * ph) * 10;
+          const vx = tx - a.x, vy = ty - a.y, L = Math.max(1, Math.hypot(vx, vy)), ux = vx / L * 6.5, uy = vy / L * 6.5;
+          h += `<line x1="${(x - ux).toFixed(1)}" y1="${(y - uy).toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f3ead2" stroke-width="1.2" opacity="${Math.sin(Math.PI * ph).toFixed(2)}"/>`;
+        }
+      });
+    }
+    if (lock > 0.6 && pos.you && pos.them) {   // sparks along the line where the foot meets
+      const front = (pos.them.concat(pos.you)).filter(q => !q.arch && q.live && !q.cav), xs = front.map(q => q.x);
+      if (xs.length) { const x0 = Math.min(...xs), x1 = Math.max(...xs), yc0 = lerp(K.yc[k], K.yc[k + 1], p);
+        for (let i = 0; i < 7; i++) { const fl = Math.sin(now * 13 + i * 2.7); if (fl < 0.2) continue; const x = lerp(x0, x1, (i + 0.5) / 7) + Math.sin(now * 5 + i) * 4, y = yc0 + Math.sin(now * 11 + i * 1.3) * 1.5;
+          h += `<path d="M${(x - 2).toFixed(1)} ${(y - 2).toFixed(1)}l4 4m0 -4l-4 4" stroke="#f5e9c8" stroke-width=".9" opacity="${(fl * lock * 0.8).toFixed(2)}"/>`; } }
+    }
+    fx.innerHTML = h;
+  }
+  const d = el.querySelector(".rp-dead"); if (d) { const q = T >= 1 ? 1 : ease(Math.max(0, T)); d.setAttribute("transform", `translate(${(90 * (1 - q)).toFixed(1)} ${(-GAP * 0.4 * q).toFixed(1)})`); d.style.opacity = q.toFixed(2); }
   const last = F[F.length - 1], fin = T >= F.length - 2 ? p : 0;
   const bub = el.querySelector(".rp-bubble"); if (bub) bub.style.opacity = (last.end && last.end !== "won" && last.end !== "lost" && last.end !== "withdrew" ? 0 : Math.max(0, (fin - 0.45) / 0.55)).toFixed(2);
-  if (fin > 0.6 && !el._badged) { el._badged = 1; const bd = el.querySelector(".rp-badges"); if (bd) bd.innerHTML = badge(28, 40, "E", rec.champDead, tc) + badge(28, 160, s ? s.hero.name.charAt(0) : "Y", rec.heroDown, yc); }
+  drawSquares(el, K, k, p, { you: yc, them: tc });
+  if (fin > 0.6 && !el._badged) { el._badged = 1; const M = cmdOf(rec, s);
+    const mT = el.querySelector('.rp-medal[data-s="them"]'), mY = el.querySelector('.rp-medal[data-s="you"]');
+    if (mT && rec.champDead && M.them.sym !== "crest") mT.innerHTML = medal(M.them, "them", tc, 1);
+    if (mY && rec.heroDown) mY.innerHTML = medal(M.you, "you", yc, 1); }
   const cap = el.querySelector(".rp-cap"), c = T <= 0 ? F[0].cap : (F[k + 1] || last).cap; if (cap && cap.textContent !== c) cap.textContent = c;
   const sk = el.querySelector(".rp-skip"); if (sk) sk.style.visibility = T >= F.length - 1 ? "hidden" : "visible";
 }
@@ -220,15 +354,16 @@ function startReplays(s, motion) {
     const id = el.dataset.id, rec = s && s.battles.find(b => b.id === id); if (!rec) return;
     const F = frames(rec), K = keys(rec, F), end = F.length - 1;
     cancelAnimationFrame(RP.timers[id]);
-    if (!motion || RP.done[id] || !el.dataset.auto) { el._badged = 0; draw(el, rec, s, F, K, end); return; }
-    const t0 = performance.now() + HOLD; el._badged = 0;
+    if (!motion || RP.done[id] || !el.dataset.auto) { el._badged = 0; zoomTo(el, 1); draw(el, rec, s, F, K, end); return; }
+    const t0 = performance.now(); el._badged = 0;
     const step = () => {
       if (!el.isConnected || el.dataset.stop) return;
-      const T = Math.min(end, Math.max(0, (performance.now() - t0) / SEG)); draw(el, rec, s, F, K, T);
+      const t = performance.now() - t0, z = Math.min(1, Math.max(0, (t - OVER) / ZOOM)), T = Math.min(end, Math.max(0, (t - OVER - ZOOM) / SEG));
+      zoomTo(el, z); draw(el, rec, s, F, K, T);
       if (T >= end) { RP.done[id] = 1; return; }
       RP.timers[id] = requestAnimationFrame(step);
     };
-    draw(el, rec, s, F, K, 0); RP.timers[id] = requestAnimationFrame(step);
+    zoomTo(el, 0); draw(el, rec, s, F, K, 0); RP.timers[id] = requestAnimationFrame(step);
   });
 }
 function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }

@@ -28,6 +28,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (ph !== "done") errors.push(`${tag}: battle not done (${ph})`);
     if (!(await page.locator("#sheet .replay").count())) errors.push(`${tag}: no replay after the battle`);
     await page.evaluate(() => document.querySelector("#sheet .replay").scrollIntoView({ block: "center" }));
+    // v1.3: opens zoomed out on the commanders, then zooms in; each side has a medallion and a square per unit
+    const z0 = await page.evaluate(() => { const f = document.querySelector("#sheet .rp-field"); return f ? f.getAttribute("transform") || "" : "none"; });
+    if (!/scale\(0\.5/.test(z0)) errors.push(`${tag}: replay doesn't open zoomed out (${z0})`);
+    if ((await page.locator("#sheet .rp-medal").count()) !== 2) errors.push(`${tag}: no commander medallions`);
+    if (!(await page.locator('#sheet .rp-sq-big[data-s="you"] rect').count())) errors.push(`${tag}: no unit squares under your commander`);
+    await shot("rp-commanders"); await page.waitForTimeout(2800);
+    const z1 = await page.evaluate(() => document.querySelector("#sheet .rp-field").getAttribute("transform"));
+    if (!/scale\(1(\.0+)?\)/.test(z1)) errors.push(`${tag}: replay didn't zoom in (${z1})`);
     const caps = [];
     for (let k = 0; k < 3; k++) { await shot(`rp-${k}`); caps.push(await page.locator("#sheet .rp-cap").textContent()); await page.waitForTimeout(k ? 2600 : 2000); }
     if (new Set(caps).size < 2) errors.push(`${tag}: replay captions didn't move: ${caps.join(" | ")}`);

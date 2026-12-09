@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.2.0";              // keep in step with sw.js
+const APP_VERSION = "v1.3.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -488,6 +488,7 @@ const SEAT_ICON = {
   watch: "M10 4.5a2 2 0 0 1 4 0 M8.5 6.5h7 M9 6.5L7.8 9v7.5L9 19h6l1.2-2.5V9L15 6.5 M7.5 20.5h9 M12 10.5c-1.4 1.6-1.4 3.4 0 4.6 1.4-1.2 1.4-3 0-4.6z",
   scholar: "M12 6.5C10 4.8 7 4.5 3 5v13c4-.5 7-.2 9 1.5 M12 6.5c2-1.7 5-2 9-1.5v13c-4-.5-7-.2-9 1.5z M12 6.5v13 M6 8.5c1.6-.1 3 .1 4 .6 M6 11.5c1.6-.1 3 .1 4 .6 M14 9.1c1-.5 2.4-.7 4-.6 M14 12.1c1-.5 2.4-.7 4-.6"
 };
+if (window.BLM) { window.BLM.art = { SEAT_ICON, bannerSVG }; }   // v1.3: the replays draw commanders with the council symbols and crests
 const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" transform="translate(${x - 13.8} ${y - 13.8}) scale(1.15)" fill="none" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` : "";
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 function councilTable(s) {
