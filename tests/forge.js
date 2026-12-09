@@ -23,7 +23,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // v1.1.3: the recruit cap and the night-target picker
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.pool.infantry = 500; s.companies[0].men = 3000; s.food = 0; U.V.sheet = "recruit"; U.render(); });
     if (!(await page.locator("#sheet", { hasText: "pay and feed everyone" }).count())) errors.push(`${tag}: no recruit cap note`);
-    await page.waitForTimeout(500); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit.png` });
+    await page.waitForTimeout(500); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit-none.png` });
+    // v1.1.4: the live preview turns red past what you can keep, and the Hire button stops
+    await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; for (let m = 100; m < 5000; m += 25) { s.companies[0].men = m; const x = window.BL.recruitMax(s, "infantry"); if (x > 0 && x < 60) break; } window.__mx = window.BL.recruitMax(s, "infantry"); U.V.n_infantry = 75; U.render(); });
+    if (!(await page.locator("#rprev_infantry", { hasText: "Too many" }).count())) errors.push(`${tag}: no red warning past the cap (cap ${await page.evaluate(() => window.__mx)})`);
+    if (!(await page.locator('[data-a="hire"][data-t="infantry"][data-n="75"]:disabled').count())) errors.push(`${tag}: hire not stopped past the cap`);
+    await page.locator("#n_infantry").fill("20"); await page.waitForTimeout(100);
+    if (!(await page.locator("#rprev_infantry", { hasText: "220" }).count())) errors.push(`${tag}: preview didn't follow the typed number`);
+    await page.waitForTimeout(300); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit.png` });
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 9000; s.night.unlocked = 1; s.night.name = "the Pale Rider"; U.V.sheet = "night"; U.V.nightDeed = "terror"; U.render(); });
     if (!(await page.locator("#sheet", { hasText: "Trail +" }).count())) errors.push(`${tag}: night picker has no target info`);
     await shot("night-targets"); await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.nightDeed = null; U.render(); });

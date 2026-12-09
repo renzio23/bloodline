@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.1.3";
+BL.VERSION = "1.1.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -397,7 +397,8 @@ BL.upkeepAfter = function (s, type, n) {
   const foodBuy = Math.max(0, needAfter * 2 - s.food - I.food * 2) * BL.foodPrice(s);
   const due = wagesDue(s) + wage + foodBuy, have = s.gold - hireCost(s, type, n) + Math.max(0, I.gold - I.wages) * 2;
   return { wage: Math.round(wage), food: needAfter, foodBuy: Math.round(foodBuy), due: Math.round(due), have: Math.round(have), ok: have >= due,
-    seasons: wage + needAfter * BL.foodPrice(s) - Math.max(0, I.gold - I.wages) <= 0 ? 99 : Math.max(0, Math.floor((s.gold - hireCost(s, type, n) + s.food * BL.foodPrice(s)) / (wage + needAfter * BL.foodPrice(s) - Math.max(0, I.gold - I.wages)))) };
+    seasons: (() => { const burn = wage + Math.max(0, needAfter - I.food) * BL.foodPrice(s) - Math.max(0, I.gold - I.wages); return burn <= 0 ? 99 : Math.max(0, Math.floor((s.gold - hireCost(s, type, n) + s.food * BL.foodPrice(s)) / burn)); })(),
+    foodGold: Math.round(Math.max(0, needAfter - I.food) * BL.foodPrice(s)) };
 };
 BL.recruitMax = function (s, type) {
   const u = C.UNITS[type]; let hi = Math.min(s.pool[type] || 0, Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)))), lo = 0;

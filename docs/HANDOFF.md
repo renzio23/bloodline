@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 9 Dec 2026, v1.1.3 (playtest fixes: short jobs take one action, named champions, cleaner Home, recruiting cap, night-target info, fewer repeated names, steady phone tests) pushed live (e0d90a6).**
+**Last updated: 9 Dec 2026, v1.1.4 (live recruit numbers) built, not yet pushed. v1.1.3 is live (e0d90a6).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 ## Status right now
-- **Live: v1.1.3** on GitHub Pages (pushed 9 Dec) (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
+- **Live: v1.1.3** on GitHub Pages (pushed 9 Dec; v1.1.4 built, waiting on "push it") (repo `zio23-byte/bloodline`, branch `main`). Live URL: https://zio23-byte.github.io/bloodline/
 - History: v1.1.0 `79b08af` (battle replays), v1.0.0 `ae81e8b` (the backbone complete), v0.7.7 `488eccc` (ten more sworn lords, starfall lore), v0.7.6 `0d680f6` (two actions, split companies), v0.7.5 `bda1e29` (King's court, legends, house people, squires), v0.7.0 `5eb50ce` (the Unburied, taming), v0.6.9 `9795e26` (starfall, candidate files, realm lore), v0.6.8 `edd89b8` (household men), v0.6.7 `81d24d1` (trials, favour, love or fear), v0.6.6 `be071b5` (phone polish), v0.6.5 `1e131db` (the balance pass), v0.6.0 `35a1e7a` (the tales), v0.5.5 `8eb859e` (v0.5 part 2, court depth), v0.5.0 `81c397d` (v0.5 part 1, the darkness), v0.4.0 `762e587` (v0.4, the dynasty), v0.3.5 `3fd5603` (v0.3b, marriages and missions), docs and sims into the repo `d0a8ee5` and after, v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
 - Check a deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<new query>` and look for the new `VERSION` (the cache-busting query matters; WebFetch caches for 15 min). GitHub Pages takes about a minute.
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
@@ -23,6 +23,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.1.4 as built: live recruit numbers (Renzio's call, 9 Dec)
+- **His idea:** show the numbers instead of a flat "you can't". As you pick how many (stepper or typing), each unit's card shows live: gold now → after hiring, upkeep a season before → after (wages, plus food your lands don't cover), what your lands bring, and how many seasons it lasts (`recruitPreview` in ui.js; `BL.upkeepAfter` now gives `foodGold` and counts your lands' food). Amber "Tight" under 3 seasons; red "Too many" past what you can keep.
+- **The only hard stop** is the v1.1.3 rule (you couldn't pay and feed everyone through next season): you can pick past it and see the red numbers, but Hire is off there. "All I can keep (n)" hires the most you can keep.
+- **Numbers:** fuzz 0 errors in 320 lives; 56 old saves fine; all 11 phone tests pass (`tests/forge.js` checks the red warning, the stopped Hire button and the preview following a typed number).
 
 ## v1.1.3 as built: playtest fixes (Renzio's calls, 9 Dec)
 - **Short jobs take one action (his idea, the short/long split was our suggestion he OK'd):** leading your company yourself on an escort, a bandit camp, raiders, or trouble in your lands takes one of your two actions; holding Wolfgap for a season, a lords' border war (`LONG_JOB` in engine.js), and wars still take both. You lead at most one job a season (`BL.ledThisSeason`); a second-slot lead still makes half the renown. `BL.leadSlots`, `BL.canLead`; the Lead button says "One action" or "Both actions".
