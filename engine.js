@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.7";
+BL.VERSION = "1.3.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -330,6 +330,7 @@ BL.endTurn = function (s) {
   const U = BL.used(s);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.tier0 = BL.suspicionTier(s).at; }
   s.repDate = BL.date(s);
+  if (!U.h && !U.co || s.goldMark == null) { if (s.goldMark != null) s.goldLast = s.gold - s.goldMark; s.goldMark = s.gold; }   // v1.3.8: the Treasury's "last season, all in"
   s.flow = "ending"; s._slot2 = 0; U.cur = null;
   if (s.siege && !U.co && ACT.siege_starve) { U.co = "siege_starve"; ACT.siege_starve(s); }
   if (BL.afterDay && !s.dead) BL.afterDay(s, U.hero || "idle");

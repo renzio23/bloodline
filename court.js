@@ -47,7 +47,18 @@ function initCourt(s) {
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initCourt(s); };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); };
+BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); kinFix(s); };
+// old saves: knights from a house get the house's name (in the Book, the roll and the chronicle too)
+function kinFix(s) {
+  const K = s.court; if (!K) return;
+  for (const w of [...(K.wall || []), ...(K.wallC || [])]) {
+    w.src = kinSrc(w.src, w.sex); const fam = kinName(w.src); if (!fam || w.capId) continue;
+    const parts = w.name.split(" "); if (parts[parts.length - 1] === fam || parts.length < 3) continue;
+    const old = w.name, nw = parts.slice(0, -1).concat(fam).join(" "); w.name = nw;
+    K.roll = (K.roll || []).map(n => n === old ? nw : n); for (const p of K.book || []) if (p.name === old) p.name = nw;
+    for (const c of s.chronicle || []) if (c && typeof c === "object" && typeof c.t === "string") c.t = c.t.split(old).join(nw);
+  }
+}
 BL.seatsFor = s => s.title < 4 ? [] : Object.keys(C.SEATS).filter(k => s.title >= C.SEATS[k].from);
 BL.seatName = (s, k) => (s.title < 6 && C.SEATS[k].lordName) || C.SEATS[k].name;
 BL.wallSeats = s => s.title >= 6 ? 7 : s.title >= 4 ? 3 : 0;
@@ -67,11 +78,15 @@ function newCouncillor(s, seat) {
   const skill = clamp(ri(s, 2, 7) + (s.title >= 6 ? 1 : 0), 1, 10);
   return { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 26, 58), skill, traits, known: [], op: ri(s, 45, 65), src: pick(s, C.COUNCIL_SOURCES), auth: "ask", since: s.turn, stolen: 0, audited: -99, seat };
 }
+/* v1.3.8 (Renzio): "if he's a younger son of House Garrow, why isn't he a Garrow?" Family carries the family name. */
+const KIN_SRC = /^a younger (son|daughter) of House (\w+)$|^a (\w+) cousin from /;
+const kinName = src => { const m = KIN_SRC.exec(src || ""); return m ? (m[2] || m[3]) : null; };
+const kinSrc = (src, sex) => String(src).replace(/younger (son|daughter)/, sex === "f" ? "younger daughter" : "younger son");
 function newWallsworn(s, o = {}) {
-  const sex = o.sex || (chance(s, 0.25) ? "f" : "m");
-  return { id: nid(s), name: o.name || `Ser ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
+  const sex = o.sex || (chance(s, 0.25) ? "f" : "m"), src = kinSrc(o.src || pick(s, C.WALL_SOURCES), sex);
+  return { id: nid(s), name: o.name || `Ser ${pick(s, C.NAMES[sex])} ${kinName(src) || pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
     con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
-    conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src: o.src || pick(s, C.WALL_SOURCES), capId: o.capId || null, battles: 0 };
+    conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src, capId: o.capId || null, battles: 0 };
 }
 function refreshCands(s, force) {
   const K = s.court;
@@ -84,6 +99,14 @@ function refreshCands(s, force) {
   }
 }
 BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
+// v1.3.8: a captain who reaches B with the sword shows up among the candidates straight away, not next spring
+BL.wallCapSync = s => { const K = s.court; if (!K || !BL.wallSeats(s)) return;
+  for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id) && !K.wallC.some(w => w.capId === co.captain.id))
+    K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); };
+/* v1.3.8 (Renzio): your own captains can take a council seat. Command makes a marshal; other seats get less from a soldier
+   (a scout makes a fair spymaster). Their bond with you becomes their opinion. The company gets a new captain. */
+BL.captainSeatSkill = (s, cap, seat) => clamp(seat === "marshal" ? cap.skill : seat === "spymaster" ? Math.round(cap.skill * 0.6) + ((cap.traits || []).includes("scout") ? 2 : 0) : Math.round(cap.skill * 0.5) + 1, 1, 10);
+BL.captainCands = (s, seat) => s.companies.filter(co => co.captain && co.men > 0 && co.captain.skill).map(co => ({ co, cap: co.captain, skill: BL.captainSeatSkill(s, co.captain, seat), op: clamp(Math.round(35 + (co.captain.bond || 0) * 0.5), 0, 100) }));
 
 /* ---------- appointing ---------- */
 BL.appoint = function (s, seat, cid) {
@@ -94,11 +117,17 @@ BL.appoint = function (s, seat, cid) {
     const P = s.companion; if (!P || !P.alive) return "Your companion is gone.";
     if (Object.values(K.seats).some(x => x && x.companion)) return `${P.name} already sits on your council.`;
     c = { id: nid(s), companion: 1, name: P.name, sex: P.sex || (/Brother|Envoy/.test(P.name) ? "m" : "f"), skill: clamp(3 + Math.floor(P.bond / 25), 1, 8), traits: ["discreet", "loyal"], known: [], op: P.bond, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, knows: 1 };
+  } else if (String(cid).startsWith("cap:")) {
+    const X = BL.captainCands(s, seat).find(x => String(x.cap.id) === String(cid).slice(4)); if (!X) return "That captain isn't with you now.";
+    const t = (X.cap.traits || []), traits = ["loyal", "greedy"].filter(x => t.includes(x));
+    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1 };
+    X.co.captain = BL.newCaptain(s, { traits: 1, bond: 25 });
   } else {
     const L = K.cands[seat] || []; c = L.find(x => x.id === +cid); if (!c) return "They're no longer at court.";
     K.cands[seat] = L.filter(x => x !== c);
   }
   c.seat = seat; c.since = s.turn; K.seats[seat] = c;
+  if (c.fromCap) return `${c.name} hands ${(s.companies.find(co => c.src.endsWith(co.name)) || {}).name || "the company"} to a sergeant and takes the ${BL.seatName(s, seat)}'s seat.`;
   return c.companion ? `${c.name} takes the ${BL.seatName(s, seat)}'s seat. To the court it's a post like any other. To you it's a teacher at your side.` : `${c.name} is your new ${BL.seatName(s, seat)}.`;
 };
 BL.dismiss = function (s, seat, jail) {
@@ -256,11 +285,13 @@ BL.vetWall = function (s, cid, how) {
     if (w.spied) return "Your spymaster has looked already.";
     w.spied = 1; const p = clamp(0.4 + BL.seatWork(s, "spymaster") * 0.06, 0.4, 0.95);
     w.conKnown = 1; if (chance(s, p)) w.flawKnown = 1;
+    (w.found = w.found || []).push({ by: "Spymaster", t: `${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `; ${w.flaw === "none" ? "no flaw" : C.FLAWS[w.flaw].name.toLowerCase()}` : "; flaw not found"}` });
     return `${sp.name} looked into ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "and no flaw worth knowing" : `and ${C.FLAWS[w.flaw].name.toLowerCase()}`}` : ", but nothing more"}.`;
   }
   if (s.gold < 40) return "Asking around costs 40 gold.";
   if (w.asked) return "You've asked already.";
   s.gold -= 40; w.asked = 1; w.conKnown = 1; if (chance(s, 0.4)) w.flawKnown = 1;
+  (w.found = w.found || []).push({ by: "People say", t: `${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `; ${w.flaw === "none" ? "nothing worse" : C.FLAWS[w.flaw].name.toLowerCase()}` : ""}` });
   return `Old comrades talk about ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "nothing worse" : C.FLAWS[w.flaw].name.toLowerCase()}` : ""} (-40 gold).`;
 };
 BL.wallGift = function (s, id) {

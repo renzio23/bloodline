@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.7";              // keep in step with sw.js
+const APP_VERSION = "v1.3.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -192,7 +192,7 @@ function statsBlock(s) {
   const held = s.title >= 4 ? `<div class="stat" style="grid-column:1/-1" data-a="tab" data-t="realm"><div class="k">Realm held</div><div class="v">${BL.provincesHeld(s).length} of 8 provinces <small>${Math.round(BL.provincesHeld(s).length / 8 * 100)}%</small></div><div class="small muted">${BL.mineAll(s).length} holding${BL.mineAll(s).length === 1 ? "" : "s"} · ${fmt(BL.musterTotal(s))} banners · ${esc(C.HARVESTS[s.realm.harvest].name.toLowerCase())} harvest</div></div>` : "";
   const prog = held + (tp.next ? `<div class="stat" style="grid-column:1/-1"><div class="k">Next title: ${esc(tp.next)}</div><div class="row" style="margin-top:5px">${tp.reqs.map(r => `<span class="chip ${r.ok ? "ok" : "no"}">${r.ok ? "✓" : "·"} ${esc(r.t)} <b>${esc(r.v)}</b></span>`).join("")}</div></div>` : "");
   return `<div class="grid2 st3">
-    <div class="stat"><div class="k">Gold</div><div class="v">${fmt(s.gold)}${wages ? `<small>-${fmt(wages)}/season</small>` : ""}</div></div>
+    <div class="stat" data-a="sheet" data-s="treasury" role="button"><div class="k">Gold <span class="tiny dim">· details</span></div><div class="v">${fmt(s.gold)}${wages ? `<small>-${fmt(wages)}/season</small>` : ""}</div></div>
     <div class="stat"><div class="k">Food</div><div class="v">${fmt(s.food)}<small>${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"}</small></div></div>
     <div class="stat"><div class="k">Men</div><div class="v">${fmt(men)}${s.companies.length ? `<small>${s.companies.length} compan${s.companies.length === 1 ? "y" : "ies"}</small>` : ""}</div></div>
     ${s.origin ? `<div class="stat"><div class="k">The Hollow</div><div class="v" style="color:#cfc4ff">${fmt(BL.hollowUsed(s))}<small>/ ${fmt(BL.dominion(s))}</small></div></div>` : `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div>`}
@@ -402,7 +402,7 @@ function tabArmy(s) {
       return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${c.house ? ' <span class="pill gold">Household</span>' : s.title >= 4 ? ' <span class="pill">Sellswords</span>' : ""}${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}</span></div>
       <div class="small muted">${C.GEAR[c.gear].name} · ${C.VETERANCY[v].name}${Object.keys(c.drills).length ? ` · drilled: ${Object.keys(c.drills).map(t => C.TACTICS[t].name.toLowerCase()).join(", ")}` : ""}</div>
       ${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>`) : ""}
-      <div class="row" style="margin-top:4px">${c.gear < 3 ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${sw !== null && !c.house && !/stay sellswords/.test(sw) ? `<button class="btn" data-a="cosworn" data-id="${c.id}" ${sw ? "disabled" : ""}><b>Take into service</b><span>${sw ? esc(sw) : `${fmt(BL.swearCost(s, c))} gold. Wages −20%, no hiring out.`}</span></button>` : ""}<button class="btn" data-a="rename" data-id="${c.id}"><b>Rename</b></button>${same.length ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div></div>`; }).join("")}
+      <div class="row" style="margin-top:4px">${c.gear < 3 ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${sw !== null && !c.house && !/stay sellswords/.test(sw) ? `<button class="btn" data-a="cosworn" data-id="${c.id}" ${sw ? "disabled" : ""}><b>${!sw && BL.swearRoom && BL.swearRoom(s, c) < c.men ? `Take ${fmt(BL.swearRoom(s, c))} into service` : "Take into service"}</b><span>${sw ? esc(sw) : `${fmt(BL.swearCost(s, c))} gold. Wages −20%, no hiring out.${BL.swearRoom && BL.swearRoom(s, c) < c.men ? ` Your lands keep ${fmt(BL.householdCap(s))}; the other ${fmt(c.men - BL.swearRoom(s, c))} stay sellswords.` : ""}`}</span></button>` : ""}<button class="btn" data-a="rename" data-id="${c.id}"><b>Rename</b></button>${same.length ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div></div>`; }).join("")}
       ${s.realm.standouts.length ? fold("standouts", `Veterans who stood out <span class="pill">${s.realm.standouts.length}</span>`, s.realm.standouts.map(v => `<p class="small" style="margin:4px 0"><b>${esc(v.name)}</b> <span class="muted">command ${v.skill}${v.from ? `, noticed at ${esc(v.from)}` : ""}. Promote from a company's captain panel, or make a castellan.</span></p>`).join("")) : ""}</div>`;
   }
   if (s.title >= 4) {
@@ -809,6 +809,7 @@ function sheetCouncil(s) {
   const comp = s.companion && s.companion.alive && !Object.values(K.seats).some(c => c && c.companion);
   return `<h2>Choose a ${esc(nm.toLowerCase())}</h2><p class="muted small">${esc(C.SEATS[k].desc)} You only see what people show you; an audit or your spymaster finds the rest.</p>
   ${comp ? `<div class="co" style="border-color:#4b4285"><div class="top"><b>${esc(s.companion.name)}</b><span class="pill hollow">Under cover</span></div><p class="small muted" style="margin:2px 0 6px">To the court, a ${esc(nm.toLowerCase())} like any other. To you, your teacher: faster necromancy, lore, and suspicion that fades. No wages. Skill about ${Math.min(8, 3 + Math.floor(s.companion.bond / 25))}.</p><button class="btn center hollow" data-a="appoint" data-k="${k}" data-id="companion"><b>Seat ${esc(s.companion.name)}</b></button></div>` : ""}
+  ${BL.captainCands ? (() => { const L = BL.captainCands(s, k).sort((a, b) => b.skill - a.skill || b.op - a.op).slice(0, 5); return L.length ? `<h3 class="sub">Your captains</h3>${L.map(x => `<div class="co"><div class="top"><b>${esc(x.cap.name)}</b><span class="pill">Skill ${x.skill}</span></div><p class="small muted" style="margin:2px 0 6px">Captain of ${esc(x.co.name)} (command ${x.cap.skill}). Bond: ${esc(C.BOND_TIERS.filter(t => (x.cap.bond || 0) >= t.at).pop().name.toLowerCase())}, so opinion of you starts at ${x.op}. ${fmt(Math.round((10 + x.skill * 6) * (s.title >= 6 ? 2 : 1)))} gold a season. A sergeant takes the company.</p><button class="btn center" data-a="appoint" data-k="${k}" data-id="cap:${x.cap.id}"><b>Give them the seat</b></button></div>`).join("")}<h3 class="sub">At court</h3>` : ""; })() : ""}
   ${(K.cands[k] || []).map(c => `<div class="co"><div class="top"><b>${esc(c.name)}</b><span class="pill">Skill ${c.skill}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(c.src))}. ${fmt(Math.round((10 + c.skill * 6) * (s.title >= 6 ? 2 : 1)))} gold a season.</p><p style="margin:0 0 6px">${traitPills(BL.candTraits(c), C.COUNCIL_TRAITS) || '<span class="small dim">Nothing notable on the surface.</span>'}</p><div class="row"><button class="btn center" data-a="cand" data-kind="cou" data-seat="${k}" data-id="${c.id}"><b>About them</b></button><button class="btn center" data-a="appoint" data-k="${k}" data-id="${c.id}"><b>Appoint ${esc(c.name.split(" ")[0])}</b></button></div></div>`).join("") || `<p class="muted">No one suitable at court this year.</p>`}${close}`;
 }
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -859,6 +860,7 @@ function candFile(s) {
     <h3 class="sub">Known for</h3>${lines.map(l => `<p class="small" style="margin:2px 0">· ${esc(l)}.</p>`).join("")}
     <h3 class="sub">Why they'd fit</h3><p class="small" style="margin:2px 0">${esc(fit)}</p>
     <h3 class="sub">What people say</h3>${story.map(l => `<p class="small muted" style="margin:2px 0">${esc(l)}</p>`).join("")}
+    ${(c.found || []).length ? `<h3 class="sub">What you've found out</h3>${c.found.map(f => `<p class="small" style="margin:2px 0"><b>${esc(f.by)}:</b> ${esc(f.t)}</p>`).join("")}` : ""}
     ${plain.length ? `<p style="margin:8px 0 0">${plain.map(p => `<span class="pill">${esc(p)}</span>`).join(" ")}</p>` : `<p class="tiny dim" style="margin:8px 0 0">Your spymaster, asking around or reading their mind would tell you more.</p>`}
     <button class="btn center" data-a="candback" style="margin-top:14px"><b>Back</b></button>`;
 }
@@ -879,7 +881,7 @@ function sheetWall(s) {
   const K = s.court, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   return `<h2>The Pillars</h2><p class="muted small">Candidates of B rank with the sword or better. Their conscience and any flaw are hidden until you look into them. A zealot or a greedy guard who learns what you are is a danger; a friend is not.</p>
   ${K.wallC.map(w => `<div class="co"><div class="top"><b>${esc(w.name)}</b><span class="pill">Sword ${C.RANKS[w.sword]}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(w.src))}. Command ${w.skill}. ${w.conKnown ? `${esc(C.CONSCIENCE[w.con].name)}.` : "Conscience unknown."} ${w.flawKnown ? `${esc(C.FLAWS[w.flaw].name)}.` : "Flaw unknown."}</p>
-    <div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${w.id}"><b>About them</b></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>${K.seats.spymaster ? "Free" : "No spymaster"}</span></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="ask" ${w.asked || s.gold < 40 ? "disabled" : ""}><b>Ask around</b><span>40 gold</span></button>${BL.mindRank(s) >= 0 && (!w.conKnown || !w.flawKnown) ? `<button class="btn center hollow" data-a="mind" data-k="wc:${w.id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Read their mind</b><span>${C.MIND[0].mana} mana</span></button>` : ""}<button class="btn center primary" data-a="swear" data-id="${w.id}"><b>Swear them in</b></button></div></div>`).join("") || `<p class="muted">No candidates this year.</p>`}${close}`;
+    <div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${w.id}"><b>About them</b></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>${K.seats.spymaster ? "Free" : "No spymaster"}</span></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="ask" ${w.asked || s.gold < 40 ? "disabled" : ""}><b>Ask around</b><span>40 gold</span></button>${BL.mindRank(s) >= 0 && (!w.conKnown || !w.flawKnown) ? `<button class="btn center hollow" data-a="mind" data-k="wc:${w.id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Read their mind</b><span>${C.MIND[0].mana} mana${s.hero.mana < C.MIND[0].mana ? ` · you have ${Math.floor(s.hero.mana)}` : ""}</span></button>` : ""}<button class="btn center primary" data-a="swear" data-id="${w.id}"><b>Swear them in</b></button></div></div>`).join("") || `<p class="muted">No candidates this year.</p>`}${(() => { const L = s.companies.filter(co => co.captain && co.men > 0 && (co.captain.sword || 0) < 3).sort((a, b) => (b.captain.sword || 0) - (a.captain.sword || 0) || b.captain.skill - a.captain.skill); return L.length ? `<h3 class="sub">Your captains</h3><p class="tiny dim" style="margin:0 0 4px">They can swear once they reach B with the sword.</p>${L.map(co => `<div class="hrow small" style="margin:4px 0;opacity:.7"><span class="grow"><b>${esc(co.captain.name)}</b> <span class="dim">· ${esc(co.name)} · command ${co.captain.skill}</span></span><span class="pill">Sword ${C.RANKS[co.captain.sword || 0]} · needs B</span></div>`).join("")}` : ""; })()}${close}`;
 }
 function sheetGrant(s) {
   const id = V.grantId, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
@@ -1168,6 +1170,11 @@ function renderSheet(name) {
         <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
         <div id="rprev_${t}">${recruitPreview(s, t, n)}</div>
         <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+  } else if (name === "vetres") {   // v1.3.8: what your spymaster, the gossip or their mind turned up
+    const R = V.vetRes || { title: "", text: "" };
+    h = `<h2>${esc(R.title)}</h2><p style="font-size:17px">${esc(R.text)}</p><p class="tiny dim">Kept in their file under About them.</p><div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${R.id}"><b>About them</b></button><button class="btn primary center" data-a="vetback"><b>Back</b></button></div>`;
+  } else if (name === "treasury") {
+    h = treasurySheet(s) + close;
   } else if (name === "trainok") {   // v1.3.4 (Renzio): what training gives, before you commit the season
     h = trainSheet(s, V.trainAsk);
   } else if (name === "hireok") {   // v1.3.3: past the safe limit, ask before hiring
@@ -1369,6 +1376,35 @@ function trainKV(s, id) {
   const risk = { train_art: "A small chance someone sees.", train_fire: "A small chance someone sees.", train_mind: "People sometimes feel you there." }[id] || "";
   const rep = A && A.plan && V.repeat > 1 ? `<p class="tiny dim" style="margin:6px 0 0">Set to repeat for ${V.repeat} seasons: about this much each season.</p>` : "";
   return P ? `<dl class="kv" style="margin:6px 0 0">${kv}</dl>${risk ? `<p class="tiny dim" style="margin:6px 0 0">${risk}</p>` : ""}${rep}` : "";
+}
+/* v1.3.8 (Renzio: "how do I check the income my lands bring in?"): every coin in and out, per season */
+function treasurySheet(s) {
+  const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : null, HN = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
+  const inc = [], out = [], row = (L, label, v, sub) => L.push({ label, v: Math.round(v), sub });
+  let landRows = "";
+  if (I) {
+    const dir = BL.direct(s), sw = BL.sworn(s).filter(id => s.realm.hold[id].lord.op >= 25), swNo = BL.sworn(s).length - sw.length;
+    landRows = dir.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(BL.holdingGold(s, id))} gold · +${fmt(BL.holdingFood(s, id))} food</dd>`).join("")
+      + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(Math.round(BL.holdingGold(s, id) * 0.12))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
+      + (swNo ? `<dt>Unhappy lords</dt><dd class="tiny dim">${swNo} sworn lord${swNo === 1 ? " pays" : "s pay"} nothing until they like you more</dd>` : "");
+    row(inc, "Your lands", I.gold, `${dir.length} held, ${sw.length} paying tribute`);
+    if (I.wages) row(out, "Garrisons", I.wages);
+  }
+  const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
+  const army = s.companies.filter(c => c.men > 0);
+  if (army.length) row(out, "Army wages", BL.wages(s), army.map(c => `${c.name} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0)))}`).slice(0, 6).join(" · "));
+  if (BL.councilWages && BL.councilWages(s)) row(out, "Council", BL.councilWages(s));
+  if (BL.watchWages && BL.watchWages(s)) row(out, "The Lantern Watch", BL.watchWages(s));
+  const need = BL.foodNeed(s), grow = I ? I.food : 0, buy = Math.max(0, need - grow) * BL.foodPrice(s);
+  if (buy) row(out, "Food to buy", buy, `you eat ${fmt(need)} a season${grow ? `, your lands grow ${fmt(grow)}` : ""}`);
+  const tin = inc.reduce((a, r) => a + r.v, 0), tout = out.reduce((a, r) => a + r.v, 0), net = tin - tout;
+  const L = r => `<dt>${esc(r.label)}</dt><dd>${fmt(r.v)}${r.sub ? `<br><span class="tiny dim">${esc(r.sub)}</span>` : ""}</dd>`;
+  const lasts = net >= 0 ? "Your steady income covers your costs." : `About ${fmt(Math.max(0, Math.floor(s.gold / -net)))} season${Math.floor(s.gold / -net) === 1 ? "" : "s"} before the gold runs out, without contracts or loot.`;
+  return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Steady money each season; contracts, loot and spending come on top.</p>
+    <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
+    ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
+    <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
+    <div class="card"><dl class="kv"><dt>Each season</dt><dd><b style="color:${net >= 0 ? "var(--ok)" : "var(--bad)"}">${net >= 0 ? "+" : "−"}${fmt(Math.abs(net))}</b></dd>${s.goldLast != null ? `<dt>Last season</dt><dd>${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} <span class="tiny dim">all in</span></dd>` : ""}</dl><p class="tiny dim" style="margin:4px 0 0">${lasts}</p></div>`;
 }
 function recruitPreview(s, t, n) {
   const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
@@ -1665,7 +1701,7 @@ function handle(a, d, el) {
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;
     case "advhire": toast(BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
     case "mindopen": V.mindLast = null; V.sheet = "mind"; rerender(); return;
-    case "mind": { const t = BL.useMind(s, d.k, +d.p); SFX.spell(); if (V.sheet === "mind") V.mindLast = t; else toast(t); changed({ keep: true }); return; }
+    case "mind": { const t = BL.useMind(s, d.k, +d.p); SFX.spell(); if (V.sheet === "mind") V.mindLast = t; else if (/^wc:/.test(d.k) && / mind /.test(t)) { V.vetRes = { title: "Their mind", text: t, id: +d.k.slice(3) }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }
     case "eduopen": V.eduKid = +d.id; V.eduKind = d.v; V.sheet = "edu"; rerender(); return;
     case "educate": toast(BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
     case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { toast(BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
@@ -1717,8 +1753,9 @@ function handle(a, d, el) {
     case "reward": toast(BL.reward(s, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "dismiss": if (!window.confirm || window.confirm("Dismiss them from your council?")) { toast(BL.dismiss(s, d.k)); changed({ keep: true }); } return;
     case "jail": toast(BL.dismiss(s, d.k, true)); changed({ keep: true }); return;
-    case "wallopen": if (!s.court.wallC.length) BL.refreshCourt(s); V.sheet = "wall"; rerender(); return;
-    case "vet": toast(BL.vetWall(s, +d.id, d.h)); changed({ keep: true }); return;
+    case "wallopen": if (!s.court.wallC.length) BL.refreshCourt(s); if (BL.wallCapSync) BL.wallCapSync(s); V.sheet = "wall"; rerender(); return;
+    case "vetback": V.sheet = V.vetBack || "wall"; rerender(); return;
+    case "vet": { const t = BL.vetWall(s, +d.id, d.h); if (/^(Your spymaster|Old comrades|.* looked into)/.test(t) || / looked into /.test(t)) { V.vetRes = { title: d.h === "spy" ? "Your spymaster reports" : "What people say", text: t, id: +d.id }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }   // v1.3.8: a proper pop-up
     case "swear": toast(BL.swear(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); return;
     case "wallgift": toast(BL.wallGift(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
     case "keeper": toast(BL.makeKeeper(s, +d.id)); changed({ keep: true }); return;

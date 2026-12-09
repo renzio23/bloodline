@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.6 (xp out of next rank) and v1.3.7 (no zooming, summon fixes, dead stay with you in barrows) built, not pushed yet. Live is v1.3.5 (09ab4dc).**
+**Last updated: 10 Dec 2026, v1.3.6, v1.3.7 and v1.3.8 (Treasury, captains for council and Pillars, partial service, vetting pop-ups, house names) built, not pushed yet. Live is v1.3.5 (09ab4dc).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,15 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.8 as built: playtest asks (Renzio, 10 Dec)
+- **Treasury (his question: "how do I check the income my lands bring in?"):** tap the Gold stat on Home. Coming in (your lands with each holding's gold/food and each sworn lord's tribute, unhappy lords who pay nothing, trade routes), going out (army wages by company, garrisons, council, the Lantern Watch, food to buy), net per season, how long the gold lasts, and **last season all in** (`s.goldMark`/`s.goldLast`, set when you end a season).
+- **Captains for the council (his idea):** each seat's sheet lists your best 5 captains ("Your captains"), with the skill they'd bring (`BL.captainSeatSkill`: command for Marshal; about 60% plus a Scout bonus for Spymaster; about half plus 1 elsewhere), opinion from their bond (35 + bond/2), wages; appointing hands their company to a new captain. **Pillars:** captains below B are now listed greyed ("Sword C · needs B"); a captain who reaches B appears at once (`BL.wallCapSync`), not next spring.
+- **Read their mind** says "4 mana · you have 2" when you're short.
+- **Spymaster / Ask around / Read their mind** on a Pillar candidate open a proper pop-up (not a toast); the candidate's file (About them) keeps a line per source: "Spymaster: honourable; no flaw", "People say: ...", "Their mind: ..." (`w.found`).
+- **Take into service, partly (his ask):** if a company doesn't fit under your household cap, the button says "Take N into service": that many swear (with the captain), the rest stay sellswords under a new captain (`BL.swearRoom`).
+- **House names (his plot hole):** "a younger son of House Garrow" is now a Garrow (a daughter says daughter), and a "Halloran cousin" a Halloran; old saves renamed on load, in the Book, the roll and the chronicle.
+- **Numbers:** fuzz 0 errors in 320 lives (120 as a lord); 56 old saves fine; courtsim and talecheck clean; all 11 phone tests pass (`tests/forge.js` opens the Treasury from the Gold stat).
 
 ## v1.3.7 as built: no zooming, summon fixes (Renzio, 10 Dec)
 - To avoid display glitches: viewport adds `user-scalable=no`; since iOS Safari ignores that, ui.js blocks `gesturestart/change/end`, two-finger `touchmove`, and ctrl+wheel (trackpad pinch). Double-tap zoom was already off (`touch-action: manipulation`). One-finger scrolling and taps untouched. `tests/forge.js` checks a gesturestart is cancelled.

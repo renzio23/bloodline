@@ -43,6 +43,10 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.queue = []; if (!s.crown) BL.initCrown(s); s.origin = s.origin || "necro"; s.hero.mana = 100;
       const F = BL.sf(s); F.lore = 100; F.raw = 6; window.__BL_UI.render(); });
     // v1.1.3: the recruit cap and the night-target picker
+    // v1.3.8: tap your gold for the Treasury
+    await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.tab = "home"; U.render(); });
+    if (await P.has('[data-a="sheet"][data-s="treasury"]')) { await tap('[data-a="sheet"][data-s="treasury"]'); if (!(await page.locator("#sheet", { hasText: "Coming in" }).count())) errors.push(`${tag}: treasury sheet empty`); await shot("treasury"); await tap('[data-a="close"]'); }
+    else errors.push(`${tag}: gold stat doesn't open the treasury`);
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.pool.infantry = 500; s.companies[0].men = 3000; s.food = 0; U.V.sheet = "recruit"; U.render(); });
     if (!(await page.locator("#sheet", { hasText: "this season and next" }).count())) errors.push(`${tag}: no recruit cap note`);
     // v1.3.5: the card says how many you have, and the preview shows the company before and after

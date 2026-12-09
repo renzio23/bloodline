@@ -21,22 +21,30 @@ const lordAt = s => s.flags.lordAt != null ? s.flags.lordAt : (s.title >= 4 ? -1
 BL.canSwear = function (s, c) {
   if (s.title < 4 || c.house) return null;
   if (!(c.born == null || c.born <= lordAt(s) || c.offer)) return "Sellswords hired since you became a lord stay sellswords.";
-  if (BL.householdMen(s) + c.men > BL.householdCap(s)) return `Your lands can keep ${fmt(BL.householdCap(s))} household men; this would make ${fmt(BL.householdMen(s) + c.men)}.`;
+  // v1.3.8 (Renzio): if they don't all fit, take in as many as your lands can keep; the rest stay sellswords
+  if (BL.swearRoom(s, c) <= 0) return `Your lands can keep ${fmt(BL.householdCap(s))} household men, and you have ${fmt(BL.householdMen(s))}.`;
   if (s.gold < BL.swearCost(s, c)) return "Not enough gold for the bounty.";
   return "";
 };
-BL.swearCost = (s, c) => Math.round(c.men * (2 + c.gear));
+BL.swearRoom = (s, c) => Math.max(0, Math.min(c.men, BL.householdCap(s) - BL.householdMen(s)));
+BL.swearCost = (s, c) => Math.round(BL.swearRoom(s, c) * (2 + c.gear));
 BL.takeIntoService = function (s, id) {
   const c = s.companies.find(x => x.id === +id); if (!c) return "";
   const why = BL.canSwear(s, c); if (why) return why || "";
-  const cost = BL.swearCost(s, c); s.gold -= cost;
+  const cost = BL.swearCost(s, c), n = BL.swearRoom(s, c); s.gold -= cost;
+  let rest = null;
+  if (n < c.men) {   // split: the sworn part keeps the captain; a sergeant takes the rest
+    const f = n / c.men; rest = X.newCompany(s, c.type, c.men - n, c.name);
+    Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, fresh: Math.round((c.fresh || 0) * (1 - f)), offer: 0 });
+    rest.captain = BL.newCaptain(s, { traits: 1, bond: 20 }); c.men = n; c.fresh = Math.round((c.fresh || 0) * f);
+  }
   const old = c.name; c.house = 1; c.offer = 0;
   c.name = `the ${houseName(s)} ${NAMES[c.type] || "Guard"}`.replace(/^the the /, "the ");
   if (s.companies.filter(x => x.house && x.name === c.name).length > 1) c.name += ` ${["II", "III", "IV", "V", "VI"][s.companies.filter(x => x.house && x.type === c.type).length - 2] || ""}`.trimEnd();
   if (c.captain) c.captain.bond = clamp((c.captain.bond || 0) + 15, 0, 100);
   if (s.pop) s.pop.bond = clamp(s.pop.bond + 3, -100, 100);
   chron(s, `${old} swore to House ${houseName(s)} and became ${c.name}.`);
-  return `${old} kneel and take the oath: they are ${c.name} now (-${fmt(cost)} gold). Wages drop by about a third, and they no longer hire out.`;
+  return `${rest ? `${fmt(n)} of ${old}` : old} kneel and take the oath: they are ${c.name} now (-${fmt(cost)} gold). Wages drop by about a third, and they no longer hire out.${rest ? ` The other ${fmt(rest.men)} stay sellswords as ${rest.name}, under a new captain.` : ""}`;
 };
 // recruits never join a household company: they're sellswords
 const _rec = BL.recruit;

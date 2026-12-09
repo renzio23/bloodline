@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.3.7"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.3.8"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -77,7 +77,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await need('[data-a="mind"][data-p="3"]', "domination")) await tap('[data-a="mind"][data-p="3"]');
     await shot("23-mind-dominate"); await tap('[data-a="close"]');
     await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="wallopen"]'); await page.locator('[data-a="wallopen"]').first().scrollIntoViewIfNeeded(); await tap('[data-a="wallopen"]');
-    if (await need('[data-a="mind"][data-k^="wc:"]', "read a Wall candidate")) { await tap('[data-a="mind"][data-k^="wc:"]'); await shot("24-wall-read"); }
+    if (await need('[data-a="mind"][data-k^="wc:"]', "read a Wall candidate")) { await tap('[data-a="mind"][data-k^="wc:"]'); await shot("24-wall-read"); if (await P.has('[data-a="vetback"]')) await tap('[data-a="vetback"]'); }
     await tap('[data-a="close"]');
     // the royal road: the heir dies, then the king
     await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.crown.heirDead = 1; s.crown.king.dies = s.turn; window.__BL_UI.render(); });
