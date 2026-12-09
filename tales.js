@@ -203,7 +203,7 @@ ev({ id: "winter_quarters", cd: 12, when: s => T(s) >= 1 && T(s) <= 3 && s.seaso
     { t: "Camp rough", go(s, h) { const n = loseMen(s, 0.04); return `${fmt(n)} men freeze or walk off. ${h.gain(s, { hp: -6 })}.`; } }
   ] });
 ev({ id: "free_hall", once: 1, when: s => T(s) >= 2 && T(s) <= 4, title: "The Free Companies' hall",
-  text: "In Harrowgate there's a hall where the companies settle disputes, share news of contracts, and drink. They'd take you as a member.",
+  text: "In {town} there's a hall where the companies settle disputes, share news of contracts, and drink. They'd take you as a member.",
   choices: [
     { t: "Pay the dues", hint: s => `${fmt(g(s, 10))} gold. Contracts and a name.`, req: pay(s => g(s, 10)), go(s, h) { s.flags.freeHall = 1; return `Your banner goes up on the wall. ${h.gain(s, { gold: -g(s, 10), renown: 4 })}.`; } },
     { t: "Stay outside it", go: () => "You prefer not to be in anyone's ledger." }
@@ -217,7 +217,7 @@ ev({ id: "look_away", cd: 16, when: s => T(s) >= 1 && T(s) <= 3, title: "Look th
   ],
   after: (s, h, r) => r === "won" ? `Jory's head on a pike, and the salt-merchants' gratitude in silver. ${h.gain(s, { gold: g(s, 12), renown: 3 })}.` : `Jory gets the salt and you get a limp. ${h.gain(s, { renown: -1 })}.` });
 ev({ id: "lost_child", cd: 20, when: s => T(s) <= 2, title: "A child in the wood",
-  text: "A little girl sits on a stump in the Greywood, quite calm. She says her mother told her to wait. Her mother isn't coming.",
+  text: "A little girl sits on a stump in {forest}, quite calm. She says her mother told her to wait. Her mother isn't coming.",
   choices: [
     { t: "Take her to the nearest village", go(s, h) { return `The alewife takes her in. ${h.gain(s, { renown: 1, food: -2 })}.`; } },
     { t: "Ask her what her mother looked like", hint: "The art.", req: s => !O(s) ? "Only the art would help." : null, go(s, h) { return `You find the mother under the leaves, a mile off. She sits up long enough to say goodbye. The girl doesn't cry. ${h.gain(s, { necro: 15, suspicion: 4 })}.`; } }
@@ -359,10 +359,10 @@ ev({ id: "short_weights", cd: 16, when: s => LAND(s) && BL.hasBuilding(s, "marke
     { t: "Expel him from the market", go(s, h) { return `Honest weights, fewer merchants. ${h.gain(s, { renown: 1, gold: -g(s, 4) })}.`; } },
     { t: "Take a cut to forget it", go(s, h) { return `${h.gain(s, { gold: g(s, 10), infamy: 1 })}.`; } }
   ] });
-ev({ id: "bridge_plea", once: 1, when: LAND, title: "A bridge at the Kess",
+ev({ id: "bridge_plea", once: 1, when: LAND, title: "A bridge at {river}",
   text: "The ferryman drowned again, and with him a bride on the way to her wedding. The villages beg you for a bridge.",
   choices: [
-    { t: "Build it in stone", hint: s => `${fmt(g(s, 40))} gold.`, req: pay(s => g(s, 40)), go(s, h) { s.flags.kessBridge = 1; h.chron(s, "Built a stone bridge over the Kess."); for (const id of direct(s)) scar(s, id, -0.02); return `They carve your arms in the keystone. ${h.gain(s, { gold: -g(s, 40), renown: 6 })}.`; } },
+    { t: "Build it in stone", hint: s => `${fmt(g(s, 40))} gold.`, req: pay(s => g(s, 40)), go(s, h) { s.flags.kessBridge = 1; h.chron(s, root.BL.htext(s, "Built a stone bridge over {river}.")); for (const id of direct(s)) scar(s, id, -0.02); return `They carve your arms in the keystone. ${h.gain(s, { gold: -g(s, 40), renown: 6 })}.`; } },
     { t: "Find a new ferryman", go: () => "The new ferryman can swim, at least." }
   ] });
 ev({ id: "wolf_winter", cd: 16, when: s => LAND(s) && s.season === 3, title: "Wolf winter",
@@ -422,7 +422,7 @@ ev({ id: "levy_dodgers", cd: 14, when: s => LAND(s) && law(s).levy === "heavy", 
     { t: "Offer silver to volunteers", hint: s => `${fmt(g(s, 8))} gold.`, req: pay(s => g(s, 8)), go(s, h) { s.pool.infantry = (s.pool.infantry || 0) + 60; return `Volunteers queue for the silver. ${h.gain(s, { gold: -g(s, 8) })}.`; } }
   ] });
 ev({ id: "salt_dear", cd: 24, when: LAND, title: "Salt at a crown a pound",
-  text: "The salt barges haven't come up the Kess in a month. Without salt there's no keeping meat through winter.",
+  text: "The salt barges haven't come up {river} in a month. Without salt there's no keeping meat through winter.",
   choices: [
     { t: "Buy from Saltreach at any price", hint: s => `${fmt(g(s, 12))} gold.`, req: pay(s => g(s, 12)), go(s, h) { hop(s, "skarde", 2); return `The Skardes are delighted to help. ${h.gain(s, { gold: -g(s, 12), food: 40 })}.`; } },
     { t: "Ration it", go(s, h) { return `A hungry winter, but nobody starves. ${h.gain(s, { food: -40 })}.`; } }
@@ -1002,7 +1002,7 @@ ev({ id: "speaking_bones", cd: 24, when: s => ART(s) && s.hollow.skeleton >= 10,
     { t: "Bind it tighter", go(s, h) { return `${h.gain(s, { necro: 20, mana: -5 })}. It doesn't speak again.`; } }
   ] });
 ev({ id: "plague_pit", cd: 40, when: s => ART(s) && ARTR(s) >= 2, title: "The plague pit",
-  text: "The sweating sickness emptied a village in the Greywood. They put two hundred bodies in one pit and covered it with lime.",
+  text: "The sweating sickness emptied a village in {forest}. They put two hundred bodies in one pit and covered it with lime.",
   choices: [
     { t: "Raise all of them", hint: "A small army. Not a small secret.", go(s, h) { const n = raise(s, h.ri(s, 40, 120)); return n ? `${fmt(n)} rise from the lime. It takes all night. ${h.gain(s, { necro: 80, suspicion: 12, infamy: 2 })}.` : "The Hollow can hold no more."; } },
     { t: "Take the strongest few", go(s, h) { const n = raise(s, h.ri(s, 8, 15)); return n ? `${n} of the best. ${h.gain(s, { necro: 30, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
@@ -1124,7 +1124,7 @@ ev({ id: "trophy_lords", cd: 24, when: s => DK(s) && T(s) >= 4 && s.dark.pressur
   ],
   after: (s, h, r) => { hop(s, HX(s), r === "won" ? 8 : -4); if (s.dark) s.dark.pressure = Math.max(0, s.dark.pressure - (r === "won" ? 3 : 0)); return r === "won" ? `You bring home a head the size of a cart wheel, and three lordlings who'd die for you. ${h.gain(s, { renown: 5 })}.` : `One of the lordlings doesn't come home. His house blames you. ${h.gain(s, { hp: -8 })}.`; } });
 ev({ id: "teeth_beacon", cd: 16, when: s => DK(s) && s.dark.pressure >= 15, title: "The beacon on the Teeth",
-  text: "The old watchmen at the Wolfgap beacon haven't been paid since the old king died. They want firewood, bread and a reason to stay.",
+  text: "The old watchmen at the {passN} beacon haven't been paid since the old king died. They want firewood, bread and a reason to stay.",
   choices: [
     { t: "Pay and supply them", hint: s => `${fmt(g(s, 6))} gold.`, req: pay(s => g(s, 6)), go(s, h) { s.dark.pressure = Math.max(0, s.dark.pressure - 6); return `The beacon burns every night. You'll have warning. ${h.gain(s, { gold: -g(s, 6) })}.`; } },
     { t: "Send them home", go(s, h) { s.dark.pressure = Math.min(100, s.dark.pressure + 3); return "The beacon goes dark."; } }
@@ -1158,7 +1158,7 @@ ev({ id: "beast_cub", once: 1, when: s => DK(s) && s.dark.pressure >= 25, title:
     { t: "Give it to the king's menagerie", go(s, h) { if (KH(s)) hop(s, KH(s), 4); return `${h.gain(s, { renown: 1 })}. It eats a keeper in a year.`; } }
   ] });
 ev({ id: "lost_patrol", cd: 20, when: s => DK(s) && T(s) >= 4 && s.dark.pressure >= 20, title: "A patrol didn't come back",
-  text: "Twenty riders went up the Wolfgap a week ago and didn't come back.",
+  text: "Twenty riders went up {pass} a week ago and didn't come back.",
   choices: [
     { t: "Go after them", go(s, h) { h.fight(s, "wildalpha", 0.8, "You find their horses first, and what took them.", "lost_patrol"); return ""; } },
     { t: "Write them off", go(s, h) { s.dark.pressure = Math.min(100, s.dark.pressure + 2); return "Twenty letters to twenty families."; } }

@@ -43,19 +43,19 @@ C.TRAITS = {
 
 C.BACKGROUNDS = [
   { id: "farmhand", name: "Farmhand", stats: { might: 12, agility: 9, arcana: 6, will: 11, presence: 7, cunning: 8 }, traits: ["hardy"], gold: 10,
-    blurb: "You grew up behind a plough on the edge of the Barrow Downs. Strong back, few prospects.",
+    blurb: "You grew up behind a plough on the edge of {hills}. Strong back, few prospects.",
     hook: "Knows the land: food costs you less.", origins: ["witch", "book", "pact"] },
   { id: "squire", name: "Squire", stats: { might: 11, agility: 11, arcana: 5, will: 9, presence: 9, cunning: 8 }, traits: ["brave"], gold: 12, swordXp: 70, tactics: ["shieldwall"], gear: 1,
     blurb: "You served a hedge knight until a fever took him. You kept his old leathers and his lessons.",
     hook: "Starts close to D rank with the sword, knows the shield wall.", origins: ["ring", "pact", "book"] },
   { id: "orphan", name: "Orphan", stats: { might: 8, agility: 12, arcana: 7, will: 9, presence: 6, cunning: 12 }, traits: ["quick"], gold: 4,
-    blurb: "Raised in the alleys of Harrowgate. You learned to read people before you learned to read.",
+    blurb: "Raised in the alleys of {town}. You learned to read people before you learned to read.",
     hook: "Street contacts: cover-ups are easier.", origins: ["witch", "pact", "ring"] },
   { id: "bastard", name: "Noble bastard", stats: { might: 9, agility: 10, arcana: 7, will: 9, presence: 12, cunning: 10 }, traits: ["ambitious"], gold: 30,
     blurb: "Your mother never said which lord it was. Your face says it for her.",
     hook: "A hidden claim that may matter one day. More gold to start.", origins: ["ring", "book", "pact"] },
   { id: "acolyte", name: "Temple acolyte", stats: { might: 6, agility: 8, arcana: 12, will: 11, presence: 9, cunning: 9 }, traits: ["shrewd"], gold: 8, literate: 1,
-    blurb: "You swept the floors of the Church at Harrowgate, and once, the floor of its locked library.",
+    blurb: "You swept the floors of the Church at {town}, and once, the floor of its locked library.",
     hook: "Church insider: inquisitors look elsewhere first. Studies faster.", origins: ["book", "pact", "witch"] },
   { id: "sellchild", name: "Sellsword's child", stats: { might: 10, agility: 11, arcana: 6, will: 9, presence: 8, cunning: 10 }, traits: ["strategist"], gold: 15, renown: 4, tactics: ["shieldwall"],
     blurb: "You were born in a baggage train and learned to count by counting the dead.",
@@ -107,6 +107,40 @@ C.PLACES = {
   ravencrags: { name: "the Ravencrags", kind: "Crags", terrain: "hills", desc: "Cliffs where something large nests." }
 };
 C.REGION = { name: "the Kessmoor March", liege: "Lord Corwin Vane of Highgate" };
+for (const k in C.PLACES) C.PLACES[k].prov = "kess";
+/* v1.2 (Renzio): pick where your life starts. Each start has its own home town (market, pits, recruits), a lesser lord who
+   hires you (the patron), a lordless keep to win, a rival who comes over the border, a battle ground, and its own wild
+   places and beasts. Kessmoor is the original start; the others mirror its road to land. Additions only: nothing removed. */
+Object.assign(C.PLACES, {
+  whitepines: { prov: "winter", name: "the Whitepines", kind: "Forest", terrain: "forest", desc: "Snow-heavy pines under the Teeth. Bears den here." },
+  frostbarrows: { prov: "winter", name: "the Frost Barrows", kind: "Hills", terrain: "hills", desc: "Old grave-mounds that never lose their frost, even in summer." },
+  rimewater: { prov: "winter", name: "the Rimewater", kind: "Frozen mere", terrain: "marsh", desc: "A black mere that freezes from the bottom up." },
+  rimeford: { prov: "winter", name: "the Rime Ford", kind: "River ford", terrain: "ford", desc: "The one crossing of the Rime between Frostford and the Kess. Every raid comes this way." },
+  icesteps: { prov: "winter", name: "the Ice Steps", kind: "Mountain pass", terrain: "pass", desc: "A stair of frozen rock up into the Teeth." },
+  hoarfells: { prov: "winter", name: "the Hoarfells", kind: "Crags", terrain: "hills", desc: "White crags where something pale grazes above the snowline." },
+  amberwood: { prov: "sun", name: "the Amberwood", kind: "Forest", terrain: "forest", desc: "Sweet chestnut and old olive groves gone wild. Outlaws like the shade." },
+  ochrehills: { prov: "sun", name: "the Ochre Hills", kind: "Hills", terrain: "hills", desc: "Red dust, dry gullies and sun-baked tombs. Dune cats hunt the goats." },
+  reedpans: { prov: "sun", name: "the Reedpans", kind: "Salt marsh", terrain: "marsh", desc: "Shallow salt flats and reeds where the Amber runs out to the sea." },
+  cinderford: { prov: "sun", name: "the Cinder Ford", kind: "River ford", terrain: "ford", desc: "Where the Greyspine road crosses the Amber. Orrin's lords come down this way." },
+  cindergorge: { prov: "sun", name: "the Cinder Gorge", kind: "Gorge", terrain: "pass", desc: "A burnt-red gorge up into the Greyspine. The sand moves when there's no wind." },
+  lionrocks: { prov: "sun", name: "the Lionrocks", kind: "Crags", terrain: "hills", desc: "Golden crags above the vineyards. Shepherds don't go up there." },
+  hagwood: { prov: "dusk", name: "the Hagwood", kind: "Forest", terrain: "forest", desc: "Drowned willows and alders, moss to the knee. Something big wallows in it." },
+  drownedbarrows: { prov: "dusk", name: "the Drowned Barrows", kind: "Hills", terrain: "hills", desc: "Grave-mounds half sunk in the mere. At low water the doors show." },
+  blackmire: { prov: "dusk", name: "the Blackmire", kind: "Marsh", terrain: "marsh", desc: "Black water, reed islands and the smell of eggs. Bog drakes nest here." },
+  heronford: { prov: "dusk", name: "Heron Ford", kind: "River ford", terrain: "ford", desc: "A causeway and ford over the Dusk. The Saltreach raiders cross here." },
+  eelcauseway: { prov: "dusk", name: "the Eel Causeway", kind: "Causeway", terrain: "ford", desc: "A stone road across the mere, the only dry way west." },
+  eelstones: { prov: "dusk", name: "the Eelstones", kind: "Standing stones", terrain: "marsh", desc: "Stones standing in deep water. Fishermen row wide around them." }
+});
+C.STARTS = {
+  kess: { name: "the Kessmoor March", short: "Kessmoor", prov: "kess", house: "talbrook", desc: "A small march on the Kess: bandits, barrows and dire wolves. Lord Vane of Highgate needs swords.", beast: "Dire wolves", perk: "Barrow country: delves pay 20% more, and your necromancy grows 10% faster.",
+    town: "harrowgate", patron: "highgate", grant: "ashford", enemy: "thornwatch", battle: "redford", river: "the Kess", forest: "greywood", hills: "barrowdowns", fen: "kessfen", pass: "wolfgap", crags: "ravencrags", tame: "direwolves" },
+  winter: { name: "the Wintermarch", short: "Wintermarch", prov: "winter", house: "garrow", desc: "Cold hills under the Teeth. Snow bears in the pines, and Lord Thorne of Thornwatch wants a war band.", beast: "Snow bears", perk: "Hard folk: +1 Might, +10% health, and winter food at normal prices.",
+    town: "frostford", patron: "thornwatch", grant: "fellbrook", enemy: "highgate", battle: "rimeford", river: "the Rime", forest: "whitepines", hills: "frostbarrows", fen: "rimewater", pass: "icesteps", crags: "hoarfells", tame: "snowbears" },
+  sun: { name: "the Sunvale", short: "Sunvale", prov: "sun", house: "aurel", desc: "Vineyards, red hills and old money. Dune cats in the rocks, and the Hallorans of Starcrest are hiring.", beast: "Dune cats", perk: "Old money: +40 gold to start, food 20% cheaper, cavalry 10% cheaper to hire.",
+    town: "amberfold", patron: "starcrest", grant: "dustford", enemy: "hawkcliff", battle: "cinderford", river: "the Amber", forest: "amberwood", hills: "ochrehills", fen: "reedpans", pass: "cindergorge", crags: "lionrocks", tame: "dunecats" },
+  dusk: { name: "Duskmere", short: "Duskmere", prov: "dusk", house: "vael", desc: "Black meres and drowned barrows. Bog drakes in the reeds, and raiders from the Saltreach every spring.", beast: "Bog drakes", perk: "Mist and meres: +1 Cunning, and suspicion builds 15% slower.",
+    town: "blackpool", patron: "willowmere", grant: "mirewatch", enemy: "wreckers", battle: "heronford", river: "the Dusk", forest: "hagwood", hills: "drownedbarrows", fen: "blackmire", pass: "eelcauseway", crags: "eelstones", tame: "bogdrakes" }
+};
 
 C.TERRAIN = {
   plains: { name: "Plains", cav: 1.2, inf: 1, arch: 1, def: 1, note: "Open ground. Cavalry is strong." },
@@ -154,7 +188,26 @@ C.CREATURES = {
   wyvern: { name: "Wyvern of the Ravencrags", place: "ravencrags", hp: 150, atk: 19, def: 3, rank: 3, dom: 60, power: 90, reward: 90, renown: 15, raised: "the Wyvern of the Ravencrags",
     tells: { attack: "The wyvern snaps, jaws wide.", heavy: "The wyvern arches its tail, stinger glistening.", guard: "The wyvern beats its wings, keeping you at bay." } },
   basilisk: { name: "Basilisk of Kessmoor", place: "kessfen", hp: 185, atk: 22, def: 4, rank: 4, dom: 80, power: 120, reward: 130, renown: 22, deceit: 0.3, raised: "the Basilisk of Kessmoor",
-    tells: { attack: "The basilisk lunges from the reeds.", heavy: "The basilisk's eyes begin to glow.", guard: "The basilisk coils, scales like shields." } }
+    tells: { attack: "The basilisk lunges from the reeds.", heavy: "The basilisk's eyes begin to glow.", guard: "The basilisk coils, scales like shields." } },
+  // v1.2: beasts of the other start regions (the first of each can be tamed alive)
+  snowbears: { name: "Snow bear den", place: "whitepines", hp: 40, atk: 7, def: 1, rank: 1, dom: 14, power: 18, units: "3 snow bears", reward: 20, renown: 3, raised: "the Whitepine Bears",
+    tells: { attack: "A bear lumbers in, swatting.", heavy: "The biggest bear rears up, white against the pines.", guard: "The bears close ranks around the den." } },
+  whitestag: { name: "the White Stag of the Hoarfells", place: "hoarfells", hp: 80, atk: 10, def: 2, rank: 2, dom: 16, power: 24, reward: 38, renown: 7, raised: "the White Stag",
+    tells: { attack: "The stag lunges, antlers low.", heavy: "The stag paws the snow and lowers its great rack.", guard: "The stag circles, antlers like a hedge of spears." } },
+  icetroll: { name: "the Ice Troll of the Steps", place: "icesteps", hp: 120, atk: 15, def: 4, rank: 3, dom: 26, power: 42, reward: 62, renown: 10, raised: "the Ice Troll",
+    tells: { attack: "The troll swings an arm crusted with ice.", heavy: "The troll heaves a slab of frozen rock overhead.", guard: "The troll hunches, its hide hard as river ice." } },
+  dunecats: { name: "Dune cat pride", place: "ochrehills", hp: 32, atk: 7, def: 0, rank: 1, dom: 12, power: 16, units: "5 dune cats", reward: 18, renown: 3, deceit: 0.1, raised: "the Ochre Pride",
+    tells: { attack: "A cat darts in from the side, claws out.", heavy: "The pride's matriarch flattens herself to spring.", guard: "The cats melt back among the rocks." } },
+  redlion: { name: "the Red Lion of the Lionrocks", place: "lionrocks", hp: 76, atk: 11, def: 2, rank: 2, dom: 15, power: 23, reward: 36, renown: 6, raised: "the Red Lion",
+    tells: { attack: "The lion swipes, fast for its size.", heavy: "The lion crouches, tail lashing, ready to leap.", guard: "The lion backs into the rocks, growling." } },
+  sandwyrm: { name: "the Sand Wyrm of the Cinder Gorge", place: "cindergorge", hp: 150, atk: 19, def: 3, rank: 3, dom: 60, power: 88, reward: 90, renown: 15, raised: "the Sand Wyrm",
+    tells: { attack: "The wyrm bursts from the sand, jaws wide.", heavy: "The sand heaves: the wyrm is coming up under you.", guard: "The wyrm sinks back into the sand, watching." } },
+  bogdrakes: { name: "Bog drake nest", place: "blackmire", hp: 36, atk: 6, def: 2, rank: 1, dom: 13, power: 17, units: "4 bog drakes", reward: 19, renown: 3, raised: "the Blackmire Drakes",
+    tells: { attack: "A drake snaps from the reeds.", heavy: "The bull drake hisses and swells its throat.", guard: "The drakes slide back into the black water." } },
+  mirebull: { name: "the Mire Bull of the Hagwood", place: "hagwood", hp: 78, atk: 11, def: 3, rank: 2, dom: 15, power: 23, reward: 36, renown: 6, raised: "the Mire Bull",
+    tells: { attack: "The bull hooks with its horns.", heavy: "The bull lowers its head and churns the mud, about to charge.", guard: "The bull stands deep in the mire, horns forward." } },
+  eelmother: { name: "the Eelmother of the Eelstones", place: "eelstones", hp: 180, atk: 21, def: 4, rank: 4, dom: 78, power: 115, reward: 125, renown: 20, deceit: 0.25, raised: "the Eelmother",
+    tells: { attack: "Something long whips out of the water at you.", heavy: "The water around the stones starts to boil.", guard: "The Eelmother coils around the stones, slick and armoured." } }
 };
 
 C.FOES = {
@@ -360,6 +413,9 @@ C.HOLDINGS = {
   tidewall: { cut: 1, name: "Tidewall", prov: "salt", kind: "keep", terrain: "coast", x: 18, y: 310, levy: 1200, walls: 2, minor: "Merrick", liege: "skarde" },
   // v1.1.1 (Renzio): uneven provinces, rich ones crowded and poor ones thin (Sunvale 7 .. the Saltreach 3, 40 in all).
   // The four above marked cut: 1 stay only for older saves that hold them.
+  fellbrook: { name: "Fellbrook", prov: "winter", kind: "keep", terrain: "hills", x: 270, y: 132, levy: 450, walls: 1, minor: "Fell", liege: "garrow", grant: 1 },
+  dustford: { name: "Dustford", prov: "sun", kind: "keep", terrain: "plains", x: 232, y: 305, levy: 450, walls: 1, minor: "Dunn", liege: "aurel", grant: 1 },
+  mirewatch: { name: "Mirewatch", prov: "dusk", kind: "keep", terrain: "marsh", x: 88, y: 338, levy: 450, walls: 1, minor: "Mire", liege: "vael", grant: 1 },
   amberfold: { name: "Amberfold", prov: "sun", kind: "town", terrain: "plains", x: 196, y: 402, levy: 5000, walls: 1, minor: "Varn", liege: "aurel" },
   gildwater: { name: "Gildwater", prov: "sun", kind: "keep", terrain: "ford", x: 272, y: 376, levy: 3500, walls: 2, minor: "Ossery", liege: "aurel" },
   tollbridge: { name: "Tollbridge", prov: "crown", kind: "town", terrain: "ford", x: 206, y: 212, levy: 2500, walls: 1, minor: "Wace", liege: "caddoc" },
@@ -422,7 +478,7 @@ C.HOLDING_RES = { highgate: "sheep", harrowgate: "market", redford: "tolls", gre
   brightwater: "tolls", millbrook: "grain", kettlecross: "market", oakhurst: "timber", kingsreach: "market", brindle: "grain", hollin: "wine", skyreach: "silver", needle: "tolls", cragmoor: "silver",
   mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish",
   rimehold: "sheep", sallowford: "market", wexley: "grain", crowmere: "timber", hawkcliff: "silver", stonewatch: "sheep", fenwatch: "fish", blackpool: "market", kelpstone: "salt", tidewall: "fish",
-  amberfold: "grain", gildwater: "wine", tollbridge: "tolls", fernholt: "timber", gravenrock: "iron" };
+  amberfold: "grain", gildwater: "wine", fellbrook: "sheep", dustford: "grain", mirewatch: "fish", tollbridge: "tolls", fernholt: "timber", gravenrock: "iron" };
 C.HARVESTS = [{ name: "Blighted", m: 0.55, w: 1 }, { name: "Poor", m: 0.8, w: 2 }, { name: "Fair", m: 1, w: 4 }, { name: "Good", m: 1.2, w: 2.5 }, { name: "Bumper", m: 1.4, w: 0.8 }];
 C.BUILDINGS = {
   walls: { name: "Raise the walls", desc: "One step stronger walls: sieges last longer and storming costs more.", cost: 450, seasons: 3, upkeep: 8, repeat: 1 },

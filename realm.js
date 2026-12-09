@@ -33,7 +33,7 @@ BL.initRealm = function (s) {
   s.realm = R;   // v1.1.3: set early so each new lord's name can avoid the ones already given
   for (const id in C.HOLDINGS) {
     const H = C.HOLDINGS[id]; if (H.cut) continue;
-    R.hold[id] = { liege: H.liege, lord: H.seat ? null : (id === "ashford" ? null : genLord(s, id, H)), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
+    R.hold[id] = { liege: H.liege, lord: H.seat ? null : (id === BL.start(s).grant ? null : genLord(s, id, H)), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
   }
   s.realm = R;
   s.night = s.night || { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
@@ -49,19 +49,19 @@ BL.migrate = function (s) {
     const H = C.HOLDINGS[id], seat = C.PROVINCES[H.prov] && s.realm.hold[C.PROVINCES[H.prov].seat];
     s.realm.hold[id] = { liege: seat ? seat.liege : H.liege, lord: genLord(s, id, H), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
   }
-  if (s.title >= 4 && s.realm.hold.ashford.liege !== "you") BL.onLord(s);
+  if (s.title >= 4 && s.realm.hold[BL.start(s).grant].liege !== "you") BL.onLord(s);
   if (BL.initCrown) BL.initCrown(s);
   BL.syncDK(s);
   s.v = BL.SAVE_V; s.ver = BL.VERSION;
 };
-// Becoming a lord: Ashford is yours. How you got it decides who loves you.
+// Becoming a lord: the start region's lordless keep (Ashford in Kessmoor) is yours. How you got it decides who loves you.
 BL.onLord = function (s) {
-  const R = s.realm; if (!R) return;
-  const A = R.hold.ashford; A.liege = "you"; A.lord = null; A.gar = Math.max(A.gar, 60); A.cast = A.cast || { kind: "knight", name: "Ser Wendel Ashe", skill: 3, greedy: 0, bond: 40 };
-  const vane = R.hold.highgate.lord;
-  if (s.flags.landWon === "service") { R.liege = "talbrook"; R.houses.talbrook.op = 25; if (vane) vane.op = 70; R.houses.garrow.op = -15; if (R.hold.thornwatch.lord) R.hold.thornwatch.lord.op = 5; }
-  else if (s.flags.landWon === "conquest") { R.liege = null; R.houses.talbrook.op = -20; if (vane) vane.op = 5; }
-  news(s, `${BL.heroName(s)} holds Ashford.`);
+  const R = s.realm; if (!R) return; const K = BL.start(s), eh = R.hold[K.enemy] && R.hold[K.enemy].liege;
+  const A = R.hold[K.grant]; A.liege = "you"; A.lord = null; A.gar = Math.max(A.gar, 60); A.cast = A.cast || { kind: "knight", name: K.grant === "ashford" ? "Ser Wendel Ashe" : `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: 3, greedy: 0, bond: 40 };
+  const patron = R.hold[K.patron].lord;
+  if (s.flags.landWon === "service") { R.liege = K.house; R.houses[K.house].op = 25; if (patron) patron.op = 70; if (eh && R.houses[eh]) R.houses[eh].op = -15; if (R.hold[K.enemy].lord) R.hold[K.enemy].lord.op = 5; }
+  else if (s.flags.landWon === "conquest") { R.liege = null; R.houses[K.house].op = -20; if (patron) patron.op = 5; }
+  news(s, `${BL.heroName(s)} holds ${HD(K.grant).name}.`);
 };
 
 /* ================= queries ================= */
@@ -164,7 +164,7 @@ function troublesTick(s) {
   for (const id of BL.mineAll(s)) {
     const r = s.realm.hold[id]; if (r.trouble) continue;
     if (chance(s, 0.035 * (protector ? 0.5 : 1) * BL.outlawMult(s))) startTrouble(s, id, "bandits");
-    else if (chance(s, (HD(id).terrain === "coast" || HD(id).prov === "kess" ? 0.025 : 0.015))) startTrouble(s, id, "raiders");
+    else if (chance(s, (HD(id).terrain === "coast" || HD(id).prov === BL.start(s).prov ? 0.025 : 0.015))) startTrouble(s, id, "raiders");
   }
 }
 BL.clearTrouble = (s, id, how) => clearTrouble(s, id, how);
@@ -278,7 +278,7 @@ BL.callBanners = callBanners;
 
 /* ================= targets and defenders ================= */
 BL.warTargets = function (s) {
-  const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : ["kess"]);
+  const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : [BL.start(s).prov]);
   for (const id of mine) { const p = HD(id).prov; provs.add(p); for (const q of C.PROVINCES[p].adj) provs.add(q); }
   return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && provs.has(HD(id).prov) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
 };
@@ -796,7 +796,7 @@ BL.nightDeeds = function (s) {
 };
 BL.nightTargets = function (s, deed) {
   const D = C.NIGHT_DEEDS[deed]; if (!D.target) return [];
-  const near = new Set(["kess", ...C.PROVINCES.kess.adj]); for (const id of BL.mineAll(s)) { near.add(HD(id).prov); for (const p of C.PROVINCES[HD(id).prov].adj) near.add(p); }
+  const sp = BL.start(s).prov, near = new Set([sp, ...C.PROVINCES[sp].adj]); for (const id of BL.mineAll(s)) { near.add(HD(id).prov); for (const p of C.PROVINCES[HD(id).prov].adj) near.add(p); }
   return Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege !== "you" && near.has(HD(id).prov) && (D.target !== "enemy" || true));
 };
 BL.setNight = function (s, deed, target) { if (!BL.nightOpen(s)) return; s.night.plan = deed ? { deed, target: target || null } : null; };
@@ -810,7 +810,7 @@ BL.afterDay = function (s, dayId) {
   const ok = BL.nightDeeds(s).find(d => d.id === plan.deed);
   if (!ok || !ok.ok) { say(s, `Night: you meant to ride as ${N.name}, but ${ok ? ok.why.toLowerCase().replace(/\.$/, "") : "it couldn't be done"}. You stayed in.`); N.alibi = 0; return; }
   s.hero.mana -= D.mana; N.rode = 1; N.deeds++;
-  const loc = s.siege ? HD(s.siege.target).prov : "kess", tprov = plan.target ? HD(plan.target).prov : loc;
+  const loc = s.siege ? HD(s.siege.target).prov : BL.start(s).prov, tprov = plan.target ? HD(plan.target).prov : loc;
   const a = BL.alibi(s, dayId), near = tprov === loc ? 1.3 : 1, pattern = N.last === plan.deed ? 1.4 : 1;
   const tr = Math.round(D.trail * a * near * pattern * (1 - s.hero.stats.cunning / 60) * (N.legend > 60 ? 1.2 : 1) * 10) / 10;
   N.trail = clamp(N.trail + tr, 0, 100); N.legend = clamp(N.legend + D.legend * (1 - N.legend / 120), 0, 100); N.creed = clamp(N.creed + D.creed, -100, 100);
@@ -822,7 +822,7 @@ BL.afterDay = function (s, dayId) {
       const g = ri(s, 20, 60); s.gold += g; const bodies = ri(s, 8, 24);
       const tr2 = BL.troubles(s).find(id => s.realm.hold[id].trouble.kind === "bandits");
       if (tr2) clearTrouble(s, tr2, `by ${who}`);
-      txt = `${cap(who)} and the dead fell on an outlaw camp${tr2 ? ` near ${hm(tr2)}` : " in the Greywood"}. By morning the roads were safe. +${g} gold.`;
+      txt = `${cap(who)} and the dead fell on an outlaw camp${tr2 ? ` near ${hm(tr2)}` : ` in ${BL.home(s).forest}`}. By morning the roads were safe. +${g} gold.`;
       if (s.origin) s.nightRaise = bodies;
       break;
     }

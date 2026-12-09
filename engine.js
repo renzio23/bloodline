@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.1.5";
+BL.VERSION = "1.2.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -29,7 +29,7 @@ BL.artRankRaw = s => rankOf(s.hero.necro, C.ART_XP);
 BL.artRank = s => s.origin ? Math.min(BL.artRankRaw(s), s.hero.lore) : -1;
 BL.loreLevel = pts => rankOf(pts, C.LORE_NEED);
 BL.genLevel = s => rankOf(s.hero.gen, C.GEN_XP) + 1;
-BL.maxHp = s => { const h = s.hero; let m = 22 + h.stats.might * 2 + (has(s, "strong") ? 6 : 0) + (has(s, "hardy") ? 4 : 0); return Math.round(m * (1 - 0.1 * Math.min(3, h.wounds))); };
+BL.maxHp = s => { const h = s.hero; let m = 22 + h.stats.might * 2 + (has(s, "strong") ? 6 : 0) + (has(s, "hardy") ? 4 : 0); return Math.round(m * (1 - 0.1 * Math.min(3, h.wounds)) * (s.start === "winter" ? 1.1 : 1)); };
 BL.maxMana = s => s.origin ? 6 + s.hero.stats.arcana * 2 + Math.max(0, BL.artRank(s)) * 8 + (C.ORIGINS[s.origin].mana || 0) : 0;
 BL.dominion = s => s.origin ? Math.round((5 + s.hero.stats.will) * C.DOMINION_MULT[Math.max(0, BL.artRank(s))] * (BL.hasBuilding && s.realm && BL.hasBuilding(s, "crypt") ? 1.1 : 1)) : 0;
 BL.hollowUsed = s => { let u = 0; for (const k in C.HOLLOW) u += (s.hollow[k] || 0) * C.HOLLOW[k].dom; for (const c of s.hollow.creatures) u += C.CREATURES[c.key].dom; return u; };
@@ -41,14 +41,26 @@ const houseWage = c => c.house ? 0.8 : 1;   // v0.6.8: household men are paid le
 BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
 const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c)), 0);
 BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);
-BL.foodPrice = s => (s.season === 3 ? 1.5 : 1) * (s.hero.bg === "farmhand" ? 0.8 : 1);
+BL.foodPrice = s => (s.season === 3 && s.start !== "winter" ? 1.5 : 1) * (s.hero.bg === "farmhand" ? 0.8 : 1) * (s.start === "sun" ? 0.8 : 1);
 BL.foodSeasons = s => Math.floor(s.food / BL.foodNeed(s));
 BL.suspicionTier = s => { let t = C.SUSPICION[0]; for (const x of C.SUSPICION) if (s.suspicion >= x.at) t = x; return t; };
+/* v1.2: where this life started (old saves: Kessmoor) */
+BL.start = s => C.STARTS[(s && s.start) || "kess"] || C.STARTS.kess;
+BL.placeName = id => (C.PLACES[id] || C.PLACES["h:" + id] || C.HOLDINGS[id] || { name: id }).name;
+BL.hplace = id => C.PLACES[id] ? id : "h:" + id;            // a holding as a battle place
+BL.home = s => { const K = BL.start(s), R = s && s.realm, lordOf = id => R && R.hold[id] && R.hold[id].lord;
+  const P = lordOf(K.patron), E = lordOf(K.enemy), short = L => L ? L.name.replace(/ "[^"]*"/, "").replace(/^(Lord|Lady) .* (\S+)$/, "$1 $2") : "the lord";
+  return { K, town: BL.placeName(K.town), fen: BL.placeName(K.fen), hills: BL.placeName(K.hills), forest: BL.placeName(K.forest), pass: BL.placeName(K.pass), crags: BL.placeName(K.crags),
+    battle: BL.placeName(K.battle), grant: BL.placeName(K.grant), patronHold: BL.placeName(K.patron), enemyHold: BL.placeName(K.enemy), river: K.river, region: K.name, short: K.short,
+    patron: P ? P.name : "the lord", patronShort: short(P), patronSex: P && P.sex === "f" ? "f" : "m", patronFamily: P ? P.name.replace(/ "[^"]*"/, "").split(" ").slice(-1)[0] : "", he: P && P.sex === "f" ? "she" : "he", He: P && P.sex === "f" ? "She" : "He", his: P && P.sex === "f" ? "her" : "his", him: P && P.sex === "f" ? "her" : "him", enemy: E ? E.name : "a rival lord", enemyShort: short(E), house: C.HOUSES[K.house].name }; };
+BL.perk = (s, k) => (s && s.start) === k;
+// {town}, {fen}, {hills}, {forest}, {pass}, {river}, {region}, {patron}, {patronShort}, {patronHold}, {grant}, {battle}, {enemy}, {enemyShort}, {house}
+BL.htext = (s, t) => { if (typeof t !== "string" || t.indexOf("{") < 0) return t; const H = BL.home(s); return t.replace(/\{(\w+)\}/g, (m, k) => { if (H[k] != null && typeof H[k] !== "object") return H[k]; const b = k.slice(0, -1); return /N$/.test(k) && typeof H[b] === "string" ? H[b].replace(/^the /, "") : m; }); };
 BL.date = s => `${C.SEASONS[s.season]}, year ${s.year}`;
 BL.titleName = s => {
   const t = C.TITLES[s.title].name;
   if (s.title >= 4 && BL.lordTitle) return BL.lordTitle(s);
-  if (s.title === 4 && s.house) return `${s.hero.sex === "f" ? "Lady" : "Lord"} of ${C.PLACES.ashford.name}`;
+  if (s.title === 4 && s.house) return `${s.hero.sex === "f" ? "Lady" : "Lord"} of ${BL.home(s).grant}`;
   if (s.title >= 1 && s.company) return s.title === 1 ? `Sellsword of ${s.company.name}` : `${t} of ${s.company.name}`;
   return t;
 };
@@ -58,7 +70,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 /* ---------- logging ---------- */
 const say = (s, t) => { s.report.push(t); };
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
-const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), age: s.hero.age, t, big: !!big }); };
+const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 
 /* ---------- applying gains with readable summaries ---------- */
 function gain(s, g) {
@@ -66,6 +78,7 @@ function gain(s, g) {
   const add = (k, label, v, round = true) => {
     if (!v) return; let n = round ? Math.round(v) : v;
     if (k === "renown" && s._slot2 && n > 0) n = Math.max(1, Math.round(n * BL.SLOT2_RENOWN));
+    if (k === "suspicion" && n > 0 && s.start === "dusk") n = Math.max(1, Math.round(n * 0.85));   // v1.2: Duskmere's mists
     if (k === "gold") s.gold = Math.max(0, s.gold + n);
     else if (k === "food") s.food = Math.max(0, s.food + n);
     else if (k === "suspicion") s.suspicion = clamp(s.suspicion + n, 0, 100);
@@ -103,7 +116,7 @@ function addSword(s, n) {
 }
 function addNecro(s, n) {
   if (!s.origin) return;
-  n = Math.round(n * C.ORIGINS[s.origin].xpMult * (has(s, "gifted") ? 1.2 : 1) * (n > 0 && s._mult ? s._mult : 1));
+  n = Math.round(n * C.ORIGINS[s.origin].xpMult * (has(s, "gifted") ? 1.2 : 1) * (n > 0 && s.start === "kess" ? 1.1 : 1) * (n > 0 && s._mult ? s._mult : 1));
   const before = BL.artRank(s), rawB = BL.artRankRaw(s); s.hero.necro += n; const after = BL.artRank(s), rawA = BL.artRankRaw(s);
   if (after > before) necroUp(s, before, after);
   else if (rawA > rawB && rawA > s.hero.lore) sys(s, `[SYSTEM] Your necromancy is ready for ${C.RANKS[rawA]} rank, but you lack the lore. Seek it.`);
@@ -155,13 +168,19 @@ BL.newGame = function (o = {}) {
     plan: null, used: { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null }, pending: null, stack: [], queue: [], report: [], sys: [], stop: null, flow: "act",
     chronicle: [], battles: [], flags: {}, cd: {}, seen: {}, dead: null, milestones: {}, wins: 0, losses: 0
   };
+  // v1.2: the start region and its perk
+  s.start = C.STARTS[o.start] ? o.start : "kess";
+  s.lairs = { [BL.start(s).tame]: 1 };
+  if (s.start === "winter") s.hero.stats.might = Math.min(20, s.hero.stats.might + 1);
+  if (s.start === "sun") s.gold += 40;
+  if (s.start === "dusk") s.hero.stats.cunning = Math.min(20, s.hero.stats.cunning + 1);
   if (bg.tactics) for (const t of bg.tactics) s.tactics[t] = { uses: 0, m: 0 };
   if (o.traits) for (const t of o.traits) if (!s.hero.traits.includes(t)) s.hero.traits.push(t);
   s.hero.hp = BL.maxHp(s);
   if (BL.initRealm) BL.initRealm(s);
   refreshSeason(s);
-  chron(s, `${s.hero.name}, ${bg.name.toLowerCase()}, sets out from Harrowgate at sixteen.`);
-  s.report.push(`${bg.blurb}`);
+  chron(s, `${s.hero.name}, ${bg.name.toLowerCase()}, sets out from ${BL.home(s).town} at sixteen.`);
+  s.report.push(`${BL.htext(s, bg.blurb)}`);
   // The first thing that happens is the origin of your power.
   openEvent(s, "origin");
   return s;
@@ -232,7 +251,7 @@ function baseActions(s) {
   if (s.origin) add("train_art", "Practise necromancy", `In secret. Rank ${C.RANKS[Math.max(0, BL.artRank(s))]}. A small risk of being seen.`);
   if (s.origin) add("seek", `Seek lore`, seekDesc(s));
   if (T === 0) add("labour", "Work for coin", "Haul, dig and guard for a few coins.");
-  add("pit", "Fight in the pits", "Harrowgate's fighting pits: coin and a name, if you win.");
+  add("pit", "Fight in the pits", `${BL.home(s).town}'s fighting pits: coin and a name, if you win.`);
   if (T >= 1) add("contracts", "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.` : "Nothing on the board this season.", s.contracts.length > 0 && men > 0, men ? "" : "You have no men yet. Recruit first.");
   add("delve", "Delve a barrow", "Underground: loot, lore and bodies, with no witnesses.");
   const lairs = Object.keys(s.lairs).filter(k => s.lairs[k] === 1);
@@ -298,7 +317,7 @@ const ACT = {
     const paid = s.gold >= 3; if (paid) s.gold -= 3;
     const base = paid ? ri(s, 32, 46) : ri(s, 18, 26);
     const x = Math.round(base * (1 + (s.hero.stats.agility + s.hero.stats.might - 20) / 60));
-    say(s, `${paid ? "You trained under the master-at-arms at the Harrowgate yard" : "With no coin for a master, you trained alone"}. ${gain(s, { sword: x })}.`);
+    say(s, `${paid ? `You trained under the master-at-arms at the ${BL.home(s).town} yard` : "With no coin for a master, you trained alone"}. ${gain(s, { sword: x })}.`);
     statGrow(s, chance(s, 0.5) ? "might" : "agility", 0.12);
   },
   train_art(s) {
@@ -319,7 +338,7 @@ const ACT = {
     if (chance(s, 0.3)) t += " " + revealLair(s);
     say(s, t);
   },
-  labour(s) { const g = ri(s, 3, 7) + (s.hero.stats.might > 10 ? 1 : 0); say(s, `You hauled sacks on the Harrowgate docks. ${gain(s, { gold: g })}.`); },
+  labour(s) { const g = ri(s, 3, 7) + (s.hero.stats.might > 10 ? 1 : 0); say(s, `You hauled sacks on the ${BL.home(s).town} docks. ${gain(s, { gold: g })}.`); },
   pit(s) {
     const tier = s.renown < 6 ? "pitfighter" : s.renown < 20 ? (chance(s, 0.5) ? "pitfighter" : "pitchamp") : "pitchamp";
     const foe = foeFrom(s, tier, 1 + Math.min(1.6, s.renown / 60));
@@ -362,8 +381,13 @@ const ACT = {
 };
 function statGrow(s, k, p) { if (chance(s, p) && s.hero.stats[k] < 20) { s.hero.stats[k]++; s.sys.push(`[SYSTEM] ${C.STAT_NAMES[k]} ${s.hero.stats[k] - 1} → ${s.hero.stats[k]}.`); } }
 function revealLair(s) {
-  const unknown = Object.keys(C.CREATURES).filter(k => !s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).filter(k => C.CREATURES[k].rank <= Math.max(1, BL.artRank(s) + 1) || chance(s, 0.3));
+  // v1.2: you hear of beasts near where you are (your start region, lands you hold, and their neighbours)
+  const near = new Set([BL.start(s).prov]); if (s.realm && BL.mineAll) for (const id of BL.mineAll(s)) near.add(C.HOLDINGS[id].prov);
+  for (const p of [...near]) for (const q of (C.PROVINCES[p] ? C.PROVINCES[p].adj : [])) near.add(q);
+  const unknown = Object.keys(C.CREATURES).filter(k => !s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).filter(k => { const P = C.PLACES[C.CREATURES[k].place]; return !P || !P.prov || near.has(P.prov); }).filter(k => C.CREATURES[k].rank <= Math.max(1, BL.artRank(s) + 1) || chance(s, 0.3));
   if (!unknown.length) return "";
+  const home = k => { const P = C.PLACES[C.CREATURES[k].place]; return P && P.prov === BL.start(s).prov ? 0 : 1; };
+  unknown.sort((a, b) => home(a) - home(b));
   const k = unknown[0]; s.lairs[k] = 1;
   return `You also heard of the ${C.CREATURES[k].name.toLowerCase()} near ${C.PLACES[C.CREATURES[k].place].name}. It's now a hunt you can take.`;
 }
@@ -390,7 +414,9 @@ function newCompany(s, type, men, name) {
 BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
 /* v1.1.3 (Renzio): no hiring men you can't keep. After hiring you must have enough, with your lands' steady income,
    to pay this season's wages and everyone's wages next season, and to feed everyone for both seasons. */
-const hireCost = (s, type, n) => Math.ceil(n * C.UNITS[type].hire * (has(s, "shrewd") ? 0.9 : 1));
+const hireMult = (s, type) => (has(s, "shrewd") ? 0.9 : 1) * (type === "cavalry" && s.start === "sun" ? 0.9 : 1);
+BL.hireMult = hireMult;
+const hireCost = (s, type, n) => Math.ceil(n * C.UNITS[type].hire * hireMult(s, type));
 BL.upkeepAfter = function (s, type, n) {
   const u = C.UNITS[type], wage = BL.wages(s) + n * (u.wage + C.GEAR[1].wage), needAfter = Math.ceil((BL.men(s) + n + 1) / 10);
   const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : { gold: 0, food: 0, wages: 0 };
@@ -401,7 +427,7 @@ BL.upkeepAfter = function (s, type, n) {
     foodGold: Math.round(Math.max(0, needAfter - I.food) * BL.foodPrice(s)) };
 };
 BL.recruitMax = function (s, type) {
-  const u = C.UNITS[type]; let hi = Math.min(s.pool[type] || 0, Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)))), lo = 0;
+  const u = C.UNITS[type]; let hi = Math.min(s.pool[type] || 0, Math.floor(s.gold / (u.hire * hireMult(s, type)))), lo = 0;
   while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (BL.upkeepAfter(s, type, m).ok) lo = m; else hi = m - 1; }
   return lo;
 };
@@ -412,10 +438,10 @@ BL.recruit = function (s, type, n, coId, force) {
   if (type === "cavalry" && s.title < 2) return "Cavalry won't ride for a band this small. Become a Captain first.";
   n = Math.min(n, s.pool[type]);
   if (!force) { const mx = BL.recruitMax(s, type); if (mx <= 0 && hireCost(s, type, 1) <= s.gold && n > 0) return "You couldn't pay and feed any more men through next season."; n = Math.min(n, mx); }
-  const cost = Math.ceil(n * u.hire * (has(s, "shrewd") ? 0.9 : 1));
-  if (cost > s.gold) n = Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)));
+  const cost = hireCost(s, type, n);
+  if (cost > s.gold) n = Math.floor(s.gold / (u.hire * hireMult(s, type)));
   if (n <= 0) return "You can't afford any.";
-  const paid = Math.ceil(n * u.hire * (has(s, "shrewd") ? 0.9 : 1));
+  const paid = hireCost(s, type, n);
   s.gold -= paid; s.pool[type] -= n;
   let co = coId ? s.companies.find(c => c.id === coId && c.type === type) : null;
   if (co) { const old = co.men; co.men += n; co.fresh = (co.fresh || 0) + n; co.xp = co.xp * old / co.men; for (const t in co.drills) if (n > old) delete co.drills[t]; }
@@ -762,7 +788,7 @@ BL.dungeon = function (s, id) {
   }
 };
 function leaveDungeon(s, g, keep) {
-  const gold = Math.round(g.loot.gold * keep), lore = keep >= 1 ? g.loot.pages : 0;
+  const gold = Math.round(g.loot.gold * keep * ((s.start || "kess") === "kess" ? 1.2 : 1)), lore = keep >= 1 ? g.loot.pages : 0;
   const parts = [];
   const gt = gain(s, { gold, lore, renown: g.cleared ? 0 : Math.round(g.floor / 2) });
   if (gt) parts.push(gt);
@@ -874,11 +900,12 @@ function enemyArmy(s, kind, menTarget) {
 function makeContract(s, kind, men, i) {
   const pw = armyPower(s) + BL.heroWorth(s);
   const mult = i === 0 ? rf(s, 0.45, 0.8) : rf(s, 0.55, 1.35);
-  const P = { escort: { place: pick(s, ["redford", "harrowgate", "greywood"]), enemy: "bandits", att: "them", name: "Guard a salt caravan", desc: "Escort a caravan. It may be ambushed, or not." },
-    bandits: { place: pick(s, ["greywood", "kessfen", "barrowdowns"]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
-    raiders: { place: pick(s, ["ashford", "redford", "harrowgate"]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
-    pass: { place: "wolfgap", enemy: "clansmen", att: "them", name: "Hold Wolfgap for a season", desc: "Clansmen want the pass. Hold it." },
-    skirmish: { place: pick(s, ["redford", "ashford", "barrowdowns"]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? "House Talbrook" : "Lord Vane"} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
+  const K = BL.start(s), HP = BL.hplace, HM = BL.home(s);
+  const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: "Guard a salt caravan", desc: "Escort a caravan. It may be ambushed, or not." },
+    bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
+    raiders: { place: pick(s, [HP(K.grant), HP(K.battle), HP(K.town)]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
+    pass: { place: K.pass, enemy: "clansmen", att: "them", name: `Hold ${HM.pass.replace(/^the /, "the ")} for a season`, desc: K.prov === "dusk" ? "Saltreach raiders want the causeway. Hold it." : "Clansmen want the pass. Hold it." },
+    skirmish: { place: pick(s, [HP(K.battle), HP(K.grant), K.hills]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? `House ${HM.house}` : HM.patronShort} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
   const powPerMan = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }[P.enemy];
   const enemyMen = Math.min(4000, Math.max(8, Math.round(pw * mult / powPerMan)));
   const e = enemyArmy(s, P.enemy, enemyMen);
@@ -890,7 +917,8 @@ function makeContract(s, kind, men, i) {
 }
 function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
-  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && ["winter", "spine", "dusk"].includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
+  const K = BL.start(s), provs = K.prov === "kess" ? ["winter", "spine", "dusk"] : C.PROVINCES[K.prov].adj.filter(p => C.PROVINCES[p].house !== K.house);
+  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
   return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
 }
 function runContract(s, c, led, share) {
@@ -1225,11 +1253,11 @@ BL.battleContinue = function (s) {
 const CHAIN = {
   redford(s, r) {
     if (r === "won") { s.flags.landWon = "service"; s.queue.unshift("grant"); }
-    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, "Lord Vane's war is lost for now. He'll call on you again when he's rebuilt."); }
+    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, `${BL.home(s).patronShort}'s war is lost for now. They'll call on you again when they've rebuilt.`); }
   },
   ashford(s, r) {
     if (r === "won") { s.flags.landWon = "conquest"; s.flags.vaneHostile = 1; s.queue.unshift("grant"); }
-    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, "Ashford's walls held. You'll need more men."); }
+    else { s.flags.vaneWar = 0; s.flags.vaneRetry = s.turn + 6; say(s, `${BL.home(s).grant}'s walls held. You'll need more men.`); }
   },
   event(s, r) {}
 };
@@ -1332,14 +1360,14 @@ function openEvent(s, full) {
   s.evArg = arg;
   if (e.valid && !e.valid(s, H)) return;
   s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd;
-  const p = { type: "event", id, arg, title: typeof e.title === "function" ? e.title(s, H) : e.title, text: typeof e.text === "function" ? e.text(s, H) : e.text, result: null, data: {} };
+  const p = { type: "event", id, arg, title: BL.htext(s, typeof e.title === "function" ? e.title(s, H) : e.title), text: BL.htext(s, typeof e.text === "function" ? e.text(s, H) : e.text), result: null, data: {} };
   p.choices = evChoices(s, e);
   push(s, p);
   if (s.plan && p.choices.filter(c => c.ok).length > 1) s.stop = s.stop || "event";
 }
 function evChoices(s, e) {
   const ch = typeof e.choices === "function" ? e.choices(s, H) : e.choices;
-  return ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: typeof c.t === "function" ? c.t(s, H) : c.t, hint: c.hint ? (typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
+  return ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t), hint: c.hint ? BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
 }
 BL.choose = function (s, i) {
   const p = s.pending; if (!p || p.type !== "event") return;
@@ -1350,7 +1378,7 @@ BL.choose = function (s, i) {
   const depth = s.stack.length;
   let res = "";
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
-  p.result = clean(res || "");
+  p.result = clean(BL.htext(s, res || ""));
   if (p.result) say(s, `${p.title}: ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
   if (s.pending !== p) return;

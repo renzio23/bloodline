@@ -326,7 +326,9 @@ function botChoose(s) {
 
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
 function life(seed, smart, maxTurns = 200, start = null) {
-  const s = start || BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id });
+  // v1.2: START=kess|winter|sun|dusk|random picks the start region (fuzz: random; sims: Kessmoor unless asked)
+  const st = process.env.START ? (process.env.START === "random" ? pickR(Object.keys(C.STARTS)) : process.env.START) : smart ? "kess" : pickR(Object.keys(C.STARTS));
+  const s = start || BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id, start: st });
   resolvePending(s, smart);
   const T = { title: [null, null, null, null, null, null, null] };
   if (start) maxTurns += s.turn;

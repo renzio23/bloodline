@@ -114,30 +114,62 @@ function patrolSeason(s) {
 
 /* ================= taming: a dire wolf of your own, and war wolves ================= */
 C.UNITS.warwolves = { name: "War wolves", plural: "war wolves", cls: "cav", power: 1.7, hire: 0, wage: 0.6, min: 0 };
+/* v1.2: each start region has a beast you can raise from young (Renzio: regional beasts). s.wolf keeps its name for old
+   saves; s.wolf.kind says which beast it is (none: a dire wolf). */
+C.UNITS.warbears = { name: "War bears", plural: "war bears", cls: "inf", power: 2.6, hire: 0, wage: 1.2, min: 0 };
+C.UNITS.huntcats = { name: "Hunting cats", plural: "hunting cats", cls: "cav", power: 1.5, hire: 0, wage: 0.5, min: 0 };
+C.UNITS.wardrakes = { name: "War drakes", plural: "war drakes", cls: "inf", power: 2.0, hire: 0, wage: 0.8, min: 0 };
+C.TAMES = {
+  direwolves: { one: "dire wolf", young: "pup", unit: "warwolves", pack: "Pack", grow: 8, pow: 2, cap: 20, size: "the size of a pony", what: "goes for their throat",
+    names: ["Ash", "Thorn", "Grey", "Smoke", "Fang", "Winter", "Shade", "Bram"] },
+  snowbears: { one: "snow bear", young: "cub", unit: "warbears", pack: "Bears", grow: 12, pow: 3, cap: 10, size: "taller than a man when it stands", what: "breaks shields with one blow",
+    names: ["Frost", "Bruna", "Hob", "Birch", "Rime", "Old Snow", "Moss", "Tor"], title: "A cub in the den",
+    text: "The bears are dead. Behind the den's hanging icicles something small and white is crying: a cub, all paws and fury.",
+    take: "Raise it yourself. A snow bear grows slowly and never forgets who fed it.",
+    took: n => `You wrap it in your cloak and it bites you twice on the way home. You call it ${n}. In three years it will stand taller than you.` },
+  dunecats: { one: "dune cat", young: "kitten", unit: "huntcats", pack: "Pride", grow: 6, pow: 1.5, cap: 24, size: "long as a hound and twice as quick", what: "takes the hamstring",
+    names: ["Saffron", "Ember", "Dust", "Sable", "Cinder", "Honey", "Ochre", "Whisper"], title: "A kitten in the rocks",
+    text: "The pride is dead. In a hollow under the rocks a kitten spits at you, ears flat, the colour of sand.",
+    take: "Raise it yourself. A dune cat is grown in a year and a half, and hunts at your side.",
+    took: n => `It rides home inside your shirt, growling. You call it ${n}. By next summer it will outrun your horse.` },
+  bogdrakes: { one: "bog drake", young: "egg", unit: "wardrakes", pack: "Drakes", grow: 10, pow: 2.5, cap: 16, size: "the length of a boat", what: "drags them down into the mud",
+    names: ["Mire", "Silt", "Gloam", "Reed", "Old Jaw", "Peat", "Murk", "Slick"], title: "An egg in the reeds",
+    text: "The drakes are dead. In the reeds is a nest, and one egg in it, warm and leathery, rocking a little.",
+    take: "Hatch it yourself. A bog drake grows for years and only ever knows one master.",
+    took: n => `You keep it by the fire. Three nights later it hatches and bites the dog. You call it ${n}.` }
+};
 const W = s => s.wolf;
 BL.wolf = W;
+BL.tameOf = s => C.TAMES[(s.wolf && s.wolf.kind) || "direwolves"];
 const _hd = X.DONE.huntDone;
-X.DONE.huntDone = function (s, r, d) { _hd.call(this, s, r, d); if (r === "won" && d.lair === "direwolves" && !s.wolf) s.queue.push("wolf_pup"); };
+X.DONE.huntDone = function (s, r, d) { _hd.call(this, s, r, d); if (r === "won" && C.TAMES[d.lair] && !s.wolf) s.queue.push(d.lair === "direwolves" ? "wolf_pup" : `tame_young:${d.lair}`); };
+ev({ id: "tame_young", manual: 1, valid: s => !!C.TAMES[(s.evArg || [])[0]] && !s.wolf,
+  title: s => C.TAMES[s.evArg[0]].title, text: s => C.TAMES[s.evArg[0]].text,
+  choices: [
+    { t: "Take it home", hint: s => C.TAMES[s.evArg[0]].take, go(s) { const k = s.evArg[0], T = C.TAMES[k]; s.wolf = { kind: k, name: pick(s, T.names), born: s.turn, alive: 1, pack: 0 }; chron(s, `Took a ${T.one} ${T.young}, ${s.wolf.name}, from the ${k === "bogdrakes" ? "nest" : "den"}.`, true); return T.took(s.wolf.name); } },
+    { t: "Leave it", go: () => "You leave it. Something else will find it, or it will find something else." }
+  ] });
 ev({ id: "wolf_pup", manual: 1, title: "A pup in the den",
   text: "The pack is dead. In the back of the den something whimpers: a pup, grey and too big for its age, growling at you with everything it has.",
   choices: [
     { t: "Take it home", hint: "Raise it yourself. A dire wolf grows fast, and only ever has one master.", go(s) { s.wolf = { name: pick(s, ["Ash", "Thorn", "Grey", "Smoke", "Fang", "Winter", "Shade", "Bram"]), born: s.turn, alive: 1, pack: 0 }; chron(s, `Took a dire wolf pup, ${s.wolf.name}, from the den.`, true); return `You carry it out under your cloak. You call it ${s.wolf.name}. By spring it will be the size of a dog; in two years, the size of a pony.`; } },
     { t: "Leave it", go: () => "You leave it. Something else will find it, or it will find something else." }
   ] });
-BL.wolfGrown = s => !!(s.wolf && s.wolf.alive && s.turn - s.wolf.born >= 8);
+BL.wolfGrown = s => !!(s.wolf && s.wolf.alive && s.turn - s.wolf.born >= BL.tameOf(s).grow);
 const _swp = BL.swordPow;
-BL.swordPow = s => _swp(s) + (BL.wolfGrown(s) ? 2 : 0);
+BL.swordPow = s => _swp(s) + (BL.wolfGrown(s) ? BL.tameOf(s).pow : 0);
 function wolfSeason(s) {
   const w = s.wolf; if (!w || !w.alive) return;
   const age = (s.turn - w.born) / 4;
-  if (age >= 12 && chance(s, 0.15)) { w.alive = 0; chron(s, `${w.name}, your dire wolf, died old, by the fire.`, true); say(s, `${w.name} died in the night, old and grey, at the foot of your bed.`); return; }
-  if (BL.wolfGrown(s) && !w.grownSaid) { w.grownSaid = 1; say(s, `${w.name} is grown: the size of a pony, and goes everywhere you go. In a fight, ${w.name} goes for their throat.`); }
+  const T = BL.tameOf(s);
+  if (age >= 12 && chance(s, 0.15)) { w.alive = 0; chron(s, `${w.name}, your ${T.one}, died old, by the fire.`, true); say(s, `${w.name} died in the night, old and grey, at the foot of your bed.`); return; }
+  if (BL.wolfGrown(s) && !w.grownSaid) { w.grownSaid = 1; say(s, `${w.name} is grown: ${T.size}, and goes everywhere you go. In a fight, ${w.name} ${T.what}.`); }
   // with a grown wolf and your own lands, a pack grows around it: war wolves
   if (BL.wolfGrown(s) && s.title >= 4 && s.season === 1) {
-    let co = s.companies.find(c => c.type === "warwolves");
-    const cap0 = 20 + (BL.hasBuilding && BL.hasBuilding(s, "barracks") ? 20 : 0);
-    if (!co) { co = X.newCompany(s, "warwolves", 0, `${w.name}'s Pack`); co.house = 1; co.trained = 1; co.gear = 1; }
-    if (co.men < cap0) { const n = Math.min(cap0 - co.men, ri(s, 3, 6)); co.men += n; if (n) say(s, `${n} more wolves have come to ${w.name}'s pack. Your kennel-masters are learning to fight with them.`); }
+    let co = s.companies.find(c => c.type === T.unit);
+    const cap0 = T.cap + (BL.hasBuilding && BL.hasBuilding(s, "barracks") ? T.cap : 0);
+    if (!co) { co = X.newCompany(s, T.unit, 0, `${w.name}'s ${T.pack}`); co.house = 1; co.trained = 1; co.gear = 1; }
+    if (co.men < cap0) { const n = Math.min(cap0 - co.men, ri(s, Math.max(1, Math.round(T.cap / 6)), Math.max(2, Math.round(T.cap / 3.5)))); co.men += n; if (n) say(s, `${n} more ${C.UNITS[T.unit].plural} have joined ${w.name}'s ${T.pack.toLowerCase()}. Your beast-masters are learning to fight with them.`); }
   }
 }
 

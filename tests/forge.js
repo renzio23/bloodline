@@ -15,6 +15,19 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const tag = vp.width, shot = async n => { await page.waitForTimeout(150); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
     const P = require("./phone.js")(page), tap = P.tap;
     await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
+    // v1.2: pick where you start; each region shows its perk and beasts, and the game begins there
+    for (const [rid, town] of [["dusk", "Heron Ford"], ["winter", "Rime Ford"]]) {
+      await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
+      await tap('[data-a="new"]'); await tap(`[data-a="pickstart"][data-id="${rid}"]`);
+      if (!(await page.locator(`[data-a="pickstart"][data-id="${rid}"].on`, { hasText: "Beasts to tame" }).count())) errors.push(`${tag}: ${rid} card shows no perk/beasts`);
+      if (rid === "dusk") { await page.locator(`[data-a="pickstart"][data-id="${rid}"]`).scrollIntoViewIfNeeded(); await shot("start-pick"); }
+      await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+      const st = await page.evaluate(() => { const s = window.__BL_UI.S; return { start: s.start, txt: document.body.innerText }; });
+      if (st.start !== rid) errors.push(`${tag}: started in ${st.start}, not ${rid}`);
+      if (/\{[a-zA-Z]+\}/.test(st.txt)) errors.push(`${tag}: raw token on screen in ${rid}: ${st.txt.match(/\{[a-zA-Z]+\}/)[0]}`);
+      if (!st.txt.includes(town)) errors.push(`${tag}: ${rid} start never names ${town} (its own battle)`);
+    }
+    await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 9000; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";

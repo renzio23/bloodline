@@ -12,12 +12,12 @@ const comp = s => s.companion && s.companion.alive ? s.companion.name : null;
 /* ================= the origin ================= */
 ev({ id: "origin", manual: 1, title: "The night it found you",
   text: s => ({
-    farmhand: "Ploughing the last furrow by the Downs, your blade struck stone. Not stone: a door. That night, something under the hills began to call your name.",
+    farmhand: "Ploughing the last furrow by {hills}, your blade struck stone. Not stone: a door. That night, something under the hills began to call your name.",
     squire: "The night your knight died, you sat vigil by his body. Near dawn you were no longer alone in the chapel.",
-    orphan: "Running from the watch, you hid in the old crypts under Harrowgate. Something in the dark had been waiting for someone exactly like you.",
+    orphan: "Running from the watch, you hid in the old crypts under {town}. Something in the dark had been waiting for someone exactly like you.",
     bastard: "On your sixteenth name-day a stranger left a gift at your door, wrapped in black cloth, with no name.",
     acolyte: "Cleaning the locked library, you found a shelf behind the shelf. The books there were not about the gods.",
-    sellchild: "After your father's company broke at Redford, you walked the field among the dead. One of them sat up and spoke to you.",
+    sellchild: "After your father's company broke at {battle}, you walked the field among the dead. One of them sat up and spoke to you.",
     apprentice: "Your mistress in the fen always said the power would come looking for you. Tonight it knocked."
   }[s.hero.bg]) + " Three paths opened. You may walk only one.",
   choices: s => {
@@ -25,7 +25,7 @@ ev({ id: "origin", manual: 1, title: "The night it found you",
     return bg.origins.map(o => ({ t: root.BLC.ORIGINS[o].name, hint: root.BLC.ORIGINS[o].blurb, go(s, h) { h.setOrigin(s, o); return ORIGIN_TEXT[o](s); } }));
   } });
 const ORIGIN_TEXT = {
-  witch: s => "In Kessmoor Fen, an old woman with river-weed in her hair took your hand. \"You'll do,\" said Old Morwen. \"I'm dying, and the art must go somewhere.\" She taught you the first words that night.",
+  witch: s => "In {fen}, an old woman with river-weed in her hair took your hand. \"You'll do,\" said Old Morwen. \"I'm dying, and the art must go somewhere.\" She taught you the first words that night.",
   book: s => "The book was bound in something that wasn't leather, and half its pages were cut out. A defrocked monk called Brother Aldous found you a week later. \"I can read that,\" he said. \"I've been looking for it for thirty years.\"",
   ring: s => "The ring was bone, carved with a hundred tiny faces. When you put it on, the dead in the churchyard turned in their graves to face you. A grey-haired woman named Ysolde was waiting at the gate. \"It chose you,\" she said. \"I'm sorry.\"",
   pact: s => "You spoke into the dark, and the dark answered. In the morning a man stood at the foot of your bed, pale as candle-wax. \"My master accepts,\" said the Pale Envoy. \"There will be favours asked.\""
@@ -33,7 +33,7 @@ const ORIGIN_TEXT = {
 
 /* ================= companions ================= */
 ev({ id: "witch_hunter", once: 1, when: s => O(s) === "witch" && s.turn >= 4, w: 3, title: "Morwen's old enemy",
-  text: "\"A witch-hunter called Gideon Marsh burned my sister forty years ago,\" Morwen says. \"He's old now, and he's in Harrowgate. I'd like him dead before I am.\"",
+  text: "\"A witch-hunter called Gideon Marsh burned my sister forty years ago,\" Morwen says. \"He's old now, and he's in {town}. I'd like him dead before I am.\"",
   choices: [
     { t: "Kill him for her", hint: "A fight, and a debt repaid.", go(s, h) { h.fight(s, "inquisitor", 0.75, "You find Gideon Marsh alone at evening prayer. He knows what you are the moment he sees you.", "witch_hunter"); return "You went looking for Gideon Marsh."; } },
     { t: "Refuse", go(s, h) { h.bond(s, -15); return "Morwen says nothing for three days. Then she teaches you again, more coldly."; } }
@@ -103,14 +103,14 @@ ev({ id: "ring_stolen", once: 1, when: s => O(s) === "ring" && s.turn >= 14, w: 
     { t: "Let Ysolde track it", hint: "Needs a strong bond.", req: s => !comp(s) ? "Ysolde is gone." : null, go(s, h) { if (s.companion.bond >= 50) { h.bond(s, 6); return "Ysolde finds it in a pawnbroker's drawer by nightfall. She doesn't ask what you'd have done without her."; } s.hero.necro = Math.max(0, s.hero.necro - 60); return "It takes her a month. You feel every day of it. (-60 necromancy xp)"; } }
   ],
   after(s, h, r) { if (r === "won") return `The ring is back on your finger, warm as blood. ${h.gain(s, { necro: 20 })}.`; s.hero.necro = Math.max(0, s.hero.necro - 80); return "He got away. You buy the ring back from a fence a month later, poorer and weaker. (-80 necromancy xp)"; } });
-ev({ id: "old_battlefield", cd: 14, when: s => O(s) && T(s) >= 1, w: 1, title: "The old dead of Redford",
-  text: "A spring flood has washed open a mass grave under the Redford bank: soldiers from a war nobody remembers.",
+ev({ id: "old_battlefield", cd: 14, when: s => O(s) && T(s) >= 1, w: 1, title: "The old dead of {battle}",
+  text: "A spring flood has washed open a mass grave under the {battle} bank: soldiers from a war nobody remembers.",
   choices: [
     { t: "Come back at night", go(s, h) { const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(h.ri(s, 10, 25), room)); s.hollow.skeleton += n; return n ? `${n} old soldiers stand up out of the mud and follow you into the Hollow. ${h.gain(s, { necro: 25, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
     { t: "Let them lie", go: () => "The river can have them." }
   ] });
 ev({ id: "merchant_patron", once: 1, when: s => T(s) >= 2 && st(s, "presence") >= 9, w: 1.2, title: "A merchant prince",
-  text: "Ottavia Brandt, who owns half the salt barges on the Kess, wants a company she can call on. She offers a fat purse to keep you sweet.",
+  text: "Ottavia Brandt, who owns half the salt barges on {river}, wants a company she can call on. She offers a fat purse to keep you sweet.",
   choices: [
     { t: "Take her coin", go(s, h) { s.flags.patron = 1; return `${h.gain(s, { gold: 150, renown: 2 })}. She'll call on you one day.`; } },
     { t: "Stay free", go(s, h) { return `${h.gain(s, { renown: 1 })}. Sellswords who can't be bought are rare.`; } }
@@ -131,7 +131,7 @@ ev({ id: "orphan_friends", cd: 10, when: s => s.hero.bg === "orphan" && s.suspic
     { t: "Thank her and walk on", go: () => "She shrugs." }
   ] });
 ev({ id: "witch_burning", cd: 12, when: s => O(s) && s.turn >= 6, w: 1.2, title: "A burning in the square",
-  text: "The Church has found a witch in Harrowgate: a midwife who knows nothing about the art. They'll burn her at noon.",
+  text: "The Church has found a witch in {town}: a midwife who knows nothing about the art. They'll burn her at noon.",
   choices: [
     { t: "Let it happen", hint: "Eyes go elsewhere.", go(s, h) { return `You watch the smoke rise with everyone else. The hunt for the real witch quiets. ${h.gain(s, { suspicion: -10 })}.`; } },
     { t: "Free her in the night", hint: "A fight with the guard.", go(s, h) { h.fight(s, "knight", 0.7, "You cut through the back of the gaol. A guard sergeant blocks the corridor.", "witch_burning"); return "You went to free the midwife."; } },
@@ -139,16 +139,16 @@ ev({ id: "witch_burning", cd: 12, when: s => O(s) && s.turn >= 6, w: 1.2, title:
   ],
   after(s, h, r) { if (r === "won") { h.chron(s, "Freed a midwife condemned as a witch."); return `She escapes into the fen. ${h.gain(s, { renown: 2, suspicion: 6 })}.${h.has(s, "cruel") ? "" : ""}`; } return `You ran before they saw your face. She burned anyway. ${h.gain(s, { suspicion: 3 })}.`; } });
 ev({ id: "inquisitor", cd: 12, when: s => s.suspicion >= 60 && s.suspicion < 85, w: 6, title: "The inquisitor",
-  text: "An inquisitor of the Church has come to Harrowgate: Matthias Crane, grey-eyed and patient. He's asking questions about you by name.",
+  text: "An inquisitor of the Church has come to {town}: Matthias Crane, grey-eyed and patient. He's asking questions about you by name.",
   choices: [
     { t: "Donate generously to his order", hint: "100 gold.", req: s => s.gold < 100 ? "Needs 100 gold." : null, go(s, h) { return `Crane thanks you warmly and keeps watching. ${h.gain(s, { gold: -100, suspicion: -15 })}.`; } },
     { t: "Give him someone else", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.35 + st(s, "cunning") * 0.03)) { h.chron(s, "Fed the inquisitor a false trail; an innocent man hanged."); return `A charcoal-burner hangs for your crimes. ${h.gain(s, { suspicion: -22, infamy: 3 })}.`; } return `Crane sees through it, and smiles. ${h.gain(s, { suspicion: 10 })}.`; } },
-    { t: "Kill him on the road", hint: "He's no priest with a sword.", go(s, h) { h.fight(s, "inquisitor", 1.0, "You catch Matthias Crane on the Highgate road at dusk. He draws a blade blessed against things like you.", "inquisitor"); return "You went after the inquisitor."; } },
-    { t: "Leave Harrowgate for a season", go(s, h) { s.contracts = []; return `You take your band into the hills. ${h.gain(s, { suspicion: -10, renown: -2 })}.`; } }
+    { t: "Kill him on the road", hint: "He's no priest with a sword.", go(s, h) { h.fight(s, "inquisitor", 1.0, "You catch Matthias Crane on the {patronHold} road at dusk. He draws a blade blessed against things like you.", "inquisitor"); return "You went after the inquisitor."; } },
+    { t: "Leave {town} for a season", go(s, h) { s.contracts = []; return `You take your band into the hills. ${h.gain(s, { suspicion: -10, renown: -2 })}.`; } }
   ],
   after(s, h, r) { if (r === "won") { s.flags.killedInquisitor = (s.flags.killedInquisitor || 0) + 1; h.chron(s, "Killed the inquisitor Matthias Crane.", true); return `Crane dies in the ditch. The Church will send another, angrier. ${h.gain(s, { suspicion: -12, infamy: 6 })}.`; } return `He let you live, which is worse. ${h.gain(s, { suspicion: 15 })}.`; } });
 ev({ id: "accused", cd: 6, when: s => s.suspicion >= 85 && s.suspicion < 100, w: 10, force: 1, title: "Accused",
-  text: "A priest stands on the steps of the Harrowgate church and names you a necromancer before half the town.",
+  text: "A priest stands on the steps of the {town} church and names you a necromancer before half the town.",
   choices: [
     { t: "Answer him before the crowd", hint: "Presence.", go(s, h) { if (h.chance(s, 0.25 + st(s, "presence") * 0.03 + (h.has(s, "silver") ? 0.15 : 0))) return `You laugh, and the crowd laughs with you. ${h.gain(s, { suspicion: -18 })}.`; return `The crowd isn't laughing. ${h.gain(s, { suspicion: 6 })}.`; } },
     { t: "Flee with what you can carry", go(s, h) { s.gold = Math.floor(s.gold / 2); for (const c of s.companies) c.men = Math.floor(c.men * 0.7); return `You ride out at night. Half your gold and a third of your men stay behind. ${h.gain(s, { suspicion: -25, renown: -5 })}.`; } },
@@ -159,19 +159,19 @@ ev({ id: "trial", cd: 4, when: s => s.suspicion >= 100, w: 100, force: 1, title:
   text: "They come for you at dawn with chains and torches. The pyre is already built.",
   choices: [
     { t: "Cut your way out", go(s, h) { h.fight(s, "inquisitor", 1.3, "The inquisitor's champion stands between you and the door.", "trial"); return "You fought."; } },
-    { t: "Talk your way out", hint: "Presence. Very hard.", go(s, h) { if (h.chance(s, 0.1 + st(s, "presence") * 0.02)) return `Somehow, impossibly, they let you go. ${h.gain(s, { suspicion: -40 })}.`; h.die(s, "Burned as a necromancer in the square at Harrowgate"); return "They didn't listen."; } },
+    { t: "Talk your way out", hint: "Presence. Very hard.", go(s, h) { if (h.chance(s, 0.1 + st(s, "presence") * 0.02)) return `Somehow, impossibly, they let you go. ${h.gain(s, { suspicion: -40 })}.`; h.die(s, root.BL.htext(s, "Burned as a necromancer in the square at {town}")); return "They didn't listen."; } },
     { t: "Reveal yourself", hint: "Not an escape: a declaration. Your lords and your dead stand with you, and the Church calls a holy war.", show: s => s.title >= 3 && root.BL.hollowCount(s) > 0 && s.crown && !s.crown.revealed, go(s, h) { return root.BL.reveal(s, "forced") + " The pyre is never lit."; } },
-    { t: "Open the Hollow", hint: "Your dead tear the gaol apart. Everyone will know.", show: s => root.BL.hollowCount(s) > 0, go(s, h) { s.suspicion = 60; s.flags.outed = 1; h.chron(s, "The dead broke Harrowgate's gaol open to free their master.", true); return `The walls come down. You walk out through screaming streets. ${h.gain(s, { infamy: 30, renown: -10 })}.`; } }
+    { t: "Open the Hollow", hint: "Your dead tear the gaol apart. Everyone will know.", show: s => root.BL.hollowCount(s) > 0, go(s, h) { s.suspicion = 60; s.flags.outed = 1; h.chron(s, "The dead broke {town}'s gaol open to free their master.", true); return `The walls come down. You walk out through screaming streets. ${h.gain(s, { infamy: 30, renown: -10 })}.`; } }
   ],
-  after(s, h, r) { if (r === "won") { s.suspicion = 70; return `You escape over the walls, a hunted outlaw. ${h.gain(s, { infamy: 12, renown: -5 })}.`; } h.die(s, "Burned as a necromancer in the square at Harrowgate"); return ""; } });
+  after(s, h, r) { if (r === "won") { s.suspicion = 70; return `You escape over the walls, a hunted outlaw. ${h.gain(s, { infamy: 12, renown: -5 })}.`; } h.die(s, root.BL.htext(s, "Burned as a necromancer in the square at {town}")); return ""; } });
 ev({ id: "church_tithe", cd: 12, when: s => T(s) >= 2, w: 1.2, title: "The Church's tithe",
-  text: "A deacon arrives with a ledger. Free companies in the March are to pay a tithe for the Church's protection.",
+  text: "A deacon arrives with a ledger. Free companies in {region} are to pay a tithe for the Church's protection.",
   choices: [
     { t: "Pay it", hint: "A tenth of your gold.", go(s, h) { const g = Math.round(s.gold / 10); return `The deacon blesses your banner. ${h.gain(s, { gold: -g, suspicion: -6 })}.`; } },
     { t: "Refuse", go(s, h) { return `The deacon writes your name in a different ledger. ${h.gain(s, { suspicion: 5, renown: 1 })}.`; } }
   ] });
 ev({ id: "drunk_priest", cd: 14, when: s => O(s) && s.turn >= 4, w: 1, title: "A drunk priest",
-  text: "A priest deep in his cups tells the tavern that the Church knows a necromancer walks the March. \"We'll find him,\" he slurs. \"We always do.\"",
+  text: "A priest deep in his cups tells the tavern that the Church knows a necromancer walks {region}. \"We'll find him,\" he slurs. \"We always do.\"",
   choices: [
     { t: "Buy him drinks and listen", hint: "5 gold.", req: s => s.gold < 5 ? "Needs 5 gold." : null, go(s, h) { return `He tells you which villages they're watching. ${h.gain(s, { gold: -5, suspicion: -5 })}.`; } },
     { t: "Leave", go: () => "You finish your ale and go." }
@@ -205,7 +205,7 @@ ev({ id: "dead_whisper", cd: 14, when: s => root.BL.artRank(s) >= 2, w: 1, title
     { t: "Shut them out", go: () => "Silence, eventually." }
   ] });
 ev({ id: "fen_lights", cd: 12, when: s => O(s) && s.turn >= 8, w: 1, title: "Lights in the fen",
-  text: "Blue lights move across Kessmoor Fen at night. Someone else is practising the art out there.",
+  text: "Blue lights move across {fen} at night. Someone else is practising the art out there.",
   choices: [
     { t: "Find them", go(s, h) { h.fight(s, "wight", 1.3, "You find a ring of stones and something that used to be a witch.", "fen_lights"); return "You went into the fen."; } },
     { t: "Stay away", go: () => "Not your business. Yet." }
@@ -221,14 +221,14 @@ ev({ id: "tavern_brawl", cd: 6, when: s => T(s) <= 1, w: 1.3, title: "A tavern b
   ],
   after(s, h, r) { return r === "won" ? `He won't try that again. ${h.gain(s, { renown: 1 })}.` : "You wake up in the gutter with a lump on your head."; } });
 ev({ id: "bandit_toll", cd: 6, when: s => T(s) === 0, w: 1.3, title: "A toll on the road",
-  text: "Three bandits block the Redford road and demand a toll.",
+  text: "Three bandits block the {battle} road and demand a toll.",
   choices: [
     { t: "Pay them", hint: "5 gold.", go(s, h) { return `${h.gain(s, { gold: -Math.min(5, s.gold) })}.`; } },
     { t: "Fight their leader", go(s, h) { h.fight(s, "bandit", 1.1, "The biggest one steps forward.", "bandit_toll"); return "You drew."; } }
   ],
   after(s, h, r) { return r === "won" ? `The others run. Their purses don't. ${h.gain(s, { gold: h.ri(s, 6, 14), renown: 2 })}.` : `They take the toll and a bit more. ${h.gain(s, { gold: -Math.min(10, s.gold) })}.`; } });
 ev({ id: "caravan_alone", cd: 5, when: s => T(s) === 0 && s.turn >= 1, w: 1.5, title: "A merchant needs a guard",
-  text: "A wool merchant offers 12 gold to anyone who'll walk beside his cart to Redford.",
+  text: "A wool merchant offers 12 gold to anyone who'll walk beside his cart to {battle}.",
   choices: [
     { t: "Take the job", go(s, h) { if (h.chance(s, 0.5)) { h.fight(s, "bandit", 1, "Halfway there, a bandit jumps from the ditch.", "caravan_alone"); return "You took the job."; } return `An uneventful walk. ${h.gain(s, { gold: 12, renown: 1 })}.`; } },
     { t: "Not today", go: () => "He finds someone else." }
@@ -259,11 +259,11 @@ ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && s.turn >= 4, w: 2, title
     { t: "Challenge him", go(s, h) { h.fight(s, "rival", 1, "The square clears. Varn grins and draws.", "rival_varn"); return "You challenged Varn."; } },
     { t: "Ignore him", go(s, h) { return `${h.gain(s, { renown: -2 })}.`; } }
   ],
-  after(s, h, r) { if (r === "won") { s.flags.varnBeaten = s.turn; h.chron(s, "Humbled Varn the Red in Harrowgate market."); return `Varn yields, bleeding and furious. He'll remember. ${h.gain(s, { renown: 5 })}.`; } return `Varn lets you live, laughing. ${h.gain(s, { renown: -3 })}.`; } });
+  after(s, h, r) { if (r === "won") { s.flags.varnBeaten = s.turn; h.chron(s, "Humbled Varn the Red in {town} market."); return `Varn yields, bleeding and furious. He'll remember. ${h.gain(s, { renown: 5 })}.`; } return `Varn lets you live, laughing. ${h.gain(s, { renown: -3 })}.`; } });
 ev({ id: "varn_revenge", once: 1, when: s => s.flags.varnBeaten && s.turn >= s.flags.varnBeaten + 8 && root.BL.men(s) >= 60, w: 3, title: "Varn returns",
-  text: "Varn the Red is back, with his whole company and a scar you gave him. He's waiting at Redford.",
+  text: "Varn the Red is back, with his whole company and a scar you gave him. He's waiting at {battle}.",
   choices: [
-    { t: "Meet him at Redford", go(s, h) { const n = Math.round(root.BL.men(s) * h.rf(s, 0.8, 1.2)); h.battle(s, { name: "Varn's revenge", place: "redford", att: "them", enemy: h.enemy(s, "raiders", n), intro: "Varn's Crimson Spears come down to the ford, singing.", chain: "event" }); return "You marched to Redford."; } },
+    { t: "Meet him at {battle}", go(s, h) { const n = Math.round(root.BL.men(s) * h.rf(s, 0.8, 1.2)); h.battle(s, { name: "Varn's revenge", place: root.BL.hplace(root.BL.start(s).battle), att: "them", enemy: h.enemy(s, "raiders", n), intro: "Varn's Crimson Spears come down to the ford, singing.", chain: "event" }); return "You marched to Redford."; } },
     { t: "Avoid him", go(s, h) { return `You take the long road. People notice. ${h.gain(s, { renown: -4 })}.`; } }
   ] });
 ev({ id: "camp_fever", cd: 16, when: s => root.BL.men(s) >= 50, w: 1, title: "Camp fever",
@@ -280,7 +280,7 @@ ev({ id: "hungry_village", cd: 10, when: s => root.BL.men(s) >= 40, w: 1, title:
     { t: "March on", go: () => "You don't look back." }
   ] });
 ev({ id: "harvest_fair", cd: 8, when: s => s.season === 2, w: 1.5, title: "The harvest fair",
-  text: "Harrowgate's harvest fair: cheap grain, cheaper ale, and an archery contest.",
+  text: "{town}'s harvest fair: cheap grain, cheaper ale, and an archery contest.",
   choices: [
     { t: "Buy grain while it's cheap", hint: "20 gold for 30 food.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `${h.gain(s, { gold: -20, food: 30 })}.`; } },
     { t: "Enter the contest", hint: "Agility.", go(s, h) { if (h.chance(s, 0.2 + st(s, "agility") * 0.025)) return `You split the wand. ${h.gain(s, { renown: 3, gold: 15 })}.`; return "A respectable fourth."; } },
@@ -304,7 +304,7 @@ ev({ id: "wounded_stranger", cd: 10, when: s => s.turn >= 2, w: 1, title: "A wou
     { t: "Ride on", go: () => "Not your problem." }
   ] });
 ev({ id: "old_soldier", once: 1, when: s => T(s) >= 1 && !s.books.includes("vegetius") && !s.tactics.shieldwall, w: 2, title: "An old soldier's book",
-  text: "An old soldier in the Harrowgate almshouse owns one thing of value: a battered copy of Vegetius, On Military Matters. He'll trade it for a cask of wine.",
+  text: "An old soldier in the {town} almshouse owns one thing of value: a battered copy of Vegetius, On Military Matters. He'll trade it for a cask of wine.",
   choices: [
     { t: "Buy him the cask", hint: "15 gold.", req: s => s.gold < 15 ? "Needs 15 gold." : null, go(s, h) { h.addBook(s, "vegetius"); return `He gives you the book and a toast. ${h.gain(s, { gold: -15 })}. Study it to learn the shield wall.`; } },
     { t: "Not now", go: () => "He shrugs and drinks water." }
@@ -329,9 +329,9 @@ ev({ id: "captains_feud", cd: 12, when: s => s.companies.length >= 2 && !!s.comp
     { t: "Pay them both off", hint: "20 gold.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `${h.gain(s, { gold: -20 })}.`; } }
   ] });
 ev({ id: "champion_challenge", cd: 10, when: s => root.BL.swordRank(s) >= 3, w: 1.3, title: "A challenge",
-  text: "A knight of renown has heard you're the best blade in the March. He'd like to find out.",
+  text: "A knight of renown has heard you're the best blade in {region}. He'd like to find out.",
   choices: [
-    { t: "Accept", go(s, h) { h.fight(s, "knight", 1.35, "You meet in the Highgate tiltyard before a crowd.", "champion_challenge"); return "You accepted."; } },
+    { t: "Accept", go(s, h) { h.fight(s, "knight", 1.35, root.BL.htext(s, "You meet in the {patronHold} tiltyard before a crowd."), "champion_challenge"); return "You accepted."; } },
     { t: "Decline", go(s, h) { return `${h.gain(s, { renown: -2 })}.`; } }
   ],
   after(s, h, r) { return r === "won" ? `The crowd roars your name. ${h.gain(s, { renown: 8 })}.` : "He's gracious in victory, which hurts more."; } });
@@ -345,19 +345,19 @@ ev({ id: "market_armour", cd: 8, when: s => s.hero.armour < 3, w: 1, title: "Sec
 
 /* ================= background stories ================= */
 ev({ id: "bastard_claim", once: 1, when: s => s.hero.bg === "bastard" && T(s) >= 2, w: 3, title: "Your father's name",
-  text: "An old servant of Highgate recognises your face in the street and goes pale. \"You're Lord Alric's get,\" she whispers. Lord Alric Vane: your liege's dead elder brother.",
+  text: "An old servant of {patronHold} recognises your face in the street and goes pale. \"You're Lord Alric's get,\" she whispers. Lord Alric {patronFamily}: the dead elder brother of {patron}.",
   choices: [
-    { t: "Keep it quiet", go(s, h) { s.flags.claim = 1; h.chron(s, "Learned the truth: a bastard of Lord Alric Vane, with a claim to Highgate."); return "A claim to Highgate is a dangerous thing to have. You'll keep it for when it matters."; } },
-    { t: "Make it known", go(s, h) { s.flags.claim = 2; h.chron(s, "Revealed as the bastard of Lord Alric Vane."); return `Harrowgate talks of nothing else. Lord Vane is not amused. ${h.gain(s, { renown: 8 })}.`; } }
+    { t: "Keep it quiet", go(s, h) { s.flags.claim = 1; h.chron(s, "Learned the truth: a bastard of Lord Alric {patronFamily}, with a claim to {patronHold}."); return "A claim to {patronHold} is a dangerous thing to have. You'll keep it for when it matters."; } },
+    { t: "Make it known", go(s, h) { s.flags.claim = 2; h.chron(s, "Revealed as the bastard of Lord Alric {patronFamily}."); return `{town} talks of nothing else. {patronShort} is not amused. ${h.gain(s, { renown: 8 })}.`; } }
   ] });
 ev({ id: "acolyte_library", once: 1, when: s => s.hero.bg === "acolyte" && s.turn >= 6, w: 2, title: "The locked library",
-  text: "You still have a key to the Church library at Harrowgate. Nobody ever asked for it back.",
+  text: "You still have a key to the Church library at {town}. Nobody ever asked for it back.",
   choices: [
     { t: "Go back in", go(s, h) { if (h.chance(s, 0.7)) return `Another hidden shelf, another forbidden book. ${h.gain(s, { lore: 3 })}.`; return `A sexton catches you on the stairs. ${h.gain(s, { lore: 1, suspicion: 12 })}.`; } },
     { t: "Throw the key in the river", go: () => "Safer that way." }
   ] });
 ev({ id: "apprentice_elders", once: 1, when: s => s.hero.bg === "apprentice" && s.turn >= 1, w: 3, title: "The village elders",
-  text: "The elders of your old village come to Harrowgate. \"Your mistress was a witch,\" says the eldest. \"Are you?\"",
+  text: "The elders of your old village come to {town}. \"Your mistress was a witch,\" says the eldest. \"Are you?\"",
   choices: [
     { t: "Lie to their faces", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.4 + st(s, "cunning") * 0.03)) return `They believe you. Mostly. ${h.gain(s, { suspicion: -5 })}.`; return `They don't. ${h.gain(s, { suspicion: 6 })}.`; } },
     { t: "Frighten them", go(s, h) { return `They leave quickly and talk slowly, if at all. ${h.gain(s, { infamy: 2, suspicion: 2 })}.`; } }
@@ -377,31 +377,33 @@ ev({ id: "farm_family", cd: 12, when: s => s.hero.bg === "farmhand" && s.gold >=
   choices: [{ t: "Send 20 gold", go(s, h) { return `${h.gain(s, { gold: -20, renown: 1 })}. They'll eat this winter.`; } }, { t: "You can't spare it", go: () => "You burn the letter." }] });
 
 /* ================= Lord Vane and the road to land ================= */
-ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitation to Highgate",
-  text: "Lord Corwin Vane has heard of your company. He invites you to dine at Highgate.",
+ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitation to {patronHold}",
+  text: "{patron} has heard of your company. {He} invites you to dine at {patronHold}.",
   choices: [
-    { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `Vane laughs at your stories and remembers your name. ${h.gain(s, { renown: 5 })}.`; } return "You spill wine on his steward. He forgets you by morning."; } },
+    { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `{patronShort} laughs at your stories and remembers your name. ${h.gain(s, { renown: 5 })}.`; } return "You spill wine on {his} steward. {He} forgets you by morning."; } },
     { t: "Decline politely", go: () => "Lords can wait." }
   ] });
-ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 700 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "Lord Vane's war",
-  text: "A rider from Highgate. Lord Harlan Thorne has crossed the Kess with an army, and Lord Vane needs every sword in the March. \"Win this for me,\" his letter says, \"and Ashford is yours.\" Ashford: a keep with no lord. You could also just take it.",
+ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 700 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "{patronShort}'s war",
+  text: "A rider from {patronHold}. {enemy} has crossed {river} with an army, and {patronShort} needs every sword in {region}. \"Win this for me,\" the letter says, \"and {grant} is yours.\" {grant}: a keep with no lord. You could also just take it.",
   choices: [
-    { t: "Fight for Vane at Redford", hint: "Your army plus 1,500 of Vane's levies, against Thorne's host.", go(s, h) {
+    { t: "Fight for {patronShort} at {battle}", hint: "Your army plus 1,500 of {patronShort}'s levies, against {enemyShort}'s host.", go(s, h) {
       s.flags.vaneWar = 1; const n = Math.round(root.BL.men(s) * h.rf(s, 2.3, 2.9)) + 1500;
-      h.battle(s, { name: "The Battle of Redford", place: "redford", att: "them", big: 1, chain: "redford", enemyName: "Lord Thorne's host", enemy: Object.assign(h.enemy(s, "host", n), { gen: 6 }),
-        allies: [{ name: "Vane's levies", type: "levy", men: 1500 }], intro: "Thorne's host comes down to the ford at dawn: banners as far as you can see." });
-      return "You rode to Redford."; } },
-    { t: "Take Ashford for yourself", hint: "Storm the keep. Vane won't forgive it.", go(s, h) {
+      const HM = root.BL.home(s), K = HM.K;
+      h.battle(s, { name: `The Battle of ${HM.battle.replace(/^the /, "the ")}`, place: root.BL.hplace(K.battle), att: "them", big: 1, chain: "redford", enemyName: `${HM.enemyShort}'s host`, enemy: Object.assign(h.enemy(s, "host", n), { gen: 6 }),
+        allies: [{ name: `${HM.patronShort}'s levies`, type: "levy", men: 1500 }], intro: `${HM.enemyShort}'s host comes down to the ford at dawn: banners as far as you can see.` });
+      return `You rode to ${HM.battle}.`; } },
+    { t: "Take {grant} for yourself", hint: "Storm the keep. {patronShort} won't forgive it.", go(s, h) {
       s.flags.vaneWar = 1; const n = Math.round(root.BL.men(s) * h.rf(s, 0.9, 1.2));
-      h.battle(s, { name: "The taking of Ashford", place: "ashford", att: "you", big: 1, chain: "ashford", enemyName: "the Ashford garrison", enemy: Object.assign(h.enemy(s, "host", n), { gen: 4 }), intro: "Ashford's walls are low and old. Its garrison is not." });
-      return "You marched on Ashford."; } },
-    { t: "Not yet", go(s, h) { s.flags.vaneRetry = s.turn + 4; return "You send your regrets. Vane will ask again, if he survives."; } }
+      const HM = root.BL.home(s);
+      h.battle(s, { name: `The taking of ${HM.grant}`, place: root.BL.hplace(HM.K.grant), att: "you", big: 1, chain: "ashford", enemyName: `the ${HM.grant} garrison`, enemy: Object.assign(h.enemy(s, "host", n), { gen: 4 }), intro: `${HM.grant}'s walls are low and old. Its garrison is not.` });
+      return `You marched on ${HM.grant}.`; } },
+    { t: "Not yet", go(s, h) { s.flags.vaneRetry = s.turn + 4; return "You send your regrets. {patronShort} will ask again, if {he} survives."; } }
   ] });
-ev({ id: "grant", manual: 1, title: "Ashford",
-  text: s => s.flags.landWon === "service" ? "Lord Vane keeps his word. Before the whole of Highgate he names you Lord of Ashford, its keep, its fields and its village." : "Ashford is yours by the sword. Lord Vane rages at Highgate, but he has no army left to take it back. Not yet.",
-  choices: [{ t: "Found your house", go(s, h) { h.chron(s, s.flags.landWon === "service" ? "Granted Ashford by Lord Vane for victory at Redford." : "Took Ashford by force.", true); s.flags.needHouse = 1; h.house(s); return "Every lord needs a house name, a sigil and words."; } }] });
+ev({ id: "grant", manual: 1, title: "{grant}",
+  text: s => s.flags.landWon === "service" ? `{patronShort} keeps {his} word. Before the whole of {patronHold} {he} names you ${s.hero.sex === "f" ? "Lady" : "Lord"} of {grant}, its keep, its fields and its village.` : "{grant} is yours by the sword. {patronShort} rages at {patronHold}, but has no army left to take it back. Not yet.",
+  choices: [{ t: "Found your house", go(s, h) { h.chron(s, root.BL.htext(s, s.flags.landWon === "service" ? "Granted {grant} by {patronShort} for victory at {battle}." : "Took {grant} by force."), true); s.flags.needHouse = 1; h.house(s); return "Every lord needs a house name, a sigil and words."; } }] });
 ev({ id: "first_court", once: 1, when: s => T(s) === 4, w: 50, force: 1, title: "Your first court",
-  text: "Your first morning as lord. A line of petitioners waits in Ashford's hall: a miller with a dispute, a widow owed rent, a boy who wants to be a knight.",
+  text: "Your first morning as lord. A line of petitioners waits in {grant}'s hall: a miller with a dispute, a widow owed rent, a boy who wants to be a knight.",
   choices: [{ t: "Hear them", go(s, h) { return `You do your best. Ruling is a different kind of war. ${h.gain(s, { renown: 3 })}. The Realm tab now shows Thalmere: its great houses, its lords, and what you could take.`; } }] });
 
 /* ================= omens ================= */
@@ -415,7 +417,7 @@ ev({ id: "north_omen", once: 1, when: s => s.turn >= 24, w: 1, title: "A village
   text: "Traders say a whole village beyond the Teeth is empty: doors open, fires cold, and tracks in the snow leading north. Too many tracks.",
   choices: [{ t: "Listen", go(s, h) { s.flags.omen = 1; h.chron(s, "Heard of a village beyond the Teeth emptied in a night."); return "Something is moving in the north. Not your problem. Not yet."; } }] });
 ev({ id: "great_houses", cd: 16, when: s => s.turn >= 8, w: 0.7, title: "News from beyond the hills",
-  text: "Merchants bring news of the great houses beyond the hills: marriages, feuds, a king who coughs blood. None of it touches the March. Yet.",
+  text: "Merchants bring news of the great houses beyond the hills: marriages, feuds, a king who coughs blood. None of it touches {region}. Yet.",
   choices: [{ t: "Interesting", go: () => "" }] });
 
 
@@ -457,12 +459,12 @@ ev({ id: "liege_call", manual: 1, valid: s => R(s).liege === arg(s),
     { t: "Send gold instead", req: s => s.gold >= 150 ? null : "Needs 150 gold.", go(s, h) { s.gold -= 150; R(s).houses[arg(s)].op += 5; return "150 gold buys you out of the fighting. Your liege notes it."; } },
     { t: "Refuse", go(s, h) { R(s).houses[arg(s)].op -= 25; return `House ${HO(arg(s)).name} will remember that you didn't come.`; } }
   ] });
-ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses.talbrook.war && R(s).hold.highgate.liege === "you", w: 30, force: 1,
-  title: "Terms from Brightwater",
-  text: "Lady Isolde Talbrook writes: the March was never worth a war. Swear to House Talbrook as Warden of the March, keep Highgate and all you've taken, and this ends today.",
+ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s).house].war && R(s).hold[RB().start(s).patron].liege === "you", w: 30, force: 1,
+  title: s => `Terms from ${RB().placeName(root.BLC.HOUSES[RB().start(s).house].seat)}`,
+  text: s => `${root.BLC.HOUSES[RB().start(s).house].head} writes: {region} was never worth a war. Swear to House {house} as Warden of {region}, keep {patronHold} and all you've taken, and this ends today.`,
   choices: [
-    { t: "Kneel and keep the March", go: (s, h) => RB().swearFealty(s, "talbrook") },
-    { t: "Refuse: the March is yours alone", go: (s, h) => `You send the letter back unanswered. ${h.gain(s, { renown: 4 })}.` }
+    { t: "Kneel and keep {region}", go: (s, h) => RB().swearFealty(s, RB().start(s).house) },
+    { t: "Refuse: {region} is yours alone", go: (s, h) => `You send the letter back unanswered. ${h.gain(s, { renown: 4 })}.` }
   ] });
 ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).length >= 1, w: 1.2, valid: s => RB().sworn(s).length >= 1,
   title: "A lord asks a favour",
@@ -484,14 +486,14 @@ ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).lengt
 const N = s => s.night;
 ev({ id: "night_call", cd: 10, when: s => O(s) && !N(s).unlocked && root.BL.hollowCount(s) >= 12 && T(s) >= 1, w: 3,
   title: "The dead grow restless",
-  text: s => `At night you feel them in the Hollow, waiting. By day you're ${root.BL.titleName(s).replace(/^./, c => c.toLowerCase())}, known to half the March. But a rider in a mask, with the dead at his back, would be known to no one.`,
+  text: s => `At night you feel them in the Hollow, waiting. By day you're ${root.BL.titleName(s).replace(/^./, c => c.toLowerCase())}, known to half {region}. But a rider in a mask, with the dead at his back, would be known to no one.`,
   choices: [
-    { t: "Ride out, masked", hint: "A second life by night: one night deed a season, on top of your day.", go(s, h) { h.mask(s); return "You'll need a name the March can whisper."; } },
+    { t: "Ride out, masked", hint: "A second life by night: one night deed a season, on top of your day.", go(s, h) { h.mask(s); return "You'll need a name {region} can whisper."; } },
     { t: "Not yet", go: () => "The dead can wait. They're good at it." }
   ] });
 ev({ id: "rider_hunter", cd: 8, when: s => N(s).unlocked && N(s).trail >= 60, w: 4,
   title: s => `Someone hunts ${N(s).name}`,
-  text: s => `A witchfinder named Brother Cole has come to the March. He isn't looking for a witch. He's looking for ${N(s).name}, and he's asking where certain people were on certain nights.`,
+  text: s => `A witchfinder named Brother Cole has come to {region}. He isn't looking for a witch. He's looking for ${N(s).name}, and he's asking where certain people were on certain nights.`,
   choices: [
     { t: "Ambush him at night", hint: "A fight. No witnesses, if you win.", go(s, h) { h.fight(s, "inquisitor", 1, "Brother Cole turns on the dark road, a blade already in his hand. He was expecting you.", "rider_hunter"); return ""; } },
     { t: "Feed him a false trail", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.3 + st(s, "cunning") * 0.03)) { N(s).trail = Math.max(0, N(s).trail - 20); return "Cole rides off after a carter in the next valley. -20 trail."; } N(s).trail = Math.min(100, N(s).trail + 10); return "Cole sees through it, and now he's looking harder. +10 trail."; } },
@@ -513,7 +515,7 @@ ev({ id: "rider_offerings", once: 1, when: s => N(s).unlocked && N(s).legend >= 
   choices: [{ t: "Leave them be", go: (s, h) => `${h.gain(s, { food: 20 })}. The poor are on your side, if they only knew it.` }] });
 ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60, w: 4,
   title: s => `The Church names ${N(s).name} a demon`,
-  text: s => `From every pulpit in the March: ${N(s).name} is a creature of the pit, and anyone who shelters it will burn. The inquisitors have a new quarry, and it isn't you. Not by name.`,
+  text: s => `From every pulpit in {region}: ${N(s).name} is a creature of the pit, and anyone who shelters it will burn. The inquisitors have a new quarry, and it isn't you. Not by name.`,
   choices: [{ t: "Good", go(s, h) { N(s).trail = Math.min(100, N(s).trail + 10); return `The hunt for the rider sharpens (+10 trail), but eyes slide off you. ${h.gain(s, { suspicion: -8 })}.`; } }] });
 
 
