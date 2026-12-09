@@ -22,14 +22,16 @@ const knightName = (s, sex) => `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAME
 function newLegend(s, o) {
   const sex = o.sex || (chance(s, 0.15) ? "f" : "m"), used = (s.legends || []).map(l => l.epithet);
   const ep = o.epithet || pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
-  return Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: pick(s, C.LEGEND_DEEDS), alive: 1, courted: -99 }, o);
+  const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: pick(s, C.LEGEND_DEEDS), alive: 1, courted: -99 }, o);
+  if (l.spear == null && chance(s, l.at === "h:aurel" ? 0.8 : 0.1)) l.spear = 1;   // v1.1.1: Sunvale's great warriors are mostly spearmen
+  return l;
 }
 function initLegends(s) {
   if (!s.crown || s.legends) return;
   s.legends = [];
   const lc = newLegend(s, { name: "Ser Edric Vantor", sex: "m", epithet: "the Unbroken", born: s.year - 58, sword: 5, at: "king", deed: "has guarded three kings and never lost a fight in fifty years", lc: 1 });
   s.legends.push(lc);
-  s.legends.push(newLegend(s, { name: "Ser Maris Holt", sex: "m", epithet: "the Red Lance", born: s.year - 33, at: "h:aurel", deed: "won the Harrowgate lists three years running" }));
+  s.legends.push(newLegend(s, { name: "Ser Maris Holt", sex: "m", epithet: "the Red Spear", born: s.year - 33, at: "h:aurel", spear: 1, deed: "held the bridge at Goldenfield alone with a spear against forty raiders" }));
   s.legends.push(newLegend(s, { name: "Dame Halla Stane", sex: "f", epithet: "the Long Shadow", born: s.year - 40, at: "h:garrow", deed: "has ridden beyond the Teeth and come back, four times" }));
   if (chance(s, 0.5) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest") s.legends.push(starbearer(s));
   const kc = s.kc = { wall: [], council: {}, lc: lc.id };
@@ -176,8 +178,8 @@ X.startBattle = function (s, o) {
     const l = (id === "kingsreach" && K && K.house !== "you") ? s.legends.find(x => x.alive && x.at === "king" && x.id === (s.kc && s.kc.lc)) || s.legends.find(x => x.alive && x.at === "king")
       : s.legends.find(x => x.alive && x.at === `h:${h}`) || (h === K.house ? s.legends.find(x => x.alive && x.at === "king") : null);
     const ma = !l && C.HOUSES[h] && BL.houseStaff(s, h) ? BL.houseStaff(s, h).arms : null;
-    if (ma && !ma.dead && chance(s, 0.5)) { const f = X.foeFrom(s, "knight", 1); b.them.champion = Object.assign(f, { name: `${ma.name}, master-at-arms of House ${HN(h)}`, hp: 50 + ma.sword * 6, max: 50 + ma.sword * 6, atk: 8 + ma.sword * 1.5, staff: h }); }
-    if (l && chance(s, 0.6)) { const f = X.foeFrom(s, "knight", 1); b.them.champion = Object.assign(f, { name: `${l.name}, ${l.epithet}`, hp: 70 + l.sword * 10, max: 70 + l.sword * 10, atk: 9 + l.sword * 2.2, def: 4 + (l.sword >= 5 ? 1 : 0), deceit: 0.2, legend: l.id }); }
+    if (ma && !ma.dead && chance(s, 0.5)) { const f = X.foeFrom(s, "knight", 1); b.them.champion = Object.assign(f, { spear: h === "aurel" ? 1 : 0, name: `${ma.name}, master-at-arms of House ${HN(h)}`, hp: 50 + ma.sword * 6, max: 50 + ma.sword * 6, atk: 8 + ma.sword * 1.5, staff: h }); }
+    if (l && chance(s, 0.6)) { const f = X.foeFrom(s, "knight", 1); b.them.champion = Object.assign(f, { spear: l.spear ? 1 : 0, name: `${l.name}, ${l.epithet}`, hp: 70 + l.sword * 10, max: 70 + l.sword * 10, atk: 9 + l.sword * 2.2, def: 4 + (l.sword >= 5 ? 1 : 0), deceit: 0.2, legend: l.id }); }
   }
   return r;
 };

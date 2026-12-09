@@ -87,7 +87,7 @@ ev({ id: "blade_thief", manual: 1, title: "A thief in the hall",
    the Hollow for more. Raw, the ore pulls toward the dead; burned clean, it became the only steel that cuts them. The common folk think all of it,
    the Hollow, the First Dark, the walking dead, is a tale for children. Only someone who can walk the Hollow can find more. */
 // great blades: enough iron for two swords when melted
-C.BLADES.sunder.great = 1; C.BLADES.sunder.desc = "A greatsword of starfall iron, taller than a boy and gilded by House Aurel. There's iron enough in it for two blades.";
+// v1.1.1: Aurel's blade is a spear now (Zenith); only Greyveil is a great blade
 C.BLADES.greyveil.great = 1; C.BLADES.greyveil.desc = "A huge northern greatsword that never rusts in the snow. Melted down, it would make two swords.";
 // 1. iron out of the Hollow: only a necromancer can walk there, and the deep places hold little
 const gen = s => (s.dyn && s.dyn.gen) || 1;

@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.1.0";
+BL.VERSION = "1.1.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -483,7 +483,11 @@ BL.fight = function (s, move, arg) {
   let pow = BL.swordPow(s) * roll(), dealt = 0, taken = 0, line = "";
   // v0.7.6: starfall iron burns the dead (not a tainted blade)
   if (s.hero.blade && foe.undead && !(C.BLADES[s.hero.blade] || {}).tainted) pow *= 1.5;
-  const atk = foe.atk * roll(), heavy = foe.atk * 1.8 * roll(), arm = armour(s);
+  f.ex = (f.ex || 0) + 1;   // v1.1.1: exchanges so far; a spear has the reach early and is weaker once you close
+  const reach = f.ex <= 2 ? 1.25 : 0.9, heroSpear = s.hero.blade && (C.BLADES[s.hero.blade] || {}).spear;
+  if (heroSpear) pow *= reach;
+  const fa = foe.spear ? foe.atk * reach : foe.atk;
+  const atk = fa * roll(), heavy = fa * 1.8 * roll(), arm = armour(s);
   const hit = x => Math.max(1, x - arm);
   const intentDmg = i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0;
   if (move === "strike") {

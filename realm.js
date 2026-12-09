@@ -22,7 +22,7 @@ BL.initRealm = function (s) {
   const R = { houses: {}, hold: {}, liege: null, campaigns: [], threats: [], aiwars: [], news: [], standouts: [], knights: [], next: 1 };
   for (const h in C.HOUSES) R.houses[h] = { op: 0, war: 0, weary: 0, truce: 0 };
   for (const id in C.HOLDINGS) {
-    const H = C.HOLDINGS[id];
+    const H = C.HOLDINGS[id]; if (H.cut) continue;
     R.hold[id] = { liege: H.liege, lord: H.seat ? null : (id === "ashford" ? null : genLord(s, id, H)), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
   }
   s.realm = R;
@@ -35,7 +35,7 @@ BL.migrate = function (s) {
   if (!s.night) s.night = { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
   for (const c of s.companies) if (!c.captain || c.captain.skill == null) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
   // holdings added in later versions (v0.7.7: ten more sworn lords): they swear to whoever holds their province's seat
-  for (const id in C.HOLDINGS) if (!s.realm.hold[id]) {
+  for (const id in C.HOLDINGS) if (!s.realm.hold[id] && !C.HOLDINGS[id].cut) {
     const H = C.HOLDINGS[id], seat = C.PROVINCES[H.prov] && s.realm.hold[C.PROVINCES[H.prov].seat];
     s.realm.hold[id] = { liege: seat ? seat.liege : H.liege, lord: genLord(s, id, H), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
   }

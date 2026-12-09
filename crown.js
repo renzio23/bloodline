@@ -21,7 +21,7 @@ BL.initCrown = function (s) {
     s.crown = { king: { name: C.KING.name, dies: (s.turn || 0) + ri(s, 70, 150) }, heir: C.KING.heir, house: "caddoc", vacant: 0, succ: null,
       church: { op: base, gift: 0 }, blades: {}, revealed: 0, claim: s.hero.bg === "bastard" ? 1 : 0, backing: null, offered: 0 };
   }
-  for (const b in C.BLADES) if (!s.crown.blades[b]) s.crown.blades[b] = { at: C.BLADES[b].at };
+  for (const b in C.BLADES) if (!s.crown.blades[b] && !C.BLADES[b].cut) s.crown.blades[b] = { at: C.BLADES[b].at };
   if (s.orders.relieve == null) s.orders.relieve = "ask";
   if (s.orders.troubles == null) s.orders.troubles = "ask";
 };

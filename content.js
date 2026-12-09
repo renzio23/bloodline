@@ -351,11 +351,17 @@ C.HOLDINGS = {
   wexley: { name: "Wexley", prov: "crown", kind: "town", terrain: "plains", x: 254, y: 196, levy: 2500, walls: 1, minor: "Ancel", liege: "caddoc" },
   crowmere: { name: "Crowmere", prov: "crown", kind: "keep", terrain: "forest", x: 238, y: 262, levy: 2000, walls: 2, minor: "Hollis", liege: "caddoc" },
   hawkcliff: { name: "Hawkcliff", prov: "spine", kind: "keep", terrain: "hills", x: 322, y: 184, levy: 2000, walls: 3, minor: "Crane", liege: "orrin" },
-  stonewatch: { name: "Stonewatch", prov: "spine", kind: "keep", terrain: "hills", x: 318, y: 236, levy: 1500, walls: 2, minor: "Bracken", liege: "orrin" },
-  fenwatch: { name: "Fenwatch", prov: "dusk", kind: "keep", terrain: "marsh", x: 66, y: 310, levy: 1500, walls: 2, minor: "Sedge", liege: "vael" },
+  stonewatch: { cut: 1, name: "Stonewatch", prov: "spine", kind: "keep", terrain: "hills", x: 318, y: 236, levy: 1500, walls: 2, minor: "Bracken", liege: "orrin" },
+  fenwatch: { cut: 1, name: "Fenwatch", prov: "dusk", kind: "keep", terrain: "marsh", x: 66, y: 310, levy: 1500, walls: 2, minor: "Sedge", liege: "vael" },
   blackpool: { name: "Blackpool", prov: "dusk", kind: "town", terrain: "marsh", x: 120, y: 280, levy: 2000, walls: 1, minor: "Teague", liege: "vael" },
-  kelpstone: { name: "Kelpstone", prov: "salt", kind: "keep", terrain: "coast", x: 30, y: 206, levy: 1500, walls: 2, minor: "Drace", liege: "skarde" },
-  tidewall: { name: "Tidewall", prov: "salt", kind: "keep", terrain: "coast", x: 18, y: 310, levy: 1200, walls: 2, minor: "Merrick", liege: "skarde" }
+  kelpstone: { cut: 1, name: "Kelpstone", prov: "salt", kind: "keep", terrain: "coast", x: 30, y: 206, levy: 1500, walls: 2, minor: "Drace", liege: "skarde" },
+  tidewall: { cut: 1, name: "Tidewall", prov: "salt", kind: "keep", terrain: "coast", x: 18, y: 310, levy: 1200, walls: 2, minor: "Merrick", liege: "skarde" },
+  // v1.1.1 (Renzio): uneven provinces, rich ones crowded and poor ones thin (Sunvale 7 .. the Saltreach 3, 40 in all).
+  // The four above marked cut: 1 stay only for older saves that hold them.
+  amberfold: { name: "Amberfold", prov: "sun", kind: "town", terrain: "plains", x: 196, y: 402, levy: 5000, walls: 1, minor: "Varn", liege: "aurel" },
+  gildwater: { name: "Gildwater", prov: "sun", kind: "keep", terrain: "ford", x: 272, y: 376, levy: 3500, walls: 2, minor: "Ossery", liege: "aurel" },
+  tollbridge: { name: "Tollbridge", prov: "crown", kind: "town", terrain: "ford", x: 206, y: 212, levy: 2500, walls: 1, minor: "Wace", liege: "caddoc" },
+  fernholt: { name: "Fernholt", prov: "river", kind: "keep", terrain: "forest", x: 70, y: 230, levy: 2500, walls: 2, minor: "Cole", liege: "talbrook" }
 };
 C.MINOR_SURNAMES = ["Ashcombe", "Brask", "Corran", "Dalby", "Elmsworth", "Fenn", "Gorse", "Ivers", "Jessup", "Kell", "Lowe", "Norcott", "Orme", "Penrose", "Quill", "Rendell", "Stroud", "Tavish", "Ullock", "Varley", "Wick", "Yarrow", "Hale", "Morrow"];
 C.KIND_NAMES = { castle: "Castle", keep: "Keep", town: "Walled town", city: "City" };
@@ -411,7 +417,8 @@ C.RESOURCES = {
 C.HOLDING_RES = { highgate: "sheep", harrowgate: "market", redford: "tolls", greywood: "timber", ashford: "grain", greyhelm: "iron", thornwatch: "timber", frostford: "tolls", coldbarrow: "iron",
   brightwater: "tolls", millbrook: "grain", kettlecross: "market", oakhurst: "timber", kingsreach: "market", brindle: "grain", hollin: "wine", skyreach: "silver", needle: "tolls", cragmoor: "silver",
   mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish",
-  rimehold: "sheep", sallowford: "market", wexley: "grain", crowmere: "timber", hawkcliff: "silver", stonewatch: "sheep", fenwatch: "fish", blackpool: "market", kelpstone: "salt", tidewall: "fish" };
+  rimehold: "sheep", sallowford: "market", wexley: "grain", crowmere: "timber", hawkcliff: "silver", stonewatch: "sheep", fenwatch: "fish", blackpool: "market", kelpstone: "salt", tidewall: "fish",
+  amberfold: "grain", gildwater: "wine", tollbridge: "tolls", fernholt: "timber" };
 C.HARVESTS = [{ name: "Blighted", m: 0.55, w: 1 }, { name: "Poor", m: 0.8, w: 2 }, { name: "Fair", m: 1, w: 4 }, { name: "Good", m: 1.2, w: 2.5 }, { name: "Bumper", m: 1.4, w: 0.8 }];
 C.BUILDINGS = {
   walls: { name: "Raise the walls", desc: "One step stronger walls: sieges last longer and storming costs more.", cost: 450, seasons: 3, upkeep: 8, repeat: 1 },
@@ -437,15 +444,16 @@ C.CHURCH = { name: "the Church", head: "Hierarch Anselm", seat: "Kingsreach" };
 // Legendary blades of starfall iron. at: the holding whose lord carries it, or "lost".
 C.BLADES = {
   embertide: { name: "Embertide", at: "starcrest", desc: "The realm's most famous starfall blade, pale steel with a faint glow. It goes only to a Halloran judged worthy.", halloran: 1 },
-  riverglass: { name: "Riverglass", at: "millbrook", desc: "Clear as water in the light. Once House Talbrook's pride; sold to the lords of Millbrook to pay for a lost war." },
+  // v1.1.1 (Renzio): six in all. Cut blades (cut: 1) are only kept so older saves that hold them still work.
+  riverglass: { cut: 1, name: "Riverglass", at: "millbrook", desc: "Clear as water in the light. Once House Talbrook's pride; sold to the lords of Millbrook to pay for a lost war." },
   greyveil: { name: "Greyveil", at: "greyhelm", desc: "A heavy northern blade that never rusts in the snow." },
   crownfire: { name: "Crownfire", at: "kingsreach", desc: "The blade kings of Thalmere are crowned with." },
   highwatch: { name: "Highwatch", at: "needle", desc: "Carried by whoever holds the Needle, the pass no army has taken. House Orrin's sworn lords keep it there, not at Skyreach." },
   mourncall: { name: "Mourncall", at: "lost", desc: "It hums at night. A Vael son carried it into the Deep Halls of Wolfgap and never came out; miners say it still hums down there." },
-  sunder: { name: "Sunder", at: "highsummer", desc: "A greatsword of starfall iron, gilded by House Aurel." },
-  saltgrief: { name: "Saltgrief", at: "wreckers", desc: "Taken from a drowned king, they say. The wreckers who found it never gave it up to House Skarde." },
-  redthorn: { name: "Redthorn", at: "thornwatch", desc: "The Thornes' blade, reddish in the grain. Older than House Garrow's claim to the Wintermarch." },
-  nameless: { name: "the Nameless Blade", at: "lost", desc: "Lost in the Deep Halls of Wolfgap when the hold drowned." }
+  sunder: { name: "Zenith", at: "highsummer", spear: 1, desc: "A spear of starfall iron, bright as the sun at its height. House Aurel's spearmen follow it." },
+  saltgrief: { cut: 1, name: "Saltgrief", at: "wreckers", desc: "Taken from a drowned king, they say. The wreckers who found it never gave it up to House Skarde." },
+  redthorn: { cut: 1, name: "Redthorn", at: "thornwatch", desc: "The Thornes' blade, reddish in the grain. Older than House Garrow's claim to the Wintermarch." },
+  nameless: { cut: 1, name: "the Nameless Blade", at: "lost", desc: "Lost in the Deep Halls of Wolfgap when the hold drowned." }
 };
 C.KING = { name: "King Osmund Caddoc", heir: "Prince Aldwin", heirSex: "m" };
 // Mana to summon each kind of dead.
