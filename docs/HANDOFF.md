@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 9 Dec 2026, v1.3.2 (the Pillars, the Book of Pillars, new sigils) and v1.3.1 (Marshal or First Pillar can lead) pushed live together (c72ac3f).**
+**Last updated: 9 Dec 2026, v1.3.3 (hire past the safe limit after a warning) built, not pushed yet. Live is v1.3.2 (c72ac3f).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.3 as built: hire anyway, after a warning (Renzio's call, 9 Dec)
+- He hit the recruit cap (349 gold, ~210 a season, not a lord: needs ~420 for this season and next) and found the flat "can't keep any more" confusing. **Now:** Hire always works; past the safe limit (`BL.recruitMax`, unchanged) it opens "Hire anyway?" with the numbers ("Need X to pay and feed everyone this season and next. After hiring you'll have Y", plus land income where it counts) and a "Hire N anyway" button (`BL.recruit(..., force)`). The card's note says the same numbers and "Safe up to N". "Max you can keep" still hires the safe amount. Running short works as before (unpaid men desert).
+- Also decided 9 Dec: **no live battle map on the fight screen** (he chose to keep it text; replays stay after the battle). Offered renaming "Infantry" to "Spearmen" (no answer yet).
+- **Numbers:** fuzz 0 errors in 320 lives; 56 old saves fine; all 11 phone tests pass (`tests/forge.js` taps Hire past the cap, sees the warning, hires anyway).
 
 ## v1.3.2 as built: the Pillars, the Book of Pillars, more sigils (Renzio's calls, 9 Dec)
 - **Rename (his idea, inspired by Demon Slayer's Hashira; name only, saves unchanged):** the Last Wall → **the Pillars** (a knight is "a Pillar"), the King's Wall → **the King's Pillars**, Keeper of the Wall → **the First Pillar** (also the King's Pillars' old "Lord Commander"; the Lantern Watch keeps its Lord Commander). Code ids stay `wall`/`keeper`.

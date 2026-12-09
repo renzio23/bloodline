@@ -35,12 +35,17 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       const F = BL.sf(s); F.lore = 100; F.raw = 6; window.__BL_UI.render(); });
     // v1.1.3: the recruit cap and the night-target picker
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.pool.infantry = 500; s.companies[0].men = 3000; s.food = 0; U.V.sheet = "recruit"; U.render(); });
-    if (!(await page.locator("#sheet", { hasText: "keep any more" }).count())) errors.push(`${tag}: no recruit cap note`);
+    if (!(await page.locator("#sheet", { hasText: "this season and next" }).count())) errors.push(`${tag}: no recruit cap note`);
     await page.waitForTimeout(500); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit-none.png` });
     // v1.1.4: the live preview turns red past what you can keep, and the Hire button stops
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; for (let m = 100; m < 5000; m += 25) { s.companies[0].men = m; const x = window.BL.recruitMax(s, "infantry"); if (x > 0 && x < 60) break; } window.__mx = window.BL.recruitMax(s, "infantry"); U.V.n_infantry = 75; U.render(); });
-    if (!(await page.locator("#rprev_infantry", { hasText: "Too many" }).count())) errors.push(`${tag}: no red warning past the cap (cap ${await page.evaluate(() => window.__mx)})`);
-    if (!(await page.locator('[data-a="hire"][data-t="infantry"][data-n="75"]:disabled').count())) errors.push(`${tag}: hire not stopped past the cap`);
+    if (!(await page.locator("#rprev_infantry", { hasText: "Safe up to" }).count())) errors.push(`${tag}: no red warning past the cap (cap ${await page.evaluate(() => window.__mx)})`);
+    // v1.3.3: past the cap, Hire asks first and then lets you
+    await tap('[data-a="hire"][data-t="infantry"][data-n="75"]');
+    if (!(await page.locator("#sheet", { hasText: "Hire anyway?" }).count())) errors.push(`${tag}: no warning before hiring past the cap`);
+    else { await shot("hire-anyway"); const m0 = await page.evaluate(() => window.__BL_UI.S.companies.reduce((a, c) => a + c.men, 0)); await tap('[data-a="hire"][data-force="1"]');
+      const m1 = await page.evaluate(() => window.__BL_UI.S.companies.reduce((a, c) => a + c.men, 0)); if (m1 - m0 !== 75) errors.push(`${tag}: hire anyway gave ${m1 - m0} men, not 75`);
+      await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.companies[0].men -= 75; U.V.sheet = "recruit"; U.render(); }); }
     await page.locator("#n_infantry").fill("20"); await page.waitForTimeout(100);
     if (!(await page.locator("#rprev_infantry", { hasText: "220" }).count())) errors.push(`${tag}: preview didn't follow the typed number`);
     await page.waitForTimeout(300); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit.png` });

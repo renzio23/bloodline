@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.2";              // keep in step with sw.js
+const APP_VERSION = "v1.3.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1154,7 +1154,12 @@ function renderSheet(name) {
         <input type="text" inputmode="numeric" pattern="[0-9]*" id="n_${t}" data-max="${cash}" value="${n}" aria-label="How many ${esc(u.plural)}">
         <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
         <div id="rprev_${t}">${recruitPreview(s, t, n)}</div>
-        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 && n <= max ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+  } else if (name === "hireok") {   // v1.3.3: past the safe limit, ask before hiring
+    const A = V.hireAsk || { t: "infantry", n: 0 }, u = C.UNITS[A.t], K = BL.upkeepAfter(s, A.t, A.n), cost = Math.ceil(A.n * u.hire * BL.hireMult(s, A.t));
+    h = `<h2>Hire anyway?</h2><p class="small">Need <b>${fmt(K.due)}</b> gold to pay and feed everyone this season and next. After hiring you'll have <b style="color:var(--bad,#e05a5a)">${fmt(Math.max(0, s.gold - cost))}</b> gold${K.have > s.gold - cost ? `, plus ${fmt(K.have - (s.gold - cost))} from your lands by then: <b style="color:var(--bad,#e05a5a)">${fmt(K.have)}</b>` : ""}.</p>
+      <p class="small muted">If the gold runs out, unpaid men lose heart and some walk away. A contract or a good season can cover it.</p>
+      <div class="row"><button class="btn primary center" data-a="hire" data-t="${A.t}" data-n="${A.n}" data-force="1"><b>Hire ${fmt(A.n)} anyway</b><span>${fmt(cost)} gold</span></button><button class="btn center" data-a="sheet" data-s="recruit"><b>Back</b></button></div>`;
   } else if (name === "market") {
     const fp = BL.foodPrice(s), need = BL.foodNeed(s);
     h = `<h2>${esc(BL.home(s).town)} market</h2><p class="muted small">Gold: <b style="color:var(--ink)">${fmt(s.gold)}</b></p>
@@ -1322,7 +1327,9 @@ function recruitPreview(s, t, n) {
   const cost = Math.ceil(n * C.UNITS[t].hire * BL.hireMult(s, t));
   const bad = n > max, tight = !bad && n && K.seasons < 3, col = bad ? "var(--bad,#e05a5a)" : tight ? "var(--warn,#e0a050)" : "var(--ink)";
   const up0 = Math.round(K0.wage + K0.foodGold), up1 = Math.round(K.wage + K.foodGold);
-  const note = !max && (s.pool[t] || 0) > 0 ? "You can't keep any more men right now." : bad ? `Too many: you could keep ${fmt(max)}.` : tight ? "Tight: you'll need work or income soon." : "";
+  // v1.3.3 (Renzio): say the numbers; past the safe limit Hire still works, after a warning
+  const inc2 = Math.max(0, K.have - (s.gold - cost)), short = `Need ${fmt(K.due)} to pay everyone this season and next. You have ${fmt(Math.max(0, K.have))}${inc2 ? ` (with ${fmt(inc2)} from your lands)` : ""}.`;
+  const note = bad ? `${short} ${max ? `Safe up to ${fmt(max)}.` : "You're already short without hiring."}` : !max && (s.pool[t] || 0) > 0 ? `${short.replace(/^Need/, "You need")}` : tight ? "Tight: you'll need work or income soon." : "";
   return `<dl class="kv" style="margin:8px 0 0"><dt>Gold</dt><dd>${fmt(s.gold)} → <b style="color:${col}">${fmt(s.gold - cost)}</b></dd>
     <dt>Upkeep</dt><dd>${fmt(up0)} → <b style="color:${col}">${fmt(up1)}</b> a season<br><span class="tiny dim">wages ${fmt(K.wage)} · ${K.foodGold ? `food ${fmt(K.foodGold)}` : "fed by your lands"}</span></dd>
     ${I ? `<dt>Income</dt><dd>+${fmt(net)} a season <span class="tiny dim">from your lands</span></dd>` : ""}
@@ -1433,7 +1440,7 @@ document.addEventListener("input", e => {
     const max = +t.dataset.max || 0, v = Math.max(0, Math.min(max, parseInt(t.value.replace(/\D/g, ""), 10) || 0));
     V[t.id] = v; const b = t.closest(".card").querySelector('[data-a="hire"]');
     const pv = document.getElementById("rprev_" + t.id.slice(2)); if (pv && S) pv.innerHTML = recruitPreview(S, t.id.slice(2), v);
-    if (b) { b.dataset.n = v; b.disabled = v <= 0 || v > BL.recruitMax(S, t.id.slice(2)); b.querySelector("b").textContent = `Hire ${fmt(v)}`; const u = C.UNITS[t.id.slice(2)]; b.querySelector("span").textContent = `${fmt(Math.ceil(v * u.hire * BL.hireMult(S, t.id.slice(2))))} gold`; }
+    if (b) { b.dataset.n = v; b.disabled = v <= 0; b.querySelector("b").textContent = `Hire ${fmt(v)}`; const u = C.UNITS[t.id.slice(2)]; b.querySelector("span").textContent = `${fmt(Math.ceil(v * u.hire * BL.hireMult(S, t.id.slice(2))))} gold`; }
   }
 });
 document.addEventListener("change", e => {
@@ -1682,7 +1689,9 @@ function handle(a, d, el) {
     case "nstep": { const inp = document.getElementById("n_" + d.t), max = inp ? +inp.dataset.max : 0; const cur = V["n_" + d.t] == null ? Math.min(10, max) : V["n_" + d.t]; V["n_" + d.t] = Math.max(0, Math.min(max, cur + +d.d)); rerender(true); return; }
     case "hire": {
       const t = d.t, cos = s.companies.filter(c => c.type === t), into = V["into_" + t] || (cos[0] ? String(cos[0].id) : "new");
-      const msg = BL.recruit(s, t, +d.n, into === "new" ? null : +into);
+      if (!d.force && +d.n > BL.recruitMax(s, t)) { V.hireAsk = { t, n: +d.n }; V.sheet = "hireok"; rerender(); return; }   // v1.3.3: warn first
+      if (d.force) { V.sheet = "recruit"; V.hireAsk = null; }
+      const msg = BL.recruit(s, t, +d.n, into === "new" ? null : +into, d.force ? 1 : 0);
       if (into === "new") { const last = s.companies[s.companies.length - 1]; if (last && last.type === t) V["into_" + t] = String(last.id); }
       V["n_" + t] = null; SFX.coin(); toast(msg || "Done."); changed({ keep: true }); return;
     }
