@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 9 Dec 2026, v1.3.4 (name fix, training preview) built, not pushed yet. Live is v1.3.3 (b270396).**
+**Last updated: 9 Dec 2026, v1.3.4 (name fix, training preview) pushed live (30d47d9).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -24,7 +24,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.3.4 as built: playtest fixes (Renzio, 9 Dec)
+## v1.3.4 pushed live (30d47d9): playtest fixes (Renzio, 9 Dec)
 - **"My name becomes Aldric":** couldn't reproduce in tests (typed names survive Begin and reload), so every likely cause is covered: Begin reads the name box itself (in case an iPhone keyboard never sent the last input), **Random keeps a name you typed** (it used to replace it), New life pre-fills the last name you used (`bl-lastname` in localStorage), and a blank name now gives a random name instead of always Aldric/Mara. Placeholder: "Your name (blank: a random one)".
 - **Training preview (his idea):** tapping Train with the sword, Practise necromancy, the Mind, Fire or Seek lore now shows where you stand (rank, xp, next rank and how far), **exactly what this season gives** (`BL.trainPreview` runs the action on a copy: the dice are seeded in the save, so it's exact unless something changes first), the cost, a "rank up" tag, and the risk line, with **Confirm / Cancel**. It sits in the action pop-up's detail panel (no extra screen); a direct tap elsewhere opens a "trainok" sheet. Whether you'd be seen is not shown (no peeking at the dice).
 - **Numbers:** fuzz 0 errors in 320 lives; 56 old saves fine; all 11 phone tests pass (`tests/forge.js`: typed name survives Random, Begin and a new life; the training pop-up's number matches what you get).
