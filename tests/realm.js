@@ -38,7 +38,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await P.has('[data-a="courtlegend"]')) { await shot("02c-legends"); } else errors.push(`${tag}: no legends card`);
     if (await P.has('details[data-k="house-caddoc"] summary')) await tap('details[data-k="house-caddoc"] summary');
     if (await P.has('[data-a="lore"][data-h="caddoc"]')) { await tap('[data-a="lore"][data-h="caddoc"]'); await shot("02d-royal-lore");
-      if (!(await page.locator("text=The King's Wall").count())) errors.push(`${tag}: no King's Wall on the royal page`);
+      if (!(await page.locator("text=The King's Pillars").count())) errors.push(`${tag}: no King's Pillars on the royal page`);
       if (!(await page.locator('[data-a="turnsteward"]').count())) errors.push(`${tag}: no steward button`); await tap('[data-a="close"]'); } else errors.push(`${tag}: no royal lore button`);
     await tap('[data-a="sec"][data-t="realm"][data-v="map"]');
     await page.locator('.realm-map [data-a="prov"][data-id="kess"]').first().click(); await page.waitForTimeout(200);

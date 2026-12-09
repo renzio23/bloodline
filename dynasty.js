@@ -23,7 +23,7 @@ C.TUTOR_KINDS = {
   you: { name: "You", desc: "Your own time. The best bond, and they become like you." },
   companion: { name: "Your companion", desc: "Your teacher, teaching your child." },
   council: { name: "A councillor", desc: "Skill matters." },
-  wall: { name: "A Wallsworn", desc: "Arms only." },
+  wall: { name: "A Pillar", desc: "Arms only." },
   priest: { name: "A priest from Kingsreach", desc: "Faith only. 30 gold a season." },
   master: { name: "A hired master", desc: "Arms or statecraft. 40 gold a season." }
 };
@@ -95,7 +95,7 @@ BL.tutors = function (s, k) {
   const out = [{ id: "you", name: "You", kinds: ["arms", "rule", "arts", "faith"] }];
   if (s.companion && s.companion.alive) out.push({ id: "companion", name: s.companion.name, kinds: ["arts", "rule"] });
   if (s.court) for (const seat in s.court.seats) { const c = s.court.seats[seat]; if (c && !c.companion) out.push({ id: "cou:" + seat, name: `${c.name}, your ${BL.seatName(s, seat).toLowerCase()}`, kinds: ["rule"], skill: c.skill }); }
-  if (s.court) for (const w of s.court.wall) out.push({ id: "wall:" + w.id, name: `${w.name} of the Last Wall`, kinds: ["arms"], skill: clamp(w.sword * 2, 1, 10) });
+  if (s.court) for (const w of s.court.wall) out.push({ id: "wall:" + w.id, name: `${w.name} of the Pillars`, kinds: ["arms"], skill: clamp(w.sword * 2, 1, 10) });
   out.push({ id: "priest", name: "A priest from Kingsreach", kinds: ["faith"], skill: 6, cost: 30 }, { id: "master", name: "A hired master", kinds: ["arms", "rule"], skill: 5, cost: 40 });
   return out;
 };
@@ -372,7 +372,7 @@ ev({ id: "ward_hostage", valid: s => !!(KID(s) && KID(s).ward), title: s => `${K
   text: s => `You're at war with House ${C.HOUSES[KID(s).ward].name}, and your child is in their hall. ${C.HOUSES[KID(s).ward].head} sends word: ${KID(s).name} is well, and will stay well, if you make peace.`,
   choices: s => { const k = KID(s), h0 = k.ward; return [
     { t: "Make peace for your child", go(s2, h) { const W = s2.realm.houses[h0]; W.war = 0; W.truce = s2.turn + 8; W.op = Math.max(W.op, 0); k.ward = null; h.chron(s2, `Made peace with House ${C.HOUSES[h0].name} to bring ${k.name} home.`, true); return `Peace, and ${k.name} rides home.`; } },
-    { t: "Send someone to steal them back", hint: "Your agents or the Wall. Risky.", go(s2, h) { if (h.chance(s2, 0.5)) { k.ward = null; return `Your people bring ${k.name} home over the walls at night.`; } k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died a hostage of House ${C.HOUSES[h0].name}.`, true); return `It went wrong. ${k.name} is dead.`; } },
+    { t: "Send someone to steal them back", hint: "Your agents or the Pillars. Risky.", go(s2, h) { if (h.chance(s2, 0.5)) { k.ward = null; return `Your people bring ${k.name} home over the walls at night.`; } k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died a hostage of House ${C.HOUSES[h0].name}.`, true); return `It went wrong. ${k.name} is dead.`; } },
     { t: "Let them hold the child", hint: "They might not harm a ward. Might.", go(s2, h) { if (h.chance(s2, 0.75)) return `${C.HOUSES[h0].head} doesn't harm ${k.name}. Not yet.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} was killed by House ${C.HOUSES[h0].name}.`, true); s2.infamy += 0; return `${C.HOUSES[h0].head} sends ${k.name} home in a box.`; } }]; } });
 ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.dead), title: s => `${s.intr.spouse.name} is dead`,
   text: s => arg(s) === "birth" ? `The birth went wrong. ${s.intr.spouse.name} lived long enough to hold the child.` : `${s.intr.spouse.name} died in ${his(s.intr.spouse)} sleep, old and tired.`,

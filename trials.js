@@ -21,7 +21,7 @@ const sigm = x => 1 / (1 + Math.exp(-x));
 BL.trialChamps = function (s) {
   const out = [];
   const W = (s.court && s.court.wall || []).slice().sort((a, b) => (b.sword + b.skill * 0.15) - (a.sword + a.skill * 0.15)).slice(0, 2);
-  for (const w of W) out.push({ key: "wall:" + w.id, name: w.name, rank: w.sword + w.skill * 0.15 + (w.bond >= 50 ? 1 : 0), why: `of the Last Wall, ${C.RANKS[w.sword]} with a sword${w.bond >= 50 ? ". A friend: fights harder for you" : ""}` });
+  for (const w of W) out.push({ key: "wall:" + w.id, name: w.name, rank: w.sword + w.skill * 0.15 + (w.bond >= 50 ? 1 : 0), why: `of the Pillars, ${C.RANKS[w.sword]} with a sword${w.bond >= 50 ? ". A friend: fights harder for you" : ""}` });
   const caps = s.companies.filter(c => c.captain).map(c => c.captain).sort((a, b) => (b.sword || 0) - (a.sword || 0)).slice(0, 1);
   for (const k of caps) out.push({ key: "cap:" + k.id, name: k.name, rank: (k.sword || 1) + (k.skill || 1) * 0.1 + ((k.bond || 0) >= 60 ? 0.5 : 0), why: `your captain, ${C.RANKS[k.sword || 0]} with a sword` });
   const gHedge = Math.round(30 + 25 * s.title), gFamed = Math.round(120 + 90 * s.title);
@@ -38,7 +38,7 @@ BL.callTrial = function (s, o) {
 };
 function champDies(s, key) {
   const [k, id] = key.split(":");
-  if (k === "wall" && s.court) { const w = s.court.wall.find(x => x.id === +id); if (w) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Last Wall died in a trial by combat for you.`, true); return `${w.name} is dead.`; } }
+  if (k === "wall" && s.court) { const w = s.court.wall.find(x => x.id === +id); if (w) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Pillars died in a trial by combat for you.`, true); return `${w.name} is dead.`; } }
   if (k === "cap") { const c = s.companies.find(c => c.captain && c.captain.id === +id); if (c) { const n = c.captain.name; c.captain = null; chron(s, `Captain ${n} died in a trial by combat.`); return `Captain ${n} is dead. ${c.name} needs a new captain.`; } }
   return k === "hire" ? "The sword you hired is carried out." : "";
 }

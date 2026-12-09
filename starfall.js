@@ -52,7 +52,7 @@ BL.missionEffect = function (s, m, h, nm) {
   BL.news && BL.news(s, `${BL.bladeName(b)} has been stolen from ${hm(at)}. Nobody knows by whom.`);
   return `${nm} came back with ${BL.bladeName(b)} wrapped in sacking. ${h ? `House ${HN(h)} will tear the realm apart looking for it.` : ""} It cuts the dead, and now it's yours.`;
 };
-// thieves come for yours: more often for a stolen blade, less with a spymaster and a full Last Wall
+// thieves come for yours: more often for a stolen blade, less with a spymaster and a full set of Pillars
 function theftSeason(s) {
   if (!s.crown || s.pending && s.pending.id === "blade_thief") return;
   const mine = BL.bladesAt(s, "you"); if (!mine.length || s.title < 3) return;
@@ -74,7 +74,7 @@ ev({ id: "blade_thief", manual: 1, title: "A thief in the hall",
   text: s => { const b = s.sfThief; return b ? `A shout in the night: someone has been in your armoury. ${BL.bladeName(b)} is gone from its rack, and a shadow is going over the wall${s.crown.blades[b] && s.crown.blades[b].from ? ". Whoever sent them knew exactly where it would be" : ""}.` : "Nothing was taken."; },
   choices: [
     { t: "Go after them yourself", hint: "A fight in the dark.", go(s, h) { h.fight(s, "knight", 0.8, "You catch the thief on the river stair. They drop the bundle and draw a knife.", "blade_thief", { risk: 0.08 }); return ""; } },
-    { t: "Send the Last Wall", hint: "Your best sword gives chase.", show: s => s.court && s.court.wall.length > 0, go(s) {
+    { t: "Send the Pillars", hint: "Your best sword gives chase.", show: s => s.court && s.court.wall.length > 0, go(s) {
       const b = s.sfThief; s.sfThief = null; const w = s.court.wall.slice().sort((a, c) => c.sword - a.sword)[0];
       if (chance(s, clamp(0.35 + w.sword * 0.1, 0.4, 0.85))) { w.bond = clamp(w.bond + 6, 0, 100); return `${w.name} comes back at dawn with ${BL.bladeName(b)} and a cut on ${w.sex === "f" ? "her" : "his"} cheek. The thief won't steal again.`; }
       loseBlade(s, b); return `${w.name} lost them in the alleys. ${BL.bladeName(b)} is gone.`; } },

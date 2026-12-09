@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.1";              // keep in step with sw.js
+const APP_VERSION = "v1.3.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -119,7 +119,8 @@ function bannerSVG(b, size = 44) {
   };
   const base = b.field === "bordure" ? `<rect width="100" height="120" fill="${c2}"/><path d="${shield}" fill="${c1}" transform="translate(50 60) scale(.8) translate(-50 -60)"/>` : `<rect width="100" height="120" fill="${c1}"/>${F[b.field] || ""}`;
   const ch = C.CHARGES[b.charge] && C.CHARGES[b.charge].d ? `<path d="${C.CHARGES[b.charge].d}" fill="${c3}" fill-rule="${C.CHARGES[b.charge].rule || "nonzero"}" transform="translate(50 58) scale(.74) translate(-50 -58)"/>` : "";
-  return `<svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><g clip-path="url(#${id})">${base}${ch}</g><path d="${shield}" fill="none" stroke="#00000088" stroke-width="3"/><path d="${shield}" fill="none" stroke="#ffffff30" stroke-width="1"/></svg>`;
+  const CH = C.CHARGES[b.charge], chs = CH && CH.s ? `<path d="${CH.s}" fill="none" stroke="${c3}" stroke-width="${CH.sw || 6}" stroke-linecap="round" stroke-linejoin="round" transform="translate(50 58) scale(.74) translate(-50 -58)"/>` : "";   // v1.3.2: line-drawn parts (a serpent's body, a kraken's arms)
+  return `<svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><g clip-path="url(#${id})">${base}${ch}${chs}</g><path d="${shield}" fill="none" stroke="#00000088" stroke-width="3"/><path d="${shield}" fill="none" stroke="#ffffff30" stroke-width="1"/></svg>`;
 }
 const bar = (v, max, color) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0))}%;background:${color}"></i></div>`;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
@@ -420,7 +421,7 @@ function wolfCard(s) {
 function squiresCard(s) {
   if (!BL.squires || s.title < 4) return ""; const Q = BL.squires(s);
   const tutors = [["you", "You"]].concat((s.court ? s.court.wall : []).map(w => [String(w.id), w.name.replace(/,.*$/, "")]));
-  return `<div class="card"><h2>Squires <span class="pill">${Q.length} of ${BL.squireCap(s)}</span> ${ibtn("sqhelp")}</h2>${itxt("sqhelp", "Lords' children and promising commoners ask to squire in your hall, around 10 to 12 years old. Put each with a knight of your Last Wall, or yourself: they learn that knight's sword, and their ways, good or bad. They're knighted at 16, or earlier after a proven deed in battle. A Last Wall seat needs 15 at least, and under 18 only with a deed. A great house's child raised here will remember it when they rule.")}
+  return `<div class="card"><h2>Squires <span class="pill">${Q.length} of ${BL.squireCap(s)}</span> ${ibtn("sqhelp")}</h2>${itxt("sqhelp", "Lords' children and promising commoners ask to squire in your hall, around 10 to 12 years old. Put each with a knight of your Pillars, or yourself: they learn that knight's sword, and their ways, good or bad. They're knighted at 16, or earlier after a proven deed in battle. A seat among the Pillars needs 15 at least, and under 18 only with a deed. A great house's child raised here will remember it when they rule.")}
     ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
       <div class="row">${tutors.filter(([id]) => String(q.knight) !== id).slice(0, 4).map(([id, n]) => `<button class="chip" data-a="squireto" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div></div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}</div>`;
 }
@@ -462,12 +463,12 @@ function tabCourt(s) {
   B.circle += c ? `<div class="card"><h2>${esc(c.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(c.role)}${c.alive ? "" : " (gone)"}</p>${c.alive ? `<div class="barrow"><span>Bond</span><b>${Math.round(c.bond)} / 100</b></div>${bar(c.bond, 100, "#d8ac3c")}<p class="small muted" style="margin:8px 0 0">The one person who knows what you are. Seeking lore together deepens the bond; a strong bond speeds your lore.${s.title >= 4 ? " Seat them on your council under a cover post and they teach you in secret: faster necromancy, more lore, and suspicion that fades faster." : " Once you hold land they can sit on your council under a cover post."}</p>` : ""}</div>` : `<div class="card"><p class="muted">You walk alone, for now.</p></div>`;
   if (BL.nightOpen(s)) { const N = s.night; B.circle += `<div class="card night"><h2>${esc(N.name.replace(/^./, x => x.toUpperCase()))}</h2><p class="small muted" style="margin:0">Your second life. ${N.deeds} night${N.deeds === 1 ? "" : "s"} ridden. ${esc(BL.creedLine(N.creed))} Your day is your alibi: being seen with your men or at court covers you well; nights alone don't.</p></div>`; }
   if (s.crown) { const op = BL.churchOp(s); B.crown += `<div class="card"><h2>The Church <span class="pill" style="color:${opColor(op + 50)}">${op}</span></h2><p class="small muted" style="margin:0 0 6px">${esc(C.CHURCH.head)} at ${esc(C.CHURCH.seat)}. ${s.crown.revealed ? "The Church has called a holy war against you." : "The Church crowns kings, hunts witches, and watches you. The common folk think the burnings are for heresy; only an inner circle of priests knows the dead can truly walk. It won't crown anyone it distrusts (below 0), or anyone the realm whispers about. Suspicion, infamy and banning witch trials sour it; gifts sweeten it."}</p>${s.crown.revealed ? "" : `<div class="row"><button class="btn" data-a="tithe" data-n="50" ${s.gold >= 50 ? "" : "disabled"}><b>Give 50 gold</b></button><button class="btn" data-a="tithe" data-n="250" ${s.gold >= 250 ? "" : "disabled"}><b>Give 250 gold</b></button></div>`}</div>`; }
-  if (s.title < 4) B.wall += `<div class="card"><h2>The Last Wall</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
+  if (s.title < 4) B.wall += `<div class="card"><h2>The Pillars</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
   if (s.title < 4) B.family += familyCard(s);
   B.shadows += advCard(s);
   if (s.house) B.circle += `<div class="card"><h2>House ${esc(s.house.name)}</h2><div class="banner-preview">${bannerSVG(s.house.sigil, 96)}</div><p style="text-align:center;font-family:var(--head);margin:4px 0 0">"${esc(s.house.words)}"</p></div>`;
   else if (s.company) B.circle += `<div class="card"><h2>${esc(s.company.name)}</h2><div class="banner-preview">${bannerSVG(s.company.banner, 96)}</div><p class="small muted" style="text-align:center;margin:0">When you become a lord, this banner can become your house sigil.</p></div>`;
-  return sections(s, "court", [["council", "Council", B.council], ["lords", "Lords", B.lords], ["family", "Family", B.family], ["shadows", "Shadows", B.shadows], ["wall", "The Wall", B.wall], ["crown", "Crown", B.crown], ["circle", "Yours", B.circle]]);
+  return sections(s, "court", [["council", "Council", B.council], ["lords", "Lords", B.lords], ["family", "Family", B.family], ["shadows", "Shadows", B.shadows], ["wall", "Pillars", B.wall], ["crown", "Crown", B.crown], ["circle", "Yours", B.circle]]);
 }
 /* ---------- v0.3a: the court ---------- */
 const traitPills = (list, T) => list.map(t => `<span class="pill" title="${esc(T[t].desc)}">${esc(T[t].name)}</span>`).join(" ");
@@ -476,7 +477,7 @@ function asksCard(s) {
   return `<div class="card" style="border-color:#6d5a2a"><h2>Your council asks <span class="pill">${K.asks.length}</span></h2>${K.asks.map(a => `<div class="co"><div class="top"><b>${esc(a.title)}</b><span class="pill">${esc(BL.seatName(s, a.seat))}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(a.text)} <span class="dim">${esc(a.who)} would say: ${esc((a.opts.find(o => o[0] === a.def) || a.opts[0])[1].toLowerCase())}.</span></p><div class="row">${a.opts.map(o => `<button class="btn center" data-a="askans" data-id="${a.id}" data-k="${o[0]}"><b>${esc(o[1])}</b></button>`).join("")}</div></div>`).join("")}<p class="tiny dim" style="margin:6px 0 0">Unanswered asks lapse after two seasons. Trust a seat more in the Court tab and it acts alone.</p></div>`;
 }
 // v0.6.6: the council around a table. Tap a seat to manage it.
-const SEAT_SHORT = { keeper: "Keeper", watch: "Watch", hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };
+const SEAT_SHORT = { keeper: "1st Pillar", watch: "Watch", hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };
 /* v0.6.6: each seat's symbol, drawn on a 24-unit grid (stroke only) */
 const SEAT_ICON = {
   hand: "M8 12.5V5.2a1.4 1.4 0 0 1 2.8 0V11 M10.8 11V3.7a1.4 1.4 0 0 1 2.8 0V11 M13.6 11V5a1.4 1.4 0 0 1 2.8 0v6.2 M16.4 9a1.4 1.4 0 0 1 2.8 0v5.5a7 7 0 0 1-7 7h-.6a6.5 6.5 0 0 1-5.4-2.9L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14.6",
@@ -484,7 +485,8 @@ const SEAT_ICON = {
   marshal: "M4.5 4.5L15 15 M19.5 4.5L9 15 M12.5 17.5l5-5 M11.5 17.5l-5-5 M16 16l3.5 3.5 M8 16l-3.5 3.5",
   spymaster: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
   justice: "M12 3v17 M7.5 20.5h9 M4 6.5h16 M12 3.5l-1 1.5h2z M6 6.5l-3 7h6z M18 6.5l-3 7h6z M3 13.5a3 2 0 0 0 6 0 M15 13.5a3 2 0 0 0 6 0",
-  keeper: "M12 3l7 2.8v5.7c0 4.6-3 7.8-7 9.5-4-1.7-7-4.9-7-9.5V5.8z M12 7.5v9 M8.5 11h7",
+  keeper: "M5.5 5h13 M6 5c-1.6 0-2.2-1.9-.8-2.4 M18 5c1.6 0 2.2-1.9.8-2.4 M8 3h8 M8.5 7h7 M9 7v11.5 M15 7v11.5 M12 7v11.5 M7.5 18.5h9 M6.5 21h11 M7 18.5V21 M17 18.5V21",
+  pillar: "M7 4.5h10 M8 4.5V3h8v1.5 M8.5 6.5h7 M9 6.5v12 M15 6.5v12 M12 6.5v12 M7.5 18.5h9 M6.5 21h11 M7 18.5V21 M17 18.5V21",
   watch: "M10 4.5a2 2 0 0 1 4 0 M8.5 6.5h7 M9 6.5L7.8 9v7.5L9 19h6l1.2-2.5V9L15 6.5 M7.5 20.5h9 M12 10.5c-1.4 1.6-1.4 3.4 0 4.6 1.4-1.2 1.4-3 0-4.6z",
   scholar: "M12 6.5C10 4.8 7 4.5 3 5v13c4-.5 7-.2 9 1.5 M12 6.5c2-1.7 5-2 9-1.5v13c-4-.5-7-.2-9 1.5z M12 6.5v13 M6 8.5c1.6-.1 3 .1 4 .6 M6 11.5c1.6-.1 3 .1 4 .6 M14 9.1c1-.5 2.4-.7 4-.6 M14 12.1c1-.5 2.4-.7 4-.6"
 };
@@ -493,9 +495,9 @@ const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" tra
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 function councilTable(s) {
   const K = s.court, seats = BL.seatsFor(s), cx = 170, cy = 148;
-  // v0.6.6: the Keeper of the Wall and the Lord Commander of the Lantern Watch sit at a King's table too
+  // v0.6.6: the First Pillar and the Lord Commander of the Lantern Watch sit at a King's table too
   const extra = [];
-  if (s.title >= 6) { const kp = K.wall.find(w => w.keeper); extra.push({ k: "keeper", lab: "Keeper", p: kp, op: kp ? Math.min(100, kp.bond + 25) : 0, a: `data-a="sec" data-t="court" data-v="wall"` }); }
+  if (s.title >= 6) { const kp = K.wall.find(w => w.keeper); extra.push({ k: "keeper", lab: "1st Pillar", p: kp, op: kp ? Math.min(100, kp.bond + 25) : 0, a: `data-a="sec" data-t="court" data-v="wall"` }); }
   const WT = BL.watch && BL.watch(s); if (WT) extra.push({ k: "watch", lab: "Watch", p: WT.cmd, op: WT.cmd ? WT.cmd.op : 0, a: `data-a="sheet" data-s="watch"` });
   const n = seats.length + extra.length + 1;
   const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 138, cy + Math.sin(a) * (n > 7 ? 124 : 106)]; };
@@ -535,10 +537,10 @@ function councilCard(s) {
 function wallCard(s) {
   const K = s.court; if (!K) return "";
   const n = BL.wallSeats(s), W = K.wall;
-  const rows = W.map(w => fold("wall-" + w.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">Keeper</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span></span>`,
+  const rows = W.map(w => fold("wall-" + w.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span></span>`,
     `<dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd><dt>Battles</dt><dd>${w.battles}</dd><dt>Was</dt><dd>${esc(w.src)}</dd></dl>
-    <div class="row"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${s.title >= 6 && !w.keeper ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make Keeper</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>`, "row-fold")).join("");
-  return `<div class="card"><h2>The Last Wall <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length ? `<p class="tiny dim" style="margin:8px 0 0">The Roll of the Sworn: ${esc(K.roll.join(", "))}.</p>` : ""}</div>`;
+    <div class="row"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${s.title >= 6 && !w.keeper ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>`, "row-fold")).join("");
+  return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
 }
 function prisonersCard(s) {
   const K = s.court; if (!K || !K.prisoners.length) return "";
@@ -585,7 +587,7 @@ function agentsCard(s) {
   const net = Object.keys(I.net).map(h => `<div class="hrow small" style="margin:4px 0"><span class="grow">${h === "church" ? "The Church" : "House " + esc(C.HOUSES[h].name)}${I.net[h].double ? " (a turned spy)" : ""}${h !== "church" ? ` <span class="dim">· ${fmt(BL.houseStrength(s, h))} swords, opinion ${Math.round(s.realm.houses[h].op)}${s.realm.houses[h].war ? ", at war" : ""}</span>` : ' <span class="dim">· reports about you go missing</span>'}</span></div>`).join("");
   const sec = Object.keys(I.secrets).filter(h => I.secrets[h] > 0 && C.HOUSES[h]).map(h => `<button class="btn" data-a="secret" data-h="${h}"><b>Use what you know about House ${esc(C.HOUSES[h].name)}</b><span>${I.secrets[h]} secret${I.secrets[h] === 1 ? "" : "s"}. They'll be friendly, and won't march on you for two years${s.realm.houses[h].war ? "; they may make peace" : ""}.</span></button>`).join("");
   const log = I.log.slice(0, 5);
-  return `<div class="card"><h2>Agents and missions <span class="pill">${I.agents.length}/${BL.agentCap(s)}</span></h2><p class="tiny dim" style="margin:0 0 6px">${fmt(BL.agentWages(s))} gold a season in wages. ${s.court && s.court.seats.spymaster ? "Your spymaster runs them; a better one can run more." : "A spymaster could run more of them, and better."} Your Last Wall and your council can be sent too.</p>
+  return `<div class="card"><h2>Agents and missions <span class="pill">${I.agents.length}/${BL.agentCap(s)}</span></h2><p class="tiny dim" style="margin:0 0 6px">${fmt(BL.agentWages(s))} gold a season in wages. ${s.court && s.court.seats.spymaster ? "Your spymaster runs them; a better one can run more." : "A spymaster could run more of them, and better."} Your Pillars and your council can be sent too.</p>
     ${ag}<div class="row"><button class="btn center" data-a="agentsopen"><b>Hire an agent</b></button><button class="btn center primary" data-a="misopen"><b>Send on a mission</b></button></div>
     ${mis ? `<label class="lab">Away</label>${mis}` : ""}
     ${net || sec ? `<label class="lab">Your network</label>${net}${sec}` : `<p class="tiny dim" style="margin:8px 0 0">No standing network yet. Plant an agent in a house (or in the Church) and they stay there: what that house plans, its secrets, and better odds for every mission against it.</p>`}
@@ -827,7 +829,7 @@ const NEUTRAL = ["Keeps a dog that follows them everywhere.", "Writes to their m
 const hsh = (id, n) => { let h = (+id || 0) * 2654435761 % 4294967296; return Math.floor((h / 4294967296) * n); };
 function candFile(s) {
   const d = V.cand || {}, K = s.court; let c, role, skillTxt, rank, tells = [], plain = [], src, acc;
-  if (d.kind === "wall") { c = (K.wallC || []).find(x => x.id === +d.id); if (!c) return "<p class='muted'>They've left court.</p>"; role = "the Last Wall"; acc = ACCOLADES.wall;
+  if (d.kind === "wall") { c = (K.wallC || []).find(x => x.id === +d.id); if (!c) return "<p class='muted'>They've left court.</p>"; role = "the Pillars"; acc = ACCOLADES.wall;
     skillTxt = `<dt>Sword</dt><dd>${C.RANKS[c.sword]} rank</dd><dt>Command</dt><dd>${c.skill} of 10</dd>`; rank = c.sword;
     if (c.flaw !== "none" && !c.flawKnown) tells.push(c.flaw); if (c.con !== "pragmatic" && !c.conKnown) tells.push(c.con);
     if (c.conKnown) plain.push(C.CONSCIENCE[c.con].name); if (c.flawKnown) plain.push(C.FLAWS[c.flaw].name); }
@@ -841,7 +843,7 @@ function candFile(s) {
   const story = [NEUTRAL[hsh(c.id + 7, NEUTRAL.length)]];
   for (const t of tells) if (TELLS[t] && hsh(c.id * 3 + t.length, 3) < 2) story.push(TELLS[t][hsh(c.id + t.length, TELLS[t].length)]);
   if (hsh(c.id + 11, 2)) story.reverse();
-  const fit = d.kind === "wall" ? (c.sword >= 4 ? "One of the best swords you'll find outside the Wall." : "Good enough with a sword to stand beside you.") + (c.skill >= 6 ? " Could lead the Wall one day." : "")
+  const fit = d.kind === "wall" ? (c.sword >= 4 ? "One of the best swords you'll find outside the Pillars." : "Good enough with a sword to stand beside you.") + (c.skill >= 6 ? " Could lead the Pillars one day." : "")
     : c.skill >= 7 ? "Better at this work than anyone else at court." : c.skill >= 5 ? "Capable. They'd do the seat justice." : "Willing, but this would be a stretch for them.";
   return `<h2>${esc(c.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(cap1(c.src))}${c.age ? `, ${c.age}` : ""}. For ${esc(role)}.</p>
     <dl class="kv">${skillTxt}</dl>
@@ -851,9 +853,22 @@ function candFile(s) {
     ${plain.length ? `<p style="margin:8px 0 0">${plain.map(p => `<span class="pill">${esc(p)}</span>`).join(" ")}</p>` : `<p class="tiny dim" style="margin:8px 0 0">Your spymaster, asking around or reading their mind would tell you more.</p>`}
     <button class="btn center" data-a="candback" style="margin-top:14px"><b>Back</b></button>`;
 }
+// v1.3.2: the Book of Pillars, a page for every knight who ever swore to you or your line
+function sheetBook(s) {
+  const B = (BL.bookSync(s) || []).slice(), close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  const live = B.filter(p => !p.end).reverse(), gone = B.filter(p => p.end).reverse();
+  const page = p => fold("book-" + (p.id != null ? p.id : p.name), `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(p.name)}</b>${p.first ? ' <span class="pill gold">First Pillar</span>' : ""}${p.black ? ' <span class="pill bad">Oath broken</span>' : p.end && p.end.died ? ' <span class="pill">✝</span>' : ""}</span><span class="tiny dim">${p.deeds.length > (BL.BOOK_PAGE || 8) ? `${Math.ceil(p.deeds.length / (BL.BOOK_PAGE || 8))} pages · ` : ""}${p.swornYear != null ? `${p.swornYear}${p.end && p.end.d ? `–${esc(String(p.end.d).replace(/^.*year /i, ""))}` : ""}` : ""}</span></span>`,
+    `<p class="small" style="margin:4px 0">${p.old ? "Sworn before the Book was kept." : `Sworn ${esc(p.sworn)}${p.age ? `, aged ${p.age}` : ""}, to ${esc(p.ruler)}.`}${p.src ? ` Was ${esc(p.src)}.` : ""}${p.first ? ` Named First Pillar ${esc(p.first)}.` : ""}</p>
+    ${p.battles ? `<p class="small muted" style="margin:2px 0">Rode in ${p.battles} battle${p.battles === 1 ? "" : "s"} at your side.</p>` : ""}
+    ${(() => { const per = BL.BOOK_PAGE || 8, n = Math.ceil(p.deeds.length / per); if (!n) return "";
+      return Array.from({ length: n }, (_, i) => `${n > 1 ? `<p class="tiny dim" style="margin:8px 0 0;letter-spacing:1px">PAGE ${i + 1} OF ${n}</p>` : ""}<ul class="small" style="margin:4px 0 4px 16px;padding:0">${p.deeds.slice(i * per, i * per + per).map(d => `<li style="margin:2px 0">${esc(d)}</li>`).join("")}</ul>`).join(""); })()}
+    ${p.end ? `<p class="small" style="margin:4px 0;${p.black ? "color:var(--bad)" : ""}"><b>${esc(p.end.t)}</b></p>` : ""}`);
+  return `<h2>The Book of Pillars</h2><p class="muted small">Every knight who swore to your Pillars, kept for as long as your line lasts.</p>
+    ${live.length ? `<h3 class="sub">Standing</h3>${live.map(page).join("")}` : ""}${gone.length ? `<h3 class="sub">Gone</h3>${gone.map(page).join("")}` : ""}${close}`;
+}
 function sheetWall(s) {
   const K = s.court, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
-  return `<h2>The Last Wall</h2><p class="muted small">Candidates of B rank with the sword or better. Their conscience and any flaw are hidden until you look into them. A zealot or a greedy guard who learns what you are is a danger; a friend is not.</p>
+  return `<h2>The Pillars</h2><p class="muted small">Candidates of B rank with the sword or better. Their conscience and any flaw are hidden until you look into them. A zealot or a greedy guard who learns what you are is a danger; a friend is not.</p>
   ${K.wallC.map(w => `<div class="co"><div class="top"><b>${esc(w.name)}</b><span class="pill">Sword ${C.RANKS[w.sword]}</span></div><p class="small muted" style="margin:2px 0 4px">${esc(cap1(w.src))}. Command ${w.skill}. ${w.conKnown ? `${esc(C.CONSCIENCE[w.con].name)}.` : "Conscience unknown."} ${w.flawKnown ? `${esc(C.FLAWS[w.flaw].name)}.` : "Flaw unknown."}</p>
     <div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${w.id}"><b>About them</b></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>${K.seats.spymaster ? "Free" : "No spymaster"}</span></button><button class="btn center" data-a="vet" data-id="${w.id}" data-h="ask" ${w.asked || s.gold < 40 ? "disabled" : ""}><b>Ask around</b><span>40 gold</span></button>${BL.mindRank(s) >= 0 && (!w.conKnown || !w.flawKnown) ? `<button class="btn center hollow" data-a="mind" data-k="wc:${w.id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Read their mind</b><span>${C.MIND[0].mana} mana</span></button>` : ""}<button class="btn center primary" data-a="swear" data-id="${w.id}"><b>Swear them in</b></button></div></div>`).join("") || `<p class="muted">No candidates this year.</p>`}${close}`;
 }
@@ -920,7 +935,9 @@ function loreCourt(s, k) {
   let h = "";
   const K = s.crown, royal = K && K.house === k && !K.vacant;
   if (royal && s.kc) { const W = BL.kingsWall(s);
-    h += `<h3 class="sub">The King's Wall</h3>${W.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="dim">· ${s.year - w.born}</span></span><span class="muted">${w.lc ? "Lord Commander" : `Sword ${C.RANKS[w.sword]}`}</span></div>`).join("")}
+    const KB = (BL.kingBook && BL.kingBook(s) || []).filter(p => p.to != null).slice(-8).reverse();
+    h += `<h3 class="sub">The King's Pillars</h3>${W.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="dim">· ${s.year - w.born}</span></span><span class="muted">${w.lc ? "First Pillar" : `Sword ${C.RANKS[w.sword]}`}</span></div>`).join("")}
+      ${KB.length ? fold("kbook", `<b class="small">Their book: the last ${KB.length} gone</b>`, KB.map(p => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(p.name)}</b>${p.lc ? ' <span class="pill gold">First Pillar</span>' : ""}</span><span class="muted">${p.from}–${p.to}${p.king ? ` · ${esc(p.king === "you" ? "your reign" : p.king)}` : ""}</span></div>`).join("")) : ""}
       <h3 class="sub">The King's council</h3>${Object.keys(C.KC_SEATS).map(c => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(s.kc.council[c].name)}</b> <span class="dim">· ${s.year - s.kc.council[c].born}</span></span><span class="muted">${esc(cap1(C.KC_SEATS[c]))}</span></div>`).join("")}`; }
   const st = BL.houseStaff && BL.houseStaff(s, k);
   if (st) { const why = BL.canTurnSteward(s, k);
@@ -1195,6 +1212,7 @@ function renderSheet(name) {
   else if (name === "foster") h = sheetFoster(s);
   else if (name === "ward") h = sheetWard(s);
   else if (name === "wall") h = sheetWall(s);
+  else if (name === "book") h = sheetBook(s);
   else if (name === "grant") h = sheetGrant(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
@@ -1274,7 +1292,7 @@ function sheetSend(s) {
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
   <p class="tiny dim">${O.co ? `${esc(s.companies.find(c => c.id === +O.co).captain.name)} and ${esc(s.companies.find(c => c.id === +O.co).name)} go too: honest reports, a restrained lord, more strength. ${L.traits.includes("proud") ? `${esc(L.name)} is proud and will resent the minder.` : ""}` : "He goes alone with his levies."}</p>
-  ${s.court && s.court.wall.length ? `<label class="lab">One of the Last Wall at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^Ser /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
+  ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^Ser /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
   <button class="btn primary center" data-a="senddo" ${O.target ? "" : "disabled"}><b>Send ${esc(L.name)}</b></button>${close}`;
 }
 function sheetCaptain(s) {
@@ -1339,10 +1357,10 @@ function leadButtons(s, id, o) {
   const n = BL.leadSlots(s, id, { id: o });
   return `<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Both actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.replace(/^Ser /, "").split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${k && ["contracts", "gloam"].includes(id) ? seatLeadButtons(s, id, o, k) : ""}`;
 }
-// v1.3.1: send your Marshal or your Keeper of the Wall in the captain's place (once a season each)
+// v1.3.1: send your Marshal or your First Pillar in the captain's place (once a season each)
 function seatLeadButtons(s, id, o, k) {
   const P = BL.seatLeaders ? BL.seatLeaders(s) : []; if (!P.length) return "";
-  const lab = by => by === "keeper" ? "Keeper" : BL.seatName(s, "marshal");
+  const lab = by => by === "keeper" ? "First Pillar" : BL.seatName(s, "marshal");
   return `<div class="row">${P.map(p => `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}" data-by="${p.by}"><b>Send your ${esc(lab(p.by))}</b><span>${esc(String(p.name).replace(/^Ser /, "").split(" ")[0])} · command ${p.skill}</span></button>`).join("")}</div>`;
 }
 function sheetBuild(s) {

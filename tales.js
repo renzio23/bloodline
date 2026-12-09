@@ -557,24 +557,24 @@ ev({ id: "old_chronicle", once: 1, when: s => CT(s) && (seat(s, "scholar") || BL
     { t: "Publish it as it is", go(s, h) { return `Your line goes back to a sheep thief in the old king's time. People like you more for it. ${h.gain(s, { renown: 2 })}.`; } },
     { t: "Improve it", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.35 + st(s, "cunning") * 0.03)) return `Now your line goes back to the first kings of Thalmere. ${h.gain(s, { renown: 6 })}.`; return `A herald spots the fresh ink. You're a laughing stock for a season. ${h.gain(s, { renown: -4 })}.`; } }
   ] });
-ev({ id: "minor_bride", cd: 24, when: s => CT(s) && wall(s).length, title: "A bride for a Wallsworn",
-  text: s => `House ${C.MINOR_SURNAMES ? D(s, C.MINOR_SURNAMES) : "Rook"}, a small house with a big hall, offers a daughter to ${W1(s).name} of your Last Wall.`,
+ev({ id: "minor_bride", cd: 24, when: s => CT(s) && wall(s).length, title: "A bride for a Pillar",
+  text: s => `House ${C.MINOR_SURNAMES ? D(s, C.MINOR_SURNAMES) : "Rook"}, a small house with a big hall, offers a daughter to ${W1(s).name} of your Pillars.`,
   choices: [
     { t: "Bless the match", go(s, h) { wbond(W1(s), 10); return `${W1(s).name} is married in your chapel. ${h.gain(s, { gold: -g(s, 3) })}.`; } },
-    { t: "Refuse: the Wall marries no one", go(s, h) { wbond(W1(s), -10); return "Your Wallsworn says nothing, but stands watch differently from then on."; } }
+    { t: "Refuse: the Pillars marry no one", go(s, h) { wbond(W1(s), -10); return "Your Wallsworn says nothing, but stands watch differently from then on."; } }
   ] });
 ev({ id: "wall_quarrel", cd: 20, when: s => CT(s) && wall(s).length >= 2, title: "Two swords, one insult",
-  text: s => `${W1(s).name} and ${W1(s, 1).name} of the Last Wall have drawn on each other in the yard. Something about a horse, or a woman, or a word.`,
+  text: s => `${W1(s).name} and ${W1(s, 1).name} of the Pillars have drawn on each other in the yard. Something about a horse, or a woman, or a word.`,
   choices: s => W1(s) === W1(s, 1) ? [{ t: "Break it up", go: () => "It was a sparring match after all." }] : [
     { t: "Let them fight it out, to first blood", go(s, h) { const w = h.chance(s, 0.5) ? W1(s) : W1(s, 1); wbond(w, -5); return `${w.name} bleeds first and sulks for a month.`; } },
     { t: "Make them stand the same watch", go(s, h) { wbond(W1(s), 3); wbond(W1(s, 1), 3); return "A cold month on the walls together. They come down friends."; } },
     { t: "Punish them both", go(s, h) { wbond(W1(s), -6); wbond(W1(s, 1), -6); return "They take it, and they're quiet."; } }
   ] });
 ev({ id: "wall_leave", cd: 20, when: s => CT(s) && wall(s).length, title: "A dying mother",
-  text: s => `${W1(s).name} asks for leave: a mother dying in the south, two weeks' ride. The Wall would be a sword short for a season.`,
+  text: s => `${W1(s).name} asks for leave: a mother dying in the south, two weeks' ride. The Pillars would be a sword short for a season.`,
   choices: [
     { t: "Go, with my purse", go(s, h) { wbond(W1(s), 15); return `${W1(s).name} rides at dawn, and comes back with a look that will follow you anywhere. ${h.gain(s, { gold: -g(s, 2) })}.`; } },
-    { t: "The Wall can't spare you", go(s, h) { wbond(W1(s), -15); return "The mother dies. The Wallsworn says nothing about it, ever."; } }
+    { t: "The Pillars can't spare you", go(s, h) { wbond(W1(s), -15); return "The mother dies. The Pillar says nothing about it, ever."; } }
   ] });
 ev({ id: "house_wedding", cd: 20, when: CT, title: "A wedding at the seat",
   text: s => `House ${HN(HX(s, 2))} marries off an heir at their seat, and the whole realm is invited. Your chair is a good one.`,
@@ -1245,7 +1245,7 @@ ev({ id: "king_petitions", cd: 12, when: KG, title: "Petition day",
     { t: "Let the chancellor do it", go(s, h) { return `${h.gain(s, { renown: -1 })}. They came to see a king.`; } }
   ] });
 ev({ id: "king_assassin", cd: 30, when: KG, title: "A knife at the coronation mass",
-  text: "A man in a monk's habit gets within six feet of you at mass with a knife in his sleeve. A Wallsworn takes the blade in the arm.",
+  text: "A man in a monk's habit gets within six feet of you at mass with a knife in his sleeve. One of your Pillars takes the blade in the arm.",
   choices: [
     { t: "Question him", hint: s => seat(s, "spymaster") ? "Your spymaster will make him talk." : "Cunning.", go(s, h) { if (h.chance(s, seat(s, "spymaster") ? 0.7 : 0.3 + st(s, "cunning") * 0.02)) { const hx = HX(s, 9); hop(s, hx, -10); return `He names House ${HN(hx)}. Whether it's true or not, you'll act on it.`; } return "He dies under questioning without a name."; } },
     { t: "Hang him at the gate", go(s, h) { return `${h.gain(s, { infamy: 1 })}. A message.`; } },

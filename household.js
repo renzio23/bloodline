@@ -1,4 +1,4 @@
-/* Bloodline v0.6.8 (Renzio's ideas): household men, the barracks, a cap on your household, and tourneys for the Last Wall.
+/* Bloodline v0.6.8 (Renzio's ideas): household men, the barracks, a cap on your household, and tourneys for the Pillars.
    Loaded after trials.js. Sellswords are hired for pay; household men are sworn to your house.
    Only two ways in: a company that served you before you were a Lord (or one that asks, after long loyal service),
    or men trained from your own levies in a barracks. New sellswords stay sellswords. */
@@ -76,8 +76,8 @@ function offerSeason(s) {
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); barracksSeason(s); offerSeason(s); };
 
-/* ---------- a tourney for the Last Wall ---------- */
-// hold a tourney with a seat open on the Last Wall and its champion is offered the seat: skill proven, the rest unknown
+/* ---------- a tourney for the Pillars ---------- */
+// hold a tourney with a seat open on the Pillars and its champion is offered the seat: skill proven, the rest unknown
 C.TOURNEY_CHAMPS = ["a hedge knight from the Spine nobody had heard of", "a younger son of a minor house", "a sellsword who fought under a borrowed name", "a knight from across the Narrows", "a squire who won his spurs that day", "a woman in plain grey armour"];
 const _tour = X.ACT.tourney;
 X.ACT.tourney = function (s, o) {
@@ -93,14 +93,14 @@ X.ACT.tourney = function (s, o) {
   return r;
 };
 E.push({ id: "tourney_wall", manual: 1, title: "The tourney's champion",
-  text: s => { const c = s.court && s.court.tchamp; return c ? `${c.name}, ${c.src.replace(/^champion of your tourney: /, "")}, unhorsed every rider in the lists. The crowd wants to know if you'll offer ${c.sex === "f" ? "her" : "him"} the open seat on the Last Wall. The sword is proven. What's under the armour, nobody knows yet.` : "The lists are empty."; },
+  text: s => { const c = s.court && s.court.tchamp; return c ? `${c.name}, ${c.src.replace(/^champion of your tourney: /, "")}, unhorsed every rider in the lists. The crowd wants to know if you'll offer ${c.sex === "f" ? "her" : "him"} the open seat among the Pillars. The sword is proven. What's under the armour, nobody knows yet.` : "The lists are empty."; },
   choices: [
-    { t: "Offer the seat on the Last Wall", hint: "Their conscience and flaws stay hidden until you look into them.", go(s) {
+    { t: "Offer the seat among the Pillars", hint: "Their conscience and flaws stay hidden until you look into them.", go(s) {
       const K = s.court, c = K && K.tchamp; if (!c) return ""; K.tchamp = null;
       if (K.wall.length >= BL.wallSeats(s)) return "The seat was filled before you could offer it.";
       K.wall.push(c); K.roll.push(c.name); if (s.title >= 6 && !K.wall.some(x => x.keeper)) c.keeper = 1;
       if (s.pop) s.pop.fav = clamp(s.pop.fav + 3, 0, 100);
-      chron(s, `${c.name}, champion of the lists, swore to the Last Wall.`);
+      chron(s, `${c.name}, champion of the lists, swore to the Pillars.`);
       return `${c.name} kneels in the dust of the lists and swears. The crowd roars. ${gain(s, { renown: 2 })}.`; } },
     { t: "Give a purse and a handshake instead", go(s) { const K = s.court; if (K) K.tchamp = null; return "The champion rides away richer, and a little disappointed."; } }
   ] });

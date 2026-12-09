@@ -1,4 +1,4 @@
-/* Bloodline v0.5 part 2: court depth. Lords' agendas and factions, council feuds, the Last Wall's red lines,
+/* Bloodline v0.5 part 2: court depth. Lords' agendas and factions, council feuds, the Pillars' red lines,
    the favours and secrets ledger, rivals who come back, feasts, tourneys and hunts, trade, guilds and the
    bank, rival witches and the cult, the last missions and tactics. Extends the engine like the other modules. */
 (function (root) {
@@ -26,7 +26,7 @@ C.FACTIONS = {
   peace: { name: "the Peace party", demand: h => `Peace with House ${HN(h)}, whatever it costs.` },
   claimant: { name: "the Claimant's faction", demand: k => `Name ${k.name} your heir.` }
 };
-C.RIVAL_FROM = { wall: "left the Last Wall", council: "was thrown off your council", sibling: "was sent into exile", prisoner: "walked out of your cells", lord: "lost his lands to you" };
+C.RIVAL_FROM = { wall: "left the Pillars", council: "was thrown off your council", sibling: "was sent into exile", prisoner: "walked out of your cells", lord: "lost his lands to you" };
 
 /* ================= state ================= */
 function initDepth(s) {
@@ -271,7 +271,7 @@ X.ACT.tourney = function (s) {
   for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 4, -100, 100);
   for (const id of BL.sworn(s)) if (LORD(s, id).traits.includes("glory")) LORD(s, id).op = clamp(LORD(s, id).op + 6, 0, 100);
   const K = s.court; if (K && BL.wallSeats(s)) { K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", age: ri(s, 20, 30), sword: 5, skill: ri(s, 4, 7), con: pick(s, ["honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: 15, knows: 0, since: s.turn, src: "champion of your tourney", battles: 0 }); }
-  say(s, `Knights come from every house for your tourney (${fmt(c)} gold). Every great house thinks better of you (+4). ${gain(s, { renown: 5 })}.${K && BL.wallSeats(s) ? " The champion would take a seat on the Last Wall." : ""}`);
+  say(s, `Knights come from every house for your tourney (${fmt(c)} gold). Every great house thinks better of you (+4). ${gain(s, { renown: 5 })}.${K && BL.wallSeats(s) ? " The champion would take a seat among the Pillars." : ""}`);
   s.queue.unshift("tourney_lists:" + (chance(s, plotHeat(s)) ? "plot" : "clean"));
 };
 X.ACT.hunt_guest = function (s, o) {
@@ -503,7 +503,7 @@ BL.extActions = function (s, add) {
   if (_ext2) _ext2(s, add); initDepth(s);
   if (s.title >= 4) {
     add("feast", "Hold a feast", `${fmt(BL.feastCost(s))} gold. Every sworn lord +5; they'll tell you what they want. Plots like a crowded hall.`, s.gold >= BL.feastCost(s), `Needs ${fmt(BL.feastCost(s))} gold.`);
-    add("tourney", "Hold a tourney", `${fmt(BL.tourneyCost(s))} gold, and your company's season too. Every house +4, a champion for the Last Wall, and the lists if you dare.`, s.gold >= BL.tourneyCost(s), `Needs ${fmt(BL.tourneyCost(s))} gold.`);
+    add("tourney", "Hold a tourney", `${fmt(BL.tourneyCost(s))} gold, and your company's season too. Every house +4, a champion for the Pillars, and the lists if you dare.`, s.gold >= BL.tourneyCost(s), `Needs ${fmt(BL.tourneyCost(s))} gold.`);
     add("hunt_guest", "Ride to hounds", "Invite a lord or the head of a house: their opinion rises. Hunts are where accidents happen.", s.gold >= BL.huntCost(s) && BL.huntGuests(s).length > 0, "No one to invite, or no gold.");
   }
   if (s.dep.cult && s.dep.cult.known && !s.dep.cult.gone) add("root_cult", `Root out ${C.CULT.name}`, `A season of raids and questions. About ${Math.round(BL.rootCultOdds(s) * 100)}%. Its strength: ${Math.round(s.dep.cult.str)}.`);
@@ -566,7 +566,7 @@ ev({ id: "rival_back", valid: s => !!(RV(s) && !RV(s).done), title: s => `${RV(s
     if (r.as === "church") return [{ t: "Discredit them", hint: "Cunning. 150 gold for witnesses.", req: s2 => s2.gold < 150 ? "Not enough gold." : null, go(s2, h) { done(); s2.gold -= 150; if (h.chance(s2, 0.35 + s2.hero.stats.cunning * 0.025)) return `Three witnesses swear ${r.name} was dismissed for theft. The witchfinders stop listening.`; return `It doesn't stick. ${h.gain(s2, { suspicion: 12 })}.`; } },
       { t: "Silence them", hint: "Murder a witchfinder. Infamy.", go(s2, h) { done(); s2.infamy += 6; if (h.chance(s2, 0.7)) { s2.hollow.skeleton++; return `${r.name} goes out one night and doesn't come back. Infamy +6.`; } return `${r.name} survives it, and now ${he(r)} has proof. ${h.gain(s2, { suspicion: 20 })}.`; } },
       { t: "Let them talk", go(s2, h) { done(); return `Talk is talk. ${h.gain(s2, { suspicion: r.knows ? 15 : 6 })}.`; } }];
-    return [{ t: "Take them back", hint: r.from === "wall" ? "Back on the Last Wall if there's a seat, or among your household." : "Into your household.", go(s2, h) { done(); const K = s2.court; if (r.from === "wall" && K && K.wall.length < BL.wallSeats(s2)) { K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: r.name, sex: r.sex, age: 35, sword: 4, skill: 5, con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 55, knows: r.knows, since: s2.turn, src: "returned to you", battles: 0 }); return `${r.name} is a candidate for the Last Wall again, and won't fail you twice.`; } return `${r.name} serves in your household again. ${h.gain(s2, { renown: 2 })}.`; } },
+    return [{ t: "Take them back", hint: r.from === "wall" ? "Back among the Pillars if there's a seat, or among your household." : "Into your household.", go(s2, h) { done(); const K = s2.court; if (r.from === "wall" && K && K.wall.length < BL.wallSeats(s2)) { K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: r.name, sex: r.sex, age: 35, sword: 4, skill: 5, con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 55, knows: r.knows, since: s2.turn, src: "returned to you", battles: 0 }); return `${r.name} is a candidate for the Pillars again, and won't fail you twice.`; } return `${r.name} serves in your household again. ${h.gain(s2, { renown: 2 })}.`; } },
       { t: "Send them away", go(s2) { r.grudge += 20; r.back = s2.turn + ri(s2, 10, 20); r.as = null; return `${r.name} goes, and doesn't kneel again.`; } }]; } });
 
 ev({ id: "feast_plot", valid: s => !!s.dep, title: s => ({ poison: "The cup", insult: "An insult at your table", whisper: "Whispers over the wine" })[arg(s)] || "At the feast",

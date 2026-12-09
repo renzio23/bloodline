@@ -1,5 +1,5 @@
 /* Bloodline v0.3a: the court. Your council and how far you trust it, the approval list, audits, the secret
-   magic adviser, the Last Wall, holding court, prisoners, granting land and titles, Night March and Wraith Host.
+   magic adviser, the Pillars, holding court, prisoners, granting land and titles, Night March and Wraith Host.
    Extends the engine like realm.js and crown.js do. */
 (function (root) {
 const BL = root.BL || require("./engine.js");
@@ -238,16 +238,16 @@ BL.judge = function (s, id, how) {
   return "";
 };
 
-/* ---------- the Last Wall ---------- */
+/* ---------- the Pillars ---------- */
 BL.swear = function (s, cid) {
-  const K = s.court; if (K.wall.length >= BL.wallSeats(s)) return "Every seat on the Last Wall is taken.";
+  const K = s.court; if (K.wall.length >= BL.wallSeats(s)) return "Every seat among the Pillars is taken.";
   const w = K.wallC.find(x => x.id === +cid); if (!w) return "They're gone.";
   K.wallC = K.wallC.filter(x => x !== w);
   if (w.capId) { const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (co) co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
-  w.since = s.turn; K.wall.push(w); K.roll.push(w.name);
+  w.since = s.turn; K.wall.push(w); K.roll.push(w.name); BL.bookSync(s);
   if (s.title >= 6 && !K.wall.some(x => x.keeper)) w.keeper = 1;
-  chron(s, `${w.name} swore to the Last Wall.`);
-  return `${w.name} kneels and swears to the Last Wall, for life.${w.capId ? " A new captain takes the company." : ""}`;
+  chron(s, `${w.name} swore to the Pillars.`);
+  return `${w.name} kneels and swears to the Pillars, for life.${w.capId ? " A new captain takes the company." : ""}`;
 };
 BL.vetWall = function (s, cid, how) {
   const w = s.court.wallC.find(x => x.id === +cid) || BL.wallById(s, +cid); if (!w) return "";
@@ -269,7 +269,7 @@ BL.wallGift = function (s, id) {
   if (s.gold < 60) return "A fitting gift costs 60 gold.";
   s.gold -= 60; w.gift = s.turn; w.bond = clamp(w.bond + (w.flaw === "greedy" ? 10 : 6), 0, 100); return `${w.name} accepts a fine horse and harness (-60 gold).`;
 };
-BL.makeKeeper = function (s, id) { for (const w of s.court.wall) w.keeper = w.id === +id ? 1 : 0; const w = BL.wallById(s, +id); return w ? `${w.name} is Keeper of the Wall.` : ""; };
+BL.makeKeeper = function (s, id) { for (const w of s.court.wall) w.keeper = w.id === +id ? 1 : 0; const w = BL.wallById(s, +id); return w ? `${w.name} is the First Pillar.` : ""; };
 BL.release = function (s, id) {
   const K = s.court, w = BL.wallById(s, +id); if (!w) return "";
   K.wall = K.wall.filter(x => x !== w);
@@ -277,12 +277,51 @@ BL.release = function (s, id) {
   if (w.knows && w.bond < 50 && w.con !== "ruthless") t += ` ${cap(he(w))} knows what you are. ${gain(s, { suspicion: 20 })}.`;
   return t;
 };
-BL.wallFall = function (s, w, where) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Last Wall fell ${where}.`, true); };
+BL.wallFall = function (s, w, where) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Pillars fell ${where}.`, true); };
 function wallSees(s, why) {
   const K = s.court; if (!K || (s.crown && s.crown.revealed)) return;
   for (const w of K.wall) if (!w.knows && !s.queue.includes("wall_secret:" + w.id)) { w.knows = 1; s.queue.push("wall_secret:" + w.id); w.sawWhy = why; }
 }
 BL.wallSees = wallSees;
+/* ---------- v1.3.2 (Renzio): the Book of Pillars ----------
+   A page for every knight who ever swore to your Pillars, kept for as long as your line lasts: where they came from,
+   when they swore, the battles they rode in, what the chronicle says of them, and how it ended. */
+const BOOK_DEEDS = 48, BOOK_PAGE = 8;   // a great knight fills more than one page (8 deeds a page, up to 6 pages)
+BL.BOOK_PAGE = BOOK_PAGE;
+function bookPage(s, w, old) {
+  return { id: w.id, name: w.name, sex: w.sex, src: w.src || "", sworn: old ? null : BL.date(s), swornYear: old ? null : s.year, age: w.age || null, ruler: s.hero.name, deeds: [], battles: 0, first: null, end: null, black: 0, old: old ? 1 : 0 };
+}
+BL.bookSync = function (s) {
+  const K = s.court; if (!K) return [];
+  if (!K.book) {   // old saves: today's Pillars get pages; earlier names get a line
+    K.book = [];
+    const cur = K.wall.map(w => w.name);
+    for (const n of (K.roll || [])) if (!cur.includes(n) && !K.book.some(p => p.name === n)) K.book.push(Object.assign(bookPage(s, { id: null, name: n }, 1), { end: { t: "Sworn before the Book was kept." } }));
+    for (const w of K.wall) { const p = bookPage(s, w, w.since == null); if (w.since != null) { p.swornYear = s.year - Math.floor((s.turn - w.since) / 4); p.sworn = `year ${p.swornYear}`; } K.book.push(p); }
+  }
+  const B = K.book, chronFor = (name, from) => (s.chronicle || []).filter((c, i) => i >= from && typeof c === "object" && c.t && c.t.includes(name) && !/swore to (the|your) Pillars/.test(c.t));
+  for (const w of K.wall) {
+    let p = B.find(x => x.id === w.id && !x.end);
+    if (!p) { p = bookPage(s, w); p.ci = (s.chronicle || []).length; B.push(p); }
+    p.name = w.name; p.battles = w.battles || 0;
+    if (w.keeper && !p.first) p.first = BL.date(s);
+    for (const d of (w.deeds || [])) if (!p.deeds.includes(d)) p.deeds.push(d);
+    w.deeds = [];
+    for (const c of chronFor(w.name, p.ci || 0)) { const t = `${c.d}: ${c.t}`; if (!p.deeds.includes(t)) p.deeds.push(t); }
+    p.ci = (s.chronicle || []).length;
+    if (p.deeds.length > BOOK_DEEDS) p.deeds = p.deeds.slice(-BOOK_DEEDS);
+  }
+  for (const p of B) if (!p.end && p.id != null && !K.wall.some(w => w.id === p.id)) {
+    const lines = (s.chronicle || []).slice(p.ci || 0).filter(c => typeof c === "object" && c.t && c.t.includes(p.name)).map(c => c.t).concat((s.report || []).filter(t => typeof t === "string" && t.includes(p.name)));
+    const last = lines[lines.length - 1] || "";
+    p.black = /vows or no vows|leaves your service|throws the purse|leaves angry/.test(last) ? 1 : 0;
+    const died = /fell|died|dead|killed|slain/i.test(last);
+    p.end = { d: BL.date(s), t: p.black ? "Broke the oath and left the Pillars." : died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : "Left the Pillars.", died: died ? 1 : 0 };
+  }
+  return B;
+};
+// a deed worth writing down, kept on the knight until the Book is next opened
+BL.bookDeed = (s, w, t) => { if (w) (w.deeds = w.deeds || []).push(`${BL.date(s)}: ${t}`); };
 
 /* ---------- land and titles ---------- */
 BL.grantables = s => BL.direct(s).filter(id => id !== "kingsreach" && BL.direct(s).length > 1);
@@ -399,14 +438,15 @@ BL.onBattleStart = function (s, b) {
   const K = s.court; if (!K || b.led || !K.wall.length) return;
   const bonus = Math.min(20, K.wall.length * 4) + (K.wall.some(w => w.keeper) ? 4 : 0);
   b.morale.you += bonus; b.wallsworn = K.wall.map(w => w.id);
-  b.log.push(`The Last Wall rides at your side: ${K.wall.map(w => w.name).join(", ")}.`);
+  b.log.push(`The Pillars ride at your side: ${K.wall.map(w => w.name).join(", ")}.`);
 };
 const _obe = BL.onBattleEnd;
 BL.onBattleEnd = function (s, b) {
   if (_obe) _obe(s, b);
   const K = s.court; if (!K || !b.wallsworn) return;
   for (const id of b.wallsworn) { const w = BL.wallById(s, id); if (!w) continue; w.battles++; w.bond = clamp(w.bond + (b.result === "won" ? 3 : 1), 0, 100);
-    if (b.result !== "won" && chance(s, 0.04)) { say(s, `${w.name} of the Last Wall fell covering your retreat.`); BL.wallFall(s, w, `at ${C.PLACES[b.place].name}`); } }
+    if (b.big || b.start.them >= 4000 || (b.result === "won" && b.start.them > b.start.you * 1.25 && b.start.them >= 500)) BL.bookDeed(s, w, `${b.result === "won" ? "Rode to victory" : "Fought and lost"} at ${C.PLACES[b.place].name}, ${BL.fmt(b.start.you)} against ${BL.fmt(b.start.them)}.`);
+    if (b.result !== "won" && chance(s, 0.04)) { say(s, `${w.name} of the Pillars fell covering your retreat.`); BL.wallFall(s, w, `at ${C.PLACES[b.place].name}`); } }
   if (b.summoned) wallSees(s, "the dead in battle");
 };
 // the dead over the walls at night: your guards are there
@@ -466,12 +506,13 @@ BL.courtSeason = function (s) {
     if (!r || r.liege !== "you" || !r.lord) { delete K.wardens[prov]; continue; }
     for (const t of BL.troubles(s)) if (HD(t).prov === prov && R.hold[t].lord && chance(s, 0.4)) BL.clearTrouble(s, t, `by ${r.lord.name}, Warden of ${C.PROVINCES[prov].name}`);
   }
-  // the Last Wall
+  // the Pillars
   for (const wl of K.wall.slice()) {
     wl.bond = clamp(wl.bond + 1 + (wl.flaw === "bitter" && wl.bond < 30 ? -2 : 0), 0, 100);
-    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { K.wall = K.wall.filter(x => x !== wl); say(s, `${wl.name} of the Last Wall has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
+    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { K.wall = K.wall.filter(x => x !== wl); say(s, `${wl.name} of the Pillars has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
   }
   if (s.title >= 6 && K.wall.length && !K.wall.some(x => x.keeper)) K.wall[0].keeper = 1;
+  BL.bookSync(s);
   // prisoners: a house's head in your cells keeps the house quiet
   for (const p of K.prisoners) if (p.house && s.realm.houses[p.house]) { const W = s.realm.houses[p.house]; if (p.kind === "head") { W.truce = Math.max(W.truce || 0, s.turn + 2); } W.op -= 1; }
   makeAsks(s);
@@ -484,7 +525,7 @@ const ev = o => { o.manual = 1; E.push(o); };
 const cw = s => BL.wallById(s, +s.evArg[0]);
 const church = (s, n) => { if (s.crown) s.crown.church.gift += n; };
 ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
-  text: s => { const w = cw(s); return `${w.name} saw ${w.sawWhy || "the dead walk"}. ${w.bond >= 50 ? `${cap(he(w))} finds you alone that night. "I swore to you, not to the Church," ${he(w)} says.` : `${cap(he(w))} has barely spoken since. The Last Wall swore to guard you, not to keep a witch's secrets.`} (${BL.wallTier(w.bond)}, ${w.conKnown ? C.CONSCIENCE[w.con].name.toLowerCase() : "conscience unknown"}.)`; },
+  text: s => { const w = cw(s); return `${w.name} saw ${w.sawWhy || "the dead walk"}. ${w.bond >= 50 ? `${cap(he(w))} finds you alone that night. "I swore to you, not to the Church," ${he(w)} says.` : `${cap(he(w))} has barely spoken since. The Pillars swore to guard you, not to keep a witch's secrets.`} (${BL.wallTier(w.bond)}, ${w.conKnown ? C.CONSCIENCE[w.con].name.toLowerCase() : "conscience unknown"}.)`; },
   choices: s => { const w = cw(s); return w.bond >= 50 && w.flaw !== "zealot" ? [{ t: "Tell them everything", go(s2, h) { w.bond = clamp(w.bond + 8, 0, 100); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret.`; } }] : [
     { t: "Talk to them, honestly", hint: "Presence and your bond.", go(s2, h) { const p = clamp(0.25 + w.bond / 100 + s2.hero.stats.presence * 0.02 + (w.con === "ruthless" ? 0.25 : w.con === "pragmatic" ? 0.1 : -0.05) - (w.flaw === "zealot" ? 0.35 : 0), 0.05, 0.95);
       if (h.chance(s2, p)) { w.bond = clamp(w.bond + 10, 0, 100); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too."`; }

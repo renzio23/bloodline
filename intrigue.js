@@ -198,7 +198,7 @@ BL.operatives = function (s, type) {
   const M = C.MISSIONS[type], out = [], I = s.intr;
   for (const a of I.agents) if (!a.away && !a.planted && I.guard !== "ag:" + a.id) out.push({ ref: "ag:" + a.id, name: a.name, skill: a.skill, kind: a.kind, desc: `${C.AGENT_KINDS[a.kind].name}, skill ${a.skill}` });
   if (s.court) {
-    if (M.kind === "blade") for (const w of s.court.wall) if (!w.away) out.push({ ref: "wall:" + w.id, name: w.name, skill: clamp(w.sword * 2, 1, 10), kind: "blade", desc: `The Last Wall, sword ${C.RANKS[w.sword]}. Away from your side while gone.` });
+    if (M.kind === "blade") for (const w of s.court.wall) if (!w.away) out.push({ ref: "wall:" + w.id, name: w.name, skill: clamp(w.sword * 2, 1, 10), kind: "blade", desc: `The Pillars, sword ${C.RANKS[w.sword]}. Away from your side while gone.` });
     if (M.kind === "envoy") for (const k in s.court.seats) { const c = s.court.seats[k]; if (c && !c.away && !c.companion) out.push({ ref: "cou:" + k, name: c.name, skill: c.skill, kind: "envoy", desc: `Your ${BL.seatName(s, k)}. The seat goes unworked while away.` }); }
   }
   return out;
@@ -452,8 +452,8 @@ BL.mindTargets = function (s) {
   if (K) {
     for (const k in K.seats) { const c = K.seats[k]; if (c && !c.companion) add("cou:" + k, `${c.name}, your ${BL.seatName(s, k).toLowerCase()}`, 8, [0, 1, 2], c.knows ? "Knows your secret." : ""); }
     for (const k in K.cands) for (const c of K.cands[k] || []) if (c.known.length < c.traits.filter(t => C.COUNCIL_TRAITS[t].hidden).length) add("cand:" + c.id, `${c.name}, would-be ${BL.seatName(s, k).toLowerCase()}`, 8, [0], "");
-    for (const w of K.wall) add("wall:" + w.id, `${w.name} of the Last Wall`, 10, [0, 1, 2], w.knows ? "Knows your secret." : "");
-    for (const w of K.wallC) if (!w.conKnown || !w.flawKnown) add("wc:" + w.id, `${w.name}, a candidate for the Wall`, 10, [0], "");
+    for (const w of K.wall) add("wall:" + w.id, `${w.name} of the Pillars`, 10, [0, 1, 2], w.knows ? "Knows your secret." : "");
+    for (const w of K.wallC) if (!w.conKnown || !w.flawKnown) add("wc:" + w.id, `${w.name}, a candidate for the Pillars`, 10, [0], "");
     for (const p of K.prisoners) add("pr:" + p.id, `${p.name}, in your cells`, p.kind === "head" ? 14 : 9, p.kind === "head" ? [1, 3] : p.house ? [1] : [], p.kind === "head" ? "A head of house." : "");
   }
   for (const id of BL.sworn(s)) { const L = s.realm.hold[id].lord; if (!L.dominated) add("lord:" + id, `${L.name} of ${hm(id)}`, L.traits.includes("proud") ? 13 : 10, [0, 2, 3], ""); }

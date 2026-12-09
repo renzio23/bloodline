@@ -60,6 +60,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; for (let g = 0; g < 30 && s.pending; g++) { const p = s.pending; if (p.type === "battle") { if (p.phase === "done") BL.battleContinue(s); else break; } else if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, 0); } else break; }
         s.flow = "act"; U.V.pick = null; U.V.sheet = null; U.render(); });
     }
+    // v1.3.2: the Book of Pillars: swear a knight, then read their page
+    const bk = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI, K = s.court; s.title = 6;
+      if (!K.wallC.length) K.wallC.push({ id: K.next++, name: "Ser Hamon Test", sex: "m", age: 30, sword: 3, skill: 4, con: "honourable", flaw: "none", conKnown: 0, flawKnown: 0, bond: 20, knows: 0, since: s.turn, src: "a hedge knight with no lord", capId: null, battles: 0 }); const w = K.wallC[0]; const t = BL.swear(s, w.id); BL.makeKeeper(s, w.id); U.V.sheet = "book"; U.render(); return K.wall.length ? "" : t; });
+    if (bk) errors.push(`${tag}: ${bk}`);
+    else { if (!(await page.locator("#sheet", { hasText: "The Book of Pillars" }).count())) errors.push(`${tag}: no Book of Pillars`);
+      await page.locator("#sheet details.fold summary").first().click(); await page.waitForTimeout(150);
+      if (!(await page.locator("#sheet", { hasText: "Sworn " }).count())) errors.push(`${tag}: book page has no sworn line`);
+      await shot("book"); await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.render(); }); }
     await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
     if (!(await page.locator('[data-a="fkind"]').count())) errors.push(`${tag}: no weapon picker`);
     if (!(await page.locator('[data-a="forge"][data-how="church"]:disabled').count())) errors.push(`${tag}: forging allowed with no smith`);

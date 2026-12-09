@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.1";
+BL.VERSION = "1.3.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -224,12 +224,12 @@ BL.ledThisSeason = s => { const U = BL.used(s); return [U.hero, U.hero2].some(x 
 BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.slotsLeft(s) < BL.leadSlots(s, id, o) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
 BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || Object.values(U.cos).includes(id); };
 BL.freeCos = s => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && !U.cos[c.id]); };
-/* v1.3.1 (Renzio): your Marshal (Master-at-arms) or the Keeper of the Wall can lead a job in a captain's place, once a
+/* v1.3.1 (Renzio): your Marshal (Master-at-arms) or the First Pillar can lead a job in a captain's place, once a
    season each. They take the best free company and command it with their own skill; the replay shows their seat symbol. */
 BL.seatLeader = function (s, by) {
   const K = s.court; if (!K) return null;
   if (by === "marshal") { const c = K.seats && K.seats.marshal; return c ? { name: c.name, skill: Math.min(10, (c.skill || 3) + 1), traits: [], by } : null; }
-  if (by === "keeper") { const w = (K.wall || []).find(x => x.keeper); return w ? { name: w.name, skill: Math.min(10, 3 + (w.sword || 0)), traits: [], by } : null; }
+  if (by === "keeper") { const w = (K.wall || []).find(x => x.keeper); return w ? { name: w.name, skill: Math.min(10, (w.skill || 3) + 1), traits: [], by } : null; }
   return null;
 };
 BL.seatLeaders = s => ["marshal", "keeper"].map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn));
@@ -975,13 +975,13 @@ function startBattle(s, o) {
   if (b.led) autoBattle(s, b);
 }
 /* v1.3 (Renzio): each side's commander gets a symbol: your crest (a crown once you're King); anyone holding a seat shows
-   that seat's symbol (Keeper of the Wall, Marshal...); other captains a helm; enemy lords their house crest. */
+   that seat's symbol (First Pillar, Marshal...); other captains a helm; enemy lords their house crest. */
 BL.roleSym = function (s, name) {
   if (!name) return null;
   const K = s.court;
   if (K) {
     for (const k in K.seats || {}) if (K.seats[k] && K.seats[k].name === name) return k;
-    if ((K.wall || []).some(w => w.keeper && w.name === name)) return "keeper";
+    const w = (K.wall || []).find(x => x.name === name); if (w) return w.keeper ? "keeper" : "pillar";   // v1.3.2: every Pillar shows a pillar; the First Pillar a grander one (Renzio picked the scrolled capital)
   }
   const W = BL.watch && s.realm && BL.watch(s); if (W && W.cmd && W.cmd.name === name) return "watch";
   if (BL.marshal && s.hollow && BL.marshal(s) === name) return "marshal";
