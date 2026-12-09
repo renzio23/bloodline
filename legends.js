@@ -298,5 +298,5 @@ const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.crown) return; initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; changeSeason(s); legendSeason(s); staffSeason(s); squireSeason(s); };
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLFG) require("./forge.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

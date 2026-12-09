@@ -339,7 +339,12 @@ function life(seed, smart, maxTurns = 200, start = null) {
     const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     // v0.6.9: forge a blade when the bot can
-    if (BL.forgeWays && s.crown && !s.pending) { const w = BL.forgeWays(s).find(x => BL.canForge(s, null, x) === ""); if (w) BL.forgeBlade(s, "Bot's Star", null, w); }
+    // v1.1.2: forge a weapon of some kind (the fuzz tries them all), keep ore in the vault or the Hollow, melt now and then
+    if (BL.hireMaster && s.title >= 4 && !s.pending) { if (BL.canHireMaster(s) === "" && s.gold > (smart ? 900 : 400) && Math.random() < 0.1) BL.hireMaster(s);
+      if (BL.canHireHalloran(s) === "" && s.gold > (smart ? 1400 : 600) && BL.sf(s).raw + BL.sf(s).iron > 0 && Math.random() < 0.15) BL.hireHalloran(s); }
+    if (BL.forgeWays && s.crown && !s.pending) { const kind = smart ? (Math.random() < 0.5 ? "sword2" : "sword1") : pickR(BL.forgeKinds()); const w = BL.forgeWays(s).find(x => BL.canForge(s, null, x, kind) === ""); if (w) BL.forgeBlade(s, "Bot's Star", null, w, kind);
+      if (!smart && BL.setOreStore && Math.random() < 0.05) BL.setOreStore(s, pickR(BL.oreStores(s)));
+      if (!smart && BL.meltBlade && Math.random() < 0.01) { const b = BL.bladesAt(s, "you")[0]; if (b) BL.meltBlade(s, b); } }
     // v0.6.8: household men (HOUSE=0 turns it off for sims)
     if (s.title >= 4 && process.env.HOUSE !== "0") for (const c of s.companies.slice()) if (BL.canSwear(s, c) === "" && (smart || Math.random() < 0.3)) BL.takeIntoService(s, c.id);
     if (!smart) botCourt(s, false);

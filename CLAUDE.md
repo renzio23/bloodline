@@ -12,7 +12,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `zio23-byte` (`zio23-byte@users.noreply.github.com`), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
-- Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js, tests/darkness.js, tests/depth.js and tests/tales.js (tests/replay.js has none).
+- Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js, tests/darkness.js, tests/depth.js and tests/tales.js (tests/replay.js and tests/forge.js have none).
 - Push with `git -c push.negotiate=true push`. Check the deploy with WebFetch on `https://zio23-byte.github.io/bloodline/sw.js?v=<something new>`.
 - **Every release commit also updates `docs/HANDOFF.md`** (status, what was built, numbers, decisions, what's next), `docs/DESIGN.md` if a design decision changed, and `docs/roadmap.html` (tick shipped items, then republish it as an artifact). If the session has the claude.ai "Games" project, update `claude/bloodline-handoff.md` there too, but the repo copy is the one that counts.
 - He works from his phone: short replies, answer first, phone-friendly. He wants lots of control, honest pushback, and related ideas suggested up front. Offer options before big changes to the core loop.
@@ -33,4 +33,4 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `LORD=1 FOCUS=1 node tools/starsim.js 30 400` (starfall: Hollow iron finds per generation, forging, the smith, thieves)
 - `LORD=1 FOCUS=1 node tools/legendsim.js 20 400` (legends, the King's Wall, house stewards, squires)
 - `node tools/talecheck.js 6` (every tale event, every choice, from ~70 states) and `node tools/talesim.js 20 240` (how often tales fire; `NOTALES=1` on any sim leaves them out)
-- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`, `tests/depth.js`, `tests/tales.js`, `tests/replay.js` (they share `tests/phone.js` for tiles and section pills)
+- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`, `tests/depth.js`, `tests/tales.js`, `tests/replay.js`, `tests/forge.js` (they share `tests/phone.js` for tiles and section pills)

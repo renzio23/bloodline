@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.1.1"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.1.2"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -71,7 +71,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const s = window.__BL_UI.S; s.gold += 5000; window.BL.callTrial(s, { kind: "magic", stakes: "yield" }); window.__BL_UI.render(); });
     await shot("04d-trial"); if (await need('[data-a="choose"][data-i="3"]', "a champion")) { await tap('[data-a="choose"][data-i="3"]'); await shot("04e-trial-result"); await tap('[data-a="evcont"]'); }
     // v0.6.9: forge a starfall blade
-    await page.evaluate(() => { const s = window.__BL_UI.S, F = window.BL.sf(s); F.iron = 1; F.lore = 100; s.gold += 5000; window.__BL_UI.render(); });
+    await page.evaluate(() => { const s = window.__BL_UI.S, F = window.BL.sf(s); F.iron = 2; F.lore = 100; window.BL.smiths(s).master = { name: "Tam Anvil", sex: "m", since: s.turn }; s.gold += 5000; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]');
     if (await has('[data-a="forge"]:not([data-from])')) { await page.fill('#bladename', 'Duskfang'); await shot("04f-forge"); await tap('[data-a="forge"]:not([data-from])'); await shot("04g-forged");
       if (!(await page.evaluate(() => (() => { const s = window.__BL_UI.S, F = window.BL.sf(s); return Object.keys(F.forged).some(k => F.forged[k].name === "Duskfang" && s.crown.blades[k] && s.crown.blades[k].at === "you"); })()))) errors.push(`${tag}: blade not forged`); }

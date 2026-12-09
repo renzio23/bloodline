@@ -1,0 +1,40 @@
+/* v1.1.2: the starfall forge: pick a weapon, forge it, keep ore in a vault or the Hollow, melt a blade.
+   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/forge.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-forge";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8781);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`)); page.on("dialog", d => d.accept());
+    const tag = vp.width, shot = async n => { await page.waitForTimeout(150); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+    const P = require("./phone.js")(page), tap = P.tap;
+    await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 9000; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.queue = []; if (!s.crown) BL.initCrown(s); s.origin = s.origin || "necro"; s.hero.mana = 100;
+      const F = BL.sf(s); F.lore = 100; F.raw = 6; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
+    if (!(await page.locator('[data-a="fkind"]').count())) errors.push(`${tag}: no weapon picker`);
+    if (!(await page.locator('[data-a="forge"][data-how="church"]:disabled').count())) errors.push(`${tag}: forging allowed with no smith`);
+    await page.locator('[data-a="hiresmith"][data-id="master"]').scrollIntoViewIfNeeded(); await shot("smiths"); await tap('[data-a="hiresmith"][data-id="master"]');
+    if (!(await page.evaluate(() => !!(window.__BL_UI.S.smiths || {}).master))) errors.push(`${tag}: master smith not hired`);
+    await page.locator('[data-a="fkind"][data-id="spear"]').scrollIntoViewIfNeeded(); await tap('[data-a="fkind"][data-id="spear"]'); await shot("forge-pick");
+    await page.locator("#bladename").fill("Thornreach"); await tap('[data-a="forge"][data-how="church"]'); await page.waitForTimeout(200);
+    const got = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return BL.bladesAt(s, "you").map(b => BL.bladeKind(b) + ":" + window.BLC.BLADES[b].name); });
+    if (!got.some(x => /^spear:Thornreach/.test(x))) errors.push(`${tag}: spear not forged (${got})`);
+    await tap('[data-a="orestore"][data-id="hollow"]'); await page.waitForTimeout(150);
+    if ((await page.evaluate(() => window.BL.sf(window.__BL_UI.S).store)) !== "hollow") errors.push(`${tag}: ore not moved to the Hollow`);
+    await page.locator(".card", { hasText: "The starfall forge" }).first().scrollIntoViewIfNeeded(); await shot("forge-after");
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  if (errors.length) { console.log(errors.join("\n")); process.exit(1); }
+  console.log("forge UI test passed, no page errors.");
+})();

@@ -90,7 +90,7 @@ BL.isAlly = (s, h) => BL.spouseHouse(s) === h && !(s.realm.houses[h].war);
 // what a house needs before it gives you a son or daughter
 BL.matchNeed = s => s.title >= 6 ? -30 : s.title >= 5 ? 0 : 20;
 function newMatch(s, house, o = {}) {
-  const sex = o.sex || (s.hero.sex === "f" ? "m" : "f"), T = Object.keys(C.SPOUSE_TRAITS).filter(t => t !== "dark");
+  const sex = o.sex || (s.hero.sex === "f" ? "m" : "f"), T = Object.keys(C.SPOUSE_TRAITS).filter(t => t !== "dark" && t !== "giant");
   const traits = [pick(s, T)]; if (house === "vael" && chance(s, 0.7)) traits.push("dark"); else if (chance(s, 0.3)) { const t = pick(s, T); if (!traits.includes(t) && !(t === "cold" && traits.includes("gentle")) && !(t === "gentle" && traits.includes("cold"))) traits.push(t); }
   const H = C.HOUSES[house]; const surname = H ? H.name : o.surname;
   const str = H ? BL.houseStrength(s, house) : 0;
@@ -103,6 +103,8 @@ function refreshMatches(s) {
   for (const h in C.HOUSES) if (!C.HOUSES[h].crown && houseLive(s, h) && !s.realm.houses[h].war) out.push(newMatch(s, h, { rel: `${C.HOUSES[h].head}'s ${chance(s, 0.5) ? "niece" : "youngest"}`.replace("niece", s.hero.sex === "f" ? "nephew" : "niece").replace("youngest", s.hero.sex === "f" ? "youngest son" : "youngest daughter") }));
   const sw = BL.sworn(s).filter(id => !s.realm.hold[id].lord.head);
   if (sw.length) { const id = pick(s, sw), L = s.realm.hold[id].lord; out.push(newMatch(s, null, { surname: L.house, lord: id, rel: `${L.name}'s ${s.hero.sex === "f" ? "son" : "daughter"}`, dowry: 80 })); }
+  // v1.1.2: a Vorn of Gravenrock, huge, and their blood may make your children huge too
+  const gv = s.realm.hold.gravenrock; if (gv && gv.lord && /Vorn/.test(gv.lord.name) && (gv.liege === "you" || (C.HOUSES[gv.liege] && !s.realm.houses[gv.liege].war)) && chance(s, 0.5)) { const m = newMatch(s, null, { surname: "Vorn", vorn: 1, rel: `${gv.lord.name}'s ${s.hero.sex === "f" ? "son" : "daughter"}`, dowry: 60 }); if (!m.traits.includes("giant")) m.traits.unshift("giant"); m.traits = m.traits.slice(0, 2); out.push(m); }
   const K = s.crown;
   if (K && K.house === "caddoc" && !K.vacant && s.title < 6) out.push(newMatch(s, "caddoc", { name: C.ROYAL_MATCH[s.hero.sex === "f" ? "m" : "f"], royal: 1, age: ri(s, 18, 24), rel: `${K.king.name}'s ${s.hero.sex === "f" ? "younger son" : "daughter"}`, dowry: 400 }));
   I.matches = out;
@@ -117,6 +119,7 @@ BL.matchInfo = function (s, m) {
     if (s.suspicion >= 50) why.push("too many whispers about you");
     return { ok: !why.length, why: why.join(", "), price: 0 };
   }
+  if (m.vorn) { const g = s.realm.hold.gravenrock, h = g && g.liege; return g && (h === "you" || (C.HOUSES[h] && !s.realm.houses[h].war)) ? { ok: true, price: 0 } : { ok: false, why: "The Vorns' liege is at war with you." }; }
   if (m.lord) { const r = s.realm.hold[m.lord]; return r && r.liege === "you" && r.lord ? { ok: true, price: 0 } : { ok: false, why: "That family is no longer sworn to you." }; }
   const W = s.realm.houses[m.house]; if (!W || W.war) return { ok: false, why: "At war with you." };
   const need = BL.matchNeed(s), gap = need - W.op;

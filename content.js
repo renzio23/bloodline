@@ -361,6 +361,8 @@ C.HOLDINGS = {
   amberfold: { name: "Amberfold", prov: "sun", kind: "town", terrain: "plains", x: 196, y: 402, levy: 5000, walls: 1, minor: "Varn", liege: "aurel" },
   gildwater: { name: "Gildwater", prov: "sun", kind: "keep", terrain: "ford", x: 272, y: 376, levy: 3500, walls: 2, minor: "Ossery", liege: "aurel" },
   tollbridge: { name: "Tollbridge", prov: "crown", kind: "town", terrain: "ford", x: 206, y: 212, levy: 2500, walls: 1, minor: "Wace", liege: "caddoc" },
+  // v1.1.2 (Renzio): the Vorns, a family of huge men sworn to House Orrin. An addition: Greyspine has 5 now (41 in all)
+  gravenrock: { name: "Gravenrock", prov: "spine", kind: "keep", terrain: "hills", x: 290, y: 238, levy: 2500, walls: 3, minor: "Vorn", liege: "orrin", traits: ["glory", "cruel"] },
   fernholt: { name: "Fernholt", prov: "river", kind: "keep", terrain: "forest", x: 70, y: 230, levy: 2500, walls: 2, minor: "Cole", liege: "talbrook" }
 };
 C.MINOR_SURNAMES = ["Ashcombe", "Brask", "Corran", "Dalby", "Elmsworth", "Fenn", "Gorse", "Ivers", "Jessup", "Kell", "Lowe", "Norcott", "Orme", "Penrose", "Quill", "Rendell", "Stroud", "Tavish", "Ullock", "Varley", "Wick", "Yarrow", "Hale", "Morrow"];
@@ -418,7 +420,7 @@ C.HOLDING_RES = { highgate: "sheep", harrowgate: "market", redford: "tolls", gre
   brightwater: "tolls", millbrook: "grain", kettlecross: "market", oakhurst: "timber", kingsreach: "market", brindle: "grain", hollin: "wine", skyreach: "silver", needle: "tolls", cragmoor: "silver",
   mournhall: "fish", reedwick: "fish", willowmere: "timber", highsummer: "wine", goldenfield: "grain", starcrest: "iron", vinehold: "wine", sunport: "fish", gullrock: "fish", saltkeep: "salt", wreckers: "fish",
   rimehold: "sheep", sallowford: "market", wexley: "grain", crowmere: "timber", hawkcliff: "silver", stonewatch: "sheep", fenwatch: "fish", blackpool: "market", kelpstone: "salt", tidewall: "fish",
-  amberfold: "grain", gildwater: "wine", tollbridge: "tolls", fernholt: "timber" };
+  amberfold: "grain", gildwater: "wine", tollbridge: "tolls", fernholt: "timber", gravenrock: "iron" };
 C.HARVESTS = [{ name: "Blighted", m: 0.55, w: 1 }, { name: "Poor", m: 0.8, w: 2 }, { name: "Fair", m: 1, w: 4 }, { name: "Good", m: 1.2, w: 2.5 }, { name: "Bumper", m: 1.4, w: 0.8 }];
 C.BUILDINGS = {
   walls: { name: "Raise the walls", desc: "One step stronger walls: sieges last longer and storming costs more.", cost: 450, seasons: 3, upkeep: 8, repeat: 1 },

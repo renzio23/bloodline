@@ -69,7 +69,7 @@ function newChild(s, o = {}) {
   const traits = [];
   for (const t of s.hero.traits) if (C.TRAITS[t] && chance(s, 0.3) && traits.length < 2) traits.push(t);
   if (p) for (const t of p.traits) { const m = C.SPOUSE_TO_TRAIT[t]; if (m && C.TRAITS[m] && !traits.includes(m) && chance(s, t === "dark" ? 0.6 : 0.3) && traits.length < 2) traits.push(m); }
-  if (!traits.length && chance(s, 0.4)) traits.push(pick(s, Object.keys(C.TRAITS)));
+  if (!traits.length && chance(s, 0.4)) traits.push(pick(s, Object.keys(C.TRAITS).filter(t => t !== "giant")));   // giant blood only comes from the Vorns
   const blood = !!(p && p.traits.includes("dark")) || (s.origin && chance(s, 0.25));
   return Object.assign({ id: nid(s), name: pick(s, pool.length ? pool : C.NAMES[sex]), sex, born: s.turn, alive: 1, pot, traits, blood, other: p ? p.name : null,
     edu: null, tutor: null, eduPts: 0, love: ri(s, 55, 75), knows: 0, ward: null, wed: null, resent: 0 }, o);

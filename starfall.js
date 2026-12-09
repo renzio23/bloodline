@@ -14,7 +14,9 @@ const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The ")
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
 
 /* ---------- forged blades live in the save; the content table learns them on load ---------- */
-const SF = s => { if (!s.sf) s.sf = { iron: 0, raw: 0, lore: 0, forged: {}, n: 0, taught: 0, stars: 0, walks: 0 }; if (s.sf.raw == null) s.sf.raw = 0; return s.sf; };
+// v1.1.2: iron is counted in measures (a find is 3, a sword takes 2); older saves counted whole blades
+const SF = s => { if (!s.sf) s.sf = { iron: 0, raw: 0, lore: 0, forged: {}, n: 0, taught: 0, stars: 0, walks: 0, mv: 1, arrows: 0, store: "vault" }; const F = s.sf; if (F.raw == null) F.raw = 0;
+  if (!F.mv) { F.mv = 1; F.raw *= 3; F.iron *= 2; } if (F.arrows == null) F.arrows = 0; if (!F.store) F.store = "vault"; return F; };
 BL.sf = SF;
 function teach(s) { for (const k in SF(s).forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, SF(s).forged[k]); }
 const _mig = BL.migrate;
@@ -91,9 +93,12 @@ ev({ id: "blade_thief", manual: 1, title: "A thief in the hall",
 C.BLADES.greyveil.great = 1; C.BLADES.greyveil.desc = "A huge northern greatsword that never rusts in the snow. Melted down, it would make two swords.";
 // 1. iron out of the Hollow: only a necromancer can walk there, and the deep places hold little
 const gen = s => (s.dyn && s.dyn.gen) || 1;
-// rarity (Renzio's call): your first find comes soon after you're a Lord; after that, at most one find in a generation
-BL.ironThisGen = s => SF(s).foundGen === gen(s);
-BL.canSeekIron = s => !s.origin ? "Only someone who can walk the Hollow can look there." : BL.artRankRaw(s) < 2 ? "You'd need C rank necromancy to go that deep." : s.hero.mana < 30 ? "Needs 30 mana." : !SF(s).stars ? "Your dead haven't shown you the way yet." : BL.ironThisGen(s) ? "You've found this lifetime's iron. The deep Hollow gives up no more to you." : "";
+// rarity (Renzio's call): your first find comes soon after you're a Lord; after that, at most two finds in a generation
+// v1.1.2 (Renzio): a find is random, 1 measure half the time, 2 a third, 3 rarely, so a greatsword means saving up
+BL.ironThisGen = s => SF(s).foundGen === gen(s) && (SF(s).genN || 1) >= 2;
+BL.oreFind = s => { const r = X.rnd(s); return r < 0.5 ? 1 : r < 0.85 ? 2 : 3; };
+const found = (s, n) => { const F = SF(s); F.genN = F.foundGen === gen(s) ? (F.genN || 1) + 1 : 1; F.foundGen = gen(s); F.raw += n; F.stars++; return n; };
+BL.canSeekIron = s => !s.origin ? "Only someone who can walk the Hollow can look there." : BL.artRankRaw(s) < 2 ? "You'd need C rank necromancy to go that deep." : s.hero.mana < 30 ? "Needs 30 mana." : !SF(s).stars ? "Your dead haven't shown you the way yet." : BL.ironThisGen(s) ? "You've found iron twice this lifetime. The deep Hollow gives up no more to you." : "";
 const _ext = BL.extActions;
 BL.extActions = function (s, add) {
   if (_ext) _ext(s, add);
@@ -105,8 +110,8 @@ X.ACT.hollowiron = function (s) {
   const first = F.walks === 1 ? " The nursery tales say the first smiths came this way. Down here, they don't sound like tales." : "";
   const p = clamp(0.02 + (BL.artRankRaw(s) - 2) * 0.004, 0.02, 0.03);
   if (chance(s, p)) {
-    F.raw++; F.stars++; F.foundGen = gen(s); chron(s, "Found raw starfall iron in the deep Hollow.", true);
-    say(s, `Far down, past where your dead rest, the grey gives way to black. Something lies there half sunk in it, heavy as a millstone and cold enough to burn: raw star iron, the stuff of the old blades. It pulls at you as you carry it out.${first} It has to be burned clean before it's forged, or it stays the Hollow's.`); return;
+    const n = found(s, BL.oreFind(s)); chron(s, `Found raw starfall iron in the deep Hollow (${n} measure${n > 1 ? "s" : ""}).`, true);
+    say(s, `Far down, past where your dead rest, the grey gives way to black. Something lies there half sunk in it, heavy as a millstone and cold enough to burn: raw star iron, the stuff of the old blades: ${n} measure${n > 1 ? "s" : ""}. It pulls at you as you carry it out.${first} It has to be burned clean before it's forged, or it stays the Hollow's.`); return;
   }
   if (chance(s, 0.25)) { BL.startFight(s, X.foeFrom(s, "hollowthing", 1), { kind: "hollow", hollow: 1, witnesses: false, flee: true, yield: false, summon: true, risk: 0.06, done: "hollowThing", data: {} }, "Something that was never alive comes up out of the grey and puts itself between you and the way out."); return; }
   say(s, pick(s, ["Grey, and more grey. The deep Hollow goes on further than you can walk in a season.", "You find the marks of tools in the black stone, older than any house. Someone dug here once, and took it all.", "You walk until your mana runs thin. Nothing but the dead, and the cold."]) + first);
@@ -127,7 +132,7 @@ ev({ id: "hollow_call", manual: 1, valid: s => s.origin && !SF(s).stars, title: 
   ],
   after(s, h, r) {
     if (r !== "won") return "You climb back out with nothing but cold hands. The iron is still down there; your dead will show you the way again.";
-    const F = SF(s); F.raw++; F.stars++; F.foundGen = (s.dyn && s.dyn.gen) || 1; chron(s, "Brought raw starfall iron up out of the deep Hollow.", true);
+    found(s, 2); chron(s, "Brought raw starfall iron up out of the deep Hollow (2 measures).", true);
     return "The thing comes apart into grey dust. The lump it guarded is heavy as a millstone and cold enough to burn: raw star iron, the stuff of the old blades. It has to be burned clean before it's forged, or it stays the Hollow's. The rest of the deep Hollow won't give up its iron so easily again.";
   } });
 X.DONE.hollowThing = function (s, r) { if (r === "won") { X.addNecro(s, 10); say(s, "It comes apart into grey dust. Whatever it was guarding, it was not iron, this time."); } };

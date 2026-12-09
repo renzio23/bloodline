@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.1.1";
+BL.VERSION = "1.1.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -419,7 +419,7 @@ BL.upgradeGear = (s, id) => {
 BL.heroGearCost = (slot, tier) => slot === "weapon" ? [0, 25, 90][tier] : [0, 20, 70, 220][tier];
 BL.buyHeroGear = (s, slot) => {
   const cur = s.hero[slot], max = slot === "weapon" ? 2 : 3; if (cur >= max) return false;
-  const cost = BL.heroGearCost(slot, cur + 1); if (cost > s.gold) return false;
+  const cost = BL.heroGearCost(slot, cur + 1, s); if (cost > s.gold) return false;
   s.gold -= cost; s.hero[slot]++; return true;
 };
 BL.buyFood = (s, n) => { const p = BL.foodPrice(s); n = Math.min(n, Math.floor(s.gold / p)); if (n <= 0) return 0; s.gold -= Math.ceil(n * p); s.food += n; return n; };
@@ -484,19 +484,21 @@ BL.fight = function (s, move, arg) {
   // v0.7.6: starfall iron burns the dead (not a tainted blade)
   if (s.hero.blade && foe.undead && !(C.BLADES[s.hero.blade] || {}).tainted) pow *= 1.5;
   f.ex = (f.ex || 0) + 1;   // v1.1.1: exchanges so far; a spear has the reach early and is weaker once you close
-  const reach = f.ex <= 2 ? 1.25 : 0.9, heroSpear = s.hero.blade && (C.BLADES[s.hero.blade] || {}).spear;
+  const reach = f.ex <= 2 ? 1.25 : 0.9, KB = (s.hero.blade && C.BLADES[s.hero.blade]) || {}, heroSpear = KB.spear;
   if (heroSpear) pow *= reach;
+  // v1.1.2: starfall arrowheads: the first shot at the dead or a great beast
+  if (f.ex === 1 && (foe.undead || foe.beast || foe.boss) && s.sf && s.sf.arrows > 0) { s.sf.arrows--; pow *= 2; f.arrowNote = 1; }
   const fa = foe.spear ? foe.atk * reach : foe.atk;
   const atk = fa * roll(), heavy = fa * 1.8 * roll(), arm = armour(s);
   const hit = x => Math.max(1, x - arm);
-  const intentDmg = i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0;
+  const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (KB.shield ? 0.88 : 1);   // v1.1.2: a one-handed sword leaves room for a shield
   if (move === "strike") {
-    if (i === "guard") { dealt = pow * 0.45; line = "Your blow lands on their guard."; }
+    if (i === "guard") { dealt = pow * (KB.axe ? 0.8 : 0.45); line = KB.axe ? "Your axe smashes through their guard." : "Your blow lands on their guard."; }
     else if (i === "attack") { dealt = pow; taken = intentDmg * 0.8; line = "You trade blows."; }
     else { dealt = pow; taken = intentDmg; line = "You strike as they swing their heavy blow; both land."; }
     if (R >= 4 && chance(s, 0.1)) { dealt *= 2; line += " A killing blow!"; }
   } else if (move === "parry") {
-    if (i === "attack") { dealt = pow * (R >= 1 ? 0.9 : 0.6); line = "You turn their blade and strike back."; }
+    if (i === "attack") { dealt = pow * (R >= 1 ? 0.9 : 0.6) * (KB.axe || KB.great ? 0.8 : 1); line = "You turn their blade and strike back."; }
     else if (i === "heavy") { taken = intentDmg * 0.5; line = "You catch the heavy blow, but it jars you."; }
     else { line = "You wait for an attack that never comes."; }
   } else if (move === "feint") {
@@ -1016,10 +1018,11 @@ function sideStrength(s, b, side, who) {
     if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (u.plate && T.plate) p *= T.plate;
-    if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.captain && c.captain.blade) p *= 1.08; }   // v0.7.6: a captain with a starfall blade
+    if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; } }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
     st += p;
   }
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
+  if (who === "you" && b.gloam && (b.arrows || (s.sf && s.sf.arrows > 0 && (s.sf.arrows--, b.arrows = 1)))) st *= 1.3;   // v1.1.2: a quiver of starfall arrows against the Gloam
   if (who === "you" && b.summoned) st += b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
   return st;
 }
