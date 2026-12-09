@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // make a lord with an army and some dead
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 6000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
       BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200;
-      BL.recruit(s, "infantry", 900); BL.recruit(s, "archers", 250); BL.recruit(s, "cavalry", 150); s.hollow.skeleton = 60; s.hero.mana = 40; s.queue = []; window.__BL_UI.render(); });
+      BL.recruit(s, "infantry", 900, null, 1); BL.recruit(s, "archers", 250, null, 1); BL.recruit(s, "cavalry", 150, null, 1); s.hollow.skeleton = 60; s.hero.mana = 40; s.queue = []; window.__BL_UI.render(); });
     await shot("01-home-lord");
     await tap('[data-a="tab"][data-t="realm"]'); await shot("02-realm-map");
     if (await P.has('[data-a="lore"]')) { await tap('[data-a="lore"]'); await tap('[data-a="info"][data-k="lorehist"]'); await shot("02b-lore");

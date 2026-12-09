@@ -1,8 +1,18 @@
 // v0.6.6 helpers: season actions are tiles in pop-up groups (open the group, tap a tile, then its button), and tabs are split into sections.
 // phone(page) patches page.locator so old action selectors find the tiles, and returns tap/has that look through a tab's sections.
 const ACT = /^\[data-a="act"\]\[data-id="([^"]+)"\](:not\(\[disabled\]\))?$/;
+// v1.1.3: steady runs. Every page gets a seeded Math.random (same seed each run, so the same game plays out and a random
+// death or pop-up can't land on one run and not the next). SEED=n picks another seed; SEED=random goes back to real chance.
+// tap() also shuts a leftover pop-up sheet before tapping something that isn't inside it.
 module.exports = function phone(page) {
   const loc = page.locator.bind(page);
+  const seed = process.env.SEED === "random" ? null : (+process.env.SEED || 20261209) >>> 0;
+  if (seed != null) page.addInitScript(sd => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
+  const shutSheet = async sel => {
+    if (!(await loc("#sheet:not([hidden])").count())) return;
+    const t = loc(sel).first(); if (!(await t.count()) || (await t.evaluate(el => !!el.closest("#sheet")))) return;
+    const c = loc('#sheet [data-a="close"]'); if (await c.count()) { await c.first().click(); await page.waitForTimeout(60); }
+  };
   const fix = sel => { const m = typeof sel === "string" && sel.match(ACT); return m ? (m[2] ? `.tile:not(.no)[data-id="${m[1]}"]` : `[data-a="tile"][data-id="${m[1]}"]`) : sel; };
   page.locator = (sel, o) => loc(fix(sel), o);
   const visible = async sel => (await loc(fix(sel)).count()) > 0;
@@ -29,7 +39,7 @@ module.exports = function phone(page) {
     if (m) {
       if (!(await loc(`.tile.on[data-id="${m[1]}"]`).count())) { await loc(`[data-a="tile"][data-id="${m[1]}"]`).first().click(); await page.waitForTimeout(60); }
       await loc(`[data-a="act"][data-id="${m[1]}"]`).first().click();
-    } else await loc(sel).first().click();
+    } else { await shutSheet(sel); await loc(sel).first().click(); }
     await page.waitForTimeout(120);
   };
   // has() only looks: it shuts any group pop-up it opened

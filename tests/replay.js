@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 6000; s.food = 900; BL.found(s, "the Grey Lances", null);
-      s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200; BL.recruit(s, "infantry", 500); BL.recruit(s, "archers", 200); BL.recruit(s, "cavalry", 80); s.queue = [];
+      s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200; BL.recruit(s, "infantry", 500, null, 1); BL.recruit(s, "archers", 200, null, 1); BL.recruit(s, "cavalry", 80, null, 1); s.queue = [];
       BL.startBattle(s, { name: "The fight at the mill", place: s.contracts[0] ? s.contracts[0].place : "h:ashford", att: "you", enemy: { kind: "Raiders", units: [{ type: "infantry", men: 600 }, { type: "archers", men: 150 }, { type: "cavalry", men: 60 }], gen: 2, tactics: ["line"] } });
       window.__BL_UI.render(); });
     await tap('[data-a="bbegin"]');

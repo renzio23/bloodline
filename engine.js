@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.1.2";
+BL.VERSION = "1.1.3";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -197,6 +197,12 @@ BL.SLOT2_RENOWN = 0.5;   // the second thing you do in a season makes less of a 
 BL.used = s => { const U = s.used || (s.used = { hero: 0, co: 0 }); if (U.h == null) { U.h = U.hero ? BL.HERO_SLOTS : 0; U.hero2 = 0; U.cos = {}; U.cur = null; } return U; };
 BL.slotsLeft = s => Math.max(0, BL.HERO_SLOTS - BL.used(s).h);
 BL.slotsFor = id => BIG[id] || BOTH[id] || CAPTAIN_OK[id] ? BL.HERO_SLOTS : 1;
+/* v1.1.3 (Renzio): leading your company on a short job (an escort, a bandit camp, raiders, trouble in your lands) takes one
+   of your actions; a long one (holding Wolfgap for a season, a lords' border war) and wars still take both. You lead one job a season. */
+const LONG_JOB = { pass: 1, skirmish: 1 };
+BL.leadSlots = (s, id, o) => { if (id === "contracts") { const c = s.contracts.find(x => x.id === (o && o.id)); return c && LONG_JOB[c.kind] ? BL.HERO_SLOTS : 1; } return CAPTAIN_OK[id] ? 1 : BL.slotsFor(id); };
+BL.ledThisSeason = s => { const U = BL.used(s); return [U.hero, U.hero2].some(x => CAPTAIN_OK[x]); };
+BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.slotsLeft(s) < BL.leadSlots(s, id, o) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
 BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || Object.values(U.cos).includes(id); };
 BL.freeCos = s => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && !U.cos[c.id]); };
 BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0] || null;
@@ -206,7 +212,7 @@ BL.actions = function (s) {
   for (const a of A) {
     a.track = CAPTAIN_OK[a.id] ? "co" : BL.trackOf(a.id).length > 1 ? "both" : BL.trackOf(a.id)[0];
     a.big = !!(BIG[a.id] || a.track === "both");
-    if (CAPTAIN_OK[a.id]) { a.lead = left >= BL.HERO_SLOTS; a.byCaptain = !!BL.bestCaptain(s); }
+    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && left >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s); }
     if (!a.ok) continue;
     const needCo = a.track !== "hero" && anyCo;
     if (needCo && !free) { a.ok = false; a.why = "Every company has had its work this season."; }
@@ -250,11 +256,11 @@ BL.act = function (s, id, opt = {}) {
   const A = BL.actions(s).find(a => a.id === id);
   if (!A || !A.ok) return false;
   const U = BL.used(s), left = BL.slotsLeft(s);
-  if (CAPTAIN_OK[id]) { if (left < BL.HERO_SLOTS) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && left < BL.HERO_SLOTS) return false; }
+  if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
   s._slot2 = 0;
-  if (tr.includes("hero")) { const n = BL.slotsFor(id); if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; } U.h = Math.min(BL.HERO_SLOTS, U.h + n); s.lastAct = id; }
+  if (tr.includes("hero")) { const n = CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BL.slotsFor(id); if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; } U.h = Math.min(BL.HERO_SLOTS, U.h + n); s.lastAct = id; }
   if (tr.includes("co")) {
     // which companies go: the ones picked (or every free one), always with the captain's own
     const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
@@ -382,12 +388,29 @@ function newCompany(s, type, men, name) {
   s.companies.push(c); return c;
 }
 BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
-BL.recruit = function (s, type, n, coId) {
+/* v1.1.3 (Renzio): no hiring men you can't keep. After hiring you must have enough, with your lands' steady income,
+   to pay this season's wages and everyone's wages next season, and to feed everyone for both seasons. */
+const hireCost = (s, type, n) => Math.ceil(n * C.UNITS[type].hire * (has(s, "shrewd") ? 0.9 : 1));
+BL.upkeepAfter = function (s, type, n) {
+  const u = C.UNITS[type], wage = BL.wages(s) + n * (u.wage + C.GEAR[1].wage), needAfter = Math.ceil((BL.men(s) + n + 1) / 10);
+  const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : { gold: 0, food: 0, wages: 0 };
+  const foodBuy = Math.max(0, needAfter * 2 - s.food - I.food * 2) * BL.foodPrice(s);
+  const due = wagesDue(s) + wage + foodBuy, have = s.gold - hireCost(s, type, n) + Math.max(0, I.gold - I.wages) * 2;
+  return { wage: Math.round(wage), food: needAfter, foodBuy: Math.round(foodBuy), due: Math.round(due), have: Math.round(have), ok: have >= due,
+    seasons: wage + needAfter * BL.foodPrice(s) - Math.max(0, I.gold - I.wages) <= 0 ? 99 : Math.max(0, Math.floor((s.gold - hireCost(s, type, n) + s.food * BL.foodPrice(s)) / (wage + needAfter * BL.foodPrice(s) - Math.max(0, I.gold - I.wages)))) };
+};
+BL.recruitMax = function (s, type) {
+  const u = C.UNITS[type]; let hi = Math.min(s.pool[type] || 0, Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)))), lo = 0;
+  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (BL.upkeepAfter(s, type, m).ok) lo = m; else hi = m - 1; }
+  return lo;
+};
+BL.recruit = function (s, type, n, coId, force) {
   if (s.title < 1) return "Found a company first.";
   const u = C.UNITS[type]; n = Math.floor(n);
   if (n <= 0) return "";
   if (type === "cavalry" && s.title < 2) return "Cavalry won't ride for a band this small. Become a Captain first.";
   n = Math.min(n, s.pool[type]);
+  if (!force) { const mx = BL.recruitMax(s, type); if (mx <= 0 && hireCost(s, type, 1) <= s.gold && n > 0) return "You couldn't pay and feed any more men through next season."; n = Math.min(n, mx); }
   const cost = Math.ceil(n * u.hire * (has(s, "shrewd") ? 0.9 : 1));
   if (cost > s.gold) n = Math.floor(s.gold / (u.hire * (has(s, "shrewd") ? 0.9 : 1)));
   if (n <= 0) return "You can't afford any.";
@@ -442,6 +465,10 @@ BL.runPlan = function (s, max = 12) {
 };
 
 /* ---------- personal combat ---------- */
+/* v1.1.3 (Renzio): an army's champion has a name of their own, so a champion you slay and raise keeps it */
+BL.champName = (s, kind, hint) => { if (kind === "banditchief") { const m = /Clear out (.+)'s band/.exec(hint || ""); return m ? m[1] : pick(s, C.NAMES.bandit); }
+  const f = chance(s, 0.15); return `${f ? "Dame" : "Ser"} ${pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.NAMES.by)}`; };
+function named(s, f, o) { if (/^(an?|the) /.test(f.name)) f.name = BL.champName(s, f.key || (/bandit/.test(f.name) ? "banditchief" : "knight"), o.name); return f; }
 function foeFrom(s, key, scale = 1) {
   const f = C.FOES[key] || C.CREATURES[key];
   return { key, name: f.name, hp: Math.round(f.hp * scale), max: Math.round(f.hp * scale), atk: f.atk * Math.sqrt(scale), def: f.def || 0, deceit: f.deceit || 0, undead: !!f.undead, holy: !!f.holy, tells: f.tells || null, boss: !!f.boss };
@@ -796,7 +823,7 @@ BL.raise = function (s, kind, n) {
   const I = BL.raiseInfo(s);
   if (kind === "leave") { if (p.bodies) say(s, `You left ${fmt(p.bodies)} dead where they lay.`); pop(s); settle(s); return; }
   if (kind === "dk" && I.dk) {
-    const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(`${cap(name.replace(/^(an?|the) /, ""))}, risen at ${p.where === "battle" ? "the battle" : "the deep"}`); s.hero.mana -= 10; addNecro(s, 40);
+    const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(/^(an?|the) /.test(name) ? BL.champName(s, "knight") : name); s.hero.mana -= 10; addNecro(s, 40);
     sys(s, `[SYSTEM] ${cap(name)} rises as a death knight.`); chron(s, `Bound ${name} as a death knight.`, true);
     say(s, `${cap(name)} rises again, yours now.`);
     if (p.witnesses) say(s, `It was done at night, away from camp. ${gain(s, { suspicion: 4 })}.`);
@@ -890,7 +917,7 @@ function startBattle(s, o) {
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round((o.led.captain.skill || 1) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
-  const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06) : null };
+  const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? named(s, foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06), o) : null };
   const b = { type: "battle", id: `b${s.turn}-${s.battles.length}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
     morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,

@@ -20,11 +20,23 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 140; s.gold = 9000; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
       BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.queue = []; if (!s.crown) BL.initCrown(s); s.origin = s.origin || "necro"; s.hero.mana = 100;
       const F = BL.sf(s); F.lore = 100; F.raw = 6; window.__BL_UI.render(); });
+    // v1.1.3: the recruit cap and the night-target picker
+    await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.pool.infantry = 500; s.companies[0].men = 3000; s.food = 0; U.V.sheet = "recruit"; U.render(); });
+    if (!(await page.locator("#sheet", { hasText: "pay and feed everyone" }).count())) errors.push(`${tag}: no recruit cap note`);
+    await page.waitForTimeout(500); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit.png` });
+    await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 9000; s.night.unlocked = 1; s.night.name = "the Pale Rider"; U.V.sheet = "night"; U.V.nightDeed = "terror"; U.render(); });
+    if (!(await page.locator("#sheet", { hasText: "Trail +" }).count())) errors.push(`${tag}: night picker has no target info`);
+    await shot("night-targets"); await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.nightDeed = null; U.render(); });
     await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
     if (!(await page.locator('[data-a="fkind"]').count())) errors.push(`${tag}: no weapon picker`);
     if (!(await page.locator('[data-a="forge"][data-how="church"]:disabled').count())) errors.push(`${tag}: forging allowed with no smith`);
     await page.locator('[data-a="hiresmith"][data-id="master"]').scrollIntoViewIfNeeded(); await shot("smiths"); await tap('[data-a="hiresmith"][data-id="master"]');
     if (!(await page.evaluate(() => !!(window.__BL_UI.S.smiths || {}).master))) errors.push(`${tag}: master smith not hired`);
+    // v1.1.3: rename a risen champion
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.hollow.deathknight = 1; s.hollow.dkNames = ["Ser Bren the Grey"]; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="army"]'); await tap('[data-a="dkren"]'); await page.locator("#dkname").fill("Ser Grim"); await tap('[data-a="dkname"]');
+    if ((await page.evaluate(() => window.__BL_UI.S.hollow.dkNames[0])) !== "Ser Grim") errors.push(`${tag}: rename failed`);
+    await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
     await page.locator('[data-a="fkind"][data-id="spear"]').scrollIntoViewIfNeeded(); await tap('[data-a="fkind"][data-id="spear"]'); await shot("forge-pick");
     await page.locator("#bladename").fill("Thornreach"); await tap('[data-a="forge"][data-how="church"]'); await page.waitForTimeout(200);
     const got = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return BL.bladesAt(s, "you").map(b => BL.bladeKind(b) + ":" + window.BLC.BLADES[b].name); });

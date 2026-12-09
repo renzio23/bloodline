@@ -28,12 +28,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8777/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.1.2"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.1.3"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a High Lord with sworn lords, a spymaster, a Wall and a town
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL, C = window.BL._.C; s.renown = 400; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
-      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900); s.title = 5; s.hollow.skeleton = 50;
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900, null, 1); s.title = 5; s.hollow.skeleton = 50;
       if (!s.origin) window.BL._.H.setOrigin(s, "witch"); s.queue = [];
       const mk = (id, name) => { const r = s.realm.hold[id]; r.liege = "you"; r.lord = { name, sex: "m", traits: ["ambitious"], gen: 3, op: 30, opL: 0, house: name.split(" ").pop() }; };
       mk("redford", "Lord Aldo Rook"); mk("greywood", "Lord Piers Hale"); mk("highgate", "Lord Corwin Vane"); s.realm.hold.harrowgate.liege = "you"; s.realm.hold.harrowgate.lord = null;
@@ -96,7 +96,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) await tap('[data-a="endturn"]'); await resolve();
     await ev(() => { const s = window.__BL_UI.S; s.dep.cult.gone = 0; s.dep.cult.known = 1; s.dep.cult.str = Math.max(30, s.dep.cult.str); window.__BL_UI.render(); });
     await need('[data-a="act"][data-id="root_cult"]', "root out the cult");
-    // the command box
+    // the command box (v1.1.3: off Home unless turned on in Settings)
+    if (await page.locator('#cmdbox').count()) errors.push(`${tag}: command box shows with the setting off`);
+    await page.locator('header [data-a="sheet"][data-s="settings"]').first().click(); await page.waitForTimeout(150); await tap('[data-a="set"][data-k="cmdline"]'); await page.locator('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(150);
     await P.has('#cmdbox'); await page.locator('#cmdbox').first().scrollIntoViewIfNeeded(); await page.fill('#cmdbox', "help"); await tap('[data-a="cmd"]'); await shot("19-command-help");
     await page.fill('#cmdbox', "feast"); await tap('[data-a="cmd"]'); await page.waitForTimeout(200); await shot("20-command-feast");
     if (!(await ev(() => window.__BL_UI.S.dep.st.feasts >= 2))) errors.push(`${tag}: the command box didn't hold a feast`);

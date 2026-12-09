@@ -25,12 +25,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v1.1.2").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v1.1.3").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 60; s.gold = 3000; BL.found(s, "the Grey Lances", null); s.title = 2;
-      BL.recruit(s, "infantry", 80); s.hollow.skeleton = 120; s.hollow.ghoul = 30; s.hollow.creatures = [{ key: "direwolves", name: "the Greywood Pack" }, { key: "troll", name: "the Troll of Wolfgap" }]; s.hero.manaMax = s.hero.mana = 90; window.__BL_UI.render(); });
+      BL.recruit(s, "infantry", 80, null, 1); s.hollow.skeleton = 120; s.hollow.ghoul = 30; s.hollow.creatures = [{ key: "direwolves", name: "the Greywood Pack" }, { key: "troll", name: "the Troll of Wolfgap" }]; s.hero.manaMax = s.hero.mana = 90; window.__BL_UI.render(); });
     await tap('[data-a="act"][data-id="hunt"]'); if (await page.locator('[data-a="go"][data-p="0"]').count()) await tap('[data-a="go"][data-p="0"]');
     for (let g = 0; g < 5; g++) { const t = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (t !== "event") break; await ev(() => { const s = window.__BL_UI.S, p = s.pending; if (p.result != null) window.BL.eventContinue(s); else window.BL.choose(s, p.choices.find(c => c.ok).i); window.__BL_UI.render(); }); }
     const inFight = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight");

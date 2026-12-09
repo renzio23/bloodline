@@ -40,10 +40,10 @@ BL.takeIntoService = function (s, id) {
 };
 // recruits never join a household company: they're sellswords
 const _rec = BL.recruit;
-BL.recruit = function (s, type, n, coId) {
+BL.recruit = function (s, type, n, coId, force) {
   const co = coId && s.companies.find(c => c.id === coId);
-  if (co && co.house) { const sell = s.companies.find(c => !c.house && c.type === type); return _rec(s, type, n, sell ? sell.id : null); }
-  return _rec(s, type, n, coId);
+  if (co && co.house) { const sell = s.companies.find(c => !c.house && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
+  return _rec(s, type, n, coId, force);
 };
 // the barracks: each one turns 40 levies a season into household men, while there's room
 function barracksSeason(s) {

@@ -227,8 +227,10 @@ C.BOOKS = {
 };
 
 C.NAMES = {
-  m: ["Aldric", "Bren", "Cedric", "Dunstan", "Edric", "Fenwick", "Garran", "Godric", "Harlan", "Jory", "Merrick", "Niall", "Osric", "Piers", "Rowan", "Stellan", "Tobin", "Ulric", "Wendel", "Yorick", "Emrys", "Hal", "Bastian", "Oswin", "Rook", "Tomas", "Wat", "Corin", "Davin", "Leof"],
-  f: ["Mara", "Lyra", "Cerys", "Edda", "Gwen", "Hild", "Isolde", "Joan", "Kestra", "Linnet", "Maud", "Nessa", "Odette", "Petra", "Rhosyn", "Sabine", "Tamsin", "Una", "Wren", "Elspeth", "Aveline", "Brisa", "Ilse", "Rowena", "Agnes"],
+  m: ["Aldric", "Bren", "Cedric", "Dunstan", "Edric", "Fenwick", "Garran", "Godric", "Harlan", "Jory", "Merrick", "Niall", "Osric", "Piers", "Rowan", "Stellan", "Tobin", "Ulric", "Wendel", "Yorick", "Emrys", "Hal", "Bastian", "Oswin", "Rook", "Tomas", "Wat", "Corin", "Davin", "Leof",
+    "Anselm", "Berold", "Caspar", "Everard", "Gervase", "Hamon", "Ingram", "Jasper", "Kenric", "Lambert", "Matthias", "Odo", "Percival", "Quentin", "Ranulf", "Thurstan", "Warin", "Baldric", "Conrad", "Eustace", "Fulk", "Hugh", "Ivo", "Joscelin", "Lucan", "Reynard", "Aubrey", "Crispin", "Denholm", "Sewell"],
+  f: ["Mara", "Lyra", "Cerys", "Edda", "Gwen", "Hild", "Isolde", "Joan", "Kestra", "Linnet", "Maud", "Nessa", "Odette", "Petra", "Rhosyn", "Sabine", "Tamsin", "Una", "Wren", "Elspeth", "Aveline", "Brisa", "Ilse", "Rowena", "Agnes",
+    "Adela", "Beatrix", "Clemence", "Dervla", "Emmeline", "Gisela", "Helewise", "Ida", "Juliana", "Liesel", "Matilde", "Nesta", "Orla", "Philippa", "Rosamund", "Sibyl", "Thea", "Yolande", "Alys", "Avice"],
   by: ["the Red", "Half-Hand", "the Grey", "Longshanks", "of Redford", "the Quiet", "Ironjaw", "the Younger", "Crowfoot", "of Ashby", "the Tall", "Blackthorn", "Two-Knives", "the Lame", "Saltbeard"],
   adj: ["Grey", "Iron", "Red", "Black", "Ashen", "Broken", "Pale", "Wild", "Silent", "Dusk", "Bitter", "Thorn", "Winter", "Gallows", "Raven"],
   noun: ["Lances", "Blades", "Company", "Hounds", "Shields", "Wolves", "Crows", "Banners", "Spears", "Brothers", "Riders", "Cloaks"],

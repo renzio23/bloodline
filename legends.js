@@ -38,7 +38,7 @@ function initLegends(s) {
   for (let i = 0; i < 5; i++) kc.wall.push({ name: knightName(s, chance(s, 0.15) ? "f" : "m"), born: s.year - ri(s, 24, 50), sword: ri(s, 3, 4) });
   for (const k in C.KC_SEATS) kc.council[k] = councillor(s, 38, 66);
 }
-function councillor(s, a, b) { const f = chance(s, 0.3); return { name: `${f ? "Lady" : "Lord"} ${pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.MINOR_SURNAMES)}`, born: s.year - ri(s, a, b) }; }
+function councillor(s, a, b) { const f = chance(s, 0.3); return { name: `${f ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, f ? "f" : "m") : pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.MINOR_SURNAMES)}`, born: s.year - ri(s, a, b) }; }
 function starbearer(s) {
   return newLegend(s, { name: `Ser ${pick(s, C.NAMES.m)} Halloran`, sex: "m", epithet: "the Starbearer", born: s.year - ri(s, 22, 30), at: "starcrest", halloran: 1, deed: "was judged worthy of Embertide by the elders of Starcrest" });
 }

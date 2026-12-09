@@ -330,7 +330,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
   resolvePending(s, smart);
   const T = { title: [null, null, null, null, null, null, null] };
   if (start) maxTurns += s.turn;
-  else if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
+  else if (process.env.LORD) { s.title = 3; s.renown = 130; s.gold = 3000; if (!s.company) BL.found(s); s.title = 3; s.flags.landWon = "service"; BL.foundHouse(s, "Bot", "We hold.", null); BL.recruit(s, "infantry", 600, null, 1); s.pool.archers = 200; BL.recruit(s, "archers", 150); }
   // v0.6.7: HABITS=love|fear sets how the hero treats the men (sims); random habits on the fuzz
   const HB = process.env.HABITS, HP = { love: ["eat", "share", "mercy"], fear: ["apart", "keep", "hang"] }[HB];
   if (HP) { BL.setHabit(s, "table", HP[0]); BL.setHabit(s, "spoils", HP[1]); BL.setHabit(s, "disc", HP[2]); }

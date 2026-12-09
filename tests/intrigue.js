@@ -27,12 +27,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.1.2"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.1.3"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
-      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900); s.hollow.skeleton = 200;
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900, null, 1); s.hollow.skeleton = 200;
       if (!s.origin) { window.BL._.H.setOrigin(s, "witch"); } s.hero.necro = 1700; s.hero.lore = 4; s.hero.mana = BL.maxMana(s); s.queue = [];
       BL.refreshCourt(s); const K = s.court; BL.appoint(s, "spymaster", K.cands.spymaster[0].id); BL.appoint(s, "treasurer", K.cands.treasurer[0].id);
       s.realm.houses.caddoc.op = 40; s.realm.houses.talbrook.op = 30; s.crown.church.op = 20; s.crown.church.gift = 20; BL.refreshMatches(s); BL.refreshRecruits(s); window.__BL_UI.render(); });

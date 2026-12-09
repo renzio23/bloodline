@@ -27,13 +27,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8778/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.1.2"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.1.3"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     const n = await ev(() => window.BLE.filter(e => e.tale).length);
     if (n < 170) errors.push(`${tag}: only ${n} tales loaded`);
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 400; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
-      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900); s.title = 5; s.wins = 3;
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 900, null, 1); s.title = 5; s.wins = 3;
       if (!s.origin) window.BL._.H.setOrigin(s, "witch"); s.queue = []; s.hollow.skeleton = 30; s.hero.age = 50; s.realm.laws.tax = "high";
       BL.refreshCourt(s); const K = s.court; BL.appoint(s, "spymaster", K.cands.spymaster[0].id); BL.appoint(s, "treasurer", K.cands.treasurer[0].id); while (K.wall.length < 2 && K.wallC.length) BL.swear(s, K.wallC[0].id);
       const r = s.realm.hold.redford; r.liege = "you"; r.lord = { name: "Lord Aldo Rook", sex: "m", traits: [], gen: 3, op: 50, opL: 0, house: "Rook" };

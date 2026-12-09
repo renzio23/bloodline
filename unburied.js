@@ -150,7 +150,14 @@ BL.extActions = function (s, add) {
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) UB(s); };
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };
+/* v1.1.3 (Renzio): risen champions have real names, and you can rename them */
+function fixNames(s) { const H = s.hollow; (H.dkNames || []).forEach((n, i) => { if (/, risen at (the battle|the deep)$/.test(n)) { const nn = BL.champName(s, /bandit/i.test(n) ? "banditchief" : "knight"); if (H.marshal === n) H.marshal = nn; H.dkNames[i] = nn; } }); }
+BL.renameDK = function (s, i, name) {
+  const H = UB(s); name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 32); if (!name || H.dkNames[i] == null) return "";
+  if (H.dkNames.some((n, j) => j !== i && n === name)) return "Another of your champions already has that name.";
+  const old = H.dkNames[i]; if (H.marshal === old) H.marshal = name; H.dkNames[i] = name; return `${old} answers to ${name} now.`;
+};
 
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }

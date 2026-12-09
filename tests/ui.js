@@ -50,7 +50,7 @@ const server = http.createServer((q, r) => {
     await page.evaluate(() => {
       const s = window.__BL_UI.S; s.renown = 40; s.gold = 900; s.hero.sword = 700;
       if (!s.company) window.BL.found(s, "the Grey Lances", null);
-      window.BL.recruit(s, "infantry", 60, null); window.BL.recruit(s, "archers", 20, null);
+      window.BL.recruit(s, "infantry", 60, null, 1); window.BL.recruit(s, "archers", 20, null, 1);
       s.title = 2; s.tactics.shieldwall = { uses: 0, m: 0 }; s.companies.forEach(c => c.drills.shieldwall = 1);
       s.hollow.skeleton = 20; window.__BL_UI.render();
     });

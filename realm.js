@@ -10,9 +10,18 @@ root.BLR = 1;
 for (const id in C.HOLDINGS) if (!C.PLACES["h:" + id]) { const H = C.HOLDINGS[id]; C.PLACES["h:" + id] = { name: H.name, kind: C.KIND_NAMES[H.kind], terrain: H.terrain, desc: "" }; }
 
 /* ================= setup ================= */
+// v1.1.3 (Renzio): fewer repeated names. A new lord's first name is one no living lord or house head already has, where it can be.
+const firstOf = n => String(n || "").replace(/^(Lord|Lady|Ser|Dame|King|Queen) /, "").split(" ")[0];
+BL.freshFirst = function (s, sex) {
+  const used = new Set([firstOf(s.hero && s.hero.name)]);
+  if (s.realm) for (const id in s.realm.hold) { const L = s.realm.hold[id].lord; if (L) used.add(firstOf(L.name)); }
+  for (const h in C.HOUSES) used.add(firstOf(C.HOUSES[h].head));
+  for (const id in C.HOLDINGS) if (C.HOLDINGS[id].lord) used.add(firstOf(C.HOLDINGS[id].lord));
+  const pool = C.NAMES[sex].filter(n => !used.has(n)); return pick(s, pool.length ? pool : C.NAMES[sex]);
+};
 function genLord(s, hid, H) {
   const sex = H.lord ? (/^Lady /.test(H.lord) ? "f" : "m") : (chance(s, 0.25) ? "f" : "m");
-  const name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${pick(s, C.NAMES[sex])} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
+  const name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, sex)} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
   const T = Object.keys(C.LORD_TRAITS), traits = H.traits ? H.traits.slice() : [];
   while (!H.traits && traits.length < (chance(s, 0.6) ? 1 : 2)) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   return { name, sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7), op: ri(s, 25, 45), opL: ri(s, 45, 80),
@@ -21,6 +30,7 @@ function genLord(s, hid, H) {
 BL.initRealm = function (s) {
   const R = { houses: {}, hold: {}, liege: null, campaigns: [], threats: [], aiwars: [], news: [], standouts: [], knights: [], next: 1 };
   for (const h in C.HOUSES) R.houses[h] = { op: 0, war: 0, weary: 0, truce: 0 };
+  s.realm = R;   // v1.1.3: set early so each new lord's name can avoid the ones already given
   for (const id in C.HOLDINGS) {
     const H = C.HOLDINGS[id]; if (H.cut) continue;
     R.hold[id] = { liege: H.liege, lord: H.seat ? null : (id === "ashford" ? null : genLord(s, id, H)), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
@@ -674,7 +684,7 @@ function campaignsTick(s) {
       if (--c.food > 0) { say(s, `Dispatch from ${L.name}: the siege of ${tname} goes on.`); return true; }
       const old = tr.liege; R.houses[old].weary += 3;
       if (L.traits.includes("ambitious") && !minder && chance(s, 0.45)) {
-        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = `${L.sex === "f" ? "Lady" : "Lord"} ${pick(s, C.NAMES.m)} ${L.house}`; tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
+        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`; tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
         say(s, `Dispatch from ${L.name}: ${tname} has fallen, and ${L.sex === "f" ? "she" : "he"} has given it to ${L.sex === "f" ? "her" : "his"} own kin. It's sworn to you, but House ${L.house} grows strong.`);
       } else {
         tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }
