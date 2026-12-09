@@ -42,6 +42,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // v1.1.3: the recruit cap and the night-target picker
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; s.pool.infantry = 500; s.companies[0].men = 3000; s.food = 0; U.V.sheet = "recruit"; U.render(); });
     if (!(await page.locator("#sheet", { hasText: "this season and next" }).count())) errors.push(`${tag}: no recruit cap note`);
+    // v1.3.5: the card says how many you have, and the preview shows the company before and after
+    if (!(await page.locator("#sheet", { hasText: "you have 3,000" }).count())) errors.push(`${tag}: recruit card doesn't say how many you have`);
+    if (!(await page.locator("#sheet dt", { hasText: "Men" }).count())) errors.push(`${tag}: no Men row in the recruit preview`);
     await page.waitForTimeout(500); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit-none.png` });
     // v1.1.4: the live preview turns red past what you can keep, and the Hire button stops
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 300; for (let m = 100; m < 5000; m += 25) { s.companies[0].men = m; const x = window.BL.recruitMax(s, "infantry"); if (x > 0 && x < 60) break; } window.__mx = window.BL.recruitMax(s, "infantry"); U.V.n_infantry = 75; U.render(); });

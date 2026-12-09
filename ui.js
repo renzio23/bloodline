@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.4";              // keep in step with sw.js
+const APP_VERSION = "v1.3.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1148,7 +1148,7 @@ function renderSheet(name) {
     ${["infantry", "archers", "cavalry"].map(t => { const u = C.UNITS[t], pool = s.pool[t], cos = s.companies.filter(c => c.type === t);
       if (t === "cavalry" && s.title < 2) return `<div class="card"><h2>Cavalry</h2><p class="small muted" style="margin:0">From Captain rank.</p></div>`;
       const cash = Math.min(pool, Math.floor(s.gold / (u.hire * BL.hireMult(s, t)))), max = BL.recruitMax(s, t);
-      return `<div class="card"><h2>${u.name} <span class="pill">${fmt(pool)} available</span></h2><p class="small muted" style="margin:0 0 6px">${u.hire} gold each, ${u.wage} a season</p><div class="seg">${[["new", "A new company"], ...cos.map(c => [String(c.id), c.name])].slice(0, 4).map(([id, n]) => `<button data-a="rinto" data-t="${t}" data-id="${id}" class="${(V["into_" + t] || (cos[0] ? String(cos[0].id) : "new")) === id ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+      return `<div class="card"><h2>${u.name} <span class="pill">${fmt(pool)} available</span></h2><p class="small muted" style="margin:0 0 6px">${u.hire} gold each, ${u.wage} a season · <b style="color:var(--ink)">you have ${fmt(cos.reduce((a, c) => a + c.men, 0))}</b>${cos.length > 1 ? ` in ${cos.length} companies` : ""}</p><div class="seg">${[["new", "A new company"], ...cos.map(c => [String(c.id), c.name])].slice(0, 4).map(([id, n]) => `<button data-a="rinto" data-t="${t}" data-id="${id}" class="${(V["into_" + t] || (cos[0] ? String(cos[0].id) : "new")) === id ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
       ${(() => { const n = Math.max(0, Math.min(cash, V["n_" + t] == null ? Math.min(10, max) : V["n_" + t]));
         return `<div class="stepper" style="margin-top:10px"><button class="btn center" data-a="nstep" data-t="${t}" data-d="-10" aria-label="10 fewer">−10</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="-1" aria-label="One fewer">−</button>
         <input type="text" inputmode="numeric" pattern="[0-9]*" id="n_${t}" data-max="${cash}" value="${n}" aria-label="How many ${esc(u.plural)}">
@@ -1357,7 +1357,11 @@ function recruitPreview(s, t, n) {
   // v1.3.3 (Renzio): say the numbers; past the safe limit Hire still works, after a warning
   const inc2 = Math.max(0, K.have - (s.gold - cost)), short = `Need ${fmt(K.due)} to pay everyone this season and next. You have ${fmt(Math.max(0, K.have))}${inc2 ? ` (with ${fmt(inc2)} from your lands)` : ""}.`;
   const note = bad ? `${short} ${max ? `Safe up to ${fmt(max)}.` : "You're already short without hiring."}` : !max && (s.pool[t] || 0) > 0 ? `${short.replace(/^Need/, "You need")}` : tight ? "Tight: you'll need work or income soon." : "";
-  return `<dl class="kv" style="margin:8px 0 0"><dt>Gold</dt><dd>${fmt(s.gold)} → <b style="color:${col}">${fmt(s.gold - cost)}</b></dd>
+  // v1.3.5 (Renzio): how many you have, and where the new men go
+  const cos = s.companies.filter(c => c.type === t), into = V["into_" + t] || (cos[0] ? String(cos[0].id) : "new"), co = cos.find(c => String(c.id) === into);
+  const tot = cos.reduce((a, c) => a + c.men, 0), add = Math.min(n, s.pool[t] || 0), pl = C.UNITS[t].plural.toLowerCase();
+  const menRow = `<dt>Men</dt><dd>${co ? `${esc(co.name)} ${fmt(co.men)} → <b>${fmt(co.men + add)}</b>` : `A new company of <b>${fmt(add)}</b>`}${cos.length > 1 && co ? `<br><span class="tiny dim">all ${esc(pl)} ${fmt(tot)} → ${fmt(tot + add)}</span>` : ""}</dd>`;
+  return `<dl class="kv" style="margin:8px 0 0">${menRow}<dt>Gold</dt><dd>${fmt(s.gold)} → <b style="color:${col}">${fmt(s.gold - cost)}</b></dd>
     <dt>Upkeep</dt><dd>${fmt(up0)} → <b style="color:${col}">${fmt(up1)}</b> a season<br><span class="tiny dim">wages ${fmt(K.wage)} · ${K.foodGold ? `food ${fmt(K.foodGold)}` : "fed by your lands"}</span></dd>
     ${I ? `<dt>Income</dt><dd>+${fmt(net)} a season <span class="tiny dim">from your lands</span></dd>` : ""}
     <dt>Lasts</dt><dd><b style="color:${col}">${K.seasons >= 99 ? "paid for by your lands" : `~${K.seasons} season${K.seasons === 1 ? "" : "s"}`}</b></dd></dl>
