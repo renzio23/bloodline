@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.6 (training tiles show xp out of the next rank) built, not pushed yet. Live is v1.3.5 (09ab4dc).**
+**Last updated: 10 Dec 2026, v1.3.6 (xp out of next rank) and v1.3.7 (no zooming, summon fixes, dead stay with you in barrows) built, not pushed yet. Live is v1.3.5 (09ab4dc).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.7 as built: no zooming, summon fixes (Renzio, 10 Dec)
+- To avoid display glitches: viewport adds `user-scalable=no`; since iOS Safari ignores that, ui.js blocks `gesturestart/change/end`, two-finger `touchmove`, and ctrl+wheel (trackpad pinch). Double-tap zoom was already off (`touch-action: manipulation`). One-finger scrolling and taps untouched. `tests/forge.js` checks a gesturestart is cancelled.
+- **Summon panel (his report):** it opened on last time's pick while the slider said 100%; now it opens at a true 100% ("Same as last time" is still a chip; picking by hand shows "your own pick"). In a skirmish the limit is **command**, not mana, so the chip says "As many as I can command" and a line shows "Command 80/80 (skeleton 1, ghoul 2, death knight 10)".
+- **No duplicate death-knight names** (he had two "Mad Hal"s: two bandit chiefs of the same name raised): `BL.dkUnique` adds "the Younger", "the Second"...; old saves fixed on load (the later twin is renamed, the marshal keeps the first). 0 of 30 sim lives end with duplicates.
+- **Barrows: your dead stay with you (his idea; decision card, built on the recommended option):** after a won dungeon fight a living band stays (`g.band`), wounds and all, shown with its own bar on the dungeon screen. Each later fight costs a third of what they cost to summon (`BL.bandKeep`; free in the Hollow) or they sink back if you can't pay. If they fall, losses are as before and you can summon again. Other options offered: free with no healing, or keep as before.
+- **Numbers:** fuzz 0 errors in 200 lives; 56 old saves fine; unburiedsim/darksim/talecheck clean; all 11 phone tests pass.
 
 ## v1.3.6 as built: xp out of the next rank (Renzio, 10 Dec)
 - Training tiles now read "B · 875/1,000 xp +38" (lore: "Lore 3 · 16/20 pts +1"); at the top rank, no "/". `tests/forge.js` checks the "/".

@@ -2,11 +2,20 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.6";              // keep in step with sw.js
+const APP_VERSION = "v1.3.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
 const R = C.RANKS;
+
+/* v1.3.7 (Renzio): no zooming. iPhones ignore user-scalable=no, so stop the pinch itself. Double-tap zoom is
+   already off (touch-action: manipulation). Taps and scrolling are untouched: only two-finger moves are blocked. */
+(function noZoom() {
+  const stop = e => { if (e.cancelable) e.preventDefault(); };
+  ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, stop, { passive: false }));
+  document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) stop(e); else if (e.scale != null && e.scale !== 1) stop(e); }, { passive: false });
+  document.addEventListener("wheel", e => { if (e.ctrlKey) stop(e); }, { passive: false });   // trackpad pinch on a Mac or iPad
+})();
 
 /* ---------- settings and storage ---------- */
 const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false }, load("bl-settings") || {});
@@ -1015,12 +1024,15 @@ function summonPanel(s, where) {
   const H = s.hollow, sel = V.sum = BL.clampSummon(s, V.sum || BL.summonPreset(s, "all", where), where), cost = BL.summonCost(s, sel, where), ok = BL.summonCount(sel) > 0 && cost <= s.hero.mana;
   BL.syncDK(s);
   const step = (k, label, have) => have ? `<div class="hrow small" style="margin:6px 0"><span class="grow">${label} <span class="dim">(${fmt(have)})</span></span><span class="stepper" style="grid-template-columns:44px 64px 44px;width:160px"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="-1">−</button><input type="text" inputmode="numeric" id="sum_${k}" value="${sel[k] || 0}" aria-label="${label}"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="1">+</button></span></div>` : "";
-  const free = where === "fight" && BL.inHollow(s), sh = V.sumShare || 100;
+  const free = where === "fight" && BL.inHollow(s), sh = V.sumShare == null ? 100 : V.sumShare;   // 0 = picked by hand
+  // v1.3.7 (Renzio: "why is this all I can afford?"): in a skirmish the limit is how many you can command, not mana. Say so.
+  const cap = where === "fight" && !free ? BL.fightCap(s) : 0, dom = ["skeleton", "ghoul", "deathknight"].reduce((a, k) => a + (sel[k] || 0) * C.HOLLOW[k].dom, 0);
   return `<div class="card night"><h2>Summon ${esc(C.ARMY_NAME)}</h2><p class="tiny dim" style="margin:0 0 6px">Mana ${Math.round(s.hero.mana)}. ${free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
-    <label class="lab" for="sumshare">Send <b id="sumsharelab">${sh}%</b> of what you can</label><input type="range" id="sumshare" data-w="${where}" min="10" max="100" step="10" value="${sh}" style="width:100%">
-    <div class="row">${[["all", "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
+    <label class="lab" for="sumshare">Send <b id="sumsharelab">${sh ? sh + "%" : "your own pick"}</b>${sh ? " of what you can" : ""}</label><input type="range" id="sumshare" data-w="${where}" min="10" max="100" step="10" value="${sh || 100}" style="width:100%">
+    <div class="row">${[["all", cap ? "As many as I can command" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
     ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}${step("deathknight", "Death knights", H.deathknight)}
     ${H.deathknight ? `<p class="tiny dim" style="margin:0">${esc(H.dkNames.slice(0, sel.deathknight || 0).join(", ") || "No knights chosen.")}</p>` : ""}
+    ${cap ? `<p class="tiny" style="margin:6px 0 0">Command <b style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
     ${H.creatures.map((c, i) => `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}"><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${C.SUMMON_MANA[c.key] || 10} mana.</span></button>`).join("")}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}><b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${fmt(BL.summonCount(sel))} dead${cost > s.hero.mana ? ". Not enough mana." : ""}</span></button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }
@@ -1028,7 +1040,7 @@ function pFight(s, f) {
   const foe = f.foe;
   return `<h2>${esc(foe.name.replace(/^an? /, "").replace(/^./, c => c.toUpperCase()))}</h2>
   <div class="barrow"><span>Enemy</span><b>${Math.round(foe.hp)} / ${foe.max}</b></div>${bar(foe.hp, foe.max, "#a33a4c")}
-  ${f.allies && f.allies.hp > 0 ? `<div class="barrow"><span>${esc(f.allies.desc)}</span><b>with you</b></div>` : ""}
+  ${f.allies && f.allies.hp > 0 ? `<div class="barrow"><span>${esc(f.allies.desc)}</span><b>${f.allies.max ? `${Math.round(f.allies.hp)} / ${Math.round(f.allies.max)}` : "with you"}</b></div>${f.allies.max ? bar(f.allies.hp, f.allies.max, "#6c5fc4") : ""}` : ""}
   ${hpBars(s)}
   ${f.over ? `<div class="tell">${f.over === "won" ? "Victory." : f.over === "fled" ? "You got away." : "Defeat."}</div>` : `<div class="tell">${esc(f.tell)}</div>`}
   <div class="log">${f.log.slice(-4).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>
@@ -1040,6 +1052,7 @@ function pDungeon(s, g) {
   return `<h2>${esc(D.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0">Floor ${g.floor} of ${g.floors}${g.cleared ? " · cleared" : ""}</p>
   <div class="tell">${esc(g.room.text)}</div>
   ${hpBars(s)}
+  ${g.band ? `<div class="barrow"><span>${esc(g.band.desc)}</span><b>${Math.round(g.band.hp)} / ${Math.round(g.band.max || g.band.hp)}</b></div>${bar(g.band.hp, g.band.max || g.band.hp, "#6c5fc4")}<p class="tiny dim" style="margin:2px 0 6px">Your dead walk with you. Keeping them for the next fight: ${BL.bandKeep(s, g.band) ? `${BL.bandKeep(s, g.band)} mana` : "free"}.</p>` : ""}
   <p class="small muted">Carrying: ${esc(`${fmt(g.loot.gold)} gold${g.loot.pages ? `, ${g.loot.pages} lore` : ""}${g.loot.books.length ? `, ${g.loot.books.map(b => C.BOOKS[b].name).join(", ")}` : ""}${g.corpses ? `, ${g.corpses} bodies to raise` : ""}`)}</p>
   ${BL.dungeonChoices(s).map(c => `<button class="btn ${c.id === "raisebones" ? "hollow" : c.id === "leave" ? "" : ""}" data-a="dg" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b>${c.desc ? `<span>${esc(c.desc)}</span>` : ""}</button>`).join("")}`;
 }
@@ -1567,8 +1580,8 @@ function handle(a, d, el) {
     // events and fights
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
     case "evcont": BL.eventContinue(s); changed(); return;
-    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); rerender(true); return;
-    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); rerender(true); return; }
+    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumShare = d.k === "all" ? 100 : 0; rerender(true); return;
+    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = 0; rerender(true); return; }
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
     case "sumcancel": V.sumOpen = null; rerender(true); return;
     case "sumgo": {
@@ -1577,7 +1590,7 @@ function handle(a, d, el) {
       BL.battleRound(s, "summon", sel); SFX.spell(); buzz(18); const b = s.pending; if (b && b.type === "battle" && b.phase === "done") { b.result === "won" ? SFX.win() : SFX.lose(); } changed(); return;
     }
     case "move": {
-      if (d.m === "summon") { V.sumOpen = "fight"; V.sum = BL.summonPreset(s, "last", "fight"); if (!BL.summonCount(V.sum)) V.sum = BL.summonPreset(s, "all", "fight"); rerender(true); return; }
+      if (d.m === "summon") { V.sumOpen = "fight"; V.sum = BL.summonPreset(s, "all", "fight"); V.sumShare = 100; /* v1.3.7: opens at a true 100% (it used to open on last time's pick) */ rerender(true); return; }
       const before = s.hero.hp, fb = s.pending.foe.hp;
       BL.fight(s, d.m);
       if (d.m === "spell" || d.m === "summon" || d.m === "fire") SFX.spell(); else if (s.pending && s.pending.foe && s.pending.foe.hp < fb) SFX.clash(); else SFX.thud();
@@ -1593,7 +1606,7 @@ function handle(a, d, el) {
     case "bwithdraw": BL.battleSetup(s, "withdraw"); changed(); return;
     case "bbegin": BL.battleSetup(s, "begin"); SFX.horn(); buzz(15); changed(); return;
     case "bround": {
-      if (d.id === "summon") { V.sumOpen = "battle"; V.sum = BL.summonPreset(s, "last", "battle"); if (!BL.summonCount(V.sum)) V.sum = BL.summonPreset(s, "all", "battle"); rerender(true); return; }
+      if (d.id === "summon") { V.sumOpen = "battle"; V.sum = BL.summonPreset(s, "all", "battle"); V.sumShare = 100; rerender(true); return; }
       BL.battleRound(s, d.id);
       if (d.id === "summon") SFX.spell(); else SFX.clash();
       buzz(18);

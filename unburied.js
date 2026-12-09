@@ -39,7 +39,7 @@ BL.summonPower = (s, sel) => _sp(s, sel) * BL.ubBonus(s, sel);
 const _f = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending, had = f && f.allies; const r = _f.apply(this, arguments);
-  if (move === "summon" && f && f.allies && !had) { const b = BL.ubBonus(s, s.lastSummon); f.allies.dmg *= b; f.allies.hp *= b; blooded(s, s.lastSummon || {}); }
+  if (move === "summon" && f && f.allies && !had) { const b = BL.ubBonus(s, s.lastSummon); f.allies.dmg *= b; f.allies.hp *= b; f.allies.max = f.allies.hp; blooded(s, s.lastSummon || {}); }
   return r;
 };
 const _br = BL.battleRound;
@@ -108,7 +108,7 @@ function patrolSeason(s) {
   else if (k === "lore") { X.addNecro(s, 25); const F = BL.sf && BL.sf(s); if (F && F.lore < 100 && chance(s, 0.4)) { F.lore = Math.min(100, F.lore + 8); say(s, "Your patrol found the old smiths' marks on the black stone and brought you rubbings. +8% on the old way of starfall iron."); } else say(s, "Your patrol found writing in the deep, older than any house. +25 necromancy."); }
   else if (k === "warn") { s.dark.pressure = Math.max(0, s.dark.pressure - 4); say(s, "Your patrol felt the deep Hollow pull north, like a tide, and followed it until they saw something grey gathering beyond the Teeth. You know where it's coming from, now, and you can be ready."); chron(s, "Your patrols in the deep Hollow saw the Gloam gathering.", true); }
   else if (k === "attack") { const n = Math.max(1, Math.round(H.patrol * rf(s, 0.1, 0.25))); H.patrol -= n; say(s, `Something in the deep Hollow fell on your patrol. ${n} of them didn't come back.`); }
-  else if (k === "knight") { H.firstKnights = (H.firstKnights || 0) + 1; BL.syncDK(s); H.deathknight = (H.deathknight || 0) + 1; const nm = `${pick(s, C.NAMES.m)} of the First Dark`; H.dkNames.push(nm); UB(s); H.dkXp[H.dkXp.length - 1] = 3; sys(s, `[SYSTEM] ${nm} joins ${C.ARMY_NAME} as a Bound Blade.`); chron(s, `Your patrol brought back ${nm}, a knight who fell in the First Dark.`, true); say(s, `Your patrol brought someone back: a knight in old black armour who fell in the First Dark and has walked the deep Hollow ever since. He kneels to you.`); }
+  else if (k === "knight") { H.firstKnights = (H.firstKnights || 0) + 1; BL.syncDK(s); H.deathknight = (H.deathknight || 0) + 1; const nm = BL.dkUnique(s, `${pick(s, C.NAMES.m)} of the First Dark`); H.dkNames.push(nm); UB(s); H.dkXp[H.dkXp.length - 1] = 3; sys(s, `[SYSTEM] ${nm} joins ${C.ARMY_NAME} as a Bound Blade.`); chron(s, `Your patrol brought back ${nm}, a knight who fell in the First Dark.`, true); say(s, `Your patrol brought someone back: a knight in old black armour who fell in the First Dark and has walked the deep Hollow ever since. He kneels to you.`); }
 }
 // starfall iron burns the dead: your patrols can't carry it, so they never bring it back
 
@@ -184,7 +184,9 @@ BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s);
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };
 /* v1.1.3 (Renzio): risen champions have real names, and you can rename them */
-function fixNames(s) { const H = s.hollow; (H.dkNames || []).forEach((n, i) => { if (/, risen at (the battle|the deep)$/.test(n)) { const nn = BL.champName(s, /bandit/i.test(n) ? "banditchief" : "knight"); if (H.marshal === n) H.marshal = nn; H.dkNames[i] = nn; } }); }
+function fixNames(s) { const H = s.hollow; (H.dkNames || []).forEach((n, i) => { if (/, risen at (the battle|the deep)$/.test(n)) { const nn = BL.champName(s, /bandit/i.test(n) ? "banditchief" : "knight"); if (H.marshal === n) H.marshal = nn; H.dkNames[i] = nn; } });
+  // v1.3.7: old saves may hold two knights with one name; the later one gets told apart (the marshal keeps the first)
+  (H.dkNames || []).forEach((n, i) => { if (H.dkNames.indexOf(n) < i) { const keep = H.dkNames.slice(); H.dkNames[i] = null; H.dkNames[i] = BL.dkUnique({ hollow: { dkNames: keep } }, n); } }); }
 BL.renameDK = function (s, i, name) {
   const H = UB(s); name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 32); if (!name || H.dkNames[i] == null) return "";
   if (H.dkNames.some((n, j) => j !== i && n === name)) return "Another of your champions already has that name.";

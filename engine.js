@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.6";
+BL.VERSION = "1.3.7";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -594,7 +594,7 @@ BL.fight = function (s, move, arg) {
     if (f.allies) return;
     const sel = BL.clampSummon(s, arg || BL.summonPreset(s, "all", "fight"), "fight"), cost = BL.summonCost(s, sel, "fight");
     if (!BL.summonCount(sel) || cost > s.hero.mana) return;
-    s.hero.mana -= cost; f.allies = summonBand(s, sel); s.lastSummon = sel;
+    s.hero.mana -= cost; f.allies = summonBand(s, sel); f.allies.cost = cost; s.lastSummon = sel;
     line = `The air tears. ${f.allies.desc} step out of the Hollow beside you.`;
     if (f.ctx.witnesses) line += ` ${gain(s, { suspicion: Math.min(40, 8 + Math.round(BL.summonDom(s, sel) / 5) + sel.creatures.length * 8) })}.`;
   } else if (move === "flee") {
@@ -614,6 +614,10 @@ BL.fight = function (s, move, arg) {
   nextIntent(s, f);
 };
 /* ---------- choosing who comes out of the Hollow ---------- */
+// v1.3.7 (Renzio saw two "Mad Hal"s): a risen champion never shares a name with one already in the Hollow
+BL.dkUnique = (s, name) => { const have = (s.hollow && s.hollow.dkNames) || []; if (!have.includes(name)) return name;
+  for (const t of [" the Younger", " the Second", " the Third", " the Fourth"]) if (!have.includes(name + t)) return name + t;
+  let n = 5; while (have.includes(`${name} ${n}`)) n++; return `${name} ${n}`; };
 BL.syncDK = s => { const H = s.hollow; H.dkNames = H.dkNames || []; while (H.dkNames.length < (H.deathknight || 0)) H.dkNames.push(`${C.DK_NAMES[H.dkNames.length % C.DK_NAMES.length]} the Risen`); while (H.dkNames.length > (H.deathknight || 0)) H.dkNames.pop(); };
 BL.fightCap = s => 20 + Math.max(0, BL.artRank(s)) * 15;     // dominion of ordinary dead you can command in a skirmish
 BL.summonCount = sel => (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0) + (sel.creatures || []).length;
@@ -674,8 +678,14 @@ function endFight(s, f, result, lastHit = 0) {
     f.log.push("You go down, but you live. A wound that will need time.");
   }
   if (result === "won") { s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
-  if (f.allies) f.log.push("Your dead sink back into the Hollow.");
+  // v1.3.7 (Renzio): in a dungeon your dead stay with you, wounds and all, until they fall or you climb out
+  const g = f.ctx.kind === "dungeon" ? s.stack[s.stack.length - 1] : null;
+  if (g && g.type === "dungeon") g.band = null;
+  if (f.allies && f.allies.hp > 0 && result === "won" && g && g.type === "dungeon") { g.band = f.allies; f.log.push("Your dead stay at your side."); }
+  else if (f.allies) f.log.push("Your dead sink back into the Hollow.");
 }
+// v1.3.7: what it costs to keep a band with you into the next fight: a third of what they cost to call (free in the Hollow)
+BL.bandKeep = (s, band) => band ? Math.ceil((band.cost || 0) / 3) : 0;
 BL.fightContinue = function (s) {
   const f = s.pending; if (!f || f.type !== "fight" || !f.over) return;
   const h = f.ctx.done; pop(s);
@@ -777,7 +787,11 @@ BL.dungeon = function (s, id) {
   switch (id) {
     case "fight": {
       const scale = g.tier === 2 ? 1 : 1 + (g.floor - 1) * 0.08;
+      const band = g.band; g.band = null;
       startFight(s, foeFrom(s, rm.foe || D.boss, scale), { kind: "dungeon", witnesses: false, flee: true, summon: true, done: "dgFight" }, rm.text);
+      if (band) { const f = s.pending, keep = BL.inHollow && BL.inHollow(s) ? 0 : BL.bandKeep(s, band);
+        if (s.hero.mana >= keep) { s.hero.mana -= keep; f.allies = band; f.log.push(`${band.desc} stand with you${keep ? `. Holding the Hollow open costs ${keep} mana` : ""}.`); }
+        else f.log.push(`You can't hold the Hollow open any longer (${keep} mana). Your dead sink back.`); }
       return;
     }
     case "disarm": case "leap": {
@@ -875,7 +889,7 @@ BL.raise = function (s, kind, n) {
   const I = BL.raiseInfo(s);
   if (kind === "leave") { if (p.bodies) say(s, `You left ${fmt(p.bodies)} dead where they lay.`); pop(s); settle(s); return; }
   if (kind === "dk" && I.dk) {
-    const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(/^(an?|the) /.test(name) ? BL.champName(s, "knight") : name); s.hero.mana -= 10; addNecro(s, 40);
+    const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(BL.dkUnique(s, /^(an?|the) /.test(name) ? BL.champName(s, "knight") : name)); s.hero.mana -= 10; addNecro(s, 40);
     sys(s, `[SYSTEM] ${cap(name)} rises as a death knight.`); chron(s, `Bound ${name} as a death knight.`, true);
     say(s, `${cap(name)} rises again, yours now.`);
     if (p.witnesses) say(s, `It was done at night, away from camp. ${gain(s, { suspicion: 4 })}.`);

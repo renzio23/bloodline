@@ -27,6 +27,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (/\{[a-zA-Z]+\}/.test(st.txt)) errors.push(`${tag}: raw token on screen in ${rid}: ${st.txt.match(/\{[a-zA-Z]+\}/)[0]}`);
       if (!st.txt.includes(town)) errors.push(`${tag}: ${rid} start never names ${town} (its own battle)`);
     }
+    // v1.3.7: no pinch zoom (iPhones ignore the viewport tag, so the game blocks the gesture itself)
+    const zoomBlocked = await page.evaluate(() => { const e = new Event("gesturestart", { cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented && /user-scalable=no/.test(document.querySelector('meta[name="viewport"]').content); });
+    if (!zoomBlocked) errors.push(`${tag}: pinch zoom not blocked`);
     // v1.3.4: a typed name survives Random and Begin, and the next New life remembers it
     await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
     await tap('[data-a="new"]'); await page.locator("#cname").fill("Renzio"); await tap('[data-a="randomlife"]'); await tap('[data-a="begin"]');
