@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.0";              // keep in step with sw.js
+const APP_VERSION = "v1.3.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1337,7 +1337,13 @@ const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selC
 function leadButtons(s, id, o) {
   const k = selCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0];
   const n = BL.leadSlots(s, id, { id: o });
-  return `<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Both actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>`;
+  return `<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Both actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.replace(/^Ser /, "").split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${k && ["contracts", "gloam"].includes(id) ? seatLeadButtons(s, id, o, k) : ""}`;
+}
+// v1.3.1: send your Marshal or your Keeper of the Wall in the captain's place (once a season each)
+function seatLeadButtons(s, id, o, k) {
+  const P = BL.seatLeaders ? BL.seatLeaders(s) : []; if (!P.length) return "";
+  const lab = by => by === "keeper" ? "Keeper" : BL.seatName(s, "marshal");
+  return `<div class="row">${P.map(p => `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}" data-by="${p.by}"><b>Send your ${esc(lab(p.by))}</b><span>${esc(String(p.name).replace(/^Ser /, "").split(" ")[0])} · command ${p.skill}</span></button>`).join("")}</div>`;
 }
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
@@ -1480,7 +1486,7 @@ function handle(a, d, el) {
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
-      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id);
+      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id);
       V.sheet = null; V.pick = null;
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble" || d.id === "gloam") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;

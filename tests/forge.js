@@ -47,6 +47,19 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 9000; s.night.unlocked = 1; s.night.name = "the Pale Rider"; U.V.sheet = "night"; U.V.nightDeed = "terror"; U.render(); });
     if (!(await page.locator("#sheet", { hasText: "Trail +" }).count())) errors.push(`${tag}: night picker has no target info`);
     await shot("night-targets"); await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.nightDeed = null; U.render(); });
+    // v1.3.1: your Marshal can lead a contract in a captain's place, and the replay shows the Marshal's symbol
+    const mOk = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; s.title = 4; s.court.seats.marshal = { id: 999, name: "Conrad Ullock", sex: "m", skill: 5, traits: ["loyal"], known: [], op: 60 };
+      if (!s.companies[0].captain) s.companies[0].captain = BL.newCaptain(s); s.companies[0].men = 400; s.food = 500; s.gold = 9000; if (!s.contracts.length) return "no contracts";
+      U.V.sheet = "pick"; U.V.pick = "contracts"; U.render(); return ""; });
+    if (mOk) errors.push(`${tag}: ${mOk}`);
+    else {
+      if (!(await page.locator('[data-a="go"][data-by="marshal"]').count())) errors.push(`${tag}: no Send your Marshal button ` + await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return JSON.stringify([BL.seatLeaders(s), document.querySelectorAll('[data-a="go"]').length, BL.freeCos(s).map(c => !!c.captain), s.flow, (document.querySelector("#sheet") || document.body).innerText.slice(0, 300)]); }));
+      else { await page.locator('[data-a="go"][data-by="marshal"]').first().scrollIntoViewIfNeeded(); await shot("send-marshal"); await tap('[data-a="go"][data-by="marshal"]');
+        const cmd = await page.evaluate(() => { const s = window.__BL_UI.S, b = s.pending && s.pending.type === "battle" ? s.pending : s.battles[s.battles.length - 1]; return b && b.cmd ? b.cmd.you.sym + ":" + b.cmd.you.n : JSON.stringify(s.report.slice(-1)); });
+        if (!/^marshal:Conrad/.test(cmd) && !/caravan|turned down/.test(cmd)) errors.push(`${tag}: Marshal didn't command (${cmd})`); }
+      await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; for (let g = 0; g < 30 && s.pending; g++) { const p = s.pending; if (p.type === "battle") { if (p.phase === "done") BL.battleContinue(s); else break; } else if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, 0); } else break; }
+        s.flow = "act"; U.V.pick = null; U.V.sheet = null; U.render(); });
+    }
     await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
     if (!(await page.locator('[data-a="fkind"]').count())) errors.push(`${tag}: no weapon picker`);
     if (!(await page.locator('[data-a="forge"][data-how="church"]:disabled').count())) errors.push(`${tag}: forging allowed with no smith`);

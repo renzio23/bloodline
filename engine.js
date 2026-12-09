@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.0";
+BL.VERSION = "1.3.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -224,6 +224,21 @@ BL.ledThisSeason = s => { const U = BL.used(s); return [U.hero, U.hero2].some(x 
 BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.slotsLeft(s) < BL.leadSlots(s, id, o) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
 BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || Object.values(U.cos).includes(id); };
 BL.freeCos = s => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && !U.cos[c.id]); };
+/* v1.3.1 (Renzio): your Marshal (Master-at-arms) or the Keeper of the Wall can lead a job in a captain's place, once a
+   season each. They take the best free company and command it with their own skill; the replay shows their seat symbol. */
+BL.seatLeader = function (s, by) {
+  const K = s.court; if (!K) return null;
+  if (by === "marshal") { const c = K.seats && K.seats.marshal; return c ? { name: c.name, skill: Math.min(10, (c.skill || 3) + 1), traits: [], by } : null; }
+  if (by === "keeper") { const w = (K.wall || []).find(x => x.keeper); return w ? { name: w.name, skill: Math.min(10, 3 + (w.sword || 0)), traits: [], by } : null; }
+  return null;
+};
+BL.seatLeaders = s => ["marshal", "keeper"].map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn));
+BL.leaderOf = function (s, co) {   // the company that goes, with whoever really commands it
+  const by = s._ledBy, p = co && by && BL.seatLeader(s, by);
+  if (!p) return co;
+  (s.ledBy = s.ledBy || {})[by] = s.turn;
+  return Object.assign({}, co, { captain: p });
+};
 BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0] || null;
 BL.actions = function (s) {
   const U = BL.used(s), left = BL.slotsLeft(s), free = BL.freeCos(s).length, anyCo = s.companies.some(c => c.men > 0);
@@ -290,8 +305,9 @@ BL.act = function (s, id, opt = {}) {
   } else U.cur = null;
   s.flow = "action";
   const fat = s.night && s.night.fatigue || 0; s._mult = tr.includes("hero") ? (fat >= 3 ? 0.6 : fat >= 2 ? 0.8 : 0) : 0;
+  s._ledBy = opt.captain && opt.by && BL.seatLeaders(s).some(p => p.by === opt.by) ? opt.by : null;
   const f = ACT[id]; f(s, opt);
-  s._mult = 0;
+  s._mult = 0; s._ledBy = null;
   if (!s.pending && s.flow === "action") s.flow = "act";
   if (s.tier0 != null && BL.suspicionTier(s).at > s.tier0) s.stop = s.stop || "suspicion";
   return true;
@@ -349,7 +365,7 @@ const ACT = {
     const c = s.contracts.find(x => x.id === o.id) || s.contracts[0];
     if (!c) return;
     s.contracts = s.contracts.filter(x => x !== c);
-    runContract(s, c, o.captain ? s.companies.find(x => x.id === o.captain) : null, o.share);
+    runContract(s, c, o.captain ? BL.leaderOf(s, s.companies.find(x => x.id === o.captain)) : null, o.share);
   },
   delve(s, o) { startDungeon(s, o.site || "barrows"); },
   hunt(s, o) { startHunt(s, o.lair || Object.keys(s.lairs).find(k => s.lairs[k] === 1), o.party || 0); },

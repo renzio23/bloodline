@@ -323,7 +323,7 @@ X.TRACK.BOTH.gloam = 1;
 X.ACT.gloam = function (s, o) {
   if (!BL.gloamActive(s)) return;
   const D = s.dark, id = o.id && (D.fallen.includes(o.id) || BL.gloamFront(s).includes(o.id)) ? o.id : (D.fallen.slice(-1)[0] || BL.gloamFront(s)[0]);
-  gloamBattle(s, id, D.fallen.includes(id) ? "retake" : "field", o.captain ? s.companies.find(c => c.id === o.captain) : null);
+  gloamBattle(s, id, D.fallen.includes(id) ? "retake" : "field", o.captain ? (BL.leaderOf ? BL.leaderOf(s, s.companies.find(c => c.id === o.captain)) : s.companies.find(c => c.id === o.captain)) : null);
 };
 // the pyre (Fire B): take a fallen holding back without a battle
 BL.pyre = function (s, id) {
