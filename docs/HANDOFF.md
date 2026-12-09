@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.5 (Recruit shows how many you have) built, not pushed yet. Live is v1.3.4 (30d47d9).**
+**Last updated: 10 Dec 2026, v1.3.5 (Recruit shows how many you have; XP on the training tiles) built, not pushed yet. Live is v1.3.4 (30d47d9).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -26,7 +26,8 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 ## v1.3.5 as built: Recruit shows how many you have (Renzio, 10 Dec)
 - Each unit card now says **"you have N"** (and "in K companies" if more than one). The live preview gains a **Men** row: the chosen company before → after (e.g. First Sworn 6 → 16), or "A new company of N"; with two or more companies, a small line shows that type's total before → after.
-- **Numbers:** fuzz 0 errors in 200 lives; 56 old saves fine; talecheck clean; all 11 phone tests pass (`tests/forge.js` checks "you have" and the Men row). Also fixed `tests/realm.js` to type a name, since a blank name is now random and changed the seeded run.
+- **Training tiles show XP (his idea, saves a tap):** each training tile in the Train pop-up shows rank, xp and this season's gain under its name (e.g. "E · 0 xp +36"; Seek lore: "Lore 1 · 3 pts +1"), from the same exact `BL.trainPreview`. Tapping still opens the full detail with Confirm/Cancel.
+- **Numbers:** fuzz 0 errors in 200 lives; 56 old saves fine; talecheck clean; all 11 phone tests pass (`tests/forge.js` checks "you have", the Men row and the xp on the train tile). Also fixed `tests/realm.js` to type a name, since a blank name is now random and changed the seeded run.
 
 ## v1.3.4 pushed live (30d47d9): playtest fixes (Renzio, 9 Dec)
 - **"My name becomes Aldric":** couldn't reproduce in tests (typed names survive Begin and reload), so every likely cause is covered: Begin reads the name box itself (in case an iPhone keyboard never sent the last input), **Random keeps a name you typed** (it used to replace it), New life pre-fills the last name you used (`bl-lastname` in localStorage), and a blank name now gives a random name instead of always Aldric/Mara. Placeholder: "Your name (blank: a random one)".

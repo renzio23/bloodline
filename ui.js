@@ -244,7 +244,7 @@ function actGroups(list, tile, detail) {
 function actsSheet(s) {
   const g = ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
   const U = BL.used(s), acts = BL.actions(s).filter(a => a.track === "hero" && g[2].includes(a.id));
-  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b></button>`;
+  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.ok && TRAIN_ASK[a.id] ? tileXP(s, a.id) : ""}</button>`;
   const a = acts.find(x => x.id === V.tile);
   return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles">${acts.map(tile).join("")}</div>
     ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
@@ -1329,6 +1329,14 @@ function trainSheet(s, id) {
   const A = BL.actions(s).find(x => x.id === id);
   return `<h2>${esc(A ? A.name : "Train")}</h2>${trainKV(s, id) || `<p class="small muted">${esc(A ? A.desc : "")}</p>`}
     <div class="row" style="margin-top:12px"><button class="btn primary center" data-a="act" data-id="${id}" data-ok="1"><b>Confirm</b><span>Uses an action</span></button><button class="btn center" data-a="trainno"><b>Cancel</b></button></div>`;
+}
+// v1.3.5 (Renzio): the training tiles show where you stand and this season's gain, without a tap
+function tileXP(s, id) {
+  const P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS; if (!P) return "";
+  const r = { train_sword: [BL.swordRank(s), H.sword, P.sword], train_art: [BL.artRankRaw(s), H.necro, P.necro], train_mind: [BL.mindRank(s), H.mind || 0, P.mind], train_fire: [BL.fireRank(s), H.fire || 0, P.fire] }[id];
+  if (r) return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1])} xp <em>+${fmt(r[2])}</em></i>`;
+  if (id === "seek") return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts)} pts <em>+${P.lore}</em></i>`;
+  return "";
 }
 function trainKV(s, id) {
   const A = BL.actions(s).find(x => x.id === id), P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS;
