@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.3.3";              // keep in step with sw.js
+const APP_VERSION = "v1.3.4";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -153,7 +153,7 @@ function renderCreate() {
     <label class="lab">Where you start</label>
     <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
     <label class="lab" for="cname">Name</label>
-    <input type="text" id="cname" maxlength="24" placeholder="Aldric" value="${esc(c.name)}" autocomplete="off">
+    <input type="text" id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" spellcheck="false">
     <label class="lab">Born</label>
     <div class="seg"><button data-a="sex" data-v="m" class="${c.sex === "m" ? "on" : ""}">Male</button><button data-a="sex" data-v="f" class="${c.sex === "f" ? "on" : ""}">Female</button></div>
     <div class="row" style="margin-top:12px"><button class="btn center" data-a="randomlife"><b>Random</b></button><button class="btn primary center" data-a="begin" ${bg ? "" : "disabled"}><b>Begin</b></button></div>
@@ -247,7 +247,7 @@ function actsSheet(s) {
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b></button>`;
   const a = acts.find(x => x.id === V.tile);
   return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles">${acts.map(tile).join("")}</div>
-    ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok ? `<button class="btn primary center" data-a="act" data-id="${a.id}"><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
+    ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
 }
 function seasonCard(s) {
   const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
@@ -1155,6 +1155,8 @@ function renderSheet(name) {
         <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
         <div id="rprev_${t}">${recruitPreview(s, t, n)}</div>
         <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+  } else if (name === "trainok") {   // v1.3.4 (Renzio): what training gives, before you commit the season
+    h = trainSheet(s, V.trainAsk);
   } else if (name === "hireok") {   // v1.3.3: past the safe limit, ask before hiring
     const A = V.hireAsk || { t: "infantry", n: 0 }, u = C.UNITS[A.t], K = BL.upkeepAfter(s, A.t, A.n), cost = Math.ceil(A.n * u.hire * BL.hireMult(s, A.t));
     h = `<h2>Hire anyway?</h2><p class="small">Need <b>${fmt(K.due)}</b> gold to pay and feed everyone this season and next. After hiring you'll have <b style="color:var(--bad,#e05a5a)">${fmt(Math.max(0, s.gold - cost))}</b> gold${K.have > s.gold - cost ? `, plus ${fmt(K.have - (s.gold - cost))} from your lands by then: <b style="color:var(--bad,#e05a5a)">${fmt(K.have)}</b>` : ""}.</p>
@@ -1321,6 +1323,31 @@ function coPicker(s) {
 /* v1.1.4 (Renzio): the Recruit page shows the numbers live as you pick: gold now and after hiring, upkeep a season
    before and after (wages plus food), and how long it lasts. Amber when it's tight, red past what you can keep: the
    only hard stop is hiring men you'd be unable to pay and feed through next season. */
+// v1.3.4: training asks first: where you stand, what this season gives, and Confirm / Cancel
+const TRAIN_ASK = { train_sword: 1, train_art: 1, train_mind: 1, train_fire: 1, seek: 1 };
+function trainSheet(s, id) {
+  const A = BL.actions(s).find(x => x.id === id);
+  return `<h2>${esc(A ? A.name : "Train")}</h2>${trainKV(s, id) || `<p class="small muted">${esc(A ? A.desc : "")}</p>`}
+    <div class="row" style="margin-top:12px"><button class="btn primary center" data-a="act" data-id="${id}" data-ok="1"><b>Confirm</b><span>Uses an action</span></button><button class="btn center" data-a="trainno"><b>Cancel</b></button></div>`;
+}
+function trainKV(s, id) {
+  const A = BL.actions(s).find(x => x.id === id), P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS;
+  const line = (label, xp, T, rank, gainN) => { const nx = T[rank + 1];
+    return `<dt>${label}</dt><dd><b>${R[Math.max(0, rank)]}</b> · ${fmt(xp)} xp${nx != null ? `<br><span class="tiny dim">${R[rank + 1]} at ${fmt(nx)} (${fmt(Math.max(0, nx - xp))} to go)</span>` : `<br><span class="tiny dim">The highest rank</span>`}</dd>
+      <dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${fmt(gainN)} xp</b>${nx != null && xp + gainN >= nx ? ` <span class="pill gold">rank up</span>` : ""}</dd>`; };
+  let kv = "";
+  if (P) {
+    if (id === "train_sword") kv = line("Sword", H.sword, C.SWORD_XP, BL.swordRank(s), P.sword);
+    else if (id === "train_art") kv = line("Necromancy", H.necro, C.ART_XP, BL.artRankRaw(s), P.necro);
+    else if (id === "train_mind") kv = line("The Mind", H.mind || 0, C.MIND_XP, BL.mindRank(s), P.mind);
+    else if (id === "train_fire") kv = line("Fire", H.fire || 0, C.FIRE_XP, BL.fireRank(s), P.fire);
+    else if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; kv = `<dt>Lore</dt><dd><b>Level ${H.lore}</b> · ${fmt(H.lorePts)} points${nx != null ? `<br><span class="tiny dim">Level ${H.lore + 1} at ${nx} (${Math.max(0, nx - H.lorePts)} to go)</span>` : ""}</dd><dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${P.lore} lore</b>${P.necro ? ` and +${fmt(P.necro)} necromancy xp` : ""}</dd>`; }
+    if (P.gold < 0) kv += `<dt>Cost</dt><dd>${fmt(-P.gold)} gold</dd>`;
+  }
+  const risk = { train_art: "A small chance someone sees.", train_fire: "A small chance someone sees.", train_mind: "People sometimes feel you there." }[id] || "";
+  const rep = A && A.plan && V.repeat > 1 ? `<p class="tiny dim" style="margin:6px 0 0">Set to repeat for ${V.repeat} seasons: about this much each season.</p>` : "";
+  return P ? `<dl class="kv" style="margin:6px 0 0">${kv}</dl>${risk ? `<p class="tiny dim" style="margin:6px 0 0">${risk}</p>` : ""}${rep}` : "";
+}
 function recruitPreview(s, t, n) {
   const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
   const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : null, net = I ? Math.max(0, I.gold - I.wages) : 0;
@@ -1449,7 +1476,9 @@ document.addEventListener("change", e => {
     const r = new FileReader(); r.onload = () => importSave(String(r.result)); r.readAsText(e.target.files[0]);
   }
 });
-function newLife() { V.screen = "create"; V.create = { bg: null, name: "", sex: "m" }; V.sheet = null; render(); window.scrollTo(0, 0); }
+// v1.3.4: the create screen remembers the last name you used
+function lastName() { try { return localStorage.getItem("bl-lastname") || ""; } catch (e) { return ""; } }
+function newLife() { V.screen = "create"; V.create = { bg: null, name: lastName(), sex: "m" }; V.sheet = null; render(); window.scrollTo(0, 0); }
 function startGame(s) { S = s; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
 function importSave(txt) {
   try { const s = BL.load(txt.trim()); startGame(s); toast("Save imported."); } catch (err) { toast("That isn't a Bloodline save."); }
@@ -1467,16 +1496,21 @@ function handle(a, d, el) {
     case "randomlife": {
       const bg = C.BACKGROUNDS[Math.floor(Math.random() * C.BACKGROUNDS.length)], sex = Math.random() < 0.5 ? "m" : "f";
       const sts = Object.keys(C.STARTS);
-      V.create = { bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
+      const box = document.getElementById("cname"), kept = ((box && box.value) || V.create.name || "").trim();   // v1.3.4: Random keeps a name you typed
+      V.create = { bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: kept || C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
     }
     case "begin": {
       const c = V.create; if (!c.bg) return;
-      const name = (c.name || "").trim() || (c.sex === "f" ? "Mara" : "Aldric");
+      // v1.3.4 (Renzio: "it becomes Aldric"): read the box itself too, in case the phone's keyboard never sent the last letters
+      const box = document.getElementById("cname"); if (box && box.value.trim()) c.name = box.value;
+      const typed = (c.name || "").trim(), L = C.NAMES[c.sex === "f" ? "f" : "m"], name = typed || L[Math.floor(Math.random() * L.length)];
+      if (typed) { try { localStorage.setItem("bl-lastname", typed.slice(0, 24)); } catch (e) {} }
       SFX.horn(); startGame(BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess" })); return;
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "close": V.sheet = null; V.pick = null; rerender(); return;
+    case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
     case "courtlegend": toast(BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
     case "turnsteward": toast(BL.turnSteward(s, d.h)); changed({ keep: true }); return;
@@ -1507,7 +1541,8 @@ function handle(a, d, el) {
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
-      if (V.sheet === "acts") V.sheet = null;
+      if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
+      if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {

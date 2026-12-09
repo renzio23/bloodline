@@ -27,6 +27,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (/\{[a-zA-Z]+\}/.test(st.txt)) errors.push(`${tag}: raw token on screen in ${rid}: ${st.txt.match(/\{[a-zA-Z]+\}/)[0]}`);
       if (!st.txt.includes(town)) errors.push(`${tag}: ${rid} start never names ${town} (its own battle)`);
     }
+    // v1.3.4: a typed name survives Random and Begin, and the next New life remembers it
+    await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
+    await tap('[data-a="new"]'); await page.locator("#cname").fill("Renzio"); await tap('[data-a="randomlife"]'); await tap('[data-a="begin"]');
+    const nm = await page.evaluate(() => window.__BL_UI.S.hero.name); if (nm !== "Renzio") errors.push(`${tag}: typed name became ${nm}`);
+    await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life"); await tap('[data-a="new"]');
+    if ((await page.locator("#cname").inputValue()) !== "Renzio") errors.push(`${tag}: New life forgot the last name`);
     await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
@@ -65,6 +71,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; for (let g = 0; g < 30 && s.pending; g++) { const p = s.pending; if (p.type === "battle") { if (p.phase === "done") BL.battleContinue(s); else break; } else if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, 0); } else break; }
         s.flow = "act"; U.V.pick = null; U.V.sheet = null; U.render(); });
     }
+    // v1.3.4: training asks first, showing the XP it gives; Confirm spends the action
+    const tr = await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.pending = null; s.flow = "act"; s.used = null; U.V.grpK = "train"; U.V.tile = null; U.V.sheet = "acts"; U.render(); return !!document.querySelector('[data-a="tile"][data-id="train_sword"]'); });
+    if (!tr) errors.push(`${tag}: no train tile in the actions sheet`);
+    else { await tap('[data-a="tile"][data-id="train_sword"]');
+      if (!(await page.locator("#sheet", { hasText: "This season" }).count())) errors.push(`${tag}: no training pop-up`);
+      else { await shot("train-confirm"); const want = await page.evaluate(() => window.BL.trainPreview(window.__BL_UI.S, "train_sword").sword), x0 = await page.evaluate(() => window.__BL_UI.S.hero.sword);
+        await tap('[data-a="act"][data-id="train_sword"][data-ok="1"]'); const x1 = await page.evaluate(() => window.__BL_UI.S.hero.sword);
+        if (x1 - x0 !== want) errors.push(`${tag}: training gave ${x1 - x0}, the pop-up said ${want}`); }
+      await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; for (let g = 0; g < 20 && s.pending; g++) { const p = s.pending; if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, 0); } else break; } U.V.sheet = null; U.render(); }); }
     // v1.3.2: the Book of Pillars: swear a knight, then read their page
     const bk = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI, K = s.court; s.title = 6;
       if (!K.wallC.length) K.wallC.push({ id: K.next++, name: "Ser Hamon Test", sex: "m", age: 30, sword: 3, skill: 4, con: "honourable", flaw: "none", conKnown: 0, flawKnown: 0, bond: 20, knows: 0, since: s.turn, src: "a hedge knight with no lord", capId: null, battles: 0 }); const w = K.wallC[0]; const t = BL.swear(s, w.id); BL.makeKeeper(s, w.id); U.V.sheet = "book"; U.render(); return K.wall.length ? "" : t; });

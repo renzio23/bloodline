@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 9 Dec 2026, v1.3.3 (hire past the safe limit after a warning) pushed live (b270396).**
+**Last updated: 9 Dec 2026, v1.3.4 (name fix, training preview) built, not pushed yet. Live is v1.3.3 (b270396).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.4 as built: playtest fixes (Renzio, 9 Dec)
+- **"My name becomes Aldric":** couldn't reproduce in tests (typed names survive Begin and reload), so every likely cause is covered: Begin reads the name box itself (in case an iPhone keyboard never sent the last input), **Random keeps a name you typed** (it used to replace it), New life pre-fills the last name you used (`bl-lastname` in localStorage), and a blank name now gives a random name instead of always Aldric/Mara. Placeholder: "Your name (blank: a random one)".
+- **Training preview (his idea):** tapping Train with the sword, Practise necromancy, the Mind, Fire or Seek lore now shows where you stand (rank, xp, next rank and how far), **exactly what this season gives** (`BL.trainPreview` runs the action on a copy: the dice are seeded in the save, so it's exact unless something changes first), the cost, a "rank up" tag, and the risk line, with **Confirm / Cancel**. It sits in the action pop-up's detail panel (no extra screen); a direct tap elsewhere opens a "trainok" sheet. Whether you'd be seen is not shown (no peeking at the dice).
+- **Numbers:** fuzz 0 errors in 320 lives; 56 old saves fine; all 11 phone tests pass (`tests/forge.js`: typed name survives Random, Begin and a new life; the training pop-up's number matches what you get).
 
 ## v1.3.3 as built: hire anyway, after a warning (Renzio's call, 9 Dec)
 - He hit the recruit cap (349 gold, ~210 a season, not a lord: needs ~420 for this season and next) and found the flat "can't keep any more" confusing. **Now:** Hire always works; past the safe limit (`BL.recruitMax`, unchanged) it opens "Hire anyway?" with the numbers ("Need X to pay and feed everyone this season and next. After hiring you'll have Y", plus land income where it counts) and a "Hire N anyway" button (`BL.recruit(..., force)`). The card's note says the same numbers and "Safe up to N". "Max you can keep" still hires the safe amount. Running short works as before (unpaid men desert).

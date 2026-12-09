@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.3";
+BL.VERSION = "1.3.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -99,6 +99,15 @@ function gain(s, g) {
   return out.join(", ");
 }
 BL.gain = gain;
+/* v1.3.4 (Renzio): before you train, see what it gives. The game's dice are seeded and kept in the save, so running the
+   action on a copy of the game tells exactly what the season would bring (unless something changes first). */
+BL.trainPreview = function (s, id) {
+  let c; try { c = JSON.parse(JSON.stringify(s)); } catch (e) { return null; }
+  const H0 = c.hero, b = { sword: H0.sword || 0, necro: H0.necro || 0, mind: H0.mind || 0, fire: H0.fire || 0, lore: H0.lorePts || 0, gold: c.gold, susp: c.suspicion || 0 };
+  try { if (!BL.act(c, id, {})) return null; } catch (e) { return null; }
+  const H = c.hero;
+  return { sword: (H.sword || 0) - b.sword, necro: (H.necro || 0) - b.necro, mind: (H.mind || 0) - b.mind, fire: (H.fire || 0) - b.fire, lore: (H.lorePts || 0) - b.lore, gold: c.gold - b.gold, seen: (c.suspicion || 0) > b.susp ? 1 : 0, pending: !!c.pending };
+};
 function susp(s, n) {   // how much suspicion actually sticks
   if (s.crown && s.crown.revealed) return 0;
   let m = 1 - s.hero.stats.cunning / 50;
