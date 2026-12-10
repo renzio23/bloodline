@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Live: v1.4.3 (232ad35), pushed with v1.4.2 (heirs: inherited talent, teachers, step down, grown heirs train, full names; marrying off your children).**
+**Last updated: 10 Dec 2026. Built, not pushed yet: v1.5.0 (the Hollow, deeper: unit roles for the dead, death knight commanders, armoured raised dead). Live: v1.4.3 (232ad35).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.5.0 built, not pushed yet: the Hollow, deeper (Renzio chose "All three", 10 Dec)
+Same depth for the dead as v1.4 gave the living army.
+- **Roles.** Skeletons hold the line: in every round after the summon, your living men's losses and morale drop shrink by the skeletons' share of your strength (up to 45%). Ghouls terrify: up to −10 enemy morale a round, and they run the beaten down (up to +10% chase kills on a win). Death knights hunt the enemy champion when the dead rise: each of up to 3 knights rolls 20% + 8% per rank (+10% for the marshal); a kill is −15 enemy morale, a bit of xp, and that champion's body can be bound as a death knight after. No duel is offered once their champion is dead. Losses after a battle now go by kind: skeletons 12%/30% (won/lost), ghouls 7%/25%, death knights 3%/15%.
+- **Death knight commanders** (in unburied.js). The summon panel gets "Led by" (one knight, defaults to the marshal, then the most blooded) and "Beside them" (up to 2). The lead's rank gift (`C.DK_LEAD`): Raised none; Bound Blade "the dead hold" (30% fewer destroyed); Grave Captain hold + 8% power + −10 enemy morale when they rise. The marshal leading gives it twice over; each one beside gives half theirs. Caps: hold 70%, power 25%, fear 25. Picks survive the slider and presets (`clampSummon` keeps `lead`/`co`). `BL.summonDKs` decides which knights ride (picked ones first, then marshal, then most xp), and ranks/xp now follow that order.
+- **Raise what you kill.** Men who died in mail and plate rise in it: enemy infantry (men-at-arms), cavalry and knights (`C.ARMOURED`), and your own dead from companies in mail or better or on horse. `s.hollow.armSk`/`armGh` count them; armoured go first when summoned and add +0.5 (skeleton) / +0.8 (ghoul) power. The raise screen says how many lie in mail; the Unburied card shows "(N in mail)". Bandits and levies rise as rags. Dungeon raises are never armoured.
+- **Numbers:** unburiedsim 60 lives: armoured dead median 147 of 309 at the end; death knights slew 32 champions; all battles won 91% (same as v1.4.3). Fuzz 200 lives 0 errors, 56 old saves 0 errors, battlesim on target, darksim and the 300-life sim unchanged (Lord 94% at year 13, S sword 90%), all 11 phone tests pass.
 
 ## v1.4.3 pushed live (232ad35): marrying off your children (Renzio said yes, 10 Dec)
 - Grown children (16+, not wards) get a fresh list of matches each year (`BL.kidMatches`, cached in `k.mx`): up to 3 great houses (not the crown, not at war), a sworn lord's family once you're a lord, and a minor family (hedge knight, merchant).

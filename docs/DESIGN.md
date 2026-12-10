@@ -232,6 +232,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## The Unburied (v0.7.0, Renzio's calls)
 - Your army of the dead is **the Unburied**; they rest in the Hollow (the shadow realm). Death knights earn ranks in battle (Raised, Bound Blade, Grave Captain) and one is named Marshal. You choose how many come with a slider. Inside the Hollow they come free. You can explore the deep Hollow (a knight of the First Dark waits at the bottom) and post patrols there that bring back finds and warnings, but never starfall iron, which burns the dead.
+- **v1.5 (Renzio chose all three):** the dead have roles like the living (skeletons hold and soak, ghouls terrify and chase, death knights hunt the champion); a death knight leads each summon with a rank gift (marshal double, two more beside at half); dead raised from armoured men rise armoured and stronger.
 - Taming: ordinary beasts can be tamed alive (a dire wolf pup from the den; a pack of war wolves once you hold land). Legendary beasts stay unique and are only ever raised after death.
 
 ## The King's court, legends, house people, squires (v0.7.5, Renzio's calls)

@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.4.3";              // keep in step with sw.js
+const APP_VERSION = "v1.5.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -477,9 +477,9 @@ function squiresCard(s) {
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);
-  const knights = H.dkNames.map((n, i) => `<div class="co"><div class="top"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="tiny dim" style="margin:2px 0 4px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${H.dkXp[i] || 0} battle${H.dkXp[i] === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`).join("");
+  const knights = H.dkNames.map((n, i) => `<div class="co"><div class="top"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="tiny dim" style="margin:2px 0 4px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${H.dkXp[i] || 0} battle${H.dkXp[i] === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`).join("");
   return `<div class="card" style="border-color:#4b4285"><h2>${esc(cap1(C.ARMY_NAME))} <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span> ${ibtn("ubhelp")}</h2>${itxt("ubhelp", "Your dead rest in the Hollow until you summon them. Only you know it exists. Anyone with a soul can be raised; dead that are destroyed are gone for good. Death knights earn ranks in battle (Bound Blade at 3, Grave Captain at 8), and each rank makes the host stronger; the marshal adds a tenth more when they come.")}
-    <dl class="kv">${Object.keys(C.HOLLOW).map(k => `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}</dd>`).join("")}${s.hollow.creatures.map(c => `<dt>Beast</dt><dd>${esc(c.name)}</dd>`).join("")}${M ? `<dt>Marshal</dt><dd>${esc(M)}</dd>` : ""}</dl></div>
+    <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => `<dt>Beast</dt><dd>${esc(c.name)}</dd>`).join("")}${M ? `<dt>Marshal</dt><dd>${esc(M)}</dd>` : ""}</dl></div>
     ${knights ? `<div class="card"><h2>Champions</h2>${knights}</div>` : ""}
     <div class="card"><h2>Patrols in the deep Hollow ${ibtn("patrolhelp")}</h2>${itxt("patrolhelp", "Skeletons you post down in the deep Hollow keep watch there. Now and then they bring back lost souls, grave goods, the old smiths' marks, or warnings of what's gathering in the north. Sometimes something down there takes a few. More of them, and a marshal, means more finds. They can't carry starfall iron: it burns the dead.")}
       <p class="small" style="margin:0 0 6px">${fmt(H.patrol)} on patrol</p><div class="row"><button class="btn center" data-a="patrol" data-n="-25" ${H.patrol ? "" : "disabled"}><b>−25</b></button><button class="btn center" data-a="patrol" data-n="25" ${(H.skeleton || 0) >= 1 ? "" : "disabled"}><b>+25</b><span>skeletons</span></button></div></div>`;
@@ -1089,6 +1089,17 @@ function hpBars(s) {
   return `<div class="barrow"><span>${esc(s.hero.name)}</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
   ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}` : ""}`;
 }
+/* v1.5: pick the death knight who leads the dead, and up to two who ride beside them */
+function dkLeadHtml(s, sel) {
+  const H = s.hollow; if (!sel.deathknight) return `<p class="tiny dim" style="margin:0">No knights chosen.</p>`;
+  const M = BL.marshal(s), cmd = BL.dkCommand(s, sel), chip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.dkNames[i])}${H.dkNames[i] === M ? " ★" : ""}</button>`;
+  const rest = H.dkNames.map((n, i) => i).filter(i => i !== sel.lead);
+  return `<p class="tiny" style="margin:6px 0 2px"><b>Led by</b> <span class="dim">${esc(BL.ubTitle(H.dkXp[sel.lead] || 0))}${cmd.marshal ? ", your marshal: twice the gift" : ""}</span></p>
+    <div class="row">${H.dkNames.map((n, i) => chip(i, "sumlead", i === sel.lead)).join("")}</div>
+    <p class="tiny dim" style="margin:2px 0 0">${esc(C.DK_LEAD[cmd.rank].text)}</p>
+    ${rest.length && sel.deathknight > 1 ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${(sel.co || []).length >= Math.min(2, sel.deathknight - 1) ? " · full" : ""}</span></p><div class="row">${rest.map(i => chip(i, "sumco", (sel.co || []).includes(i))).join("")}</div>` : ""}
+    <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(BL.summonDKs(s, sel).map(i => H.dkNames[i]).join(", "))}.</p>`;
+}
 function summonPanel(s, where) {
   const H = s.hollow, sel = V.sum = BL.clampSummon(s, V.sum || BL.summonPreset(s, "all", where), where), cost = BL.summonCost(s, sel, where), ok = BL.summonCount(sel) > 0 && cost <= s.hero.mana;
   BL.syncDK(s);
@@ -1099,8 +1110,9 @@ function summonPanel(s, where) {
   return `<div class="card night"><h2>Summon ${esc(C.ARMY_NAME)}</h2><p class="tiny dim" style="margin:0 0 6px">Mana ${Math.round(s.hero.mana)}. ${free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
     <label class="lab" for="sumshare">Send <b id="sumsharelab">${sh ? sh + "%" : "your own pick"}</b>${sh ? " of what you can" : ""}</label><input type="range" id="sumshare" data-w="${where}" min="10" max="100" step="10" value="${sh || 100}" style="width:100%">
     <div class="row">${[["all", cap ? "As many as I can command" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
-    ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}${step("deathknight", "Death knights", H.deathknight)}
-    ${H.deathknight ? `<p class="tiny dim" style="margin:0">${esc(H.dkNames.slice(0, sel.deathknight || 0).join(", ") || "No knights chosen.")}</p>` : ""}
+    ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}
+    ${H.armSk || H.armGh ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
+    ${H.deathknight ? dkLeadHtml(s, sel) : ""}
     ${cap ? `<p class="tiny" style="margin:6px 0 0">Command <b style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
     ${H.creatures.map((c, i) => `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}"><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${C.SUMMON_MANA[c.key] || 10} mana.</span></button>`).join("")}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}><b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${fmt(BL.summonCount(sel))} dead${cost > s.hero.mana ? ". Not enough mana." : ""}</span></button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
@@ -1177,10 +1189,10 @@ function matchHint(mine, theirs) {
 }
 function pRaise(s, p) {
   const I = BL.raiseInfo(s);
-  return `<h2>The fallen</h2><p>${p.where === "battle" ? `${fmt(p.bodies)} dead lie on the field. Your camp sleeps a mile away.` : `${fmt(p.bodies)} bodies lie in the dark where no one will ever look.`}</p>
+  return `<h2>The fallen</h2><p>${p.where === "battle" ? `${fmt(p.bodies)} dead lie on the field${p.arm ? `, ${fmt(p.arm)} of them in mail or plate` : ""}. Your camp sleeps a mile away.` : `${fmt(p.bodies)} bodies lie in the dark where no one will ever look.`}</p>
   <dl class="kv"><dt>Room in the Hollow</dt><dd>${fmt(I.room)}</dd><dt>Mana</dt><dd>${Math.round(s.hero.mana)} (${I.perMana} per body)</dd>${p.witnesses ? `<dt>Risk</dt><dd>about +${I.risk} suspicion</dd>` : ""}</dl>
   ${I.dk ? `<button class="btn hollow" data-a="raise" data-k="dk"><b>Bind ${esc(p.champions[0])} as a death knight</b><span>10 mana, 10 dominion. A champion who never tires.</span></button>` : ""}
-  <button class="btn hollow" data-a="raise" data-k="skeleton" ${I.maxSk > 0 ? "" : "disabled"}><b>Raise ${fmt(I.maxSk)} skeletons</b><span>${I.maxSk > 0 ? "1 dominion each." : I.room <= 0 ? "The Hollow is full." : "Not enough mana."}</span></button>
+  <button class="btn hollow" data-a="raise" data-k="skeleton" ${I.maxSk > 0 ? "" : "disabled"}><b>Raise ${fmt(I.maxSk)} skeletons</b><span>${I.maxSk > 0 ? `1 dominion each.${p.arm ? ` The first ${fmt(Math.min(p.arm, I.maxSk))} rise in their mail, and hit harder.` : ""}` : I.room <= 0 ? "The Hollow is full." : "Not enough mana."}</span></button>
   ${I.r >= 1 ? `<button class="btn hollow" data-a="raise" data-k="ghoul" ${I.maxGh > 0 ? "" : "disabled"}><b>Bind ${fmt(I.maxGh)} ghouls</b><span>Stronger, 2 dominion each.</span></button>` : ""}
   <button class="btn" data-a="raise" data-k="leave"><b>Leave them</b><span>Let the dead rest.</span></button>`;
 }
@@ -1750,6 +1762,8 @@ function handle(a, d, el) {
     case "evcont": BL.eventContinue(s); changed(); return;
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumShare = d.k === "all" ? 100 : 0; rerender(true); return;
     case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = 0; rerender(true); return; }
+    case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = 0; rerender(true); return; }
+    case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = 0; rerender(true); return; }
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
     case "rtype": V.rtype = d.t; rerender(true); return;
     case "leadpick": V.leadCap = +d.id; rerender(true); return;

@@ -25,17 +25,66 @@ BL.setMarshal = function (s, name) {
 };
 // keep the record lined up when knights are bound or lost (the engine adds and drops names at the end)
 const _sync = BL.syncDK;
-BL.syncDK = function (s) { _sync(s); UB(s); if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal}, your marshal, is gone for good.`); s.hollow.marshal = null; } };
+BL.syncDK = function (s) { _sync(s); UB(s); const H0 = s.hollow; if (H0.armSk > (H0.skeleton || 0)) H0.armSk = H0.skeleton || 0; if (H0.armGh > (H0.ghoul || 0)) H0.armGh = H0.ghoul || 0; if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal}, your marshal, is gone for good.`); s.hollow.marshal = null; } };
 // how much stronger a summon is: knights' ranks, and the marshal
+// v1.5: which knights ride out. The one you pick to lead, then the ones beside them, then the marshal, then the most blooded.
+BL.dkLeadDefault = s => { const H = UB(s); if (!H.dkNames.length) return null; const m = H.dkNames.indexOf(BL.marshal(s)); if (m >= 0) return m;
+  let best = 0; H.dkNames.forEach((n, i) => { if ((H.dkXp[i] || 0) > (H.dkXp[best] || 0)) best = i; }); return best; };
+BL.summonDKs = function (s, sel) {
+  const H = UB(s), n = Math.min((sel && sel.deathknight) || 0, H.dkNames.length), m = H.dkNames.indexOf(BL.marshal(s)), ok = i => Number.isInteger(i) && i >= 0 && i < H.dkNames.length;
+  const rest = H.dkNames.map((x, i) => i).sort((a, b) => (b === m) - (a === m) || (H.dkXp[b] || 0) - (H.dkXp[a] || 0) || a - b);
+  return [...new Set([sel && sel.lead, ...((sel && sel.co) || [])].filter(ok).concat(rest))].slice(0, n);
+};
 BL.ubBonus = function (s, sel) {
-  const H = UB(s), n = sel ? sel.deathknight || 0 : H.deathknight || 0; let b = 1;
-  for (let i = 0; i < n; i++) b += BL.ubRank(H.dkXp[i] || 0) * 0.04;
-  if (BL.marshal(s) && H.dkNames.indexOf(H.marshal) < n) b += 0.1;
+  const H = UB(s), list = sel ? BL.summonDKs(s, sel) : H.dkNames.map((x, i) => i); let b = 1;
+  for (const i of list) b += BL.ubRank(H.dkXp[i] || 0) * 0.04;
+  if (BL.marshal(s) && list.includes(H.dkNames.indexOf(H.marshal))) b += 0.1;
   return Math.min(b, 1.6);
 };
-function blooded(s, sel) { const H = UB(s); for (let i = 0; i < (sel.deathknight || 0); i++) { const before = BL.ubRank(H.dkXp[i] || 0); H.dkXp[i] = (H.dkXp[i] || 0) + 1; if (BL.ubRank(H.dkXp[i]) > before) { sys(s, `[SYSTEM] ${H.dkNames[i]} is now a ${BL.ubTitle(H.dkXp[i])} of ${C.ARMY_NAME}.`); } } }
+function blooded(s, sel) { const H = UB(s); for (const i of BL.summonDKs(s, sel)) { const before = BL.ubRank(H.dkXp[i] || 0); H.dkXp[i] = (H.dkXp[i] || 0) + 1; if (BL.ubRank(H.dkXp[i]) > before) { sys(s, `[SYSTEM] ${H.dkNames[i]} is now a ${BL.ubTitle(H.dkXp[i])} of ${C.ARMY_NAME}.`); } } }
 const _sp = BL.summonPower;
-BL.summonPower = (s, sel) => _sp(s, sel) * BL.ubBonus(s, sel);
+BL.summonPower = (s, sel) => _sp(s, sel) * BL.ubBonus(s, sel) * (1 + (sel && sel.deathknight ? BL.dkCommand(s, sel).pow : 0));
+/* v1.5: a death knight leads the dead, the way a captain leads the living. What they bring depends on their rank;
+   the marshal brings it twice over; up to two more ride beside them and bring half of theirs. */
+C.DK_LEAD = [
+  { keep: 0, fear: 0, pow: 0, text: "No gift yet. Blood them and they'll earn one." },
+  { keep: 0.3, fear: 0, pow: 0, text: "The dead hold: a third fewer of them are destroyed." },
+  { keep: 0.3, fear: 10, pow: 0.08, text: "The dead hold, hit harder (+8%), and the enemy's nerve breaks when they rise." }
+];
+BL.dkCommand = function (s, sel) {
+  const H = UB(s), list = BL.summonDKs(s, sel), out = { keep: 0, fear: 0, pow: 0, lead: null, name: null, rank: 0, marshal: 0, co: [] };
+  if (!list.length || sel.lead == null) return out;
+  const add = (i, k) => { const P = C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)]; out.keep += P.keep * k; out.fear += P.fear * k; out.pow += P.pow * k; };
+  const L = list[0]; out.lead = L; out.name = H.dkNames[L]; out.rank = BL.ubRank(H.dkXp[L] || 0); out.marshal = H.dkNames[L] === BL.marshal(s) ? 1 : 0;
+  add(L, out.marshal ? 2 : 1); out.co = list.slice(1, 1 + ((sel.co || []).length)); for (const i of out.co) add(i, 0.5);
+  out.keep = Math.min(0.7, out.keep); out.fear = Math.min(25, out.fear); out.pow = Math.min(0.25, out.pow);
+  return out;
+};
+// the picks survive the slider and the presets: a lead is always named when knights ride
+const _cs2 = BL.clampSummon;
+BL.clampSummon = function (s, sel, where) {
+  const out = _cs2(s, sel, where), H = UB(s), ok = i => Number.isInteger(i) && i >= 0 && i < H.dkNames.length;
+  if (!out.deathknight) return out;
+  const lead = ok(sel.lead) ? sel.lead : BL.dkLeadDefault(s), co = [...new Set((sel.co || []).filter(i => ok(i) && i !== lead))].slice(0, 2);
+  const list = [lead, ...co].slice(0, out.deathknight); out.lead = list[0]; out.co = list.slice(1);
+  return out;
+};
+// when the dead rise on a field: who leads them, and the knights go for their champion
+BL.hollowRise = function (s, b, notes) {
+  const sel = b.summonSel; if (!sel) return;
+  const H = UB(s), cmd = BL.dkCommand(s, sel), only = o => BL.summonPower(s, Object.assign({ skeleton: 0, ghoul: 0, deathknight: 0, creatures: [] }, o)) * 0.85;
+  const sk = only({ skeleton: sel.skeleton || 0 }), gh = only({ ghoul: sel.ghoul || 0 }), all = Math.max(1, b.summonPow || 1);
+  b.hRole = { sk, gh, ghShare: (b.hollowShare || 0) * gh / all, keep: cmd.keep, lead: cmd.name };
+  if (cmd.name) notes.push(`${cmd.name} leads them${cmd.marshal ? ", your marshal at their head" : ""}.`);
+  if (cmd.fear) b.morale.them -= cmd.fear;
+  // the death knights ride straight for their champion
+  const ch = b.them.champion;
+  if (ch && ch.name && !b.champDead && b.duel == null) for (const i of BL.summonDKs(s, sel).slice(0, 3)) {
+    if (!chance(s, 0.2 + 0.08 * BL.ubRank(H.dkXp[i] || 0) + (H.dkNames[i] === BL.marshal(s) ? 0.1 : 0))) continue;
+    b.champDead = 1; b.dkChamp = H.dkNames[i]; b.morale.them -= 15; H.dkXp[i] = (H.dkXp[i] || 0) + 1;
+    notes.push(`${H.dkNames[i]} rides straight through their line and cuts down ${ch.name}.`); chron(s, `${H.dkNames[i]} slew ${ch.name} on the field.`, false); break;
+  }
+};
 const _f = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending, had = f && f.allies; const r = _f.apply(this, arguments);

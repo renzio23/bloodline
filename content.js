@@ -177,6 +177,9 @@ C.HOLLOW = {
   ghoul: { name: "Ghouls", one: "ghoul", dom: 2, power: 1.5, rank: 1 },
   deathknight: { name: "Death knights", one: "death knight", dom: 10, power: 12, rank: 2 }
 };
+// v1.5: dead raised in their mail and plate hit harder (added on top of the plain power); who dies armoured
+C.ARM_DEAD = { skeleton: 0.5, ghoul: 0.8 };
+C.ARMOURED = ["infantry", "cavalry", "knights"];
 
 C.CREATURES = {
   direwolves: { name: "Dire wolf pack", place: "greywood", hp: 34, atk: 6, def: 1, rank: 1, dom: 12, power: 16, units: "4 dire wolves", reward: 18, renown: 3, raised: "the Greywood Pack",
