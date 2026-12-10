@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.4.0 (army overhaul: free companies on contracts, commanders and co-commanders, unit roles) and v1.3.9 built, not pushed yet. Live is v1.3.8 (1729ef9).**
+**Last updated: 10 Dec 2026, v1.4.1 (muster your own levies), v1.4.0 (army overhaul: free companies on contracts, commanders and co-commanders, unit roles) and v1.3.9 built, not pushed yet. Live is v1.3.8 (1729ef9).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.4.1 as built: muster your own levies (Renzio said yes, 10 Dec)
+- Army tab (Forces) has a **Muster your levies** card: a slider up to a quarter of the levies of every holding you rule yourself, once a season, half a gold a man up front. `BL.musterLevies / canMuster / musterRoom / levyCos` in army.js.
+- They come as two companies (`c.levy`): about 85% infantry, 15% archers, no cavalry (farmers have no warhorses), rags and green, a weak sergeant as captain, no wages. **Own heading "Levies"** (his ask) with "home at the end of the season"; no re-equip or merge.
+- The men leave their holdings' `levy`, so rents fall; food from those holdings drops (wrapper on `BL.foodMult`); the people's favour drops a little (more at harvest). At the end of the season the survivors go back to their holdings (in the `BL.realmSeason` chain) and the dead don't.
+- **Balance check:** the v1.4.0 bug fix (unpicked companies no longer join a battle) had made the sim bot weaker, because it sent one company and drilled the rest. The bot now splits only when that company can win alone (≥75%). Lord sims win 90% of battles again (88-89% before v1.4). Crown pace is in the sims' noise (High Lord 35-37/40; King 6-11/40 across runs, old 10-11/40).
+- Fixed an old crash: a scheme that turned a lord with no great house above him (seen in one old save).
+- **Numbers:** fuzz 0 errors (280 lives incl. LORD=1); 56 old saves load and play on; all 11 phone tests pass.
 
 ## v1.4.0 as built: the army overhaul (Renzio chose "Yes, all of it", 10 Dec)
 - New file `army.js` (loaded after forge.js; forge.js requires it in Node). Full rules in DESIGN.md, "Free companies, command and unit roles".

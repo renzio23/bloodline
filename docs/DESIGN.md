@@ -128,6 +128,8 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 - **Commander risk** (this replaced the old captain roll of 1.5% won / 5% lost): commanders die 1% on a win, 4% on a loss, 8% in a rout; captains whose men fought but don't command, half that. Wounds are three times as likely and keep them out a year. Cautious halves it, bold ×1.5, big battles ×1.4. Deaths go in the chronicle; a Pillar who falls goes in the Book of Pillars.
 - **Unit roles:** infantry hold a charge (+25% against cavalry in the opening and the clash, full at 30%+ enemy horse); archers loose a free volley before the lines meet (up to 6% of the enemy) but fight at 80% with less than a quarter infantry in front; cavalry run down the beaten (more enemy dead in a rout, double when pursuing) and the enemy's horse does the same to you when you lose. Both sides get the same rules.
 
+- **Muster your own levies (v1.4.1):** up to a quarter of each directly held holding's levies, once a season, half a gold a man; 85% spears, 15% hunters with bows, no horse; rags, green; their own "Levies" heading. While they're away the holdings pay less rent and grow less food and the people grumble; the living go home when the season ends.
+
 ### Who fights what
 - **Human army → human wars.** **The dead → the darkness, secret work, the night identity**, a last resort in a losing battle, and openly after the reveal. The dead can't govern, garrison or hold land; weaker in daylight; holy ground harms them.
 

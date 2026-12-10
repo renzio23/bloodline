@@ -355,6 +355,8 @@ function life(seed, smart, maxTurns = 200, start = null) {
       if (o && BL.canHireBand(s, o.id, tm) === "" && s.gold > BL.bandCost(o.price, tm) * (smart ? 3 : 1.2) && Math.random() < (smart ? 0.15 : 0.2)) BL.hireBand(s, o.id, tm);
       for (const id of Object.keys(BL.bands(s))) if (BL.canRenewBand(s, id, tm) === "" && s.gold > BL.bandCost(BL.bandRenewPrice(s, id), tm) * 2 && Math.random() < 0.5) BL.renewBand(s, id, tm);
       if (!smart && Math.random() < 0.01) { const id = Object.keys(BL.bands(s))[0]; if (id) BL.releaseBand(s, id); }
+      // v1.4.1: call up your own levies now and then (MUSTER=0 turns it off)
+      if (process.env.MUSTER !== "0" && BL.canMuster(s) === "" && Math.random() < (smart ? (s.siege ? 0.3 : 0.04) : 0.15)) BL.musterLevies(s, Math.round(BL.musterRoom(s) * (smart ? 0.5 : Math.random())));
     }
     if (!smart) botCourt(s, false);
     if (!smart) botIntrigue(s, false);
@@ -378,7 +380,9 @@ function life(seed, smart, maxTurns = 200, start = null) {
         const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0];
         const undr = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
         // with 2+ free companies the bot sometimes splits: the best captain's company on the contract, the rest drill
-        const F = BL.freeCos(s), split = F.length > 1 && undr.length && Math.random() < 0.5;
+        const F = BL.freeCos(s), bc = BL.bestCaptain(s) || F[0];
+        // v1.4: only the companies picked fight now, so the bot splits only when the captain's company can win alone
+        const split = process.env.NOSPLIT !== "1" && F.length > 1 && undr.length && c2 && bc && BL.contractOdds(s, c2, 1, true, [bc.id]).win >= 75 && Math.random() < 0.5;
         if (c2 && Math.random() < 0.8) { BL.act(s, "contracts", split ? { id: c2.id, captain: (BL.bestCaptain(s) || {}).id, cos: [(BL.bestCaptain(s) || F[0]).id] } : { id: c2.id }); resolvePending(s, smart); }
         if (s.flow === "act" && !s.dead && BL.freeCos(s).length && BL.actions(s).find(a => a.id === "drill" && a.ok) && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {

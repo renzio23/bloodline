@@ -507,9 +507,10 @@ BL.turnChance = function (s, id, how) {
 };
 function turned(s, id, op, text) {
   const r = s.realm.hold[id], h = r.liege; r.liege = "you"; r.lord.op = op;
-  s.realm.houses[h].op -= 25;
-  say(s, text); chron(s, `${r.lord.name} of ${hm(id)} swore to you.`, true); news(s, `${r.lord.name} abandons House ${C.HOUSES[h].name}.`);
-  if (s.realm.houses[h].op < -20 && chance(s, 0.45)) say(s, declareWar(s, h).trim());
+  const H = s.realm.houses[h];   // v1.4.1: a lord with no great house above him (or already yours) has no one to anger
+  if (H) H.op -= 25;
+  say(s, text); chron(s, `${r.lord.name} of ${hm(id)} swore to you.`, true); if (C.HOUSES[h]) news(s, `${r.lord.name} abandons House ${C.HOUSES[h].name}.`);
+  if (H && H.op < -20 && chance(s, 0.45)) say(s, declareWar(s, h).trim());
   BL.checkHighLord(s);
 }
 ACT.cover = function (s, o) {

@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.4.0";
+BL.VERSION = "1.4.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -37,7 +37,7 @@ BL.hollowCount = s => { let n = 0; for (const k in C.HOLLOW) n += s.hollow[k] ||
 BL.hollowPower = s => { let p = 0; for (const k in C.HOLLOW) p += (s.hollow[k] || 0) * C.HOLLOW[k].power; for (const c of s.hollow.creatures) p += C.CREATURES[c.key].power; return p; };
 BL.men = s => s.companies.reduce((a, c) => a + c.men, 0);
 BL.menOf = (s, cls) => s.companies.filter(c => C.UNITS[c.type].cls === cls).reduce((a, c) => a + c.men, 0);
-const houseWage = c => c.band ? 0 : c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords; v1.4: contracted companies are paid up front
+const houseWage = c => c.band || c.levy ? 0 : c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords; v1.4: contracted companies are paid up front
 BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
 const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c)), 0);
 BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);

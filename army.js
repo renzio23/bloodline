@@ -103,17 +103,60 @@ function bandSeason(s) {
     }
   }
 }
+/* ---------- v1.4.1 (Renzio): muster your own levies for a season ----------
+   Farmers and townsmen from the holdings you rule yourself: up to a quarter of each holding's levies, once a season.
+   About 85% spears and farm tools, 15% hunters with their own bows; no horse. Green, in rags. Their keep is paid up
+   front (half a gold a man); while they're away their holdings pay less rent and grow less food, and the people grumble
+   (worse at harvest). They go home when the season ends; the dead don't. */
+BL.musterRoom = s => s.title < 4 || !s.realm ? 0 : BL.direct(s).reduce((a, id) => a + Math.floor(s.realm.hold[id].levy * 0.25), 0);
+BL.musterCost = n => Math.ceil(n * 0.5);
+BL.levyCos = s => s.companies.filter(c => c.levy);
+BL.canMuster = function (s, n) {
+  if (s.title < 4) return "Only a lord can call up his own levies.";
+  if (!BL.direct(s).length) return "You rule no holding yourself.";
+  if (BL.levyCos(s).length || s.musterT === s.turn) return "Your levies are already called this season.";
+  if (s.pending || s.dead) return "Not now.";
+  if (n != null && s.gold < BL.musterCost(n)) return "Not enough gold for their keep.";
+  return "";
+};
+BL.musterLevies = function (s, n) {
+  n = Math.min(Math.floor(+n || 0), BL.musterRoom(s)); const why = BL.canMuster(s, n); if (why) return why; if (n <= 0) return "";
+  const D = BL.direct(s), room = BL.musterRoom(s), from = {}; let got = 0;
+  for (const id of D) { const r = s.realm.hold[id], k = Math.min(n - got, Math.round(Math.floor(r.levy * 0.25) * n / room)); if (k > 0) { r.levy -= k; from[id] = k; got += k; } }
+  if (got <= 0) return "";
+  s.gold -= BL.musterCost(got); s.musterT = s.turn;
+  const arch = Math.round(got * 0.15), inf = got - arch;
+  const mk = (type, men) => { if (men <= 0) return; const c = X.newCompany(s, type, men, `the ${s.house ? s.house.name : "house"} levy${type === "archers" ? " bows" : ""}`);
+    Object.assign(c, { levy: 1, gear: 0, xp: 0, born: s.turn, from: Object.assign({}, from), share: men / got }); c.captain = BL.newCaptain(s, { skill: ri(s, 1, 3), sword: ri(s, 0, 1), traits: 0, bond: 30 }); };
+  mk("infantry", inf); mk("archers", arch);
+  const P = s.pop; if (P) P.fav = clamp(P.fav - Math.min(8, Math.ceil(got / Math.max(1, room) * 6)) - (s.season === 2 ? 2 : 0), 0, 100);
+  chron(s, `Called up ${fmt(got)} of your own levies.`);
+  return `${fmt(got)} of your folk answer the call: ${fmt(inf)} with spears and ${fmt(arch)} with their own bows (-${fmt(BL.musterCost(got))} gold for their keep). They go home at the end of the season.`;
+};
+// while they're away, their holdings grow less food (the rents already fall with the levies)
+const _fm = BL.foodMult;
+BL.foodMult = function (s, id) { const m = _fm ? _fm(s, id) : 1, away = BL.levyCos(s).reduce((a, c) => a + ((c.from || {})[id] || 0) * (c.share || 0), 0), H = C.HOLDINGS[id]; return away && H ? m * clamp(1 - 0.6 * away / Math.max(1, H.levy), 0.4, 1) : m; };
+// the season ends: the living go home, back into their holdings' levies
+function levySeason(s) {
+  const L = BL.levyCos(s); if (!L.length) return;
+  let home = 0;
+  const tot0 = L.reduce((a, c) => a + Object.values(c.from || {}).reduce((x, y) => x + y, 0) * (c.share || 0), 0), alive = L.reduce((a, c) => a + c.men, 0), f = tot0 ? alive / tot0 : 0;
+  const back = {}; for (const c of L) for (const id in c.from || {}) back[id] = (back[id] || 0) + c.from[id] * (c.share || 0) * f;
+  for (const id in back) { const r = s.realm && s.realm.hold[id]; if (r) { r.levy += Math.round(back[id]); home += Math.round(back[id]); } }
+  s.companies = s.companies.filter(c => !c.levy);
+  say(s, `Your levies go home to their fields: ${fmt(home)} of them${tot0 - alive > 1 ? `; ${fmt(Math.round(tot0 - alive))} won't` : ""}.`);
+}
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); bandSeason(s); };
+BL.realmSeason = function (s) { if (_rs) _rs(s); bandSeason(s); levySeason(s); };
 // new hires never join a contracted company
 const _rec = BL.recruit;
 BL.recruit = function (s, type, n, coId, force) {
   const co = coId && s.companies.find(c => c.id === coId);
-  if (co && co.band) { const sell = s.companies.find(c => !c.house && !c.band && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
+  if (co && (co.band || co.levy)) { const sell = s.companies.find(c => !c.house && !c.band && !c.levy && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
   return _rec(s, type, n, coId, force);
 };
 const _merge = BL.mergeCompany;
-BL.mergeCompany = (s, from, into) => { const a = s.companies.find(c => c.id === from), b = s.companies.find(c => c.id === into); if (!a || !b || (a.band || "") !== (b.band || "") || !!a.house !== !!b.house) return false; return _merge(s, from, into); };
+BL.mergeCompany = (s, from, into) => { const a = s.companies.find(c => c.id === from), b = s.companies.find(c => c.id === into); if (!a || !b || (a.band || "") !== (b.band || "") || !!a.house !== !!b.house || !!a.levy !== !!b.levy) return false; return _merge(s, from, into); };
 
 /* ---------- commanders ---------- */
 BL.hurt = (s, k) => !!(k && k.hurt && k.hurt > s.turn);
