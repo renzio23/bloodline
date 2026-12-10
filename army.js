@@ -1,0 +1,211 @@
+/* Bloodline v1.4 (Renzio's army overhaul): named sellsword companies on contracts, who commands, and what it costs them.
+   After you become a lord, sellswords come as named free companies with all three kinds of men and their own commander.
+   You sign them for a season, a year or two years, paid up front (longer is cheaper); no wages while the contract runs.
+   When it ends they leave unless you renew. Sellswords you hired on wages before keep their wages.
+   In battle, one commander leads (you, your Marshal, the First Pillar, or any captain) and others can ride as
+   co-commanders: the leader's captain traits work for the whole army, co-commanders' at half (the same trait at most
+   1.5 times), and every commander on the field fights as a champion. Commanders can be wounded (out a year) or killed.
+   Loaded after forge.js. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, chance, pick, clamp, fmt, say, chron } = X;
+root.BLAR = 1;
+
+/* ---------- names: original free companies ---------- */
+C.BAND_ADJ = ["Ashen", "Iron", "Gilded", "Grey", "Red", "Saltborn", "Broken", "Hollow", "Thorn", "Lantern", "Ninth", "Copper", "Silent", "Pale", "Black", "Long", "Weeping", "Wandering", "Seventh", "Bitter", "Ember", "Rook", "Antler", "Kestrel"];
+C.BAND_NOUN = ["Company", "Oath", "Spears", "Banner", "Hounds", "Crowns", "Watch", "Lances", "Brotherhood", "Free Company", "Shields", "Host", "Pennants", "Mantles", "Wolves", "Harrows"];
+C.BAND_FAMED = ["the Company of the Lantern", "the Merriwind Lances", "the Sons of Carrow Ford", "the Thornwall Free Company", "the Twelve Bells", "the Last Toll", "the Brotherhood of the Ash Road", "the Widow's Pennant", "the Unpaid Debt", "the Ferrymen"];
+C.BAND_TERMS = [{ k: "season", name: "A season", n: 1, mult: 1 }, { k: "year", name: "A year", n: 4, mult: 0.85 }, { k: "two", name: "Two years", n: 8, mult: 0.75 }];
+C.BAND_BLURB = ["Fought for three houses and never broke a contract.", "Came over the Narrows last spring.", "Mostly hill men, paid in silver and kept in line by their captain.", "Old soldiers of a war nobody remembers the cause of.",
+  "Known for holding their ground and drinking a town dry.", "Their banner has more patches than cloth.", "They've never lost a commander. They're proud of it.", "Expensive, and they know it.", "Hungry, and cheap because of it.", "Hard men from the Spine."];
+
+const KINDS = ["infantry", "archers", "cavalry"];
+BL.bands = s => s.bands || (s.bands = {});
+BL.bandCos = (s, id) => s.companies.filter(c => c.band === id);
+BL.bandLead = (s, id) => { const L = BL.bandCos(s, id); return L.find(c => c.lead) || L[0] || null; };
+BL.bandLeft = (s, id) => { const B = BL.bands(s)[id]; return B ? Math.max(0, B.until - s.turn) : 0; };
+const wageOf = (type, gear) => C.UNITS[type].wage + C.GEAR[gear].wage;
+// what a company of this size and gear costs a season; sellswords charge a little more than wages for being on call
+BL.bandPrice = (men, gear) => Math.round(KINDS.reduce((a, t) => a + (men[t] || 0) * wageOf(t, gear), 0) * 1.2);
+BL.bandCost = (price, term) => { const T = C.BAND_TERMS.find(x => x.k === term) || C.BAND_TERMS[0]; return Math.round(price * T.n * T.mult); };
+const usedNames = s => Object.values(BL.bands(s)).map(b => b.name).concat((s.bandPool && s.bandPool.list || []).map(o => o.name));
+function bandName(s) {
+  const used = usedNames(s);
+  for (let g = 0; g < 20; g++) { const n = chance(s, 0.3) ? pick(s, C.BAND_FAMED) : `the ${pick(s, C.BAND_ADJ)} ${pick(s, C.BAND_NOUN)}`; if (!used.includes(n)) return n; }
+  return `the ${pick(s, C.BAND_ADJ)} ${pick(s, C.BAND_NOUN)} ${ri(s, 2, 9)}`;
+}
+// Westeros scale: a free company is hundreds for a lord, a few thousand for a king
+const SIZE = { 4: [250, 900], 5: [600, 2000], 6: [1200, 4000] };
+function newOffer(s, i) {
+  const [lo, hi] = SIZE[clamp(s.title, 4, 6)], tot = ri(s, lo, hi);
+  const fi = ri(s, 52, 72) / 100, fc = ri(s, 8, 20) / 100, men = { infantry: Math.round(tot * fi), cavalry: Math.round(tot * fc) };
+  men.archers = Math.max(0, tot - men.infantry - men.cavalry);
+  const gear = chance(s, 0.35) ? 2 : 1, xp = pick(s, [2, 3, 5, 6, 7]);
+  const cap = BL.newCaptain(s, { skill: ri(s, 3, 8), sword: ri(s, 1, 3), traits: chance(s, 0.6) ? 1 : 2, bond: ri(s, 10, 25) });
+  return { id: `b${s.turn}-${i}`, name: bandName(s), men, gear, xp, cap, blurb: pick(s, C.BAND_BLURB), price: BL.bandPrice(men, gear) };
+}
+BL.bandOffers = function (s) {
+  if (s.title < 4) return [];
+  if (!s.bandPool || s.bandPool.t !== s.turn) { s.bandPool = { t: s.turn, list: [] }; const n = s.title >= 5 ? 3 : 2; for (let i = 0; i < n; i++) s.bandPool.list.push(newOffer(s, i)); }
+  return s.bandPool.list;
+};
+BL.canHireBand = function (s, oid, term) {
+  if (s.title < 4) return "Free companies only sign with lords.";
+  const o = BL.bandOffers(s).find(x => x.id === oid); if (!o) return "They've gone.";
+  return s.gold >= BL.bandCost(o.price, term) ? "" : "Not enough gold.";
+};
+BL.hireBand = function (s, oid, term) {
+  const why = BL.canHireBand(s, oid, term); if (why) return why;
+  const o = BL.bandOffers(s).find(x => x.id === oid), T = C.BAND_TERMS.find(x => x.k === term) || C.BAND_TERMS[0], cost = BL.bandCost(o.price, T.k);
+  s.gold -= cost; s.bandPool.list = s.bandPool.list.filter(x => x !== o);
+  const id = "B" + (s.nextBand = (s.nextBand || 0) + 1);
+  BL.bands(s)[id] = { id, name: o.name, until: s.turn + T.n, term: T.k, price: o.price, since: s.turn };
+  const lead = KINDS.filter(t => o.men[t] > 0).sort((a, b) => o.men[b] - o.men[a])[0];
+  for (const t of KINDS) {
+    if (!(o.men[t] > 0)) continue;
+    const c = X.newCompany(s, t, o.men[t], t === lead ? o.name : `${o.name}'s ${C.UNITS[t].plural.toLowerCase()}`);
+    Object.assign(c, { band: id, gear: o.gear, xp: o.xp, born: s.turn });
+    if (t === lead) { c.lead = 1; o.cap.since = s.turn; c.captain = o.cap; }
+  }
+  if (s.report) s.report.push(`Signed ${o.name} for ${T.name.toLowerCase()} (${fmt(cost)} gold).`);
+  chron(s, `Signed ${o.name}, ${fmt(KINDS.reduce((a, t) => a + o.men[t], 0))} strong.`);
+  return `${o.name.replace(/^./, c => c.toUpperCase())} march in under ${o.cap.name}: ${KINDS.filter(t => o.men[t]).map(t => `${fmt(o.men[t])} ${C.UNITS[t].plural.toLowerCase()}`).join(", ")}. Paid ${fmt(cost)} gold until ${BL.dateAt ? BL.dateAt(s, s.turn + T.n) : `${T.n} season${T.n === 1 ? "" : "s"} from now`}.`;
+};
+// renewing: priced on the men they have now
+BL.bandRenewPrice = (s, id) => { const L = BL.bandCos(s, id), men = {}, g = L.length ? Math.round(L.reduce((a, c) => a + c.gear * c.men, 0) / Math.max(1, L.reduce((a, c) => a + c.men, 0))) : 1; for (const c of L) men[c.type] = (men[c.type] || 0) + c.men; return BL.bandPrice(men, clamp(g, 0, 3)); };
+BL.canRenewBand = (s, id, term) => { const B = BL.bands(s)[id]; if (!B) return "They've gone."; if (BL.bandLeft(s, id) > 2) return "Too early: renew in the last two seasons."; return s.gold >= BL.bandCost(BL.bandRenewPrice(s, id), term) ? "" : "Not enough gold."; };
+BL.renewBand = function (s, id, term) {
+  const why = BL.canRenewBand(s, id, term); if (why) return why;
+  const B = BL.bands(s)[id], T = C.BAND_TERMS.find(x => x.k === term) || C.BAND_TERMS[0], cost = BL.bandCost(BL.bandRenewPrice(s, id), T.k);
+  s.gold -= cost; B.until += T.n; B.term = T.k; B.renewed = (B.renewed || 0) + 1;
+  const L = BL.bandLead(s, id); if (L && L.captain) L.captain.bond = clamp((L.captain.bond || 0) + 5, 0, 100);
+  return `${B.name.replace(/^./, c => c.toUpperCase())} stay on for ${T.name.toLowerCase()} more (-${fmt(cost)} gold).`;
+};
+BL.releaseBand = function (s, id) {
+  const B = BL.bands(s)[id]; if (!B) return "";
+  s.companies = s.companies.filter(c => c.band !== id); delete BL.bands(s)[id];
+  chron(s, `Released ${B.name} from their contract.`);
+  return `${B.name.replace(/^./, c => c.toUpperCase())} take their pay and go.`;
+};
+// each season: tell you a contract is ending; when it ends, they leave
+function bandSeason(s) {
+  const Bs = BL.bands(s);
+  for (const id of Object.keys(Bs)) {
+    const B = Bs[id], L = BL.bandCos(s, id);
+    if (!L.length) { delete Bs[id]; continue; }
+    const left = B.until - s.turn;
+    if (left === 1) say(s, `${B.name.replace(/^./, c => c.toUpperCase())}'s contract ends next season. Their captain asks if you'll renew (Army tab).`);
+    if (left <= 0) {
+      s.companies = s.companies.filter(c => c.band !== id); delete Bs[id];
+      say(s, `${B.name.replace(/^./, c => c.toUpperCase())}'s contract is over. They take ${fmt(L.reduce((a, c) => a + c.men, 0))} men and ride off to find other work.`);
+      chron(s, `${B.name.replace(/^./, c => c.toUpperCase())} left at the end of their contract.`);
+    }
+  }
+}
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rs) _rs(s); bandSeason(s); };
+// new hires never join a contracted company
+const _rec = BL.recruit;
+BL.recruit = function (s, type, n, coId, force) {
+  const co = coId && s.companies.find(c => c.id === coId);
+  if (co && co.band) { const sell = s.companies.find(c => !c.house && !c.band && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
+  return _rec(s, type, n, coId, force);
+};
+const _merge = BL.mergeCompany;
+BL.mergeCompany = (s, from, into) => { const a = s.companies.find(c => c.id === from), b = s.companies.find(c => c.id === into); if (!a || !b || (a.band || "") !== (b.band || "") || !!a.house !== !!b.house) return false; return _merge(s, from, into); };
+
+/* ---------- commanders ---------- */
+BL.hurt = (s, k) => !!(k && k.hurt && k.hurt > s.turn);
+// a commander on the field fights as a champion: worth ~5 to 15 by sword rank
+BL.champWorth = k => Math.round(5 + 2.5 * clamp(k && k.sword != null ? k.sword : 1, 0, 4));
+C.COMMAND_PERKS = {
+  steady: "the army holds its nerve (+8 morale)", bold: "the army fights harder (+5%)", cautious: "fewer of your men die (15% of losses come back)",
+  drillmaster: "formations work better (+4%)", scout: "often knows their formation before the fight", loyal: "the men fight for them (+4 morale)",
+  butcher: "more dead in a rout, more infamy", veteran: "+1 generalship", proud: "fights to be seen (+3%)", greedy: "pushes for plunder (+10% loot)"
+};
+// who commands this battle and what their traits give: the leader at full strength, co-commanders at half, capped at 1.5
+BL.armySetup = function (s, b, o) {
+  const A = o.army || s._army || {}, cm = [];
+  if (o.led && o.led.captain) { const k = o.led.captain; cm.push({ w: 1, name: k.name, cap: k.by ? null : k.id, by: k.by || null, co: k.by ? null : o.led.id, traits: (k.traits || []).slice(), sword: k.sword }); }
+  for (const id of A.co2 || []) {
+    const c = s.companies.find(x => x.id === +id); if (!c || !c.captain || BL.hurt(s, c.captain) || cm.some(m => m.cap === c.captain.id)) continue;
+    cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword });
+  }
+  for (const by of A.seat2 || []) {
+    const p = BL.seatLeader(s, by); if (!p || cm.some(m => m.by === by) || BL.hurt(s, p)) continue;
+    (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword });
+  }
+  const P = {};
+  for (const m of cm) for (const t of m.traits) P[t] = Math.min(1.5, (P[t] || 0) + m.w);
+  b.cmdrs = cm.map(m => ({ w: m.w, name: m.name, cap: m.cap || null, by: m.by || null, co: m.co || null }));
+  b.perks = P; b.champPow = cm.reduce((a, m) => a + BL.champWorth(m), 0);
+  b.morale.you += Math.round(8 * (P.steady || 0) + 4 * (P.loyal || 0));
+  if (P.veteran) b.you.gen = Math.min(10, b.you.gen + Math.round(P.veteran));
+  if (P.scout && !b.known && chance(s, Math.min(0.9, 0.5 * P.scout))) { b.known = 1; b.scouted = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem] ? C.TACTICS[b.tThem].name.toLowerCase() : "line"}. True numbers: ${fmt(b.start.them)}.`); }
+  const co2 = cm.filter(m => m.w < 1);
+  if (co2.length) b.log.push(`${co2.map(m => m.name).join(" and ")} ride${co2.length === 1 ? "s" : ""} with the army.`);
+};
+// after the battle: every captain whose men fought; commanders run the bigger risk
+const RISK = { cmd: { won: 0.01, lost: 0.04, rout: 0.08 }, cap: { won: 0.005, lost: 0.02, rout: 0.04 } };
+BL.captainsAfterBattle = function (s, b) {
+  const won = b.result === "won", big = b.start.them >= 300, rout = !won && b.start.you > 0 && X.sumMen(b.you) < b.start.you * 0.7;
+  const at = `at ${b.name}`, key = won ? "won" : rout ? "rout" : "lost", cmdrs = b.cmdrs || [];
+  const roll = (k, tbl) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1); return chance(s, d) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };
+  for (const c of s.companies.slice()) {
+    const k = c.captain; if (!k || !k.traits) continue;
+    const isCmd = cmdrs.some(m => m.cap === k.id), fought = b.you.units.some(u => u.co === c.id);
+    if (!fought && !isCmd) continue;
+    k.battles = (k.battles || 0) + 1; k.bond = clamp((k.bond || 0) + (won ? 3 : 1), 0, 100);
+    if (k.traits.includes("greedy") && !k.known.includes("greedy") && chance(s, 0.12)) { k.known.push("greedy"); say(s, `You catch ${k.name} with a hand in the pay chest. Greedy, it turns out.`); }
+    const r = b.result === "declined" ? "" : roll(k, isCmd ? RISK.cmd : RISK.cap);
+    if (r === "dead") {
+      say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd);
+      const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
+      const st = s.realm && s.realm.standouts && s.realm.standouts.shift();
+      c.captain = st ? Object.assign(st, { since: s.turn }) : BL.newCaptain(s, { bond: 20 });
+      say(s, `${c.captain.name} takes command of ${c.name}.`);
+    } else if (r === "hurt") {
+      k.hurt = s.turn + 4; say(s, `${k.name} was badly wounded ${at}. Out for a year: a sergeant keeps ${c.name} in order.`);
+    } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) k.skill++;
+  }
+  // your Marshal or First Pillar, if they rode
+  for (const m of cmdrs) {
+    if (!m.by || b.result === "declined") continue;
+    const K = s.court; if (!K) continue;
+    const p = m.by === "marshal" ? K.seats && K.seats.marshal : (K.wall || []).find(x => x.keeper);
+    if (!p || p.name !== m.name) continue;
+    const r = roll(p, RISK.cmd);
+    if (r === "dead") {
+      if (m.by === "keeper" && BL.wallFall) { say(s, `${p.name}, First Pillar, fell ${at}.`); BL.wallFall(s, p, at); }
+      else { say(s, `${p.name}, your ${BL.seatName ? BL.seatName(s, "marshal") : "Marshal"}, fell ${at}. The seat is empty.`); chron(s, `${p.name} fell ${at}.`, true); K.seats.marshal = null; }
+    } else if (r === "hurt") { p.hurt = s.turn + 4; say(s, `${p.name} was badly wounded ${at}. Out for a year.`); }
+  }
+  if (won && s.realm && s.realm.standouts && chance(s, 0.35) && s.realm.standouts.length < 4) {
+    const v = BL.newCaptain(s, { bond: ri(s, 35, 55), skill: ri(s, 3, 7) }); v.from = b.name; s.realm.standouts.push(v);
+    say(s, `${v.name} stood out at ${b.name}. Someone to remember when a company needs a captain.`);
+  }
+};
+// a wounded seat holder can't lead
+const _seat = BL.seatLeader;
+BL.seatLeader = function (s, by) {
+  const p = _seat(s, by); if (!p) return p; const K = s.court;
+  const src = by === "marshal" ? K.seats.marshal : (K.wall || []).find(x => x.keeper);
+  if (src && BL.hurt(s, src)) return null;
+  p.sword = src && src.sword != null ? src.sword : 2; return p;
+};
+BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0] || null;
+
+/* ---------- the contract board: who goes, how many of each ---------- */
+// send = { companyId: men }; the odds by the numbers (your tactics and scouts move them)
+BL.sendPower = (s, send) => s.companies.reduce((a, c) => a + Math.min(c.men, Math.max(0, +(send[c.id] || 0))) * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult * BL.capMult(c), 0);
+BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
+  const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
+  const men = s.companies.reduce((a, x) => a + Math.min(x.men, Math.max(0, +(send[x.id] || 0))), 0);
+  const pw = BL.sendPower(s, send) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
+  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men };
+};
+
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.3.9"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.4.0"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -44,7 +44,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const nCos = await ev(() => window.BL.freeCos(window.__BL_UI.S).length);
     if (nCos >= 2 && (await ev(() => window.__BL_UI.S.contracts.length))) {
       await tap('[data-a="act"][data-id="contracts"]'); await shot("00b-who-goes");
-      await page.locator('#sheet [data-a="cosel"]').last().click(); await page.waitForTimeout(100);
+      await page.locator('#sheet [data-send]').last().fill("0"); await page.locator('#sheet [data-a="blead"][data-v^="co:"]').first().click(); await page.waitForTimeout(100);
       await page.locator('#sheet [data-a="go"][data-cap]').first().click(); await page.waitForTimeout(150); await resolve();
       if ((await ev(() => window.BL.freeCos(window.__BL_UI.S).length)) < 1) errors.push(`${tag}: split left no company free`);
       await ev(() => { const h = [...document.querySelectorAll("h2")].find(x => /This season/.test(x.textContent)); if (h) h.scrollIntoView(); }); await shot("00c-split");

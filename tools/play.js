@@ -338,7 +338,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
   if (HP) { BL.setHabit(s, "table", HP[0]); BL.setHabit(s, "spoils", HP[1]); BL.setHabit(s, "disc", HP[2]); }
   else if (!smart) for (const k in C.HABITS) BL.setHabit(s, k, pickR(Object.keys(C.HABITS[k].opts)));
   while (!s.dead && s.turn < maxTurns) {
-    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
+    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; else if (Math.random() < 0.5) { const F = BL.freeCos(s); o.send = {}; for (const c of F) if (Math.random() < 0.7) o.send[c.id] = Math.round(c.men * Math.random()); o.co2 = F.filter(c => c.captain && Math.random() < 0.4).map(c => c.id); if (Math.random() < 0.2) o.seat2 = ["marshal", "keeper"]; if (Math.random() < 0.4 && F.length) o.captain = F[0].id; } } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     // v0.6.9: forge a blade when the bot can
     // v1.1.2: forge a weapon of some kind (the fuzz tries them all), keep ore in the vault or the Hollow, melt now and then
@@ -349,6 +349,13 @@ function life(seed, smart, maxTurns = 200, start = null) {
       if (!smart && BL.meltBlade && Math.random() < 0.01) { const b = BL.bladesAt(s, "you")[0]; if (b) BL.meltBlade(s, b); } }
     // v0.6.8: household men (HOUSE=0 turns it off for sims)
     if (s.title >= 4 && process.env.HOUSE !== "0") for (const c of s.companies.slice()) if (BL.canSwear(s, c) === "" && (smart || Math.random() < 0.3)) BL.takeIntoService(s, c.id);
+    // v1.4: sign free companies on contracts and renew them (BANDS=0 turns it off for sims)
+    if (s.title >= 4 && BL.hireBand && process.env.BANDS !== "0" && !s.pending) {
+      const terms = C.BAND_TERMS.map(x => x.k), o = BL.bandOffers(s)[0], tm = smart ? "year" : pickR(terms);
+      if (o && BL.canHireBand(s, o.id, tm) === "" && s.gold > BL.bandCost(o.price, tm) * (smart ? 3 : 1.2) && Math.random() < (smart ? 0.15 : 0.2)) BL.hireBand(s, o.id, tm);
+      for (const id of Object.keys(BL.bands(s))) if (BL.canRenewBand(s, id, tm) === "" && s.gold > BL.bandCost(BL.bandRenewPrice(s, id), tm) * 2 && Math.random() < 0.5) BL.renewBand(s, id, tm);
+      if (!smart && Math.random() < 0.01) { const id = Object.keys(BL.bands(s))[0]; if (id) BL.releaseBand(s, id); }
+    }
     if (!smart) botCourt(s, false);
     if (!smart) botIntrigue(s, false);
     if (!smart) botDynasty(s, false);

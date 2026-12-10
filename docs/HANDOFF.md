@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.9 (training bar, captain picker, one company before lordship, recruit switcher) built, not pushed yet. Live is v1.3.8 (1729ef9).**
+**Last updated: 10 Dec 2026, v1.4.0 (army overhaul: free companies on contracts, commanders and co-commanders, unit roles) and v1.3.9 built, not pushed yet. Live is v1.3.8 (1729ef9).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,17 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.4.0 as built: the army overhaul (Renzio chose "Yes, all of it", 10 Dec)
+- New file `army.js` (loaded after forge.js; forge.js requires it in Node). Full rules in DESIGN.md, "Free companies, command and unit roles".
+- **Free companies:** `s.bands[id] = {name, until, term, price}`, companies carry `c.band` (one per kind; the biggest is `c.lead` and holds the commander). Offers in `s.bandPool` each season. `BL.hireBand / renewBand / releaseBand`, expiry in the `BL.realmSeason` chain. Wage-free through `houseWage` in engine.js. Recruit after lordship shows Free companies on top, then loose sellswords on wages.
+- **Army tab after lordship:** headings Household, each free company (seasons left, commander, Renew buttons in the last two seasons, Release), Sellswords on wages; rows named by kind. ⓘ explains unit roles.
+- **Contract board** (`contractBoard` in ui.js): leader chips, co-commander chips (+N more), perk summary, a slider per kind grouped by heading, live men total and odds (`BL.sendOdds`). `BL.act` takes `opt.send {coId: men}`, `opt.co2 [coIds]`, `opt.seat2 ["marshal","keeper"]`; startBattle reads them via `s._army`. Other jobs keep the old picker.
+- **Battle:** `BL.armySetup` sets `b.cmdrs`, `b.perks`, `b.champPow`; roles in sideStrength / resolveRound (volley) / endBattle (chase). `BL.captainsAfterBattle` rewritten in army.js (commander risk, wounds `k.hurt`, Marshal/First Pillar can fall). Wounded captains and seat holders can't lead.
+- **Bug fixed on the way:** companies you didn't pick for a job still joined its battle when it started inside the action; now only the picked ones fight.
+- **Told Renzio:** captains could already die before (1.5% won / 5% lost); the new roll replaces it and is lower for those who don't command.
+- **Still open:** muster your own levies for a season; keep → castle upgrade; Training yard (offered, no answer).
+- **Numbers:** fuzz 0 errors in 320 lives (incl. LORD=1); 56 old saves load and play on; all 11 phone tests pass (tests updated for the new board; realm.js gives the test hero a better sword so one unlucky seeded fight doesn't end it); battlesim within targets (1:2 pass 40%, 2:1 bad play 66%); sim: Lord 96% at year 13, sword S 91%; all other sims and talecheck clean.
 
 ## v1.3.9 as built: army screens (Renzio, 10 Dec)
 - **Training bar:** each company shows "Veteran · 6/10 to Elite" with a bar (xp: won battle +1, lost battle or drill +0.5; recruits dilute it).

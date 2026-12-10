@@ -246,5 +246,5 @@ const _fc = BL.fallChoose;
 if (_fc) BL.fallChoose = function (s, choice) { const r = _fc.apply(this, arguments); if (choice === "execute") { const t = headsman(s); if (t) say(s, t.trim()); } return r; };
 
 BL._forge = { headsman, nickRealm };
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLAR) require("./army.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

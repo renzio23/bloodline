@@ -74,6 +74,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       U.V.sheet = "pick"; U.V.pick = "contracts"; U.render(); return ""; });
     if (mOk) errors.push(`${tag}: ${mOk}`);
     else {
+      if (await page.locator('[data-a="blead"][data-v="by:marshal"]').count()) { await page.locator('[data-a="blead"][data-v="by:marshal"]').click(); await page.waitForTimeout(100); }
       if (!(await page.locator('[data-a="go"][data-by="marshal"]').count())) errors.push(`${tag}: no Send your Marshal button ` + await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return JSON.stringify([BL.seatLeaders(s), document.querySelectorAll('[data-a="go"]').length, BL.freeCos(s).map(c => !!c.captain), s.flow, (document.querySelector("#sheet") || document.body).innerText.slice(0, 300)]); }));
       else { await page.locator('[data-a="go"][data-by="marshal"]').first().scrollIntoViewIfNeeded(); await shot("send-marshal"); await tap('[data-a="go"][data-by="marshal"]');
         const cmd = await page.evaluate(() => { const s = window.__BL_UI.S, b = s.pending && s.pending.type === "battle" ? s.pending : s.battles[s.battles.length - 1]; return b && b.cmd ? b.cmd.you.sym + ":" + b.cmd.you.n : JSON.stringify(s.report.slice(-1)); });

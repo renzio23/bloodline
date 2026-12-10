@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.3.9";
+BL.VERSION = "1.4.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -37,7 +37,7 @@ BL.hollowCount = s => { let n = 0; for (const k in C.HOLLOW) n += s.hollow[k] ||
 BL.hollowPower = s => { let p = 0; for (const k in C.HOLLOW) p += (s.hollow[k] || 0) * C.HOLLOW[k].power; for (const c of s.hollow.creatures) p += C.CREATURES[c.key].power; return p; };
 BL.men = s => s.companies.reduce((a, c) => a + c.men, 0);
 BL.menOf = (s, cls) => s.companies.filter(c => C.UNITS[c.type].cls === cls).reduce((a, c) => a + c.men, 0);
-const houseWage = c => c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords
+const houseWage = c => c.band ? 0 : c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords; v1.4: contracted companies are paid up front
 BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
 const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c)), 0);
 BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);
@@ -306,6 +306,7 @@ BL.act = function (s, id, opt = {}) {
   if (tr.includes("hero")) { const n = CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BL.slotsFor(id); if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; } U.h = Math.min(BL.HERO_SLOTS, U.h + n); s.lastAct = id; }
   if (tr.includes("co")) {
     // which companies go: the ones picked (or every free one), always with the captain's own
+    if (opt.send && !Array.isArray(opt.cos)) opt = Object.assign({}, opt, { cos: Object.keys(opt.send).filter(k => +opt.send[k] > 0).map(Number).concat((opt.co2 || []).map(Number)) });   // v1.4
     const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
     if (opt.captain && !pick.some(c => c.id === opt.captain)) pick.push(free.find(c => c.id === opt.captain));
     const go = (pick.length ? pick : free).filter(Boolean);
@@ -315,8 +316,10 @@ BL.act = function (s, id, opt = {}) {
   s.flow = "action";
   const fat = s.night && s.night.fatigue || 0; s._mult = tr.includes("hero") ? (fat >= 3 ? 0.6 : fat >= 2 ? 0.8 : 0) : 0;
   s._ledBy = opt.captain && opt.by && BL.seatLeaders(s).some(p => p.by === opt.by) ? opt.by : null;
-  const f = ACT[id]; f(s, opt);
-  s._mult = 0; s._ledBy = null;
+  // v1.4: how many of each company's men go, and who rides as co-commanders
+  s._army = opt.send || opt.co2 || opt.seat2 ? { send: opt.send || null, co2: opt.co2 || [], seat2: opt.seat2 || [] } : null;
+  const f = ACT[id]; s._acting = 1; try { f(s, opt); } finally { s._acting = 0; }
+  s._mult = 0; s._ledBy = null; s._army = null;
   if (!s.pending && s.flow === "action") s.flow = "act";
   if (s.tier0 != null && BL.suspicionTier(s).at > s.tier0) s.stop = s.stop || "suspicion";
   return true;
@@ -982,7 +985,9 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
   const U0 = BL.used(s), away = (BL.awayCompanies ? BL.awayCompanies(s) : []).concat(U0.cur ? Object.keys(U0.cos).map(Number).filter(i => !U0.cur.includes(i)) : []);
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id)).map(c => { const n = o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
+  // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
+  const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round((o.led.captain.skill || 1) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
@@ -993,6 +998,7 @@ function startBattle(s, o) {
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
   if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
+  if (BL.armySetup) BL.armySetup(s, b, o);   // v1.4: commanders, their perks, champions
   b.cmd = battleCmd(s, o, them);   // v1.3: who leads each side, for the replay's commander symbols
   push(s, b);
   if (BL.onBattleStart) BL.onBattleStart(s, b);
@@ -1136,9 +1142,12 @@ BL.battleRound = function (s, choice, arg) {
 };
 function sideStrength(s, b, side, who) {
   const T = C.TERRAIN[b.terrain]; let st = 0;
+  // v1.4 unit roles: spears hold a charge (+25% against horse, opening and clash); archers falter with no line in front
+  const other = who === "you" ? b.them : b.you, spear = b.round <= 2 ? 1 + 0.25 * Math.min(1, shareOf(other, "cav") / 0.3) : 1, noLine = shareOf(side, "inf") < 0.25 ? 0.8 : 1;
   for (const u of side.units) {
     if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
+    if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
     if (u.plate && T.plate) p *= T.plate;
     if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; } }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
     st += p;
@@ -1146,6 +1155,8 @@ function sideStrength(s, b, side, who) {
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
   if (who === "you" && b.gloam && (b.arrows || (s.sf && s.sf.arrows > 0 && (s.sf.arrows--, b.arrows = 1)))) st *= 1.3;   // v1.1.2: a quiver of starfall arrows against the Gloam
   if (who === "you" && b.summoned) st += b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
+  if (who === "you" && b.perks) st *= 1 + 0.05 * (b.perks.bold || 0) + 0.03 * (b.perks.proud || 0);   // v1.4: the commanders' traits
+  if (who === "you" && b.champPow) st += b.champPow;   // v1.4: each commander on the field fights as a champion
   return st;
 }
 function resolveRound(s, b, choice) {
@@ -1171,6 +1182,13 @@ function resolveRound(s, b, choice) {
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
     mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
+  }
+  // v1.4: archers loose a free volley before the lines meet
+  if (r === 1 && !b.volleyed) { b.volleyed = 1;
+    const vol = side => side.units.reduce((a, u) => a + (!u.hero && C.UNITS[u.type] && C.UNITS[u.type].cls === "arch" ? u.men * u.q * (u.vet || 1) * (T.arch || 1) : 0), 0);
+    const vy = vol(b.you), vt = vol(b.them);
+    if (vy > 0) { lose(b.them, Math.min(0.06, vy * 0.035 / Math.max(1, sumMen(b.them)))); notes.push("Your archers loose before the lines meet."); }
+    if (vt > 0) lose(b.you, Math.min(0.06, vt * 0.035 / Math.max(1, sumMen(b.you))));
   }
   if (choice === "loose") { mY *= 1 + 0.3 * shareOf(b.you, "arch"); notes.push("Your arrows fall on them."); }
   if (choice === "hold") { if (b.att === "them") { mY *= 1.08; notes.push("You let them come."); } else { mY *= 0.95; notes.push("You wait. They wait too."); } }
@@ -1199,6 +1217,7 @@ function resolveRound(s, b, choice) {
   // tactics and terrain
   const MY = C.MATCHUP[b.tYou][b.tThem] * (s.tactics[b.tYou] && s.tactics[b.tYou].m ? 1.06 : 1), MT = C.MATCHUP[b.tThem][b.tYou];
   mY *= MY; mT *= MT;
+  if (b.perks && b.perks.drillmaster && b.tYou !== "line") mY *= 1 + 0.04 * b.perks.drillmaster;   // v1.4: a drillmaster in command
   if (b.att === "them") mY *= T.def; else mT *= T.def;
   mY *= 1 + 0.035 * (b.you.gen - 1); mT *= 1 + 0.035 * (b.them.gen - 1);
   mY *= 0.6 + 0.4 * clamp(b.morale.you, 0, 100) / 100; mT *= 0.6 + 0.4 * clamp(b.morale.them, 0, 100) / 100;
@@ -1232,12 +1251,13 @@ function lose(side, frac) { for (const u of side.units) if (!u.hero) u.men = Mat
 function endBattle(s, b, res, pursue) {
   b.phase = "done"; b.result = res;
   if (res === "won") {
-    const butcher = pursue && s.companies.some(c => ctr(c, "butcher"));
-    lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0) + (butcher ? 0.05 : 0)); lose(b.you, rf(s, 0, 0.015));
+    const butcher = pursue && (s.companies.some(c => ctr(c, "butcher")) || (b.perks && b.perks.butcher));
+    const chase = 0.08 * Math.min(1, shareOf(b.you, "cav") / 0.25) * (pursue ? 2 : 1);   // v1.4: horse runs down the beaten
+    lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0) + (butcher ? 0.05 * Math.max(1, (b.perks && b.perks.butcher) || 0) : 0) + chase); lose(b.you, rf(s, 0, 0.015));
     if (butcher) { s.infamy += 1; b.log.push("Your butchers ride down the fleeing without mercy."); }
     b.log.push(pursue ? "They break and run. You ride them down." : "They break and run.");
   } else if (res === "lost") {
-    lose(b.you, rf(s, 0.08, 0.16)); b.log.push("Your line breaks. Men run for their lives.");
+    lose(b.you, rf(s, 0.08, 0.16) + 0.08 * Math.min(1, shareOf(b.them, "cav") / 0.25)); b.log.push("Your line breaks. Men run for their lives.");
   } else if (res === "withdrew") { lose(b.you, rf(s, 0.01, 0.04)); b.log.push("You pull back in good order and leave them the field."); }
   b.pursued = !!pursue;
   finishBattle(s, b);
@@ -1248,7 +1268,8 @@ function finishBattle(s, b) {
   for (const u of b.you.units) {
     if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (!co) continue;
     let lost = Math.max(0, (u.m0 || co.men) - u.men);
-    if (ctr(co, "cautious")) { const back = Math.round(lost * 0.25); u.men += back; }
+    const cz = Math.max(ctr(co, "cautious") ? 0.25 : 0, 0.15 * ((b.perks && b.perks.cautious) || 0));   // v1.4: a cautious commander keeps the whole army alive
+    if (cz) { const back = Math.round(lost * cz); u.men += back; }
     co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += won ? 1 : 0.5;   // v0.6.8: only the men who went can fall
   }
   s.companies = s.companies.filter(x => x.men > 0);
@@ -1259,7 +1280,7 @@ function finishBattle(s, b) {
   const lines = [];
   if (won) {
     s.wins++;
-    const pay = c ? c.pay : 0, loot = Math.round(dT * 0.6), ren = Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
+    const pay = c ? c.pay : 0, loot = Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
     lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (b.start.them >= 300) s.flags.bigWin = 1;
