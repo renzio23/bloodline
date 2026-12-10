@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.5.0";
+BL.VERSION = "1.5.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -644,7 +644,8 @@ BL.summonPreset = function (s, kind, where) {
   if (kind === "last" && s.lastSummon) sel = BL.clampSummon(s, s.lastSummon, where);
   else if (kind === "cheap") sel = BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul }, where);
   else if (kind !== "none") {
-    sel = BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul, deathknight: H.deathknight }, where);
+    // v1.5.1 (Renzio): "beasts only" sends your beasts and none of the dead
+    sel = kind === "beasts" ? sel : BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul, deathknight: H.deathknight }, where);
     const order = H.creatures.map((c, i) => i).sort((a, b) => C.CREATURES[H.creatures[b].key].power - C.CREATURES[H.creatures[a].key].power);
     for (const i of order) { const t = { ...sel, creatures: [...sel.creatures, i] }; if (BL.summonCost(s, t, where) <= mana) sel = t; }
   }
@@ -1183,6 +1184,8 @@ function resolveRound(s, b, choice) {
     b.summoned = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
     b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
+    const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.1: beasts with no dead
+    if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
     mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
     if (BL.hollowRise) BL.hollowRise(s, b, notes);   // v1.5: who leads them, and the death knights go for their champion
@@ -1406,6 +1409,9 @@ function endSeason(s) {
   else if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
   // titles
   checkTitles(s);
+  // v1.5.1 (Renzio): a short season ledger: what changed since the last season turned
+  const mk = { gold: Math.floor(s.gold), food: Math.floor(s.food), men: BL.men(s), renown: Math.floor(s.renown), dead: BL.hollowCount ? BL.hollowCount(s) : 0 };
+  s.ledger = s.mark ? { from: s.mark, to: mk, trained: s.trainedNow || 0, date: BL.date(s) } : null; s.mark = mk; s.trainedNow = 0;
   // advance time
   s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null }; s._slot2 = 0;
   s.turn++; s.season = (s.season + 1) % 4; if (s.season === 0) { s.year++; s.hero.age++; ageing(s); }

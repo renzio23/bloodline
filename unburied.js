@@ -106,9 +106,10 @@ BL.summonCost = (s, sel, where) => where === "fight" && BL.inHollow(s) ? 0 : _sc
 const _cs = BL.clampSummon;
 BL.clampSummon = (s, sel, where) => _cs(s, sel, where === "fight" && BL.inHollow(s) ? "hollow" : where);
 // choose how many come: a share of everything you'd send
-BL.summonShare = function (s, share, where) {
-  const all = BL.summonPreset(s, "all", where), k = clamp(share, 0.1, 1);
-  return BL.clampSummon(s, { skeleton: Math.round((all.skeleton || 0) * k), ghoul: Math.round((all.ghoul || 0) * k), deathknight: Math.round((all.deathknight || 0) * k), creatures: k >= 1 ? all.creatures : all.creatures.slice(0, Math.round(all.creatures.length * k)) }, where);
+// v1.5.1 (Renzio): the slider goes down to 0 (no dead, beasts only); pass the beasts you picked and they stay as picked
+BL.summonShare = function (s, share, where, cres, keep) {
+  const all = BL.summonPreset(s, "all", where), k = clamp(share, 0, 1);
+  return BL.clampSummon(s, Object.assign({}, keep || {}, { skeleton: Math.round((all.skeleton || 0) * k), ghoul: Math.round((all.ghoul || 0) * k), deathknight: Math.round((all.deathknight || 0) * k), creatures: cres ? cres : k >= 1 ? all.creatures : all.creatures.slice(0, Math.round(all.creatures.length * k)) }), where);
 };
 
 /* ================= exploring the deep Hollow ================= */

@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Live: v1.5.0 (19fdb7a): the Hollow, deeper (unit roles for the dead, death knight commanders, armoured raised dead).**
+**Last updated: 10 Dec 2026. Live: v1.5.0 (19fdb7a): the Hollow, deeper. Built, not pushed: v1.5.1 (playtest fixes: levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,16 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.5.1 built, not pushed yet: playtest fixes (Renzio, 10 Dec)
+- **Muster your levies** moved to the bottom of Army → Forces (under Your men): levies are the last resort.
+- **Summon slider** (fights and battles): moves by 1% and updates in place while you drag (it used to re-draw the whole panel on every step, which made it stick on iPhone); full redraw on release. Goes down to 0% = no dead. The slider now sets only the dead; beasts stay as you picked them. New **Beasts only** pick (dead 0, every beast you can pay for, strongest first: `BL.summonPreset(s, "beasts")`). `BL.summonShare(s, share, where, cres, keep)` takes the picked beasts and the lead/co picks. Battle log has its own line when only beasts come.
+- **Gold in the header** on every tab (right of the name, by the gear).
+- **Battle screen** shows your health and mana (`hpBars`) above the round choices, so you can judge a duel or the wraiths.
+- **Season ledger** on Home → Last season: gold, food, men (with "N trained in the barracks"), renown, and the dead, before → after with the change (`s.ledger`, `s.mark`, `s.trainedNow`, set at the end of `endSeason` before the turn advances). Old saves get it from their second season.
+- **Barracks row** on Army → Forces: "1 · train 35 levies a season", or "idle, household full" (`BL.barracksInfo`). Buildings are still built from Garrisons → Build.
+- "1 seasons in store" grammar fixed.
+- **Found, not fixed (asked Renzio):** his save showed Household 1,599 of 520. Free companies and sellswords are NOT counted (only `c.house`). Cause: before v1.4.0 "Merge into" let a sellsword company merge into a household company with no cap check (v1.4.0 blocked it). Old saves keep the excess, and the barracks sit idle while over the cap.
 
 ## v1.5.0 pushed live (19fdb7a): the Hollow, deeper (Renzio chose "All three", 10 Dec)
 Same depth for the dead as v1.4 gave the living army.

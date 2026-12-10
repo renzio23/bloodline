@@ -53,6 +53,13 @@ BL.recruit = function (s, type, n, coId, force) {
   if (co && co.house) { const sell = s.companies.find(c => !c.house && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
   return _rec(s, type, n, coId, force);
 };
+// v1.5.1: what the barracks can do this season (for the Army tab): how many you have, how many they'd train, and why not
+BL.barracksInfo = function (s) {
+  if (s.title < 4 || !s.realm) return null;
+  const ids = BL.direct(s).filter(id => BL.hasBuilt(s, id, "barracks")); if (!ids.length) return null;
+  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(40, Math.floor(s.realm.hold[id].levy * 0.1)), 0);
+  return { n: ids.length, can, room, next: Math.min(can, room) };
+};
 // the barracks: each one turns 40 levies a season into household men, while there's room
 function barracksSeason(s) {
   if (s.title < 4 || !s.realm) return;
@@ -66,6 +73,7 @@ function barracksSeason(s) {
     s.gold -= n; r.levy -= n; room -= n; trained += n;
   }
   if (!trained) return;
+  s.trainedNow = (s.trainedNow || 0) + trained;   // v1.5.1: for the season ledger
   let co = s.companies.find(c => c.house && c.type === "infantry" && c.trained);
   if (!co) { co = X.newCompany(s, "infantry", 0, `the ${houseName(s)} Guard`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
   const old = co.men; co.men += trained; co.xp = co.xp * old / Math.max(1, co.men);

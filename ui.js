@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.0";              // keep in step with sw.js
+const APP_VERSION = "v1.5.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -174,7 +174,7 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  const head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))} · age ${s.hero.age}</div></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div></header>`;
+  const head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))} · age ${s.hero.age}</div></div><div class="hgold" aria-label="Gold"><b>${fmt(Math.floor(s.gold))}</b><span>gold</span></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div></header>`;
   const body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s);
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + nav;
@@ -207,6 +207,13 @@ function statsBlock(s) {
     ${s.crown && s.crown.revealed ? `<div class="barrow"><span>Suspicion</span><b style="color:#a99cf5">Revealed · the Church wants you dead</b></div>` : `<div class="barrow"><span>Suspicion</span><b style="color:${s.suspicion >= 60 ? "var(--bad)" : s.suspicion >= 40 ? "var(--warn)" : "inherit"}">${esc(tier.name)} · ${Math.round(s.suspicion)}%</b></div>${bar(s.suspicion, 100, s.suspicion >= 60 ? "#ea6767" : s.suspicion >= 40 ? "#e3a44a" : "#7d7381")}`}` : ""}
   </div>`;
 }
+/* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
+function ledgerHtml(s) {
+  const L = s.ledger; if (!L || !L.from) return "";
+  const d = (a, b) => { const x = b - a; return x ? ` <span style="color:${x > 0 ? "var(--ok)" : "var(--bad)"}">(${x > 0 ? "+" : "−"}${fmt(Math.abs(x))})</span>` : ""; };
+  const row = (k, a, b, extra) => `<dt>${k}</dt><dd>${a === b ? fmt(b) : `${fmt(a)} → ${fmt(b)}`}${d(a, b)}${extra || ""}</dd>`;
+  return `<dl class="kv" style="margin:0 0 8px">${row("Gold", L.from.gold, L.to.gold)}${row("Food", L.from.food, L.to.food)}${L.from.men || L.to.men ? row("Men", L.from.men, L.to.men, L.trained ? ` <span class="dim">· ${fmt(L.trained)} trained in the barracks</span>` : "") : ""}${row("Renown", L.from.renown, L.to.renown)}${s.origin && (L.from.dead || L.to.dead) ? row("The dead", L.from.dead, L.to.dead) : ""}</dl>`;
+}
 function tabHome(s) {
   let h = statsBlock(s);
   h += homeAlerts(s);
@@ -216,7 +223,7 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     const rep = s.report.filter(Boolean), sysl = s.sys, keep = 3;
     const shown = rep.slice(-keep), older = rep.slice(0, -keep);
-    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
+    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -439,7 +446,7 @@ function musterCard(s) {
 function tabArmy(s) {
   const men = BL.men(s), away = BL.awayCompanies(s);
   const B = { forces: "", cos: "", gar: "", hollow: "" };
-  let h = `<div class="card"><h2>Your forces</h2><dl class="kv"><dt>Men</dt><dd>${fmt(men)}</dd><dt>Wages</dt><dd>${fmt(Math.round(BL.wages(s)))} gold a season</dd><dt>Food</dt><dd>${fmt(BL.foodNeed(s))} a season (${BL.foodSeasons(s)} seasons in store)</dd>${s.title >= 4 ? `<dt>Banners</dt><dd>${fmt(BL.musterTotal(s))} would answer</dd>` : ""}${s.title >= 4 && BL.householdCap ? `<dt>Household</dt><dd>${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))} your lands can keep</dd>` : ""}<dt>Battles</dt><dd>${s.wins} won, ${s.losses} lost</dd></dl>
+  let h = `<div class="card"><h2>Your forces</h2><dl class="kv"><dt>Men</dt><dd>${fmt(men)}</dd><dt>Wages</dt><dd>${fmt(Math.round(BL.wages(s)))} gold a season</dd><dt>Food</dt><dd>${fmt(BL.foodNeed(s))} a season (${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"} in store)</dd>${s.title >= 4 ? `<dt>Banners</dt><dd>${fmt(BL.musterTotal(s))} would answer</dd>` : ""}${s.title >= 4 && BL.householdCap ? `<dt>Household</dt><dd>${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))} your lands can keep</dd>` : ""}${(() => { const K = BL.barracksInfo && BL.barracksInfo(s); return K ? `<dt>Barracks</dt><dd>${K.n} · ${K.next ? `train ${fmt(K.next)} levies a season` : K.room ? "no levies to train" : "idle, household full"}</dd>` : ""; })()}<dt>Battles</dt><dd>${s.wins} won, ${s.losses} lost</dd></dl>
     ${s.title >= 1 ? `<div class="row"><button class="btn" data-a="sheet" data-s="recruit"><b>Recruit</b></button><button class="btn" data-a="sheet" data-s="orders"><b>Standing orders</b></button></div>` : `<p class="small muted">You have no company yet. Earn 5 renown and 15 gold, then found one.</p>`}</div>`;
   if (s.companies.length) {
     const mix = ["infantry", "archers", "cavalry"].map(t => [t, s.companies.filter(c => c.type === t).reduce((a, c) => a + c.men, 0)]).filter(x => x[1] > 0);
@@ -457,7 +464,7 @@ function tabArmy(s) {
   if (s.origin) {
     B.hollow += unburiedCard(s);
   }
-  h += musterCard(s) + menCard(s);
+  h += menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
   return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Unburied", B.hollow]]);
 }
 /* v0.7.0: the Unburied, your army of the dead: ranks, the marshal, patrols in the deep Hollow */
@@ -1100,22 +1107,35 @@ function dkLeadHtml(s, sel) {
     ${rest.length && sel.deathknight > 1 ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${(sel.co || []).length >= Math.min(2, sel.deathknight - 1) ? " · full" : ""}</span></p><div class="row">${rest.map(i => chip(i, "sumco", (sel.co || []).includes(i))).join("")}</div>` : ""}
     <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(BL.summonDKs(s, sel).map(i => H.dkNames[i]).join(", "))}.</p>`;
 }
+/* v1.5.1 (Renzio: "hard to move, not seamless like the army slider"): the share slider moves by 1% and updates in place while you drag */
+const sumShareLab = sh => sh < 0 ? "your own pick" : sh === 0 ? "no dead, beasts only" : `${sh}% of the dead you can`;
+function sumGoInner(s, sel, where) {
+  const free = where === "fight" && BL.inHollow(s), cost = BL.summonCost(s, sel, where), dead = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length;
+  return `<b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${dead || !nb ? `${fmt(dead)} dead` : ""}${nb ? `${dead ? " + " : ""}${nb} beast${nb === 1 ? "" : "s"}` : ""}${cost > s.hero.mana ? ". Not enough mana." : ""}</span>`;
+}
+function sumLive(s, where) {
+  const sel = V.sum, l = $("#sumsharelab"); if (l) l.textContent = sumShareLab(V.sumShare);
+  for (const k of ["skeleton", "ghoul", "deathknight"]) { const el = document.getElementById("sum_" + k); if (el) el.value = sel[k] || 0; }
+  const cap = where === "fight" && !BL.inHollow(s) ? BL.fightCap(s) : 0, cm = $("#sumcmd");
+  if (cm && cap) { const dom = ["skeleton", "ghoul", "deathknight"].reduce((a, k) => a + (sel[k] || 0) * C.HOLLOW[k].dom, 0); cm.textContent = `${fmt(dom)}/${fmt(cap)}`; cm.style.color = dom >= cap ? "var(--warn)" : "var(--ink)"; }
+  const g = $("#sumgo"); if (g) { g.innerHTML = sumGoInner(s, sel, where); g.disabled = !(BL.summonCount(sel) > 0 && BL.summonCost(s, sel, where) <= s.hero.mana); }
+}
 function summonPanel(s, where) {
   const H = s.hollow, sel = V.sum = BL.clampSummon(s, V.sum || BL.summonPreset(s, "all", where), where), cost = BL.summonCost(s, sel, where), ok = BL.summonCount(sel) > 0 && cost <= s.hero.mana;
   BL.syncDK(s);
   const step = (k, label, have) => have ? `<div class="hrow small" style="margin:6px 0"><span class="grow">${label} <span class="dim">(${fmt(have)})</span></span><span class="stepper" style="grid-template-columns:44px 64px 44px;width:160px"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="-1">−</button><input type="text" inputmode="numeric" id="sum_${k}" value="${sel[k] || 0}" aria-label="${label}"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="1">+</button></span></div>` : "";
-  const free = where === "fight" && BL.inHollow(s), sh = V.sumShare == null ? 100 : V.sumShare;   // 0 = picked by hand
+  const free = where === "fight" && BL.inHollow(s), sh = V.sumShare == null ? 100 : V.sumShare;   // -1 = picked by hand, 0 = no dead (beasts only)
   // v1.3.7 (Renzio: "why is this all I can afford?"): in a skirmish the limit is how many you can command, not mana. Say so.
   const cap = where === "fight" && !free ? BL.fightCap(s) : 0, dom = ["skeleton", "ghoul", "deathknight"].reduce((a, k) => a + (sel[k] || 0) * C.HOLLOW[k].dom, 0);
   return `<div class="card night"><h2>Summon ${esc(C.ARMY_NAME)}</h2><p class="tiny dim" style="margin:0 0 6px">Mana ${Math.round(s.hero.mana)}. ${free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
-    <label class="lab" for="sumshare">Send <b id="sumsharelab">${sh ? sh + "%" : "your own pick"}</b>${sh ? " of what you can" : ""}</label><input type="range" id="sumshare" data-w="${where}" min="10" max="100" step="10" value="${sh || 100}" style="width:100%">
-    <div class="row">${[["all", cap ? "As many as I can command" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
+    <label class="lab" for="sumshare">Send <b id="sumsharelab">${sumShareLab(sh)}</b></label><input type="range" id="sumshare" data-w="${where}" min="0" max="100" step="1" value="${sh < 0 ? 100 : sh}" style="width:100%" aria-label="Share of the dead to send">
+    <div class="row">${[["all", cap ? "As many as I can command" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(H.creatures.length ? [["beasts", "Beasts only"]] : []), ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
     ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}
     ${H.armSk || H.armGh ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
     ${H.deathknight ? dkLeadHtml(s, sel) : ""}
-    ${cap ? `<p class="tiny" style="margin:6px 0 0">Command <b style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
+    ${cap ? `<p class="tiny" style="margin:6px 0 0">Command <b id="sumcmd" style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
     ${H.creatures.map((c, i) => `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}"><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${C.SUMMON_MANA[c.key] || 10} mana.</span></button>`).join("")}
-    <div class="row" style="margin-top:8px"><button class="btn hollow primary center" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}><b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${fmt(BL.summonCount(sel))} dead${cost > s.hero.mana ? ". Not enough mana." : ""}</span></button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn hollow primary center" id="sumgo" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}>${sumGoInner(s, sel, where)}</button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }
 function pFight(s, f) {
   const foe = f.foe;
@@ -1164,6 +1184,7 @@ function pBattle(s, b) {
     h += armies + `<div class="barrow"><span>They're winning</span><b>${["", "Opening", "The clash", "The decision"][b.round]}</b><span>You're winning</span></div><div class="momentum"><i style="left:calc(${pos}% - 2px)"></i></div>
     <p class="small muted" style="margin:0">You: ${fmt(menY)} men · They: ${fmt(menT)} men · Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against ${b.known || b.round > 1 ? `their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}` : "an unknown formation"}.</p>
     <div class="log">${b.log.slice(-3).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>
+    ${hpBars(s)}
     ${V.sumOpen === "battle" ? summonPanel(s, "battle") : ""}${V.sumOpen === "battle" ? "" : BL.roundChoices(s).map(c => `<button class="btn ${c.id === "summon" || c.id === "wraiths" ? "hollow" : c.id === "firestorm" ? "fire" : ""}" data-a="bround" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
   }
   return h;
@@ -1659,7 +1680,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "cname") V.create.name = t.value;
   if (t.id === "bladename") V.bladeName = t.value;
-  if (t.id === "sumshare") { V.sumShare = +t.value; V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w); rerender(true); return; }
+  if (t.id === "sumshare") { V.sumShare = +t.value; const o = V.sum || {}; V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
   if (t.dataset && t.dataset.send) { const id = +t.dataset.send; V.send = Object.assign({}, V.send, { [id]: +t.value }); const l = $("#snd_" + id), c = S.companies.find(x => x.id === id); if (l && c) l.textContent = `${fmt(+t.value)} of ${fmt(c.men)}`; boardLive(S); return; }
   if (t.id === "cshare") { V.share = +t.value; const sh = V.share / 100, l = $("#csharelab"); if (l) l.textContent = `${V.share}% · ${fmt(Math.round(selMen(S) * sh))} men`; for (const c of S.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = oddsPill(S, c, sh); } }
@@ -1668,7 +1689,7 @@ document.addEventListener("input", e => {
   if (t.id === "hwords") V.house.words = t.value;
   if (t.id === "imptext") V.importText = t.value;
   if (t.id === "maskname") { V.mask = t.value; const b = document.querySelector('[data-a="maskdone"] b'); if (b) b.textContent = `Ride as ${t.value.trim() || C.MASK_NAMES[0]}`; }
-  if (/^sum_/.test(t.id)) { const k = t.id.slice(4); V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, parseInt(t.value.replace(/\D/g, ""), 10) || 0) }); return; }
+  if (/^sum_/.test(t.id)) { const k = t.id.slice(4); V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, parseInt(t.value.replace(/\D/g, ""), 10) || 0) }); V.sumShare = -1; return; }
   if (/^n_/.test(t.id)) {                                   // recruit count typed by hand
     const max = +t.dataset.max || 0, v = Math.max(0, Math.min(max, parseInt(t.value.replace(/\D/g, ""), 10) || 0));
     V[t.id] = v; const b = t.closest(".card").querySelector('[data-a="hire"]');
@@ -1677,7 +1698,7 @@ document.addEventListener("input", e => {
   }
 });
 document.addEventListener("change", e => {
-  if (/^sum_/.test(e.target.id)) { rerender(true); return; }
+  if (/^sum_/.test(e.target.id) || e.target.id === "sumshare") { rerender(true); return; }
   if (e.target.id === "impfile" && e.target.files[0]) {
     const r = new FileReader(); r.onload = () => importSave(String(r.result)); r.readAsText(e.target.files[0]);
   }
@@ -1760,8 +1781,8 @@ function handle(a, d, el) {
     // events and fights
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
     case "evcont": BL.eventContinue(s); changed(); return;
-    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumShare = d.k === "all" ? 100 : 0; rerender(true); return;
-    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = 0; rerender(true); return; }
+    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
+    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1; rerender(true); return; }
     case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = 0; rerender(true); return; }
     case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = 0; rerender(true); return; }
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
