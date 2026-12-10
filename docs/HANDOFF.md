@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026, v1.3.6, v1.3.7 and v1.3.8 (Treasury, captains for council and Pillars, partial service, vetting pop-ups, house names) pushed live (1729ef9).**
+**Last updated: 10 Dec 2026, v1.3.9 (training bar, captain picker, one company before lordship, recruit switcher) built, not pushed yet. Live is v1.3.8 (1729ef9).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,15 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.3.9 as built: army screens (Renzio, 10 Dec)
+- **Training bar:** each company shows "Veteran · 6/10 to Elite" with a bar (xp: won battle +1, lost battle or drill +0.5; recruits dilute it).
+- **Captain picker:** the contract/job card lists every captain in the chosen companies (command, household tag) as chips; "Send X" uses your pick (`V.leadCap`), else the best. (He thought only sellsword captains could lead: household companies always could; the game just auto-picked the highest command.)
+- **One company before lordship (his ask):** below Lord the Army tab shows your company's name with "120 infantry · 40 archers · 10 cavalry", and each part is named by its kind; recruits join automatically (no company choice); the job picker names parts by kind. Display and hiring only: under the hood each kind is still its own block (battles, drills, captains unchanged).
+- **Recruit switcher:** Infantry · Archers · Cavalry tabs at the top of Recruit; one kind at a time.
+- **Answered (no change):** household caps (Lord 400 / High Lord 1,000 / King 2,500, +120 per holding ruled), barracks 40/season each, building slots by holding size (keep 2, castle/town 3, city 4); levy totals are already Westeros scale (Aurel ~103k, realm ~268k) and Renzio wants Westeros-like numbers, not real-history ones.
+- **Waiting on his pick (decision card):** contract-only sellswords after lordship (1 season / 1 year / 2 years prepaid, longer = cheaper), muster your own levies for a season, plus offered: keep → castle upgrade (3rd slot), Training yard (80/season, start Blooded).
+- **Numbers:** fuzz clean; all 11 phone tests pass.
 
 ## v1.3.8 pushed live (1729ef9): playtest asks (Renzio, 10 Dec)
 - **Treasury (his question: "how do I check the income my lands bring in?"):** tap the Gold stat on Home. Coming in (your lands with each holding's gold/food and each sworn lord's tribute, unhappy lords who pay nothing, trade routes), going out (army wages by company, garrisons, council, the Lantern Watch, food to buy), net per season, how long the gold lasts, and **last season all in** (`s.goldMark`/`s.goldLast`, set when you end a season).
