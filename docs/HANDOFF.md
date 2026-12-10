@@ -32,7 +32,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - **Season ledger** on Home → Last season: gold, food, men (with "N trained in the barracks"), renown, and the dead, before → after with the change (`s.ledger`, `s.mark`, `s.trainedNow`, set at the end of `endSeason` before the turn advances). Old saves get it from their second season.
 - **Barracks row** on Army → Forces: "1 · train 35 levies a season", or "idle, household full" (`BL.barracksInfo`). Buildings are still built from Garrisons → Build.
 - "1 seasons in store" grammar fixed.
-- **Found, not fixed (asked Renzio):** his save showed Household 1,599 of 520. Free companies and sellswords are NOT counted (only `c.house`). Cause: before v1.4.0 "Merge into" let a sellsword company merge into a household company with no cap check (v1.4.0 blocked it). Old saves keep the excess, and the barracks sit idle while over the cap.
+- **Household over the cap (Renzio chose "Move the extra to sellswords"):** his save showed Household 1,599 of 520. Free companies and sellswords are NOT counted (only `c.house`). Cause: before v1.4.0 "Merge into" let a sellsword company merge into a household company with no cap check (v1.4.0 blocked it). Fix: once per save, on load (`trimHousehold` in household.js, flag `s.flags.hhTrim`), household men over the cap (more than 5% or 20 over) split off into sellsword companies on full wages, biggest merged companies first, barracks men last; a line in the report says so. The barracks train again.
 
 ## v1.5.0 pushed live (19fdb7a): the Hollow, deeper (Renzio chose "All three", 10 Dec)
 Same depth for the dead as v1.4 gave the living army.

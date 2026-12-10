@@ -122,7 +122,22 @@ E.push({ id: "tourney_wall", manual: 1, title: "The tourney's champion",
   ] });
 
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; };
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; trimHousehold(s); };
+// v1.5.1 (Renzio chose this): before v1.4.0 "Merge into" could pour sellswords into a household company past the cap.
+// Once, on load, household men over the cap go back to sellswords (full wages), biggest merged companies first (barracks men last); the captain stays with the sworn part.
+function trimHousehold(s) {
+  if (!s.flags || s.flags.hhTrim || s.title < 4 || !s.realm) return; s.flags.hhTrim = 1;
+  let over = BL.householdMen(s) - BL.householdCap(s); if (over <= Math.max(20, BL.householdCap(s) * 0.05)) return;   // a holding lost can tip you a little over: leave that be
+  const H = s.companies.filter(c => c.house && !c.trained).sort((a, b) => b.men - a.men).concat(s.companies.filter(c => c.house && c.trained)); let moved = 0;
+  for (const c of H) {
+    if (over <= 0) break; const n = Math.min(over, c.men); if (n <= 0) continue;
+    const r = X.newCompany(s, c.type, n); Object.assign(r, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills || {}), born: s.turn, offer: 0 });
+    r.captain = BL.newCaptain(s, { traits: 1, bond: 20 });
+    c.men -= n; over -= n; moved += n; if (!c.men) c._gone = 1;
+  }
+  s.companies = s.companies.filter(c => !c._gone);
+  if (moved) say(s, `Your stewards counted the household: your lands can keep ${fmt(BL.householdCap(s))} sworn men. ${fmt(moved)} who were merged in past that are sellswords again, on full wages.`);
+}
 
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLSF) require("./starfall.js"); }
