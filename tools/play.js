@@ -225,6 +225,8 @@ function botDepthAction(s, has) {
 function botDynasty(s, smart) {
   const D = s.dyn; if (!D || process.env.NODYN) return;
   const kids = BL.kids(s);
+  // v1.4.2: step down to a grown heir now and then (fuzz), or when old with a grown heir (smart)
+  if (BL.canStepDown && BL.canStepDown(s) === "" && (smart ? s.hero.age >= 62 && Math.random() < 0.1 : Math.random() < 0.01)) BL.stepDown(s);
   for (const k of kids) {
     const a = BL.kidAge(s, k);
     if (a >= 6 && a < 16 && !k.edu && !k.ward) {

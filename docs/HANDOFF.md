@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026. Live: v1.4.1 (b16deea), pushed with v1.4.0 and v1.3.9 (army screens, free companies on contracts, commanders and co-commanders, unit roles, muster your levies).**
+**Last updated: 10 Dec 2026. v1.4.2 (heirs: inherited talent, step down, grown heirs train) built, not pushed. Live: v1.4.1 (b16deea), pushed with v1.4.0 and v1.3.9.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.4.2 as built: heirs (Renzio chose "All three", 10 Dec)
+- **Inherited talent** (`BL.inheritPreview` in dynasty.js): the heir starts with the best of their own training and a quarter of your sword xp (S parent → B heir), plus 8% more of yours with an arms education; generalship the best of theirs and a quarter of yours; necromancy (only if they know) the best of theirs and a fifth of yours.
+- **Teachers matter:** an arms tutor's sword counts (you: your xp; a Pillar: their rank's xp; a hired master: C), half of it times how well they were schooled; an arts education from you adds 30% of your necromancy. An S-rank Pillar or parent can bring an heir near A.
+- **Grown children keep training** each season while you rule: sword +25 (arms) or +10 up to A, generalship, and art-taught children who know gain necromancy up to C.
+- **Step down** (`BL.stepDown`, Court → Family): once the heir is 16+, not during a siege. You retire to the hall (`s.dyn.elder`, dies later of age, chronicled); lords' opinion drops 4 (8 on a death, 15 for a minor). The rulers list records "Stepped down".
+- **UI:** the heir's row shows "If X took over today: sword B · generalship 6 · necromancy D"; a two-tap Step down button.
+- **Numbers:** heirs now start at B mostly (42 of 55 successions; A 2, C 8, D 3). With the bot stepping down at 62+, heirs 40+ at succession fell from 5 of 32 to 2 of 44. Fuzz clean, 56 old saves, all 11 phone tests, dynastysim and talecheck clean. Also guarded a stale scheme target (another path of the v1.4.1 crash).
 
 ## v1.4.1 pushed live (b16deea): muster your own levies (Renzio said yes, 10 Dec)
 - Army tab (Forces) has a **Muster your levies** card: a slider up to a quarter of the levies of every holding you rule yourself, once a season, half a gold a man up front. `BL.musterLevies / canMuster / musterRoom / levyCos` in army.js.

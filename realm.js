@@ -485,6 +485,7 @@ BL.fallChoose = function (s, choice) {
 ACT.scheme = function (s, o) {
   const id = o.id, r = s.realm.hold[id]; if (!r || !r.lord) return;
   const L = r.lord, h = r.liege, st = s.hero.stats;
+  if (!s.realm.houses[h]) { say(s, `${L.name} is no longer sworn to a great house you can turn him from.`); return; }   // v1.4.2: a stale target
   if (o.how === "bribe") {
     const cost = BL.bribeCost(s, id); if (s.gold < cost) { say(s, "You couldn't afford the bribe."); return; }
     s.gold -= cost;

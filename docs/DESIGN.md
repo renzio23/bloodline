@@ -187,6 +187,8 @@ Enemies you beat but don't kill come back changed and remember what happened (v0
 ## Dynasty (v0.4)
 - Marriage and children with inherited traits; raising heirs; passing on the secret; succession by your house's law; everything passes down (titles, holdings, laws, gold and debts, heirlooms, companies, sworn lords, council, the Last Wall, the ledger, the Hollow if the heir can hold it); death titles; Chronicle and family tree; the Lich's door. **Heir (Renzio's call, v0.4):** you can name any child as heir at any time; if you don't, the succession law (eldest, eldest son, the ablest) decides, and a passed-over child may resent it and press a claim. The secret passes only to an heir who knows it. Game over only if the bloodline ends, you're dethroned with no family left, or the darkness overruns the realm.
 
+- **Heirs (v1.4.2, Renzio):** the heir inherits part of your skill (a quarter of your sword and generalship; a fifth of your necromancy if they know), teachers count (an S-rank Pillar or parent can raise an heir near A), grown children keep training while you rule, and you can step down to a grown heir and retire to the hall.
+
 ## Events
 A few hundred hand-written event cards with conditions and 2–4 choices; event chains for the bigger stories. About 90 now.
 

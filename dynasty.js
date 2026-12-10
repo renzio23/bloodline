@@ -114,6 +114,22 @@ function tutorSkill(s, k) {
   if (t.startsWith("wall:")) { const w = BL.wallById(s, +t.slice(5)); return w ? clamp(w.sword * 2, 1, 10) : 0; }
   return t === "priest" ? 6 : t === "master" ? 5 : 0;
 }
+const tutorSwordXp = (s, k) => { const t = k.tutor || ""; if (t === "you") return s.hero.sword || 0; if (t.startsWith("wall:")) { const w = BL.wallById(s, +t.slice(5)); return w ? C.SWORD_XP[clamp(w.sword || 0, 0, 5)] : 0; } return t === "master" ? C.SWORD_XP[2] : 0; };
+// v1.4.2: grown children keep training while you rule (more with an arms education), up to A
+function grownTraining(s) {
+  for (const k of BL.kids(s)) {
+    if (!k.grown || k.ward || BL.kidAge(s, k) < C.ADULT) continue;
+    const arms = k.edu === "arms", cap2 = C.SWORD_XP[4];
+    if ((k.sword || 0) < cap2) k.sword = Math.min(cap2, (k.sword || 0) + (arms ? 25 : 10));
+    k.gen = Math.min(C.GEN_XP[5], (k.gen || 0) + (k.edu === "rule" || arms ? 2 : 1));
+    if (k.knows && s.origin && k.edu === "arts") k.necro = Math.min(C.ART_XP[3], (k.necro || 0) + 8);
+  }
+}
+BL.inheritPreview = function (s, k) {   // what an heir would start with if they took over now
+  const H = s.hero, f = k.grown ? 1 : 0, sw = Math.round(Math.max(k.sword || 20, (H.sword || 0) * 0.25) + (k.edu === "arms" ? (H.sword || 0) * 0.08 : 0));
+  const knows = !!(k.knows || k.edu === "arts");
+  return { sword: sw, gen: Math.round(Math.max(k.gen || 0, (H.gen || 0) * 0.25)), necro: s.origin && knows ? Math.round(Math.max(k.necro || 0, (H.necro || 0) * 0.2)) : 0, grown: f };
+};
 function schooling(s) {
   for (const k of BL.kids(s)) {
     const a = BL.kidAge(s, k);
@@ -123,6 +139,9 @@ function schooling(s) {
     const E = C.EDU[k.edu];
     if (k.tutor === "priest" || k.tutor === "master") { const c = k.tutor === "priest" ? 30 : 40; if (s.gold < c) { k.tutor = null; say(s, `You couldn't pay ${k.name}'s tutor. ${cap(he(k))} runs wild for now.`); continue; } s.gold -= c; }
     k.eduPts += 0.5 + sk * 0.08;
+    // v1.4.2 (Renzio): who taught them matters: the best blade that trained them, and your own art
+    if (k.edu === "arms") k.tSw = Math.max(k.tSw || 0, tutorSwordXp(s, k));
+    if (k.edu === "arts" && k.tutor === "you") k.tArt = Math.max(k.tArt || 0, s.hero.necro || 0);
     for (const st in E.stats) k.pot[st] = clamp(k.pot[st] + E.stats[st] * (0.15 + sk * 0.02), 1, 20);
     if (k.tutor === "you") k.love = clamp(k.love + 1, 0, 100);
     if (k.edu === "arts" && !k.knows) { k.knows = 1; }
@@ -211,6 +230,30 @@ const TITLE_FOR = [
   [() => true, "the Sellsword"]
 ];
 BL.deathTitle = (s, cause) => TITLE_FOR.find(([f]) => { try { return f(s, cause || ""); } catch (e) { return false; } })[1];
+const rankOfXp = xp => { let r = 0; for (let i = 0; i < C.SWORD_XP.length; i++) if (xp >= C.SWORD_XP[i]) r = i; return r; };
+/* v1.4.2 (Renzio): step down while you live, once your heir is grown. You retire to the hall; the lords grumble a little. */
+BL.canStepDown = function (s) {
+  initDyn(s); const k = BL.heir(s);
+  if (!k) return "You have no heir.";
+  if (BL.kidAge(s, k) < C.ADULT) return `${k.name} is not yet of age.`;
+  if (s.pending || s.dead || (s.flow && s.flow !== "act")) return "Not now.";
+  if (s.siege) return "Not in the middle of a siege.";
+  return "";
+};
+BL.stepDown = function (s) {
+  const why = BL.canStepDown(s); if (why) return why;
+  const D = s.dyn, k = BL.heir(s), H = s.hero, title = BL.deathTitle(s, "stepped down");
+  const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: "Stepped down", age: H.age, title, peak: BL.titleName(s) });
+  D.elder = { name: H.name, sex: H.sex, title, age: H.age, since: s.turn };
+  chron(s, `${H.name} ${title} stepped down at ${H.age}.`, true);
+  succeed(s, k, "Stepped down", title, true);
+  return `${k.name} rules now.`;
+};
+function elderSeason(s) {
+  const E = s.dyn && s.dyn.elder; if (!E || E.dead) return;
+  if (s.season === 0) E.age++;
+  if (chance(s, E.age > 60 ? (E.age - 55) * 0.006 : 0.002)) { E.dead = 1; chron(s, `${E.name} ${E.title} died in the hall, aged ${E.age}.`, true); say(s, `${E.name} ${E.title}, who ruled before you, died quietly in the hall at ${E.age}.`); }
+}
 BL.onDeath = function (s, cause) {
   initDyn(s); const D = s.dyn, k = BL.heir(s);
   const title = BL.deathTitle(s, cause), old = s.hero.name;
@@ -220,17 +263,19 @@ BL.onDeath = function (s, cause) {
   succeed(s, k, cause, title);
   return true;
 };
-function succeed(s, k, cause, title) {
+function succeed(s, k, cause, title, retire) {
   const D = s.dyn, H = s.hero, oldName = H.name, wasLaw = BL.lawHeir(s), K = s.court, R = s.realm;
-  const lines = [`${oldName} ${title} is dead. ${cause}.`];
+  const lines = [retire ? `${oldName} ${title} steps down, and gives the house to ${k.name}.` : `${oldName} ${title} is dead. ${cause}.`];
   if (!k.grown) BL.growKid(s, k);
+  const IN = BL.inheritPreview(s, k);   // v1.4.2 (Renzio): the blood carries some of the parent's skill
   const minor = BL.kidAge(s, k) < C.ADULT, knows = !!(k.knows || k.edu === "arts");
   // the new hero
   const nh = { name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
-    sword: k.sword || 0, necro: 0, lore: 0, lorePts: 0, gen: k.gen || 0, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
+    sword: IN.sword, necro: 0, lore: 0, lorePts: 0, gen: IN.gen, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
+  if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(`${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
   for (const st of C.STATS) nh.stats[st] = clamp(Math.round(nh.stats[st]), 3, 20);
   if (s.origin && knows) {
-    nh.necro = Math.max(k.necro || 0, Math.round(H.necro * 0.15)); nh.lore = Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];
+    nh.necro = IN.necro; nh.lore = Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];
     if (H.mind >= 0 && k.edu === "arts") nh.mind = 0;
   }
   s.hero = nh;
@@ -263,7 +308,7 @@ function succeed(s, k, cause, title) {
   D.sibs = sibs.filter(x => x.alive).map(x => Object.assign(x, { sib: 1 }));
   D.kids = []; D.heir = null;
   // the people around the throne
-  const drop = minor ? 15 : 8;
+  const drop = minor ? 15 : retire ? 4 : 8;
   if (R) for (const id of BL.sworn(s)) R.hold[id].lord.op = clamp(R.hold[id].lord.op - drop + (k.traits.includes("silver") ? 4 : 0), 0, 100);
   if (K) { for (const c of Object.values(K.seats)) if (c) { c.op = clamp(c.op - 6, 0, 100); if (c.knows && !knows) c.knows = 0; } for (const w of K.wall) { w.bond = Math.round(w.bond * 0.5); w.knows = knows ? w.knows : 0; } }
   for (const c of s.companies) if (c.captain) c.captain.bond = Math.round((c.captain.bond || 20) * 0.6);
@@ -314,6 +359,8 @@ function dynSeason(s) {
   if (p && !p.dead && s.season === 0) { p.age = (p.age || 25) + 1; if (p.age > 55 && chance(s, (p.age - 53) * 0.015)) { p.dead = 1; s.queue.push("spouse_died:age"); } }
   births(s);
   schooling(s);
+  grownTraining(s);
+  elderSeason(s);
   lichSeason(s);
   if (D.regent && s.turn >= D.regent.until) { say(s, `${s.hero.name} is of age, and the regency ends.`); D.regent = null; }
   for (const x of D.sibs || []) if (x.alive && x.resent >= 70 && s.season === 2 && chance(s, 0.15) && !s.queue.some(q => /^sibling_claim/.test(q))) s.queue.push("sibling_claim:" + x.id);
@@ -359,7 +406,8 @@ function grow(s, k) {
   if (E && q >= 4 && chance(s, clamp(q / 8, 0.3, 0.9))) { const t = pick(s, E.traits); if (!k.traits.includes(t)) k.traits.push(t); }
   if (k.wardOf && chance(s, 0.5) && !k.traits.includes("silver")) k.traits.push("silver");
   for (const st of C.STATS) k.pot[st] = Math.round(k.pot[st]);
-  k.sword = k.edu === "arms" ? Math.round(80 + q * 25) : 20; k.necro = k.edu === "arts" ? Math.round(30 + q * 15) : 0; k.gen = k.edu === "rule" ? Math.round(q * 10) : k.edu === "arms" ? Math.round(q * 5) : 0;
+  const f = clamp(q / 8, 0, 1);   // v1.4.2: a great teacher makes a great pupil (an S-rank Pillar or parent can bring an heir near A)
+  k.sword = k.edu === "arms" ? Math.round(80 + q * 25 + (k.tSw || 0) * 0.5 * f) : 20; k.necro = k.edu === "arts" ? Math.round(30 + q * 15 + (k.tArt || 0) * 0.3 * f) : 0; k.gen = k.edu === "rule" ? Math.round(q * 10) : k.edu === "arms" ? Math.round(q * 5) : 0;
 }
 BL.growKid = grow;
 const traitLine = k => k.traits.length ? `${cap(he(k))} is ${k.traits.map(t => C.TRAITS[t].name.toLowerCase()).join(" and ")}.` : "";
