@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 10 Dec 2026. v1.4.2 (heirs: inherited talent, step down, grown heirs train) built, not pushed. Live: v1.4.1 (b16deea), pushed with v1.4.0 and v1.3.9.**
+**Last updated: 10 Dec 2026. v1.4.3 (marrying off your children) and v1.4.2 (heirs: inherited talent, step down, grown heirs train, full names) built, not pushed. Live: v1.4.1 (b16deea), pushed with v1.4.0 and v1.3.9.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.4.3 as built: marrying off your children (Renzio said yes, 10 Dec)
+- Grown children (16+, not wards) get a fresh list of matches each year (`BL.kidMatches`, cached in `k.mx`): up to 3 great houses (not the crown, not at war), a sworn lord's family once you're a lord, and a minor family (hedge knight, merchant).
+- **Marry out** (default for daughters): the child joins the other house and takes its name (`k.out`, `k.wedHouse` or `k.wedName`, shown by `kidFull` in ui.js), you pay the dowry, they leave the line of succession, unless no one else is left (then they come home to rule). **Marry in** (default for sons; the heir always): the spouse joins your house (`k.spouse`), brings a dowry, and becomes your spouse if that child inherits. A Marry out / Marry in switch for the others.
+- A great house you marry a child into: +20 opinion, an 8-season truce, and it's kin (`s.dyn.ties`): `BL.isAlly` counts it, and it answers the banners with 4% of its strength (half what in-laws by your own marriage send). A sworn lord's family: +20 opinion and loyal.
+- UI: in each grown child's row, "Matches for X" with the switch, then each match with age, dowry (− you pay, + you get) and what it binds; two taps to agree. Married children show "Married out" / "Married" pills and a line about the spouse.
+- v1.4.2 also got Renzio's ask: children show full names ("Tomas Ashborne") with "Son, 30" underneath; a married-out daughter shows her new house name.
+- **Numbers:** bot marries ~4 children per 100-year life; fuzz 0 errors, 56 old saves, all 11 phone tests, dynasty and intrigue sims clean (lines ending 4-8 of 15 across runs, as before).
 
 ## v1.4.2 as built: heirs (Renzio chose "All three", 10 Dec)
 - **Inherited talent** (`BL.inheritPreview` in dynasty.js): the heir starts with the best of their own training and a quarter of your sword xp (S parent → B heir), plus 8% more of yours with an arms education; generalship the best of theirs and a quarter of yours; necromancy (only if they know) the best of theirs and a fifth of yours.

@@ -226,6 +226,8 @@ function botDynasty(s, smart) {
   const D = s.dyn; if (!D || process.env.NODYN) return;
   const kids = BL.kids(s);
   // v1.4.2: step down to a grown heir now and then (fuzz), or when old with a grown heir (smart)
+  // v1.4.3: marry off grown children now and then
+  if (BL.kidMatches && Math.random() < (smart ? 0.05 : 0.1)) for (const k of BL.kids(s)) { const M = BL.kidMatches(s, k); if (!M.length) continue; if (!smart && Math.random() < 0.3) BL.setKidWay(s, k.id, Math.random() < 0.5 ? "in" : "out"); const m = M.find(x => BL.kidMatchInfo(s, k, x).ok); if (m && BL.kidMatchInfo(s, k, m).cost < s.gold * 0.3) { BL.wedKid(s, k.id, m.id); break; } }
   if (BL.canStepDown && BL.canStepDown(s) === "" && (smart ? s.hero.age >= 62 && Math.random() < 0.1 : Math.random() < 0.01)) BL.stepDown(s);
   for (const k of kids) {
     const a = BL.kidAge(s, k);

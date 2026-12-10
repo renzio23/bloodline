@@ -186,7 +186,7 @@ BL.returnWard = function (s, id) {
 /* ================= naming an heir, and the law ================= */
 BL.lawHeir = function (s) {
   const law = (s.realm && s.realm.laws && s.realm.laws.succession) || "eldest";
-  let L = BL.kids(s); if (!L.length) return null;
+  let L = BL.kids(s).filter(k => !k.out); if (!L.length) L = BL.kids(s); if (!L.length) return null;   // v1.4.3: a child married into another house leaves the line, unless no one else is left
   const grown = L.filter(k => BL.kidAge(s, k) >= C.ADULT);
   const byAge = (a, b) => a.born - b.born || a.id - b.id;
   if (law === "male") L = L.slice().sort((a, b) => (a.sex === "m" ? 0 : 1) - (b.sex === "m" ? 0 : 1) || byAge(a, b));
@@ -195,9 +195,10 @@ BL.lawHeir = function (s) {
   return L[0];
 };
 BL.ability = k => Math.round(k.pot.presence + k.pot.cunning + k.pot.will * 0.5 + k.pot.might * 0.5 + (k.traits.includes("strategist") ? 4 : 0) + (k.traits.includes("shrewd") ? 3 : 0));
-BL.heir = s => { const D = s.dyn; if (!D) return null; const h = D.heir && BL.kidById(s, D.heir); return h && h.alive ? h : BL.lawHeir(s); };
+BL.heir = s => { const D = s.dyn; if (!D) return null; const h = D.heir && BL.kidById(s, D.heir); return h && h.alive && !h.out ? h : BL.lawHeir(s); };
 BL.nameHeir = function (s, id) {
   const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  if (k.out) return `${k.name} belongs to another house now.`;
   const D = s.dyn, lawH = BL.lawHeir(s);
   if (D.heir === k.id) return `${k.name} is already your heir.`;
   if (D.namedAt > s.turn - 4) return "You named an heir this year. Changing it again so soon would look like weakness.";
@@ -230,6 +231,76 @@ const TITLE_FOR = [
   [() => true, "the Sellsword"]
 ];
 BL.deathTitle = (s, cause) => TITLE_FOR.find(([f]) => { try { return f(s, cause || ""); } catch (e) { return false; } })[1];
+/* ================= v1.4.3 (Renzio): marrying off your children =================
+   Grown children get offers each year from the great houses (and your sworn lords' families once you're a lord, or
+   townsfolk and hedge-knight families before). A child who marries OUT joins the other house and takes its name: you pay
+   the dowry, they leave your line of succession, and that house is bound to you as kin. A child who marries IN brings
+   the spouse into your house: they bring a dowry, and if that child inherits, the spouse becomes yours to rule beside.
+   Your heir only marries in. By default daughters marry out and sons in; you can choose either for the rest. */
+C.KID_SPOUSE_TRAITS = ["martial", "sly", "shrewd", "gentle", "pious", "cold"];
+const houseOk = (s, h) => C.HOUSES[h] && !C.HOUSES[h].crown && s.realm && s.realm.houses[h] && !s.realm.houses[h].war && (!BL.houseHoldings || BL.houseHoldings(s, h).length);
+function kidMatch(s, k, o) {
+  const sex = k.sex === "f" ? "m" : "f", age = clamp(BL.kidAge(s, k) + ri(s, -3, 4), C.ADULT, 60);
+  const sur = o.house ? C.HOUSES[o.house].name : o.surname;
+  return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${sur}`, sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
+}
+BL.kidMatches = function (s, k) {
+  if (!k || !k.alive || k.out || k.spouse || k.ward || BL.kidAge(s, k) < C.ADULT) return [];
+  const yr = Math.floor(s.turn / 4);
+  if (k.mx && k.mx.y === yr) return k.mx.list;
+  const L = [], H = Object.keys(C.HOUSES).filter(h => houseOk(s, h));
+  for (const h of H.filter(() => chance(s, 0.55)).slice(0, 3)) {
+    const str = BL.houseStrength ? BL.houseStrength(s, h) : 20000;
+    L.push(kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s ${chance(s, 0.5) ? (k.sex === "f" ? "nephew" : "niece") : (k.sex === "f" ? "younger son" : "younger daughter")}`, dowry: Math.round(120 + str * 0.01) }));
+  }
+  if (s.title >= 4 && BL.sworn) { const sw = BL.sworn(s).filter(id => s.realm.hold[id].lord); if (sw.length) { const id = pick(s, sw), Lr = s.realm.hold[id].lord; L.push(kidMatch(s, k, { lord: id, surname: Lr.house || pick(s, C.MINOR_SURNAMES), rel: `${Lr.name}'s ${k.sex === "f" ? "son" : "daughter"}`, dowry: 60 })); } }
+  if (L.length < 2) L.push(kidMatch(s, k, { surname: pick(s, C.MINOR_SURNAMES), rel: chance(s, 0.5) ? "of a hedge knight's family" : "of a rich wool merchant's family", dowry: 30 }));
+  k.mx = { y: yr, list: L };
+  return L;
+};
+BL.kidWay = (s, k) => (BL.heir(s) === k) ? "in" : (k.way || (k.sex === "f" ? "out" : "in"));
+BL.setKidWay = (s, id, w) => { const k = BL.kidById(s, id); if (k && BL.heir(s) !== k && (w === "in" || w === "out")) k.way = w; return ""; };
+BL.kidMatchInfo = function (s, k, m) {
+  const way = BL.kidWay(s, k), cost = way === "out" ? m.dowry : 0, gain2 = way === "in" ? m.dowry : 0;
+  if (m.house) { const W = s.realm.houses[m.house]; if (!W || W.war) return { ok: false, why: "At war with you.", way, cost, gain: gain2 };
+    const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; if (W.op < need - 30) return { ok: false, why: `House ${C.HOUSES[m.house].name} thinks too little of you (${Math.round(W.op)}).`, way, cost, gain: gain2 };
+    const extra = W.op < need ? Math.round((need - W.op) * 20) : 0; return { ok: true, way, cost: cost + extra, gain: gain2, extra }; }
+  if (m.lord) { const r = s.realm.hold[m.lord]; if (!r || r.liege !== "you" || !r.lord) return { ok: false, why: "That family is no longer sworn to you.", way, cost, gain: gain2 }; }
+  return { ok: true, way, cost, gain: gain2 };
+};
+BL.wedKid = function (s, id, mid) {
+  const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  const m = BL.kidMatches(s, k).find(x => x.id === +mid); if (!m) return "That match is off the table.";
+  const I = BL.kidMatchInfo(s, k, m); if (!I.ok) return I.why;
+  if (I.cost > s.gold) return `The dowry is ${fmt(I.cost)} gold.`;
+  s.gold += I.gain - I.cost; k.mx = null;
+  const D = s.dyn; D.ties = D.ties || [];
+  let t;
+  if (I.way === "out") {
+    k.out = 1; k.wedHouse = m.house || null; k.wedName = m.house ? null : m.surname; k.married = { name: m.name, house: m.house || null, lord: m.lord || null, since: s.turn };
+    if (D.heir === k.id) D.heir = null;
+    t = `${k.name} marries ${m.name}${m.rel ? `, ${m.rel}` : ""}, and goes to live as one of them (dowry -${fmt(I.cost)} gold). ${cap(he(k))} leaves your line of succession, but not your heart.`;
+  } else {
+    k.spouse = { id: m.id, name: m.name, sex: m.sex, age: m.age, house: m.house || null, traits: m.traits, skill: m.skill, bond: m.bond, knows: 0, known: [], since: s.turn, focus: "court" };
+    t = `${m.name}${m.rel ? `, ${m.rel},` : ""} marries ${k.name} and comes to live in your hall${I.gain ? ` (dowry +${fmt(I.gain)} gold)` : ""}${I.cost ? ` (-${fmt(I.cost)} gold to smooth it)` : ""}.`;
+  }
+  if (m.house) { const W = s.realm.houses[m.house]; W.op = clamp(W.op + 20, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8); if (!D.ties.includes(m.house)) D.ties.push(m.house); t += ` House ${C.HOUSES[m.house].name} is your kin now.`; }
+  if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 20, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); t += ` ${L.name} is family now.`; }
+  chron(s, `${k.name} married ${m.name}${m.house ? ` of House ${C.HOUSES[m.house].name}` : ""}.`, true);
+  if (BL.news) BL.news(s, `${k.name} of House ${s.house ? s.house.name : BL.heroName(s)} weds ${m.name}.`);
+  return t;
+};
+// houses your children married into count as kin: they may send men when you call the banners
+const _ally = BL.isAlly;
+BL.isAlly = (s, h) => (_ally ? _ally(s, h) : false) || !!(s.dyn && (s.dyn.ties || []).includes(h) && s.realm.houses[h] && !s.realm.houses[h].war);
+// v1.4.3: houses your children married into answer the banners too (half what in-laws by your own marriage send)
+const _mu2 = BL.muster;
+BL.muster = function (s) {
+  const out = _mu2 ? _mu2(s) : []; const T = (s.dyn && s.dyn.ties) || [];
+  for (const h of T) { if (out.some(x => x.ally && x.name.includes(C.HOUSES[h].name)) || !s.realm.houses[h] || s.realm.houses[h].war || s.realm.houses[h].op < 50 || (BL.crownHouse && BL.crownHouse(s, h)) || !BL.houseStrength) continue;
+    const n = Math.round(BL.houseStrength(s, h) * 0.04); if (n > 0) out.push({ from: C.HOUSES[h].seat, name: `House ${C.HOUSES[h].name} (your child's kin)`, lord: null, men: n, full: n, q: C.HOUSES[h].q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }); }
+  return out;
+};
 const rankOfXp = xp => { let r = 0; for (let i = 0; i < C.SWORD_XP.length; i++) if (xp >= C.SWORD_XP[i]) r = i; return r; };
 /* v1.4.2 (Renzio): step down while you live, once your heir is grown. You retire to the hall; the lords grumble a little. */
 BL.canStepDown = function (s) {
@@ -267,6 +338,7 @@ function succeed(s, k, cause, title, retire) {
   const D = s.dyn, H = s.hero, oldName = H.name, wasLaw = BL.lawHeir(s), K = s.court, R = s.realm;
   const lines = [retire ? `${oldName} ${title} steps down, and gives the house to ${k.name}.` : `${oldName} ${title} is dead. ${cause}.`];
   if (!k.grown) BL.growKid(s, k);
+  if (k.out) { k.out = 0; lines.push(`${k.name} comes home from ${k.wedHouse && C.HOUSES[k.wedHouse] ? `House ${C.HOUSES[k.wedHouse].name}` : "a marriage"} to take up the house: there is no one else.`); k.wedHouse = null; k.wedName = null; }   // v1.4.3
   const IN = BL.inheritPreview(s, k);   // v1.4.2 (Renzio): the blood carries some of the parent's skill
   const minor = BL.kidAge(s, k) < C.ADULT, knows = !!(k.knows || k.edu === "arts");
   // the new hero
@@ -302,6 +374,7 @@ function succeed(s, k, cause, title, retire) {
   if (/Burned/.test(cause)) s.infamy += 10;
   // the spouse becomes the dowager; their house is still kin
   if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }
+  if (k.spouse && s.intr && !s.intr.spouse) { s.intr.spouse = Object.assign({}, k.spouse, { since: k.spouse.since || s.turn }); lines.push(`${k.spouse.name} stands beside ${him(k)}.`); }   // v1.4.3
   // brothers and sisters
   const sibs = D.kids.filter(x => x !== k);
   D.dead = D.dead.concat(D.kids.filter(x => !x.alive).map(x => ({ name: x.name, gen: D.gen - 1 })));

@@ -189,6 +189,8 @@ Enemies you beat but don't kill come back changed and remember what happened (v0
 
 - **Heirs (v1.4.2, Renzio):** the heir inherits part of your skill (a quarter of your sword and generalship; a fifth of your necromancy if they know), teachers count (an S-rank Pillar or parent can raise an heir near A), grown children keep training while you rule, and you can step down to a grown heir and retire to the hall.
 
+- **Children's marriages (v1.4.3, Renzio):** grown children get yearly matches; marry out (they join that house and take its name, you pay the dowry, they leave the succession unless no one else is left) or marry in (the spouse joins you, brings a dowry, and rules beside them if they inherit). Houses you marry into become kin and answer your banners.
+
 ## Events
 A few hundred hand-written event cards with conditions and 2–4 choices; event chains for the bigger stories. About 90 now.
 

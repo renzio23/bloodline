@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.4.2";              // keep in step with sw.js
+const APP_VERSION = "v1.4.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -693,7 +693,20 @@ function sheetMind(s) {
 }
 /* ---------- v0.4: the dynasty ---------- */
 // v1.4.3 (Renzio): full names, with sex and age underneath; a married daughter would carry her husband's house name (k.wedHouse)
-const kidFull = (s, k) => { const sur = k.wedHouse && C.HOUSES[k.wedHouse] ? C.HOUSES[k.wedHouse].name : s.house ? s.house.name : ""; return sur && !k.name.includes(" ") ? `${k.name} ${sur}` : k.name; };
+const kidFull = (s, k) => { const sur = k.wedHouse && C.HOUSES[k.wedHouse] ? C.HOUSES[k.wedHouse].name : k.wedName ? k.wedName : s.house ? s.house.name : ""; return sur && !k.name.includes(" ") ? `${k.name} ${sur}` : k.name; };
+/* v1.4.3 (Renzio): marrying off your children */
+function wedBlock(s, k, isH) {
+  if (!BL.kidMatches) return "";
+  if (k.out && k.married) return `<p class="small" style="margin:0 0 6px">Married to <b>${esc(k.married.name)}</b>${k.married.house ? ` of House ${esc(C.HOUSES[k.married.house].name)}` : ""}. Lives with them now, outside your line.</p>`;
+  if (k.spouse) return `<p class="small" style="margin:0 0 6px">Married to <b>${esc(k.spouse.name)}</b>${k.spouse.house ? ` of House ${esc(C.HOUSES[k.spouse.house].name)}` : ""}, who lives in your hall.${isH ? ` If ${esc(k.name.split(" ")[0])} inherits, ${esc(k.spouse.name.split(" ")[0])} rules beside ${k.sex === "f" ? "her" : "him"}.` : ""}</p>`;
+  const M = BL.kidMatches(s, k); if (!M.length) return "";
+  const way = BL.kidWay(s, k), first = k.name.split(" ")[0];
+  return `<label class="lab">Matches for ${esc(first)}</label>
+    ${isH ? `<p class="tiny dim" style="margin:0 0 4px">Your heir marries in: the spouse joins your house.</p>` : `<div class="seg" style="margin-bottom:6px"><button data-a="kidway" data-id="${k.id}" data-v="out" class="${way === "out" ? "on" : ""}">Marry out</button><button data-a="kidway" data-id="${k.id}" data-v="in" class="${way === "in" ? "on" : ""}">Marry in</button></div>
+    <p class="tiny dim" style="margin:0 0 4px">${way === "out" ? `${esc(first)} joins their house and takes its name; you pay the dowry; ${k.sex === "f" ? "she" : "he"} leaves your line of succession.` : "The spouse joins your house and brings a dowry."}</p>`}
+    ${M.map(m => { const I = BL.kidMatchInfo(s, k, m), ask = V.wedAsk === `${k.id}:${m.id}`;
+      return `<button class="btn" data-a="kidwed" data-id="${k.id}" data-m="${m.id}" ${I.ok && s.gold >= I.cost ? "" : "disabled"}><b>${ask ? "Tap again to agree the match" : esc(m.name)}</b><span>${esc(m.rel || "")}, ${m.age}. ${I.ok ? `${I.cost ? `Dowry −${fmt(I.cost)} gold` : I.gain ? `Dowry +${fmt(I.gain)} gold` : "No dowry"}${m.house ? `. House ${esc(C.HOUSES[m.house].name)} becomes kin` : m.lord ? ". Binds that lord to you" : ""}.` : esc(I.why)}</span></button>`; }).join("")}`;
+}
 const kidLine = (s, k) => { const a = BL.kidAge(s, k); return `${k.sex === "f" ? "Daughter" : "Son"}, ${a || "under a year"}${a ? "" : ""}`; };
 /* v1.4.2 (Renzio): what your heir would start with today (your blood, their teachers, their own training) and stepping down */
 const xpRank = (xp, T) => { let r = 0; for (let i = 0; i < T.length; i++) if (xp >= T[i]) r = i; return r; };
@@ -711,12 +724,13 @@ function familyCard(s) {
   const sp = BL.spouse && BL.spouse(s);
   if (!kids.length && !(D.sibs || []).some(x => x.alive) && !D.wards.length && !D.regent) return sp || s.title < 4 ? `<div class="card"><h2>Your family</h2><p class="small muted" style="margin:0">${sp ? `No children yet. With ${esc(sp.name)}, they'll come.` : "No children. When you marry, they'll come, and one of them will carry the line on when you die."}${s.hero.lich ? " Not any more: the dead don't have children." : ""}</p></div>` : "";
   const rows = kids.map(k => { const a = BL.kidAge(s, k), isH = heir === k, T = BL.tutors(s, k), canEdu = a >= 6 && a < 16 && !k.ward;
-    const pills = `${isH ? ` <span class="pill gold">${named === k ? "Your heir" : "Heir by law"}</span>` : ""}${k.knows ? ' <span class="pill hollow">Knows</span>' : ""}${k.ward ? ` <span class="pill">Ward of ${esc(C.HOUSES[k.ward].name)}</span>` : ""}${k.resent >= 40 ? ' <span class="pill bad">Resentful</span>' : ""}`;
+    const pills = `${isH ? ` <span class="pill gold">${named === k ? "Your heir" : "Heir by law"}</span>` : ""}${k.out ? ' <span class="pill">Married out</span>' : k.spouse ? ' <span class="pill good">Married</span>' : ""}${k.knows ? ' <span class="pill hollow">Knows</span>' : ""}${k.ward ? ` <span class="pill">Ward of ${esc(C.HOUSES[k.ward].name)}</span>` : ""}${k.resent >= 40 ? ' <span class="pill bad">Resentful</span>' : ""}`;
     return fold("kid-" + k.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(kidFull(s, k))}</b><br><span class="small muted">${kidLine(s, k)}</span></span>${pills}</span>`,
       `${isH && BL.inheritPreview ? heirLine(s, k) : ""}<p class="small muted" style="margin:0 0 4px">${k.traits.length ? traitPills(k.traits, C.TRAITS) : "No marked traits yet."}${k.blood ? ' <span class="pill hollow" title="The dead and the dreaming come easier to them.">Old blood</span>' : ""}${k.touched ? ' <span class="pill">Touched by death</span>' : ""}</p>
       ${a >= 6 ? `<p class="tiny dim" style="margin:0 0 4px">${a >= 16 ? "" : "Shaping up: "}might ${Math.round(k.pot.might)}, agility ${Math.round(k.pot.agility)}, arcana ${Math.round(k.pot.arcana)}, will ${Math.round(k.pot.will)}, presence ${Math.round(k.pot.presence)}, cunning ${Math.round(k.pot.cunning)}. Love for you ${Math.round(k.love)}.</p>` : ""}
       ${canEdu ? `<label class="lab">Taught${k.edu ? ` · ${esc(C.EDU[k.edu].name)}, by ${esc((T.find(t => t.id === k.tutor) || { name: "no one" }).name.split(",")[0])}` : ""}</label><div class="seg">${Object.keys(C.EDU).filter(e => e !== "arts" || s.origin).map(e => `<button data-a="eduopen" data-id="${k.id}" data-v="${e}" class="${k.edu === e ? "on" : ""}">${esc(C.EDU[e].name)}</button>`).join("")}</div>` : a < 6 ? `<p class="tiny dim" style="margin:0">Lessons start at six.</p>` : ""}
-      <div class="row">${!isH || !named ? `<button class="btn center" data-a="nameheir" data-id="${k.id}" ${D.namedAt > s.turn - 4 ? "disabled" : ""}><b>Name as heir</b></button>` : ""}${s.origin && !k.knows && a >= 12 ? `<button class="btn center hollow" data-a="tell" data-id="${k.id}"><b>Tell the secret</b></button>` : ""}${a >= 7 && a < 16 && !k.ward && s.title >= 4 ? `<button class="btn center" data-a="fosteropen" data-id="${k.id}"><b>Send as a ward</b></button>` : ""}${k.ward ? `<button class="btn center" data-a="recallward" data-id="${k.id}"><b>Bring home</b></button>` : ""}</div>`, "row-fold"); }).join("");
+      ${wedBlock(s, k, isH)}
+      <div class="row">${k.out ? "" : !isH || !named ? `<button class="btn center" data-a="nameheir" data-id="${k.id}" ${D.namedAt > s.turn - 4 ? "disabled" : ""}><b>Name as heir</b></button>` : ""}${s.origin && !k.knows && a >= 12 ? `<button class="btn center hollow" data-a="tell" data-id="${k.id}"><b>Tell the secret</b></button>` : ""}${a >= 7 && a < 16 && !k.ward && s.title >= 4 ? `<button class="btn center" data-a="fosteropen" data-id="${k.id}"><b>Send as a ward</b></button>` : ""}${k.ward ? `<button class="btn center" data-a="recallward" data-id="${k.id}"><b>Bring home</b></button>` : ""}</div>`, "row-fold"); }).join("");
   const sibs = (D.sibs || []).filter(x => x.alive);
   const law = s.realm && s.realm.laws ? C.LAWS.succession.opts[s.realm.laws.succession || "eldest"].name.toLowerCase() : "eldest child";
   return `<div class="card"><h2>Your family <span class="pill">Generation ${D.gen}</span></h2>
@@ -1740,6 +1754,8 @@ function handle(a, d, el) {
     case "rtype": V.rtype = d.t; rerender(true); return;
     case "leadpick": V.leadCap = +d.id; rerender(true); return;
     case "muster": { const m = BL.musterLevies(s, V.musterN == null ? Math.round(BL.musterRoom(s) / 2) : V.musterN); if (m) toast(m); SFX.horn(); changed(); return; }
+    case "kidway": BL.setKidWay(s, +d.id, d.v); rerender(true); return;
+    case "kidwed": { const key = `${d.id}:${d.m}`; if (V.wedAsk !== key) { V.wedAsk = key; rerender(true); return; } V.wedAsk = null; toast(BL.wedKid(s, +d.id, +d.m)); SFX.level(); changed({ keep: true }); return; }
     case "stepdown": if (!V.stepAsk) { V.stepAsk = 1; rerender(true); return; } V.stepAsk = 0; { const m = BL.stepDown(s); if (m) toast(m); } changed(); return;
     case "ball": V.boardAll = !V.boardAll; rerender(true); return;
     case "blead": V.lead = d.v; V.co2 = (V.co2 || []).filter(k => k !== d.v); rerender(true); return;
