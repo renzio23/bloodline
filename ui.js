@@ -755,6 +755,7 @@ function familyCard(s) {
   return `<div class="card"><h2>Your family <span class="pill">Generation ${D.gen}</span></h2>
     ${D.regent ? `<p class="small" style="color:var(--warn);margin:0 0 6px">${esc(D.regent.who)} rules as regent until you come of age.</p>` : ""}
     <p class="tiny dim" style="margin:0 0 6px">When you die, or step down once they are grown, you go on as your heir: the one you name, or by your law (${esc(law)}) ${lawH ? `: now ${esc(lawH.name)}` : ""}. A passed-over child may resent it. ${s.origin ? "Only an heir who knows the secret keeps the Hollow." : ""}</p>
+    ${D.elder && !D.elder.dead ? `<p class="small" style="margin:0 0 6px"><b>${esc(D.elder.name)} ${esc(D.elder.title || "")}</b> <span class="muted">${D.elder.lich ? `waits in the crypt beneath the hall, undying (${D.elder.age} years), holding the gift and teaching the art.` : `ruled before you and lives on in the hall, ${D.elder.age}.`}</span></p>${D.elder.lich ? (() => { const why = BL.canTakeGift(s); return `<button class="btn hollow" data-a="takegift" ${why ? "disabled" : ""}><b>Ask for the undying gift</b><span>${why ? esc(why) : D.elder.age >= C.LICH_DUST_AGE ? `You stop ageing. At ${D.elder.age}, ${esc(D.elder.name)} turns to dust the moment it leaves them, and the teaching ends.` : `You stop ageing. ${esc(D.elder.name)} lives on as a mortal ${D.elder.age}-year-old until age takes them.`}</span></button>`; })() : ""}` : ""}
     ${rows}${stepDownRow(s)}${sibs.length ? `<label class="lab">Brothers and sisters</label>${sibs.map(x => `<p class="small" style="margin:3px 0"><b>${esc(x.name)}</b> <span class="muted">${x.landed ? `lord of ${esc(HNm(x.landed))}` : x.resent >= 40 ? "resentful" : "at court"}</span></p>`).join("")}` : ""}
     ${s.title >= 4 ? `<label class="lab">Wards in your hall</label>${D.wards.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="muted">of ${esc(HNm(w.from))}${w.hostage ? ", a hostage in all but name" : ""}</span></span><button class="btn" style="width:auto;padding:4px 10px;margin:0" data-a="returnward" data-id="${w.id}"><b>Send home</b></button></div>`).join("") || `<p class="tiny dim" style="margin:0">None. A lord whose child grows up at your table doesn't rise against you.</p>`}${BL.wardTargets(s).length ? `<button class="btn center" data-a="wardopen"><b>Take a lord's child as a ward</b></button>` : ""}` : ""}</div>`;
 }
@@ -777,6 +778,7 @@ function sheetWard(s) {
 }
 function lichCard(s) {
   if (s.hero.lich) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">You walked through it ${Math.floor((s.turn - (s.hero.lichAt || 0)) / 4)} years ago. You don't age. You'll have no more children. Your lords, your kin and your companion feel you growing cold, and every year someone notices you haven't changed.</p></div>`;
+  if (BL.lichElder && BL.lichElder(s) && s.origin) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">Only one may walk through it at a time. ${esc(BL.lichElder(s).name)} holds the gift in the crypt; ask for it under Family.</p></div>`;
   if (!BL.canLich(s)) return "";
   return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door ${ibtn("i-thelichsdoor5")}</h2>${itxt("i-thelichsdoor5", `Necromancy S. Stop your heart and go on without it: no more ageing, ever. The price: no more children, a little of your humanity gone every year (lords, kin and companion drift away), and the Church hunting you forever.`)}<button class="btn center hollow" data-a="lich"><b>Open the door</b><span>It never closes again.</span></button></div>`;
 }
@@ -1932,6 +1934,7 @@ function handle(a, d, el) {
     case "marshal": toast(BL.setMarshal(s, d.n)); changed({ keep: true }); return;
     case "gloamgo": V.pick = "gloam"; V.sheet = "pick"; rerender(); return;
     case "pyre": { const t = BL.pyre(s, d.o); s.report = [t]; s.repDate = "The pyre"; SFX.spell(); V.tab = "home"; changed(); return; }
+    case "takegift": if (!window.confirm || window.confirm("Ask for the undying gift? It can't be given back.")) { const t = BL.takeGift(s); s.report = [t]; s.repDate = "The crypt"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "lich": if (!window.confirm || window.confirm("Open the Lich's door? It never closes again.")) { const t = BL.openLichDoor(s); s.report = [t]; s.repDate = "The Lich's door"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "askans": toast(BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "chronmore": V.chronN = (V.chronN || 30) + 30; rerender(); return;

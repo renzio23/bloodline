@@ -315,14 +315,28 @@ BL.stepDown = function (s) {
   const why = BL.canStepDown(s); if (why) return why;
   const D = s.dyn, k = BL.heir(s), H = s.hero, title = BL.deathTitle(s, "stepped down");
   const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: "Stepped down", age: H.age, title, peak: BL.titleName(s) });
+  if (D.elder && !D.elder.dead) (D.olders = D.olders || []).push(D.elder);   // an elder still alive keeps living in the hall
   D.elder = { name: H.name, sex: H.sex, title, age: H.age, since: s.turn };
-  chron(s, `${H.name} ${title} stepped down at ${H.age}.`, true);
+  // v1.5.3 (Renzio chose "undying elder in the crypt"): a Lich who steps down never dies of age; they teach the art from below
+  if (H.lich) Object.assign(D.elder, { lich: 1, necro: H.necro || 0 });
+  chron(s, H.lich ? `${H.name} ${title} stepped down and went down into the crypt beneath the hall, where the undying wait.` : `${H.name} ${title} stepped down at ${H.age}.`, true);
   succeed(s, k, "Stepped down", title, true);
   return `${k.name} rules now.`;
 };
+function lichElder(s, E) {
+  const top = Math.min(E.necro || 0, C.ART_XP[5]);
+  // the ruler: if they have the art, the Lich below teaches them, up to what the Lich knows
+  if (s.origin && (s.hero.necro || 0) < top) X.addNecro(s, Math.min(20, top - s.hero.necro));
+  // children who know the secret learn from them too
+  for (const k of BL.kids(s)) if (k.knows && s.origin && (k.necro || 0) < Math.min(top, C.ART_XP[4])) k.necro = Math.min(top, C.ART_XP[4], (k.necro || 0) + 10);
+  // and sometimes the realm hears whispers about what lives under your hall
+  if (!(s.crown && s.crown.revealed) && chance(s, 0.06)) say(s, `Servants won't go below the hall after dark. They say someone down there still talks. ${gain(s, { suspicion: 3 })}.`);
+}
 function elderSeason(s) {
+  for (const O of (s.dyn && s.dyn.olders) || []) { if (O.dead) continue; if (s.season === 0) O.age++; if (chance(s, O.age > 60 ? (O.age - 55) * 0.006 : 0.002)) { O.dead = 1; chron(s, `${O.name} ${O.title} died in the hall, aged ${O.age}.`, true); } }
   const E = s.dyn && s.dyn.elder; if (!E || E.dead) return;
   if (s.season === 0) E.age++;
+  if (E.lich) { lichElder(s, E); return; }
   if (chance(s, E.age > 60 ? (E.age - 55) * 0.006 : 0.002)) { E.dead = 1; chron(s, `${E.name} ${E.title} died in the hall, aged ${E.age}.`, true); say(s, `${E.name} ${E.title}, who ruled before you, died quietly in the hall at ${E.age}.`); }
 }
 BL.onDeath = function (s, cause) {
@@ -410,7 +424,22 @@ BL.tellSecret = function (s, id) {
   k.love = clamp(k.love - 25, 0, 100); k.knows = 1; k.horror = 1;
   return `${k.name} hears you out, white-faced, and leaves without a word. ${cap(he(k))} knows now, and wishes ${he(k)} didn't. ${gain(s, { suspicion: 5 })}.`;
 };
-BL.canLich = s => !!s.origin && BL.artRank(s) >= 5 && !s.hero.lich;
+// v1.5.3 (Renzio): one undying at a time. While a Lich waits in the crypt the gift is theirs, and the ruler can ask for it.
+BL.lichElder = s => { const E = s.dyn && s.dyn.elder; return E && E.lich && !E.dead ? E : null; };
+BL.canLich = s => !!s.origin && BL.artRank(s) >= 5 && !s.hero.lich && !BL.lichElder(s);
+C.LICH_DUST_AGE = 80;   // an elder older than this crumbles the moment the gift leaves them
+BL.canTakeGift = s => { const E = BL.lichElder(s); if (!E) return "No one holds the gift."; if (!s.origin) return "You don't have the art. The gift won't take."; if (BL.artRank(s) < 5) return "Needs necromancy S, same as the door. The one below can teach you."; if (s.hero.lich) return "You already have it."; if (s.pending || s.dead || (s.flow && s.flow !== "act")) return "Not now."; return ""; };
+BL.takeGift = function (s) {
+  const why = BL.canTakeGift(s); if (why) return why;
+  const E = BL.lichElder(s); E.lich = 0; E.gaveAt = s.turn;
+  s.hero.lich = 1; s.hero.lichAt = s.turn;
+  if (E.age >= C.LICH_DUST_AGE) {
+    E.dead = 1; chron(s, `${E.name} ${E.title} gave the undying gift to ${BL.heroName(s)}, and crumbled to dust in the crypt, ${E.age} years old.`, true);
+    return `You go down into the crypt and ask. ${E.name} puts a cold hand on your chest, and your heart stops, and you go on. ${E.name} smiles, and is dust before the smile is finished: ${E.age} years caught up in a breath. You will not age again. You will have no more children.`;
+  }
+  chron(s, `${E.name} ${E.title} gave the undying gift to ${BL.heroName(s)}, and came up out of the crypt mortal again, at ${E.age}.`, true);
+  return `You go down into the crypt and ask. ${E.name} puts a cold hand on your chest, and your heart stops, and you go on. ${E.name}'s own heart starts again, slow and old: ${E.age}, mortal, and glad of the sun. You will not age again. You will have no more children.`;
+};
 BL.openLichDoor = function (s) {
   if (!BL.canLich(s)) return "";
   s.hero.lich = 1; s.hero.lichAt = s.turn;

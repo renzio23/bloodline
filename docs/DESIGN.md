@@ -32,7 +32,7 @@ Inspirations: AI Dungeon (the "anything goes" feel), BitLife (text life sim, car
 - **War books and tactics** from real history, with real names. A smaller, better-led army can beat a bigger one. **Terrain matters.**
 - **All 16 extra control features:** laws and edicts, building up holdings, holding court and judging, trade and loans, named companies and gear, supply lines, garrisons and castellans, standing orders, wards and hostages, arranging marriages, feasts/tourneys/hunts, granting titles and land, delegation, a standing spy network, a favours and secrets ledger, house sigil and words.
 - **Starfall iron** legendary blades and **House Halloran of Starcrest** (see Heirlooms).
-- **The Lich's door** (S necromancy) waits for v0.4, where its price (no more children) bites.
+- **The Lich's door** (S necromancy) waits for v0.4, where its price (no more children) bites. **The undying gift (v1.5.3, Renzio):** only one undying at a time. A Lich who steps down waits in the crypt, never ages out, and teaches the art; an heir with S necromancy can ask for the gift, and the elder turns to dust if 80 or older, else lives on mortal.
 
 ## Design pillars
 1. **Numbers you can feel going up.** Every session should give you at least one level-up, rank-up or unlock. From 20 men to 30,000.
