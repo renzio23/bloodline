@@ -386,11 +386,13 @@ ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitati
 ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 700 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "{patronShort}'s war",
   text: "A rider from {patronHold}. {enemy} has crossed {river} with an army, and {patronShort} needs every sword in {region}. \"Win this for me,\" the letter says, \"and {grant} is yours.\" {grant}: a keep with no lord. You could also just take it.",
   choices: [
-    { t: "Fight for {patronShort} at {battle}", hint: "Your army plus 1,500 of {patronShort}'s levies, against {enemyShort}'s host.", go(s, h) {
-      s.flags.vaneWar = 1; const n = Math.round(root.BL.men(s) * h.rf(s, 2.3, 2.9)) + 1500;
+    { t: "Fight for {patronShort} at {battle}", hint: "Your army beside {patronShort}'s levies, against {enemyShort}'s host. A hard fight, but a fair one.", go(s, h) {
+      // v1.5.8 (Renzio: "way too one-sided, always 2,000 men short"): the patron brings levies to match your army, and the
+      // enemy host is a little bigger than both together (it was your army x2.3-2.9 + 1,500 against you + 1,500)
+      s.flags.vaneWar = 1; const men = root.BL.men(s), lev = Math.max(1500, Math.round(men * 1.4)), n = Math.round((men + lev) * h.rf(s, 0.95, 1.2));
       const HM = root.BL.home(s), K = HM.K;
       h.battle(s, { name: `The Battle of ${HM.battle.replace(/^the /, "the ")}`, place: root.BL.hplace(K.battle), att: "them", big: 1, chain: "redford", enemyName: `${HM.enemyShort}'s host`, enemy: Object.assign(h.enemy(s, "host", n), { gen: 6 }),
-        allies: [{ name: `${HM.patronShort}'s levies`, type: "levy", men: 1500 }], intro: `${HM.enemyShort}'s host comes down to the ford at dawn: banners as far as you can see.` });
+        allies: [{ name: `${HM.patronShort}'s levies`, type: "levy", men: lev }], intro: `${HM.enemyShort}'s host comes down to the ford at dawn: banners as far as you can see.` });
       return `You rode to ${HM.battle}.`; } },
     { t: "Take {grant} for yourself", hint: "Storm the keep. {patronShort} won't forgive it.", go(s, h) {
       s.flags.vaneWar = 1; const n = Math.round(root.BL.men(s) * h.rf(s, 0.9, 1.2));

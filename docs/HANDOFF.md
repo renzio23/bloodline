@@ -27,7 +27,8 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 ## v1.5.8 built, not pushed yet: vertical-only screen, venture results (12 Dec)
 - The page could slide sideways (a long Next-title chip made Home 421px wide on a 375px phone). html/body overflow-x hidden + overscroll-behavior-x none; non-button chips wrap.
 - Results pop-up now also follows everything in Fight and explore (pits, ruins, hunts, the Wilds, digs, the Hollow, adventurers, the Gloam): Back safely / It went badly, gold, men, renown, health, battle replay if any (VENTURE set + cresSnap in ui.js).
-- Numbers: fuzz 60 lives 0 errors; all 11 phone tests pass.
+- The patron's war for your land (his note: "way too one-sided, always 2,000 men short"): was enemy = your men ×2.3–2.9 + 1,500 vs you + 1,500 levies (≈1.6:1, bot won 49%). Now the patron brings max(1,500, your men ×1.4) levies and the enemy is (you + levies) ×0.95–1.2 (≈1.1:1, bot wins 69%). Storming the keep unchanged. Sim: Lord median season 46 (was ~52).
+- Numbers: fuzz 140 lives 0 errors; all 11 phone tests pass.
 
 ## v1.5.7 pushed live (473fe08): contract results, end-season check (12 Dec)
 - Contract results pop-up (his ask: he had to guess from the gold): after a contract (led or sent), a sheet shows Victory / Defeat / Job done, gold, men and renown with ▲/▼, enemy lost, the battle replay, and what happened (V.cres snapshot in ui.js; sheet "cresult").
