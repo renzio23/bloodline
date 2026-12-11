@@ -151,9 +151,10 @@ details.row-fold>summary{color:var(--ink);min-height:46px}
 .battle-map{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:10px 0 4px}
 .battle-map .bcap{font:600 10px -apple-system,sans-serif;fill:#efe8efcc}
 .replay .battle-map{margin-bottom:2px}
-.rp-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px}
-.rp-cap{flex:1;margin:0;min-height:2.6em;color:var(--ink)}
-.rp-bar .rp-skip{flex:0 0 auto;width:auto;padding:6px 14px;margin:0}
+.rp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin:0 0 8px}
+.rp-cap{order:2;flex:1 1 100%;margin:0;min-height:1.4em;color:var(--ink)}
+.rp-bar .rp-skip{order:1;flex:0 0 auto;width:auto;min-height:0;padding:3px 12px;margin:0;border-radius:999px}
+.rp-bar .rp-skip b{font-size:13px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--soft);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .hrow{display:flex;align-items:center;gap:8px}
