@@ -26,6 +26,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 ## v1.5.6 built, not pushed yet: food price decimals (11 Dec)
 - Market food line showed "1.2000000000000002 gold each" in winter; now rounded to 2 places.
+- Plot hole (his call: reword): sellsword tale "A boy with a pitchfork" offered "Make him your squire" but no squire existed; now "Let him carry your shield" for a season (same +12 sword xp). The hero can't be knighted (titles: Sellsword → Captain → Warlord → Lord); a knighting moment was offered as an idea.
 
 ## GitHub rename (11 Dec): zio23-byte → renzio23
 - Repo is now `renzio23/bloodline`; live at https://renzio23.github.io/bloodline/ (checked: serves bl-1.5.5). The old zio23-byte.github.io address does not redirect. Saves live in the browser per address, so players move a life with Settings → Saves and backups → Export / Import.

@@ -171,7 +171,7 @@ ev({ id: "lordling_insult", cd: 16, when: s => T(s) >= 1 && T(s) <= 3, title: "A
 ev({ id: "boy_recruit", cd: 20, when: s => T(s) >= 1 && T(s) <= 4, title: "A boy with a pitchfork",
   text: "A farm boy of fourteen follows your column for three days. On the fourth he asks to join.",
   choices: [
-    { t: "Make him your squire", go(s, h) { return `He polishes, fetches, and watches everything you do. You find yourself fighting better with an audience. ${h.gain(s, { sword: 12 })}.`; } },
+    { t: "Let him carry your shield", go(s, h) { return `For a season he polishes, fetches, and watches everything you do, then goes home with a story to tell. You find yourself fighting better with an audience. ${h.gain(s, { sword: 12 })}.`; } },
     { t: "Send him home", go: () => "He cries. His mother would thank you." },
     { t: "Put him in the line", go(s, h) { if (co(s)) co(s).men += 1; return "One more spear. He doesn't last the year, but you don't know that yet."; } }
   ] });
