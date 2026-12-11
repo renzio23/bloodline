@@ -24,7 +24,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.5.4 built, not pushed yet: small fixes and the season pop-up (11 Dec)
+## v1.5.4 pushed live (ca6faf2): small fixes and the season pop-up (11 Dec)
 - Season report pop-up redesigned (his ask: more eye-catching, easier): big tiles for gold/food/men/renown/the dead with green ▲ / red ▼ change chips, "What happened" list, Continue button. Fuzz 120 lives 0 errors, all 11 phone tests pass.
 - **[SYSTEM] repeats cut** (Renzio chose "keep style, cut repeats"): binding a death knight after a fight showed a [SYSTEM] line and a story line saying the same, with the generic champion name ("A knight of the First Dark"). Now one line with the knight's real (unique) name: "[SYSTEM] Ser X rises again as a death knight, yours now."
 - **Bug:** forge.js's `canForge` (which replaced starfall.js's) had lost the check that burning raw iron clean with your own Fire needs the Fire art at D rank. Restored.
