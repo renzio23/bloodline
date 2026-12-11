@@ -1266,9 +1266,13 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
-  } else if (name === "season") {   // v1.5.4 (Renzio): the season report as a pop-up
-    const L = s.ledger || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
-    h = `<h2>Season report <span class="pill">${esc(L.date || s.repDate || "")}</span></h2>${ledgerHtml(s)}${rep.length ? `<div class="log">${rep.map(x => `<p class="${/^\[SYSTEM\]/.test(x) ? "sys" : "small"}">${esc(x)}</p>`).join("")}</div><p class="tiny dim" style="margin:6px 0 0">The full report is on Home. Turn this off in Settings.</p>` : ""}` + close;
+  } else if (name === "season") {   // v1.5.4 (Renzio: "more eye-catching and easy to understand"): tiles with big numbers and the change
+    const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
+    const tile = (k, a, b, cls, extra) => { const d = (b || 0) - (a || 0); return `<div class="lt ${cls || ""}"><div class="lt-k">${k}</div><div class="lt-v">${fmt(b || 0)}</div><div class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "no change"}</div>${extra ? `<div class="lt-x">${extra}</div>` : ""}</div>`; };
+    h = `<div class="lt-head"><div class="tiny dim">The season is over</div><h2 style="margin:2px 0 0">${esc(L.date || s.repDate || "Last season")}</h2></div>
+      <div class="lt-grid">${tile("Gold", F.gold, T.gold, "gold")}${tile("Food", F.food, T.food, "food")}${tile("Men", F.men, T.men, "men", L.trained ? `${fmt(L.trained)} trained in the barracks` : "")}${tile("Renown", F.renown, T.renown, "ren")}${s.origin && (F.dead || T.dead) ? tile("The dead", F.dead, T.dead, "dead") : ""}</div>
+      ${rep.length ? `<div class="lab" style="margin-top:12px">What happened</div><div class="log lt-log">${rep.map(x => /^\[SYSTEM\]/.test(x) ? `<p class="sys">${esc(x)}</p>` : `<p class="small">${esc(x)}</p>`).join("")}</div>` : ""}
+      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Full report on Home · turn this off in Settings</p>`;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
