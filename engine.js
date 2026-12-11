@@ -221,17 +221,40 @@ const COURTLY = { hold_court: 1, feast: 1, hunt_guest: 1, scheme: 1, tourney: 1 
 const AT_SIEGE = { train_sword: 1, train_art: 1, seek: 1, study: 1, rest: 1, cover: 1, scheme: 1 };
 BL.trackOf = (id, opt = {}) => CO_ONLY[id] ? ["co"] : BOTH[id] ? ["hero", "co"] : CAPTAIN_OK[id] ? (opt.captain ? ["co"] : ["hero", "co"]) : ["hero"];
 BL.HERO_SLOTS = 2;
+/* v1.5.9 (Renzio's call): actions grow with what you can do. 1 training action for every 2 training options you have,
+   1 venture action for every 3 fight-and-explore options (at least 1 each). Guardrails (his pick on the card): each option
+   once a season, and every action after the first makes half the renown (as the second always did). Rest, cover and court
+   draw on the same total; leading the army in a war still takes the whole season; a big venture or a long contract
+   takes 2 of your venture actions (or the whole season if you only have 1). */
+BL.POOLS = { train: ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"], venture: ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "hollowexplore", "raisesmith", "gloam", "contracts", "trouble"] };
+BL.poolOf = id => BL.POOLS.train.includes(id) ? "train" : BL.POOLS.venture.includes(id) ? "venture" : null;
+BL.caps = s => s._caps && s._caps.turn === s.turn ? s._caps : { t: 1, v: 1 };
+BL.heroSlots = s => { const c = BL.caps(s); return Math.max(BL.HERO_SLOTS, c.t + c.v); };
+BL.poolCap = (s, p) => p === "train" ? BL.caps(s).t : BL.caps(s).v;
+BL.poolUsed = (s, p) => (BL.used(s).pts || {})[p] || 0;
+const poolNeed = (s, id, opt) => CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BIG[id] ? 2 : 1;
+// "" if this pool can take it now; otherwise why not
+BL.poolWhy = (s, id, opt) => {
+  const p = BL.poolOf(id); if (!p) return "";
+  const U = BL.used(s);
+  if ((U.ids || []).includes(id) && !CAPTAIN_OK[id]) return "You've done that this season. Each one once a season.";
+  const cap = BL.poolCap(s, p), need = poolNeed(s, id, opt), used = BL.poolUsed(s, p);
+  if (need > cap) return U.h ? "This takes your whole season, and you've already done something." : "";
+  if (used + need > cap) return p === "train" ? `You've used your ${cap === 1 ? "training action" : `${cap} training actions`} this season.` : need > 1 && used < cap ? "This takes two of your fight-and-explore actions, and you haven't two left." : `You've used your ${cap === 1 ? "fight-and-explore action" : `${cap} fight-and-explore actions`} this season.`;
+  return "";
+};
+BL.poolFull = (s, id, opt) => !!BL.poolWhy(s, id, opt);
 BL.SLOT2_RENOWN = 0.5;   // the second thing you do in a season makes less of a name (titles keep their pace)
-BL.used = s => { const U = s.used || (s.used = { hero: 0, co: 0 }); if (U.h == null) { U.h = U.hero ? BL.HERO_SLOTS : 0; U.hero2 = 0; U.cos = {}; U.cur = null; } return U; };
-BL.slotsLeft = s => Math.max(0, BL.HERO_SLOTS - BL.used(s).h);
-BL.slotsFor = id => BIG[id] || BOTH[id] || CAPTAIN_OK[id] ? BL.HERO_SLOTS : 1;
+BL.used = s => { const U = s.used || (s.used = { hero: 0, co: 0 }); if (U.h == null) { U.h = U.hero ? BL.HERO_SLOTS : 0; U.hero2 = 0; U.cos = {}; U.cur = null; } if (!U.ids) { U.ids = [U.hero, U.hero2].filter(Boolean); U.pts = { train: 0, venture: 0 }; for (const x of U.ids) { const p = BL.poolOf(x); if (p) U.pts[p]++; } } return U; };
+BL.slotsLeft = s => Math.max(0, BL.heroSlots(s) - BL.used(s).h);
+BL.slotsFor = id => BIG[id] || BOTH[id] || CAPTAIN_OK[id] ? 2 : 1;
 /* v1.1.3 (Renzio): leading your company on a short job (an escort, a bandit camp, raiders, trouble in your lands) takes one
    of your actions; a long one (holding Wolfgap for a season, a lords' border war) and wars still take both. You lead one job a season. */
 const LONG_JOB = { pass: 1, skirmish: 1 };
-BL.leadSlots = (s, id, o) => { if (id === "contracts") { const c = s.contracts.find(x => x.id === (o && o.id)); return c && LONG_JOB[c.kind] ? BL.HERO_SLOTS : 1; } return CAPTAIN_OK[id] ? 1 : BL.slotsFor(id); };
+BL.leadSlots = (s, id, o) => { if (id === "contracts") { const c = s.contracts.find(x => x.id === (o && o.id)); return c && LONG_JOB[c.kind] ? 2 : 1; } return CAPTAIN_OK[id] ? 1 : BL.slotsFor(id); };
 BL.ledThisSeason = s => { const U = BL.used(s); return [U.hero, U.hero2].some(x => CAPTAIN_OK[x]); };
-BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.slotsLeft(s) < BL.leadSlots(s, id, o) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
-BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || Object.values(U.cos).includes(id); };
+BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.poolWhy(s, id, o) ? BL.poolWhy(s, id, o) : BL.slotsLeft(s) < Math.min(BL.leadSlots(s, id, o), BL.poolCap(s, "venture")) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
+BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || (U.ids || []).includes(id) || Object.values(U.cos).includes(id); };
 BL.freeCos = s => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && !U.cos[c.id]); };
 /* v1.3.1 (Renzio): your Marshal (Master-at-arms) or the First Pillar can lead a job in a captain's place, once a
    season each. They take the best free company and command it with their own skill; the replay shows their seat symbol. */
@@ -239,9 +262,12 @@ BL.seatLeader = function (s, by) {
   const K = s.court; if (!K) return null;
   if (by === "marshal") { const c = K.seats && K.seats.marshal; return c ? { name: c.name, skill: Math.min(10, (c.skill || 3) + 1), traits: [], by } : null; }
   if (by === "keeper") { const w = (K.wall || []).find(x => x.keeper); return w ? { name: w.name, skill: Math.min(10, (w.skill || 3) + 1), traits: [], by } : null; }
+  // v1.5.9 (Renzio): any Pillar can lead too, by "pillar:<id>"
+  if (String(by).startsWith("pillar:")) { const w = (K.wall || []).find(x => x.id === +by.slice(7) && !x.keeper); return w ? { name: w.name, skill: Math.min(10, (w.skill || 3) + 1), traits: [], by } : null; }
   return null;
 };
-BL.seatLeaders = s => ["marshal", "keeper"].map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn));
+BL.seatSrc = (s, by) => { const K = s.court; if (!K) return null; if (by === "marshal") return K.seats && K.seats.marshal; if (by === "keeper") return (K.wall || []).find(x => x.keeper); if (String(by).startsWith("pillar:")) return (K.wall || []).find(x => x.id === +by.slice(7)); return null; };
+BL.seatLeaders = s => ["marshal", "keeper"].concat(((s.court && s.court.wall) || []).filter(w => !w.keeper).map(w => "pillar:" + w.id)).map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn));
 BL.leaderOf = function (s, co) {   // the company that goes, with whoever really commands it
   const by = s._ledBy, p = co && by && BL.seatLeader(s, by);
   if (!p) return co;
@@ -252,17 +278,20 @@ BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort((a, b) => (b.cap
 BL.actions = function (s) {
   const U = BL.used(s), left = BL.slotsLeft(s), free = BL.freeCos(s).length, anyCo = s.companies.some(c => c.men > 0);
   let A = s.siege && BL.siegeActions ? BL.siegeActions(s).concat(baseActions(s).filter(a => AT_SIEGE[a.id])) : baseActions(s);
+  { const nT = A.filter(a => BL.POOLS.train.includes(a.id)).length, nV = A.filter(a => BL.POOLS.venture.includes(a.id)).length;
+    s._caps = { turn: s.turn, t: Math.max(1, Math.floor(nT / 2)), v: Math.max(1, Math.floor(nV / 3)) }; }
+  const left2 = BL.slotsLeft(s);
   for (const a of A) {
     a.track = CAPTAIN_OK[a.id] ? "co" : BL.trackOf(a.id).length > 1 ? "both" : BL.trackOf(a.id)[0];
     a.big = !!(BIG[a.id] || a.track === "both");
-    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && left >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s); }
+    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s); }
     if (!a.ok) continue;
     const needCo = a.track !== "hero" && anyCo;
     if (needCo && !free) { a.ok = false; a.why = "Every company has had its work this season."; }
-    else if (a.track === "both" && left < BL.HERO_SLOTS) { a.ok = false; a.why = left ? "Leading the army takes your whole season, and you've already done something." : "Leading the army takes your season, and you've used it."; }
-    else if (a.track === "hero" && !left) { a.ok = false; a.why = "You've already had your season."; }
-    else if (COURTLY[a.id] && [U.hero, U.hero2].some(x => COURTLY[x])) { a.ok = false; a.why = "You've already given this season to court business. Politics keep their own pace."; }
-    else if (a.track === "hero" && BIG[a.id] && left < BL.HERO_SLOTS) { a.ok = false; a.why = "This takes your whole season, and you've already done something."; }
+    else if (a.track === "both" && U.h > 0) { a.ok = false; a.why = left2 ? "Leading the army takes your whole season, and you've already done something." : "Leading the army takes your season, and you've used it."; }
+    else if (a.track === "hero" && !left2) { a.ok = false; a.why = "You've already had your season."; }
+    else if (a.track === "hero" && BL.poolFull(s, a.id)) { a.ok = false; a.why = BL.poolWhy(s, a.id); }
+    else if (COURTLY[a.id] && (U.ids || []).some(x => COURTLY[x])) { a.ok = false; a.why = "You've already given this season to court business. Politics keep their own pace."; }
     else if (CAPTAIN_OK[a.id] && !a.lead && !a.byCaptain) { a.ok = false; a.why = "You've used your season, and no free company has a captain to lead it."; }
   }
   return A;
@@ -304,7 +333,13 @@ BL.act = function (s, id, opt = {}) {
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
   s._slot2 = 0;
-  if (tr.includes("hero")) { const n = CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BL.slotsFor(id); if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; } U.h = Math.min(BL.HERO_SLOTS, U.h + n); s.lastAct = id; }
+  if (tr.includes("hero")) {
+    if (BL.poolOf(id) && BL.poolWhy(s, id, opt)) return false;
+    const P = BL.poolOf(id), need = CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BL.slotsFor(id), whole = BOTH[id] || (P && need > BL.poolCap(s, P));
+    const n = whole ? BL.heroSlots(s) : need;
+    if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; }
+    U.ids.push(id); if (P) U.pts[P] = Math.min(BL.poolCap(s, P), U.pts[P] + need);
+    U.h = Math.min(BL.heroSlots(s), U.h + n); s.lastAct = id; }
   if (tr.includes("co")) {
     // which companies go: the ones picked (or every free one), always with the captain's own
     if (opt.send && !Array.isArray(opt.cos)) opt = Object.assign({}, opt, { cos: Object.keys(opt.send).filter(k => +opt.send[k] > 0).map(Number).concat((opt.co2 || []).map(Number)) });   // v1.4
@@ -1419,7 +1454,7 @@ function endSeason(s) {
   const mk = { gold: Math.floor(s.gold), food: Math.floor(s.food), men: BL.men(s), renown: Math.floor(s.renown), dead: BL.hollowCount ? BL.hollowCount(s) : 0, kinds: s.companies.reduce((a, c) => { a[c.type] = (a[c.type] || 0) + c.men; return a; }, {}) };
   s.ledger = s.mark ? { from: s.mark, to: mk, trained: s.trainedNow || 0, date: BL.date(s) } : null; s.mark = mk; s.trainedNow = 0;
   // advance time
-  s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null }; s._slot2 = 0;
+  s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null, ids: [], pts: { train: 0, venture: 0 } }; s._slot2 = 0;
   s.turn++; s.season = (s.season + 1) % 4; if (s.season === 0) { s.year++; s.hero.age++; ageing(s); }
   if (s.dead) return;
   // events

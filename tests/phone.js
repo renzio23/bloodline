@@ -11,7 +11,8 @@ module.exports = function phone(page) {
   const shutSheet = async sel => {
     if (!(await loc("#sheet:not([hidden])").count())) return;
     const t = loc(sel).first(); if (!(await t.count()) || (await t.evaluate(el => !!el.closest("#sheet")))) return;
-    const c = loc('#sheet [data-a="close"]'); if (await c.count()) { await c.first().click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < 4 && (await loc("#sheet:not([hidden])").count()); i++) {   // v1.5.9: one pop-up can follow another (a birth, then the season report)
+      const c = loc('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); }
   };
   const fix = sel => { const m = typeof sel === "string" && sel.match(ACT); return m ? (m[2] ? `.tile:not(.no)[data-id="${m[1]}"]` : `[data-a="tile"][data-id="${m[1]}"]`) : sel; };
   page.locator = (sel, o) => loc(fix(sel), o);

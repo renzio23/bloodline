@@ -627,19 +627,25 @@ BL.gift = function (s, id) {
 
 /* ================= sending lords on campaign ================= */
 BL.awayCompanies = s => s.realm ? [].concat(...s.realm.campaigns.map(c => c.cos || [])) : [];
-BL.campaignTargets = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, men: t.men })), ...BL.troubles(s).map(id => ({ kind: "trouble", id, men: s.realm.hold[id].trouble.men })),
+// v1.5.9 (Renzio): several lords can ride together; a target already being fought leaves the list
+BL.inField = (s, id) => s.realm.campaigns.some(c => c.lord === id || (c.with || []).includes(id));
+BL.campaignTargets = s => _campT(s).filter(t => !s.realm.campaigns.some(c => c.target.kind === t.kind && c.target.id === t.id));
+const _campT = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, men: t.men })), ...BL.troubles(s).map(id => ({ kind: "trouble", id, men: s.realm.hold[id].trouble.men })),
   ...BL.warTargets(s).filter(id => !BL.crownHouse(s, s.realm.hold[id].liege)).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];
 BL.sendCampaign = function (s, o) {
   const R = s.realm, L = R.hold[o.lord] && R.hold[o.lord].lord; if (!L || R.hold[o.lord].liege !== "you") return "Choose a sworn lord.";
-  if (R.campaigns.some(c => c.lord === o.lord)) return `${L.name} is already in the field.`;
+  if (BL.inField(s, o.lord)) return `${L.name} is already in the field.`;
+  const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !BL.inField(s, id));
+  if (R.campaigns.some(c => c.target.kind === o.target.kind && c.target.id === o.target.id)) return "Someone is already on that task.";
   if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h).trim()); }
   const co = o.co ? s.companies.find(c => c.id === o.co) : null;
   const ward = o.wall && BL.wallById ? BL.wallById(s, o.wall) : null;
   if (ward && R.campaigns.some(c => c.wall === ward.id)) return `${ward.name} is already in the field.`;
-  R.campaigns.push({ lord: o.lord, target: o.target, orders: o.orders || "careful", wall: ward ? ward.id : null, co: co ? co.id : null, cos: (o.cos || []).filter(id => s.companies.some(c => c.id === id)), left: 1, stage: "march" });
+  R.campaigns.push({ lord: o.lord, target: o.target, orders: o.orders || "careful", wall: ward ? ward.id : null, with: withL, co: co ? co.id : null, cos: (o.cos || []).filter(id => s.companies.some(c => c.id === id)), left: 1, stage: "march" });
   L.op = clamp(L.op + (L.traits.includes("glory") ? 6 : 3) - (co && L.traits.includes("proud") ? 10 : 0), 0, 100);
   if (ward) L.op = clamp(L.op + (L.traits.includes("proud") ? -4 : 4), 0, 100);
-  return `${L.name} rides out${ward ? ` with ${ward.name} of the Pillars` : ""}${co ? ` ${ward ? "and" : "with"} ${co.captain.name} at ${L.sex === "f" ? "her" : "his"} side` : ""}.`;
+  for (const id of withL) { const L2 = R.hold[id].lord; L2.op = clamp(L2.op + (L2.traits.includes("glory") ? 6 : 3), 0, 100); }
+  return `${L.name}${withL.length ? ` and ${withL.map(id => R.hold[id].lord.name).join(" and ")}` : ""} ride${withL.length ? "" : "s"} out${ward ? ` with ${ward.name} of the Pillars` : ""}${co ? ` ${ward ? "and" : "with"} ${co.captain.name} at ${L.sex === "f" ? "her" : "his"} side` : ""}.`;
 };
 function campaignsTick(s) {
   const R = s.realm;
@@ -652,7 +658,8 @@ function campaignsTick(s) {
     else if (t.kind === "threat") { const th = R.threats.find(x => x.id === t.id); if (!th) { say(s, `${L.name} arrived at ${hm(t.id)} to find the siege already over.`); return false; } enemy = th.men * 0.95 * C.HOUSES[th.house].q; tname = `House ${C.HOUSES[th.house].name}'s siege of ${hm(t.id)}`; terrain = HD(t.id).terrain; }
     else { const tr = R.hold[t.id]; if (tr.liege === "you") return false; const D = BL.defenders(s, t.id); enemy = (c.stage === "siege" ? 0 : D.field * 0.9 * D.q); tname = hm(t.id); terrain = HD(t.id).terrain; }
     const lent = (c.cos || []).map(id => s.companies.find(x => x.id === id)).filter(Boolean);
-    const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x), 0);
+    c.with = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you"); const allies = c.with.map(id => R.hold[id]);
+    const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + c.with.reduce((a, id) => a + R.hold[id].levy * 0.85 * (HD(id).q || 1), 0) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x), 0);
     const ratio = mine / Math.max(1, enemy);
     const glory = L.traits.includes("glory"), coward = L.traits.includes("coward"), honest = L.traits.includes("honest") || !!minder;
     // talking a rebel down
@@ -666,7 +673,7 @@ function campaignsTick(s) {
       const gen = (L.gen + (minder ? minder.skill / 3 : 0)) * 0.04;
       const x = Math.log(ratio) * 1.6 + gen + (glory ? 0.1 : 0) + gauss(s) * 0.8;
       won = x > 0; lossY = clamp(0.06 + 0.12 * sig(-x * 1.5), 0.04, 0.35); lossT = clamp(0.1 + 0.25 * sig(x * 1.5), 0.05, 0.5);
-      r.levy = Math.round(r.levy * (1 - lossY)); for (const x2 of lent) x2.men = Math.round(x2.men * (1 - lossY));
+      r.levy = Math.round(r.levy * (1 - lossY)); for (const h of allies) h.levy = Math.round(h.levy * (1 - lossY)); for (const x2 of lent) x2.men = Math.round(x2.men * (1 - lossY));
       s.companies = s.companies.filter(x2 => x2.men > 0);
     }
     const realLoss = Math.round((r.levy / Math.max(0.01, 1 - lossY)) * lossY);
@@ -677,6 +684,7 @@ function campaignsTick(s) {
     else if (minder) bond(minder, won ? 5 : 2);
     let loot = won && enemy > 0 ? Math.round(enemy * rf(s, 0.2, 0.45)) : 0;
     const greedy = L.traits.includes("greedy") && !minder, cruel = L.traits.includes("cruel") && !minder;
+    for (const h of allies) h.lord.op = clamp(h.lord.op + (won ? 3 : -4), 0, 100);
     if (!won) { L.op = clamp(L.op - 6, 0, 100); say(s, `Dispatch from ${L.name}: beaten at ${tname}. ${lossTxt}.`); return false; }
     if (t.kind === "trouble") { clearTrouble(s, t.id, `by ${L.name}`); }
     if (t.kind === "threat") { const th = R.threats.find(x2 => x2.id === t.id); if (th) { R.houses[th.house].weary += 2; R.threats = R.threats.filter(x2 => x2 !== th); } }

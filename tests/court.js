@@ -39,8 +39,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve();
     if ((await ev(() => window.BL.used(window.__BL_UI.S).h)) !== 1) errors.push(`${tag}: first action didn't take one slot`);
     await shot("00a-one-left");
-    await tap('[data-a="act"][data-id="train_sword"]'); await resolve();
-    if ((await ev(() => window.BL.slotsLeft(window.__BL_UI.S))) !== 0) errors.push(`${tag}: second action not taken`);
+    await tap('[data-a="act"][data-id="seek"]'); await resolve();
+    if (await ev(() => window.BL.slotsLeft(window.__BL_UI.S) !== window.BL.heroSlots(window.__BL_UI.S) - 2)) errors.push(`${tag}: second action not taken`);
     const nCos = await ev(() => window.BL.freeCos(window.__BL_UI.S).length);
     if (nCos >= 2 && (await ev(() => window.__BL_UI.S.contracts.length))) {
       await tap('[data-a="act"][data-id="contracts"]'); await shot("00b-who-goes");

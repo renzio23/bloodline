@@ -216,11 +216,11 @@ BL.captainsAfterBattle = function (s, b) {
   for (const m of cmdrs) {
     if (!m.by || b.result === "declined") continue;
     const K = s.court; if (!K) continue;
-    const p = m.by === "marshal" ? K.seats && K.seats.marshal : (K.wall || []).find(x => x.keeper);
+    const p = BL.seatSrc(s, m.by);
     if (!p || p.name !== m.name) continue;
     const r = roll(p, RISK.cmd);
     if (r === "dead") {
-      if (m.by === "keeper" && BL.wallFall) { say(s, `${p.name}, First Pillar, fell ${at}.`); BL.wallFall(s, p, at); }
+      if (m.by !== "marshal" && BL.wallFall) { say(s, `${p.name}, ${m.by === "keeper" ? "First Pillar" : "of the Pillars"}, fell ${at}.`); BL.wallFall(s, p, at); }
       else { say(s, `${p.name}, your ${BL.seatName ? BL.seatName(s, "marshal") : "Marshal"}, fell ${at}. The seat is empty.`); chron(s, `${p.name} fell ${at}.`, true); K.seats.marshal = null; }
     } else if (r === "hurt") { p.hurt = s.turn + 4; say(s, `${p.name} was badly wounded ${at}. Out for a year.`); }
   }
@@ -233,7 +233,7 @@ BL.captainsAfterBattle = function (s, b) {
 const _seat = BL.seatLeader;
 BL.seatLeader = function (s, by) {
   const p = _seat(s, by); if (!p) return p; const K = s.court;
-  const src = by === "marshal" ? K.seats.marshal : (K.wall || []).find(x => x.keeper);
+  const src = BL.seatSrc(s, by);
   if (src && BL.hurt(s, src)) return null;
   p.sword = src && src.sword != null ? src.sword : 2; return p;
 };

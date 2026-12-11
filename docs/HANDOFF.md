@@ -24,10 +24,18 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.5.9 built, not pushed yet: small fixes (12 Dec)
+## v1.5.9 built, not pushed yet: more actions, Pillars lead, lords ride together, births, goals explained (12 Dec)
+- **Actions grow with your options** (his call, his pick "as asked, with guardrails"): 1 training action per 2 training options, 1 venture action per 3 fight-and-explore options (min 1 each), total = BL.heroSlots(s) (min 2). Each option once a season (contracts/trouble excepted); every action after the first gives half renown; a big venture or long contract takes 2 venture actions (whole season if the cap is 1); war still takes the whole season; court stays one a season. engine.js BL.POOLS / BL.caps / poolWhy; UI pill "N actions · train a/b · fight & explore c/d". Sim: Lord median season 47 (was 48), sword S 96% at y24; crownsim 60: High Lord 55, King 12. The bot (tools/play.js) doesn't use the extra actions yet.
+- **Any Pillar can lead a contract** (his ask), not just the First Pillar: leader keys "pillar:<id>" (BL.seatLeader / BL.seatSrc), shown as "Pillar"; a Pillar who falls leaves the Pillars.
+- **Several sworn lords can ride on one task** (his ask): tap more than one lord in Send a lord; their levies fight together (campaign.with), losses and opinion shared. A task someone is already on leaves the list (BL.campaignTargets filters; BL.inField). Province seats always show in the list, marked "(province seat)".
+- **Results pop-up for court and intrigue** (hold court, scheme, feast, hunt guests, root out the cult): Done / It went badly, with gold, renown, men, infamy, suspicion when they change.
+- **Births are announced** (he found his children only on the family page): a pop-up "A son / A daughter / Twins!" with a name box (BL.nameChild; s.newborns).
+- **Tap a next-title goal** (Home) for how to reach it; "Hold a province seat" lists the seats in reach with their field armies.
+- **Contract board says who can't go** (his "6,000 men but I can only send 2,800"): companies already on a job this season or away with a lord are listed under "Not free this season". Not a bug: each company does one job a season, and a job you take yourself with no picks (e.g. Deal with trouble, Drill) takes every free company. Free companies on their last season show "last season" not "0 seasons left".
+- **Forging starfall, explained**: before you have iron, the Hero tab shows a "Forging starfall" card with the 4 steps (find iron via the deep-Hollow call as a lord, a smith who knows the old way, clean the iron, gold) and which you've done.
 - Results pop-up: a fight you won reads Victory (engine keeps s.fightN / s.lastFight); before, losing 30%+ health made a won hunt say "It went badly".
 - Women knights were "Ser Gwen", "Ser Odette": Pillars candidates and tourney champions now use Dame; old saves fixed on load (household.js dameFix). Male names Aubrey and Joscelin (read as women's names) swapped for Roderic and Brannoc.
-- Numbers: fuzz 120 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
+- Numbers: fuzz 240 lives 0 errors (half as lords), 56 old saves 0 errors, dynastysim fine, all 11 phone tests pass (tests/court.js second action now Seek lore: each option once a season).
 
 ## v1.5.8 pushed live (b160726): vertical-only screen, venture results (12 Dec)
 - The page could slide sideways (a long Next-title chip made Home 421px wide on a 375px phone). html/body overflow-x hidden + overscroll-behavior-x none; non-button chips wrap.

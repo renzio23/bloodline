@@ -88,7 +88,17 @@ function births(s) {
   if (mother && chance(s, 0.02)) { p.dead = 1; s.queue.push("spouse_died:birth"); }
   if (!mother && chance(s, 0.25)) { s.hero.hp = Math.max(1, Math.round(s.hero.hp * 0.5)); t += " It was a hard birth."; }
   say(s, t); s.stop = s.stop || "event";
+  // v1.5.9 (Renzio: "I only found out I had children from the family page"): announce the birth and let you name them
+  s.newborns = (s.newborns || []).concat([a.id].concat(twins ? [s.dyn.kids[s.dyn.kids.length - 1].id] : [])).slice(-4);
 }
+BL.nameChild = function (s, id, name) {
+  const k = (s.dyn && s.dyn.kids || []).find(x => x.id === id); name = String(name || "").replace(/[<>]/g, "").trim().slice(0, 24);
+  if (!k || !name || name === k.name) return "";
+  const old = k.name; k.name = name;
+  const last = (s.chronicle || []).slice(-6); for (const e of last) if (e && typeof e.t === "string" && e.d === BL.date(s)) e.t = e.t.replace(old, name);
+  for (let i = 0; i < (s.report || []).length; i++) if (typeof s.report[i] === "string") s.report[i] = s.report[i].replace(old, name);
+  return `You name ${k.sex === "f" ? "her" : "him"} ${name}.`;
+};
 
 /* ================= education ================= */
 BL.tutors = function (s, k) {
