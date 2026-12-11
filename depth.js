@@ -17,7 +17,7 @@ C.AGENDAS = {
   peace: { name: "Peace", desc: h => `wants peace with House ${HN(h)}. ${"His"} fields are burning.` },
   lowtax: { name: "Lower taxes", desc: () => "wants your taxes back down to what people expect." },
   harsh: { name: "Hard justice", desc: () => "wants harsh justice: gallows on the roads, and outlaws hanged." },
-  match: { name: "A match for his heir", desc: () => "wants you to arrange a good marriage for his heir, into a great house." },
+  match: { name: "A match for the heir", desc: () => "wants you to arrange a good marriage for his heir, into a great house." },
   honour: { name: "Recognition", desc: () => "wants to be seen: a gift, a place at your table, your thanks in front of the others." }
 };
 C.FACTIONS = {
@@ -66,7 +66,7 @@ function agendaMet(s, id) {
   return false;
 }
 BL.agendaMet = agendaMet;
-BL.agendaText = (s, id) => { const L = LORD(s, id), A = L && L.agenda; return A ? `${L.name} ${C.AGENDAS[A.kind].desc(A.h).replace("His", L.sex === "f" ? "Her" : "His")}` : ""; };
+BL.agendaText = (s, id) => { const L = LORD(s, id), A = L && L.agenda; if (!A) return ""; const d = C.AGENDAS[A.kind].desc(A.h); return `${L.name} ${L.sex === "f" ? d.replace(/\bHis\b/g, "Her").replace(/\bhis\b/g, "her") : d}`; };
 function agendasSeason(s) {
   const D = s.dep;
   for (const id of BL.sworn(s)) {
@@ -206,7 +206,7 @@ function lordSecretsSeason(s) {
   const L = BL.sworn(s).filter(id => !s.dep.ledger.some(e => e.kind === "secret" && e.hold === id && !e.used)); if (!L.length) return;
   const id = pick(s, L), lord = LORD(s, id);
   const what = pick(s, ["has been skimming the King's tolls", "keeps a second family in Harrowgate", "wrote to House " + HN(pick(s, Object.keys(C.HOUSES))) + " about changing sides", "killed his brother on a hunt, and called it an accident", "owes the moneylenders more than his lands are worth"]);
-  ledger(s, { kind: "secret", hold: id, desc: `${lord.name} ${what}.` });
+  ledger(s, { kind: "secret", hold: id, desc: `${lord.name} ${lord.sex === "f" ? what.replace(/\bhis\b/g, "her") : what}.` });
   plog(s, `Your spymaster learned something about ${lord.name}.`);
 }
 

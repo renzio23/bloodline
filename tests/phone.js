@@ -40,7 +40,7 @@ module.exports = function phone(page) {
     if (m) {
       if (!(await loc(`.tile.on[data-id="${m[1]}"]`).count())) { await loc(`[data-a="tile"][data-id="${m[1]}"]`).first().click(); await page.waitForTimeout(60); }
       await loc(`[data-a="act"][data-id="${m[1]}"]`).first().click();
-    } else { await shutSheet(sel); await loc(sel).first().click(); }
+    } else { await shutSheet(sel); const el = loc(sel).first(); if (await el.count()) await el.evaluate(e => { for (let d = e.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; }); await el.click(); }   // v1.6.0: buttons can sit in a folded card
     await page.waitForTimeout(120);
     // v1.5.7: "end the season with actions left?" asks first; the tests mean it
     if (typeof sel === "string" && sel.includes('"endturn"') && (await loc('#sheet [data-a="endforce"]').count())) { await loc('#sheet [data-a="endforce"]').first().click(); await page.waitForTimeout(120); }

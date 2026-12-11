@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.9";              // keep in step with sw.js
+const APP_VERSION = "v1.6.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -216,11 +216,11 @@ function kindsLine(a, b) {
   return `<div class="lt-kinds">${ks.map(k => { const u = C.UNITS[k], n = b[k] || 0, d = n - (a[k] || 0), nm = u ? u.plural : k;
     return `<div class="lt-kind"><span class="lt-kn">${esc(nm[0].toUpperCase() + nm.slice(1))}</span><b>${fmt(n)}</b>${d ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</span>` : ""}</div>`; }).join("")}</div>`;
 }
-function ledgerHtml(s) {
+function ledgerHtml(s) {   // v1.6.0 (Renzio: too wordy): one line of changes; the full report is a tap away
   const L = s.ledger; if (!L || !L.from) return "";
-  const d = (a, b) => { const x = b - a; return x ? ` <span style="color:${x > 0 ? "var(--ok)" : "var(--bad)"}">(${x > 0 ? "+" : "−"}${fmt(Math.abs(x))})</span>` : ""; };
-  const row = (k, a, b, extra) => `<dt>${k}</dt><dd>${a === b ? fmt(b) : `${fmt(a)} → ${fmt(b)}`}${d(a, b)}${extra || ""}</dd>`;
-  return `<dl class="kv" style="margin:0 0 8px">${row("Gold", L.from.gold, L.to.gold)}${row("Food", L.from.food, L.to.food)}${L.from.men || L.to.men ? row("Men", L.from.men, L.to.men, L.trained ? ` <span class="dim">· ${fmt(L.trained)} trained in the barracks</span>` : "") : ""}${row("Renown", L.from.renown, L.to.renown)}${s.origin && (L.from.dead || L.to.dead) ? row("The dead", L.from.dead, L.to.dead) : ""}</dl>`;
+  const c = (k, a, b) => { const x = (b || 0) - (a || 0); return x ? `<span class="nowrap">${k} <b style="color:${x > 0 ? "var(--ok)" : "var(--bad)"}">${x > 0 ? "+" : "−"}${fmt(Math.abs(x))}</b></span>` : ""; };
+  const bits = [c("Gold", L.from.gold, L.to.gold), c("Food", L.from.food, L.to.food), c("Men", L.from.men, L.to.men), c("Renown", L.from.renown, L.to.renown), s.origin ? c("Dead", L.from.dead, L.to.dead) : ""].filter(Boolean);
+  return `<div class="small" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px">${bits.join("") || '<span class="dim">Nothing changed.</span>'}<button class="chip" data-a="ledgeropen" style="margin-left:auto">Full report</button></div>`;
 }
 function tabHome(s) {
   let h = statsBlock(s);
@@ -252,9 +252,9 @@ const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a
 function nextBar(s, top) {
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
   const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s);
-  const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.orders.idlework ? "Your company hires out for coin and food." : "Your company sits idle.";
+  const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.orders.idlework ? "Your company hires out." : "Your company sits idle.";
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
-  return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${!U.h ? "You haven't acted. " : left ? `You have ${left === 1 ? "one action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
+  return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "hollowexplore", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
@@ -337,21 +337,26 @@ function smithCard(s) {
   const M = BL.smiths(s), F = BL.sf ? BL.sf(s) : {}, iron = BL.direct(s).some(id => C.HOLDING_RES[id] === "iron");
   const row = (t, d) => `<div class="small" style="margin:4px 0"><b>${esc(t)}</b> <span class="muted">${esc(d)}</span></div>`;
   let h = "";
-  h += M.master ? row(M.master.name, `Master smith. Steel for your companies and your own arms costs less${iron ? ", and less again with your iron mine" : ""}. 15 gold a season.`)
+  h += M.master ? row(M.master.name, `Master smith: arms cost less${iron ? " (less again with your mine)" : ""}. 15 gold a season.`)
     : (() => { const why = BL.canHireMaster(s); return `<button class="btn" data-a="hiresmith" data-id="master" ${why ? "disabled" : ""}><b>Hire a master smith</b><span>${esc(why || `300 gold, then 15 a season. Re-equipping companies costs 15% less, your own arms 20% less${iron ? ", on top of your iron mine" : ""}.`)}</span></button>`; })();
-  if (M.halloran) h += row(M.halloran.name, "A Halloran of Starcrest. Knows the old way of starfall iron. Asks where raw ore comes from. 20 gold a season.");
-  else if (BL.sf && (F.n || F.iron || F.raw || F.lore)) { const why = BL.canHireHalloran(s); h += `<button class="btn" data-a="hiresmith" data-id="halloran" ${why ? "disabled" : ""}><b>Ask Starcrest for a Halloran smith</b><span>${esc(why || "500 gold, then 20 a season. Knows the old way. Raw Hollow ore will make him wonder.")}</span></button>`; }
-  if (M.dead || F.smith) h += row(`${(M.dead || 0) + (F.smith ? 1 : 0)} of the old smiths`, `Dead, bound to your forge. They know the old way but can't make holy fire${F.smith ? " (Wendric among them)" : ""}.`);
+  if (M.halloran) h += row(M.halloran.name, "Halloran of Starcrest: knows the old way. 20 gold a season.");
+  else if (BL.sf && (F.n || F.iron || F.raw || F.lore)) { const why = BL.canHireHalloran(s); h += `<button class="btn" data-a="hiresmith" data-id="halloran" ${why ? "disabled" : ""}><b>Ask Starcrest for a Halloran smith</b><span>${esc(why || "500 gold, then 20 a season. Raw Hollow ore will make him wonder.")}</span></button>`; }
+  if (M.dead || F.smith) h += row(`${(M.dead || 0) + (F.smith ? 1 : 0)} of the old smiths`, `Bound to your forge: the old way, but no holy fire${F.smith ? " (Wendric among them)" : ""}.`);
   return `<div class="card"><h2>Your smiths</h2>${h}</div>`;
 }
 function heroBlades(s) {
   if (!s.crown) return "";
   const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^cap:/.test(s.crown.blades[b].at));
   if (!mine.length && !given.length) return "";
-  return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it. Give one to a captain: their company fights 8% harder. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head.")}${mine.map(b => `<div class="co">${bladeSvg(b)}<div class="top"><b>${esc(C.BLADES[b].name)}</b> <span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}${s.hero.blade === b ? '<span class="pill gold">You carry it</span>' : ""}</div><p class="small muted" style="margin:2px 0">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
-    <div class="row">${s.hero.blade !== b ? `<button class="btn" data-a="wield" data-b="${b}"><b>Carry it</b></button>` : ""}${s.companies.slice(0, 3).map(c => `<button class="btn" data-a="giveblade" data-b="${b}" data-co="${c.id}"><b>Give to ${esc(c.captain.name.split(" ")[0])}</b><span>${esc(c.name)}</span></button>`).join("")}</div></div>`).join("")}
-    ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}
-    <p class="tiny dim" style="margin:6px 0 0">Carrying a blade makes you deadlier and your lords prouder to serve. Given to a captain, it binds them to you.</p></div>`;
+  // v1.6.0 (Renzio: screens too wordy): the blade you carry stays open; the rest fold to one line
+  const pills = b => `<span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}`;
+  const body = b => `${bladeSvg(b)}<p class="small muted" style="margin:2px 0 6px">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>`;
+  const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
+  return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head.")}
+    ${carried.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b> ${pills(b)}<span class="pill gold">You carry it</span></div>${body(b)}</div>`).join("")}
+    ${rest.map(b => fold("bl-" + b, `<b>${esc(C.BLADES[b].name)}</b> ${pills(b)}`, body(b), "row-fold")).join("")}
+    ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}</div>`;
 }
 /* ---------- v0.2a: home cards ---------- */
 const HNm = id => C.HOLDINGS[id].name.replace(/^the /, "The ");
@@ -411,7 +416,7 @@ function tabHero(s) {
     ${raw > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[h.lore]}. Seek lore.</p>` : ""}
     <p class="small muted" style="margin:8px 0 0">Hollow ${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))} · Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}</p>
     ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
-  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${smithCard(s)}${forgeCard(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal</h2><p class="small muted" style="margin:0 0 6px">Stop hiding. Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}`;
+  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${smithCard(s)}${forgeCard(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal ${ibtn("i-reveal")}</h2>${itxt("i-reveal", "Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver.")}<p class="small muted" style="margin:0 0 6px">Stop hiding. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}`;
   const P3 = `<div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
     ${Object.keys(C.TACTICS).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
     ${s.books.length ? `<p class="small muted" style="margin:10px 0 0">Your war books: ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
@@ -429,10 +434,10 @@ function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(
       const twins = s.companies.filter(x => x.type === c.type && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy);
       return `<div class="co"><div class="top"><b>${esc(s.title >= 4 ? kindName(c) + (twins.length > 1 ? ` ${twins.indexOf(c) + 1}` : "") : coLabel(s, c))}</b>${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}</span></div>
       <div class="small muted">${C.GEAR[c.gear].name} · ${C.VETERANCY[v].name}${Object.keys(c.drills).length ? ` · drilled: ${Object.keys(c.drills).map(t => C.TACTICS[t].name.toLowerCase()).join(", ")}` : ""}</div>
-      ${(() => { const nx = C.VETERANCY[v + 1]; if (!nx) return `<div class="tiny dim" style="margin-top:2px">Elite: as seasoned as men get.</div>`;   // v1.3.9 (Renzio): see their progress
-        const lo = C.VETERANCY[v].xp, x = Math.max(0, c.xp - lo), need = nx.xp - lo; return `<div class="tiny dim" style="margin-top:4px">${esc(C.VETERANCY[v].name)} · ${Math.floor(x * 10) / 10}/${need} to ${esc(nx.name)} <span class="dim">(win +1 · loss or drill +0.5)</span></div>${bar(x, need, "#d8ac3c")}`; })()}
-      ${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>`) : ""}
-      <div class="row" style="margin-top:4px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${sw !== null && !c.house && !/stay sellswords/.test(sw) ? `<button class="btn" data-a="cosworn" data-id="${c.id}" ${sw ? "disabled" : ""}><b>${!sw && BL.swearRoom && BL.swearRoom(s, c) < c.men ? `Take ${fmt(BL.swearRoom(s, c))} into service` : "Take into service"}</b><span>${sw ? esc(sw) : `${fmt(BL.swearCost(s, c))} gold. Wages −20%, no hiring out.${BL.swearRoom && BL.swearRoom(s, c) < c.men ? ` Your lands keep ${fmt(BL.householdCap(s))}; the other ${fmt(c.men - BL.swearRoom(s, c))} stay sellswords.` : ""}`}</span></button>` : ""}${same.length && !c.levy ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div></div>`; }
+      ${(() => { const nx = C.VETERANCY[v + 1]; if (!nx) return "";   // v1.3.9 (Renzio): see their progress
+        const lo = C.VETERANCY[v].xp, x = Math.max(0, c.xp - lo), need = nx.xp - lo; return `<div class="tiny dim" style="margin-top:4px">${esc(C.VETERANCY[v].name)} · ${Math.floor(x * 10) / 10}/${need} to ${esc(nx.name)} </div>${bar(x, need, "#d8ac3c")}`; })()}
+      ${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button><div class="row" style="margin-top:6px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`) : `<div class="row" style="margin-top:4px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`}
+      ${sw !== null && !c.house && !/stay sellswords/.test(sw) ? `<div class="row" style="margin-top:4px"><button class="btn" data-a="cosworn" data-id="${c.id}" ${sw ? "disabled" : ""}><b>${!sw && BL.swearRoom && BL.swearRoom(s, c) < c.men ? `Take ${fmt(BL.swearRoom(s, c))} into service` : "Take into service"}</b><span>${sw ? esc(sw) : `${fmt(BL.swearCost(s, c))} gold. Wages −20%, no hiring out.${BL.swearRoom && BL.swearRoom(s, c) < c.men ? ` Your lands keep ${fmt(BL.householdCap(s))}; the other ${fmt(c.men - BL.swearRoom(s, c))} stay sellswords.` : ""}`}</span></button></div>` : ""}</div>`; }
 function coGroups(s, away) {
   if (s.title < 4) return s.companies.map(c => coRow(s, c, away)).join("");
   const Bs = BL.bands(s), H = s.companies.filter(c => c.house), W = s.companies.filter(c => !c.house && !c.band && !c.levy), Lv = s.companies.filter(c => c.levy);
@@ -440,12 +445,12 @@ function coGroups(s, away) {
   for (const id of Object.keys(Bs)) {
     const B = Bs[id], L = BL.bandCos(s, id); if (!L.length) continue;
     const left = BL.bandLeft(s, id), k = (BL.bandLead(s, id) || {}).captain, rp = BL.bandRenewPrice(s, id);
-    h += `<h3 class="grp">${esc(cap1(B.name))} <span class="pill ${left <= 1 ? "bad" : ""}">${left} season${left === 1 ? "" : "s"} left</span></h3><p class="tiny dim" style="margin:0 0 4px">A free company on contract, paid up front: no wages.${k ? ` Commander ${esc(k.name)}, command ${k.skill || 1}.` : ""}</p>
+    h += `<h3 class="grp">${esc(cap1(B.name))} <span class="pill ${left <= 1 ? "bad" : ""}">${left} season${left === 1 ? "" : "s"} left</span></h3><p class="tiny dim" style="margin:0 0 4px">Paid up front, no wages${k ? ` · ${esc(k.name)}, command ${k.skill || 1}` : ""}</p>
       ${L.map(c => coRow(s, c, away)).join("")}
       ${left <= 2 ? `<div class="row" style="flex-wrap:wrap">${C.BAND_TERMS.map(T => `<button class="btn center" data-a="bandrenew" data-id="${id}" data-t="${T.k}" ${s.gold >= BL.bandCost(rp, T.k) ? "" : "disabled"}><b>Renew ${esc(T.name.toLowerCase())}</b><span>${fmt(BL.bandCost(rp, T.k))} gold</span></button>`).join("")}</div>` : ""}
       <button class="chip" data-a="bandrel" data-id="${id}" style="margin:2px 0 8px">${V.relAsk === id ? "Tap again: they leave, no refund" : "Release them"}</button>`;
   }
-  if (Lv.length) h += `<h3 class="grp">Levies <span class="pill">home at the end of the season</span></h3><p class="tiny dim" style="margin:0 0 4px">Your own folk, called up for the season. Green and in rags, but plentiful.</p>${Lv.map(c => coRow(s, c, away)).join("")}`;
+  if (Lv.length) h += `<h3 class="grp">Levies <span class="pill">home at the end of the season</span></h3>${Lv.map(c => coRow(s, c, away)).join("")}`;
   if (W.length) h += `<h3 class="grp">Sellswords on wages</h3>${W.map(c => coRow(s, c, away)).join("")}`;
   return h;
 }
@@ -551,7 +556,9 @@ function tabCourt(s) {
     B.lords += lordsCard(s); B.council += councilCard(s); B.family += marriageCard(s) + familyCard(s); B.shadows += agentsCard(s) + ledgerCard(s) + prisonersCard(s) + witchCard(s); B.wall += wallCard(s);
     B.crown = throneCard(s) + B.crown + lawsCard(s);
     const sw = BL.sworn(s);
-    B.lords += `<div class="card"><h2>Sworn lords <span class="pill">${sw.length}</span></h2>${sw.length ? sw.sort((a, b) => R.hold[b].levy - R.hold[a].levy).map(id => lordCard(s, id)).join("") : `<p class="small muted" style="margin:0">No lords are sworn to you yet. Take a holding and accept its lord's oath, or turn a lord with gold or fear.</p>`}</div>`;
+    B.lords += `<div class="card"><h2>Sworn lords <span class="pill">${sw.length}</span></h2>${sw.length ? (() => { const L = sw.slice().sort((a, b) => R.hold[b].levy - R.hold[a].levy), worry = L.filter(id => R.hold[id].lord.op < 40), top = L.filter((id, i) => i < 6 || worry.includes(id)), more = L.filter(id => !top.includes(id));
+      // v1.6.0: a long list folds; the strongest six and anyone unhappy or asking stay in view
+      return top.map(id => lordCard(s, id)).join("") + (more.length ? fold("morelords", `${more.length} more lords`, more.map(id => lordCard(s, id)).join("")) : ""); })() : `<p class="small muted" style="margin:0">No lords are sworn to you yet. Take a holding and accept its lord's oath, or turn a lord with gold or fear.</p>`}</div>`;
   }
   B.circle += c ? `<div class="card"><h2>${esc(c.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(c.role)}${c.alive ? "" : " (gone)"}</p>${c.alive ? `<div class="barrow"><span>Bond</span><b>${Math.round(c.bond)} / 100</b></div>${bar(c.bond, 100, "#d8ac3c")}<p class="small muted" style="margin:8px 0 0">The one person who knows what you are. Seeking lore together deepens the bond; a strong bond speeds your lore.${s.title >= 4 ? " Seat them on your council under a cover post and they teach you in secret: faster necromancy, more lore, and suspicion that fades faster." : " Once you hold land they can sit on your council under a cover post."}</p>` : ""}</div>` : `<div class="card"><p class="muted">You walk alone, for now.</p></div>`;
   if (BL.nightOpen(s)) { const N = s.night; B.circle += `<div class="card night"><h2>${esc(N.name.replace(/^./, x => x.toUpperCase()))}</h2><p class="small muted" style="margin:0">Your second life. ${N.deeds} night${N.deeds === 1 ? "" : "s"} ridden. ${esc(BL.creedLine(N.creed))} Your day is your alibi: being seen with your men or at court covers you well; nights alone don't.</p></div>`; }
@@ -678,9 +685,10 @@ function agentsCard(s) {
     <div class="row">${!a.away && !a.planted ? `<button class="btn center" data-a="guard" data-ref="${I.guard === "ag:" + a.id ? "" : "ag:" + a.id}"><b>${I.guard === "ag:" + a.id ? "Stop guarding" : "Guard me"}</b></button>` : ""}${a.planted ? `<button class="btn center" data-a="recall" data-h="${a.planted}"><b>Bring home</b></button>` : ""}<button class="btn center" data-a="adismiss" data-id="${a.id}" ${a.away ? "disabled" : ""}><b>Pay off</b></button></div>`, "row-fold")).join("");
   const mis = I.missions.map(m => `<p class="small" style="margin:3px 0"><b>${esc(m.who)}</b> <span class="muted">${esc(C.MISSIONS[m.type].name.toLowerCase())}: ${esc(m.tname)}, back in ${m.left} season${m.left === 1 ? "" : "s"}.</span></p>`).join("");
   const net = Object.keys(I.net).map(h => `<div class="hrow small" style="margin:4px 0"><span class="grow">${h === "church" ? "The Church" : "House " + esc(C.HOUSES[h].name)}${I.net[h].double ? " (a turned spy)" : ""}${h !== "church" ? ` <span class="dim">· ${fmt(BL.houseStrength(s, h))} swords, opinion ${Math.round(s.realm.houses[h].op)}${s.realm.houses[h].war ? ", at war" : ""}</span>` : ' <span class="dim">· reports about you go missing</span>'}</span></div>`).join("");
-  const sec = Object.keys(I.secrets).filter(h => I.secrets[h] > 0 && C.HOUSES[h]).map(h => `<button class="btn" data-a="secret" data-h="${h}"><b>Use what you know about House ${esc(C.HOUSES[h].name)}</b><span>${I.secrets[h]} secret${I.secrets[h] === 1 ? "" : "s"}. They'll be friendly, and won't march on you for two years${s.realm.houses[h].war ? "; they may make peace" : ""}.</span></button>`).join("");
+  const secH = Object.keys(I.secrets).filter(h => I.secrets[h] > 0 && C.HOUSES[h]);
+  const sec = secH.length ? `<p class="tiny dim" style="margin:8px 0 4px">Use a secret on a house: they turn friendly and won't march on you for two years (at war, they may make peace).</p><div class="row" style="flex-wrap:wrap;gap:6px">${secH.map(h => `<button class="chip" data-a="secret" data-h="${h}">${esc(C.HOUSES[h].name)} · ${I.secrets[h]}${s.realm.houses[h].war ? " · at war" : ""}</button>`).join("")}</div>` : "";
   const log = I.log.slice(0, 5);
-  return `<div class="card"><h2>Agents and missions <span class="pill">${I.agents.length}/${BL.agentCap(s)}</span></h2><p class="tiny dim" style="margin:0 0 6px">${fmt(BL.agentWages(s))} gold a season in wages. ${s.court && s.court.seats.spymaster ? "Your spymaster runs them; a better one can run more." : "A spymaster could run more of them, and better."} Your Pillars and your council can be sent too.</p>
+  return `<div class="card"><h2>Agents and missions <span class="pill">${I.agents.length}/${BL.agentCap(s)}</span></h2><p class="tiny dim" style="margin:0 0 6px">${fmt(BL.agentWages(s))} gold a season in wages. ${s.court && s.court.seats.spymaster ? "" : "A spymaster runs more, and better."}</p>
     ${ag}<div class="row"><button class="btn center" data-a="agentsopen"><b>Hire an agent</b></button><button class="btn center primary" data-a="misopen"><b>Send on a mission</b></button></div>
     ${mis ? `<label class="lab">Away</label>${mis}` : ""}
     ${net || sec ? `<label class="lab">Your network</label>${net}${sec}` : `<p class="tiny dim" style="margin:8px 0 0">No standing network yet. Plant an agent in a house (or in the Church) and they stay there: what that house plans, its secrets, and better odds for every mission against it.</p>`}
@@ -725,8 +733,7 @@ function mindCard(s) {
   return `<div class="card"><h2>The Mind <span class="pill hollow">${R[r]}</span></h2>
     <div class="barrow"><span>${next ? `To ${R[raw + 1]}` : "Mastered (for now)"}</span><b>${next ? `${fmt(h.mind - C.MIND_XP[raw])} / ${fmt(next - C.MIND_XP[raw])}` : fmt(h.mind)}</b></div>${bar(h.mind - C.MIND_XP[raw], next ? next - C.MIND_XP[raw] : 1, "#5fa8c9")}
     ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[r]}. Seek lore.</p>` : ""}
-    ${C.MIND.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b> <span class="muted">${m.mana} mana. ${esc(m.desc)}</span></p>`).join("")}
-    <p class="tiny dim" style="margin:6px 0">Strong-willed people may feel you there: they'll like you less, and it adds suspicion (more once the inquisitors are near). Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}.</p>
+    ${fold("mindpowers", "Powers", C.MIND.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b> <span class="muted">${m.mana} mana. ${esc(m.desc)}</span></p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Strong-willed people may feel you there: they'll like you less, and it adds suspicion (more once the inquisitors are near).</p>`)}
     <button class="btn center hollow" data-a="mindopen"><b>Use the Mind</b></button></div>`;
 }
 function sheetMind(s) {
@@ -820,8 +827,7 @@ function fireCard(s) {
   return `<div class="card" style="border-color:#8a4a1f"><h2>Fire <span class="pill" style="background:#5a2a10;color:#ffcf9a">${R[r]}</span></h2>
     <div class="barrow"><span>${next ? `To ${R[raw + 1]}` : "Mastered (for now)"}</span><b>${next ? `${fmt(h.fire - C.FIRE_XP[raw])} / ${fmt(next - C.FIRE_XP[raw])}` : fmt(h.fire)}</b></div>${bar(h.fire - C.FIRE_XP[raw], next ? next - C.FIRE_XP[raw] : 1, "#d9772b")}
     ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your arcana only allows ${R[r]}.</p>` : ""}
-    ${C.FIRE.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b> <span class="muted">${m.mana} mana. ${esc(m.desc)}</span></p>`).join("")}
-    <p class="tiny dim" style="margin:6px 0 0">The Church burns witches. Anyone who sees you use it will talk. Practise it as your season's action.</p></div>`;
+    ${fold("firepowers", "Spells", C.FIRE.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b> <span class="muted">${m.mana} mana. ${esc(m.desc)}</span></p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">The Church burns witches. Anyone who sees you use it will talk. Practise it as a training action.</p>`)}</div>`;
 }
 function wildsCard(s) {
   const D = s.dark; if (!D || s.title < 1) return "";
@@ -868,11 +874,13 @@ function pickGloam(s) {
   ${D.fallen.map(id => `<button class="btn" data-a="go" data-id="gloam" data-o="${id}"><b>Take back ${esc(HNm(id))}</b><span>Win, and it's free.</span></button>`).join("")}${close}`;
 }
 /* ---------- v0.5 part 2: court depth ---------- */
+// v1.6.0: lady lords were "his" in old text
+const herFix = (s, id, txt) => { const L = s.realm && s.realm.hold[id] && s.realm.hold[id].lord; return L && L.sex === "f" ? String(txt).replace(/\bhis\b/g, "her").replace(/\bHis\b/g, "Her").replace(/\bhim\b/g, "her").replace(/\bhe\b/g, "she") : txt; };
 function lordsCard(s) {
   const D = s.dep; if (!D || s.title < 4 || !BL.sworn(s).length) return "";
   const known = BL.factionsKnown(s);
   const ag = BL.sworn(s).filter(id => s.realm.hold[id].lord.agenda).map(id => { const L = s.realm.hold[id].lord, A = L.agenda, left = Math.max(0, Math.ceil((A.until - s.turn) / 4 * 10) / 10);
-    return `<div class="co"><div class="top"><b>${esc(L.name)}</b><span class="pill">${esc(C.AGENDAS[A.kind].name)}</span></div><p class="small muted" style="margin:2px 0 0">${esc(BL.agendaText(s, id))} Opinion ${Math.round(L.op)}. They'll wait about ${Math.max(1, Math.round((A.until - s.turn) / 4))} more year${A.until - s.turn > 6 ? "s" : ""}.</p></div>`; }).join("");
+    return `<div class="co"><div class="top"><b>${esc(L.name)}</b><span class="pill">${esc(C.AGENDAS[A.kind].name)}</span></div><p class="small muted" style="margin:2px 0 0">${esc(cap1(BL.agendaText(s, id).slice(L.name.length + 1)))} <span class="dim">Opinion ${Math.round(L.op)} · waits ~${Math.max(1, Math.round((A.until - s.turn) / 4))} yr</span></p></div>`; }).join("");
   const fac = D.factions.map(F => known || F.known ? `<div class="co" style="border-color:#7a3a3a"><div class="top"><b>${esc(cap1(C.FACTIONS[F.kind].name))}</b><span class="pill bad">${Math.round(BL.factionPower(s, F) * 100)}% of your strength</span></div><p class="small muted" style="margin:2px 0 0">Led by ${esc(s.realm.hold[F.leader].lord.name)}, with ${F.members.filter(x => x !== F.leader).map(x => esc(s.realm.hold[x] && s.realm.hold[x].lord ? s.realm.hold[x].lord.name : "?")).join(", ")}. They want: ${esc(BL.factionDemand(s, F))} At half your strength they'll come to you with it.</p></div>`
     : `<div class="co"><p class="small muted" style="margin:0">Lords are meeting without you, and stop talking when your people come in. A spymaster would know who.</p></div>`).join("");
   return `<div class="card"><h2>Your lords ${ibtn("i-yourlords7")}</h2>${itxt("i-yourlords7", `Lords want things. Give it to them and they love you; ignore them and they gather into factions.`)}${ag || '<p class="small muted">Nobody is asking for anything right now.</p>'}${fac}</div>`;
@@ -880,12 +888,13 @@ function lordsCard(s) {
 function ledgerCard(s) {
   const D = s.dep; if (!D || s.title < 1) return "";
   const fav = BL.favoursOwed(s).filter(e => C.HOUSES[e.house]).map(e => `<div class="co"><div class="top"><b>House ${esc(C.HOUSES[e.house].name)} owes you</b></div><p class="small muted" style="margin:2px 0 6px">${esc(e.desc)}</p><div class="row">${BL.callOptions(s, e).map(o => `<button class="btn" data-a="callfav" data-id="${e.id}" data-k="${o.id}"><b>${esc(o.name)}</b><span>${esc(o.desc)}</span></button>`).join("")}</div></div>`).join("");
-  const debt = BL.debts(s).filter(e => C.HOUSES[e.house]).map(e => `<div class="co"><div class="top"><b>You owe House ${esc(C.HOUSES[e.house].name)}</b></div><p class="small muted" style="margin:2px 0 0">${esc(e.desc)} They'll call it in one day.</p></div>`).join("");
-  const sec = BL.lordSecrets(s).map(e => `<div class="co"><div class="top"><b>A secret</b></div><p class="small muted" style="margin:2px 0 6px">${esc(e.desc)}</p><div class="row"><button class="btn" data-a="usesec2" data-id="${e.id}" data-k="silence"><b>Keep them quiet</b><span>No more demands, out of any faction.</span></button><button class="btn" data-a="usesec2" data-id="${e.id}" data-k="gold"><b>Make them pay</b><span>Gold, and their hatred.</span></button></div></div>`).join("");
+  const dg = {}; for (const e of BL.debts(s).filter(e => C.HOUSES[e.house])) { const k = e.desc.replace(new RegExp("^House " + C.HOUSES[e.house].name + " "), ""); (dg[k] = dg[k] || []).push(C.HOUSES[e.house].name); }
+  const debt = Object.keys(dg).map(k => `<div class="co"><div class="top"><b>You owe ${dg[k].length > 1 ? "Houses " : "House "}${esc(dg[k].join(", "))}</b></div><p class="small muted" style="margin:2px 0 0">${esc(cap1(k))} They'll call it in one day.</p></div>`).join("");
+  const sec = BL.lordSecrets(s).map(e => `<div class="co"><p class="small" style="margin:0 0 6px">${esc(herFix(s, e.hold, e.desc))}</p><div class="row" style="gap:6px"><button class="chip" data-a="usesec2" data-id="${e.id}" data-k="silence">Keep them quiet</button><button class="chip" data-a="usesec2" data-id="${e.id}" data-k="gold">Make them pay</button></div></div>`).join("");
   const hs = s.intr ? Object.keys(s.intr.secrets).filter(h => s.intr.secrets[h] > 0 && C.HOUSES[h]).map(h => `House ${C.HOUSES[h].name} (${s.intr.secrets[h]})`) : [];
   const riv = D.rivals.filter(r => !r.done).map(r => `<p class="small" style="margin:3px 0"><b>${esc(r.name)}</b> <span class="muted">${esc(C.RIVAL_FROM[r.from] || "")}${r.knows ? ", and knows what you are" : ""}.</span></p>`).join("");
   if (!fav && !debt && !sec && !hs.length && !riv) return "";
-  return `<div class="card"><h2>The ledger ${ibtn("i-theledger8")}</h2>${itxt("i-theledger8", `Who owes you, whom you owe, what you know about them, and who might come back.`)}${fav}${debt}${sec}${hs.length ? `<p class="small" style="margin:6px 0">Secrets on great houses: ${esc(hs.join(", "))}. Use them from Agents and missions.</p>` : ""}${riv ? fold("rivals", "<b>Old enemies</b>", riv + '<p class="tiny dim" style="margin:4px 0 0">People you beat but didn\'t finish. They come back, changed.</p>', "row-fold") : ""}</div>`;
+  return `<div class="card"><h2>The ledger ${ibtn("i-theledger8")}</h2>${itxt("i-theledger8", `Who owes you, whom you owe, what you know about them, and who might come back. A secret on a lord: keep them quiet (no more demands, out of any faction) or make them pay (gold, and their hatred).`)}${fav}${debt}${sec}${hs.length ? `<p class="small" style="margin:6px 0">Secrets on great houses: ${esc(hs.join(", "))}. Use them from Agents and missions.</p>` : ""}${riv ? fold("rivals", "<b>Old enemies</b>", riv + '<p class="tiny dim" style="margin:4px 0 0">People you beat but didn\'t finish. They come back, changed.</p>', "row-fold") : ""}</div>`;
 }
 function witchCard(s) {
   const D = s.dep; if (!D) return "";
@@ -1849,6 +1858,7 @@ function handle(a, d, el) {
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
+    case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;
     case "nameborn": { const out = []; for (const id of S.newborns || []) { const el = document.getElementById("kidname_" + id); const t = BL.nameChild(S, id, el ? el.value : ""); if (t) out.push(t); } S.newborns = null; V.sheet = null; if (out.length) toast(out.join(" ")); changed({ keep: true }); return; }
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") V.cres = null; V.sheet = null; V.pick = null; rerender(); return;

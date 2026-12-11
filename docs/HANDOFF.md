@@ -24,6 +24,18 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.6.0 built, not pushed yet: the trimming pass (12 Dec)
+Renzio: "screens are getting crowded with words; trim without removing anything important". He picked a full pass over every tab. Measured with a script (/tmp words.js: 3 saves, early/lord/king, every tab and section): 9,478 → 7,676 words (−19%), page height 74,175 → 63,558 px (−14%). Nothing removed: it's folded, moved behind ⓘ, or shortened.
+- Army → Companies (late game 804 → 507 words, 5,738 → 3,647 px): no "Elite: as seasoned as men get" filler; Re-equip and Merge moved into the captain's fold (Take into service stays out); free-company and levy blurbs cut to a few words.
+- Hero → Arts (690 → 257): the Mind's powers and Fire's spells fold like Necromancy's; starfall blades: the one you carry stays open, the rest fold to one line, buttons are chips, help text moved into ⓘ; smiths' lines shortened; the reveal's long warning moved into ⓘ.
+- Court → Lords (638 → 383): sworn lords list shows the strongest six plus anyone below 40 opinion; the rest fold ("N more lords"); agendas are one line each ("Opinion 54 · waits ~2 yr").
+- Court → Shadows (568 → 393): debts grouped ("You owe Houses Caddoc, Talbrook…"), lord secrets are one line with two chips (what they do is in the ledger's ⓘ), house secrets are chips.
+- Home: Last season is one line of changes with a "Full report" chip (opens the season pop-up); Next season says "N actions left".
+- Pronoun fix: lady lords were "wants a match for his heir" / "owes more than his lands are worth" (agenda renamed "A match for the heir"; old secret texts fixed when shown).
+- tests/phone.js: tap() opens any folded card around a button before clicking.
+- Version bumps: the old 's/1.5.x/1.5.y/' sed also rewrote comment tags ("// v1.5.3 …" drifted to the newest version). From now on bump only the declarations (see CLAUDE.md).
+- Numbers: fuzz 80 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
+
 ## v1.5.9 built, not pushed yet: more actions, Pillars lead, lords ride together, births, goals explained (12 Dec)
 - **Actions grow with your options** (his call, his pick "as asked, with guardrails"): 1 training action per 2 training options, 1 venture action per 3 fight-and-explore options (min 1 each), total = BL.heroSlots(s) (min 2). Each option once a season (contracts/trouble excepted); every action after the first gives half renown; a big venture or long contract takes 2 venture actions (whole season if the cap is 1); war still takes the whole season; court stays one a season. engine.js BL.POOLS / BL.caps / poolWhy; UI pill "N actions · train a/b · fight & explore c/d". Sim: Lord median season 47 (was 48), sword S 96% at y24; crownsim 60: High Lord 55, King 12. The bot (tools/play.js) doesn't use the extra actions yet.
 - **Any Pillar can lead a contract** (his ask), not just the First Pillar: leader keys "pillar:<id>" (BL.seatLeader / BL.seatSrc), shown as "Pillar"; a Pillar who falls leaves the Pillars.
