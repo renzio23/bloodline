@@ -420,9 +420,9 @@ BL.missionEffect = function (s, m, h, nm) {
 /* ================= the last tactics ================= */
 Object.assign(C.TACTICS, {
   oblique: { name: "Oblique order", inspo: "Epaminondas at Leuctra", desc: "Stack one wing deep and refuse the other: smash their best flank before the rest can help. Beats lines, shield walls and rotations; weak to fast horse.", needs: "Drilled infantry, half your army or more. Not in a pass." },
-  pikering: { name: "Pike ring", inspo: "the Scots at Bannockburn", desc: "Rings of long spears that horses won't charge. Breaks cavalry tactics; archers shred it.", needs: "Drilled infantry, three fifths of your army or more." },
+  pikering: { name: "Pike ring", inspo: "the Scots at Bannockburn", desc: "Rings of long spears that horses won't charge. Breaks cavalry tactics; archers shred it.", needs: "Drilled spearmen, three fifths of your army or more." },
   fabian: { name: "Avoid battle", inspo: "Fabius against Hannibal", desc: "Refuse the fight. Shadow them, cut their foragers, bleed them without ever standing to fight.", needs: "A tenth of your army on horse, or woods or hills to hide in." },
-  night: { name: "Night attack", inspo: "Vlad at Târgoviște", desc: "Fall on their camp in the dark. Nearly everything breaks; but in the dark your own men can panic too.", needs: "Attacking, drilled infantry or cavalry, and scouted (or a Night March)." }
+  night: { name: "Night attack", inspo: "Vlad at Târgoviște", desc: "Fall on their camp in the dark. Nearly everything breaks; but in the dark your own men can panic too.", needs: "Attacking, drilled spearmen or cavalry, and scouted (or a Night March)." }
 });
 const NEWT = ["oblique", "pikering", "fabian", "night"];
 const MU = { // rows: you; columns: them
@@ -447,8 +447,8 @@ BL.tacticOptions = function (s) {
   for (const o of out) {
     if (!NEWT.includes(o.id) || !s.tactics[o.id]) continue;
     let why = "";
-    if (o.id === "oblique") { if (b.terrain === "pass") why = "No room to stack a wing in a pass."; else if (sh("inf") < 0.5) why = "Needs infantry to be half your army."; else if (!drilled("oblique", "inf")) why = "Drill your infantry in it first."; }
-    if (o.id === "pikering") { if (sh("inf") < 0.6) why = "Needs infantry to be three fifths of your army."; else if (!drilled("pikering", "inf")) why = "Drill your infantry in it first."; }
+    if (o.id === "oblique") { if (b.terrain === "pass") why = "No room to stack a wing in a pass."; else if (sh("inf") < 0.5) why = "Needs spearmen to be half your army."; else if (!drilled("oblique", "inf")) why = "Drill your spearmen in it first."; }
+    if (o.id === "pikering") { if (sh("inf") < 0.6) why = "Needs spearmen to be three fifths of your army."; else if (!drilled("pikering", "inf")) why = "Drill your spearmen in it first."; }
     if (o.id === "fabian") { if (sh("cav") < 0.1 && !["forest", "hills"].includes(b.terrain)) why = "Needs horse, or woods or hills to hide in."; }
     if (o.id === "night") { if (def) why = "Only when you're attacking."; else if (!b.scouted && !b.nightMarch) why = "Scout them first."; else if (!drilled("night", "inf") && !drilled("night", "cav")) why = "Drill your men in it first."; }
     o.ok = !why; o.why = why;

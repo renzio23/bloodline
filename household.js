@@ -17,7 +17,11 @@ BL.householdMen = s => s.companies.filter(c => c.house).reduce((a, c) => a + c.m
 // how many household men your lands can keep: by title, and by the holdings you rule yourself
 // v1.5.1 (Renzio chose 5x: "we have way fewer houses, so scale it"): Lord 2,000, High Lord 5,000, King 12,500, +600 per holding you rule yourself
 C.HOUSEHOLD_CAP = { 4: 2000, 5: 5000, 6: 12500 }; C.HOUSEHOLD_PER_HOLD = 600; C.BARRACKS_TRAIN = 150;
-BL.householdCap = s => s.title < 4 ? 0 : (C.HOUSEHOLD_CAP[Math.min(6, s.title)] || 0) + BL.direct(s).length * C.HOUSEHOLD_PER_HOLD;
+// v1.5.3 (Renzio: "base it on the lands, and which land"): each holding you rule yourself adds a share of its normal levies by kind
+// (castle 60%, keep 50%, town and city 40%; at least 300), in place of the flat +600. Sworn lords' lands are theirs.
+C.HOUSEHOLD_LAND = { castle: 0.6, keep: 0.5, town: 0.4, city: 0.4 }; C.HOUSEHOLD_LAND_MIN = 300;
+BL.holdHousehold = id => { const H = C.HOLDINGS[id]; return H ? Math.max(C.HOUSEHOLD_LAND_MIN, Math.round((H.levy || 0) * (C.HOUSEHOLD_LAND[H.kind] || 0.4) / 10) * 10) : 0; };
+BL.householdCap = s => s.title < 4 ? 0 : (C.HOUSEHOLD_CAP[Math.min(6, s.title)] || 0) + BL.direct(s).reduce((a, id) => a + BL.holdHousehold(id), 0);
 const lordAt = s => s.flags.lordAt != null ? s.flags.lordAt : (s.title >= 4 ? -1 : Infinity);
 // may this company be taken into service?
 BL.canSwear = function (s, c) {

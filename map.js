@@ -227,9 +227,13 @@ function replaySvg(rec, s, id) {
   ${panel("them", M.them, tc)}${panel("you", M.you, yc)}
 </svg>`;
 }
+// v1.5.3 (Renzio): replays can run at 2x; the choice is remembered
+let SPEED = (() => { try { return +localStorage.getItem("bl-rpspeed") === 2 ? 2 : 1; } catch (e) { return 1; } })();
+function rpSpeed() { return SPEED; }
+function toggleSpeed() { const v = SPEED = SPEED > 1 ? 1 : 2; try { localStorage.setItem("bl-rpspeed", String(v)); } catch (e) {} document.querySelectorAll(".rp-speed b").forEach(b => { b.textContent = v > 1 ? "2×" : "1×"; }); return v; }
 // the HTML for a replay box; startReplays (after every render) sets it moving
 function replay(rec, s, auto) {
-  return `<div class="replay" data-id="${esc(rec.id)}"${auto ? " data-auto=\"1\"" : ""}>${replaySvg(rec, s)}<div class="rp-bar"><p class="tiny rp-cap" aria-live="polite"></p><button class="btn rp-skip" data-a="rpskip" data-id="${esc(rec.id)}"><b>Skip</b></button></div></div>`;
+  return `<div class="replay" data-id="${esc(rec.id)}"${auto ? " data-auto=\"1\"" : ""}>${replaySvg(rec, s)}<div class="rp-bar"><p class="tiny rp-cap" aria-live="polite"></p><button class="btn rp-skip rp-speed" data-a="rpspeed" aria-label="Replay speed"><b>${rpSpeed() > 1 ? "2×" : "1×"}</b></button><button class="btn rp-skip" data-a="rpskip" data-id="${esc(rec.id)}"><b>Skip</b></button></div></div>`;
 }
 function keys(rec, F) {
   const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0))), per = Math.max(1, Math.ceil(tot / 9));
@@ -355,10 +359,11 @@ function startReplays(s, motion) {
     const F = frames(rec), K = keys(rec, F), end = F.length - 1;
     cancelAnimationFrame(RP.timers[id]);
     if (!motion || RP.done[id] || !el.dataset.auto) { el._badged = 0; zoomTo(el, 1); draw(el, rec, s, F, K, end); return; }
-    const t0 = performance.now(); el._badged = 0;
+    let last = performance.now(), t = 0; el._badged = 0;
     const step = () => {
       if (!el.isConnected || el.dataset.stop) return;
-      const t = performance.now() - t0, z = Math.min(1, Math.max(0, (t - OVER) / ZOOM)), T = Math.min(end, Math.max(0, (t - OVER - ZOOM) / SEG));
+      const now = performance.now(); t += (now - last) * rpSpeed(); last = now;
+      const z = Math.min(1, Math.max(0, (t - OVER) / ZOOM)), T = Math.min(end, Math.max(0, (t - OVER - ZOOM) / SEG));
       zoomTo(el, z); draw(el, rec, s, F, K, T);
       if (T >= end) { RP.done[id] = 1; return; }
       RP.timers[id] = requestAnimationFrame(step);
@@ -368,5 +373,5 @@ function startReplays(s, motion) {
 }
 function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }
 function replayAgain(id) { delete RP.done[id]; }
-window.BLM = { realm, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames };
+window.BLM = { realm, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
 })();

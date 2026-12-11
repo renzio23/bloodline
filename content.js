@@ -153,7 +153,8 @@ C.TERRAIN = {
 };
 
 C.UNITS = {
-  infantry: { name: "Infantry", plural: "infantry", cls: "inf", power: 1, hire: 4, wage: 1, min: 0 },
+  infantry: { name: "Spearmen", plural: "spearmen",   /* v1.5.3 (Renzio): every foot soldier carries a spear: shown as Spearmen */
+    cls: "inf", power: 1, hire: 4, wage: 1, min: 0 },
   archers: { name: "Archers", plural: "archers", cls: "arch", power: 0.9, hire: 5, wage: 1.2, min: 0 },
   cavalry: { name: "Cavalry", plural: "cavalry", cls: "cav", power: 2.2, hire: 12, wage: 3, min: 2 },
   levy: { name: "Levies", plural: "levies", cls: "inf", power: 0.6 },
@@ -246,17 +247,17 @@ C.DUNGEONS = {
 C.TACTICS = {
   line: { name: "Battle line", inspo: "", desc: "Form a line and fight. Anyone can do it.", simple: 1 },
   shieldwall: { name: "Shield wall", inspo: "Saxons and Vikings", desc: "A locked line of shields. Even levies can hold it. Beats a plain line and cavalry charges; weak to archers and a feigned retreat.",
-    simple: 1, needs: "Infantry at least half your army." },
-  hammer: { name: "Hammer and anvil", inspo: "Alexander at Gaugamela", desc: "Infantry pins the enemy, heavy cavalry hits the flank. Beats lines and shield walls on open ground; useless in a pass.",
-    needs: "Drilled infantry and drilled cavalry (a tenth of the army or more). Not in forest, marsh or a pass." },
+    simple: 1, needs: "Spearmen at least half your army." },
+  hammer: { name: "Hammer and anvil", inspo: "Alexander at Gaugamela", desc: "Spearmen pin the enemy, heavy cavalry hits the flank. Beats lines and shield walls on open ground; useless in a pass.",
+    needs: "Drilled spearmen and drilled cavalry (a tenth of the army or more). Not in forest, marsh or a pass." },
   feigned: { name: "Feigned retreat", inspo: "Normans at Hastings, Mongol armies", desc: "Fake a rout to pull the enemy out of formation, then turn. Breaks shield walls. Risk: green troops may really run.",
     needs: "Drilled cavalry (about a sixth of the army or more). Not in a marsh." },
   pass: { name: "Hold the pass", inspo: "Thermopylae", desc: "Fight in a narrow place so their numbers can't all reach you.",
-    needs: "Defending a mountain pass or river ford, with drilled infantry." },
+    needs: "Defending a mountain pass or river ford, with drilled spearmen." },
   envelop: { name: "Double envelopment", inspo: "Hannibal at Cannae", desc: "Your centre gives ground on purpose while the wings close around them. Crushes lines and shield walls. Risk: a green centre breaks for real.",
-    needs: "Drilled infantry and drilled cavalry (a tenth of the army or more). Open ground." },
+    needs: "Drilled spearmen and drilled cavalry (a tenth of the army or more). Open ground." },
   rotation: { name: "Three-line rotation", inspo: "the Roman legions", desc: "Fresh lines take turns at the front. Strongest when the fight drags on; weak to fast flanking horse.",
-    needs: "Drilled infantry, three fifths of the army or more." },
+    needs: "Drilled spearmen, three fifths of the army or more." },
   longbow: { name: "Stakes and longbows", inspo: "Agincourt", desc: "Archers behind sharpened stakes. Cavalry charges die on them. Useless if you're the one attacking.",
     needs: "Defending, with drilled archers a quarter of the army or more." }
 };

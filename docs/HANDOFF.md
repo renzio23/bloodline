@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Built, not pushed: v1.5.3 (beast name fix). Live: v1.5.2 (0f23a1e, barracks mix) on top of v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
+**Last updated: 11 Dec 2026. Built, not pushed: v1.5.3 (beast names, land-based household cap, Spearmen, replay 2x). Live: v1.5.2 (0f23a1e, barracks mix) on top of v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -24,9 +24,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.5.3 built, not pushed yet: beast names (11 Dec)
+## v1.5.3 built, not pushed yet: beast names, land-based household cap, Spearmen, replay 2x (11 Dec)
 - Hunts said "You track the the red lion of the lionrocks" (seen in Renzio's screenshot). `theBeast(c)` in engine.js: named beasts ("the Red Lion of the Lionrocks") keep their name; others get "the" and keep place names capitalised ("the great bear of the Downs"). Used in the hunt intro, fled/beaten, chronicle and raising lines.
-- Numbers: fuzz 320 lives 0 errors, 56 old saves, all 11 phone tests pass.
+- **Land-based household cap** (Renzio: "base it on the lands, and which land"): title base stays (Lord 2,000, High Lord 5,000, King 12,500); each holding you rule yourself adds a share of its normal levies (content `levy`) by kind: castle 60%, keep 50%, town and city 40%, at least 300, rounded to 10 (`BL.holdHousehold`, `C.HOUSEHOLD_LAND`). Replaces the flat +600. Forces shows "(title 2,000 + Dustford 300)". Examples: Dustford +300, Highgate +1,080, Amberfold +2,000, Kingsreach +8,800.
+- **Spearmen:** `C.UNITS.infantry` shows as Spearmen/spearmen everywhere (Renzio's yes; all foot carry spears). Internal key stays `infantry`, saves unchanged. Tactic needs and help texts say spearmen.
+- **Replay 2x:** a 1×/2× button beside Skip on every replay; remembered (`localStorage bl-rpspeed`, `BLM.toggleSpeed`). Time runs at the chosen speed (map.js `startReplays`).
+- **Numbers:** fuzz 520 lives 0 errors (with random barracks mixes), 56 old saves fine, all 11 phone tests pass; crownsim High Lord 51/60, King 13/60; sim 200 Lord y13, S 93%; popsim battles won 86.3% (88-89% before; noise band); courtsim never over the cap.
 
 ## v1.5.2 pushed live (0f23a1e): the barracks mix (Renzio chose "mix + faster small holdings", 11 Dec)
 - Each barracks trains up to **20%** of its holding's levies a season (was 10%), still 150 at most (`C.BARRACKS_RATE`). Dustford's 450 levies now give 90, not 45.

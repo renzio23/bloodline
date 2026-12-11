@@ -1084,12 +1084,12 @@ BL.tacticOptions = function (s) {
   for (const t of Object.keys(C.TACTICS)) {
     let why = "";
     if (!s.tactics[t]) why = "You don't know it yet.";
-    else if (t === "shieldwall" && inf < 0.5) why = "Needs infantry to be at least half your army.";
+    else if (t === "shieldwall" && inf < 0.5) why = "Needs spearmen to be at least half your army.";
     else if (t === "hammer") { if (["forest", "marsh", "pass"].includes(b.terrain)) why = "No room for cavalry to wheel here."; else if (cav < 0.1) why = "Needs cavalry to be a tenth of your army."; else if (!drilled("hammer", "inf") || !drilled("hammer", "cav")) why = "Drill infantry and cavalry in it first."; }
     else if (t === "feigned") { if (b.terrain === "marsh") why = "Not in a marsh."; else if (cav < 0.15) why = "Needs cavalry to be a sixth of your army."; else if (!drilled("feigned", "cav")) why = "Drill your cavalry in it first."; }
-    else if (t === "pass") { if (!def) why = "Only when you're defending."; else if (!["pass", "ford"].includes(b.terrain)) why = "Needs a pass or a ford."; else if (!drilled("pass", "inf")) why = "Drill your infantry in it first."; }
+    else if (t === "pass") { if (!def) why = "Only when you're defending."; else if (!["pass", "ford"].includes(b.terrain)) why = "Needs a pass or a ford."; else if (!drilled("pass", "inf")) why = "Drill your spearmen in it first."; }
     else if (t === "envelop") { if (["forest", "marsh", "pass"].includes(b.terrain)) why = "Needs open ground to swing the wings."; else if (cav < 0.1) why = "Needs cavalry to be a tenth of your army."; else if (!drilled("envelop", "inf") || !drilled("envelop", "cav")) why = "Drill infantry and cavalry in it first."; }
-    else if (t === "rotation") { if (inf < 0.6) why = "Needs infantry to be three fifths of your army."; else if (!drilled("rotation", "inf")) why = "Drill your infantry in it first."; }
+    else if (t === "rotation") { if (inf < 0.6) why = "Needs spearmen to be three fifths of your army."; else if (!drilled("rotation", "inf")) why = "Drill your spearmen in it first."; }
     else if (t === "longbow") { if (!def) why = "Only when you're defending."; else if (shareOf(you, "arch") < 0.25) why = "Needs archers to be a quarter of your army."; else if (!drilled("longbow", "arch")) why = "Drill your archers in it first."; }
     out.push({ id: t, name: C.TACTICS[t].name, ok: !why, why, mastered: s.tactics[t] && s.tactics[t].m });
   }
