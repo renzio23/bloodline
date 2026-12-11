@@ -204,7 +204,7 @@ Typed-out text at key moments, synthesized sounds and haptics, rank and house co
 Autosave every season, 3 slots, export/import, home-screen install. Old saves migrate when the format changes.
 
 ## Tech
-- Static PWA on GitHub Pages, no build step. Repo `zio23-byte/bloodline`. The repo (with `CLAUDE.md` and `docs/`) is the single source of truth across Claude accounts and chats.
+- Static PWA on GitHub Pages, no build step. Repo `renzio23/bloodline` (was `zio23-byte/bloodline` before the 11 Dec 2026 rename). The repo (with `CLAUDE.md` and `docs/`) is the single source of truth across Claude accounts and chats.
 - Files: `index.html`, `content.js`, `events.js`, `engine.js` (rules, runs in node), `realm.js`, `crown.js`, `court.js`, `intrigue.js`, `dynasty.js`, `darkness.js`, `map.js`, `ui.js`, `sw.js`, `manifest.webmanifest`.
 - Seeded randomness; content as data; battles saved as replay records.
 - Testing: node fuzz and balance sims (including lives that start as a lord), battle calibration, Playwright at phone sizes.

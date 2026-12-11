@@ -2,7 +2,7 @@
 
 A text-only medieval dynasty RPG for your phone. Start as a nobody at sixteen, find a forbidden power, master the sword and necromancy in secret, raise the dead into a hidden army, and climb from sellsword to lord.
 
-Play: https://zio23-byte.github.io/bloodline/ (install it from your browser's share menu to play offline).
+Play: https://renzio23.github.io/bloodline/ (install it from your browser's share menu to play offline).
 
 ## v0.1: one life
 
