@@ -35,6 +35,7 @@ BL.canForge = (s, from, how, kind) => {
   how = how || (F.iron >= K.m ? "iron" : "fire");
   if (how === "iron") { if (F.iron < K.m) return `Needs ${K.m} measure${K.m > 1 ? "s" : ""} of clean iron (you have ${F.iron}).`; }
   else if (F.raw < K.m) return F.raw ? `Needs ${K.m} measures of raw iron (you have ${F.raw}).` : "You have no star iron. Only the deep Hollow holds more, or an old blade you could melt down.";
+  if (how === "fire" && BL.fireRank && BL.fireRank(s) < 1) return "Burning it clean takes your own Fire, at D rank or better.";   // v1.5.4: this check was lost when forge.js took over
   if (F.lore < 100) return `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`;
   if (!BL.starSmith(s)) return "No smith of yours can work starfall iron. Hire a master smith, a Halloran, or bind one of the old smiths.";
   if (how !== "iron" && F.store === "hollow" && s.hero.mana < 10 + (how === "fire" ? 30 : 0)) return how === "fire" ? "Needs 40 mana (10 to bring the ore up out of the Hollow)." : "Needs 10 mana to bring the ore up out of the Hollow.";

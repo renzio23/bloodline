@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Live: v1.5.3 (f2811f2: beast names, land-based household cap, Spearmen, replay 2x, the undying gift), after v1.5.2 (0f23a1e, barracks mix) on top of v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
+**Last updated: 11 Dec 2026. Built, not pushed: v1.5.4 (small fixes). Live: v1.5.3 (f2811f2: beast names, land-based household cap, Spearmen, replay 2x, the undying gift), after v1.5.2 (0f23a1e, barracks mix) on top of v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.5.4 built, not pushed yet: small fixes (11 Dec)
+- **[SYSTEM] repeats cut** (Renzio chose "keep style, cut repeats"): binding a death knight after a fight showed a [SYSTEM] line and a story line saying the same, with the generic champion name ("A knight of the First Dark"). Now one line with the knight's real (unique) name: "[SYSTEM] Ser X rises again as a death knight, yours now."
+- **Bug:** forge.js's `canForge` (which replaced starfall.js's) had lost the check that burning raw iron clean with your own Fire needs the Fire art at D rank. Restored.
+- Numbers: fuzz 280 lives 0 errors, 56 old saves, starsim same (30 blades forged, 8 tainted), forge/darkness/dynasty phone tests pass.
 
 ## v1.5.3 pushed live (f2811f2): beast names, land-based household cap, Spearmen, replay 2x (11 Dec)
 - Hunts said "You track the the red lion of the lionrocks" (seen in Renzio's screenshot). `theBeast(c)` in engine.js: named beasts ("the Red Lion of the Lionrocks") keep their name; others get "the" and keep place names capitalised ("the great bear of the Downs"). Used in the hunt intro, fled/beaten, chronicle and raising lines.
