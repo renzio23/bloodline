@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.4";              // keep in step with sw.js
+const APP_VERSION = "v1.5.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -208,6 +208,14 @@ function statsBlock(s) {
   </div>`;
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
+// v1.5.5 (Renzio): men by kind in the season pop-up: spearmen, archers, cavalry...
+function kindsLine(a, b) {
+  if (!b) return ""; a = a || {};
+  const ks = Object.keys(b).concat(Object.keys(a)).filter((k, i, z) => z.indexOf(k) === i && ((b[k] || 0) || (a[k] || 0))).sort((x, y) => (b[y] || 0) - (b[x] || 0));
+  if (!ks.length) return "";
+  return `<div class="lt-kinds">${ks.map(k => { const u = C.UNITS[k], n = b[k] || 0, d = n - (a[k] || 0), nm = u ? u.plural : k;
+    return `<div class="lt-kind"><span class="lt-kn">${esc(nm[0].toUpperCase() + nm.slice(1))}</span><b>${fmt(n)}</b>${d ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</span>` : ""}</div>`; }).join("")}</div>`;
+}
 function ledgerHtml(s) {
   const L = s.ledger; if (!L || !L.from) return "";
   const d = (a, b) => { const x = b - a; return x ? ` <span style="color:${x > 0 ? "var(--ok)" : "var(--bad)"}">(${x > 0 ? "+" : "−"}${fmt(Math.abs(x))})</span>` : ""; };
@@ -1266,12 +1274,21 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
-  } else if (name === "season") {   // v1.5.4 (Renzio: "more eye-catching and easy to understand"): tiles with big numbers and the change
+  } else if (name === "season") {   // v1.5.5 (Renzio): clearer structure: Treasury, Army, Standing, then what happened
     const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
-    const tile = (k, a, b, cls, extra) => { const d = (b || 0) - (a || 0); return `<div class="lt ${cls || ""}"><div class="lt-k">${k}</div><div class="lt-v">${fmt(b || 0)}</div><div class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "no change"}</div>${extra ? `<div class="lt-x">${extra}</div>` : ""}</div>`; };
-    h = `<div class="lt-head"><div class="tiny dim">The season is over</div><h2 style="margin:2px 0 0">${esc(L.date || s.repDate || "Last season")}</h2></div>
-      <div class="lt-grid">${tile("Gold", F.gold, T.gold, "gold")}${tile("Food", F.food, T.food, "food")}${tile("Men", F.men, T.men, "men", L.trained ? `${fmt(L.trained)} trained in the barracks` : "")}${tile("Renown", F.renown, T.renown, "ren")}${s.origin && (F.dead || T.dead) ? tile("The dead", F.dead, T.dead, "dead") : ""}</div>
-      ${rep.length ? `<div class="lab" style="margin-top:12px">What happened</div><div class="log lt-log">${rep.map(x => /^\[SYSTEM\]/.test(x) ? `<p class="sys">${esc(x)}</p>` : `<p class="small">${esc(x)}</p>`).join("")}</div>` : ""}
+    const chip = (a, b) => { const d = (b || 0) - (a || 0); return `<span class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "–"}</span>`; };
+    const big = (k, a, b, cls, sub) => `<div class="lt ${cls}"><div class="lt-k">${k}</div><div class="lt-row"><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>${sub ? `<div class="lt-x">${sub}</div>` : ""}</div>`;
+    const line = (k, a, b, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>`;
+    const fs = BL.foodSeasons ? BL.foodSeasons(s) : 0, wg = BL.wages ? Math.round(BL.wages(s)) : 0;
+    const paint = x => esc(x).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
+    h = `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
+      <div class="lt-sec">Treasury</div>
+      <div class="lt-grid">${big("Gold", F.gold, T.gold, "gold", wg ? `wages ${fmt(wg)} a season` : "")}${big("Food", F.food, T.food, "food", `<span style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "var(--soft)"}">lasts ${fs} season${fs === 1 ? "" : "s"}</span>`)}</div>
+      <div class="lt-sec">Army</div>
+      <div class="lt men">${line("Men", F.men, T.men)}${kindsLine(F.kinds, T.kinds)}${L.trained ? `<div class="lt-x">${fmt(L.trained)} trained in the barracks this season</div>` : ""}</div>
+      <div class="lt-sec">Standing</div>
+      <div class="lt ren">${line("Renown", F.renown, T.renown)}${s.origin && (F.dead || T.dead) ? line("The dead", F.dead, T.dead, "dead") : ""}</div>
+      ${rep.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${rep.map(x => `<li class="${/^\[SYSTEM\]/.test(x) ? "sys" : ""}">${paint(x.replace(/^\[SYSTEM\] ?/, ""))}</li>`).join("")}</ul>` : ""}
       <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Full report on Home · turn this off in Settings</p>`;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
