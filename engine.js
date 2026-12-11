@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.6.1";
+BL.VERSION = "1.6.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -237,7 +237,9 @@ const poolNeed = (s, id, opt) => CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BIG
 BL.poolWhy = (s, id, opt) => {
   const p = BL.poolOf(id); if (!p) return "";
   const U = BL.used(s);
-  if ((U.ids || []).includes(id) && !CAPTAIN_OK[id]) return "You've done that this season. Each one once a season.";
+  // v1.6.2 (Renzio): a training can be done twice a season; everything else once
+  const times = (U.ids || []).filter(x => x === id).length, max = CAPTAIN_OK[id] ? 99 : p === "train" ? 2 : 1;
+  if (times >= max) return max === 2 ? "You've trained that twice this season. Twice at most." : "You've done that this season. Each one once a season.";
   const cap = BL.poolCap(s, p), need = poolNeed(s, id, opt), used = BL.poolUsed(s, p);
   if (need > cap) return U.h ? "This takes your whole season, and you've already done something." : "";
   if (used + need > cap) return p === "train" ? `You've used your ${cap === 1 ? "training action" : `${cap} training actions`} this season.` : need > 1 && used < cap ? "This takes two of your fight-and-explore actions, and you haven't two left." : `You've used your ${cap === 1 ? "fight-and-explore action" : `${cap} fight-and-explore actions`} this season.`;

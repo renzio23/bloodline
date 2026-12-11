@@ -24,6 +24,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.6.2 built, not pushed yet: train a skill twice a season (12 Dec)
+- His ask: "let me train one skill twice max instead of once". BL.poolWhy: a training option (sword, an art, the Mind, Fire, seek lore, study, labour) can be taken twice a season; ventures and everything else still once (contracts and trouble excepted). The training cap itself is unchanged (1 action per 2 training options). The bot doesn't repeat trainings, so sims don't show the faster growth; watch the pace in his playtest.
+- Numbers: fuzz 80 lives 0 errors; ui and court phone tests pass.
+
 ## v1.6.1 built, not pushed yet: results pop-up everywhere (12 Dec)
 - His ask: "the results pop-up should show everywhere I do something (forging a blade, reading a mind, etc.)". ui.js deedRes(title, fn) wraps ~50 deeds (forge, melt, the Mind, marry, arrange a match, missions, secrets, favours, judge, build, grant, appoint/dismiss/jail, gifts, loans, wards, fostering, free companies, the tithe, claimants…): the same pop-up as contracts, with the message, and gold/renown/men/mana/infamy/suspicion when they change. Refusals ("Needs…", "Not enough…") stay a toast (REFUSED regex). A deed done inside a sheet that stays open shows the pop-up, and Back returns to that sheet (the Mind list works this way).
 - After forging, the pop-up offers "Carry <blade> now". (Asked how to equip: Hero → Arts → Starfall blades, open the blade, Carry it.)
