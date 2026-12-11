@@ -9,13 +9,15 @@ const { ri, chance, pick, clamp, fmt, gain, say, chron, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
 root.BLHH = 1;
 
-C.BUILDINGS.barracks.desc = "+20% levies, more men for hire, and it trains 40 of your levies a season into household men.";
+C.BUILDINGS.barracks.desc = "+20% levies, more men for hire, and it trains 150 of your levies a season into household men.";
 const NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
 const houseName = s => (s.house && s.house.name) || "House";
 BL.isHousehold = c => !!c.house;
 BL.householdMen = s => s.companies.filter(c => c.house).reduce((a, c) => a + c.men, 0);
 // how many household men your lands can keep: by title, and by the holdings you rule yourself
-BL.householdCap = s => s.title < 4 ? 0 : ({ 4: 400, 5: 1000, 6: 2500 }[Math.min(6, s.title)] || 0) + BL.direct(s).length * 120;
+// v1.5.1 (Renzio chose 5x: "we have way fewer houses, so scale it"): Lord 2,000, High Lord 5,000, King 12,500, +600 per holding you rule yourself
+C.HOUSEHOLD_CAP = { 4: 2000, 5: 5000, 6: 12500 }; C.HOUSEHOLD_PER_HOLD = 600; C.BARRACKS_TRAIN = 150;
+BL.householdCap = s => s.title < 4 ? 0 : (C.HOUSEHOLD_CAP[Math.min(6, s.title)] || 0) + BL.direct(s).length * C.HOUSEHOLD_PER_HOLD;
 const lordAt = s => s.flags.lordAt != null ? s.flags.lordAt : (s.title >= 4 ? -1 : Infinity);
 // may this company be taken into service?
 BL.canSwear = function (s, c) {
@@ -57,10 +59,10 @@ BL.recruit = function (s, type, n, coId, force) {
 BL.barracksInfo = function (s) {
   if (s.title < 4 || !s.realm) return null;
   const ids = BL.direct(s).filter(id => BL.hasBuilt(s, id, "barracks")); if (!ids.length) return null;
-  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(40, Math.floor(s.realm.hold[id].levy * 0.1)), 0);
+  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(C.BARRACKS_TRAIN, Math.floor(s.realm.hold[id].levy * 0.1)), 0);
   return { n: ids.length, can, room, next: Math.min(can, room) };
 };
-// the barracks: each one turns 40 levies a season into household men, while there's room
+// the barracks: each one turns up to 150 levies a season into household men, while there's room
 function barracksSeason(s) {
   if (s.title < 4 || !s.realm) return;
   if (s.flags.lordAt == null) s.flags.lordAt = s.turn;
@@ -68,7 +70,7 @@ function barracksSeason(s) {
   let trained = 0;
   for (const id of BL.direct(s)) {
     if (!BL.hasBuilt(s, id, "barracks") || room <= 0) continue;
-    const r = s.realm.hold[id], n = Math.min(40, room, Math.floor(r.levy * 0.1)); if (n <= 0) continue;
+    const r = s.realm.hold[id], n = Math.min(C.BARRACKS_TRAIN, room, Math.floor(r.levy * 0.1)); if (n <= 0) continue;
     if (s.gold < n) break;
     s.gold -= n; r.levy -= n; room -= n; trained += n;
   }
