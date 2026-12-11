@@ -231,16 +231,18 @@ ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house 
    deed, and the old lords grumble. A great house's child fostered with you remembers it when they rule. */
 const SQ = s => { s.squires = s.squires || []; return s.squires; };
 BL.squires = s => SQ(s).filter(q => !q.done);
-BL.squireCap = s => s.court ? Math.max(1, s.court.wall.length + 1) : 1;
+BL.squireCap = s => s.court ? Math.max(1, s.court.wall.length + 1) : 1;   // a knighted sellsword: one
 BL.sqAge = (s, q) => s.year - q.born;
 BL.sqTutor = (s, q) => q.knight === "you" ? { name: BL.heroName(s), sword: BL.swordRank(s), you: 1 } : (s.court && s.court.wall.find(w => w.id === q.knight)) || null;
 function squireOffer(s) {
-  if (s.title < 4 || !s.court || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || !chance(s, 0.35)) return;
+  const camp = s.title < 4 && BL.isKnight && BL.isKnight(s);   // v1.5.6: a knighted sellsword can take one (a commoner)
+  if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || !chance(s, 0.35)) return;
   const sex = chance(s, 0.2) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 10, 12), rank: 0, habits: [], knight: null, deed: 0 };
   const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); });
   const sworn = BL.sworn(s);
   const roll = X.rnd(s);
-  if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered);
+  if (camp) Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, from: "common", rank: 0.3 });
+  else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered);
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, from: "lord:" + id }); }
   else Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, from: "common", rank: 0.3 });
@@ -248,7 +250,7 @@ function squireOffer(s) {
 }
 const sqFrom = (s, q) => q.from.startsWith("house:") ? `of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
 ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire for your house",
-  text: s => { const q = s.sqOffer; return `${q.name}${sqFrom(s, q)}, is ${BL.sqAge(s, q)}, and ${q.from === "common" ? "came to your gates asking to serve" : "has been sent to ask if you'll take them as a squire"}. They'd serve one of your knights, or you, and learn the sword.${q.from.startsWith("house:") ? " A great house's child raised in your hall remembers it when they rule." : q.from.startsWith("lord:") ? " Their father would be bound to you by it." : ""}`; },
+  text: s => { const q = s.sqOffer; return `${q.name}${sqFrom(s, q)}, is ${BL.sqAge(s, q)}, and ${q.from === "common" ? (s.title < 4 ? "has followed your column for a week, asking to serve a knight" : "came to your gates asking to serve") : "has been sent to ask if you'll take them as a squire"}. They'd serve one of your knights, or you, and learn the sword.${q.from.startsWith("house:") ? " A great house's child raised in your hall remembers it when they rule." : q.from.startsWith("lord:") ? " Their father would be bound to you by it." : ""}`; },
   choices: [
     { t: "Take them", go(s) { const q = s.sqOffer; s.sqOffer = null; SQ(s).push(q);
       if (q.from.startsWith("house:")) { const k = q.from.slice(6), W = s.realm.houses[k]; W.op = clamp(W.op + 8, -100, 100); const p = W.fam && W.fam.find(x => x.name === q.name && !x.dead); if (p) p.fostered = 1; }
@@ -307,6 +309,57 @@ const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } };
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.crown) return; initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; changeSeason(s); legendSeason(s); staffSeason(s); squireSeason(s); };
+
+/* ================= knighthood (v1.5.6, Renzio's call: an honour you earn, not a rung) ================= */
+/* Deeds count toward it: a champion slain in single combat (2), a battle won under a lord's banner (1), the pit
+   champion beaten (1), the lists won (3). The Squire background starts two deeds in. At five, a lord who saw it
+   offers the accolade. Reach Lord without it and your liege knights you when he grants your land. If your dark arts
+   are exposed (Accused, or the crown's secret out) a lord strikes your spurs off, once, in shame. It's the person's:
+   an heir starts unknighted. */
+C.KNIGHT_DEEDS = 5;
+const KN = s => { const h = s.hero; if (h.kd == null) h.kd = h.bg === "squire" ? 2 : 0; return h; };
+BL.isKnight = s => !!(s.hero.knight && !s.hero.knight.stripped);
+BL.styledName = s => (BL.isKnight(s) ? (s.hero.sex === "f" ? "Dame " : "Ser ") : "") + BL.heroName(s);
+const aLord = s => { const L = s.realm && Object.values(s.realm.hold || {}).map(r => r.lord).filter(l => l && !l.dead && l.name); const l = L && L.length ? pick(s, L) : null; s.kSex = l ? l.sex || "m" : "m"; return l ? l.name : "Ser Hollis Brand, a hedge knight"; };
+const kHe = s => s.kSex === "f" ? "she" : "he";
+BL.knightDeed = function (s, n, how) {
+  const h = KN(s); if (s.dead || h.knight) return "";
+  h.kd += n; h.kdLast = how;
+  if (h.kd >= C.KNIGHT_DEEDS && !s.queue.includes("knighting") && s.suspicion < 80 && !(s.crown && s.crown.revealed)) { s.kBy = aLord(s); s.queue.push("knighting"); }
+  return "";
+};
+const DEEDTXT = { champion: "cut down their champion in front of both armies", battle: "held the line when it mattered", "the pits": "beat the pit champion", tourney: "unhorsed three champions in the lists" };
+ev({ id: "knighting", manual: 1, valid: s => !s.hero.knight, title: "Kneel",
+  text: s => `${s.kBy || "A lord"} saw you ${DEEDTXT[s.hero.kdLast] || "fight"}, and has heard the rest. After the fighting, in front of your men, ${kHe(s)} draws ${s.kSex === "f" ? "her" : "his"} sword and tells you to kneel.${s.hero.bg === "squire" ? " Your old knight never got the chance. This would finish what he started." : ""}`,
+  choices: [
+    { t: "Kneel, and rise a knight", hint: "Ser before your name. Renown, and lords think better of you. A squire may come to you.", go(s) {
+      const h = s.hero; h.knight = { year: s.year, by: s.kBy || "a lord", how: h.kdLast || "deed" }; s.renown += 8;
+      if (s.realm) for (const r of Object.values(s.realm.hold || {})) if (r.lord && !r.lord.dead && r.lord.op != null) r.lord.op = clamp(r.lord.op + 3, 0, 100);
+      chron(s, `Knighted by ${h.knight.by}, at ${h.age}.`, true); sys(s, `[SYSTEM] You are a knight: ${BL.styledName(s)}.`);
+      return `The flat of the blade on one shoulder, then the other. "Rise, ${h.sex === "f" ? "Dame" : "Ser"} ${h.name}." Your men cheer louder than they did for the battle. +8 renown.`; } },
+    { t: "Refuse: you need no one's sword on your shoulder", hint: "No vows to break. The men like it.", go(s) {
+      s.hero.kd = 0; s.renown += 2; if (s.pop) s.pop.bond = clamp(s.pop.bond + 4, -100, 100);
+      chron(s, `Refused a knighthood from ${s.kBy || "a lord"}.`); return `"Keep your sword on your own shoulder, my ${s.kSex === "f" ? "lady" : "lord"}." ${cap(s.kBy || "The lord").split(",")[0]} goes red; your men roar. +2 renown.`; } }
+  ] });
+// reaching Lord: your liege knights you at the same ceremony (Renzio: men are knighted before they're made lords)
+BL.knightAtLordship = function (s) {
+  const h = KN(s); if (h.knight) return;
+  h.knight = { year: s.year, by: "your liege", how: "lordship" };
+  chron(s, `Knighted by your liege on the day you were given your land.`); say(s, `Before the grant is read, your liege knights you: you kneel a sellsword and rise ${BL.styledName(s)}.`);
+};
+// exposed: a lord strikes your spurs off, once
+function knightShame(s) {
+  const h = s.hero; if (!h.knight || h.knight.stripped) return;
+  if (!(s.suspicion >= 80 || (s.crown && s.crown.revealed))) return;
+  h.knight.stripped = 1; s.renown = Math.max(0, s.renown - 6);
+  chron(s, `Stripped of knighthood: your spurs struck off for the dark arts.`, true);
+  say(s, `Word of what you do in the dark reaches the lords. In the yard at ${s.realm ? "the high seat" : "the muster"}, a herald strikes your spurs off and breaks them. You are no longer a knight. −6 renown.`);
+}
+const _rsK = BL.realmSeason;
+BL.realmSeason = function (s) {
+  if (_rsK) _rsK(s); if (s.dead) return; KN(s); knightShame(s);
+  if (!s.crown && BL.isKnight(s)) squireSeason(s);   // a knight-sellsword may keep one squire, before there's a court
+};
 
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLFG) require("./forge.js"); }

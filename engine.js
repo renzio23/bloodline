@@ -706,7 +706,7 @@ BL.fightContinue = function (s) {
 /* ---------- handlers when a fight ends ---------- */
 const DONE = {
   pitDone(s, r, d) {
-    if (r === "won") { const g = d.champ ? ri(s, 25, 45) : ri(s, 9, 18); say(s, `You won in the pits. ${gain(s, { gold: g, renown: d.champ ? 3 : 2 })}.`); if (d.champ) chron(s, "Beat the pit champion of Harrowgate."); }
+    if (r === "won") { const g = d.champ ? ri(s, 25, 45) : ri(s, 9, 18); say(s, `You won in the pits. ${gain(s, { gold: g, renown: d.champ ? 3 : 2 })}.`); if (d.champ && BL.knightDeed) BL.knightDeed(s, 1, "the pits"); if (d.champ) chron(s, "Beat the pit champion of Harrowgate."); }
     else say(s, `You lost in the pits and limped home. ${gain(s, { renown: 0 })}`.replace(/\. $/, "."));
   },
   dgFight(s, r, d, f) {
@@ -733,7 +733,7 @@ const DONE = {
   battleDuel(s, r, d) {
     const b = s.pending; if (!b || b.type !== "battle") return;
     b.duel = r;
-    if (r === "won") { b.champDead = 1; chron(s, `Slew ${b.them.champion.name} in single combat at ${b.name}.`, true); s.renown += 4; }
+    if (r === "won") { b.champDead = 1; chron(s, `Slew ${b.them.champion.name} in single combat at ${b.name}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
@@ -1278,6 +1278,7 @@ function endBattle(s, b, res, pursue) {
 }
 function finishBattle(s, b) {
   const dY = b.start.you - sumMen(b.you), dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
+  if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.6: fighting well under a lord's banner counts toward knighthood
   // apply losses to companies
   for (const u of b.you.units) {
     if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (!co) continue;
@@ -1551,6 +1552,7 @@ BL.foundHouse = function (s, name, words, sigil) {
   s.house = { name: (name || s.hero.name).replace(/^House\s+/i, "").slice(0, 24), words: (words || C.WORDS_SUGGEST[0]).slice(0, 60), sigil: sigil || (s.company && s.company.banner) || BL.randomBanner(s) };
   s.title = 4; s.companion && (s.companion.bond += 5);
   if (BL.onLord) BL.onLord(s);
+  if (BL.knightAtLordship) BL.knightAtLordship(s);
   sys(s, `[SYSTEM] Title gained: Lord. House ${s.house.name} is founded.`);
   chron(s, `Became Lord of Ashford and founded House ${s.house.name}. Words: "${s.house.words}"`, true);
   s.milestones.v01 = 1;

@@ -24,7 +24,9 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.5.6 built, not pushed yet: food price decimals (11 Dec)
+## v1.5.6 built, not pushed yet: knighthood, food price decimals, pitchfork boy (11 Dec)
+- **Knighthood** (Renzio's pick: an honour you earn, not a title rung; legends.js end). Deeds: champion slain in a battle duel 2, battle won under a lord's contract (40+ foes, you leading) 1, pit champion 1, lists won 3; C.KNIGHT_DEEDS = 5 (Squire background starts at 2). Then the "Kneel" event from a lord who saw it: knighted (Ser/Dame in header, Hero tab, tombstone via BL.styledName; +8 renown, every lord +3) or refuse (+2 renown, men's bond +4, deeds reset). Reach Lord unknighted: your liege knights you at the founding (his note: men are knighted before they're lords). A knighted sellsword can take one commoner squire (Squires card shows before lordship). Exposed (suspicion 80+ or crown revealed): spurs struck off once, −6 renown. Stored on s.hero (heirs start unknighted; they can earn it by deed).
+- Numbers: 40 lives × 40 years: 33 knighted (30 by deed, median age ~23; 3 at lordship); fuzz 200 lives 0 errors; 56 old saves 0 errors; talecheck clean; crownsim 90: High Lord 78/90, King 23/90 (before: 57/60, 14/60; within noise); all 11 phone tests pass.
 - Market food line showed "1.2000000000000002 gold each" in winter; now rounded to 2 places.
 - Plot hole (his call: reword): sellsword tale "A boy with a pitchfork" offered "Make him your squire" but no squire existed; now "Let him carry your shield" for a season (same +12 sword xp). The hero can't be knighted (titles: Sellsword → Captain → Warlord → Lord); a knighting moment was offered as an idea.
 

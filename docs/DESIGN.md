@@ -254,3 +254,6 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - Battle replays v1.3 (Renzio's call, built in v1.3.0): zoomed-out commander symbols (helm, or the council seat symbol the commander holds; crests for houses) with unit-square strips, then zoom into the blocks; lines must actually meet before anything cracks; archers stay back.
 - The Pillars (v1.3.2, Renzio's call): your sworn guard is the Pillars (was the Last Wall), the King's is the King's Pillars, and their leader the First Pillar. Every Pillar ever sworn gets pages in the Book of Pillars; great ones fill several.
 - Recruiting (v1.3.3, Renzio's call): the "pay and feed everyone this season and next" limit is a warning, not a wall: past it you confirm "Hire anyway" with the numbers in front of you.
+
+## Knighthood (v1.5.6)
+- An honour, not a rung: titles count your command; "Ser" is a vow earned by deeds (champion slain, battles under a lord, pits, lists). Reaching Lord unknighted means your liege knights you at the grant. A knighted sellsword may keep one squire. Exposed dark arts strip it, once. It belongs to the person, not the house.
