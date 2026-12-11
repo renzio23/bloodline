@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.5";              // keep in step with sw.js
+const APP_VERSION = "v1.5.6";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1325,7 +1325,7 @@ function renderSheet(name) {
   } else if (name === "market") {
     const fp = BL.foodPrice(s), need = BL.foodNeed(s);
     h = `<h2>${esc(BL.home(s).town)} market</h2><p class="muted small">Gold: <b style="color:var(--ink)">${fmt(s.gold)}</b></p>
-    <div class="card"><h2>Food <span class="pill">${fmt(s.food)} in store</span></h2><p class="small muted" style="margin:0">You eat ${fmt(need)} a season. ${fp} gold each${s.season === 3 ? " (winter prices)" : ""}.</p>
+    <div class="card"><h2>Food <span class="pill">${fmt(s.food)} in store</span></h2><p class="small muted" style="margin:0">You eat ${fmt(need)} a season. ${+fp.toFixed(2)} gold each${s.season === 3 ? " (winter prices)" : ""}.</p>
       <div class="row">${[1, 2, 4].map(n => `<button class="btn center" data-a="food" data-n="${need * n}"><b>${n} season${n > 1 ? "s" : ""}</b><span>${fmt(Math.ceil(need * n * fp))} gold</span></button>`).join("")}</div></div>
     <div class="card"><h2>Your arms</h2>
       ${s.hero.weapon < 2 ? `<button class="btn" data-a="buyhero" data-k="weapon" ${s.gold >= BL.heroGearCost("weapon", s.hero.weapon + 1, s) ? "" : "disabled"}><b>${["", "Good steel", "A master-forged blade"][s.hero.weapon + 1]}</b><span>${fmt(BL.heroGearCost("weapon", s.hero.weapon + 1, s))} gold. Hits harder.</span></button>` : `<p class="small muted">Your blade is as good as the March can make.</p>`}

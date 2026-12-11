@@ -24,6 +24,9 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.5.6 built, not pushed yet: food price decimals (11 Dec)
+- Market food line showed "1.2000000000000002 gold each" in winter; now rounded to 2 places.
+
 ## GitHub rename (11 Dec): zio23-byte → renzio23
 - Repo is now `renzio23/bloodline`; live at https://renzio23.github.io/bloodline/ (checked: serves bl-1.5.5). The old zio23-byte.github.io address does not redirect. Saves live in the browser per address, so players move a life with Settings → Saves and backups → Export / Import.
 - Git pushes to the old repo URL still redirect, but new sessions should attach renzio23/bloodline. Commit identity is now renzio23.
