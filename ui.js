@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.2";              // keep in step with sw.js
+const APP_VERSION = "v1.6.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1476,7 +1476,13 @@ function renderPick(s) {
 function pickWar(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
   const T = BL.warTargets(s), t = V.warT && T.includes(V.warT) ? V.warT : null;
-  if (!t) return `<h2>March to war</h2><p class="muted small">Holdings within reach of your lands. Taking one starts a war with its house.</p>${T.map(id => { const r = s.realm.hold[id], D = BL.defenders(s, id); return `<button class="btn" data-a="warpick" data-id="${id}"><b>${esc(HNm(id))} <span class="pill">House ${esc(C.HOUSES[r.liege].name)}</span></b><span>${esc(C.KIND_NAMES[C.HOLDINGS[id].kind])}, ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}. ~${fmt(D.field)} in the field, ${fmt(D.gar)} on the walls.</span></button>`; }).join("")}${close}`;
+  if (!t) {
+    // v1.6.3: your strength against each target; province seats marked and listed first
+    const own = BL.men(s), ban = BL.muster(s).reduce((a, m) => a + (m.answer === "comes" || m.answer === "half" ? m.men : 0), 0), you = own + ban;
+    const odds = f => { const q = f ? you / f : 9; return q >= 1.5 ? ["Favoured", "var(--ok)"] : q >= 1 ? ["Even", "var(--gold)"] : q >= 0.6 ? ["Hard", "#d98a3a"] : ["Deadly", "var(--bad)"]; };
+    const L = T.slice().sort((a, b) => (isProvSeat(b) - isProvSeat(a)) || (BL.defenders(s, a).field - BL.defenders(s, b).field));
+    return `<h2>March to war</h2><p class="muted small">Taking a holding starts a war with its house.</p><div class="card"><div class="hrow small"><span class="grow">Your men</span><b>${fmt(own)}</b></div><div class="hrow small"><span class="grow">Levies and banners likely to come</span><b>${fmt(ban)}</b></div><div class="hrow small"><span class="grow">You march with about</span><b>${fmt(you)}</b></div></div>${L.map(id => { const r = s.realm.hold[id], D = BL.defenders(s, id), [ol, oc] = odds(D.field); return `<button class="btn" data-a="warpick" data-id="${id}"><b>${esc(HNm(id))} ${isProvSeat(id) ? `<span class="pill" style="border-color:var(--gold);color:var(--gold)">Province seat</span> ` : ""}<span class="pill">House ${esc(C.HOUSES[r.liege].name)}</span></b><span><i style="font-style:normal;font-weight:600;color:${oc}">${ol}</i> · you ~${fmt(you)} vs ~${fmt(D.field)} in the field, then ${fmt(D.gar)} on ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}.</span></button>`; }).join("")}${close}`;
+  }
   const r = s.realm.hold[t], D = BL.defenders(s, t), M = BL.muster(s), price = M.filter(m => m.answer === "price").reduce((a, m) => a + m.cost, 0);
   const oath = s.realm.liege === r.liege;
   return `<h2>March on ${esc(HNm(t))}</h2><p class="muted small">${esc(BL.lordName(s, t))} holds it for House ${esc(C.HOUSES[r.liege].name)}. Expect about ${fmt(D.field)} men in the field${C.HOLDINGS[t].seat ? " (the whole house will defend its seat)" : ""}, then ${fmt(D.gar)} on ${esc(C.WALLS[BL.wallsOf(s, t)].name.toLowerCase())}. Their house may send relief while you besiege.</p>
