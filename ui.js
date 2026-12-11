@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.6";              // keep in step with sw.js
+const APP_VERSION = "v1.5.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -18,7 +18,7 @@ const R = C.RANKS;
 })();
 
 /* ---------- settings and storage ---------- */
-const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true }, load("bl-settings") || {});
+const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true }, load("bl-settings") || {});
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const saveSettings = () => store("bl-settings", SET);
@@ -1274,6 +1274,25 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
+  } else if (name === "endwarn") {   // v1.5.7 (Renzio): are you sure? you still have actions
+    const n = BL.slotsLeft(s);
+    h = `<div class="lt-head"><h2>End the season?</h2></div><p style="text-align:center;margin:4px 0 14px">You still have <b class="gold">${n} action${n === 1 ? "" : "s"}</b> left this season.</p>
+      <button class="btn primary center" data-a="endforce"><b>End the season</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Go back</b></button>
+      <p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this check off in Settings.</p>`;
+  } else if (name === "cresult") {   // v1.5.7 (Renzio): what came of the contract
+    const R = V.cres || {}, b = s.battles.length > (R.nb || 0) ? s.battles[s.battles.length - 1] : null;
+    const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
+    const lines = newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean))).slice(-5);
+    const won = b ? b.result === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat/i.test(x));
+    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : won ? "Job done" : "It went badly";
+    const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
+    const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
+    const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
+    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || "The contract")}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
+      <div class="lt ${won ? "cw" : "cl"}">${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
+      ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLM.replay(b, s, SET.motion)}` : ""}
+      ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
+      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button>`;
   } else if (name === "season") {   // v1.5.5 (Renzio): clearer structure: Treasury, Army, Standing, then what happened
     const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
     const chip = (a, b) => { const d = (b || 0) - (a || 0); return `<span class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "–"}</span>`; };
@@ -1349,6 +1368,7 @@ function renderSheet(name) {
       <button class="btn" data-a="set" data-k="sound"><b>Sound: ${SET.sound ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="haptics"><b>Vibration: ${SET.haptics ? "On" : "Off"}</b><span>On iPhone this only works in some iOS versions.</span></button>
       <button class="btn" data-a="set" data-k="motion"><b>Motion: ${SET.motion ? "On" : "Off"}</b><span>Fades and pulses.</span></button>
+      <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b><span>A check when you press Next season but still have actions.</span></button>
       <button class="btn" data-a="set" data-k="seasonpop"><b>Season report pop-up: ${SET.seasonpop ? "On" : "Off"}</b><span>When a season turns: gold, food, men, the barracks, renown and the dead, before and after.</span></button>
       <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home (train, feast, hunt with talbrook, end). Everything it does has a button too.</span></button></div>
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
@@ -1691,6 +1711,7 @@ function renderAll() {
   renderGame();
   if (S.dead) { renderDeath(S); return; }
   if (S.pending) { V.sheet = null; renderPending(S); return; }
+  if (V.cres && !V.sheet) { const R = V.cres; if (S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (V.sheet) { renderSheet(V.sheet); return; }
   sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll");
@@ -1777,7 +1798,7 @@ function handle(a, d, el) {
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
-    case "close": V.sheet = null; V.pick = null; rerender(); return;
+    case "close": if (V.sheet === "cresult") V.cres = null; V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
     case "courtlegend": toast(BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
@@ -1799,7 +1820,10 @@ function handle(a, d, el) {
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = BL.freeCos(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
+    case "endforce": V.sheet = null; // falls through: end the season anyway
     case "endturn": {
+      // v1.5.7 (Renzio): ask first if you still have actions this season
+      if (d.a === "endturn" && SET.endwarn && !s.pending && !s.dead && BL.slotsLeft(s) > 0) { V.sheet = "endwarn"; rerender(); return; }
       if (!BL.endTurn(s)) return;
       SFX.click(); buzz(10); if (SET.seasonpop && !s.dead) V.wantLedger = 1;   // v1.5.4 (Renzio): a season report pop-up once the season has turned
       const msg = s.dead || !s.stop ? "" : s.stop === "suspicion" ? "People are starting to talk." : s.stop === "money" || s.stop === "food" ? "Your company is in trouble." : "";
@@ -1816,6 +1840,8 @@ function handle(a, d, el) {
     case "go": {
       const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
       V.sheet = null; V.pick = null;
+      // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
+      if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); V.cres = { name: C0 ? C0.name || C0.title || "" : "", gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice(), led: d.cap ? 1 : 0 }; }
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble" || d.id === "gloam") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
     }

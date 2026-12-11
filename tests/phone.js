@@ -41,6 +41,8 @@ module.exports = function phone(page) {
       await loc(`[data-a="act"][data-id="${m[1]}"]`).first().click();
     } else { await shutSheet(sel); await loc(sel).first().click(); }
     await page.waitForTimeout(120);
+    // v1.5.7: "end the season with actions left?" asks first; the tests mean it
+    if (typeof sel === "string" && sel.includes('"endturn"') && (await loc('#sheet [data-a="endforce"]').count())) { await loc('#sheet [data-a="endforce"]').first().click(); await page.waitForTimeout(120); }
   };
   // has() only looks: it shuts any group pop-up it opened
   const has = async sel => { const r = await find(sel); if (typeof sel === "string" && ACT.test(sel) && (await loc("#sheet:not([hidden])").count())) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); } return r; };
