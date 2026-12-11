@@ -9,7 +9,7 @@ const { ri, chance, pick, clamp, fmt, gain, say, chron, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
 root.BLHH = 1;
 
-C.BUILDINGS.barracks.desc = "+20% levies, more men for hire, and it trains 150 of your levies a season into household men.";
+C.BUILDINGS.barracks.desc = "+20% levies, more men for hire, and it trains up to a fifth of the holding's levies a season (150 at most) into household men, by the mix you choose.";
 const NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
 const houseName = s => (s.house && s.house.name) || "House";
 BL.isHousehold = c => !!c.house;
@@ -55,31 +55,48 @@ BL.recruit = function (s, type, n, coId, force) {
   if (co && co.house) { const sell = s.companies.find(c => !c.house && c.type === type); return _rec(s, type, n, sell ? sell.id : null, force); }
   return _rec(s, type, n, coId, force);
 };
-// v1.5.1: what the barracks can do this season (for the Army tab): how many you have, how many they'd train, and why not
+// v1.5.2 (Renzio chose "mix + faster small holdings"): each barracks trains up to 20% of its holding's levies a season (max 150),
+// split by your mix; a trained archer costs 1.5 gold, a rider 3 (horses), a spearman 1
+C.BARRACKS_RATE = 0.2; C.BARRACKS_COST = { infantry: 1, archers: 1.5, cavalry: 3 };
+BL.barMix = s => { const m = s.barMix || {}, a = clamp(Math.round(m.archers || 0), 0, 100), c = clamp(Math.round(m.cavalry || 0), 0, 100 - a); return { infantry: 100 - a - c, archers: a, cavalry: c }; };
+BL.setBarMix = (s, archers, cavalry) => { s.barMix = { archers: +archers || 0, cavalry: +cavalry || 0 }; s.barMix = BL.barMix(s); return s.barMix; };
+const splitMix = (s, n) => { const m = BL.barMix(s), a = Math.floor(n * m.archers / 100), c = Math.floor(n * m.cavalry / 100); return { infantry: n - a - c, archers: a, cavalry: c }; };
+const mixCost = sp => Math.ceil(sp.infantry * C.BARRACKS_COST.infantry + sp.archers * C.BARRACKS_COST.archers + sp.cavalry * C.BARRACKS_COST.cavalry);
+BL.barracksCost = (s, n) => mixCost(splitMix(s, n));
+// what the barracks can do this season (for the Army tab): how many you have, how many they'd train, and why not
 BL.barracksInfo = function (s) {
   if (s.title < 4 || !s.realm) return null;
   const ids = BL.direct(s).filter(id => BL.hasBuilt(s, id, "barracks")); if (!ids.length) return null;
-  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(C.BARRACKS_TRAIN, Math.floor(s.realm.hold[id].levy * 0.1)), 0);
-  return { n: ids.length, can, room, next: Math.min(can, room) };
+  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(C.BARRACKS_TRAIN, Math.floor(s.realm.hold[id].levy * C.BARRACKS_RATE)), 0);
+  const next = Math.min(can, room);
+  return { n: ids.length, can, room, next, cost: BL.barracksCost(s, next), mix: BL.barMix(s) };
 };
-// the barracks: each one turns up to 150 levies a season into household men, while there's room
+// the barracks: each one turns levies into household men, while there's room, by your mix
+const BAR_NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
 function barracksSeason(s) {
   if (s.title < 4 || !s.realm) return;
   if (s.flags.lordAt == null) s.flags.lordAt = s.turn;
   let room = BL.householdCap(s) - BL.householdMen(s); if (room <= 0) return;
-  let trained = 0;
+  const got = { infantry: 0, archers: 0, cavalry: 0 }; let trained = 0, paid = 0;
   for (const id of BL.direct(s)) {
     if (!BL.hasBuilt(s, id, "barracks") || room <= 0) continue;
-    const r = s.realm.hold[id], n = Math.min(C.BARRACKS_TRAIN, room, Math.floor(r.levy * 0.1)); if (n <= 0) continue;
-    if (s.gold < n) break;
-    s.gold -= n; r.levy -= n; room -= n; trained += n;
+    const r = s.realm.hold[id]; let n = Math.min(C.BARRACKS_TRAIN, room, Math.floor(r.levy * C.BARRACKS_RATE)); if (n <= 0) continue;
+    while (n > 0 && BL.barracksCost(s, n) > s.gold) n = Math.floor(n * 0.8);
+    if (n <= 0) break;
+    const sp = splitMix(s, n), cost = mixCost(sp);
+    s.gold -= cost; paid += cost; r.levy -= n; room -= n; trained += n; for (const k in sp) got[k] += sp[k];
   }
   if (!trained) return;
   s.trainedNow = (s.trainedNow || 0) + trained;   // v1.5.1: for the season ledger
-  let co = s.companies.find(c => c.house && c.type === "infantry" && c.trained);
-  if (!co) { co = X.newCompany(s, "infantry", 0, `the ${houseName(s)} Guard`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
-  const old = co.men; co.men += trained; co.xp = co.xp * old / Math.max(1, co.men);
-  say(s, `Your barracks trained ${fmt(trained)} levies into ${co.name} (-${fmt(trained)} gold).`);
+  const parts = [];
+  for (const t of ["infantry", "archers", "cavalry"]) {
+    const k = got[t]; if (!k) continue;
+    let co = s.companies.find(c => c.house && c.type === t && c.trained);
+    if (!co) { co = X.newCompany(s, t, 0, `the ${houseName(s)} ${BAR_NAMES[t]}`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
+    const old = co.men; co.men += k; co.xp = co.xp * old / Math.max(1, co.men);
+    parts.push(`${fmt(k)} ${C.UNITS[t].plural.toLowerCase()} into ${co.name}`);
+  }
+  say(s, `Your barracks trained ${fmt(trained)} levies: ${parts.join(", ")} (-${fmt(paid)} gold).`);
 }
 // a sellsword company that has served long and loyally may ask to swear to your house
 function offerSeason(s) {

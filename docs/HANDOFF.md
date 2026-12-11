@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Live: v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
+**Last updated: 11 Dec 2026. Built, not pushed: v1.5.2 (barracks mix). Live: v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
@@ -23,6 +23,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - He wants lots of control; suggest related ideas up front (so they land in the plan, not as tiny later updates); honest pushback welcome. For big changes to the core loop, offer options first (AskUserQuestion works well on his phone).
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
+
+## v1.5.2 built, not pushed yet: the barracks mix (Renzio chose "mix + faster small holdings", 11 Dec)
+- Each barracks trains up to **20%** of its holding's levies a season (was 10%), still 150 at most (`C.BARRACKS_RATE`). Dustford's 450 levies now give 90, not 45.
+- **Mix:** a Barracks card on Army → Forces (replaces the v1.5.1 Barracks row) with two sliders, Archers and Horse; spears are the rest (`s.barMix`, `BL.barMix / setBarMix / barracksCost`). Cost per man trained: spear 1, archer 1.5, rider 3 (`C.BARRACKS_COST`). Trained men go to household companies by kind: the House Guard / Bows / Horse (trained, gear 1). The card shows next season's count and cost, and Household N of cap.
+- Levy muster stays automatic (85% spears, 15% bows, no horse): his OK, farmers.
+- Fixed an old rare crash (fuzz): a company whose captain died in a trial by combat could be picked to lead a contract; it now falls back to the best captain.
+- **Numbers:** fuzz 0 errors in 800+ lives (with random barracks mixes), 56 old saves fine, all 11 phone tests pass; crownsim High Lord 58/60, King 10/60 (noise band); sim 200 Lord y13, S 94%; popsim battles won 89.2%.
+- **Waiting on his pick:** land-based household cap (title base stays; each holding you rule adds a share of its own levies by kind: castle 60%, keep 50%, town/city 40%, min 300; replaces the flat +600). Card sent 11 Dec.
 
 ## v1.5.1 pushed live (a8f1a5c): playtest fixes (Renzio, 10-11 Dec)
 - **Muster your levies** moved to the bottom of Army → Forces (under Your men): levies are the last resort.

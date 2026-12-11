@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.1";              // keep in step with sw.js
+const APP_VERSION = "v1.5.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -433,6 +433,18 @@ function bandOffersHtml(s) {
       <p class="tiny" style="margin:0 0 6px">Commander <b>${esc(k.name)}</b> · command ${k.skill} · sword ${C.RANKS[k.sword || 0]}${(k.known || []).length ? ` · ${esc(k.known.map(t => C.CAPTAIN_TRAITS[t].name).join(", "))}` : ""}${(k.traits || []).length > (k.known || []).length ? " · ?" : ""}</p>
       <div class="row" style="flex-wrap:wrap">${C.BAND_TERMS.map(T => { const c = BL.bandCost(o.price, T.k); return `<button class="btn center" data-a="bandhire" data-id="${esc(o.id)}" data-t="${T.k}" ${s.gold >= c ? "" : "disabled"}><b>${esc(T.name)}</b><span>${fmt(c)} gold${T.mult < 1 ? ` · ${Math.round((1 - T.mult) * 100)}% off` : ""}</span></button>`; }).join("")}</div></div>`; }).join("") || '<p class="small dim">No free companies this season.</p>'}`;
 }
+/* v1.5.2 (Renzio): the barracks, and the mix they train: spears, archers, horse */
+const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
+const barLine = K => K.next ? `Trains ${fmt(K.next)} levies next season · ${fmt(K.cost)} gold` : K.room ? "No levies to spare this season." : "Idle: your household is full.";
+function barracksCard(s) {
+  const K = BL.barracksInfo && BL.barracksInfo(s); if (!K) return "";
+  return `<div class="card"><h2>Barracks <span class="pill">${K.n}</span> ${ibtn("barhelp")}</h2>${itxt("barhelp", "Each barracks trains up to a fifth of its holding's levies a season (150 at most) into household men, while your household has room. A spearman costs 1 gold to train, an archer 1.5, a rider 3 (horses aren't cheap). Build more in Garrisons → Build.")}
+    <p class="small" style="margin:0 0 6px" id="barline">${esc(barLine(K))}</p>
+    <p class="small muted" style="margin:0" id="barmixlab">${barMixLab(K.mix)}</p>
+    <label class="lab" for="barA">Archers</label><input type="range" id="barA" min="0" max="100" step="5" value="${K.mix.archers}" style="width:100%" aria-label="Archers share">
+    <label class="lab" for="barC">Horse</label><input type="range" id="barC" min="0" max="100" step="5" value="${K.mix.cavalry}" style="width:100%" aria-label="Horse share">
+    <p class="tiny dim" style="margin:4px 0 0">Household ${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))}.</p></div>`;
+}
 /* v1.4.1 (Renzio): call up your own levies for a season */
 function musterCard(s) {
   if (s.title < 4 || !BL.musterRoom) return "";
@@ -446,7 +458,7 @@ function musterCard(s) {
 function tabArmy(s) {
   const men = BL.men(s), away = BL.awayCompanies(s);
   const B = { forces: "", cos: "", gar: "", hollow: "" };
-  let h = `<div class="card"><h2>Your forces</h2><dl class="kv"><dt>Men</dt><dd>${fmt(men)}</dd><dt>Wages</dt><dd>${fmt(Math.round(BL.wages(s)))} gold a season</dd><dt>Food</dt><dd>${fmt(BL.foodNeed(s))} a season (${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"} in store)</dd>${s.title >= 4 ? `<dt>Banners</dt><dd>${fmt(BL.musterTotal(s))} would answer</dd>` : ""}${s.title >= 4 && BL.householdCap ? `<dt>Household</dt><dd>${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))} your lands can keep</dd>` : ""}${(() => { const K = BL.barracksInfo && BL.barracksInfo(s); return K ? `<dt>Barracks</dt><dd>${K.n} · ${K.next ? `train ${fmt(K.next)} levies a season` : K.room ? "no levies to train" : "idle, household full"}</dd>` : ""; })()}<dt>Battles</dt><dd>${s.wins} won, ${s.losses} lost</dd></dl>
+  let h = `<div class="card"><h2>Your forces</h2><dl class="kv"><dt>Men</dt><dd>${fmt(men)}</dd><dt>Wages</dt><dd>${fmt(Math.round(BL.wages(s)))} gold a season</dd><dt>Food</dt><dd>${fmt(BL.foodNeed(s))} a season (${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"} in store)</dd>${s.title >= 4 ? `<dt>Banners</dt><dd>${fmt(BL.musterTotal(s))} would answer</dd>` : ""}${s.title >= 4 && BL.householdCap ? `<dt>Household</dt><dd>${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))} your lands can keep</dd>` : ""}<dt>Battles</dt><dd>${s.wins} won, ${s.losses} lost</dd></dl>
     ${s.title >= 1 ? `<div class="row"><button class="btn" data-a="sheet" data-s="recruit"><b>Recruit</b></button><button class="btn" data-a="sheet" data-s="orders"><b>Standing orders</b></button></div>` : `<p class="small muted">You have no company yet. Earn 5 renown and 15 gold, then found one.</p>`}</div>`;
   if (s.companies.length) {
     const mix = ["infantry", "archers", "cavalry"].map(t => [t, s.companies.filter(c => c.type === t).reduce((a, c) => a + c.men, 0)]).filter(x => x[1] > 0);
@@ -464,7 +476,7 @@ function tabArmy(s) {
   if (s.origin) {
     B.hollow += unburiedCard(s);
   }
-  h += menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
+  h += barracksCard(s) + menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
   return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Unburied", B.hollow]]);
 }
 /* v0.7.0: the Unburied, your army of the dead: ranks, the marshal, patrols in the deep Hollow */
@@ -1681,6 +1693,7 @@ document.addEventListener("input", e => {
   if (t.id === "cname") V.create.name = t.value;
   if (t.id === "bladename") V.bladeName = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = V.sum || {}; V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
+  if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); autosave(); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
   if (t.dataset && t.dataset.send) { const id = +t.dataset.send; V.send = Object.assign({}, V.send, { [id]: +t.value }); const l = $("#snd_" + id), c = S.companies.find(x => x.id === id); if (l && c) l.textContent = `${fmt(+t.value)} of ${fmt(c.men)}`; boardLive(S); return; }
   if (t.id === "cshare") { V.share = +t.value; const sh = V.share / 100, l = $("#csharelab"); if (l) l.textContent = `${V.share}% · ${fmt(Math.round(selMen(S) * sh))} men`; for (const c of S.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = oddsPill(S, c, sh); } }
