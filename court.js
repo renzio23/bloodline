@@ -84,7 +84,7 @@ const kinName = src => { const m = KIN_SRC.exec(src || ""); return m ? (m[2] || 
 const kinSrc = (src, sex) => String(src).replace(/younger (son|daughter)/, sex === "f" ? "younger daughter" : "younger son");
 function newWallsworn(s, o = {}) {
   const sex = o.sex || (chance(s, 0.25) ? "f" : "m"), src = kinSrc(o.src || pick(s, C.WALL_SOURCES), sex);
-  return { id: nid(s), name: o.name || `Ser ${pick(s, C.NAMES[sex])} ${kinName(src) || pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
+  return { id: nid(s), name: o.name || `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${kinName(src) || pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
     con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
     conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src, capId: o.capId || null, battles: 0 };
 }
@@ -369,7 +369,7 @@ BL.grantLand = function (s, hid, who) {
   if (who.startsWith("cap:")) { const co = s.companies.find(c => c.id === +who.slice(4)); if (!co) return ""; p = co.captain; src = "captain"; co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
   else if (who.startsWith("cou:")) { p = s.court.seats[who.slice(4)]; if (!p) return ""; p.op = clamp(p.op + 20, 0, 100); p.landed = hid; src = "councillor"; }
   else p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4) };
-  const sex = p.sex || "m", nm = p.name.replace(/^Ser /, "");
+  const sex = p.sex || "m", nm = p.name.replace(/^(Ser|Dame) /, "");
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
   r.cast = null;
   for (const id of BL.sworn(s)) if (id !== hid) { const L = s.realm.hold[id].lord; if (L.traits.includes("proud")) L.op = clamp(L.op - 3, 0, 100); }

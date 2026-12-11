@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.8";              // keep in step with sw.js
+const APP_VERSION = "v1.5.9";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -260,7 +260,7 @@ function nextBar(s, top) {
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "hollowexplore", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 // v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
 const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2]);
-function cresSnap(s, name, kind) { V.cres = { name, kind, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
+function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
@@ -588,7 +588,7 @@ function councilTable(s) {
   return `<svg class="ctable" viewBox="0 0 340 ${n > 7 ? 340 : 320}" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="58" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="46" fill="none" stroke="#5e412a" stroke-width="2"/>
     <path d="${s.title >= 6 ? "M3.5 17L2.5 7.5l5 4L12 4.5l4.5 7 5-4-1 9.5z M3.5 20h17 M12 12.5v1" : "M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z M12 7v10 M8 11h8"}" transform="translate(${cx - 26.4} ${cy - 27.4}) scale(2.2)" fill="none" stroke="#c9a77d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
     ${seats.map(seat).join("")}${extra.map((e, j) => { const [x, y] = pos(seats.length + j + 1);
-      return `<g class="seat" ${e.a}><circle cx="${x}" cy="${y}" r="22" fill="${e.p ? "#2a2433" : "#1d1a24"}" stroke="${e.p ? opColor(e.op) : "#77707f"}" stroke-width="${e.p ? 4 : 2}" ${e.p ? "" : 'stroke-dasharray="4 4"'}/>${seatIcon(e.k, x, y, e.p ? "#f1ecf5" : "#6f6879")}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="${e.p ? "#e6dfea" : "#a59fae"}">${e.lab}</text>${e.p ? `<text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(e.p.name).replace(/^Ser /, "").split(" ")[0])}</text>` : ""}</g>`; }).join("")}
+      return `<g class="seat" ${e.a}><circle cx="${x}" cy="${y}" r="22" fill="${e.p ? "#2a2433" : "#1d1a24"}" stroke="${e.p ? opColor(e.op) : "#77707f"}" stroke-width="${e.p ? 4 : 2}" ${e.p ? "" : 'stroke-dasharray="4 4"'}/>${seatIcon(e.k, x, y, e.p ? "#f1ecf5" : "#6f6879")}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="11" font-weight="700" fill="${e.p ? "#e6dfea" : "#a59fae"}">${e.lab}</text>${e.p ? `<text x="${x}" y="${y + 50}" text-anchor="middle" font-size="10" fill="#a59fae">${esc(String(e.p.name).replace(/^(Ser|Dame) /, "").split(" ")[0])}</text>` : ""}</g>`; }).join("")}
     <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="12" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
 }
 function seatDetail(s, k) {
@@ -1286,8 +1286,10 @@ function renderSheet(name) {
     const R = V.cres || {}, b = s.battles.length > (R.nb || 0) ? s.battles[s.battles.length - 1] : null;
     const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
     const lines = newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean))).slice(-5);
-    const won = b ? b.result === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat|nearly killed|you lost|limped|nothing to show/i.test(x)) && !(R.kind === "venture" && R.hp != null && s.hero.hp < R.hp - BL.maxHp(s) * 0.3);
-    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? "Back safely" : "It went badly") : won ? "Job done" : "It went badly";
+    const fightsNew = (s.fightN || 0) > (R.nf || 0);
+    // v1.5.8 (Renzio: "it went badly" after he killed and raised the bear): a fight you won is a win, whatever it cost in health
+    const won = b ? b.result === "won" : fightsNew ? s.lastFight === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat|nearly killed|you lost|limped|nothing to show/i.test(x));
+    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? (fightsNew ? "Victory" : "Back safely") : fightsNew ? "Defeat" : "It went badly") : won ? "Job done" : "It went badly";
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
@@ -1479,7 +1481,7 @@ function sheetSend(s) {
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
   <p class="tiny dim">${O.co ? `${esc(s.companies.find(c => c.id === +O.co).captain.name)} and ${esc(s.companies.find(c => c.id === +O.co).name)} go too: honest reports, a restrained lord, more strength. ${L.traits.includes("proud") ? `${esc(L.name)} is proud and will resent the minder.` : ""}` : "He goes alone with his levies."}</p>
-  ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^Ser /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
+  ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
   <button class="btn primary center" data-a="senddo" ${O.target ? "" : "disabled"}><b>Send ${esc(L.name)}</b></button>${close}`;
 }
 function sheetCaptain(s) {
@@ -1619,14 +1621,14 @@ function leadButtons(s, id, o) {
   // v1.3.9 (Renzio): choose which captain leads (household or sellsword); the best one is picked until you choose
   const caps = selCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1)), k = caps.find(c => c.id === V.leadCap) || caps[0];
   const n = BL.leadSlots(s, id, { id: o });
-  const pick = caps.length > 1 ? `<label class="lab" style="margin-top:6px">Who leads if you don't</label><div class="row" style="flex-wrap:wrap">${caps.slice(0, 8).map(c => `<button class="chip${c === k ? " on" : ""}" data-a="leadpick" data-id="${c.id}">${esc(c.captain.name.replace(/^Ser /, "").split(" ")[0])} · ${c.captain.skill || 1}${c.house ? " · household" : ""}</button>`).join("")}</div>` : "";
-  return `${pick}<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Both actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.replace(/^Ser /, "").split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${k && ["contracts", "gloam"].includes(id) ? seatLeadButtons(s, id, o, k) : ""}`;
+  const pick = caps.length > 1 ? `<label class="lab" style="margin-top:6px">Who leads if you don't</label><div class="row" style="flex-wrap:wrap">${caps.slice(0, 8).map(c => `<button class="chip${c === k ? " on" : ""}" data-a="leadpick" data-id="${c.id}">${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${c.captain.skill || 1}${c.house ? " · household" : ""}</button>`).join("")}</div>` : "";
+  return `${pick}<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Both actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(k.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${k && ["contracts", "gloam"].includes(id) ? seatLeadButtons(s, id, o, k) : ""}`;
 }
 // v1.3.1: send your Marshal or your First Pillar in the captain's place (once a season each)
 function seatLeadButtons(s, id, o, k) {
   const P = BL.seatLeaders ? BL.seatLeaders(s) : []; if (!P.length) return "";
   const lab = by => by === "keeper" ? "First Pillar" : BL.seatName(s, "marshal");
-  return `<div class="row">${P.map(p => `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}" data-by="${p.by}"><b>Send your ${esc(lab(p.by))}</b><span>${esc(String(p.name).replace(/^Ser /, "").split(" ")[0])} · command ${p.skill}</span></button>`).join("")}</div>`;
+  return `<div class="row">${P.map(p => `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}" data-by="${p.by}"><b>Send your ${esc(lab(p.by))}</b><span>${esc(String(p.name).replace(/^(Ser|Dame) /, "").split(" ")[0])} · command ${p.skill}</span></button>`).join("")}</div>`;
 }
 /* v1.4 (Renzio): the contract board. Pick who leads (you, your Marshal, the First Pillar or any captain), who rides with
    them as co-commanders, and how many of each kind go from your household, each free company and your other sellswords. */

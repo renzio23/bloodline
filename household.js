@@ -125,7 +125,7 @@ X.ACT.tourney = function (s, o) {
   const K = s.court;
   if (K && BL.wallSeats(s) > K.wall.length && !s.dead) {
     const sex = chance(s, 0.25) ? "f" : "m";
-    K.tchamp = { id: K.next++, name: `Ser ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 20, 34), sword: ri(s, 4, 5), skill: ri(s, 3, 6),
+    K.tchamp = { id: K.next++, name: `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 20, 34), sword: ri(s, 4, 5), skill: ri(s, 3, 6),
       con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
       conKnown: 0, flawKnown: 0, bond: ri(s, 15, 28), knows: 0, since: s.turn, src: `champion of your tourney: ${pick(s, C.TOURNEY_CHAMPS)}`, capId: null, battles: 0 };
     s.queue.unshift("tourney_wall");
@@ -146,7 +146,13 @@ E.push({ id: "tourney_wall", manual: 1, title: "The tourney's champion",
   ] });
 
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; trimHousehold(s); };
+// v1.5.9 (Renzio: "Ser Gwen", "Ser Odette"): women knights are Dame, in old saves too
+function dameFix(s) {
+  const fix = p => { if (p && p.sex === "f" && typeof p.name === "string" && /^Ser /.test(p.name)) p.name = p.name.replace(/^Ser /, "Dame "); };
+  const K = s.court; if (K) { (K.wall || []).forEach(fix); (K.wallC || []).forEach(fix); fix(K.tchamp); }
+  (s.legends || []).forEach(fix);
+}
+BL.migrate = function (s) { if (_mig) _mig(s); dameFix(s); if (s.title >= 4 && s.flags && s.flags.lordAt == null) s.flags.lordAt = s.turn; trimHousehold(s); };
 // v1.5.1 (Renzio chose this): before v1.4.0 "Merge into" could pour sellswords into a household company past the cap.
 // Once, on load, household men over the cap go back to sellswords (full wages), biggest merged companies first (barracks men last); the captain stays with the sworn part.
 function trimHousehold(s) {

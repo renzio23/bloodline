@@ -24,6 +24,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.5.9 built, not pushed yet: small fixes (12 Dec)
+- Results pop-up: a fight you won reads Victory (engine keeps s.fightN / s.lastFight); before, losing 30%+ health made a won hunt say "It went badly".
+- Women knights were "Ser Gwen", "Ser Odette": Pillars candidates and tourney champions now use Dame; old saves fixed on load (household.js dameFix). Male names Aubrey and Joscelin (read as women's names) swapped for Roderic and Brannoc.
+- Numbers: fuzz 120 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
+
 ## v1.5.8 pushed live (b160726): vertical-only screen, venture results (12 Dec)
 - The page could slide sideways (a long Next-title chip made Home 421px wide on a 375px phone). html/body overflow-x hidden + overscroll-behavior-x none; non-button chips wrap.
 - Results pop-up now also follows everything in Fight and explore (pits, ruins, hunts, the Wilds, digs, the Hollow, adventurers, the Gloam): Back safely / It went badly, gold, men, renown, health, battle replay if any (VENTURE set + cresSnap in ui.js).
