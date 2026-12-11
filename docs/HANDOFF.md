@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 11 Dec 2026. Built, not pushed: v1.5.4 (small fixes). Live: v1.5.3 (f2811f2: beast names, land-based household cap, Spearmen, replay 2x, the undying gift), after v1.5.2 (0f23a1e, barracks mix) on top of v1.5.1 (a8f1a5c): playtest fixes (levies at the bottom, smooth summon slider + beasts only, gold in the header, season ledger, barracks row, household cap 5x).**
+**Last updated: 12 Dec 2026. Live: v1.6.2 (93cacd1): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 ## Status right now
-- **Live: v1.5.8** on GitHub Pages (pushed 11 Dec) (repo `renzio23/bloodline`, renamed from zio23-byte 11 Dec; branch `main`). Live URL: https://renzio23.github.io/bloodline/
+- **Live: v1.6.2** on GitHub Pages (pushed 11 Dec) (repo `renzio23/bloodline`, renamed from zio23-byte 11 Dec; branch `main`). Live URL: https://renzio23.github.io/bloodline/
 - History: v1.5.3 `f2811f2` (land-based household, Spearmen, replay 2x, the undying gift), v1.5.2 `0f23a1e` (barracks mix), v1.5.1 `a8f1a5c` (playtest fixes, household cap 5x), v1.5.0 `19fdb7a` (the Hollow, deeper), v1.4.3 + v1.4.2 `232ad35` (heirs, children's marriages), v1.4.1 + v1.4.0 + v1.3.9 `b16deea` (army screens; free companies, commanders, unit roles; levy muster), v1.3.8 + v1.3.7 + v1.3.6 `1729ef9` (Treasury, captains at court; no zoom, summon fixes, dead stay in barrows; xp out of next rank), v1.3.5 `09ab4dc` (recruit counts, XP on train tiles), v1.3.4 `30d47d9` (name fix, training preview), v1.3.3 `b270396` (hire anyway), v1.3.2 + v1.3.1 `c72ac3f` (the Pillars, Book of Pillars, sigils; seat-holders lead), v1.3.0 + v1.2.0 `1d642e2` (replays round two; start regions), v1.1.5 `5e0daf7`, v1.1.0 `79b08af` (battle replays), v1.0.0 `ae81e8b` (the backbone complete), v0.7.7 `488eccc` (ten more sworn lords, starfall lore), v0.7.6 `0d680f6` (two actions, split companies), v0.7.5 `bda1e29` (King's court, legends, house people, squires), v0.7.0 `5eb50ce` (the Unburied, taming), v0.6.9 `9795e26` (starfall, candidate files, realm lore), v0.6.8 `edd89b8` (household men), v0.6.7 `81d24d1` (trials, favour, love or fear), v0.6.6 `be071b5` (phone polish), v0.6.5 `1e131db` (the balance pass), v0.6.0 `35a1e7a` (the tales), v0.5.5 `8eb859e` (v0.5 part 2, court depth), v0.5.0 `81c397d` (v0.5 part 1, the darkness), v0.4.0 `762e587` (v0.4, the dynasty), v0.3.5 `3fd5603` (v0.3b, marriages and missions), docs and sims into the repo `d0a8ee5` and after, v0.3.0 `156b05d` (v0.3a, the court), v0.2.6 `7216843` (two tracks a season), v0.2.5 `9b1f0d7` (v0.2b, the land and the crown), v0.2.1 `8abc663` (no double-tap zoom, version on title screen), v0.2.0 `ea9ef3b` (v0.2a, the realm and war), v0.1.3 `ccc8909`, v0.1.2 `8eff775`/`0b8d7a0`, v0.1.1 `cdcf7dc`, v0.1.0 `2fe4891`.
 - Check a deploy with WebFetch on `https://renzio23.github.io/bloodline/sw.js?v=<new query>` and look for the new `VERSION` (the cache-busting query matters; WebFetch caches for 15 min). GitHub Pages takes about a minute.
 - Renzio plays on his iPhone (home-screen install). The version shows on the title screen.
@@ -24,11 +24,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
-## v1.6.2 built, not pushed yet: train a skill twice a season (12 Dec)
+## v1.6.2 pushed live (93cacd1): train a skill twice a season (12 Dec)
 - His ask: "let me train one skill twice max instead of once". BL.poolWhy: a training option (sword, an art, the Mind, Fire, seek lore, study, labour) can be taken twice a season; ventures and everything else still once (contracts and trouble excepted). The training cap itself is unchanged (1 action per 2 training options). The bot doesn't repeat trainings, so sims don't show the faster growth; watch the pace in his playtest.
 - Numbers: fuzz 80 lives 0 errors; ui and court phone tests pass.
 
-## v1.6.1 built, not pushed yet: results pop-up everywhere (12 Dec)
+## v1.6.1 pushed live (with v1.6.2): results pop-up everywhere (12 Dec)
 - His ask: "the results pop-up should show everywhere I do something (forging a blade, reading a mind, etc.)". ui.js deedRes(title, fn) wraps ~50 deeds (forge, melt, the Mind, marry, arrange a match, missions, secrets, favours, judge, build, grant, appoint/dismiss/jail, gifts, loans, wards, fostering, free companies, the tithe, claimants…): the same pop-up as contracts, with the message, and gold/renown/men/mana/infamy/suspicion when they change. Refusals ("Needs…", "Not enough…") stay a toast (REFUSED regex). A deed done inside a sheet that stays open shows the pop-up, and Back returns to that sheet (the Mind list works this way).
 - After forging, the pop-up offers "Carry <blade> now". (Asked how to equip: Hero → Arts → Starfall blades, open the blade, Carry it.)
 - Mind read on someone with no hidden traits said "You listen under X's words: ." Now "nothing hidden there", and opinion in words.
@@ -36,7 +36,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - tests/phone.js: shutSheet closes a results pop-up first; find() calls it.
 - Numbers: fuzz 160 lives 0 errors, intriguesim fine, all 11 phone tests pass.
 
-## v1.6.0 built, not pushed yet: the trimming pass (12 Dec)
+## v1.6.0 pushed live (with v1.6.2): the trimming pass (12 Dec)
 Renzio: "screens are getting crowded with words; trim without removing anything important". He picked a full pass over every tab. Measured with a script (/tmp words.js: 3 saves, early/lord/king, every tab and section): 9,478 → 7,676 words (−19%), page height 74,175 → 63,558 px (−14%). Nothing removed: it's folded, moved behind ⓘ, or shortened.
 - Army → Companies (late game 804 → 507 words, 5,738 → 3,647 px): no "Elite: as seasoned as men get" filler; Re-equip and Merge moved into the captain's fold (Take into service stays out); free-company and levy blurbs cut to a few words.
 - Hero → Arts (690 → 257): the Mind's powers and Fire's spells fold like Necromancy's; starfall blades: the one you carry stays open, the rest fold to one line, buttons are chips, help text moved into ⓘ; smiths' lines shortened; the reveal's long warning moved into ⓘ.
@@ -48,7 +48,7 @@ Renzio: "screens are getting crowded with words; trim without removing anything 
 - Version bumps: the old 's/1.5.x/1.5.y/' sed also rewrote comment tags ("// v1.5.3 …" drifted to the newest version). From now on bump only the declarations (see CLAUDE.md).
 - Numbers: fuzz 80 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
 
-## v1.5.9 built, not pushed yet: more actions, Pillars lead, lords ride together, births, goals explained (12 Dec)
+## v1.5.9 pushed live (with v1.6.2): more actions, Pillars lead, lords ride together, births, goals explained (12 Dec)
 - **Actions grow with your options** (his call, his pick "as asked, with guardrails"): 1 training action per 2 training options, 1 venture action per 3 fight-and-explore options (min 1 each), total = BL.heroSlots(s) (min 2). Each option once a season (contracts/trouble excepted); every action after the first gives half renown; a big venture or long contract takes 2 venture actions (whole season if the cap is 1); war still takes the whole season; court stays one a season. engine.js BL.POOLS / BL.caps / poolWhy; UI pill "N actions · train a/b · fight & explore c/d". Sim: Lord median season 47 (was 48), sword S 96% at y24; crownsim 60: High Lord 55, King 12. The bot (tools/play.js) doesn't use the extra actions yet.
 - **Any Pillar can lead a contract** (his ask), not just the First Pillar: leader keys "pillar:<id>" (BL.seatLeader / BL.seatSrc), shown as "Pillar"; a Pillar who falls leaves the Pillars.
 - **Several sworn lords can ride on one task** (his ask): tap more than one lord in Send a lord; their levies fight together (campaign.with), losses and opinion shared. A task someone is already on leaves the list (BL.campaignTargets filters; BL.inField). Province seats always show in the list, marked "(province seat)".
