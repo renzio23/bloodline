@@ -10,6 +10,9 @@ module.exports = function phone(page) {
   if (seed != null) page.addInitScript(sd => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
   const shutSheet = async sel => {
     if (!(await loc("#sheet:not([hidden])").count())) return;
+    // v1.6.1: a results pop-up (after a deed) sits over everything; close it unless the target is in it (Back may reopen the sheet it came from)
+    for (let i = 0; i < 3 && (await loc("#sheet:not([hidden]) .lt-head").count()) && !(await loc("#sheet").locator(sel).count()); i++) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(80); }
+    if (!(await loc("#sheet:not([hidden])").count())) return;
     const t = loc(sel).first(); if (!(await t.count()) || (await t.evaluate(el => !!el.closest("#sheet")))) return;
     for (let i = 0; i < 4 && (await loc("#sheet:not([hidden])").count()); i++) {   // v1.5.9: one pop-up can follow another (a birth, then the season report)
       const c = loc('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); }
@@ -18,6 +21,7 @@ module.exports = function phone(page) {
   page.locator = (sel, o) => loc(fix(sel), o);
   const visible = async sel => (await loc(fix(sel)).count()) > 0;
   const find = async sel => {
+    if (typeof sel === "string") await shutSheet(sel);
     if (await visible(sel)) return true;
     const m = typeof sel === "string" && sel.match(ACT);
     if (m) { // a season action: try each group's pop-up

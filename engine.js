@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.6.0";
+BL.VERSION = "1.6.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -509,6 +509,10 @@ BL.recruit = function (s, type, n, coId, force) {
   const paid = hireCost(s, type, n);
   s.gold -= paid; s.pool[type] -= n;
   let co = coId ? s.companies.find(c => c.id === coId && c.type === type) : null;
+  // v1.6.1 (Renzio: "I just bought 1,000 spearmen and can't send them"): men hired into a company that already did a job
+  // this season would sit idle with it; they form their own company instead, free for work (merge them later)
+  const busy = co && ((BL.used(s).cos || {})[co.id] || (BL.awayCompanies && BL.awayCompanies(s).includes(co.id)));
+  if (busy) co = null;
   if (co) { const old = co.men; co.men += n; co.fresh = (co.fresh || 0) + n; co.xp = co.xp * old / co.men; for (const t in co.drills) if (n > old) delete co.drills[t]; }
   else { co = newCompany(s, type, n); co.fresh = n; }
   s.report.push(`Hired ${fmt(n)} ${u.plural} into ${co.name} for ${fmt(paid)} gold.`);

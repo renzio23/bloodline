@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.0";              // keep in step with sw.js
+const APP_VERSION = "v1.6.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -261,8 +261,18 @@ const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind"
 // v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
 const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2]);
 const COURTLY = new Set(ACT_GROUPS.find(g => g[0] === "court")[2]);   // v1.5.9 (Renzio): court and intrigue get a results pop-up too
+// v1.6.1 (Renzio: "the results pop-up should show everywhere I do something"): a deed's result gets the same pop-up
+const REFUSED = /^(Needs|Not enough|You don't|You have no|You can't|You need|Only |Can't|Cannot|No |None |That won't|Your smiths don't|Choose|Nobody|Nothing|They won't|They're already|Already|It costs|Too )/;
+function deedRes(title, fn) {
+  cresSnap(S, title, "deed"); const t = fn();
+  if (!t || REFUSED.test(String(t))) { V.cres = null; if (t) toast(t); changed({ keep: true }); return t; }
+  V.cres.msg = String(t); const from = V.sheet;
+  // done from inside a sheet that stays open: show the result now, and Back returns to that sheet
+  Promise.resolve().then(() => { if (V.cres && V.sheet && V.sheet === from && from !== "cresult") { V.cres.back = from; V.sheet = null; rerender(true); } });
+  changed({ keep: true }); return t;
+}
 const cresKind = id => VENTURE.has(id) ? "venture" : COURTLY.has(id) ? "court" : null;
-function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
+function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), mana: Math.round(s.hero.mana || 0), blades: s.crown && BL.bladesAt ? BL.bladesAt(s, "you").slice() : [], nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
@@ -1307,19 +1317,20 @@ function renderSheet(name) {
   } else if (name === "cresult") {   // v1.5.7 (Renzio): what came of the contract
     const R = V.cres || {}, b = s.battles.length > (R.nb || 0) ? s.battles[s.battles.length - 1] : null;
     const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
-    const lines = newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean))).slice(-5);
+    const lines = (R.msg ? [R.msg] : []).concat(newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean)))).slice(0, 6);
     const fightsNew = (s.fightN || 0) > (R.nf || 0);
     // v1.5.8 (Renzio: "it went badly" after he killed and raised the bear): a fight you won is a win, whatever it cost in health
     const won = b ? b.result === "won" : fightsNew ? s.lastFight === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat|nearly killed|you lost|limped|nothing to show|told (his|her) liege|refuse|caught|exposed|turned you down|rejected|spurn/i.test(x));
-    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? (fightsNew ? "Victory" : "Back safely") : fightsNew ? "Defeat" : "It went badly") : R.kind === "court" ? (won ? "Done" : "It went badly") : won ? "Job done" : "It went badly";
+    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? (fightsNew ? "Victory" : "Back safely") : fightsNew ? "Defeat" : "It went badly") : R.kind === "court" || R.kind === "deed" ? (won ? "Done" : "It went badly") : won ? "Job done" : "It went badly";
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
-    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
-      <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>` : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
+    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
+      <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
       ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLM.replay(b, s, SET.motion)}` : ""}
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
-      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button>`;
+      ${(() => { const nb = s.crown && BL.bladesAt ? BL.bladesAt(s, "you").filter(b => !(R.blades || []).includes(b) && s.hero.blade !== b) : []; return nb.map(b => `<button class="btn center" data-a="wield" data-b="${b}" style="margin-top:10px"><b>Carry ${esc(C.BLADES[b] ? C.BLADES[b].name : "it")} now</b></button>`).join(""); })()}
+      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>${R.back ? "Back" : "Continue"}</b></button>`;
   } else if (name === "reqhow") {   // v1.5.9 (Renzio): tap a goal on the way to the next title to see how to reach it
     const tp = BL.titleProgress(s), r = (tp.reqs || [])[V.reqI] || { t: "", v: "" };
     h = `<div class="tiny dim">Next title: ${esc(tp.next || "")}</div><h2>${esc(r.t)}</h2><p class="small"><b>${r.ok ? "Done" : "Now"}: ${esc(r.v)}</b></p>${reqHow(s, r)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Got it</b></button>`;
@@ -1770,7 +1781,7 @@ function renderAll() {
   renderGame();
   if (S.dead) { renderDeath(S); return; }
   if (S.pending) { V.sheet = null; renderPending(S); return; }
-  if (V.cres && !V.sheet) { const R = V.cres; if (S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
+  if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (V.sheet) { renderSheet(V.sheet); return; }
@@ -1861,25 +1872,25 @@ function handle(a, d, el) {
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;
     case "nameborn": { const out = []; for (const id of S.newborns || []) { const el = document.getElementById("kidname_" + id); const t = BL.nameChild(S, id, el ? el.value : ""); if (t) out.push(t); } S.newborns = null; V.sheet = null; if (out.length) toast(out.join(" ")); changed({ keep: true }); return; }
-    case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") V.cres = null; V.sheet = null; V.pick = null; rerender(); return;
+    case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
-    case "courtlegend": toast(BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
-    case "turnsteward": toast(BL.turnSteward(s, d.h)); changed({ keep: true }); return;
+    case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
+    case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;
     case "lore": V.loreHouse = d.h; V.sheet = "lore"; rerender(); return;
-    case "dighouse": toast(BL.digHouse(s, d.h)); changed({ keep: true }); return;
+    case "dighouse": deedRes("Digging", () => BL.digHouse(s, d.h)); changed({ keep: true }); return;
     case "candback": V.sheet = V.candBack || null; rerender(); return;
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;
     case "grp": V.grpK = d.k; V.tile = null; V.sheet = "acts"; rerender(); return;
-    case "cosworn": toast(BL.takeIntoService(s, +d.id)); changed({ keep: true }); return;
+    case "cosworn": deedRes("Into your service", () => BL.takeIntoService(s, +d.id)); changed({ keep: true }); return;
     case "fkind": V.forgeKind = d.id; rerender(true); return;
-    case "hiresmith": toast(d.id === "halloran" ? BL.hireHalloran(s) : BL.hireMaster(s)); changed({ keep: true }); return;
+    case "hiresmith": deedRes("A smith", () => d.id === "halloran" ? BL.hireHalloran(s) : BL.hireMaster(s)); changed({ keep: true }); return;
     case "dkren": V.dkRen = +d.i; rerender(); return;
     case "dkname": { const el = document.getElementById("dkname"), t = BL.renameDK(S, +d.i, el ? el.value : ""); V.dkRen = null; if (t) toast(t); changed({ keep: true }); return; }
-    case "melt": if (window.confirm && !window.confirm("Melt it down for good?")) return; toast(BL.meltBlade(s, d.id)); changed({ keep: true }); return;
+    case "melt": if (window.confirm && !window.confirm("Melt it down for good?")) return; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
     case "orestore": { const t = BL.setOreStore(s, d.id); if (t) toast(t); changed({ keep: true }); return; }
-    case "forge": if (d.from && window.confirm && !window.confirm("Melt it down for good?")) return; toast(BL.forgeBlade(s, V.bladeName, d.from, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
+    case "forge": if (d.from && window.confirm && !window.confirm("Melt it down for good?")) return; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = BL.freeCos(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
@@ -1922,14 +1933,14 @@ function handle(a, d, el) {
     case "leadpick": V.leadCap = +d.id; rerender(true); return;
     case "muster": { const m = BL.musterLevies(s, V.musterN == null ? Math.round(BL.musterRoom(s) / 2) : V.musterN); if (m) toast(m); SFX.horn(); changed(); return; }
     case "kidway": BL.setKidWay(s, +d.id, d.v); rerender(true); return;
-    case "kidwed": { const key = `${d.id}:${d.m}`; if (V.wedAsk !== key) { V.wedAsk = key; rerender(true); return; } V.wedAsk = null; toast(BL.wedKid(s, +d.id, +d.m)); SFX.level(); changed({ keep: true }); return; }
+    case "kidwed": { const key = `${d.id}:${d.m}`; if (V.wedAsk !== key) { V.wedAsk = key; rerender(true); return; } V.wedAsk = null; deedRes("A marriage", () => BL.wedKid(s, +d.id, +d.m)); SFX.level(); changed({ keep: true }); return; }
     case "stepdown": if (!V.stepAsk) { V.stepAsk = 1; rerender(true); return; } V.stepAsk = 0; { const m = BL.stepDown(s); if (m) toast(m); } changed(); return;
     case "ball": V.boardAll = !V.boardAll; rerender(true); return;
     case "blead": V.lead = d.v; V.co2 = (V.co2 || []).filter(k => k !== d.v); rerender(true); return;
     case "bco2": { const L = V.co2 || []; V.co2 = L.includes(d.v) ? L.filter(k => k !== d.v) : L.concat(d.v); rerender(true); return; }
-    case "bandhire": { const m = BL.hireBand(s, d.id, d.t); toast(m); SFX.click(); changed(); return; }
-    case "bandrenew": { const m = BL.renewBand(s, d.id, d.t); toast(m); changed(); return; }
-    case "bandrel": if (V.relAsk !== d.id) { V.relAsk = d.id; rerender(true); return; } V.relAsk = null; toast(BL.releaseBand(s, d.id)); changed(); return;
+    case "bandhire": { deedRes("A free company", () => BL.hireBand(s, d.id, d.t)); SFX.click(); return; }
+    case "bandrenew": { deedRes("Contract renewed", () => BL.renewBand(s, d.id, d.t)); return; }
+    case "bandrel": if (V.relAsk !== d.id) { V.relAsk = d.id; rerender(true); return; } V.relAsk = null; deedRes("Released", () => BL.releaseBand(s, d.id)); changed(); return;
     case "sumcancel": V.sumOpen = null; rerender(true); return;
     case "sumgo": {
       const sel = V.sum; V.sumOpen = null; V.sum = null;
@@ -1985,53 +1996,53 @@ function handle(a, d, el) {
     case "sendopen": V.send = { lord: d.lord || null, target: d.target || null, orders: "careful", co: "" }; V.sheet = "send"; rerender(); return;
     case "sendset": if (d.k === "lord") { const a = V.send.lords || (V.send.lord ? [V.send.lord] : []); V.send.lords = a.includes(d.v) ? (a.length > 1 ? a.filter(x => x !== d.v) : a) : a.concat(d.v); V.send.lord = V.send.lords[0]; } else V.send[d.k] = d.v; rerender(true); return;
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
-    case "gift": toast(BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
-    case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { toast(BL.renounce(s)); changed(); } return;
-    case "peace": toast(BL.suePeace(s, d.h)); changed({ keep: true }); return;
-    case "kneel": if (!window.confirm || window.confirm(`Swear fealty to House ${C.HOUSES[d.h].name}?`)) { toast(BL.swearFealty(s, d.h)); changed(); } return;
+    case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
+    case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
+    case "peace": deedRes("Peace", () => BL.suePeace(s, d.h)); changed({ keep: true }); return;
+    case "kneel": if (!window.confirm || window.confirm(`Swear fealty to House ${C.HOUSES[d.h].name}?`)) { deedRes("Fealty", () => BL.swearFealty(s, d.h)); changed(); } return;
     case "gar": { const r = s.realm.hold[d.id]; toast(BL.setGarrison(s, d.id, r.gar + +d.d)); changed({ keep: true }); return; }
     case "castopen": V.castId = d.id; V.sheet = "castellan"; rerender(); return;
     case "castset": toast(BL.setCastellan(s, V.castId, d.k)); V.sheet = null; changed(); return;
     case "capopen": V.capCo = +d.id; V.sheet = "captain"; rerender(); return;
     case "buildopen": V.buildId = d.id; V.sheet = "build"; rerender(); return;
     case "matchopen": V.sheet = "match"; rerender(); return;
-    case "marry": if (!window.confirm || window.confirm("Marry? It's for life.")) { toast(BL.marry(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); } return;
+    case "marry": if (!window.confirm || window.confirm("Marry? It's for life.")) { deedRes("A marriage", () => BL.marry(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); } return;
     case "sfocus": BL.setSpouseFocus(s, d.v); changed({ keep: true }); return;
-    case "sgift": toast(BL.spouseGift(s)); SFX.coin(); changed({ keep: true }); return;
+    case "sgift": deedRes("A gift", () => BL.spouseGift(s)); SFX.coin(); changed({ keep: true }); return;
     case "arrangeopen": V.arrLord = null; V.sheet = "arrange"; rerender(); return;
     case "arrlord": V.arrLord = d.id; rerender(true); return;
-    case "arrange": toast(BL.arrangeMatch(s, V.arrLord, d.h)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
+    case "arrange": deedRes("A match", () => BL.arrangeMatch(s, V.arrLord, d.h)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
     case "agentsopen": V.sheet = "agents"; rerender(); return;
-    case "hireag": toast(BL.hireAgent(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
-    case "adismiss": toast(BL.dismissAgent(s, +d.id)); changed({ keep: true }); return;
+    case "hireag": deedRes("A new agent", () => BL.hireAgent(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
+    case "adismiss": deedRes("Paid off", () => BL.dismissAgent(s, +d.id)); changed({ keep: true }); return;
     case "guard": toast(BL.setGuard(s, d.ref || null)); changed({ keep: true }); return;
     case "recall": toast(BL.recallAgent(s, d.h)); changed({ keep: true }); return;
-    case "secret": toast(BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
+    case "secret": deedRes("A secret used", () => BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
     case "misopen": V.mis = {}; V.sheet = "mission"; rerender(); return;
     case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") V.mis.key = null; rerender(); return;
-    case "misgo": toast(BL.sendMission(s, V.mis.type, d.ref, V.mis.key)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
+    case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;
-    case "advhire": toast(BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
+    case "advhire": deedRes("Adventurers", () => BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
     case "mindopen": V.mindLast = null; V.sheet = "mind"; rerender(); return;
-    case "mind": { const t = BL.useMind(s, d.k, +d.p); SFX.spell(); if (V.sheet === "mind") V.mindLast = t; else if (/^wc:/.test(d.k) && / mind /.test(t)) { V.vetRes = { title: "Their mind", text: t, id: +d.k.slice(3) }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }
+    case "mind": { const t = BL.useMind(s, d.k, +d.p); SFX.spell(); if (V.sheet === "mind") { V.mindLast = null; const P0 = C.MIND[+d.p]; cresSnap(s, "The Mind", "deed"); Object.assign(V.cres, { msg: t, back: "mind", mana: V.cres.mana + (P0 && !REFUSED.test(t) ? P0.mana : 0) }); if (REFUSED.test(t)) { V.cres = null; toast(t); } else V.sheet = null; changed({ keep: true }); return; } else if (/^wc:/.test(d.k) && / mind /.test(t)) { V.vetRes = { title: "Their mind", text: t, id: +d.k.slice(3) }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }
     case "eduopen": V.eduKid = +d.id; V.eduKind = d.v; V.sheet = "edu"; rerender(); return;
-    case "educate": toast(BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
-    case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { toast(BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
-    case "tell": if (!window.confirm || window.confirm("Tell them what you are?")) { toast(BL.tellSecret(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;
+    case "educate": deedRes("Schooling", () => BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
+    case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { deedRes("Your heir", () => BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
+    case "tell": if (!window.confirm || window.confirm("Tell them what you are?")) { deedRes("The truth", () => BL.tellSecret(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;
     case "fosteropen": V.fosterKid = +d.id; V.sheet = "foster"; rerender(); return;
-    case "foster": toast(BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;
-    case "recallward": toast(BL.recallWard(s, +d.id)); changed({ keep: true }); return;
+    case "foster": deedRes("Fostered", () => BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;
+    case "recallward": deedRes("Brought home", () => BL.recallWard(s, +d.id)); changed({ keep: true }); return;
     case "wardopen": V.sheet = "ward"; rerender(); return;
-    case "takeward": toast(BL.takeWard(s, d.id)); V.sheet = null; changed({ keep: true }); return;
-    case "returnward": toast(BL.returnWard(s, +d.id)); changed({ keep: true }); return;
-    case "callfav": toast(BL.callFavour(s, d.id, d.k)); changed({ keep: true }); return;
-    case "usesec2": toast(BL.useSecret2(s, d.id, d.k)); changed({ keep: true }); return;
+    case "takeward": deedRes("A ward", () => BL.takeWard(s, d.id)); V.sheet = null; changed({ keep: true }); return;
+    case "returnward": deedRes("Sent home", () => BL.returnWard(s, +d.id)); changed({ keep: true }); return;
+    case "callfav": deedRes("A favour", () => BL.callFavour(s, d.id, d.k)); changed({ keep: true }); return;
+    case "usesec2": deedRes("A secret used", () => BL.useSecret2(s, d.id, d.k)); changed({ keep: true }); return;
     case "seekwitch": BL.seekWitch(s, d.id); changed(); return;
     case "openroute": toast(BL.openRoute(s, d.h)); changed({ keep: true }); return;
     case "closeroute": toast(BL.closeRoute(s, d.h)); changed({ keep: true }); return;
     case "charter": toast(BL.charter(s, d.id, d.k)); changed({ keep: true }); return;
-    case "borrow": toast(BL.borrow(s, +d.n)); changed({ keep: true }); return;
-    case "repay": toast(BL.repay(s, d.id)); changed({ keep: true }); return;
+    case "borrow": deedRes("A loan", () => BL.borrow(s, +d.n)); changed({ keep: true }); return;
+    case "repay": deedRes("Repaid", () => BL.repay(s, d.id)); changed({ keep: true }); return;
     case "cmd": {
       const el2 = document.getElementById("cmdbox"), r = BL.parseCommand(s, el2 ? el2.value : "");
       V.cmdMsg = "";
@@ -2044,7 +2055,7 @@ function handle(a, d, el) {
       if (!Object.keys(r.o).length && ["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(r.id)) { V.pick = r.id; V.sheet = "pick"; rerender(); return; }
       runAction(r.id, r.o, 1); return;
     }
-    case "fossil": { const t = BL.raiseFossil(s, +d.i); toast(t); SFX.spell(); changed({ keep: true }); return; }
+    case "fossil": { deedRes("Raised", () => BL.raiseFossil(s, +d.i)); SFX.spell(); return; }
     case "watch": toast(BL.postWatch(s, +d.n)); changed({ keep: true }); return;
     case "squireto": toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
@@ -2053,35 +2064,35 @@ function handle(a, d, el) {
     case "pyre": { const t = BL.pyre(s, d.o); s.report = [t]; s.repDate = "The pyre"; SFX.spell(); V.tab = "home"; changed(); return; }
     case "takegift": if (!window.confirm || window.confirm("Ask for the undying gift? It can't be given back.")) { const t = BL.takeGift(s); s.report = [t]; s.repDate = "The crypt"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "lich": if (!window.confirm || window.confirm("Open the Lich's door? It never closes again.")) { const t = BL.openLichDoor(s); s.report = [t]; s.repDate = "The Lich's door"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
-    case "askans": toast(BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
+    case "askans": deedRes("Your answer", () => BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "chronmore": V.chronN = (V.chronN || 30) + 30; rerender(); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
     case "watchcmd": toast(BL.watchReplace(s)); changed({ keep: true }); return;
     case "seatopen": V.seatK = d.k; V.sheet = "seat"; rerender(); return;
     case "councilopen": if (!s.court.cands[d.k] || !s.court.cands[d.k].length) BL.refreshCourt(s); V.councilSeat = d.k; V.sheet = "council"; rerender(); return;
-    case "appoint": toast(BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;
+    case "appoint": deedRes("Appointed", () => BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;
     case "auth": BL.setAuth(s, d.k, d.v); changed({ keep: true }); return;
-    case "audit": toast(BL.audit(s, d.k)); changed({ keep: true }); return;
-    case "reward": toast(BL.reward(s, d.k)); SFX.coin(); changed({ keep: true }); return;
-    case "dismiss": if (!window.confirm || window.confirm("Dismiss them from your council?")) { toast(BL.dismiss(s, d.k)); changed({ keep: true }); } return;
-    case "jail": toast(BL.dismiss(s, d.k, true)); changed({ keep: true }); return;
+    case "audit": deedRes("An audit", () => BL.audit(s, d.k)); changed({ keep: true }); return;
+    case "reward": deedRes("A reward", () => BL.reward(s, d.k)); SFX.coin(); changed({ keep: true }); return;
+    case "dismiss": if (!window.confirm || window.confirm("Dismiss them from your council?")) { deedRes("Dismissed", () => BL.dismiss(s, d.k)); changed({ keep: true }); } return;
+    case "jail": deedRes("Thrown in the cells", () => BL.dismiss(s, d.k, true)); changed({ keep: true }); return;
     case "wallopen": if (!s.court.wallC.length) BL.refreshCourt(s); if (BL.wallCapSync) BL.wallCapSync(s); V.sheet = "wall"; rerender(); return;
     case "vetback": V.sheet = V.vetBack || "wall"; rerender(); return;
     case "vet": { const t = BL.vetWall(s, +d.id, d.h); if (/^(Your spymaster|Old comrades|.* looked into)/.test(t) || / looked into /.test(t)) { V.vetRes = { title: d.h === "spy" ? "Your spymaster reports" : "What people say", text: t, id: +d.id }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }   // v1.3.8: a proper pop-up
-    case "swear": toast(BL.swear(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); return;
-    case "wallgift": toast(BL.wallGift(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
+    case "swear": deedRes("Sworn", () => BL.swear(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); return;
+    case "wallgift": deedRes("A gift", () => BL.wallGift(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
     case "keeper": toast(BL.makeKeeper(s, +d.id)); changed({ keep: true }); return;
-    case "wallrelease": if (!window.confirm || window.confirm("Release them from vows meant for life?")) { toast(BL.release(s, +d.id)); changed({ keep: true }); } return;
-    case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { toast(BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
+    case "wallrelease": if (!window.confirm || window.confirm("Release them from vows meant for life?")) { deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); } return;
+    case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
-    case "grant": if (!window.confirm || window.confirm("Grant this holding away?")) { toast(BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
-    case "build": toast(BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
+    case "grant": if (!window.confirm || window.confirm("Grant this holding away?")) { deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
+    case "build": deedRes("Building", () => BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "law": toast(BL.setLaw(s, d.k, d.v) || "No change."); changed({ keep: true }); return;
-    case "tithe": toast(BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;
-    case "back": toast(BL.backClaimant(s, d.c)); SFX.horn(); changed({ keep: true }); return;
+    case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;
+    case "back": deedRes("A claimant", () => BL.backClaimant(s, d.c)); SFX.horn(); changed({ keep: true }); return;
     case "wield": toast(BL.wieldBlade(s, d.b)); changed({ keep: true }); return;
     case "giveblade": if (!window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
     case "reveal": if (!window.confirm || window.confirm("Reveal yourself to the realm? This can never be undone.")) { const t = BL.reveal(s, "choice"); s.report = [t]; s.repDate = "The reveal"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;

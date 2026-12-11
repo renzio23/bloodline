@@ -24,6 +24,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.6.1 built, not pushed yet: results pop-up everywhere (12 Dec)
+- His ask: "the results pop-up should show everywhere I do something (forging a blade, reading a mind, etc.)". ui.js deedRes(title, fn) wraps ~50 deeds (forge, melt, the Mind, marry, arrange a match, missions, secrets, favours, judge, build, grant, appoint/dismiss/jail, gifts, loans, wards, fostering, free companies, the tithe, claimants…): the same pop-up as contracts, with the message, and gold/renown/men/mana/infamy/suspicion when they change. Refusals ("Needs…", "Not enough…") stay a toast (REFUSED regex). A deed done inside a sheet that stays open shows the pop-up, and Back returns to that sheet (the Mind list works this way).
+- After forging, the pop-up offers "Carry <blade> now". (Asked how to equip: Hero → Arts → Starfall blades, open the blade, Carry it.)
+- Mind read on someone with no hidden traits said "You listen under X's words: ." Now "nothing hidden there", and opinion in words.
+- His "bought 1,000 spearmen, no slider": new men joined a company that had already done its job this season (or was away with a lord). engine.js BL.recruit: hires into a busy company now form their own company, free to send.
+- tests/phone.js: shutSheet closes a results pop-up first; find() calls it.
+- Numbers: fuzz 160 lives 0 errors, intriguesim fine, all 11 phone tests pass.
+
 ## v1.6.0 built, not pushed yet: the trimming pass (12 Dec)
 Renzio: "screens are getting crowded with words; trim without removing anything important". He picked a full pass over every tab. Measured with a script (/tmp words.js: 3 saves, early/lord/king, every tab and section): 9,478 → 7,676 words (−19%), page height 74,175 → 63,558 px (−14%). Nothing removed: it's folded, moved behind ⓘ, or shortened.
 - Army → Companies (late game 804 → 507 words, 5,738 → 3,647 px): no "Elite: as seasoned as men get" filler; Re-equip and Merge moved into the captain's fold (Take into service stays out); free-company and levy blurbs cut to a few words.
