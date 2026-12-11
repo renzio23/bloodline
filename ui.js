@@ -18,7 +18,7 @@ const R = C.RANKS;
 })();
 
 /* ---------- settings and storage ---------- */
-const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false }, load("bl-settings") || {});
+const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true }, load("bl-settings") || {});
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const saveSettings = () => store("bl-settings", SET);
@@ -1266,6 +1266,9 @@ function renderSheet(name) {
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
+  } else if (name === "season") {   // v1.5.4 (Renzio): the season report as a pop-up
+    const L = s.ledger || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
+    h = `<h2>Season report <span class="pill">${esc(L.date || s.repDate || "")}</span></h2>${ledgerHtml(s)}${rep.length ? `<div class="log">${rep.map(x => `<p class="${/^\[SYSTEM\]/.test(x) ? "sys" : "small"}">${esc(x)}</p>`).join("")}</div><p class="tiny dim" style="margin:6px 0 0">The full report is on Home. Turn this off in Settings.</p>` : ""}` + close;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
@@ -1325,6 +1328,7 @@ function renderSheet(name) {
       <button class="btn" data-a="set" data-k="sound"><b>Sound: ${SET.sound ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="haptics"><b>Vibration: ${SET.haptics ? "On" : "Off"}</b><span>On iPhone this only works in some iOS versions.</span></button>
       <button class="btn" data-a="set" data-k="motion"><b>Motion: ${SET.motion ? "On" : "Off"}</b><span>Fades and pulses.</span></button>
+      <button class="btn" data-a="set" data-k="seasonpop"><b>Season report pop-up: ${SET.seasonpop ? "On" : "Off"}</b><span>When a season turns: gold, food, men, the barracks, renown and the dead, before and after.</span></button>
       <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home (train, feast, hunt with talbrook, end). Everything it does has a button too.</span></button></div>
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
@@ -1666,6 +1670,7 @@ function renderAll() {
   renderGame();
   if (S.dead) { renderDeath(S); return; }
   if (S.pending) { V.sheet = null; renderPending(S); return; }
+  if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (V.sheet) { renderSheet(V.sheet); return; }
   sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll");
 }
@@ -1775,7 +1780,7 @@ function handle(a, d, el) {
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
     case "endturn": {
       if (!BL.endTurn(s)) return;
-      SFX.click(); buzz(10);
+      SFX.click(); buzz(10); if (SET.seasonpop && !s.dead) V.wantLedger = 1;   // v1.5.4 (Renzio): a season report pop-up once the season has turned
       const msg = s.dead || !s.stop ? "" : s.stop === "suspicion" ? "People are starting to talk." : s.stop === "money" || s.stop === "food" ? "Your company is in trouble." : "";
       if (msg) toast(msg);
       window.scrollTo(0, 0); changed(); return;

@@ -95,7 +95,8 @@ function barracksSeason(s) {
   const parts = [];
   for (const t of ["infantry", "archers", "cavalry"]) {
     const k = got[t]; if (!k) continue;
-    let co = s.companies.find(c => c.house && c.type === t && c.trained);
+    // v1.5.4 (Renzio saw "Archers 1, Archers 2"): new men join a household company of that kind you already have, the biggest
+    let co = s.companies.filter(c => c.house && c.type === t && !c.band && !c.levy).sort((a, b) => (b.trained ? 1 : 0) - (a.trained ? 1 : 0) || b.men - a.men)[0];
     if (!co) { co = X.newCompany(s, t, 0, `the ${houseName(s)} ${BAR_NAMES[t]}`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
     const old = co.men; co.men += k; co.xp = co.xp * old / Math.max(1, co.men);
     parts.push(`${fmt(k)} ${C.UNITS[t].plural.toLowerCase()} into ${co.name}`);
