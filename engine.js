@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.5.2";
+BL.VERSION = "1.5.3";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -299,7 +299,7 @@ BL.act = function (s, id, opt = {}) {
   const A = BL.actions(s).find(a => a.id === id);
   if (!A || !A.ok) return false;
   const U = BL.used(s), left = BL.slotsLeft(s);
-  if (CAPTAIN_OK[id] && opt.captain && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.2: a company whose captain died (trial by combat) can't lead
+  if (CAPTAIN_OK[id] && opt.captain && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.3: a company whose captain died (trial by combat) can't lead
   if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
@@ -533,6 +533,8 @@ function foeFrom(s, key, scale = 1) {
 BL.foeFrom = foeFrom;
 BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + s.hero.weapon * 2 + (has(s, "strong") ? 1.5 : 0) + (s.hero.blade ? 8 : 0);   // v0.7.6: a starfall blade is worth far more (was +5)
 const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
+// v1.5.3 (seen in Renzio's screenshot: "the the red lion of the lionrocks"): named beasts keep their name; others get "the" and keep place names capitalised
+function theBeast(c) { const n = c.name; return /^the /i.test(n) ? n.replace(/^The /, "the ") : "the " + n.charAt(0).toLowerCase() + n.slice(1); }
 function startFight(s, foe, ctx, intro) {
   const f = { type: "fight", foe, ctx, turn: 0, log: [intro], allies: null, over: null };
   push(s, f); nextIntent(s, f);
@@ -645,7 +647,7 @@ BL.summonPreset = function (s, kind, where) {
   if (kind === "last" && s.lastSummon) sel = BL.clampSummon(s, s.lastSummon, where);
   else if (kind === "cheap") sel = BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul }, where);
   else if (kind !== "none") {
-    // v1.5.2 (Renzio): "beasts only" sends your beasts and none of the dead
+    // v1.5.3 (Renzio): "beasts only" sends your beasts and none of the dead
     sel = kind === "beasts" ? sel : BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul, deathknight: H.deathknight }, where);
     const order = H.creatures.map((c, i) => i).sort((a, b) => C.CREATURES[H.creatures[b].key].power - C.CREATURES[H.creatures[a].key].power);
     for (const i of order) { const t = { ...sel, creatures: [...sel.creatures, i] }; if (BL.summonCost(s, t, where) <= mana) sel = t; }
@@ -723,8 +725,8 @@ const DONE = {
   },
   huntDone(s, r, d) {
     const k = d.lair, c = C.CREATURES[k];
-    if (r !== "won") { say(s, r === "fled" ? `You fled from the ${c.name.toLowerCase()}.` : `The ${c.name.toLowerCase()} beat you.`); return; }
-    chron(s, `Slew the ${c.name.toLowerCase()}.`, c.rank >= 3);
+    if (r !== "won") { say(s, r === "fled" ? `You fled from ${theBeast(c)}.` : `${cap(theBeast(c))} beat you.`); return; }
+    chron(s, `Slew ${theBeast(c)}.`, c.rank >= 3);
     s.lairs[k] = 2;
     push(s, { type: "trophy", lair: k, party: d.party });
   },
@@ -852,7 +854,7 @@ function startHunt(s, lair, party) {
   const men = Math.min(party || 0, BL.men(s));
   const f = foeFrom(s, lair, 1);
   startFight(s, f, { kind: "hunt", witnesses: men > 0, flee: true, summon: men === 0, done: "huntDone", data: { lair, party: men } },
-    `You track the ${c.name.toLowerCase()} to its lair near ${C.PLACES[c.place].name}${men ? `, with ${fmt(men)} of your men` : ", alone"}.`);
+    `You track ${theBeast(c)} to its lair near ${C.PLACES[c.place].name}${men ? `, with ${fmt(men)} of your men` : ", alone"}.`);
   if (men) { const fp = s.pending; fp.allies = { used: {}, dmg: Math.sqrt(men) * 1.6, hp: men * 3, desc: `${fmt(men)} of your men`, living: 1 }; }
 }
 BL.trophyChoices = function (s) {
@@ -869,7 +871,7 @@ BL.trophy = function (s, id) {
   const t = s.pending; if (!t || t.type !== "trophy") return;
   const c = C.CREATURES[t.lair];
   if (id === "raise") {
-    let txt = `You put your hand on the ${c.name.toLowerCase()} and pull. It rises.`;
+    let txt = `You put your hand on ${theBeast(c)} and pull. It rises.`;
     if (t.party && !chance(s, 0.45 + s.hero.stats.cunning * 0.02)) txt += ` One of your men looked back. ${gain(s, { suspicion: 15 })}.`;
     else if (t.party) txt += " You sent the men ahead first. No one saw.";
     s.hollow.creatures.push({ key: t.lair, name: c.raised }); addNecro(s, 30 * c.rank);
@@ -1185,7 +1187,7 @@ function resolveRound(s, b, choice) {
     b.summoned = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
     b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
-    const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.2: beasts with no dead
+    const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.3: beasts with no dead
     if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
     mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
@@ -1410,7 +1412,7 @@ function endSeason(s) {
   else if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
   // titles
   checkTitles(s);
-  // v1.5.2 (Renzio): a short season ledger: what changed since the last season turned
+  // v1.5.3 (Renzio): a short season ledger: what changed since the last season turned
   const mk = { gold: Math.floor(s.gold), food: Math.floor(s.food), men: BL.men(s), renown: Math.floor(s.renown), dead: BL.hollowCount ? BL.hollowCount(s) : 0 };
   s.ledger = s.mark ? { from: s.mark, to: mk, trained: s.trainedNow || 0, date: BL.date(s) } : null; s.mark = mk; s.trainedNow = 0;
   // advance time
