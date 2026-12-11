@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.5.7";              // keep in step with sw.js
+const APP_VERSION = "v1.5.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -258,6 +258,9 @@ function nextBar(s, top) {
 }
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "hollowexplore", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
+// v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
+const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2]);
+function cresSnap(s, name, kind) { V.cres = { name, kind, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
@@ -1283,13 +1286,13 @@ function renderSheet(name) {
     const R = V.cres || {}, b = s.battles.length > (R.nb || 0) ? s.battles[s.battles.length - 1] : null;
     const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
     const lines = newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean))).slice(-5);
-    const won = b ? b.result === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat/i.test(x));
-    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : won ? "Job done" : "It went badly";
+    const won = b ? b.result === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat|nearly killed|you lost|limped|nothing to show/i.test(x)) && !(R.kind === "venture" && R.hp != null && s.hero.hp < R.hp - BL.maxHp(s) * 0.3);
+    const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? "Back safely" : "It went badly") : won ? "Job done" : "It went badly";
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
-    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || "The contract")}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
-      <div class="lt ${won ? "cw" : "cl"}">${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
+    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
+      <div class="lt ${won ? "cw" : "cl"}">${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
       ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLM.replay(b, s, SET.motion)}` : ""}
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
       <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button>`;
@@ -1835,13 +1838,15 @@ function handle(a, d, el) {
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
+      if (VENTURE.has(A.id)) cresSnap(s, A.name, "venture");   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
       const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
       V.sheet = null; V.pick = null;
       // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
-      if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); V.cres = { name: C0 ? C0.name || C0.title || "" : "", gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice(), led: d.cap ? 1 : 0 }; }
+      if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); cresSnap(s, C0 ? C0.name || C0.title || "" : "", "contract"); }
+      else if (VENTURE.has(d.id)) cresSnap(s, (BL.actions(s).find(x => x.id === d.id) || {}).name || "", "venture");
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble" || d.id === "gloam") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
     }

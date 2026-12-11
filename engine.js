@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.5.7";
+BL.VERSION = "1.5.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -299,7 +299,7 @@ BL.act = function (s, id, opt = {}) {
   const A = BL.actions(s).find(a => a.id === id);
   if (!A || !A.ok) return false;
   const U = BL.used(s), left = BL.slotsLeft(s);
-  if (CAPTAIN_OK[id] && opt.captain && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.7: a company whose captain died (trial by combat) can't lead
+  if (CAPTAIN_OK[id] && opt.captain && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.8: a company whose captain died (trial by combat) can't lead
   if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
@@ -533,7 +533,7 @@ function foeFrom(s, key, scale = 1) {
 BL.foeFrom = foeFrom;
 BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + s.hero.weapon * 2 + (has(s, "strong") ? 1.5 : 0) + (s.hero.blade ? 8 : 0);   // v0.7.6: a starfall blade is worth far more (was +5)
 const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
-// v1.5.7 (seen in Renzio's screenshot: "the the red lion of the lionrocks"): named beasts keep their name; others get "the" and keep place names capitalised
+// v1.5.8 (seen in Renzio's screenshot: "the the red lion of the lionrocks"): named beasts keep their name; others get "the" and keep place names capitalised
 function theBeast(c) { const n = c.name; return /^the /i.test(n) ? n.replace(/^The /, "the ") : "the " + n.charAt(0).toLowerCase() + n.slice(1); }
 function startFight(s, foe, ctx, intro) {
   const f = { type: "fight", foe, ctx, turn: 0, log: [intro], allies: null, over: null };
@@ -647,7 +647,7 @@ BL.summonPreset = function (s, kind, where) {
   if (kind === "last" && s.lastSummon) sel = BL.clampSummon(s, s.lastSummon, where);
   else if (kind === "cheap") sel = BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul }, where);
   else if (kind !== "none") {
-    // v1.5.7 (Renzio): "beasts only" sends your beasts and none of the dead
+    // v1.5.8 (Renzio): "beasts only" sends your beasts and none of the dead
     sel = kind === "beasts" ? sel : BL.clampSummon(s, { skeleton: H.skeleton, ghoul: H.ghoul, deathknight: H.deathknight }, where);
     const order = H.creatures.map((c, i) => i).sort((a, b) => C.CREATURES[H.creatures[b].key].power - C.CREATURES[H.creatures[a].key].power);
     for (const i of order) { const t = { ...sel, creatures: [...sel.creatures, i] }; if (BL.summonCost(s, t, where) <= mana) sel = t; }
@@ -900,7 +900,7 @@ BL.raise = function (s, kind, n) {
   if (kind === "leave") { if (p.bodies) say(s, `You left ${fmt(p.bodies)} dead where they lay.`); pop(s); settle(s); return; }
   if (kind === "dk" && I.dk) {
     const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(BL.dkUnique(s, /^(an?|the) /.test(name) ? BL.champName(s, "knight") : name)); s.hero.mana -= 10; addNecro(s, 40);
-    // v1.5.7 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
+    // v1.5.8 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
     const dkn = s.hollow.dkNames[s.hollow.dkNames.length - 1];
     sys(s, `[SYSTEM] ${cap(dkn)} rises again as a death knight, yours now.`); chron(s, `Bound ${dkn} as a death knight.`, true);
     if (p.witnesses) say(s, `It was done at night, away from camp. ${gain(s, { suspicion: 4 })}.`);
@@ -1188,7 +1188,7 @@ function resolveRound(s, b, choice) {
     b.summoned = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
     b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
-    const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.7: beasts with no dead
+    const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.8: beasts with no dead
     if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
     mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
@@ -1278,7 +1278,7 @@ function endBattle(s, b, res, pursue) {
 }
 function finishBattle(s, b) {
   const dY = b.start.you - sumMen(b.you), dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
-  if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.7: fighting well under a lord's banner counts toward knighthood
+  if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.8: fighting well under a lord's banner counts toward knighthood
   // apply losses to companies
   for (const u of b.you.units) {
     if (u.ally || u.hero) continue; const co = s.companies.find(x => x.id === u.co); if (!co) continue;
@@ -1414,7 +1414,7 @@ function endSeason(s) {
   else if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
   // titles
   checkTitles(s);
-  // v1.5.7 (Renzio): a short season ledger: what changed since the last season turned
+  // v1.5.8 (Renzio): a short season ledger: what changed since the last season turned
   const mk = { gold: Math.floor(s.gold), food: Math.floor(s.food), men: BL.men(s), renown: Math.floor(s.renown), dead: BL.hollowCount ? BL.hollowCount(s) : 0, kinds: s.companies.reduce((a, c) => { a[c.type] = (a[c.type] || 0) + c.men; return a; }, {}) };
   s.ledger = s.mark ? { from: s.mark, to: mk, trained: s.trainedNow || 0, date: BL.date(s) } : null; s.mark = mk; s.trainedNow = 0;
   // advance time

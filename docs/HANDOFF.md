@@ -24,6 +24,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - Text only. Code-drawn visuals (SVG map, battle blocks) are fine. Original names only (no Game of Thrones / Solo Leveling terms), except **war books use real historical names**.
 - He also builds Dynasty Draft (an NBA draft game) with the same workflow.
 
+## v1.5.8 built, not pushed yet: vertical-only screen, venture results (12 Dec)
+- The page could slide sideways (a long Next-title chip made Home 421px wide on a 375px phone). html/body overflow-x hidden + overscroll-behavior-x none; non-button chips wrap.
+- Results pop-up now also follows everything in Fight and explore (pits, ruins, hunts, the Wilds, digs, the Hollow, adventurers, the Gloam): Back safely / It went badly, gold, men, renown, health, battle replay if any (VENTURE set + cresSnap in ui.js).
+- Numbers: fuzz 60 lives 0 errors; all 11 phone tests pass.
+
 ## v1.5.7 pushed live (473fe08): contract results, end-season check (12 Dec)
 - Contract results pop-up (his ask: he had to guess from the gold): after a contract (led or sent), a sheet shows Victory / Defeat / Job done, gold, men and renown with ▲/▼, enemy lost, the battle replay, and what happened (V.cres snapshot in ui.js; sheet "cresult").
 - Next season with actions left asks first: "End the season? You still have N actions" (sheet "endwarn", Settings toggle SET.endwarn; tests/phone.js tap() confirms it).

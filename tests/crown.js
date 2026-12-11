@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v1.5.7").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v1.5.8").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
