@@ -5,6 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.7 built, not pushed yet: train a skill three times a season
+- His ask: max 3 per skill instead of 2 (ventures still once).
+- Pace (a life that spends only on sword, 25 seeds): S in ~20 years at 1 a season, ~11 at 2, ~7 at 3. The normal bot doesn't stack sword, so its numbers barely move (Lord y11, S y24; TRAIN=1 S y18).
+- Numbers: fuzz 60 lives 0 errors; ui and court phone tests pass.
+
 ## v1.6.6 pushed live (da96f2b): one pooled action total
 - His ask: keep earning actions per kind (1 per 2 training options, 1 per 3 fight-and-explore options) but total them, so all of them can go to training (e.g. 5 trainings) or to ventures.
 - Guardrails kept: each training up to twice a season (so one skill can't take all six), each venture once, later actions half renown, big jobs still take two.

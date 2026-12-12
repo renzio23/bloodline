@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.6";              // keep in step with sw.js
+const APP_VERSION = "v1.6.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -301,7 +301,7 @@ function seasonCard(s) {
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length ? `<span class="pill">${all > 1 ? `${F.length} of ${all} free` : "free"}</span>` : "");
   let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
-    ${itxt("seasonhelp", co ? "Your actions: you earn 1 for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them on either, in any mix; each training up to twice a season, everything else once; rest and court use the same total. One job for each company (split them up to do more). Leading a short job yourself takes one action; a long contract or a big venture takes two of your fight-and-explore actions; a war takes the whole season. Tap a tile to see it, then end the season." : "Your actions: 1 for every 2 training options and 1 for every 3 fight-and-explore options (at least 1 each), each option once a season. Big ventures take two. Tap a tile to see it.")}
+    ${itxt("seasonhelp", co ? "Your actions: you earn 1 for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them on either, in any mix; each training up to three times a season, everything else once; rest and court use the same total. One job for each company (split them up to do more). Leading a short job yourself takes one action; a long contract or a big venture takes two of your fight-and-explore actions; a war takes the whole season. Tap a tile to see it, then end the season." : "Your actions: 1 for every 2 training options and 1 for every 3 fight-and-explore options (at least 1 each), each option once a season. Big ventures take two. Tap a tile to see it.")}
     <h3 class="sub">You ${youPill}</h3>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${actGroups(mine, tile, detail)}`;
   else if (left) h += actGroups(mine, tile, detail);
