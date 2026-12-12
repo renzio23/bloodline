@@ -1087,7 +1087,7 @@ function autoBattle(s, b) {
   const ok = BL.tacticOptions(s).filter(x => x.ok).map(x => x.id);
   let t = "line";
   if (b.known) { let bv = 0; for (const x of ok) { const v = C.MATCHUP[x][b.tThem]; if (v > bv) { bv = v; t = x; } } }
-  else t = ["pass", "longbow", "shieldwall", "hammer", "envelop", "rotation", "line"].find(x => ok.includes(x)) || "line";
+  else t = ["spearhead", "gravetide", "bonewall", "pass", "longbow", "shieldwall", "hammer", "envelop", "rotation", "line"].find(x => ok.includes(x)) || "line";
   BL.battleSetup(s, "tactic", t); BL.battleSetup(s, "begin");
   for (let g = 0; g < 20 && s.pending === b && b.phase !== "done"; g++) {
     const ids = BL.roundChoices(s).filter(c => c.ok && !["summon", "duel", "withdraw"].includes(c.id)).map(c => c.id);
@@ -1096,6 +1096,7 @@ function autoBattle(s, b) {
     else if (b.round === 2) c = ids.includes("pursue_feint") ? (b.known && b.tThem === "feigned" || L.trait === "cautious" ? "hold_line" : "pursue_feint") : ids.includes("feign") ? "feign" : L.trait === "bold" ? "commit" : "reserve";
     else c = ids.includes("pursue") && L.trait !== "cautious" ? "pursue" : "press";
     if (!ids.includes(c)) c = ids[0];
+    if (b.hollowHost && !b.summonSel && BL.roundChoices(s).some(x => x.id === "summon" && x.ok)) c = "summon";   // v1.6.8: a death knight leading your dead brings them all
     BL.battleRound(s, c);
   }
   if (s.pending === b && b.phase === "done") { b.pendingRaise = null; BL.battleContinue(s); }
@@ -1339,12 +1340,14 @@ function finishBattle(s, b) {
   const lines = [];
   if (won) {
     s.wins++;
-    const pay = c ? c.pay : 0, loot = Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
-    lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
-    lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
+    const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
+    const pay = c ? c.pay : 0, loot = HH ? 0 : Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = HH ? 0 : Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
+    if (HH) lines.push(`${b.led ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
+    else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
+    if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (b.start.them >= 300) s.flags.bigWin = 1;
     // prisoners
-    const pris = Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
+    const pris = HH ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
     if (pris > 0) {
       const pn = `${fmt(pris)} prisoner${pris === 1 ? "" : "s"}`;
       if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${pn}. ${gain(s, { gold: pris * 2 })}.`);
@@ -1353,8 +1356,10 @@ function finishBattle(s, b) {
     }
   } else {
     s.losses++;
+    if (b.hollowHost) { lines.push(`${b.led ? `${b.led.name} and your dead were` : "Your dead were"} ${b.result === "withdrew" ? "pulled back from" : "thrown back by"} the host. It lost ${fmt(dT)}.`); if (!b.led) lines.push(gain(s, { gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }   // v1.6.8: nobody living saw
+    else {
     lines.push(`${b.led ? `${b.led.name} was beaten` : b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. ${b.led ? "The company" : "You"} lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
-    lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + ".");
+    lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }
   }
   // the dead walked: who saw?
   if (b.summoned) {
@@ -1387,7 +1392,7 @@ function finishBattle(s, b) {
 }
 function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
-    start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned,
+    start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
     you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null });
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
@@ -1395,6 +1400,11 @@ function closeBattle(s, b, bodies, champs = []) {
   b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1 }) : null;
   b.after = chain;
 }
+// v1.6.8 (Renzio): which dead stood on the field, for the battle pictures (and the death knight at their head)
+BL.deadShow = function (s, b) {
+  if (!b.summoned) return null; const q = b.summonSel; if (!q) return { sk: s.hollow.skeleton || 0, gh: s.hollow.ghoul || 0, dk: s.hollow.deathknight || 0, be: (s.hollow.creatures || []).length };
+  return { sk: q.skeleton || 0, gh: q.ghoul || 0, dk: q.deathknight || 0, be: (q.creatures || []).length, lead: q.deathknight && BL.dkCommand ? BL.dkCommand(s, q).name || null : null };
+};
 BL.battleContinue = function (s) {
   const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "done") return;
   const rp = b.pendingRaise, chain = b.after, result = b.result;

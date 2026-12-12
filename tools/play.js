@@ -66,7 +66,7 @@ function resolvePending(s, smart) {
     } else if (p.type === "battle") {
       if (p.phase === "setup") {
         const T = BL.tacticOptions(s).filter(t => t.ok);
-        const pref = ["hammer", "feigned", "pass", "shieldwall", "line"];
+        const pref = ["spearhead", "gravetide", "bonewall", "hammer", "feigned", "pass", "shieldwall", "line"];
         const t = smart ? pref.map(x => T.find(y => y.id === x)).find(Boolean) : pickR(T);
         BL.battleSetup(s, "tactic", t.id);
         if (smart || Math.random() < 0.5) BL.battleSetup(s, "scout");
@@ -396,6 +396,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
       }
       resolvePending(s, smart);
     }
+    if (!s.dead && s.flow === "act" && !s.pending && BL.deadJobs && Math.random() < 0.5) { const J = BL.deadJobs(s).filter(j => j.ok); if (J.length) { BL.deadJob(s, pickR(J).id); resolvePending(s, smart); } }   // v1.6.8: the Unburied's own job
     if (!s.dead && s.flow === "act") { if (!BL.endTurn(s)) throw new Error("couldn't end the season, turn " + s.turn); }
     resolvePending(s, smart);
     if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);

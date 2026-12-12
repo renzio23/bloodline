@@ -5,11 +5,16 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.8 built, not pushed yet: Hollow warbands
-- His report: the Hollow was an automatic win (free summons against single foes). His pick: Hollow warbands.
-- Hosts of the deep Hollow (shades + hounds of the deep, unit types `shades`/`deephounds`, ENEMY.hollowhost) meet you army to army: once per deep-Hollow trip from floor 2 (45% on a fight room, room kind "host": meet them or climb out), and 20% on an iron walk that didn't already fight. Only you and your dead fight (no living company follows). Dead come free and uncapped; nothing living sees (no suspicion, no deserters); Hollow things don't fear the dead (no terror morale hit).
-- Host strength = everything you could summon × C.HOST_SIZE [1.8, 2.6] (summoned power doesn't shrink in the battle engine, so hosts need to be bigger). Win: +20 necromancy, death knights blooded again, 30-80 gold, 6% raw iron (Lord+, after first iron, respects 2 per lifetime). Loss: the trip ends, your dead take the usual battle losses.
-- Numbers: summoning everything, you win 63-80% of hosts (was 97%); ~5 hosts per necromancer life over 50 years (bot won 38 of 47). Fuzz 160 lives and 56 old saves 0 errors; unburiedsim, starsim fine; ui, darkness, replay, realm phone tests pass.
+## v1.6.8 built, not pushed yet: Hollow warbands and the Unburied section
+- His report: the Hollow was an automatic win (free summons against single foes). His picks: Hollow warbands, then "Unburied section, own action", plus his asks for a Hollow colour scheme, dead-only formations and different blocks/symbols for beasts and death knights.
+- **Warbands:** hosts of the deep Hollow (unit types `shades`/`deephounds`, ENEMY.hollowhost, terrain `hollow` "The grey") meet you army to army: once per deep-Hollow trip from floor 2 (45% on a fight room, room kind "host": meet them or climb out), and 20% on an iron walk that didn't already fight. Only you and your dead fight (send:{}); dead come free and uncapped; nothing living sees (no suspicion, deserters, loot, prisoners or renown); Hollow things don't fear the dead (no terror hit).
+- Host size = (everything you have: full dead roster power x0.85 + hero worth x0.5) x C.HOST_SIZE [1.2, 3.2]; the wide range keeps it uncertain because the battle engine is threshold-like with static summon power.
+- **The Unburied section** (Home → This season, under Your companies): its own job once a season (UB(s).job), separate from your actions. "Hunt a host" (needs 20+ dead): your marshal, or best death knight, leads your dead with no hero (b.led, symbol = marshal seat or new `deathknight` symbol). "Gather the restless" (needs the dominion room): raises 12-30 x (1 + 0.35 x rank) skeletons, 20% chance a host follows. The hero's own Hollow trips (Walk / Explore the deep Hollow) moved here from Fight and explore (still hero actions).
+- Rewards on a win: sent = +6 necromancy, 30-80 gold; you led = +20 necromancy, extra blooding, gold, 6% raw iron (Lord+, after first iron, 2 per lifetime cap). Loss: the trip ends, dead take losses.
+- **Look:** Hollow battles use a dark violet-grey field with fog, pale enemy blocks (#8e8aa3); your dead are drawn per kind (bone = X, ghoul = zigzag, death knight = diamond, beast = paw) with a small medal naming the leading death knight, on the still diagram and in replays (BL.deadShow recorded on s.battles).
+- **Formations (only in hosts, gated on your dead):** Wall of bones (skeletons ≥ half), Grave tide (ghouls ≥ 1/5), Death knight spearhead (3+ DKs); MATCHUP rows/cols added; hidden everywhere else.
+- Fixes: results pop-up headline now finds the new battle even when the 40-battle list is full (it said "Done" instead of "Victory").
+- Numbers: you leading with everything summoned win ~67-72% of hosts (was 97%). unburiedsim 20 lives: battles with the dead won 62%, all battles 84%; DK ranks 15/39/103. Fuzz 160 + LORD 120 lives, 56 old saves: 0 errors; all 11 phone tests pass.
 
 ## v1.6.7 pushed live (a535187): train a skill three times a season
 - His ask: max 3 per skill instead of 2 (ventures still once).

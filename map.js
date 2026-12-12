@@ -55,7 +55,7 @@ function realm(s, sel) {
 }
 
 /* ---------- still battle diagrams ---------- */
-const FIELD = { plains: "#36442b", forest: "#28392a", hills: "#46412f", marsh: "#2c3934", ford: "#36442b", pass: "#3b3833", coast: "#3c4434" };
+const FIELD = { hollow: "#25222d", plains: "#36442b", forest: "#28392a", hills: "#46412f", marsh: "#2c3934", ford: "#36442b", pass: "#3b3833", coast: "#3c4434" };
 function terrainArt(t) {
   let a = "";
   if (t === "forest") for (let i = 0; i < 26; i++) { const x = (i * 53) % 340 + 10, y = (i * 37) % 70 + (i % 2 ? 8 : 128); a += `<circle cx="${x}" cy="${y}" r="${4 + (i % 3)}" fill="#1d2b1f"/>`; }
@@ -64,6 +64,7 @@ function terrainArt(t) {
   if (t === "ford") a += `<path d="M0 92 C90 84 270 108 360 98 L360 118 C270 126 90 104 0 112Z" fill="#355e7c" opacity=".8"/>`;
   if (t === "pass") a += `<path d="M0 0 H360 V54 C280 70 230 86 180 86 C130 86 80 70 0 54Z" fill="#2a2724"/><path d="M0 200 H360 V146 C280 130 230 114 180 114 C130 114 80 130 0 146Z" fill="#2a2724"/>`;
   if (t === "coast") a += `<path d="M300 0 C320 60 330 140 315 200 H360 V0Z" fill="#244a63"/>`;
+  if (t === "hollow") for (let i = 0; i < 9; i++) a += `<ellipse cx="${(i * 71) % 340 + 10}" cy="${(i * 43) % 170 + 15}" rx="${28 + (i % 3) * 12}" ry="5" fill="#cfc4ff" opacity=".05"/>`;   // v1.6.8: the grey of the Hollow
   return a;
 }
 function blocks(units, per, side, tactic, terrain, col) { return layout(units, per, side, tactic, terrain).map(b => block(b, col, side === "them")); }
@@ -101,12 +102,27 @@ function block(b, col, top) {
   const broken = state === 2 ? `<path d="M${b.x + w - 6} ${b.y} L${b.x + w} ${b.y} L${b.x + w} ${b.y + 5}Z" fill="${FIELD.plains}"/><path d="M${b.x} ${b.y + h - 4} L${b.x} ${b.y + h} L${b.x + 5} ${b.y + h}Z" fill="${FIELD.plains}"/>` : "";
   return `<g opacity="${state === 2 ? 0.75 : 1}"><rect x="${b.x}" y="${b.y}" width="${w}" height="${h}" rx="1.5" fill="${fill}" stroke="#0b0a0d" stroke-width="1"/>${mark}${crack}${broken}</g>`;
 }
+/* v1.6.8 (Renzio): your dead get their own blocks, one look per kind, and a death knight at their head gets a medal */
+const DEADLOOK = { sk: { fill: "#d9d2bf", mark: (x, y) => `<path d="M${x + 3} ${y + 2} L${x + 19} ${y + 10} M${x + 3} ${y + 10} L${x + 19} ${y + 2}" stroke="#2a2530" stroke-width="1.3"/>` },
+  gh: { fill: "#7d8c58", mark: (x, y) => `<path d="M${x + 3} ${y + 9} l3 -6 l3 6 l3 -6 l3 6 l3 -6" fill="none" stroke="#1d2414" stroke-width="1.3"/>` },
+  dk: { fill: "#3b2f55", stroke: "#cfc4ff", mark: (x, y) => `<path d="M${x + 11} ${y + 1.5} l4 4.5 l-4 4.5 l-4 -4.5z" fill="#cfc4ff"/>` },
+  be: { fill: "#8a5a3a", mark: (x, y) => `<circle cx="${x + 7}" cy="${y + 4}" r="1.6" fill="#1d140d"/><circle cx="${x + 11}" cy="${y + 3}" r="1.6" fill="#1d140d"/><circle cx="${x + 15}" cy="${y + 4}" r="1.6" fill="#1d140d"/><circle cx="${x + 11}" cy="${y + 8.5}" r="2.2" fill="#1d140d"/>` } };
+function deadBlocks(d, x0, y0) {
+  if (!d) return "";
+  const K = ["dk", "gh", "sk", "be"].filter(k => d[k] > 0), tot = K.reduce((a, k) => a + d[k], 0) || 1, n = Math.min(6, Math.max(K.length, Math.round(tot / 150) + 1));
+  const B = []; for (const k of K) { const m = Math.max(1, Math.round(n * d[k] / tot)); for (let i = 0; i < m && B.length < 6; i++) B.push(k); }
+  let h = B.map((k, i) => { const x = x0 + (i % 3) * 26, y = y0 + Math.floor(i / 3) * 16, L = DEADLOOK[k];
+    return `<rect x="${x}" y="${y}" width="22" height="12" rx="1.5" fill="${L.fill}" stroke="${L.stroke || "#0b0a0d"}" stroke-width="1"/>${L.mark(x, y)}`; }).join("");
+  if (d.lead) h += `<g transform="translate(${x0 - 16} ${y0 + 6})"><circle r="10" fill="#1d1a22" stroke="#a796ff" stroke-width="2.2"/><path d="${SYMDK}" transform="translate(-7.2 -7.2) scale(.6)" fill="none" stroke="#f1ecf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><text x="${x0 - 16}" y="${y0 + 26}" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#cfc4ff" stroke="#0b0a0d" stroke-width="2" paint-order="stroke">${esc(String(d.lead).split(" ")[0])}</text>`;
+  return h;
+}
+const SYMDK = "M5 20V11a7 7 0 0 1 14 0v9z M8 12.5h8 M12 12.5V19 M5 11L2.5 5.5L6.5 8 M19 11l2.5-5.5L17.5 8";
 function badge(x, y, txt, dead, col) {
   return `<g><circle cx="${x}" cy="${y}" r="8" fill="${dead ? "#1a171d" : col}" stroke="#efe8ef" stroke-width="1.2"/>${dead ? `<path d="M${x} ${y - 5} c-3.5 0 -5 2.6 -5 5 c0 2 1 3 2.2 3.5 l0 2 h5.6 l0 -2 c1.2 -.5 2.2 -1.5 2.2 -3.5 c0 -2.4 -1.5 -5 -5 -5z" fill="#e9dfc9"/><circle cx="${x - 2}" cy="${y}" r="1.2" fill="#1a171d"/><circle cx="${x + 2}" cy="${y}" r="1.2" fill="#1a171d"/>` : `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#0b0a0d">${esc(txt)}</text>`}</g>`;
 }
 // rec: { terrain, tYou, tThem, you:[units], them:[units], heroDown, champDead, result, yourColor }
 function battle(rec, s) {
-  const yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
+  const yc = s ? youColor(s) : YOU_FALLBACK, tc = rec.terrain === "hollow" ? "#8e8aa3" : "#b0384c";
   const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.hero ? 0 : (u.m0 || u.men)), 0)));
   const per = Math.max(1, Math.ceil(tot / 9));
   const field = FIELD[rec.terrain] || FIELD.plains;
@@ -117,7 +133,7 @@ function battle(rec, s) {
   <rect width="360" height="200" fill="${field}"/>${art}
   <text x="8" y="14" class="bcap">${esc(C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
   <text x="8" y="194" class="bcap">${esc(C.TACTICS[rec.tYou] ? C.TACTICS[rec.tYou].name : "")}</text>${res}
-  ${T.join("")}${Y.join("")}
+  ${T.join("")}${Y.join("")}${deadBlocks(rec.dead, 272, 146)}
   ${badge(28, 40, "E", rec.champDead, tc)}${badge(28, 160, s ? s.hero.name.charAt(0) : "Y", rec.heroDown, yc)}
   <text x="44" y="43" class="bcap" font-size="9">1 block ≈ ${BL.fmt(per)} men</text>
 </svg>`;
@@ -154,6 +170,7 @@ const GAP = 62;   // between the two front lines at the start (them: y 58..70, y
 const SYM = {   // 24-box stroke icons, same style as the council seats
   helm: "M5.5 20V11.5a6.5 6.5 0 0 1 13 0V20z M7.5 12.5h9 M12 12.5V19 M9 16h1.5 M13.5 16H15 M12 5V2.5",
   claw: "M6 3.5c2.5 5 2.6 10.5-.5 17 M11.5 3c2.6 5.5 2.7 11-.4 17.5 M17 3.5c2.5 5 2.6 10.5-.5 17",
+  deathknight: "M5 20V11a7 7 0 0 1 14 0v9z M8 12.5h8 M12 12.5V19 M5 11L2.5 5.5L6.5 8 M19 11l2.5-5.5L17.5 8",
   skull: "M12 3.5c-4.4 0-7 3-7 7 0 2.6 1.2 4.2 2.7 5.1V19h8.6v-3.4c1.5-.9 2.7-2.5 2.7-5.1 0-4-2.6-7-7-7z M9.3 11.2h.1 M14.6 11.2h.1 M10.5 19v-2 M13.5 19v-2"
 };
 function cmdOf(rec, s) {
@@ -197,12 +214,12 @@ function sqFracs(units, menNow) {   // up to 10 squares; extra units share the l
   return out.map(([a, b]) => a / Math.max(1, b));
 }
 function replaySvg(rec, s, id) {
-  const yc = s ? youColor(s) : YOU_FALLBACK, tc = "#b0384c";
+  const yc = s ? youColor(s) : YOU_FALLBACK, tc = rec.terrain === "hollow" ? "#8e8aa3" : "#b0384c";
   const tot = Math.max(1, ...[rec.you, rec.them].map(L => L.reduce((a, u) => a + (u.m0 || u.men), 0)));
   const per = Math.max(1, Math.ceil(tot / 9));
   const LY = layout(rec.you, per, "you", rec.tYou, rec.terrain), LT = layout(rec.them, per, "them", rec.tThem, rec.terrain);
   const g = (L, side) => L.map((b, i) => `<g class="rp-b" data-s="${side}" data-i="${i}">${block({ ...b, frac: 1 }, side === "you" ? yc : tc, side === "them")}</g>`).join("");
-  const dead = rec.summoned ? `<g class="rp-dead" style="opacity:0;transform:translate(90px,0)">${[0, 1, 2].map(i => `<rect x="${292 + (i % 2) * 26}" y="${140 + Math.floor(i / 2) * 16 - (i % 2) * 4}" width="22" height="12" rx="1.5" fill="#a796ff" fill-opacity=".55" stroke="#cfc4ff" stroke-width=".8"/>`).join("")}</g>` : "";
+  const dead = rec.summoned ? `<g class="rp-dead" style="opacity:0;transform:translate(90px,0)">${rec.dead ? deadBlocks(rec.dead, 272, 140) : [0, 1, 2].map(i => `<rect x="${292 + (i % 2) * 26}" y="${140 + Math.floor(i / 2) * 16 - (i % 2) * 4}" width="22" height="12" rx="1.5" fill="#a796ff" fill-opacity=".55" stroke="#cfc4ff" stroke-width=".8"/>`).join("")}</g>` : "";   // v1.6.8: one look per kind of dead
   const P = C.PLACES[rec.place], place = P ? String(BL.htext ? BL.htext(s, P.name) : P.name).replace(/^the /i, "").toUpperCase() : "";
   const M = cmdOf(rec, s);
   const contours = [0, 1, 2, 3, 4].map(i => `<path d="M${-10 + i * 6} ${30 + i * 38} C80 ${10 + i * 40} 150 ${60 + i * 30} 220 ${40 + i * 36} S330 ${20 + i * 40} 380 ${36 + i * 34}" fill="none" stroke="#3a3a2c" stroke-width="1"/>`).join("");

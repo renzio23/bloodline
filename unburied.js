@@ -250,19 +250,72 @@ Object.assign(C.UNITS, {
   shades: { name: "Shades of the Hollow", plural: "shades", cls: "inf", power: 1.0, hire: 0, wage: 0, min: 0 },
   deephounds: { name: "Hounds of the deep", plural: "hounds", cls: "cav", power: 2.2, hire: 0, wage: 0, min: 0 }
 });
+C.TERRAIN.hollow = { name: "The grey", cav: 1, inf: 1, arch: 0.9, def: 1, note: "No sun, no wind, no sound. Grey to every horizon." };
+// v1.6.8 (Renzio): the dead fight in their own formations down here, chosen by which dead you bring
+Object.assign(C.TACTICS, {
+  bonewall: { name: "Wall of bones", hollow: 1, inspo: "", desc: "Your skeletons lock the shields they were buried with. The hounds break on it.", needs: "Skeletons at least half the dead you bring." },
+  gravetide: { name: "Grave tide", hollow: 1, inspo: "", desc: "The line holds while your ghouls pour round both flanks. Crushes a plain line; a charge can catch them spread out.", needs: "Ghouls a fifth of your dead or more." },
+  spearhead: { name: "Knights' spearhead", hollow: 1, inspo: "", desc: "Your death knights drive straight for the heart of the host, and the rest follow them in.", needs: "Three death knights or more." }
+});
+Object.assign(C.MATCHUP, { bonewall: { line: 1.1, hammer: 1.14 }, gravetide: { line: 1.2, hammer: 0.95 }, spearhead: { line: 1.12, hammer: 1.1 } });
+for (const a of Object.keys(C.MATCHUP)) for (const t of ["bonewall", "gravetide", "spearhead"]) if (C.MATCHUP[a][t] == null) C.MATCHUP[a][t] = 1;
+for (const t of Object.keys(C.TACTICS)) for (const h of ["bonewall", "gravetide", "spearhead"]) if (C.MATCHUP[h][t] == null) C.MATCHUP[h][t] = 1;
+Object.assign(C.MATCHUP.line, { bonewall: 0.92, gravetide: 0.85, spearhead: 0.9 }); Object.assign(C.MATCHUP.hammer, { bonewall: 0.88, gravetide: 1.05, spearhead: 0.93 });
+const _to = BL.tacticOptions;
+BL.tacticOptions = function (s) {
+  const b = s.pending, all = _to.apply(this, arguments);
+  if (!b || b.type !== "battle" || !b.hollowHost) return all.filter(o => !C.TACTICS[o.id].hollow);
+  const q = s.hollow, n = (q.skeleton || 0) + (q.ghoul || 0) + (q.deathknight || 0) || 1;
+  const why = { bonewall: (q.skeleton || 0) / n < 0.5 ? "Needs skeletons to be at least half your dead." : "", gravetide: (q.ghoul || 0) / n < 0.2 ? "Needs ghouls to be a fifth of your dead." : "", spearhead: (q.deathknight || 0) < 3 ? "Needs three death knights or more." : "" };
+  return all.filter(o => o.id === "line" || C.TACTICS[o.id].hollow).map(o => o.id === "line" ? o : { ...o, ok: !why[o.id], why: why[o.id], mastered: s.tactics[o.id] && s.tactics[o.id].m });
+};
 X.ENEMY.hollowhost = { mix: [["shades", 0.85], ["deephounds", 0.15]], tactics: ["line", "hammer"], pay: 0, champ: "hollowhound" };
-C.HOST_SIZE = [1.8, 2.6];   // their strength against everything you could summon
+C.HOST_SIZE = [1.2, 3.2];   // their strength against everything you could summon
 BL.hostArmy = function (s) {
-  const all = BL.summonPreset(s, "all", "hollow"), mine = BL.summonPower(s, all) * 0.85 + BL.heroWorth(s) * 0.5;
+  const H = s.hollow, all = { skeleton: H.skeleton || 0, ghoul: H.ghoul || 0, deathknight: H.deathknight || 0, creatures: (H.creatures || []).map((c, i) => i) }, mine = BL.summonPower(s, all) * 0.85 + BL.heroWorth(s) * 0.5;   // everything you have: it all comes free
   const pow = Math.max(60, mine) * rf(s, C.HOST_SIZE[0], C.HOST_SIZE[1]), per = 0.85 * 1.0 + 0.15 * 2.2;
   const e = X.enemyArmy(s, "hollowhost", Math.round(pow / per)); e.gen = clamp(e.gen, 2, 6); return e;
 };
-BL.hostBattle = function (s, where) {
+BL.hostBattle = function (s, where, lead) {
   const H = UB(s); H.hosts = (H.hosts || 0) + 1;
-  X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy: BL.hostArmy(s), enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where },
-    intro: "The grey ahead is full of them: shades with no faces, and hounds that were never pups, more than you can count. Nothing living followed you down here. Only your dead can stand with you." });
-  const b = s.pending; if (b && b.type === "battle") { b.hollowHost = 1; b.soulless = 1; }
+  for (const t of ["bonewall", "gravetide", "spearhead"]) s.tactics[t] = s.tactics[t] || { uses: 0 };
+  s._hostNext = 1;   // read by onBattleStart, before a led battle fights itself out
+  const led = lead ? { id: null, captain: { name: lead.name, skill: lead.skill, traits: [] } } : null;
+  X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy: BL.hostArmy(s), enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where }, led,
+    intro: lead ? `${lead.name} leads your dead down into the grey. The host is waiting: shades with no faces, and hounds that were never pups.` : "The grey ahead is full of them: shades with no faces, and hounds that were never pups, more than you can count. Nothing living followed you down here. Only your dead can stand with you." });
+  s._hostNext = 0;
 };
+const _obs = BL.onBattleStart;
+BL.onBattleStart = function (s, b) {
+  if (s._hostNext) { b.hollowHost = 1; b.soulless = 1; b.terrain = "hollow"; if (b.cmd && b.led && b.cmd.you && b.cmd.you.sym === "helm") b.cmd.you.sym = "deathknight"; }
+  if (_obs) return _obs.apply(this, arguments);
+};
+/* v1.6.8 (Renzio's pick): the Unburied get their own job each season, like your companies. Your marshal leads them
+   when you don't go yourself; your own trips down stay hero actions, shown with them. */
+BL.deadLeader = function (s) {
+  const H = UB(s), m = BL.marshal(s); if (!(H.deathknight > 0) || !(H.dkNames || []).length) return { name: "Your dead", skill: 2, dk: 0 };
+  const i = m ? H.dkNames.indexOf(m) : H.dkXp.reduce((bi, x, j) => (x || 0) > (H.dkXp[bi] || 0) ? j : bi, 0), nm = H.dkNames[i];
+  return { name: nm, skill: clamp(3 + BL.ubRank(H.dkXp[i] || 0) * 2 + (m ? 1 : 0), 1, 9), dk: 1 };
+};
+BL.deadJobs = function (s) {
+  if (!s.origin || !s.hollow) return [];
+  const H = UB(s), used = H.job === s.turn ? "Your dead have had their season." : "", n = BL.hollowCount(s), L = BL.deadLeader(s), room = BL.dominion(s) - BL.hollowUsed(s);
+  return [
+    { id: "host", name: "Hunt a host", desc: `${L.dk ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real.`, ok: !used && n >= 20, why: used || "Needs at least 20 dead." },
+    { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them.", ok: !used && room > 0, why: used || "The Hollow can hold no more. Raise your necromancy." }];
+};
+BL.deadJob = function (s, id) {
+  const J = BL.deadJobs(s).find(j => j.id === id); if (!J || !J.ok) return J ? J.why : "";
+  const H = UB(s); H.job = s.turn; const L = BL.deadLeader(s);
+  if (id === "host") { const w0 = UB(s).hostsWon || 0; BL.hostBattle(s, "sent", L); return (UB(s).hostsWon || 0) > w0 ? "The host is broken." : "The host held."; }
+  const room = BL.dominion(s) - BL.hollowUsed(s), k = Math.max(0, BL.artRankRaw(s));
+  const got = Math.max(1, Math.min(room, Math.round(ri(s, 12, 30) * (1 + k * 0.35))));
+  H.skeleton = (H.skeleton || 0) + got; X.addNecro(s, Math.round(got / 2));
+  let t = `Your dead come back up out of the grey with ${got} more of their own: souls that never found rest, now bound to you.`;
+  if (chance(s, 0.2) && n20(s)) { t += " Something followed them back."; s.report.push(t); BL.hostBattle(s, "gather", L); return "They brought back more of their own, and something followed."; }
+  say(s, t); return `${got} more skeletons.`;
+};
+const n20 = s => BL.hollowCount(s) >= 20;
 // in a host battle the dead come free and uncapped, as in any Hollow fight
 const _ih = BL.inHollow;
 BL.inHollow = s => { const p = s.pending; return p && p.type === "battle" && p.hollowHost ? true : _ih(s); };
@@ -274,11 +327,12 @@ X.CHAIN.hollowhost = function (s, res, b) {
   const H = UB(s), g = s.pending && s.pending.type === "dungeon" ? s.pending : null, won = res === "won";
   let t;
   if (won) {
-    H.hostsWon = (H.hostsWon || 0) + 1; X.addNecro(s, 20); if (b.summonSel) blooded(s, b.summonSel);
+    const sent = !!b.led, nx = sent ? 6 : 20;   // sent without you: a smaller share of what's learned
+    H.hostsWon = (H.hostsWon || 0) + 1; X.addNecro(s, nx); if (b.summonSel && !sent) blooded(s, b.summonSel);
     const gold = ri(s, 30, 80); if (g) g.loot.gold += gold; else s.gold += gold;
-    t = `The host breaks apart into grey fog. Your dead stand in what's left. Your knights are blooded, and the art comes easier (+20 necromancy). Among the fog: ${gold} gold the dead once carried.`;
+    t = `The host breaks apart into grey fog. Your dead stand in what's left. Your knights are blooded, and the art comes easier (+${nx} necromancy). Among the fog: ${gold} gold the dead once carried.`;
     const F = s.starfall;
-    if (F && F.stars > 0 && s.title >= 4 && !(BL.ironThisGen && BL.ironThisGen(s)) && chance(s, 0.06)) {
+    if (F && F.stars > 0 && s.title >= 4 && !(BL.ironThisGen && BL.ironThisGen(s)) && !sent && chance(s, 0.06)) {
       const n = BL.foundOre(s, BL.oreFind(s)); chron(s, `Found raw starfall iron where a Hollow host fell (${n} measure${n > 1 ? "s" : ""}).`, true);
       t += ` Where they stood thickest, the grey has worn through to black: raw star iron, ${n} measure${n > 1 ? "s" : ""}.`;
     }

@@ -257,9 +257,10 @@ function nextBar(s, top) {
   return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
-const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "hollowiron", "hollowexplore", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
+const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 // v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
-const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2]);
+const HOLLOW_ACTS = ["hollowexplore", "hollowiron"];   // v1.6.8 (Renzio): your own trips down are shown with your dead
+const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2].concat(HOLLOW_ACTS));
 const COURTLY = new Set(ACT_GROUPS.find(g => g[0] === "court")[2]);   // v1.5.9 (Renzio): court and intrigue get a results pop-up too
 // v1.6.1 (Renzio: "the results pop-up should show everywhere I do something"): a deed's result gets the same pop-up
 const REFUSED = /^(Needs|Not enough|You don't|You have no|You can't|You need|Only |Can't|Cannot|No |None |That won't|Your smiths don't|Choose|Nobody|Nothing|They won't|They're already|Already|It costs|Too )/;
@@ -272,9 +273,9 @@ function deedRes(title, fn) {
   changed({ keep: true }); return t;
 }
 const cresKind = id => VENTURE.has(id) ? "venture" : COURTLY.has(id) ? "court" : null;
-function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), mana: Math.round(s.hero.mana || 0), blades: s.crown && BL.bladesAt ? BL.bladesAt(s, "you").slice() : [], nb: s.battles.length, rep: s.report.slice(), sys: s.sys.slice() }; }
+function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), mana: Math.round(s.hero.mana || 0), blades: s.crown && BL.bladesAt ? BL.bladesAt(s, "you").slice() : [], nb: s.battles.length, lb: s.battles[s.battles.length - 1] || null, rep: s.report.slice(), sys: s.sys.slice() }; }
 function actGroups(list, tile, detail) {
-  const known = new Set(ACT_GROUPS.flatMap(g => g[2])), other = list.filter(a => !known.has(a.id));
+  const known = new Set(ACT_GROUPS.flatMap(g => g[2]).concat(HOLLOW_ACTS)), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
@@ -309,7 +310,18 @@ function seasonCard(s) {
     h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
     if (F.length) h += `<div class="tiles">${theirs.map(tile).join("")}</div>${detail(theirs)}`;
   }
+  h += deadSection(s, mine, tile, detail);
   return h + nextBar(s, false) + `</div>`;
+}
+/* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
+function deadSection(s, mine, tile, detail) {
+  const J = BL.deadJobs ? BL.deadJobs(s) : []; if (!J.length) return "";
+  const H = s.hollow, done = H.job === s.turn, L = BL.deadLeader(s), own = mine.filter(a => HOLLOW_ACTS.includes(a.id));
+  const pill = done ? `<span class="pill good">Done</span>` : `<span class="pill">${fmt(BL.hollowCount(s))} dead</span>`;
+  const dt = J.map(j => `<button class="tile hollow${j.ok ? "" : " no"}${V.tile === "dj_" + j.id ? " on" : ""}" data-a="tile" data-id="dj_${j.id}"><b>${esc(j.name)}</b></button>`).join("");
+  const sel = J.find(j => V.tile === "dj_" + j.id);
+  const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc : sel.why)}</p>${sel.ok ? `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
+  return `<h3 class="sub" style="margin-top:14px">${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${det}${detail(own)}`;
 }
 /* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
 function bladeSvg(b) {
@@ -428,7 +440,7 @@ function tabHero(s) {
     ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
   ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${smithCard(s)}${forgeCard(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal ${ibtn("i-reveal")}</h2>${itxt("i-reveal", "Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver.")}<p class="small muted" style="margin:0 0 6px">Stop hiding. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. Suspicion no longer matters; the Church's hatred does.</p></div>` : ""}`;
   const P3 = `<div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
-    ${Object.keys(C.TACTICS).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
+    ${Object.keys(C.TACTICS).filter(t => !C.TACTICS[t].hollow || s.origin).map(t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold")).join("")}
     ${s.books.length ? `<p class="small muted" style="margin:10px 0 0">Your war books: ${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>` : ""}</div>`;
   return sections(s, "hero", [["you", "You", P1 + P1w], ["arts", "Arts", P2], ["war", "War", P3]]);
 }
@@ -1247,7 +1259,7 @@ function pBattle(s, b) {
   return h;
 }
 function liveDiagram(s, b) {
-  return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null }, s);
+  return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);
 }
 function pFall(s, p) {
   return `<h2>${esc(HNm(p.id))} is yours</h2><p>${p.how === "night" ? "The gates stand open. Nobody inside is left to argue." : p.how === "starved" ? "The garrison marches out, thin and silent." : "Your men are over the walls."} What becomes of ${p.seat && !s.realm.hold[p.id].lord ? esc(C.HOUSES[p.from].head) : s.realm.hold[p.id].lord ? esc(s.realm.hold[p.id].lord.name) : "the place"}?</p>
@@ -1315,7 +1327,7 @@ function renderSheet(name) {
       <button class="btn primary center" data-a="endforce"><b>End the season</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Go back</b></button>
       <p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this check off in Settings.</p>`;
   } else if (name === "cresult") {   // v1.5.7 (Renzio): what came of the contract
-    const R = V.cres || {}, b = s.battles.length > (R.nb || 0) ? s.battles[s.battles.length - 1] : null;
+    const R = V.cres || {}, lastB = s.battles[s.battles.length - 1] || null, b = lastB && ("lb" in R ? lastB !== R.lb : s.battles.length > (R.nb || 0)) ? lastB : null;   // v1.6.8: the list holds 40, so a full list never grows
     const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
     const lines = (R.msg ? [R.msg] : []).concat(newLines(s.sys, R.sys).concat(newLines(s.report.filter(Boolean), (R.rep || []).filter(Boolean)))).slice(0, 6);
     const fightsNew = (s.fightN || 0) > (R.nf || 0);
@@ -1969,6 +1981,7 @@ function handle(a, d, el) {
       changed({ keep: true }); return;
     }
     case "fightcont": BL.fightContinue(s); changed(); return;
+    case "deadjob": { V.tile = null; deedRes(d.id === "host" ? "Your dead hunt a host" : "Your dead gather the restless", () => BL.deadJob(s, d.id)); SFX.spell(); return; }   // v1.6.8
     case "dg": { BL.dungeon(s, d.id); if (d.id === "raisebones") SFX.spell(); else SFX.click(); changed(); return; }
     case "btac": BL.battleSetup(s, "tactic", d.id); SFX.click(); changed({ keep: true }); return;
     case "bscout": BL.battleSetup(s, "scout"); changed({ keep: true }); return;
