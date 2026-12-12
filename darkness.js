@@ -159,6 +159,9 @@ BL.raiseFossil = function (s, i) {
 
 /* ================= the Fire art ================= */
 BL.fireRank = s => !s.origin || s.hero.fire == null || s.hero.fire < 0 ? -1 : Math.min(C.FIRE_XP.filter(x => s.hero.fire >= x).length - 1, Math.max(0, Math.floor((s.hero.stats.arcana - 4) / 3)));
+// v1.6.4: arcana needed for a Fire rank, and whether your xp is waiting on it
+BL.fireArcanaFor = r => 4 + 3 * r;
+BL.fireCapped = s => BL.fireRank(s) >= 0 && C.FIRE_XP.filter(x => s.hero.fire >= x).length - 1 > BL.fireRank(s);
 function addFire(s, n) {
   if (BL.fireRank(s) < 0) return;
   const b = BL.fireRank(s); s.hero.fire += n; const a = BL.fireRank(s);
@@ -169,6 +172,9 @@ BL.unlockFire = function (s, from) { if (s.hero.fire >= 0) return; s.hero.fire =
 X.ACT.train_fire = function (s) {
   const x = ri(s, 24, 38); addFire(s, x); s.hero.mana = Math.max(0, s.hero.mana - 3);
   let t = `You burned a field of stubble down to the stones, alone, at night. +${x} Fire.`;
+  // v1.6.4: Fire rank is capped by arcana, so practising it also grows arcana a little, like the art does
+  const st = s.hero.stats, k = chance(s, 0.7) ? "arcana" : "will";
+  if (chance(s, BL.fireCapped && BL.fireCapped(s) ? 0.2 : 0.1) && st[k] < 20) { st[k]++; sys(s, `[SYSTEM] ${C.STAT_NAMES[k]} ${st[k] - 1} → ${st[k]}.`); }
   if (chance(s, 0.1) && !(s.crown && s.crown.revealed)) t += ` Someone saw the fire come from your hands. ${gain(s, { suspicion: 5 })}.`;
   say(s, t);
 };

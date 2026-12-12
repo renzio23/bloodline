@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.3";              // keep in step with sw.js
+const APP_VERSION = "v1.6.4";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1590,21 +1590,22 @@ function tileXP(s, id) {
   const P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS; if (!P) return "";
   const r = { train_sword: [BL.swordRank(s), H.sword, P.sword, C.SWORD_XP], train_art: [BL.artRankRaw(s), H.necro, P.necro, C.ART_XP], train_mind: [BL.mindRank(s), H.mind || 0, P.mind, C.MIND_XP], train_fire: [BL.fireRank(s), H.fire || 0, P.fire, C.FIRE_XP] }[id];
   // v1.3.6 (Renzio): out of how much, e.g. 875/1,000
+  if (id === "train_fire" && BL.fireCapped(s)) return `<i class="txp">${R[r[0]]} · needs Arcana ${BL.fireArcanaFor(r[0] + 1)} <em>(you ${H.stats.arcana})</em></i>`;   // v1.6.4
   if (r) { const nx = r[3][r[0] + 1]; return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1])}${nx != null ? `/${fmt(nx)}` : ""} xp <em>+${fmt(r[2])}</em></i>`; }
   if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts)}${nx != null ? `/${fmt(nx)}` : ""} pts <em>+${P.lore}</em></i>`; }
   return "";
 }
 function trainKV(s, id) {
   const A = BL.actions(s).find(x => x.id === id), P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS;
-  const line = (label, xp, T, rank, gainN) => { const nx = T[rank + 1];
+  const line = (label, xp, T, rank, gainN, held) => { const nx = T[rank + 1];
     return `<dt>${label}</dt><dd><b>${R[Math.max(0, rank)]}</b> · ${fmt(xp)} xp${nx != null ? `<br><span class="tiny dim">${R[rank + 1]} at ${fmt(nx)} (${fmt(Math.max(0, nx - xp))} to go)</span>` : `<br><span class="tiny dim">The highest rank</span>`}</dd>
-      <dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${fmt(gainN)} xp</b>${nx != null && xp + gainN >= nx ? ` <span class="pill gold">rank up</span>` : ""}</dd>`; };
+      <dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${fmt(gainN)} xp</b>${nx != null && xp + gainN >= nx && !held ? ` <span class="pill gold">rank up</span>` : ""}</dd>`; };
   let kv = "";
   if (P) {
     if (id === "train_sword") kv = line("Sword", H.sword, C.SWORD_XP, BL.swordRank(s), P.sword);
     else if (id === "train_art") kv = line("Necromancy", H.necro, C.ART_XP, BL.artRankRaw(s), P.necro);
     else if (id === "train_mind") kv = line("The Mind", H.mind || 0, C.MIND_XP, BL.mindRank(s), P.mind);
-    else if (id === "train_fire") kv = line("Fire", H.fire || 0, C.FIRE_XP, BL.fireRank(s), P.fire);
+    else if (id === "train_fire") { kv = line("Fire", H.fire || 0, C.FIRE_XP, BL.fireRank(s), P.fire, BL.fireCapped(s)); if (BL.fireCapped(s)) kv += `<dt>Held back</dt><dd><b style="color:var(--warn)">Needs Arcana ${BL.fireArcanaFor(BL.fireRank(s) + 1)}</b> (you have ${H.stats.arcana}). Your xp is enough; the rank comes when your arcana does. Practising Fire or the art can raise it.</dd>`; }
     else if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; kv = `<dt>Lore</dt><dd><b>Level ${H.lore}</b> · ${fmt(H.lorePts)} points${nx != null ? `<br><span class="tiny dim">Level ${H.lore + 1} at ${nx} (${Math.max(0, nx - H.lorePts)} to go)</span>` : ""}</dd><dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${P.lore} lore</b>${P.necro ? ` and +${fmt(P.necro)} necromancy xp` : ""}</dd>`; }
     if (P.gold < 0) kv += `<dt>Cost</dt><dd>${fmt(-P.gold)} gold</dd>`;
   }

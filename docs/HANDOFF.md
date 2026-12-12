@@ -5,6 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.4 built, not pushed yet: Fire held back by arcana, now said plainly
+- His report: Practise Fire showed E · 149/100 xp and never ranked up. Not lost xp: Fire rank is capped by arcana (rank r needs arcana 4 + 3r, so D needs 7), and the tile didn't say so; practising Fire also never raised arcana, so he could be stuck.
+- Fix: the tile reads "E · needs Arcana 7 (you 6)", the detail card has a "Held back" line and no false "rank up" pill. Practising Fire now grows arcana (or will) like the art: 10% a season, 20% while held back.
+- Numbers: fuzz 80 lives 0 errors; darksim 10 lives fine; ui and darkness phone tests pass.
+
 ## v1.6.3 pushed live (fc14def): March to war shows the odds
 - His ask: the war target list should mark province seats and show his numbers against theirs.
 - March to war now opens with your men, likely levies and banners, and the total you march with. Each target shows a Province seat pill, a Favoured/Even/Hard/Deadly label (your total vs their field army: 1.5x / 1x / 0.6x), then the garrison and walls. Province seats are listed first, then the easiest.
