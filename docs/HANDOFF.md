@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.6 (da96f2b): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.7 (a535187): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.7 built, not pushed yet: train a skill three times a season
+## v1.6.7 pushed live (a535187): train a skill three times a season
 - His ask: max 3 per skill instead of 2 (ventures still once).
 - Pace (a life that spends only on sword, 25 seeds): S in ~20 years at 1 a season, ~11 at 2, ~7 at 3. The normal bot doesn't stack sword, so its numbers barely move (Lord y11, S y24; TRAIN=1 S y18).
 - Numbers: fuzz 60 lives 0 errors; ui and court phone tests pass.
