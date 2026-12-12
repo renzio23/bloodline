@@ -105,15 +105,21 @@ function block(b, col, top) {
 /* v1.6.8 (Renzio): your dead get their own blocks, one look per kind, and a death knight at their head gets a medal */
 const DEADLOOK = { sk: { fill: "#d9d2bf", mark: (x, y) => `<path d="M${x + 3} ${y + 2} L${x + 19} ${y + 10} M${x + 3} ${y + 10} L${x + 19} ${y + 2}" stroke="#2a2530" stroke-width="1.3"/>` },
   gh: { fill: "#7d8c58", mark: (x, y) => `<path d="M${x + 3} ${y + 9} l3 -6 l3 6 l3 -6 l3 6 l3 -6" fill="none" stroke="#1d2414" stroke-width="1.3"/>` },
-  dk: { fill: "#3b2f55", stroke: "#cfc4ff", mark: (x, y) => `<path d="M${x + 11} ${y + 1.5} l4 4.5 l-4 4.5 l-4 -4.5z" fill="#cfc4ff"/>` },
+  dk: { fill: "#3b2f55", stroke: "#cfc4ff", mark: (x, y) => `<path d="M${x + 11} ${y + 1.5} l3 3.2 l-3 3.2 l-3 -3.2z" fill="#cfc4ff"/>` },
   be: { fill: "#8a5a3a", mark: (x, y) => `<circle cx="${x + 7}" cy="${y + 4}" r="1.6" fill="#1d140d"/><circle cx="${x + 11}" cy="${y + 3}" r="1.6" fill="#1d140d"/><circle cx="${x + 15}" cy="${y + 4}" r="1.6" fill="#1d140d"/><circle cx="${x + 11}" cy="${y + 8.5}" r="2.2" fill="#1d140d"/>` } };
 function deadBlocks(d, x0, y0) {
   if (!d) return "";
   const K = ["dk", "gh", "sk", "be"].filter(k => d[k] > 0), tot = K.reduce((a, k) => a + d[k], 0) || 1, n = Math.min(6, Math.max(K.length, Math.round(tot / 150) + 1));
   const B = []; for (const k of K) { const m = Math.max(1, Math.round(n * d[k] / tot)); for (let i = 0; i < m && B.length < 6; i++) B.push(k); }
   let h = B.map((k, i) => { const x = x0 + (i % 3) * 26, y = y0 + Math.floor(i / 3) * 16, L = DEADLOOK[k];
-    return `<rect x="${x}" y="${y}" width="22" height="12" rx="1.5" fill="${L.fill}" stroke="${L.stroke || "#0b0a0d"}" stroke-width="1"/>${L.mark(x, y)}`; }).join("");
-  if (d.lead) h += `<g transform="translate(${x0 - 16} ${y0 + 6})"><circle r="10" fill="#1d1a22" stroke="#a796ff" stroke-width="2.2"/><path d="${SYMDK}" transform="translate(-7.2 -7.2) scale(.6)" fill="none" stroke="#f1ecf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><text x="${x0 - 16}" y="${y0 + 26}" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#cfc4ff" stroke="#0b0a0d" stroke-width="2" paint-order="stroke">${esc(String(d.lead).split(" ")[0])}</text>`;
+    const st = `fill="${L.fill}" stroke="${L.stroke || "#0b0a0d"}" stroke-width="1"`;
+    // v1.6.8 (Renzio): each kind its own shape, not only rectangles
+    const shape = k === "be" ? `<ellipse cx="${x + 11}" cy="${y + 6}" rx="11" ry="6.5" ${st}/>`
+      : k === "dk" ? `<path d="M${x} ${y} h22 v5 l-11 7.5 l-11 -7.5z" ${st}/>`
+      : k === "gh" ? `<path d="M${x} ${y + 1} l3.7 -1.5 l3.7 1.5 l3.6 -1.5 l3.7 1.5 l3.7 -1.5 l3.6 1.5 v11 h-22z" ${st}/>`
+      : `<rect x="${x}" y="${y}" width="22" height="12" rx="1.5" ${st}/>`;
+    return shape + L.mark(x, y); }).join("");
+  if (d.lead) h += `<g transform="translate(${x0 - 16} ${y0 + 6})"><circle r="10" fill="#1d1a22" stroke="#a796ff" stroke-width="2.2"/><path d="${SYMDK}" transform="translate(-7.2 -7.2) scale(.6)" fill="none" stroke="#f1ecf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><text x="${x0 - 16}" y="${y0 + 26}" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#cfc4ff" stroke="#0b0a0d" stroke-width="2" paint-order="stroke">${esc(String(d.lead).replace(/^(Ser|Dame) /, "").split(" ")[0])}</text>`;
   return h;
 }
 const SYMDK = "M5 20V11a7 7 0 0 1 14 0v9z M8 12.5h8 M12 12.5V19 M5 11L2.5 5.5L6.5 8 M19 11l2.5-5.5L17.5 8";
