@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.3 (fc14def): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.4 (2e75ab1): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.4 built, not pushed yet: Fire held back by arcana, now said plainly
+## v1.6.4 pushed live (2e75ab1): Fire held back by arcana, now said plainly
 - His report: Practise Fire showed E · 149/100 xp and never ranked up. Not lost xp: Fire rank is capped by arcana (rank r needs arcana 4 + 3r, so D needs 7), and the tile didn't say so; practising Fire also never raised arcana, so he could be stuck.
 - Fix: the tile reads "E · needs Arcana 7 (you 6)", the detail card has a "Held back" line and no false "rank up" pill. Practising Fire now grows arcana (or will) like the art: 10% a season, 20% while held back.
 - Numbers: fuzz 80 lives 0 errors; darksim 10 lives fine; ui and darkness phone tests pass.
