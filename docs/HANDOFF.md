@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.4 (2e75ab1): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.5 (aa9bb61): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.5 built, not pushed yet: one slider per kind on the contract board
+## v1.6.5 pushed live (aa9bb61): one slider per kind on the contract board
 - His report: a heading showed "Spearmen 1, 2, 3 / Cavalry 1, 2". v1.4.0 gave one slider per company, and v1.5.4 merged barracks men into existing companies, but splits and v1.6.1's "hires into a busy company form a new company" still leave several companies of one kind under one heading.
 - Now each heading (company, Household, loose sellswords) has one slider per kind: Spearmen, Archers, Cavalry. The men are filled into that kind's companies in order. Companies stay separate underneath (one job per company per season still holds).
 - Numbers: ui, court, crown, realm phone tests pass; fuzz 40 lives 0 errors.
