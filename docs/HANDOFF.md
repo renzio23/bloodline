@@ -5,6 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.6 built, not pushed yet: one pooled action total
+- His ask: keep earning actions per kind (1 per 2 training options, 1 per 3 fight-and-explore options) but total them, so all of them can go to training (e.g. 5 trainings) or to ventures.
+- Guardrails kept: each training up to twice a season (so one skill can't take all six), each venture once, later actions half renown, big jobs still take two.
+- Numbers: FOCUS sim 200 Lord median year 11 (was 12), sword S year 24 (same), S 97% (was 95%); fuzz 140 lives and 56 old saves 0 errors; ui, court, intrigue, darkness phone tests pass.
+
 ## v1.6.5 pushed live (aa9bb61): one slider per kind on the contract board
 - His report: a heading showed "Spearmen 1, 2, 3 / Cavalry 1, 2". v1.4.0 gave one slider per company, and v1.5.4 merged barracks men into existing companies, but splits and v1.6.1's "hires into a busy company form a new company" still leave several companies of one kind under one heading.
 - Now each heading (company, Household, loose sellswords) has one slider per kind: Spearmen, Archers, Cavalry. The men are filled into that kind's companies in order. Companies stay separate underneath (one job per company per season still holds).

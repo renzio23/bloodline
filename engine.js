@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.6.5";
+BL.VERSION = "1.6.6";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -230,8 +230,9 @@ BL.POOLS = { train: ["train_sword", "train_art", "train_mind", "train_fire", "se
 BL.poolOf = id => BL.POOLS.train.includes(id) ? "train" : BL.POOLS.venture.includes(id) ? "venture" : null;
 BL.caps = s => s._caps && s._caps.turn === s.turn ? s._caps : { t: 1, v: 1 };
 BL.heroSlots = s => { const c = BL.caps(s); return Math.max(BL.HERO_SLOTS, c.t + c.v); };
-BL.poolCap = (s, p) => p === "train" ? BL.caps(s).t : BL.caps(s).v;
-BL.poolUsed = (s, p) => (BL.used(s).pts || {})[p] || 0;
+// v1.6.6 (Renzio): the actions are earned per kind but pooled: spend them on training or fight and explore, in any mix
+BL.poolCap = (s, p) => BL.caps(s).t + BL.caps(s).v;
+BL.poolUsed = (s, p) => { const P = BL.used(s).pts || {}; return (P.train || 0) + (P.venture || 0); };
 const poolNeed = (s, id, opt) => CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BIG[id] ? 2 : 1;
 // "" if this pool can take it now; otherwise why not
 BL.poolWhy = (s, id, opt) => {
@@ -242,7 +243,7 @@ BL.poolWhy = (s, id, opt) => {
   if (times >= max) return max === 2 ? "You've trained that twice this season. Twice at most." : "You've done that this season. Each one once a season.";
   const cap = BL.poolCap(s, p), need = poolNeed(s, id, opt), used = BL.poolUsed(s, p);
   if (need > cap) return U.h ? "This takes your whole season, and you've already done something." : "";
-  if (used + need > cap) return p === "train" ? `You've used your ${cap === 1 ? "training action" : `${cap} training actions`} this season.` : need > 1 && used < cap ? "This takes two of your fight-and-explore actions, and you haven't two left." : `You've used your ${cap === 1 ? "fight-and-explore action" : `${cap} fight-and-explore actions`} this season.`;
+  if (used + need > cap) return need > 1 && used < cap ? "This takes two actions, and you haven't two left." : `You've used all ${cap} of your actions this season.`;
   return "";
 };
 BL.poolFull = (s, id, opt) => !!BL.poolWhy(s, id, opt);
@@ -340,7 +341,7 @@ BL.act = function (s, id, opt = {}) {
     const P = BL.poolOf(id), need = CAPTAIN_OK[id] ? BL.leadSlots(s, id, opt) : BL.slotsFor(id), whole = BOTH[id] || (P && need > BL.poolCap(s, P));
     const n = whole ? BL.heroSlots(s) : need;
     if (!U.h) U.hero = id; else { U.hero2 = id; s._slot2 = 1; }
-    U.ids.push(id); if (P) U.pts[P] = Math.min(BL.poolCap(s, P), U.pts[P] + need);
+    U.ids.push(id); if (P) U.pts[P] = Math.min(BL.poolCap(s, P) - BL.poolUsed(s, P) + U.pts[P], U.pts[P] + need);
     U.h = Math.min(BL.heroSlots(s), U.h + n); s.lastAct = id; }
   if (tr.includes("co")) {
     // which companies go: the ones picked (or every free one), always with the captain's own

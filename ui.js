@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.5";              // keep in step with sw.js
+const APP_VERSION = "v1.6.6";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -296,12 +296,12 @@ function seasonCard(s) {
   const left = BL.slotsLeft(s), F = BL.freeCos(s), all = s.companies.filter(c => c.men > 0).length;
   const mineDone = (U.ids && U.ids.length ? U.ids : [U.hero, U.hero2].filter(Boolean)).map(actName).join(", ");
   // v1.5.9 (Renzio): actions grow with your options: 1 training action per 2 trainings, 1 venture action per 3 ventures
-  const CP = BL.caps ? BL.caps(s) : { t: 1, v: 1 }, poolTxt = BL.caps ? ` · train ${BL.poolUsed(s, "train")}/${CP.t} · fight & explore ${BL.poolUsed(s, "venture")}/${CP.v}` : "";
+  const CP = BL.caps ? BL.caps(s) : { t: 1, v: 1 }, poolTxt = "";   // v1.6.6: one pooled total now; the action count already shows it
   const youPill = !U.h ? `<span class="pill">${BL.heroSlots ? BL.heroSlots(s) : 2} actions${poolTxt}</span>` : `<span class="pill good" style="white-space:normal">Done: ${esc(mineDone)}</span>${left ? ` <span class="pill">${left} left${poolTxt}</span>` : ""}`;
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length ? `<span class="pill">${all > 1 ? `${F.length} of ${all} free` : "free"}</span>` : "");
   let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
-    ${itxt("seasonhelp", co ? "Your actions: 1 for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each); each training up to twice a season, everything else once; rest and court use the same total. One job for each company (split them up to do more). Leading a short job yourself takes one action; a long contract or a big venture takes two of your fight-and-explore actions; a war takes the whole season. Tap a tile to see it, then end the season." : "Your actions: 1 for every 2 training options and 1 for every 3 fight-and-explore options (at least 1 each), each option once a season. Big ventures take two. Tap a tile to see it.")}
+    ${itxt("seasonhelp", co ? "Your actions: you earn 1 for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them on either, in any mix; each training up to twice a season, everything else once; rest and court use the same total. One job for each company (split them up to do more). Leading a short job yourself takes one action; a long contract or a big venture takes two of your fight-and-explore actions; a war takes the whole season. Tap a tile to see it, then end the season." : "Your actions: 1 for every 2 training options and 1 for every 3 fight-and-explore options (at least 1 each), each option once a season. Big ventures take two. Tap a tile to see it.")}
     <h3 class="sub">You ${youPill}</h3>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${actGroups(mine, tile, detail)}`;
   else if (left) h += actGroups(mine, tile, detail);
