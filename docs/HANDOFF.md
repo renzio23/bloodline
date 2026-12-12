@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.5 (aa9bb61): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.6 (da96f2b): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.6 built, not pushed yet: one pooled action total
+## v1.6.6 pushed live (da96f2b): one pooled action total
 - His ask: keep earning actions per kind (1 per 2 training options, 1 per 3 fight-and-explore options) but total them, so all of them can go to training (e.g. 5 trainings) or to ventures.
 - Guardrails kept: each training up to twice a season (so one skill can't take all six), each venture once, later actions half renown, big jobs still take two.
 - Numbers: FOCUS sim 200 Lord median year 11 (was 12), sword S year 24 (same), S 97% (was 95%); fuzz 140 lives and 56 old saves 0 errors; ui, court, intrigue, darkness phone tests pass.
