@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.7 (a535187): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.8 (256e9f9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.8 built, not pushed yet: Hollow warbands and the Unburied section
+## v1.6.8 pushed live (256e9f9): Hollow warbands and the Unburied section
 - His report: the Hollow was an automatic win (free summons against single foes). His picks: Hollow warbands, then "Unburied section, own action", plus his asks for a Hollow colour scheme, dead-only formations and different blocks/symbols for beasts and death knights.
 - **Warbands:** hosts of the deep Hollow (unit types `shades`/`deephounds`, ENEMY.hollowhost, terrain `hollow` "The grey") meet you army to army: once per deep-Hollow trip from floor 2 (45% on a fight room, room kind "host": meet them or climb out), and 20% on an iron walk that didn't already fight. Only you and your dead fight (send:{}); dead come free and uncapped; nothing living sees (no suspicion, deserters, loot, prisoners or renown); Hollow things don't fear the dead (no terror hit).
 - Host size = (everything you have: full dead roster power x0.85 + hero worth x0.5) x C.HOST_SIZE [1.2, 3.2]; the wide range keeps it uncertain because the battle engine is threshold-like with static summon power.
