@@ -60,7 +60,7 @@ function resolvePending(s, smart) {
       let c = pickR(ch);
       if (smart) {
         const hpOk = s.hero.hp > BL.maxHp(s) * 0.55;
-        c = ch.find(x => x.id === "raisebones") || ch.find(x => x.id === "pray" && s.hero.hp < BL.maxHp(s) * 0.8) || ch.find(x => x.id === "rest") || ch.find(x => ["take", "read", "speak", "pick", "disarm", "fight"].includes(x.id)) || (hpOk ? ch.find(x => x.id === "deeper") : null) || ch.find(x => x.id === "leave") || c;
+        c = ch.find(x => x.id === "raisebones") || ch.find(x => x.id === "pray" && s.hero.hp < BL.maxHp(s) * 0.8) || ch.find(x => x.id === "rest") || ch.find(x => ["host", "take", "read", "speak", "pick", "disarm", "fight"].includes(x.id)) || (hpOk ? ch.find(x => x.id === "deeper") : null) || ch.find(x => x.id === "leave") || c;
       }
       BL.dungeon(s, c.id);
     } else if (p.type === "battle") {
@@ -81,6 +81,7 @@ function resolvePending(s, smart) {
           if (p.round === 2) c = ids.includes("pursue_feint") ? (p.known && p.tThem === "feigned" ? "hold_line" : "pursue_feint") : ids.includes("feign") ? "feign" : ids.includes("duel") && BL.swordRank(s) >= 3 ? "duel" : "reserve";
           if (p.round === 3) c = ids.includes("pursue") ? "pursue" : "press";
           if (ids.includes("summon") && p.mom < -1.5 && BL.hollowPower(s) > 50 && s.suspicion < 40) c = "summon";
+          if (ids.includes("summon") && p.hollowHost && !p.summonSel) c = "summon";   // v1.6.8: free in the Hollow
         }
         BL.battleRound(s, c);
       }

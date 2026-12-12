@@ -5,6 +5,12 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.8 built, not pushed yet: Hollow warbands
+- His report: the Hollow was an automatic win (free summons against single foes). His pick: Hollow warbands.
+- Hosts of the deep Hollow (shades + hounds of the deep, unit types `shades`/`deephounds`, ENEMY.hollowhost) meet you army to army: once per deep-Hollow trip from floor 2 (45% on a fight room, room kind "host": meet them or climb out), and 20% on an iron walk that didn't already fight. Only you and your dead fight (no living company follows). Dead come free and uncapped; nothing living sees (no suspicion, no deserters); Hollow things don't fear the dead (no terror morale hit).
+- Host strength = everything you could summon × C.HOST_SIZE [1.8, 2.6] (summoned power doesn't shrink in the battle engine, so hosts need to be bigger). Win: +20 necromancy, death knights blooded again, 30-80 gold, 6% raw iron (Lord+, after first iron, respects 2 per lifetime). Loss: the trip ends, your dead take the usual battle losses.
+- Numbers: summoning everything, you win 63-80% of hosts (was 97%); ~5 hosts per necromancer life over 50 years (bot won 38 of 47). Fuzz 160 lives and 56 old saves 0 errors; unburiedsim, starsim fine; ui, darkness, replay, realm phone tests pass.
+
 ## v1.6.7 pushed live (a535187): train a skill three times a season
 - His ask: max 3 per skill instead of 2 (ventures still once).
 - Pace (a life that spends only on sword, 25 seeds): S in ~20 years at 1 a season, ~11 at 2, ~7 at 3. The normal bot doesn't stack sword, so its numbers barely move (Lord y11, S y24; TRAIN=1 S y18).

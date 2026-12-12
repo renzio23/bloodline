@@ -260,3 +260,4 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## Knighthood (v1.5.6)
 - An honour, not a rung: titles count your command; "Ser" is a vow earned by deeds (champion slain, battles under a lord, pits, lists). Reaching Lord unknighted means your liege knights you at the grant. A knighted sellsword may keep one squire. Exposed dark arts strip it, once. It belongs to the person, not the house.
+- v1.6.8 (Renzio's pick): Hollow warbands. The Hollow isn't only single foes: hosts of shades and hounds meet you army to army, sized to everything you could summon, so free summons no longer mean a sure win. Only you and your dead go down; nothing living sees.

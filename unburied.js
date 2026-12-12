@@ -243,6 +243,74 @@ BL.renameDK = function (s, i, name) {
   const old = H.dkNames[i]; if (H.marshal === old) H.marshal = name; H.dkNames[i] = name; return `${old} answers to ${name} now.`;
 };
 
+/* ================= v1.6.8 (Renzio's pick): Hollow warbands ================= */
+// Free summons against single foes made the Hollow a sure win. Now hosts of the deep Hollow meet you army to army,
+// and they grow with your dead. Only you and your dead go down there: no living company follows.
+Object.assign(C.UNITS, {
+  shades: { name: "Shades of the Hollow", plural: "shades", cls: "inf", power: 1.0, hire: 0, wage: 0, min: 0 },
+  deephounds: { name: "Hounds of the deep", plural: "hounds", cls: "cav", power: 2.2, hire: 0, wage: 0, min: 0 }
+});
+X.ENEMY.hollowhost = { mix: [["shades", 0.85], ["deephounds", 0.15]], tactics: ["line", "hammer"], pay: 0, champ: "hollowhound" };
+C.HOST_SIZE = [1.8, 2.6];   // their strength against everything you could summon
+BL.hostArmy = function (s) {
+  const all = BL.summonPreset(s, "all", "hollow"), mine = BL.summonPower(s, all) * 0.85 + BL.heroWorth(s) * 0.5;
+  const pow = Math.max(60, mine) * rf(s, C.HOST_SIZE[0], C.HOST_SIZE[1]), per = 0.85 * 1.0 + 0.15 * 2.2;
+  const e = X.enemyArmy(s, "hollowhost", Math.round(pow / per)); e.gen = clamp(e.gen, 2, 6); return e;
+};
+BL.hostBattle = function (s, where) {
+  const H = UB(s); H.hosts = (H.hosts || 0) + 1;
+  X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy: BL.hostArmy(s), enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where },
+    intro: "The grey ahead is full of them: shades with no faces, and hounds that were never pups, more than you can count. Nothing living followed you down here. Only your dead can stand with you." });
+  const b = s.pending; if (b && b.type === "battle") { b.hollowHost = 1; b.soulless = 1; }
+};
+// in a host battle the dead come free and uncapped, as in any Hollow fight
+const _ih = BL.inHollow;
+BL.inHollow = s => { const p = s.pending; return p && p.type === "battle" && p.hollowHost ? true : _ih(s); };
+const _sc2 = BL.summonCost;
+BL.summonCost = (s, sel, where) => where === "battle" && s.pending && s.pending.hollowHost ? 0 : _sc2(s, sel, where);
+const _csHost = BL.clampSummon;
+BL.clampSummon = (s, sel, where) => _csHost(s, sel, where === "battle" && s.pending && s.pending.hollowHost ? "hollow" : where);
+X.CHAIN.hollowhost = function (s, res, b) {
+  const H = UB(s), g = s.pending && s.pending.type === "dungeon" ? s.pending : null, won = res === "won";
+  let t;
+  if (won) {
+    H.hostsWon = (H.hostsWon || 0) + 1; X.addNecro(s, 20); if (b.summonSel) blooded(s, b.summonSel);
+    const gold = ri(s, 30, 80); if (g) g.loot.gold += gold; else s.gold += gold;
+    t = `The host breaks apart into grey fog. Your dead stand in what's left. Your knights are blooded, and the art comes easier (+20 necromancy). Among the fog: ${gold} gold the dead once carried.`;
+    const F = s.starfall;
+    if (F && F.stars > 0 && s.title >= 4 && !(BL.ironThisGen && BL.ironThisGen(s)) && chance(s, 0.06)) {
+      const n = BL.foundOre(s, BL.oreFind(s)); chron(s, `Found raw starfall iron where a Hollow host fell (${n} measure${n > 1 ? "s" : ""}).`, true);
+      t += ` Where they stood thickest, the grey has worn through to black: raw star iron, ${n} measure${n > 1 ? "s" : ""}.`;
+    }
+  } else t = res === "withdrew" ? "You pull your dead back up through the grey. The host doesn't follow. Not this time." : "The host rolls over your dead. You run, and the Hollow lets you, barely.";
+  if (g) { if (won) { g.room.text = t; g.room.resolved = 1; } else g.room = { kind: "done", text: t }; }
+  else say(s, t);
+};
+// where hosts are met: the deep Hollow (at most one a trip, from floor 2) and the long walks for iron
+const _dg2 = BL.dungeon;
+BL.dungeon = function (s, id) {
+  const g0 = s.pending;
+  if (id === "host" && g0 && g0.type === "dungeon" && g0.room && g0.room.kind === "host") { g0.room.met = 1; BL.hostBattle(s, "deep"); return; }
+  const r = _dg2.apply(this, arguments); const g = s.pending;
+  if (g && g.type === "dungeon" && g.site === "deephollow" && g.room && g.room.kind === "fight" && !g.room.hostChk) { g.room.hostChk = 1;
+    if (!g.hostMet && g.floor >= 2 && chance(s, 0.45)) { g.hostMet = 1; g.room = { kind: "host", text: "The grey ahead moves all at once. Not one thing: a host of them, shades and hounds, filling the way down. They've seen you." }; } }
+  return r;
+};
+const _dc = BL.dungeonChoices;
+BL.dungeonChoices = function (s) {
+  const g = s.pending;
+  if (g && g.type === "dungeon" && g.room && g.room.kind === "host" && !g.room.resolved) return [
+    { id: "host", name: "Meet them with your dead", desc: `Army against army. Your dead come free here (${fmt(BL.hollowCount(s))} wait).`, ok: true },
+    { id: "leave", name: "Climb out now", desc: `Leave with what you have.`, ok: true }];
+  return _dc.apply(this, arguments);
+};
+const _hi = X.ACT.hollowiron;
+X.ACT.hollowiron = function (s) {
+  const before = s.pending; _hi.apply(this, arguments);
+  // a walk that didn't end in a fight can still meet a host coming the other way
+  if (s.pending === before && !s.dead && chance(s, 0.2)) { say(s, "On the way back, the grey thickens behind you."); BL.hostBattle(s, "walk"); }
+};
+
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

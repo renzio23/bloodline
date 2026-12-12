@@ -97,6 +97,7 @@ const gen = s => (s.dyn && s.dyn.gen) || 1;
 // v1.1.2 (Renzio): a find is random, 1 measure half the time, 2 a third, 3 rarely, so a greatsword means saving up
 BL.ironThisGen = s => SF(s).foundGen === gen(s) && (SF(s).genN || 1) >= 2;
 BL.oreFind = s => { const r = X.rnd(s); return r < 0.5 ? 1 : r < 0.85 ? 2 : 3; };
+BL.foundOre = (s, n) => found(s, n);   // v1.6.8: Hollow warbands can turn up iron
 const found = (s, n) => { const F = SF(s); F.genN = F.foundGen === gen(s) ? (F.genN || 1) + 1 : 1; F.foundGen = gen(s); F.raw += n; F.stars++; return n; };
 BL.canSeekIron = s => !s.origin ? "Only someone who can walk the Hollow can look there." : BL.artRankRaw(s) < 2 ? "You'd need C rank necromancy to go that deep." : s.hero.mana < 30 ? "Needs 30 mana." : !SF(s).stars ? "Your dead haven't shown you the way yet." : BL.ironThisGen(s) ? "You've found iron twice this lifetime. The deep Hollow gives up no more to you." : "";
 const _ext = BL.extActions;

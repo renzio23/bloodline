@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.6.7";
+BL.VERSION = "1.6.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1174,7 +1174,7 @@ BL.roundChoices = function (s) {
     if (b.mom > 0) add("pursue", "Press and pursue", "Win, then ride down the routed: more dead, fewer survivors.");
     add("withdraw", "Sound the retreat", "Save your men. Lose the field.");
   }
-  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. Anyone who survives will talk.`, (() => { const p = BL.summonPreset(s, "all", "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
+  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. ${b.hollowHost ? "In the Hollow they come free, and nothing living sees." : "Anyone who survives will talk."}`, (() => { const p = BL.summonPreset(s, "all", "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
   return out;
 };
 BL.battleRound = function (s, choice, arg) {
@@ -1234,7 +1234,8 @@ function resolveRound(s, b, choice) {
     const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.9: beasts with no dead
     if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
-    mT *= 0.8; b.morale.them -= 20; choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
+    if (!b.hollowHost) { mT *= 0.8; b.morale.them -= 20; }   // v1.6.8: the Hollow's own things don't fear the dead
+    choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
     if (BL.hollowRise) BL.hollowRise(s, b, notes);   // v1.5: who leads them, and the death knights go for their champion
   }
   // v1.4: archers loose a free volley before the lines meet
@@ -1357,12 +1358,12 @@ function finishBattle(s, b) {
   }
   // the dead walked: who saw?
   if (b.summoned) {
-    const survivors = won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);
+    const survivors = b.hollowHost ? 0 : won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);   // v1.6.8: nothing in the Hollow lives to talk
     const ownMen = BL.men(s);
     const seen = b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, 0.4, 1.3) : 1;
     const g = Math.round((15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100)) * seen);
-    lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
-    if (s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
+    if (b.hollowHost) lines.push("Nothing living saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
+    if (!b.hollowHost && s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
     const sel = b.summonSel || { skeleton: s.hollow.skeleton, ghoul: s.hollow.ghoul, deathknight: s.hollow.deathknight, creatures: s.hollow.creatures.map((c, i) => i) };
     // v1.5: skeletons took the blows and lose most; knights rarely fall; a Bound Blade at their head keeps more standing
     const keep = 1 - ((b.hRole && b.hRole.keep) || 0), LOSS = { skeleton: won ? 0.12 : 0.3, ghoul: won ? 0.07 : 0.25, deathknight: won ? 0.03 : 0.15 };
@@ -1370,7 +1371,7 @@ function finishBattle(s, b) {
       const ak = k === "skeleton" ? "armSk" : k === "ghoul" ? "armGh" : null; if (ak && s.hollow[ak] && was) s.hollow[ak] = Math.min(s.hollow[k], Math.round(s.hollow[ak] * (1 - gone / was))); }
     BL.syncDK(s);
     if (!won && sel.creatures.length && chance(s, 0.2)) { const i = pick(s, sel.creatures), lost = s.hollow.creatures[i]; if (lost) { s.hollow.creatures.splice(i, 1); lines.push(`${lost.name} was destroyed.`); } }
-    chron(s, `Loosed the dead at ${C.PLACES[b.place].name}.`, true);
+    if (!b.hollowHost) chron(s, `Loosed the dead at ${C.PLACES[b.place].name}.`, true);
   }
   b.summary = lines.join(" ");
   say(s, b.summary);
