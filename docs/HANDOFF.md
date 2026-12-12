@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.2 (93cacd1): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 12 Dec 2026. Live: v1.6.3 (fc14def): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.3 built, not pushed yet: March to war shows the odds
+## v1.6.3 pushed live (fc14def): March to war shows the odds
 - His ask: the war target list should mark province seats and show his numbers against theirs.
 - March to war now opens with your men, likely levies and banners, and the total you march with. Each target shows a Province seat pill, a Favoured/Even/Hard/Deadly label (your total vs their field army: 1.5x / 1x / 0.6x), then the garrison and walls. Province seats are listed first, then the easiest.
 - Numbers: fuzz 160 lives 0 errors; ui, realm, crown phone tests pass.
