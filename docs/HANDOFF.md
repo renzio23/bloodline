@@ -5,6 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.5 built, not pushed yet: one slider per kind on the contract board
+- His report: a heading showed "Spearmen 1, 2, 3 / Cavalry 1, 2". v1.4.0 gave one slider per company, and v1.5.4 merged barracks men into existing companies, but splits and v1.6.1's "hires into a busy company form a new company" still leave several companies of one kind under one heading.
+- Now each heading (company, Household, loose sellswords) has one slider per kind: Spearmen, Archers, Cavalry. The men are filled into that kind's companies in order. Companies stay separate underneath (one job per company per season still holds).
+- Numbers: ui, court, crown, realm phone tests pass; fuzz 40 lives 0 errors.
+
 ## v1.6.4 pushed live (2e75ab1): Fire held back by arcana, now said plainly
 - His report: Practise Fire showed E · 149/100 xp and never ranked up. Not lost xp: Fire rank is capped by arcana (rank r needs arcana 4 + 3r, so D needs 7), and the tile didn't say so; practising Fire also never raised arcana, so he could be stuck.
 - Fix: the tile reads "E · needs Arcana 7 (you 6)", the detail card has a "Held back" line and no false "rank up" pill. Practising Fire now grows arcana (or will) like the art: 10% a season, 20% while held back.

@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.4";              // keep in step with sw.js
+const APP_VERSION = "v1.6.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1744,8 +1744,9 @@ function contractBoard(s) {
   // the men: one block per household, free company and the rest, a slider per kind
   const G = []; for (const c of F) { const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [] }); e.cos.push(c); }
   h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label>` + G.map(e => { const B = BL.bands(s)[e.g];
-    return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))}</b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${e.cos.map(c => { const st = Math.max(1, Math.round(c.men / 40));
-      return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindTwin(s, c))}</span><b id="snd_${c.id}">${fmt(A.send[c.id])} of ${fmt(c.men)}</b></div><input type="range" data-send="${c.id}" min="0" max="${c.men}" step="${st}" value="${A.send[c.id]}" style="width:100%" aria-label="${esc(kindName(c))} sent">`; }).join("")}</div>`; }).join("");
+    return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))}</b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
+      // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
+      return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
   // v1.5.9 (Renzio: "6,000 men but I can only send 2,800"): say who can't go this season, and why
   { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], busy = s.companies.filter(c => c.men > 0 && !F.includes(c));
     if (busy.length) { const by = {}; for (const c of busy) { const why = away.includes(c.id) ? "away with a lord" : U.cos[c.id] ? "already on a job this season" : "busy"; (by[why] = by[why] || []).push(c); }
@@ -1822,7 +1823,10 @@ document.addEventListener("input", e => {
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = V.sum || {}; V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); autosave(); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
-  if (t.dataset && t.dataset.send) { const id = +t.dataset.send; V.send = Object.assign({}, V.send, { [id]: +t.value }); const l = $("#snd_" + id), c = S.companies.find(x => x.id === id); if (l && c) l.textContent = `${fmt(+t.value)} of ${fmt(c.men)}`; boardLive(S); return; }
+  if (t.dataset && t.dataset.send) {   // v1.6.5: one slider can stand for several companies of a kind; fill them in order
+    const ids = t.dataset.send.split(",").map(Number), cos = ids.map(id => S.companies.find(x => x.id === id)).filter(Boolean), tot = cos.reduce((a, c) => a + c.men, 0);
+    let left = Math.min(tot, +t.value); const add = {}; for (const c of cos) { const n = Math.min(c.men, left); add[c.id] = n; left -= n; }
+    V.send = Object.assign({}, V.send, add); const l = $("#snd_" + ids.join("_")); if (l) l.textContent = `${fmt(+t.value)} of ${fmt(tot)}`; boardLive(S); return; }
   if (t.id === "cshare") { V.share = +t.value; const sh = V.share / 100, l = $("#csharelab"); if (l) l.textContent = `${V.share}% · ${fmt(Math.round(selMen(S) * sh))} men`; for (const c of S.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = oddsPill(S, c, sh); } }
   if (t.id === "fname") V.found.name = t.value;
   if (t.id === "hname") V.house.name = t.value;
