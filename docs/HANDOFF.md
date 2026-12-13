@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 13 Dec 2026. Live: v1.7.1 (670c7c9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 13 Dec 2026. Live: v1.7.2 (c68773a): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.2 built, not pushed yet: reasons not to send everyone
+## v1.7.2 pushed live (c68773a): reasons not to send everyone
 - His question: is there any reason not to send everyone? His pick: the four starred ideas (weariness, home guard, host matches what you send, the grey stirs).
 - **Weariness:** a company that fought this season (c.fought, set in startBattle) gets c.weary +1 (max 2) at season end; unused or drilled → 0; other jobs −1. Tired (1): −4 morale weighted by men; worn out (2): also ×0.95 strength. Shown as tired / worn out pills on company rows and the board's kind sliders.
 - **Home guard:** at season end (restAndGuard), home = men − men sent into battles this season (U.sent) + BL.homeLevy (lords: a quarter of their holdings' unmustered levies). If men ≥ 150 and home < 10% of men: chance 0.4 × shortfall. Lord: raiders take ≤6% gold (max 250) and start "raiders" trouble on the smallest holding; sellsword: thieves take 8–15% gold (max 300) and 10% food. Live line on the contract board: "At home after this: X of Y".
