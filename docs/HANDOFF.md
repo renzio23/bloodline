@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 13 Dec 2026. Live: v1.7.2 (c68773a): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 13 Dec 2026. Live: v1.7.3 (347ccd0): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.3 built, not pushed yet: unsent men stay free, a bigger board, healers' tents
+## v1.7.3 pushed live (347ccd0): unsent men stay free, a bigger board, healers' tents
 - Renzio's idea (his pick "Yes, as you said"): no penalties for sending everyone; what you hold back stays free. Removed v1.7.2's weariness, home guard (restAndGuard/homeLevy) and the grey stirring. BL.splitSend: sending part of a company splits the rest into a company flagged `rejoin` that merges back at the start of endSeason (rejoinSplits). The Unburied: BL.deadBusy/deadFree track dead sent on a host hunt this season; clampSummon("host") only offers free dead; gather is once a season (H.gatherAt). Hosts still match what you send.
 - Contract board: 5-6 contracts (makeContract ladder 0.15x to 1.8x), new "Very easy" label. Bot takes Easy/Even and sends whole companies.
 - Healers' tents (army.js, his pick): C.WOUND_SHARE 0.4 of company losses are wounded (levies excluded); room BL.tentCap = TENT_BASE[title] x (1 + 0.75 x lvl), Bigger tents 150/400/900 gold; overflow dies; tentSeason heals all you can pay (0.5 gold + 0.5 food each) back into their company, unpaid wait, die after 2 seasons. Card on Army > Forces. Battle results say how many are wounded/died.
