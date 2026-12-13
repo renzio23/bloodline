@@ -288,6 +288,7 @@ function botSetup(s) {
   if (H.armour < 3 && s.gold > BL.heroGearCost("armour", H.armour + 1) * 2 + 40) BL.buyHeroGear(s, "armour");
   for (const b of s.market.books.slice()) if (s.gold > C.BOOKS[b].price * 2 + 60) BL.buyBook(s, b);
   for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
+  if (BL.tentsUpCost && BL.tentsUpCost(s) && s.gold > BL.tentsUpCost(s) * 4 + BL.wages(s) * 2) BL.tentsUp(s);   // v1.7.3
   botNight(s, true);
   botCourt(s, true);
   botIntrigue(s, true);
@@ -314,10 +315,8 @@ function botChoose(s) {
   if (s.title >= 1) {
     const wages = BL.wages(s);
     if (has("contracts")) {
-      const pick = s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
-      // v1.7.2: a sensible captain keeps a guard at home and rests worn-out companies
-      const fr0 = BL.freeCos(s).filter(c => !c.weary), fresh = process.env.ROTATE && fr0.reduce((a, c) => a + c.men, 0) >= men * 0.5 ? fr0 : BL.freeCos(s).filter(c => (c.weary || 0) < 2), keep = men >= 150 ? { share: 0.9 } : {};
-      if (pick && !process.env.TRAIN && Math.random() < 0.5 + focus * 0.45) return ["contracts", Object.assign({ id: pick.id }, keep, fresh.length && fresh.length < BL.freeCos(s).length ? { cos: fresh.map(c => c.id) } : {})];
+      const pick = s.contracts.filter(c => /easy|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
+      if (pick && !process.env.TRAIN && Math.random() < 0.5 + focus * 0.45) return ["contracts", { id: pick.id }];
     }
   }
   const lair = Object.keys(s.lairs).find(k => s.lairs[k] === 1 && C.CREATURES[k].rank <= Math.max(0, BL.swordRank(s) - 1));
@@ -384,13 +383,13 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!s.dead && s.flow === "act") {
       const A2 = BL.actions(s).filter(a => a.ok);
       if (smart) {
-        const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => c.diff === "Easy" || c.diff === "Even").sort((a, b) => b.pay - a.pay)[0];
+        const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => /easy|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0];
         const undr = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
         // with 2+ free companies the bot sometimes splits: the best captain's company on the contract, the rest drill
         const F = BL.freeCos(s), bc = BL.bestCaptain(s) || F[0];
         // v1.4: only the companies picked fight now, so the bot splits only when the captain's company can win alone
         const split = process.env.NOSPLIT !== "1" && F.length > 1 && undr.length && c2 && bc && BL.contractOdds(s, c2, 1, true, [bc.id]).win >= 75 && Math.random() < 0.5;
-        if (c2 && Math.random() < 0.8) { BL.act(s, "contracts", split ? { id: c2.id, captain: (BL.bestCaptain(s) || {}).id, cos: [(BL.bestCaptain(s) || F[0]).id] } : Object.assign({ id: c2.id }, BL.men(s) >= 150 ? { share: 0.9 } : {})); resolvePending(s, smart); }
+        if (c2 && Math.random() < 0.8) { BL.act(s, "contracts", split ? { id: c2.id, captain: (BL.bestCaptain(s) || {}).id, cos: [(BL.bestCaptain(s) || F[0]).id] } : { id: c2.id }); resolvePending(s, smart); }
         if (s.flow === "act" && !s.dead && BL.freeCos(s).length && BL.actions(s).find(a => a.id === "drill" && a.ok) && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {
         const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.track !== "hero" && BL.freeCos(s).length > 1 && Math.random() < 0.5) o.cos = [pickR(BL.freeCos(s)).id]; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }

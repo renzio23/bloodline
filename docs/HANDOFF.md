@@ -5,6 +5,13 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.3 built, not pushed yet: unsent men stay free, a bigger board, healers' tents
+- Renzio's idea (his pick "Yes, as you said"): no penalties for sending everyone; what you hold back stays free. Removed v1.7.2's weariness, home guard (restAndGuard/homeLevy) and the grey stirring. BL.splitSend: sending part of a company splits the rest into a company flagged `rejoin` that merges back at the start of endSeason (rejoinSplits). The Unburied: BL.deadBusy/deadFree track dead sent on a host hunt this season; clampSummon("host") only offers free dead; gather is once a season (H.gatherAt). Hosts still match what you send.
+- Contract board: 5-6 contracts (makeContract ladder 0.15x to 1.8x), new "Very easy" label. Bot takes Easy/Even and sends whole companies.
+- Healers' tents (army.js, his pick): C.WOUND_SHARE 0.4 of company losses are wounded (levies excluded); room BL.tentCap = TENT_BASE[title] x (1 + 0.75 x lvl), Bigger tents 150/400/900 gold; overflow dies; tentSeason heals all you can pay (0.5 gold + 0.5 food each) back into their company, unpaid wait, die after 2 seasons. Card on Army > Forces. Battle results say how many are wounded/died.
+- Numbers: fuzz 160 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass (darkness test now dodges hollow_call like court). Sellsword sim 300: Lord median s38 (y10) vs s43 in v1.7.1 and s49 in v1.7.2. Crownsim 60: High Lord 57/60 at s72 (v1.7.1: 54/60 s86), King 14/60 at s138 (v1.7.1: 14/60 s110). Lord lives over 160 seasons: ~40% of fallen come back, 154 of 179k wounded died for want of room.
+- Open: host-hunt "always lose" report not reproduced (79 dead win 100% in tests); asked for his panel screenshot.
+
 ## v1.7.2 pushed live (c68773a): reasons not to send everyone
 - His question: is there any reason not to send everyone? His pick: the four starred ideas (weariness, home guard, host matches what you send, the grey stirs).
 - **Weariness:** a company that fought this season (c.fought, set in startBattle) gets c.weary +1 (max 2) at season end; unused or drilled → 0; other jobs −1. Tired (1): −4 morale weighted by men; worn out (2): also ×0.95 strength. Shown as tired / worn out pills on company rows and the board's kind sliders.

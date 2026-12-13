@@ -230,20 +230,7 @@ BL.extActions = function (s, add) {
   if (s.origin) { const why = BL.canExplore(s); add("hollowexplore", "Explore the deep Hollow", `Down past where your dead rest. 20 mana to open the way; once a year. Your dead come free there. ${C.DUNGEONS.deephollow.floors.join(" to ")} floors.`, !why, why); }
 };
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); stirSeason(s); };
-// v1.7.2: a stirred Hollow sends things up: onto your lands if you have them, else after your dead
-C.TROUBLES.greythings = { name: "Things from the grey", text: "Things that came up out of the grey are stalking the farms around {h}.", enemy: "hollowhost", size: [0.08, 0.2], cut: 0.3 };
-function stirSeason(s) {
-  const H = s.hollow; if (!H || !H.stir) return;
-  if (chance(s, Math.min(0.3, H.stir / 100))) {
-    if (s.dark) s.dark.pressure = Math.min(100, s.dark.pressure + 3);
-    const free = s.title >= 4 && s.realm && BL.mineAll ? BL.mineAll(s).filter(id => !s.realm.hold[id].trouble) : [];
-    if (free.length) BL.startTrouble(s, pick(s, free), "greythings");
-    else { const k = rf(s, 0.04, 0.1), sk = Math.floor((H.skeleton || 0) * k), gh = Math.floor((H.ghoul || 0) * k); H.skeleton -= sk; H.ghoul -= gh; if (sk + gh) say(s, `Something followed your dead up out of the grey, and dragged ${fmt(sk + gh)} of them back down.`); }
-    H.stir = Math.round(H.stir * 0.5);
-  }
-  H.stir = Math.round(H.stir * 0.6 * 10) / 10; if (H.stir < 1) H.stir = 0;
-}
+BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); };
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };
 /* v1.1.3 (Renzio): risen champions have real names, and you can rename them */
@@ -316,18 +303,23 @@ BL.deadLeader = function (s, pick) {
   const i = pi >= 0 ? pi : mi >= 0 ? mi : best, nm = H.dkNames[i];
   return { name: nm, skill: clamp(3 + BL.ubRank(H.dkXp[i] || 0) * 2 + (nm === m ? 1 : 0), 1, 9), dk: 1, marshal: nm === m };
 };
+// v1.7.3 (Renzio's idea): dead sent on a hunt are busy for the season; the rest can hunt again
+BL.deadBusy = s => { const H = UB(s); if (!H.busy || H.busy.turn !== s.turn) H.busy = { turn: s.turn, skeleton: 0, ghoul: 0, dks: [], cre: [] }; return H.busy; };
+BL.deadFree = s => { const H = UB(s), B = BL.deadBusy(s); return Math.max(0, (H.skeleton || 0) - B.skeleton) + Math.max(0, (H.ghoul || 0) - B.ghoul) + Math.max(0, (H.deathknight || 0) - B.dks.length) + Math.max(0, (H.creatures || []).length - B.cre.length); };
 BL.deadJobs = function (s) {
   if (!s.origin || !s.hollow) return [];
-  const H = UB(s), used = H.job === s.turn ? "Your dead have had their season." : "", n = BL.hollowCount(s), L = BL.deadLeader(s), room = BL.dominion(s) - BL.hollowUsed(s);
+  const H = UB(s), n = BL.deadFree(s), L = BL.deadLeader(s), room = BL.dominion(s) - BL.hollowUsed(s), gathered = H.gatherAt === s.turn ? "They've gathered this season." : "";
   return [
-    { id: "host", name: "Hunt a host", desc: `${L.dk ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real.`, ok: !used && n >= 20, why: used || "Needs at least 20 dead." },
-    { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them.", ok: !used && room > 0, why: used || "The Hollow can hold no more. Raise your necromancy." }];
+    { id: "host", name: "Hunt a host", desc: `${L.dk ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real. Those you send are spent for the season; the rest can hunt again.`, ok: n >= 20, why: BL.hollowCount(s) >= 20 ? "Your free dead are all out this season." : "Needs at least 20 dead." },
+    { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them. Once a season.", ok: !gathered && room > 0, why: gathered || "The Hollow can hold no more. Raise your necromancy." }];
 };
 BL.deadJob = function (s, id, pick, sel) {
   const J = BL.deadJobs(s).find(j => j.id === id); if (!J || !J.ok) return J ? J.why : "";
-  const H = UB(s); H.job = s.turn; const L = BL.deadLeader(s, pick);
+  const H = UB(s); if (id === "gather") H.gatherAt = s.turn; const L = BL.deadLeader(s, pick);
   if (id === "host") { const w0 = UB(s).hostsWon || 0;
     if (sel) { sel = BL.clampSummon(s, sel, "host"); const i = L.dk ? H.dkNames.indexOf(L.name) : -1; if (i >= 0) { sel.deathknight = Math.max(1, sel.deathknight || 0); sel.lead = i; sel.co = (sel.co || []).filter(x => x !== i); } }
+    if (!sel) sel = BL.summonPreset(s, "all", "host");
+    { const B = BL.deadBusy(s); B.skeleton += sel.skeleton || 0; B.ghoul += sel.ghoul || 0; for (const i of [sel.lead, ...(sel.co || [])].filter(i => i != null)) if (H.dkNames[i] && !B.dks.includes(H.dkNames[i])) B.dks.push(H.dkNames[i]); for (const i of sel.creatures || []) if (!B.cre.includes(i)) B.cre.push(i); }
     BL.hostBattle(s, "sent", L, sel); return (UB(s).hostsWon || 0) > w0 ? "The host is broken." : "The host held."; }
   const room = BL.dominion(s) - BL.hollowUsed(s), k = Math.max(0, BL.artRankRaw(s));
   const got = Math.max(1, Math.min(room, Math.round(ri(s, 12, 30) * (1 + k * 0.35))));
@@ -359,8 +351,6 @@ X.CHAIN.hollowhost = function (s, res, b) {
     }
   } else t = b.led ? (res === "withdrew" ? `${b.led.name} pulls your dead back up through the grey. The host doesn't follow.` : `The host rolls over your dead. What's left of them crawls back up to you.`)
     : res === "withdrew" ? "You pull your dead back up through the grey. The host doesn't follow. Not this time." : "The host rolls over your dead. You run, and the Hollow lets you, barely.";
-  // v1.7.2 (Renzio's pick): many dead walking the grey wake it up
-  if (b.summonSel) { const add = Math.min(25, BL.summonDom(s, b.summonSel) / 100); H.stir = Math.min(60, (H.stir || 0) + add); if (add >= 6) t += " Behind you, the grey is not as still as it was."; }
   H.hostFrac = 1;
   if (g) { if (won) { g.room.text = t; g.room.resolved = 1; } else g.room = { kind: "done", text: t }; }
   else say(s, t);
@@ -397,3 +387,15 @@ if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (
 { const _scH = BL.summonCost, _ccH = BL.clampSummon;
   BL.summonCost = (s, sel, where) => where === "host" ? 0 : _scH(s, sel, where);
   BL.clampSummon = (s, sel, where) => _ccH(s, sel, where === "host" ? "hollow" : where); }
+// v1.7.3: only the dead not already out this season answer a host hunt's call
+{ const _ccF = BL.clampSummon;
+  BL.clampSummon = function (s, sel, where) {
+    const out = _ccF(s, sel, where); if (where !== "host" || !s.hollow) return out;
+    const H = s.hollow, B = BL.deadBusy(s);
+    out.skeleton = Math.min(out.skeleton, Math.max(0, (H.skeleton || 0) - B.skeleton)); out.ghoul = Math.min(out.ghoul, Math.max(0, (H.ghoul || 0) - B.ghoul));
+    out.creatures = (out.creatures || []).filter(i => !B.cre.includes(i));
+    const freeDk = H.dkNames.map((n, i) => i).filter(i => i < (H.deathknight || 0) && !B.dks.includes(H.dkNames[i]));
+    out.deathknight = Math.min(out.deathknight || 0, freeDk.length);
+    if (out.deathknight) { const pickL = freeDk.includes(out.lead) ? out.lead : freeDk[0]; out.lead = pickL; out.co = (out.co || []).filter(i => freeDk.includes(i) && i !== pickL).slice(0, out.deathknight - 1); } else { delete out.lead; out.co = []; }
+    return out;
+  }; }

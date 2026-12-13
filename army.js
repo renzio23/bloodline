@@ -250,5 +250,42 @@ BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
   return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men };
 };
 
+/* v1.7.3 (Renzio's pick, "like Rise of Kingdoms"): healers' tents. Four in ten of your fallen are only wounded.
+   They lie in your tents if there's room (more room as you rise, and you can pay for bigger tents); the rest die.
+   Each season the tents heal everyone you can pay for (half a gold and half a measure of food a man) and send them
+   back to their company. Those you can't pay for wait a season; after two they're lost. Levies go home to heal. */
+C.WOUND_SHARE = 0.4; C.TENT_BASE = [20, 40, 80, 150, 400, 700, 1200]; C.TENT_UP = [150, 400, 900];
+const T = s => { if (!s.tents) s.tents = { lvl: 0, w: [] }; return s.tents; };
+BL.tentCap = s => Math.round(C.TENT_BASE[clamp(s.title, 0, 6)] * (1 + 0.75 * T(s).lvl));
+BL.tentsUsed = s => T(s).w.reduce((a, x) => a + x.n, 0);
+BL.healCost = (s, n) => ({ gold: Math.ceil((n == null ? BL.tentsUsed(s) : n) * 0.5), food: Math.ceil((n == null ? BL.tentsUsed(s) : n) * 0.5) });
+BL.woundMen = function (s, co, lost) {
+  const w = Math.round(lost * C.WOUND_SHARE); if (!w) return { held: 0, died: 0 };
+  const held = Math.max(0, Math.min(w, BL.tentCap(s) - BL.tentsUsed(s)));
+  if (held) { const W = T(s).w, e = W.find(x => x.co === co.id && !x.age); if (e) e.n += held; else W.push({ co: co.id, type: co.type, n: held, age: 0 }); }
+  return { held, died: w - held };
+};
+BL.tentsUpCost = s => T(s).lvl < C.TENT_UP.length ? C.TENT_UP[T(s).lvl] : 0;
+BL.tentsUp = function (s) {
+  const c = BL.tentsUpCost(s); if (!c) return "Your tents are as big as they get.";
+  if (s.gold < c) return `Needs ${fmt(c)} gold.`;
+  s.gold -= c; T(s).lvl++; say(s, `You pay ${fmt(c)} gold for more healers and bigger tents. They can hold ${fmt(BL.tentCap(s))} wounded now.`); return "";
+};
+function tentSeason(s) {
+  const W = T(s).w; if (!W.length) return;
+  let back = 0, lost = 0;
+  const per = 0.5; let canG = Math.floor(s.gold / per), canF = Math.floor(s.food / per), room = Math.max(0, Math.min(canG, canF));
+  for (const x of W.slice().sort((a, b) => b.age - a.age)) {
+    const n = Math.min(x.n, room); room -= n;
+    if (n) { const k = BL.healCost(s, n); s.gold = Math.max(0, s.gold - k.gold); s.food = Math.max(0, s.food - k.food);
+      const co = s.companies.find(c => c.id === x.co && c.type === x.type) || s.companies.find(c => c.type === x.type && !c.splitOff && !c.levy);
+      if (co) co.men += n; else X.newCompany(s, x.type, n); back += n; x.n -= n; }
+    if (x.n) { x.age++; if (x.age >= 2) { lost += x.n; x.n = 0; } }
+  }
+  T(s).w = W.filter(x => x.n > 0);
+  if (back || lost) say(s, `Healers' tents: ${back ? `${fmt(back)} wounded healed and back in the ranks` : ""}${back && lost ? "; " : ""}${lost ? `${fmt(lost)} waited too long for care and died` : ""}.${BL.tentsUsed(s) ? ` ${fmt(BL.tentsUsed(s))} still waiting: you couldn't pay for them all.` : ""}`);
+}
+{ const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

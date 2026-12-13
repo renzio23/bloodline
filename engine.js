@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.2";
+BL.VERSION = "1.7.3";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -349,6 +349,7 @@ BL.act = function (s, id, opt = {}) {
     const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
     if (opt.captain && !pick.some(c => c.id === opt.captain)) pick.push(free.find(c => c.id === opt.captain));
     const go = (pick.length ? pick : free).filter(Boolean);
+    if (opt.send) for (const c of go) BL.splitSend(s, c, Math.round(+opt.send[c.id] || 0));   // v1.7.3: the rest stay free this season
     for (const c of go) U.cos[c.id] = id;
     U.cur = go.map(c => c.id); U.co = id;
   } else U.cur = null;
@@ -976,8 +977,9 @@ function genContracts(s) {
   const kinds = [["escort", 3], ["bandits", 4]];
   if (T >= 2 || men >= 80) kinds.push(["raiders", 3], ["pass", 2]);
   if (T >= 3 || men >= 350) kinds.push(["skirmish", 4]);
-  const n = ri(s, 2, 3);
-  for (let i = 0; i < n; i++) out.push(makeContract(s, wpick(s, kinds), men, i));
+  // v1.7.3 (Renzio): a fuller board, from a few stragglers to more than you can handle
+  const n = ri(s, 5, 6);
+  for (let i = 0; i < n; i++) out.push(makeContract(s, wpick(s, kinds), men, i, n));
   return out;
 }
 const ENEMY = {
@@ -991,9 +993,10 @@ function enemyArmy(s, kind, menTarget) {
   const units = E.mix.map(([type, share]) => ({ type, men: Math.max(1, Math.round(menTarget * share)), q: 1, xp: 0 })).filter(u => u.men > 0);
   return { kind, units, gen: clamp(Math.round(1 + Math.sqrt(menTarget) / 9 + rf(s, -1, 1.5)), 1, 7), tactics: E.tactics.slice(), champion: E.champ };
 }
-function makeContract(s, kind, men, i) {
+const LADDER = [[0.15, 0.3], [0.3, 0.5], [0.5, 0.75], [0.75, 1.0], [1.0, 1.3], [1.3, 1.8]];
+function makeContract(s, kind, men, i, n) {
   const pw = armyPower(s) + BL.heroWorth(s);
-  const mult = i === 0 ? rf(s, 0.45, 0.8) : rf(s, 0.55, 1.35);
+  const L = LADDER[Math.min(LADDER.length - 1, n === 5 && i >= 4 ? 5 : i)] || [0.55, 1.35], mult = rf(s, L[0], L[1]);
   const K = BL.start(s), HP = BL.hplace, HM = BL.home(s);
   const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: "Guard a salt caravan", desc: "Escort a caravan. It may be ambushed, or not." },
     bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
@@ -1006,7 +1009,7 @@ function makeContract(s, kind, men, i) {
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
   const pay = Math.round(25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1));
   const ratio = pw / (enemyMen * powPerMan);
-  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
 }
 function enemyLordName(s) {
@@ -1030,7 +1033,7 @@ const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
 BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const all = BL.men(s), sub = cos ? s.companies.filter(x => cos.includes(x.id)).reduce((a, x) => a + x.men, 0) : all, part = all ? sub / all : 1;
   const pw = armyPower(s) * part * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
-  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men: Math.round(sub * clamp(share, 0.1, 1)) };
 };
 function startBattle(s, o) {
@@ -1038,9 +1041,7 @@ function startBattle(s, o) {
   const U0 = BL.used(s), away = (BL.awayCompanies ? BL.awayCompanies(s) : []).concat(U0.cur ? Object.keys(U0.cos).map(Number).filter(i => !U0.cur.includes(i)) : []);
   // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
   const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) * ((c.weary || 0) >= 2 ? 0.95 : 1) }; }), gen: BL.genLevel(s) };
-  // v1.7.2 (Renzio's pick): who fought is tired next season; who went is not home
-  { const U0 = BL.used(s); U0.sent = (U0.sent || 0) + you.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0); for (const u of you.units) { const c = u.co != null && s.companies.find(x => x.id === u.co); if (c) c.fought = s.turn; } }
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round((o.led.captain.skill || 1) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
@@ -1050,7 +1051,6 @@ function startBattle(s, o) {
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
   if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
-  { const tot = sumMen(you) || 1, w = you.units.reduce((a, u) => { const c = u.co != null && s.companies.find(x => x.id === u.co); return a + (c && c.weary ? u.men * c.weary : 0); }, 0); if (w) b.morale.you -= Math.round(4 * w / tot); }   // v1.7.2: tired men break sooner
   b.tThem = aiTactic(s, b);
   if (BL.armySetup) BL.armySetup(s, b, o);   // v1.4: commanders, their perks, champions
   b.cmd = battleCmd(s, o, them);   // v1.3: who leads each side, for the replay's commander symbols
@@ -1334,6 +1334,7 @@ function finishBattle(s, b) {
     const cz = Math.max(ctr(co, "cautious") ? 0.25 : 0, 0.15 * ((b.perks && b.perks.cautious) || 0));   // v1.4: a cautious commander keeps the whole army alive
     if (cz) { const back = Math.round(lost * cz); u.men += back; }
     co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += won ? 1 : 0.5;   // v0.6.8: only the men who went can fall
+    if (BL.woundMen && !co.levy) { const w = BL.woundMen(s, co, Math.max(0, (u.m0 || u.men) - u.men)); b.wHeld = (b.wHeld || 0) + w.held; b.wDied = (b.wDied || 0) + w.died; }   // v1.7.3: healers' tents
   }
   s.companies = s.companies.filter(x => x.men > 0);
   if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
@@ -1364,6 +1365,7 @@ function finishBattle(s, b) {
     lines.push(`${b.led ? `${b.led.name} was beaten` : b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. ${b.led ? "The company" : "You"} lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
     lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }
   }
+  if (b.wHeld || b.wDied) lines.push(b.wHeld ? `${fmt(b.wHeld)} of the fallen are only wounded and lie in your healers' tents${b.wDied ? `; ${fmt(b.wDied)} more found no room and died` : ""}.` : `${fmt(b.wDied)} wounded found no room in your tents and died.`);   // v1.7.3
   // the dead walked: who saw?
   if (b.summoned) {
     const survivors = b.hollowHost ? 0 : won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);   // v1.6.8: nothing in the Hollow lives to talk
@@ -1408,28 +1410,21 @@ BL.deadShow = function (s, b) {
   if (!b.summoned) return null; const q = b.summonSel; if (!q) return { sk: s.hollow.skeleton || 0, gh: s.hollow.ghoul || 0, dk: s.hollow.deathknight || 0, be: (s.hollow.creatures || []).length };
   return { sk: q.skeleton || 0, gh: q.ghoul || 0, dk: q.deathknight || 0, be: (q.creatures || []).length, lead: b.hollowHost && b.led && (s.hollow.dkNames || []).includes(b.led.name) ? b.led.name : q.deathknight && BL.dkCommand ? BL.dkCommand(s, q).name || null : null };   // v1.7.1: the knight you sent leads the dead
 };
-// v1.7.2 (Renzio's pick): weariness, and a guard left at home
-// a lord's lands keep some of their own levies at home: a quarter of what isn't mustered counts as guard
-BL.homeLevy = s => s.title >= 4 && s.realm && BL.mineAll ? Math.round(BL.mineAll(s).reduce((a, id) => a + (C.HOLDINGS[id].levy || 0), 0) * 0.25) - s.companies.filter(c => c.levy).reduce((a, c) => a + c.men, 0) * 0.25 : 0;
-function restAndGuard(s) {
-  const U = BL.used(s);
-  for (const c of s.companies) {
-    if (c.fought === s.turn) c.weary = Math.min(2, (c.weary || 0) + 1);
-    else if (!U.cos[c.id] || U.cos[c.id] === "drill") c.weary = 0;
-    else c.weary = Math.max(0, (c.weary || 0) - 1);
+// v1.7.3 (Renzio's idea): men you didn't send split off for the season and can take other work; they rejoin at season end
+function rejoinSplits(s) {
+  for (const r of s.companies.filter(c => c.rejoin)) {
+    const p = s.companies.find(c => c.id === r.rejoin && c.men > 0);
+    if (p && p.type === r.type) { const tot = p.men + r.men; if (tot > 0) p.xp = Math.round(((p.xp || 0) * p.men + (r.xp || 0) * r.men) / tot); p.men = tot; r.men = 0; }
+    else r.rejoin = 0;
   }
-  const men = BL.men(s), sent = Math.min(men, U.sent || 0), home = men - sent + BL.homeLevy(s), need = Math.round(men * 0.1);
-  if (men < 150 || home >= need || !chance(s, 0.4 * (1 - home / need))) return;
-  const free = s.title >= 4 && s.realm && BL.mineAll ? BL.mineAll(s).filter(id => !s.realm.hold[id].trouble) : [];
-  if (free.length) {
-    const id = free.slice().sort((a, b) => C.HOLDINGS[a].levy - C.HOLDINGS[b].levy)[0], g = Math.min(Math.floor(s.gold * 0.06), 250);
-    s.gold -= g; say(s, `With ${home ? "barely anyone" : "no one"} left at home, raiders came over the border.${g ? ` They took ${fmt(g)} gold before anyone could ride back.` : ""}`);
-    BL.startTrouble(s, id, "raiders");
-  } else {
-    const g = Math.min(Math.floor(s.gold * rf(s, 0.08, 0.15)), 300), f = Math.floor(s.food * 0.1);
-    s.gold -= g; s.food -= f; say(s, `With everyone out on the job, thieves went through your camp: ${fmt(g)} gold${f ? ` and ${fmt(f)} food` : ""} gone. Leave a guard next time.`);
-  }
+  s.companies = s.companies.filter(c => !(c.rejoin && c.men <= 0) && !(c.splitOff && c.men <= 0));
 }
+BL.splitSend = function (s, c, n) {
+  if (!(n > 0) || n >= c.men) return null;
+  const rest = newCompany(s, c.type, c.men - n, c.name);
+  Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1 });
+  c.men = n; return rest;
+};
 BL.battleContinue = function (s) {
   const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "done") return;
   const rp = b.pendingRaise, chain = b.after, result = b.result;
@@ -1452,7 +1447,7 @@ const CHAIN = {
 
 /* ---------- season end ---------- */
 function endSeason(s) {
-  restAndGuard(s);
+  rejoinSplits(s);
   const men = BL.men(s);
   // idle companies hire out for garrison and escort work
   const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;

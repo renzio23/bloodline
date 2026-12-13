@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.2";              // keep in step with sw.js
+const APP_VERSION = "v1.7.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -316,8 +316,8 @@ function seasonCard(s) {
 /* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
 function deadSection(s, mine, tile, detail) {
   const J = BL.deadJobs ? BL.deadJobs(s) : []; if (!J.length) return "";
-  const H = s.hollow, done = H.job === s.turn, L = BL.deadLeader(s), own = mine.filter(a => HOLLOW_ACTS.includes(a.id));
-  const pill = (done ? `<span class="pill good">Done</span>` : `<span class="pill">${fmt(BL.hollowCount(s))} dead</span>`) + (H.stir >= 8 ? ` <span class="pill ${H.stir >= 20 ? "bad" : "warn"}" title="Big hunts wake the grey; it may send things up">The grey stirs</span>` : "");   // v1.7.2
+  const H = s.hollow, free = BL.deadFree(s), all = BL.hollowCount(s), L = BL.deadLeader(s), own = mine.filter(a => HOLLOW_ACTS.includes(a.id));
+  const pill = `<span class="pill${free < all ? " good" : ""}">${free < all ? `${fmt(free)} free of ${fmt(all)}` : `${fmt(all)} dead`}</span>`;   // v1.7.3
   const dt = J.map(j => `<button class="tile hollow${j.ok ? "" : " no"}${V.tile === "dj_" + j.id ? " on" : ""}" data-a="tile" data-id="dj_${j.id}"><b>${esc(j.name)}</b></button>`).join("");
   const sel = J.find(j => V.tile === "dj_" + j.id);
   const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
@@ -456,7 +456,7 @@ function captainLine(c) {
 function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(c, c.gear + 1, s) : 0; const same = s.companies.filter(x => x.type === c.type && x.id !== c.id && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy), k = c.captain;
       const sw = BL.canSwear ? BL.canSwear(s, c) : null;
       const twins = s.companies.filter(x => x.type === c.type && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy);
-      return `<div class="co"><div class="top"><b>${esc(s.title >= 4 ? kindName(c) + (twins.length > 1 ? ` ${twins.indexOf(c) + 1}` : "") : coLabel(s, c))}</b>${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}${wearyTag([c])}</span></div>
+      return `<div class="co"><div class="top"><b>${esc(s.title >= 4 ? kindName(c) + (twins.length > 1 ? ` ${twins.indexOf(c) + 1}` : "") : coLabel(s, c))}</b>${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}</span></div>
       <div class="small muted">${C.GEAR[c.gear].name} · ${C.VETERANCY[v].name}${Object.keys(c.drills).length ? ` · drilled: ${Object.keys(c.drills).map(t => C.TACTICS[t].name.toLowerCase()).join(", ")}` : ""}</div>
       ${(() => { const nx = C.VETERANCY[v + 1]; if (!nx) return "";   // v1.3.9 (Renzio): see their progress
         const lo = C.VETERANCY[v].xp, x = Math.max(0, c.xp - lo), need = nx.xp - lo; return `<div class="tiny dim" style="margin-top:4px">${esc(C.VETERANCY[v].name)} · ${Math.floor(x * 10) / 10}/${need} to ${esc(nx.name)} </div>${bar(x, need, "#d8ac3c")}`; })()}
@@ -489,6 +489,14 @@ function bandOffersHtml(s) {
 /* v1.5.2 (Renzio): the barracks, and the mix they train: spears, archers, horse */
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
 const barLine = K => K.next ? `Trains ${fmt(K.next)} levies next season · ${fmt(K.cost)} gold` : K.room ? "No levies to spare this season." : "Idle: your household is full.";
+// v1.7.3 (Renzio): healers' tents, like Rise of Kingdoms' hospital
+function tentsCard(s) {
+  if (s.title < 1) return "";
+  const cap = BL.tentCap(s), used = BL.tentsUsed(s), k = BL.healCost(s), up = BL.tentsUpCost(s);
+  return `<div class="card"><h2>Healers' tents <span class="pill${used ? " good" : ""}">${fmt(used)} / ${fmt(cap)}</span> ${ibtn("tenthelp")}</h2>${itxt("tenthelp", "Four in ten of your fallen are only wounded. They lie here if there's room; the rest die. At season's end the healers send back everyone you can pay for (half a gold and half a measure of food a man). Those you can't pay for wait; after two seasons they're lost. Levies go home to heal.")}
+    <p class="small muted" style="margin:0">${used ? `${fmt(used)} wounded. Healing them at season's end costs ${fmt(k.gold)} gold and ${fmt(k.food)} food.` : "No wounded right now."}</p>
+    ${up ? `<button class="btn" data-a="tentsup" style="margin-top:6px" ${s.gold >= up ? "" : "disabled"}><b>Bigger tents</b><span>${fmt(up)} gold · room for ${fmt(Math.round(cap / (1 + 0.75 * s.tents.lvl) * (1 + 0.75 * (s.tents.lvl + 1))))}</span></button>` : ""}</div>`;
+}
 function barracksCard(s) {
   const K = BL.barracksInfo && BL.barracksInfo(s); if (!K) return "";
   return `<div class="card"><h2>Barracks <span class="pill">${K.n}</span> ${ibtn("barhelp")}</h2>${itxt("barhelp", "Each barracks trains up to a fifth of its holding's levies a season (150 at most) into household men, while your household has room. A spearman costs 1 gold to train, an archer 1.5, a rider 3 (horses aren't cheap). Build more in Garrisons → Build.")}
@@ -529,7 +537,7 @@ function tabArmy(s) {
   if (s.origin) {
     B.hollow += unburiedCard(s);
   }
-  h += barracksCard(s) + menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
+  h += barracksCard(s) + tentsCard(s) + menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
   return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Unburied", B.hollow]]);
 }
 /* v0.7.0: the Unburied, your army of the dead: ranks, the marshal, patrols in the deep Hollow */
@@ -1199,7 +1207,7 @@ function summonPanel(s, where) {
   const host = where === "host", free = host || (where === "fight" && BL.inHollow(s)), sh = V.sumShare == null ? 100 : V.sumShare;   // -1 = picked by hand, 0 = no dead (beasts only)
   // v1.3.7 (Renzio: "why is this all I can afford?"): in a skirmish the limit is how many you can command, not mana. Say so.
   const cap = where === "fight" && !free ? BL.fightCap(s) : 0, dom = ["skeleton", "ghoul", "deathknight"].reduce((a, k) => a + (sel[k] || 0) * C.HOLLOW[k].dom, 0);
-  return `<div class="card night"><h2>${host ? "Who goes down" : `Summon ${esc(C.ARMY_NAME)}`}</h2><p class="tiny dim" style="margin:0 0 6px">${host ? "They hunt without you: free, as many as you like, and nobody living sees. The knight you name to lead commands them. The host matches what you send, and so do the spoils: a small hunt is a small risk for a small prize. Big hunts stir the grey, and stirred, it sends things up after you." : `Mana ${Math.round(s.hero.mana)}. `}${host ? "" : free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
+  return `<div class="card night"><h2>${host ? "Who goes down" : `Summon ${esc(C.ARMY_NAME)}`}</h2><p class="tiny dim" style="margin:0 0 6px">${host ? "They hunt without you: free, as many as you like, and nobody living sees. The knight you name to lead commands them. The host matches what you send, and so do the spoils: a small hunt is a small risk for a small prize. Those you send are spent for the season; the rest can hunt again." : `Mana ${Math.round(s.hero.mana)}. `}${host ? "" : free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
     <label class="lab" for="sumshare">Send <b id="sumsharelab">${sumShareLab(sh)}</b></label><input type="range" id="sumshare" data-w="${where}" min="0" max="100" step="1" value="${sh < 0 ? 100 : sh}" style="width:100%" aria-label="Share of the dead to send">
     <div class="row">${[["all", cap ? "As many as I can command" : free ? "All of them" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(H.creatures.length ? [["beasts", "Beasts only"]] : []), ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
     ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}
@@ -1698,7 +1706,7 @@ function leadNote(s) {
   const k = selCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0], left = BL.slotsLeft(s);
   return `${coPicker(s)}<p class="tiny dim" style="margin:0 0 8px">${BL.ledThisSeason(s) ? "You've already led a job this season, so a captain must lead." : !left ? "You've used your season, so a captain must lead." : "Lead it yourself (a short job takes one action, a long one both: full renown, generalship, and you can use the dead), or send a captain (your actions stay free: half the renown, no generalship, nobody raised)."}${k ? ` Your best captain: ${esc(k.captain.name)}, command ${k.captain.skill || 1}.` : ""}</p>`;
 }
-const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
+const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
 function leadButtons(s, id, o) {
   // v1.3.9 (Renzio): choose which captain leads (household or sellsword); the best one is picked until you choose
   const caps = selCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1)), k = caps.find(c => c.id === V.leadCap) || caps[0];
@@ -1740,20 +1748,12 @@ function boardArmy(s) {
   const champs = (lead.k !== "you" ? BL.champWorth(lead) : 0) + co2.reduce((a, x) => a + BL.champWorth(x), 0);
   return { lead, cands: all, co2: co2.filter(x => x.co).map(x => x.co.id), seat2: co2.filter(x => x.who).map(x => x.k.slice(3)), on: co2.map(x => x.k), perks: W, champs, send: boardSend(s) };
 }
-const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
+const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
 function boardLive(s) {
   const A = boardArmy(s), men = Object.values(A.send).reduce((a, n) => a + n, 0), l = $("#sndtot"); if (l) l.textContent = `${fmt(men)} men`;
-  const hg = $("#homeguard"); if (hg) hg.outerHTML = homeGuard(s, men);
   for (const c of s.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = boardOdds(s, c, A); }
 }
 // v1.7.2 (Renzio's pick): who stays home guards it; tired men fight worse
-function homeGuard(s, sending) {
-  const all = BL.men(s), U = BL.used(s), home = Math.max(0, all - (U.sent || 0) - sending + Math.round(BL.homeLevy(s))), need = Math.round(all * 0.1);
-  if (all < 150) return `<p class="tiny dim" id="homeguard" style="margin:4px 0 0"></p>`;
-  const ok = home >= need;
-  return `<p class="tiny" id="homeguard" style="margin:4px 0 0;color:${ok ? "var(--dim)" : "var(--warn)"}">At home after this: <b>${fmt(home)}</b> of ${fmt(need)} to keep ${s.title >= 4 ? "your lands" : "your camp"} safe${ok ? "." : `. ${s.title >= 4 ? "Raiders" : "Thieves"} may come.`}</p>`;
-}
-const wearyTag = cos => { const w = Math.max(0, ...cos.map(c => c.weary || 0)); return w ? ` <span class="pill ${w > 1 ? "bad" : "warn"}" title="Fought last season">${w > 1 ? "worn out" : "tired"}</span>` : ""; };
 function contractBoard(s) {
   const A = boardArmy(s), F = BL.freeCos(s), lead = A.lead, men = Object.values(A.send).reduce((a, n) => a + n, 0);
   // v1.6.9 (Renzio: "why do the captains have archers, cavalry?"): the word is the company they captain, the number their command skill
@@ -1768,10 +1768,10 @@ function contractBoard(s) {
   if (P.length || A.champs) h += `<div class="tiny dim" style="margin:4px 0 6px">${P.map(t => `<b>${esc(C.CAPTAIN_TRAITS[t].name)}${A.perks[t] !== 1 ? ` ×${A.perks[t]}` : ""}</b>: ${esc(C.COMMAND_PERKS[t] || "")}`).join("<br>")}${A.champs ? `${P.length ? "<br>" : ""}Commanders as champions: +${A.champs} strength` : ""}</div>`;
   // the men: one block per household, free company and the rest, a slider per kind
   const G = []; for (const c of F) { const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [] }); e.cos.push(c); }
-  h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label>${homeGuard(s, men)}${s.companies.some(c => c.weary) ? `<p class="tiny dim" style="margin:2px 0 0">Tired men fought last season: a little weaker and quicker to break. A season's rest or a drill clears it.</p>` : ""}` + G.map(e => { const B = BL.bands(s)[e.g];
+  h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label><p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other contracts this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))}</b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
-      return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}${wearyTag(k.cos)}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
+      return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
   // v1.5.9 (Renzio: "6,000 men but I can only send 2,800"): say who can't go this season, and why
   { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], busy = s.companies.filter(c => c.men > 0 && !F.includes(c));
     if (busy.length) { const by = {}; for (const c of busy) { const why = away.includes(c.id) ? "away with a lord" : U.cos[c.id] ? "already on a job this season" : "busy"; (by[why] = by[why] || []).push(c); }
@@ -2039,6 +2039,7 @@ function handle(a, d, el) {
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
     case "peace": deedRes("Peace", () => BL.suePeace(s, d.h)); changed({ keep: true }); return;
     case "kneel": if (!window.confirm || window.confirm(`Swear fealty to House ${C.HOUSES[d.h].name}?`)) { deedRes("Fealty", () => BL.swearFealty(s, d.h)); changed(); } return;
+    case "tentsup": { const r = BL.tentsUp(s); if (r) toast(r); changed({ keep: true }); return; }
     case "gar": { const r = s.realm.hold[d.id]; toast(BL.setGarrison(s, d.id, r.gar + +d.d)); changed({ keep: true }); return; }
     case "castopen": V.castId = d.id; V.sheet = "castellan"; rerender(); return;
     case "castset": toast(BL.setCastellan(s, V.castId, d.k)); V.sheet = null; changed(); return;
