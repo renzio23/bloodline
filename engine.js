@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.6.8";
+BL.VERSION = "1.6.9";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -404,7 +404,7 @@ const ACT = {
     let t = `${flavour} ${gain(s, { lore: pts, necro: ri(s, 8, 16) })}.`;
     if (s.companion) s.companion.bond = clamp(s.companion.bond + 3, 0, 100);
     if (chance(s, 0.3)) t += " " + revealLair(s);
-    say(s, t);
+    say(s, t); statGrow(s, "arcana", 0.25);   // v1.6.9 (Renzio): a surer way to grow arcana
   },
   labour(s) { const g = ri(s, 3, 7) + (s.hero.stats.might > 10 ? 1 : 0); say(s, `You hauled sacks on the ${BL.home(s).town} docks. ${gain(s, { gold: g })}.`); },
   pit(s) {

@@ -5,6 +5,14 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.6.9 built, not pushed yet: the pact only, eldest son, arcana
+- His asks (13 Dec): a surer way to gain Arcana; the pact (not "a prodigy") explains the fast growth, like Sung Jin-Woo after the System; the pact is the only origin, met differently per background, always the same pact and Pale Envoy; default heir = eldest son.
+- Origin event: one choice, "Take the pact"; seven per-background scenes where the Pale Envoy appears; a [SYSTEM] line: "The pact is sealed. You will grow faster than anyone alive." All backgrounds' `origins` = ["pact"]; pact blurb rewritten. Witch/book/ring code and events stay for old saves (not offered).
+- Plot-hole fixes (proposed with the build): the pact passes with the blood. An heir told the secret keeps it ("The Pale Envoy stands at the back of the funeral and bows…"); an untold heir loses the art and the Envoy leaves. Growth numbers unchanged (pact necro xpMult 1.25; sword growth was never origin-based).
+- Succession default "male" (Eldest son first) for new lives; old saves on "eldest" switch once (D.law169).
+- Arcana: Seek lore 25% +1; deep-Hollow boss cleared 40% +1 ([SYSTEM] line); practise art/Fire as before.
+- Numbers: fuzz 160 + LORD 120 lives, 56 old saves 0 errors; talecheck clean; dynastysim 20 lives fine (14 lines kept the art).
+
 ## v1.6.8 pushed live (256e9f9): Hollow warbands and the Unburied section
 - His report: the Hollow was an automatic win (free summons against single foes). His picks: Hollow warbands, then "Unburied section, own action", plus his asks for a Hollow colour scheme, dead-only formations and different blocks/symbols for beasts and death knights.
 - **Warbands:** hosts of the deep Hollow (unit types `shades`/`deephounds`, ENEMY.hollowhost, terrain `hollow` "The grey") meet you army to army: once per deep-Hollow trip from floor 2 (45% on a fight room, room kind "host": meet them or climb out), and 20% on an iron walk that didn't already fight. Only you and your dead fight (send:{}); dead come free and uncapped; nothing living sees (no suspicion, deserters, loot, prisoners or renown); Hollow things don't fear the dead (no terror hit).

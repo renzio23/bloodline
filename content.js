@@ -44,25 +44,25 @@ C.TRAITS = {
 C.BACKGROUNDS = [
   { id: "farmhand", name: "Farmhand", stats: { might: 12, agility: 9, arcana: 6, will: 11, presence: 7, cunning: 8 }, traits: ["hardy"], gold: 10,
     blurb: "You grew up behind a plough on the edge of {hills}. Strong back, few prospects.",
-    hook: "Knows the land: food costs you less.", origins: ["witch", "book", "pact"] },
+    hook: "Knows the land: food costs you less.", origins: ["pact"] },
   { id: "squire", name: "Squire", stats: { might: 11, agility: 11, arcana: 5, will: 9, presence: 9, cunning: 8 }, traits: ["brave"], gold: 12, swordXp: 70, tactics: ["shieldwall"], gear: 1,
     blurb: "You served a hedge knight until a fever took him. You kept his old leathers and his lessons.",
-    hook: "Starts close to D rank with the sword, knows the shield wall.", origins: ["ring", "pact", "book"] },
+    hook: "Starts close to D rank with the sword, knows the shield wall.", origins: ["pact"] },
   { id: "orphan", name: "Orphan", stats: { might: 8, agility: 12, arcana: 7, will: 9, presence: 6, cunning: 12 }, traits: ["quick"], gold: 4,
     blurb: "Raised in the alleys of {town}. You learned to read people before you learned to read.",
-    hook: "Street contacts: cover-ups are easier.", origins: ["witch", "pact", "ring"] },
+    hook: "Street contacts: cover-ups are easier.", origins: ["pact"] },
   { id: "bastard", name: "Noble bastard", stats: { might: 9, agility: 10, arcana: 7, will: 9, presence: 12, cunning: 10 }, traits: ["ambitious"], gold: 30,
     blurb: "Your mother never said which lord it was. Your face says it for her.",
-    hook: "A hidden claim that may matter one day. More gold to start.", origins: ["ring", "book", "pact"] },
+    hook: "A hidden claim that may matter one day. More gold to start.", origins: ["pact"] },
   { id: "acolyte", name: "Temple acolyte", stats: { might: 6, agility: 8, arcana: 12, will: 11, presence: 9, cunning: 9 }, traits: ["shrewd"], gold: 8, literate: 1,
     blurb: "You swept the floors of the Church at {town}, and once, the floor of its locked library.",
-    hook: "Church insider: inquisitors look elsewhere first. Studies faster.", origins: ["book", "pact", "witch"] },
+    hook: "Church insider: inquisitors look elsewhere first. Studies faster.", origins: ["pact"] },
   { id: "sellchild", name: "Sellsword's child", stats: { might: 10, agility: 11, arcana: 6, will: 9, presence: 8, cunning: 10 }, traits: ["strategist"], gold: 15, renown: 4, tactics: ["shieldwall"],
     blurb: "You were born in a baggage train and learned to count by counting the dead.",
-    hook: "A little renown to start, knows the shield wall, better general.", origins: ["ring", "pact", "witch"] },
+    hook: "A little renown to start, knows the shield wall, better general.", origins: ["pact"] },
   { id: "apprentice", name: "Hedge-witch's apprentice", stats: { might: 7, agility: 9, arcana: 13, will: 10, presence: 7, cunning: 9 }, traits: ["gifted"], gold: 6, suspicion: 8,
     blurb: "You gathered herbs in Kessmoor Fen for a woman the village called a witch. The village was right.",
-    hook: "Gifted in the arts, but the village already whispers.", origins: ["witch", "book", "ring"] }
+    hook: "Gifted in the arts, but the village already whispers.", origins: ["pact"] }
 ];
 
 C.ORIGINS = {
@@ -77,7 +77,7 @@ C.ORIGINS = {
     blurb: "An ancient ring. Strong from the start (D rank), but it can be stolen, and others hunt it." },
   pact: { name: "The pact", short: "Pact", lore: 0, xpMult: 1.25, loreMult: 1.0, will: 2,
     companion: { name: "the Pale Envoy", role: "the voice of the thing that answered you" },
-    blurb: "Something in the dark grants you power. Its patron calls in favours you can't always refuse." }
+    blurb: "Something very old grants you the art and a gift for growing faster than anyone alive. Its Pale Envoy calls in favours you can't always refuse." }
 };
 
 C.NECRO = [

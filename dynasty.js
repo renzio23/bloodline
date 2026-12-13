@@ -37,7 +37,9 @@ C.LAWS.succession = { name: "Succession", opts: {
 function initDyn(s) {
   const D = s.dyn = s.dyn || {};
   D.kids = D.kids || []; D.next = D.next || 1; D.heir = D.heir || null; D.gen = D.gen || 1; D.rulers = D.rulers || []; D.wards = D.wards || []; D.hostages = D.hostages || []; D.dead = D.dead || [];
-  if (s.realm && s.realm.laws && !s.realm.laws.succession) s.realm.laws.succession = "eldest";
+  if (s.realm && s.realm.laws && !s.realm.laws.succession) s.realm.laws.succession = "male";
+  // v1.6.9 (Renzio): the default heir is the eldest son; old saves on the old default move over once
+  if (s.realm && s.realm.laws && !D.law169) { D.law169 = 1; if (s.realm.laws.succession === "eldest") s.realm.laws.succession = "male"; }
   if (!D.rulers.length) D.rulers.push({ name: s.hero.name, sex: s.hero.sex, from: s.turn, gen: 1 });
   if (s.hero.lich == null) s.hero.lich = 0;
 }
@@ -195,7 +197,7 @@ BL.returnWard = function (s, id) {
 
 /* ================= naming an heir, and the law ================= */
 BL.lawHeir = function (s) {
-  const law = (s.realm && s.realm.laws && s.realm.laws.succession) || "eldest";
+  const law = (s.realm && s.realm.laws && s.realm.laws.succession) || "male";
   let L = BL.kids(s).filter(k => !k.out); if (!L.length) L = BL.kids(s); if (!L.length) return null;   // v1.4.3: a child married into another house leaves the line, unless no one else is left
   const grown = L.filter(k => BL.kidAge(s, k) >= C.ADULT);
   const byAge = (a, b) => a.born - b.born || a.id - b.id;
@@ -381,7 +383,7 @@ function succeed(s, k, cause, title, retire) {
     s.origin = null; const n = BL.hollowCount(s);
     s.hollow = { skeleton: 0, ghoul: 0, deathknight: 0, creatures: [], dkNames: [] };
     if (n) lines.push(`${k.name} never knew what ${his({ sex: D.rulers[D.rulers.length - 2].sex })} parent was. ${fmt(n)} dead in the Hollow go back to the earth.`);
-    if (s.companion && s.companion.alive) { s.companion.alive = false; lines.push(`${s.companion.name} leaves the funeral early and isn't seen again.`); }
+    if (s.companion && s.companion.alive) { s.companion.alive = false; lines.push(s.origin === null && s.companion.name === "the Pale Envoy" ? "The Pale Envoy leaves the funeral early and isn't seen again. The pact dies with a bloodline that doesn't know it." : `${s.companion.name} leaves the funeral early and isn't seen again.`); }
     if (s.night) s.night.unlocked = 0;
     s.suspicion = /Burned/.test(cause) ? 35 : Math.round(s.suspicion * 0.2);
   } else if (s.origin) {
@@ -389,6 +391,7 @@ function succeed(s, k, cause, title, retire) {
     const cap2 = BL.dominion(s); let trimmed = 0;
     while (BL.hollowUsed(s) > cap2 && BL.hollowCount(s) > 0) { if (s.hollow.creatures.length) { s.hollow.creatures.pop(); trimmed++; } else if (s.hollow.deathknight) { s.hollow.deathknight--; trimmed++; } else if (s.hollow.ghoul) { const d = Math.min(s.hollow.ghoul, 20); s.hollow.ghoul -= d; trimmed += d; } else { const d = Math.min(s.hollow.skeleton, 50); s.hollow.skeleton -= d; trimmed += d; } }
     lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
+    if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not the man.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
     if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }
     s.suspicion = Math.round(s.suspicion * 0.5);

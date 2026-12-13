@@ -11,24 +11,22 @@ const comp = s => s.companion && s.companion.alive ? s.companion.name : null;
 
 /* ================= the origin ================= */
 ev({ id: "origin", manual: 1, title: "The night it found you",
+  // v1.6.9 (Renzio): the pact is the only way in; each background meets the Pale Envoy its own way
   text: s => ({
-    farmhand: "Ploughing the last furrow by {hills}, your blade struck stone. Not stone: a door. That night, something under the hills began to call your name.",
-    squire: "The night your knight died, you sat vigil by his body. Near dawn you were no longer alone in the chapel.",
-    orphan: "Running from the watch, you hid in the old crypts under {town}. Something in the dark had been waiting for someone exactly like you.",
-    bastard: "On your sixteenth name-day a stranger left a gift at your door, wrapped in black cloth, with no name.",
-    acolyte: "Cleaning the locked library, you found a shelf behind the shelf. The books there were not about the gods.",
-    sellchild: "After your father's company broke at {battle}, you walked the field among the dead. One of them sat up and spoke to you.",
-    apprentice: "Your mistress in the fen always said the power would come looking for you. Tonight it knocked."
-  }[s.hero.bg]) + " Three paths opened. You may walk only one.",
-  choices: s => {
-    const bg = root.BLC.BACKGROUNDS.find(b => b.id === s.hero.bg);
-    return bg.origins.map(o => ({ t: root.BLC.ORIGINS[o].name, hint: root.BLC.ORIGINS[o].blurb, go(s, h) { h.setOrigin(s, o); return ORIGIN_TEXT[o](s); } }));
-  } });
+    farmhand: "Ploughing the last furrow by {hills}, your blade struck stone. Not stone: a door. That night a man pale as candle-wax stood in the furrow, though no one had walked the field.",
+    squire: "The night your knight died, you sat vigil by his body. Near dawn the candles burned cold, and a pale man sat in the pew beside you as if he had always been there.",
+    orphan: "Running from the watch, you hid in the old crypts under {town}. A pale man was waiting in the dark, and he knew your name.",
+    bastard: "On your sixteenth name-day a stranger left a gift at your door, wrapped in black cloth, with no name. When you opened it, a pale man was standing in the room.",
+    acolyte: "Cleaning the locked library, you found a shelf behind the shelf. When you read the first line aloud, a pale man stepped out from between the stacks.",
+    sellchild: "After your father's company broke at {battle}, you walked the field among the dead. One of them sat up, pale as candle-wax, and spoke to you.",
+    apprentice: "Your mistress in the fen always said the power would come looking for you. Tonight it knocked, and the man at the door was pale as candle-wax."
+  }[s.hero.bg]) + " \"I speak for one who is very old,\" he said. \"My master offers a pact. You will grow as no living soul grows. In return, there will be favours asked.\"",
+  choices: s => [{ t: "Take the pact", hint: root.BLC.ORIGINS.pact.blurb, go(s, h) { h.setOrigin(s, "pact"); return ORIGIN_TEXT.pact(s); } }] });
 const ORIGIN_TEXT = {
   witch: s => "In {fen}, an old woman with river-weed in her hair took your hand. \"You'll do,\" said Old Morwen. \"I'm dying, and the art must go somewhere.\" She taught you the first words that night.",
   book: s => "The book was bound in something that wasn't leather, and half its pages were cut out. A defrocked monk called Brother Aldous found you a week later. \"I can read that,\" he said. \"I've been looking for it for thirty years.\"",
   ring: s => "The ring was bone, carved with a hundred tiny faces. When you put it on, the dead in the churchyard turned in their graves to face you. A grey-haired woman named Ysolde was waiting at the gate. \"It chose you,\" she said. \"I'm sorry.\"",
-  pact: s => "You spoke into the dark, and the dark answered. In the morning a man stood at the foot of your bed, pale as candle-wax. \"My master accepts,\" said the Pale Envoy. \"There will be favours asked.\""
+  pact: s => "You said yes, and the dark said it back. \"My master accepts,\" said the Pale Envoy. \"Grow, then. We will be watching.\" [SYSTEM] The pact is sealed. You will grow faster than anyone alive."
 };
 
 /* ================= companions ================= */

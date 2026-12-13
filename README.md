@@ -6,7 +6,7 @@ Play: https://renzio23.github.io/bloodline/ (install it from your browser's shar
 
 ## v0.1: one life
 
-- Seven backgrounds (or Random), and an opening event that gives your power its origin: a witch, a cursed book, a bone ring or a pact.
+- Seven backgrounds (or Random), and an opening event where the Pale Envoy finds you (each background its own way) and offers the pact that gives you the art and your fast growth.
 - Seasons: one main action each (train, practise the art, seek lore, take a contract, delve, hunt, drill, study, rest), repeatable for a year or two until something needs you.
 - Swordsmanship and necromancy ranks from E to S. Lore caps how far necromancy can go.
 - The Hollow: your dead rest in a hidden realm until summoned. Anyone with a soul can be raised; dead that are destroyed are gone for good.
