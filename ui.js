@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.0";              // keep in step with sw.js
+const APP_VERSION = "v1.7.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -320,9 +320,10 @@ function deadSection(s, mine, tile, detail) {
   const pill = done ? `<span class="pill good">Done</span>` : `<span class="pill">${fmt(BL.hollowCount(s))} dead</span>`;
   const dt = J.map(j => `<button class="tile hollow${j.ok ? "" : " no"}${V.tile === "dj_" + j.id ? " on" : ""}" data-a="tile" data-id="dj_${j.id}"><b>${esc(j.name)}</b></button>`).join("");
   const sel = J.find(j => V.tile === "dj_" + j.id);
-  const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc : sel.why)}</p>${sel.ok ? `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
+  const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
   // v1.6.9 (Renzio): set the dead apart from the living army: their own grey-violet panel
-  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${det}${detail(own)}</div>`;
+  const body = V.sumOpen === "host" && sel && sel.id === "host" && sel.ok ? summonPanel(s, "host") : det + detail(own);
+  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${body}</div>`;
 }
 /* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
 function bladeSvg(b) {
@@ -1180,6 +1181,7 @@ function dkLeadHtml(s, sel) {
 /* v1.5.1 (Renzio: "hard to move, not seamless like the army slider"): the share slider moves by 1% and updates in place while you drag */
 const sumShareLab = sh => sh < 0 ? "your own pick" : sh === 0 ? "no dead, beasts only" : `${sh}% of the dead you can`;
 function sumGoInner(s, sel, where) {
+  if (where === "host") { const H = s.hollow, n = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length, ld = sel.deathknight && H.dkNames[sel.lead] ? H.dkNames[sel.lead] : null; return `<b>Send them</b><span>${fmt(n)} dead${nb ? ` + ${nb} beast${nb === 1 ? "" : "s"}` : ""}${ld ? ` · ${esc(ld)} leads` : " · no knight leads"}</span>`; }
   const free = where === "fight" && BL.inHollow(s), cost = BL.summonCost(s, sel, where), dead = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length;
   return `<b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${dead || !nb ? `${fmt(dead)} dead` : ""}${nb ? `${dead ? " + " : ""}${nb} beast${nb === 1 ? "" : "s"}` : ""}${cost > s.hero.mana ? ". Not enough mana." : ""}</span>`;
 }
@@ -1194,17 +1196,17 @@ function summonPanel(s, where) {
   const H = s.hollow, sel = V.sum = BL.clampSummon(s, V.sum || BL.summonPreset(s, "all", where), where), cost = BL.summonCost(s, sel, where), ok = BL.summonCount(sel) > 0 && cost <= s.hero.mana;
   BL.syncDK(s);
   const step = (k, label, have) => have ? `<div class="hrow small" style="margin:6px 0"><span class="grow">${label} <span class="dim">(${fmt(have)})</span></span><span class="stepper" style="grid-template-columns:44px 64px 44px;width:160px"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="-1">−</button><input type="text" inputmode="numeric" id="sum_${k}" value="${sel[k] || 0}" aria-label="${label}"><button class="btn center" data-a="sumstep" data-k="${k}" data-d="1">+</button></span></div>` : "";
-  const free = where === "fight" && BL.inHollow(s), sh = V.sumShare == null ? 100 : V.sumShare;   // -1 = picked by hand, 0 = no dead (beasts only)
+  const host = where === "host", free = host || (where === "fight" && BL.inHollow(s)), sh = V.sumShare == null ? 100 : V.sumShare;   // -1 = picked by hand, 0 = no dead (beasts only)
   // v1.3.7 (Renzio: "why is this all I can afford?"): in a skirmish the limit is how many you can command, not mana. Say so.
   const cap = where === "fight" && !free ? BL.fightCap(s) : 0, dom = ["skeleton", "ghoul", "deathknight"].reduce((a, k) => a + (sel[k] || 0) * C.HOLLOW[k].dom, 0);
-  return `<div class="card night"><h2>Summon ${esc(C.ARMY_NAME)}</h2><p class="tiny dim" style="margin:0 0 6px">Mana ${Math.round(s.hero.mana)}. ${free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
+  return `<div class="card night"><h2>${host ? "Who goes down" : `Summon ${esc(C.ARMY_NAME)}`}</h2><p class="tiny dim" style="margin:0 0 6px">${host ? "They hunt without you: free, as many as you like, and nobody living sees. The knight you name to lead commands them. The host is sized to all you have, so sending fewer is safer for the rest but harder to win." : `Mana ${Math.round(s.hero.mana)}. `}${host ? "" : free ? "You're in the Hollow: your dead come free, as many as you like, and nobody living sees." : where === "fight" ? `In a skirmish you can command up to ${BL.fightCap(s)} dominion of ordinary dead, plus any beasts you can pay for.` : "Opening the Hollow on a battlefield costs 8 mana, plus a little per hundred dead and more for knights and beasts."}${free ? "" : " The more they see, the more they'll talk."}</p>
     <label class="lab" for="sumshare">Send <b id="sumsharelab">${sumShareLab(sh)}</b></label><input type="range" id="sumshare" data-w="${where}" min="0" max="100" step="1" value="${sh < 0 ? 100 : sh}" style="width:100%" aria-label="Share of the dead to send">
-    <div class="row">${[["all", cap ? "As many as I can command" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(H.creatures.length ? [["beasts", "Beasts only"]] : []), ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
+    <div class="row">${[["all", cap ? "As many as I can command" : free ? "All of them" : "Everything I can afford"], ["cheap", "Only the cheap dead"], ...(H.creatures.length ? [["beasts", "Beasts only"]] : []), ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
     ${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}
     ${H.armSk || H.armGh ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
     ${H.deathknight ? dkLeadHtml(s, sel) : ""}
     ${cap ? `<p class="tiny" style="margin:6px 0 0">Command <b id="sumcmd" style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
-    ${H.creatures.map((c, i) => `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}"><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${C.SUMMON_MANA[c.key] || 10} mana.</span></button>`).join("")}
+    ${H.creatures.map((c, i) => `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}"><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${free ? "Comes free." : `${C.SUMMON_MANA[c.key] || 10} mana.`}</span></button>`).join("")}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" id="sumgo" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}>${sumGoInner(s, sel, where)}</button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }
 function pFight(s, f) {
@@ -1970,6 +1972,7 @@ function handle(a, d, el) {
     case "sumgo": {
       const sel = V.sum; V.sumOpen = null; V.sum = null;
       if (d.w === "fight") { BL.fight(s, "summon", sel); SFX.spell(); buzz(15); changed({ keep: true }); return; }
+      if (d.w === "host") { V.tile = null; const nm = sel.deathknight ? s.hollow.dkNames[sel.lead] : null; deedRes("Your dead hunt a host", () => BL.deadJob(s, "host", nm, sel)); SFX.spell(); return; }   // v1.7.1
       BL.battleRound(s, "summon", sel); SFX.spell(); buzz(18); const b = s.pending; if (b && b.type === "battle" && b.phase === "done") { b.result === "won" ? SFX.win() : SFX.lose(); } changed(); return;
     }
     case "move": {
@@ -1983,6 +1986,7 @@ function handle(a, d, el) {
       changed({ keep: true }); return;
     }
     case "fightcont": BL.fightContinue(s); changed(); return;
+    case "djopen": V.sumOpen = "host"; V.sum = BL.summonPreset(s, "all", "host"); V.sumShare = 100; rerender(true); return;
     case "deadjob": { V.tile = null; deedRes(d.id === "host" ? "Your dead hunt a host" : "Your dead gather the restless", () => BL.deadJob(s, d.id)); SFX.spell(); return; }   // v1.6.8
     case "dg": { BL.dungeon(s, d.id); if (d.id === "raisebones") SFX.spell(); else SFX.click(); changed(); return; }
     case "btac": BL.battleSetup(s, "tactic", d.id); SFX.click(); changed({ keep: true }); return;

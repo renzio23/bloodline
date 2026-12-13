@@ -5,6 +5,13 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.1 built, not pushed yet: choose who goes when your dead hunt a host
+- His asks (13 Dec): "No option to choose who leads? Or is it always the marshal" and "I thought the sliders were for this as well".
+- Hunt a host now opens "Choose who goes" (Home → the Unburied → Hunt a host): the full summon panel with where = "host" (free, uncapped, no mana): share slider, presets, steppers, beasts, and the death knight "Led by" + "Beside them" picks. The knight first in line leads (b.led, medal and battle symbol); default still the marshal.
+- BL.deadJob(s, id, pickName, sel) → BL.hostBattle(..., sel) sets s._hostSel, which battleRound "summon" uses for host battles. BL.deadLeader(s, pick) takes any DK. Summon cost/clamp wrappers treat where "host" as free/"hollow".
+- The host stays sized to everything you have, so sending fewer is safer for the rest but harder to win (said in the panel). Loss text when you weren't there: "What's left of them crawls back up to you."
+- Numbers: fuzz 120 + LORD 80 lives, 56 old saves 0 errors; ui, darkness, replay, court phone tests pass.
+
 ## v1.7.0 pushed live (623b08e): the Unburied stand apart, clearer leaders
 - His asks (13 Dec): make the Unburied look different from the army section; what do "7 archers / 5 cavalry" next to captains mean?
 - Home: the Unburied sit in their own grey-violet panel (.deadbox: violet left border, skull icon, violet tiles and detail).

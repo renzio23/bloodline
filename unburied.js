@@ -276,14 +276,15 @@ BL.hostArmy = function (s) {
   const pow = Math.max(60, mine) * rf(s, C.HOST_SIZE[0], C.HOST_SIZE[1]), per = 0.85 * 1.0 + 0.15 * 2.2;
   const e = X.enemyArmy(s, "hollowhost", Math.round(pow / per)); e.gen = clamp(e.gen, 2, 6); return e;
 };
-BL.hostBattle = function (s, where, lead) {
+BL.hostBattle = function (s, where, lead, sel) {
   const H = UB(s); H.hosts = (H.hosts || 0) + 1;
   for (const t of ["bonewall", "gravetide", "spearhead"]) s.tactics[t] = s.tactics[t] || { uses: 0 };
   s._hostNext = 1;   // read by onBattleStart, before a led battle fights itself out
+  s._hostSel = sel || null;   // v1.7.1 (Renzio): the sliders choose who goes when your dead hunt without you
   const led = lead ? { id: null, captain: { name: lead.name, skill: lead.skill, traits: [] } } : null;
   X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy: BL.hostArmy(s), enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where }, led,
     intro: lead ? `${lead.name} leads your dead down into the grey. The host is waiting: shades with no faces, and hounds that were never pups.` : "The grey ahead is full of them: shades with no faces, and hounds that were never pups, more than you can count. Nothing living followed you down here. Only your dead can stand with you." });
-  s._hostNext = 0;
+  s._hostNext = 0; s._hostSel = null;
 };
 const _obs = BL.onBattleStart;
 BL.onBattleStart = function (s, b) {
@@ -292,10 +293,12 @@ BL.onBattleStart = function (s, b) {
 };
 /* v1.6.8 (Renzio's pick): the Unburied get their own job each season, like your companies. Your marshal leads them
    when you don't go yourself; your own trips down stay hero actions, shown with them. */
-BL.deadLeader = function (s) {
+BL.deadLeader = function (s, pick) {
+  // v1.7.1 (Renzio): you can pick any death knight to lead; default is the marshal, else the most blooded
   const H = UB(s), m = BL.marshal(s); if (!(H.deathknight > 0) || !(H.dkNames || []).length) return { name: "Your dead", skill: 2, dk: 0 };
-  const i = m ? H.dkNames.indexOf(m) : H.dkXp.reduce((bi, x, j) => (x || 0) > (H.dkXp[bi] || 0) ? j : bi, 0), nm = H.dkNames[i];
-  return { name: nm, skill: clamp(3 + BL.ubRank(H.dkXp[i] || 0) * 2 + (m ? 1 : 0), 1, 9), dk: 1 };
+  const best = H.dkXp.reduce((bi, x, j) => (x || 0) > (H.dkXp[bi] || 0) ? j : bi, 0), mi = m ? H.dkNames.indexOf(m) : -1, pi = pick ? H.dkNames.indexOf(pick) : -1;
+  const i = pi >= 0 ? pi : mi >= 0 ? mi : best, nm = H.dkNames[i];
+  return { name: nm, skill: clamp(3 + BL.ubRank(H.dkXp[i] || 0) * 2 + (nm === m ? 1 : 0), 1, 9), dk: 1, marshal: nm === m };
 };
 BL.deadJobs = function (s) {
   if (!s.origin || !s.hollow) return [];
@@ -304,10 +307,12 @@ BL.deadJobs = function (s) {
     { id: "host", name: "Hunt a host", desc: `${L.dk ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real.`, ok: !used && n >= 20, why: used || "Needs at least 20 dead." },
     { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them.", ok: !used && room > 0, why: used || "The Hollow can hold no more. Raise your necromancy." }];
 };
-BL.deadJob = function (s, id) {
+BL.deadJob = function (s, id, pick, sel) {
   const J = BL.deadJobs(s).find(j => j.id === id); if (!J || !J.ok) return J ? J.why : "";
-  const H = UB(s); H.job = s.turn; const L = BL.deadLeader(s);
-  if (id === "host") { const w0 = UB(s).hostsWon || 0; BL.hostBattle(s, "sent", L); return (UB(s).hostsWon || 0) > w0 ? "The host is broken." : "The host held."; }
+  const H = UB(s); H.job = s.turn; const L = BL.deadLeader(s, pick);
+  if (id === "host") { const w0 = UB(s).hostsWon || 0;
+    if (sel) { sel = BL.clampSummon(s, sel, "host"); const i = L.dk ? H.dkNames.indexOf(L.name) : -1; if (i >= 0) { sel.deathknight = Math.max(1, sel.deathknight || 0); sel.lead = i; sel.co = (sel.co || []).filter(x => x !== i); } }
+    BL.hostBattle(s, "sent", L, sel); return (UB(s).hostsWon || 0) > w0 ? "The host is broken." : "The host held."; }
   const room = BL.dominion(s) - BL.hollowUsed(s), k = Math.max(0, BL.artRankRaw(s));
   const got = Math.max(1, Math.min(room, Math.round(ri(s, 12, 30) * (1 + k * 0.35))));
   H.skeleton = (H.skeleton || 0) + got; X.addNecro(s, Math.round(got / 2));
@@ -336,7 +341,8 @@ X.CHAIN.hollowhost = function (s, res, b) {
       const n = BL.foundOre(s, BL.oreFind(s)); chron(s, `Found raw starfall iron where a Hollow host fell (${n} measure${n > 1 ? "s" : ""}).`, true);
       t += ` Where they stood thickest, the grey has worn through to black: raw star iron, ${n} measure${n > 1 ? "s" : ""}.`;
     }
-  } else t = res === "withdrew" ? "You pull your dead back up through the grey. The host doesn't follow. Not this time." : "The host rolls over your dead. You run, and the Hollow lets you, barely.";
+  } else t = b.led ? (res === "withdrew" ? `${b.led.name} pulls your dead back up through the grey. The host doesn't follow.` : `The host rolls over your dead. What's left of them crawls back up to you.`)
+    : res === "withdrew" ? "You pull your dead back up through the grey. The host doesn't follow. Not this time." : "The host rolls over your dead. You run, and the Hollow lets you, barely.";
   if (g) { if (won) { g.room.text = t; g.room.resolved = 1; } else g.room = { kind: "done", text: t }; }
   else say(s, t);
 };
@@ -368,3 +374,7 @@ X.ACT.hollowiron = function (s) {
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
+// v1.7.1: "host" = choosing who goes before your dead hunt a host without you: free, uncapped, like the Hollow
+{ const _scH = BL.summonCost, _ccH = BL.clampSummon;
+  BL.summonCost = (s, sel, where) => where === "host" ? 0 : _scH(s, sel, where);
+  BL.clampSummon = (s, sel, where) => _ccH(s, sel, where === "host" ? "hollow" : where); }

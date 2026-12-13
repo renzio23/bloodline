@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.0";
+BL.VERSION = "1.7.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1186,7 +1186,7 @@ BL.battleRound = function (s, choice, arg) {
     return;
   }
   if (choice === "summon") {
-    const sel = BL.clampSummon(s, arg || BL.summonPreset(s, "all", "battle"), "battle"), cost = BL.summonCost(s, sel, "battle");
+    const sel = BL.clampSummon(s, arg || (b.hollowHost && s._hostSel) || BL.summonPreset(s, "all", "battle"), "battle"), cost = BL.summonCost(s, sel, "battle");
     if (!BL.summonCount(sel) || cost > s.hero.mana) return;
     s.hero.mana -= cost; b.summonSel = sel; b.summonPow = BL.summonPower(s, sel) * 0.85; s.lastSummon = sel;
   }
@@ -1403,7 +1403,7 @@ function closeBattle(s, b, bodies, champs = []) {
 // v1.6.8 (Renzio): which dead stood on the field, for the battle pictures (and the death knight at their head)
 BL.deadShow = function (s, b) {
   if (!b.summoned) return null; const q = b.summonSel; if (!q) return { sk: s.hollow.skeleton || 0, gh: s.hollow.ghoul || 0, dk: s.hollow.deathknight || 0, be: (s.hollow.creatures || []).length };
-  return { sk: q.skeleton || 0, gh: q.ghoul || 0, dk: q.deathknight || 0, be: (q.creatures || []).length, lead: q.deathknight && BL.dkCommand ? BL.dkCommand(s, q).name || null : null };
+  return { sk: q.skeleton || 0, gh: q.ghoul || 0, dk: q.deathknight || 0, be: (q.creatures || []).length, lead: b.hollowHost && b.led && (s.hollow.dkNames || []).includes(b.led.name) ? b.led.name : q.deathknight && BL.dkCommand ? BL.dkCommand(s, q).name || null : null };   // v1.7.1: the knight you sent leads the dead
 };
 BL.battleContinue = function (s) {
   const b = s.pending; if (!b || b.type !== "battle" || b.phase !== "done") return;
