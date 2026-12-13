@@ -230,7 +230,20 @@ BL.extActions = function (s, add) {
   if (s.origin) { const why = BL.canExplore(s); add("hollowexplore", "Explore the deep Hollow", `Down past where your dead rest. 20 mana to open the way; once a year. Your dead come free there. ${C.DUNGEONS.deephollow.floors.join(" to ")} floors.`, !why, why); }
 };
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); };
+BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); stirSeason(s); };
+// v1.7.2: a stirred Hollow sends things up: onto your lands if you have them, else after your dead
+C.TROUBLES.greythings = { name: "Things from the grey", text: "Things that came up out of the grey are stalking the farms around {h}.", enemy: "hollowhost", size: [0.08, 0.2], cut: 0.3 };
+function stirSeason(s) {
+  const H = s.hollow; if (!H || !H.stir) return;
+  if (chance(s, Math.min(0.3, H.stir / 100))) {
+    if (s.dark) s.dark.pressure = Math.min(100, s.dark.pressure + 3);
+    const free = s.title >= 4 && s.realm && BL.mineAll ? BL.mineAll(s).filter(id => !s.realm.hold[id].trouble) : [];
+    if (free.length) BL.startTrouble(s, pick(s, free), "greythings");
+    else { const k = rf(s, 0.04, 0.1), sk = Math.floor((H.skeleton || 0) * k), gh = Math.floor((H.ghoul || 0) * k); H.skeleton -= sk; H.ghoul -= gh; if (sk + gh) say(s, `Something followed your dead up out of the grey, and dragged ${fmt(sk + gh)} of them back down.`); }
+    H.stir = Math.round(H.stir * 0.5);
+  }
+  H.stir = Math.round(H.stir * 0.6 * 10) / 10; if (H.stir < 1) H.stir = 0;
+}
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };
 /* v1.1.3 (Renzio): risen champions have real names, and you can rename them */
@@ -271,8 +284,10 @@ BL.tacticOptions = function (s) {
 };
 X.ENEMY.hollowhost = { mix: [["shades", 0.85], ["deephounds", 0.15]], tactics: ["line", "hammer"], pay: 0, champ: "hollowhound" };
 C.HOST_SIZE = [1.2, 3.2];   // their strength against everything you could summon
-BL.hostArmy = function (s) {
-  const H = s.hollow, all = { skeleton: H.skeleton || 0, ghoul: H.ghoul || 0, deathknight: H.deathknight || 0, creatures: (H.creatures || []).map((c, i) => i) }, mine = BL.summonPower(s, all) * 0.85 + BL.heroWorth(s) * 0.5;   // everything you have: it all comes free
+BL.hostArmy = function (s, sel) {
+  const H = s.hollow, all = { skeleton: H.skeleton || 0, ghoul: H.ghoul || 0, deathknight: H.deathknight || 0, creatures: (H.creatures || []).map((c, i) => i) }, full = BL.summonPower(s, all) * 0.85 + BL.heroWorth(s) * 0.5;   // everything you have: it all comes free
+  // v1.7.2 (Renzio's pick): when your dead hunt without you, the host matches what you send, and so do the spoils
+  const mine = sel ? BL.summonPower(s, sel) * 0.85 + 20 : full; UB(s).hostFrac = sel ? clamp(mine / Math.max(1, full), 0.05, 1) : 1;
   const pow = Math.max(60, mine) * rf(s, C.HOST_SIZE[0], C.HOST_SIZE[1]), per = 0.85 * 1.0 + 0.15 * 2.2;
   const e = X.enemyArmy(s, "hollowhost", Math.round(pow / per)); e.gen = clamp(e.gen, 2, 6); return e;
 };
@@ -281,8 +296,9 @@ BL.hostBattle = function (s, where, lead, sel) {
   for (const t of ["bonewall", "gravetide", "spearhead"]) s.tactics[t] = s.tactics[t] || { uses: 0 };
   s._hostNext = 1;   // read by onBattleStart, before a led battle fights itself out
   s._hostSel = sel || null;   // v1.7.1 (Renzio): the sliders choose who goes when your dead hunt without you
+  const enemy = BL.hostArmy(s, sel ? BL.clampSummon(s, sel, "host") : null);
   const led = lead ? { id: null, captain: { name: lead.name, skill: lead.skill, traits: [] } } : null;
-  X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy: BL.hostArmy(s), enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where }, led,
+  X.startBattle(s, { name: "A host of the deep Hollow", place: "ashreach", att: "them", enemy, enemyName: "a Hollow host", send: {}, chain: "hollowhost", war: { kind: "hollowhost", where }, led,
     intro: lead ? `${lead.name} leads your dead down into the grey. The host is waiting: shades with no faces, and hounds that were never pups.` : "The grey ahead is full of them: shades with no faces, and hounds that were never pups, more than you can count. Nothing living followed you down here. Only your dead can stand with you." });
   s._hostNext = 0; s._hostSel = null;
 };
@@ -332,9 +348,9 @@ X.CHAIN.hollowhost = function (s, res, b) {
   const H = UB(s), g = s.pending && s.pending.type === "dungeon" ? s.pending : null, won = res === "won";
   let t;
   if (won) {
-    const sent = !!b.led, nx = sent ? 6 : 20;   // sent without you: a smaller share of what's learned
+    const sent = !!b.led, f = H.hostFrac == null ? 1 : H.hostFrac, nx = Math.max(1, Math.round((sent ? 6 : 20) * (0.4 + 0.6 * f)));   // sent without you: a smaller share of what's learned; a small host teaches less
     H.hostsWon = (H.hostsWon || 0) + 1; X.addNecro(s, nx); if (b.summonSel && !sent) blooded(s, b.summonSel);
-    const gold = ri(s, 30, 80); if (g) g.loot.gold += gold; else s.gold += gold;
+    const gold = Math.max(5, Math.round(ri(s, 30, 80) * (0.25 + 0.75 * f))); if (g) g.loot.gold += gold; else s.gold += gold;
     t = `The host breaks apart into grey fog. Your dead stand in what's left. Your knights are blooded, and the art comes easier (+${nx} necromancy). Among the fog: ${gold} gold the dead once carried.`;
     const F = s.starfall;
     if (F && F.stars > 0 && s.title >= 4 && !(BL.ironThisGen && BL.ironThisGen(s)) && !sent && chance(s, 0.06)) {
@@ -343,6 +359,9 @@ X.CHAIN.hollowhost = function (s, res, b) {
     }
   } else t = b.led ? (res === "withdrew" ? `${b.led.name} pulls your dead back up through the grey. The host doesn't follow.` : `The host rolls over your dead. What's left of them crawls back up to you.`)
     : res === "withdrew" ? "You pull your dead back up through the grey. The host doesn't follow. Not this time." : "The host rolls over your dead. You run, and the Hollow lets you, barely.";
+  // v1.7.2 (Renzio's pick): many dead walking the grey wake it up
+  if (b.summonSel) { const add = Math.min(25, BL.summonDom(s, b.summonSel) / 100); H.stir = Math.min(60, (H.stir || 0) + add); if (add >= 6) t += " Behind you, the grey is not as still as it was."; }
+  H.hostFrac = 1;
   if (g) { if (won) { g.room.text = t; g.room.resolved = 1; } else g.room = { kind: "done", text: t }; }
   else say(s, t);
 };

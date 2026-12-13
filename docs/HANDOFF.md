@@ -5,6 +5,15 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.2 built, not pushed yet: reasons not to send everyone
+- His question: is there any reason not to send everyone? His pick: the four starred ideas (weariness, home guard, host matches what you send, the grey stirs).
+- **Weariness:** a company that fought this season (c.fought, set in startBattle) gets c.weary +1 (max 2) at season end; unused or drilled → 0; other jobs −1. Tired (1): −4 morale weighted by men; worn out (2): also ×0.95 strength. Shown as tired / worn out pills on company rows and the board's kind sliders.
+- **Home guard:** at season end (restAndGuard), home = men − men sent into battles this season (U.sent) + BL.homeLevy (lords: a quarter of their holdings' unmustered levies). If men ≥ 150 and home < 10% of men: chance 0.4 × shortfall. Lord: raiders take ≤6% gold (max 250) and start "raiders" trouble on the smallest holding; sellsword: thieves take 8–15% gold (max 300) and 10% food. Live line on the contract board: "At home after this: X of Y".
+- **Hollow hosts:** a sent hunt meets a host sized to what you send (summon power ×0.85 + 20) × HOST_SIZE; necromancy and gold scale with the share (H.hostFrac). Hero-led Hollow battles still meet a host sized to everything.
+- **The grey stirs:** every host battle with summoned dead adds dominion/100 (max 25) to H.stir (cap 60); stir ×0.6 a season; chance stir/100 (max 30%) a season of a breach: lords get "Things from the grey" trouble (C.TROUBLES.greythings) on a holding, others lose 4–10% of skeletons and ghouls; darkness pressure +3. Pill "The grey stirs" on the Unburied panel.
+- Bot (tools/play.js): keeps 10% home on contracts (share 0.9); rests worn companies when it can (ROTATE=1 tries a stricter rotation).
+- Numbers: Lord median season 49 (year 12) vs 43 (year 11) before; crownsim 60: High Lord 56/60 at s93 (was 54/60 at s86), King 9/60 at s125 (was 14/60 at s110). Most of the slowdown is the bot sending 10% fewer men. unburiedsim: battles with the dead won 71%. Fuzz 240 + LORD 240 lives, 56 old saves 0 errors; all 11 phone tests pass.
+
 ## v1.7.1 pushed live (670c7c9): choose who goes when your dead hunt a host
 - His asks (13 Dec): "No option to choose who leads? Or is it always the marshal" and "I thought the sliders were for this as well".
 - Hunt a host now opens "Choose who goes" (Home → the Unburied → Hunt a host): the full summon panel with where = "host" (free, uncapped, no mana): share slider, presets, steppers, beasts, and the death knight "Led by" + "Beside them" picks. The knight first in line leads (b.led, medal and battle symbol); default still the marshal.
