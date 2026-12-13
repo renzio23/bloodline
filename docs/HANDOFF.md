@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 13 Dec 2026. Live: v1.7.0 (623b08e): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 13 Dec 2026. Live: v1.7.1 (670c7c9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.1 built, not pushed yet: choose who goes when your dead hunt a host
+## v1.7.1 pushed live (670c7c9): choose who goes when your dead hunt a host
 - His asks (13 Dec): "No option to choose who leads? Or is it always the marshal" and "I thought the sliders were for this as well".
 - Hunt a host now opens "Choose who goes" (Home → the Unburied → Hunt a host): the full summon panel with where = "host" (free, uncapped, no mana): share slider, presets, steppers, beasts, and the death knight "Led by" + "Beside them" picks. The knight first in line leads (b.led, medal and battle symbol); default still the marshal.
 - BL.deadJob(s, id, pickName, sel) → BL.hostBattle(..., sel) sets s._hostSel, which battleRound "summon" uses for host battles. BL.deadLeader(s, pick) takes any DK. Summon cost/clamp wrappers treat where "host" as free/"hollow".
