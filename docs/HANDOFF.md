@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 12 Dec 2026. Live: v1.6.8 (256e9f9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 13 Dec 2026. Live: v1.6.9 (f2fd95a): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.6.9 built, not pushed yet: the pact only, eldest son, arcana
+## v1.6.9 pushed live (f2fd95a): the pact only, eldest son, arcana
 - His asks (13 Dec): a surer way to gain Arcana; the pact (not "a prodigy") explains the fast growth, like Sung Jin-Woo after the System; the pact is the only origin, met differently per background, always the same pact and Pale Envoy; default heir = eldest son.
 - Origin event: one choice, "Take the pact"; seven per-background scenes where the Pale Envoy appears; a [SYSTEM] line: "The pact is sealed. You will grow faster than anyone alive." All backgrounds' `origins` = ["pact"]; pact blurb rewritten. Witch/book/ring code and events stay for old saves (not offered).
 - Plot-hole fixes (proposed with the build): the pact passes with the blood. An heir told the secret keeps it ("The Pale Envoy stands at the back of the funeral and bows…"); an untold heir loses the art and the Envoy leaves. Growth numbers unchanged (pact necro xpMult 1.25; sword growth was never origin-based).
