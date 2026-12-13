@@ -5,6 +5,12 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.0 built, not pushed yet: the Unburied stand apart, clearer leaders
+- His asks (13 Dec): make the Unburied look different from the army section; what do "7 archers / 5 cavalry" next to captains mean?
+- Home: the Unburied sit in their own grey-violet panel (.deadbox: violet left border, skull icon, violet tiles and detail).
+- Contract board leader chips: "Name  <their men>  · cmd N" (was "Name · N <kind>"); label "Who leads (their men · cmd = command skill)". The word is the company they captain (sellswords: its kind; lords: household/sellsword/band), the number their command skill (generalship as a leader).
+- Numbers: fuzz 80 lives 0 errors; ui, realm, darkness, court phone tests pass.
+
 ## v1.6.9 pushed live (f2fd95a): the pact only, eldest son, arcana
 - His asks (13 Dec): a surer way to gain Arcana; the pact (not "a prodigy") explains the fast growth, like Sung Jin-Woo after the System; the pact is the only origin, met differently per background, always the same pact and Pale Envoy; default heir = eldest son.
 - Origin event: one choice, "Take the pact"; seven per-background scenes where the Pale Envoy appears; a [SYSTEM] line: "The pact is sealed. You will grow faster than anyone alive." All backgrounds' `origins` = ["pact"]; pact blurb rewritten. Witch/book/ring code and events stay for old saves (not offered).

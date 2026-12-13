@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.6.9";              // keep in step with sw.js
+const APP_VERSION = "v1.7.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -321,7 +321,8 @@ function deadSection(s, mine, tile, detail) {
   const dt = J.map(j => `<button class="tile hollow${j.ok ? "" : " no"}${V.tile === "dj_" + j.id ? " on" : ""}" data-a="tile" data-id="dj_${j.id}"><b>${esc(j.name)}</b></button>`).join("");
   const sel = J.find(j => V.tile === "dj_" + j.id);
   const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc : sel.why)}</p>${sel.ok ? `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
-  return `<h3 class="sub" style="margin-top:14px">${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${det}${detail(own)}`;
+  // v1.6.9 (Renzio): set the dead apart from the living army: their own grey-violet panel
+  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${det}${detail(own)}</div>`;
 }
 /* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
 function bladeSvg(b) {
@@ -1744,11 +1745,12 @@ function boardLive(s) {
 }
 function contractBoard(s) {
   const A = boardArmy(s), F = BL.freeCos(s), lead = A.lead, men = Object.values(A.send).reduce((a, n) => a + n, 0);
-  const chip = (x, on, act) => `<button class="chip${on ? " on" : ""}" data-a="${act}" data-v="${x.k}">${esc(x.name)}${x.skill ? ` · ${x.skill}` : ""}${x.k !== "you" && x.sub && x.sub !== x.name ? ` <span class="dim">${esc(x.sub)}</span>` : ""}</button>`;
+  // v1.6.9 (Renzio: "why do the captains have archers, cavalry?"): the word is the company they captain, the number their command skill
+  const chip = (x, on, act) => `<button class="chip${on ? " on" : ""}" data-a="${act}" data-v="${x.k}">${esc(x.name)}${x.k !== "you" && x.sub && x.sub !== x.name ? ` <span class="dim">${esc(x.sub)}</span>` : ""}${x.skill ? ` <span class="dim">· cmd ${x.skill}</span>` : ""}</button>`;
   const all = boardLeaders(s), more = !!V.boardAll, cut = L => more ? L : L.filter(x => !x.co || x === lead).slice(0, 4).concat(L.filter(x => x.co && x !== lead).slice(0, 5));
   const leaders = cut(all), moreChip = all.length > leaders.length || more ? `<button class="chip" data-a="ball">${more ? "Fewer" : `+${all.length - leaders.length} more`}</button>` : "";
   let h = `<h2>The contract board</h2>
-    <label class="lab">Who leads</label><div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>
+    <label class="lab">Who leads <span class="dim">(their men · cmd = command skill)</span></label><div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>
     <p class="tiny dim" style="margin:2px 0 6px">${lead.k === "you" ? "You lead: full renown and generalship, and you can use the dead. A short job takes one action, a long one both." : `${esc(lead.sub && lead.k.startsWith("by:") ? lead.sub : lead.name)} leads: your actions stay free, half the renown, nobody raised. Their traits work for the whole army.`}</p>`;
   if (A.cands.length) h += `<label class="lab">Co-commanders <span class="dim">(their traits at half strength; each fights as a champion)</span></label><div class="row" style="flex-wrap:wrap">${(more ? A.cands : A.cands.filter((x, i) => i < 6 || A.on.includes(x.k))).map(x => chip(x, A.on.includes(x.k), "bco2")).join("")}</div>`;
   const P = Object.keys(A.perks);
