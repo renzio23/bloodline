@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 13 Dec 2026. Live: v1.6.9 (f2fd95a): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 13 Dec 2026. Live: v1.7.0 (623b08e): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.0 built, not pushed yet: the Unburied stand apart, clearer leaders
+## v1.7.0 pushed live (623b08e): the Unburied stand apart, clearer leaders
 - His asks (13 Dec): make the Unburied look different from the army section; what do "7 archers / 5 cavalry" next to captains mean?
 - Home: the Unburied sit in their own grey-violet panel (.deadbox: violet left border, skull icon, violet tiles and detail).
 - Contract board leader chips: "Name  <their men>  · cmd N" (was "Name · N <kind>"); label "Who leads (their men · cmd = command skill)". The word is the company they captain (sellswords: its kind; lords: household/sellsword/band), the number their command skill (generalship as a leader).
