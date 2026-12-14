@@ -108,11 +108,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await page.evaluate(() => !!(window.__BL_UI.S.smiths || {}).master))) errors.push(`${tag}: master smith not hired`);
     // v1.1.3: rename a risen champion
     await page.evaluate(() => { const s = window.__BL_UI.S; s.hollow.deathknight = 1; s.hollow.dkNames = ["Ser Bren the Grey"]; window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="army"]'); await tap('[data-a="dkren"]'); await page.locator("#dkname").fill("Ser Grim"); await tap('[data-a="dkname"]');
+    await tap('[data-a="tab"][data-t="army"]'); await tap('[data-a="dksopen"][data-i=""]'); await tap('[data-a="dksel"]'); await tap('[data-a="dkren"]'); await page.locator("#dkname").fill("Ser Grim"); await tap('[data-a="dkname"]'); await tap('[data-a="close"]');   // v1.8.1: death knights live in a pop-up
     if ((await page.evaluate(() => window.__BL_UI.S.hollow.dkNames[0])) !== "Ser Grim") errors.push(`${tag}: rename failed`);
     await tap('[data-a="tab"][data-t="hero"]'); await tap('[data-a="sec"][data-v="arts"]');
     await page.locator('[data-a="fkind"][data-id="spear"]').scrollIntoViewIfNeeded(); await tap('[data-a="fkind"][data-id="spear"]'); await shot("forge-pick");
-    await page.locator("#bladename").fill("Thornreach"); await tap('[data-a="forge"][data-how="church"]'); await page.waitForTimeout(200);
+    await tap('[data-a="forge"][data-how="church"]'); await shot("forge-confirm"); await page.locator("#bladename").fill("Thornreach"); await tap('[data-a="forge"][data-ok="1"]'); await page.waitForTimeout(200);   // v1.8.2: name and confirm in a pop-up
     const got = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return BL.bladesAt(s, "you").map(b => BL.bladeKind(b) + ":" + window.BLC.BLADES[b].name); });
     if (!got.some(x => /^spear:Thornreach/.test(x))) errors.push(`${tag}: spear not forged (${got})`);
     await tap('[data-a="orestore"][data-id="hollow"]'); await page.waitForTimeout(150);

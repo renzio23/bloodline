@@ -1,9 +1,20 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.1 (c51bc42): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Built: v1.8.2 (not pushed). Live: v1.8.1 (c51bc42): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.2 built, not pushed yet: knighting pop-up, formation chips, forge confirm
+- Knighting your own people (Knight chip on a captain or lieutenant card) now opens the results pop-up (deedRes "Knighted"): ceremony line ("X kneels before your men... Rise, Ser X"), renown tile, bond +15, renown +2. The duplicate say() line was dropped.
+- Formation chips (Renzio's OK via the coordinator idea): under the contract board sliders, "Formations this mix allows": one chip per formation you know (not the plain Battle line). Gold (.chip.on) when the men you're sending meet its share and drill needs, dim (.chip.no) otherwise. Tap any chip for a toast: what's missing ("needs 50% spearmen, you have 21%", "drill your archers in it first") plus where it works (only defending, not in a marsh...). Updates live as you slide (boardLive re-renders #fchips). Thresholds mirror BL.tacticOptions; terrain/defending can't be known on the board, so they're shown as notes, not checked.
+- Starfall forge confirm (his ask): tapping a forge way no longer forges at once; it opens the "forgeok" pop-up (forgeOkSheet): kind, way and cost, the name field (moved here from the forge card; arrows have none), "Forge it" (data-ok) or "Not yet". Melting a held blade is noted there instead of the old window.confirm. tests/forge.js and tests/court.js name the blade in the pop-up; tests/forge.js opens the death knights pop-up to rename.
+- Full suite: fuzz 240 lives 0 errors (half LORD=1); 56 old saves; talecheck clean; FOCUS sim 120: sword S 92% (median y25); all 11 phone tests (see below).
+
+## Next (for whichever account picks this up)
+- Renzio playtests v1.8.2. He moves back to his main account after this release (this backup account's usage resets later).
+- Open offers, no answer yet: knights always outrank non-knights (offered in v1.7.9 talk); Seek lore raising the chance to find the Mind; master archers skipped for now.
+- Standing UI taste (v1.7.7 to v1.8.1): people go in tinted tap-rows that open pop-ups (Captain gold, Lieutenants blue, Marshal violet, Death knights grey), never stacked cards; anything that isn't an action is free and says so; font sizes only 12/14/16/19/24; new text behind an (i) or a fold.
 
 ## v1.8.1 pushed live (c51bc42): Captain / Lieutenants rows easier to spot; same for the Unburied
 - Renzio: colour the boxes so they stand out; the lieutenants line looked awkward. Captain row: gold tint and border (.orowbtn.ocap), Lieutenants row: blue tint (.olt). Both two lines: small label on top ("CAPTAIN", "LIEUTENANTS · 3"), name / first names below, › on the right.

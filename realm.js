@@ -764,6 +764,12 @@ BL.captainHires = function (s) {
   if (!s.capPool || s.capPool.t !== s.turn) { s.capPool = { t: s.turn, list: [0, 1].map(() => { const k = BL.newCaptain(s, { bond: ri(s, 10, 25) }); k.cost = 20 + k.skill * 18; k.hire = 1; return k; }) }; }
   return s.capPool.list;
 };
+BL.vetToLt = function (s, coId, key) {
+  const c = s.companies.find(x => x.id === coId), k = s.realm.standouts.find(x => "v" + x.id === key); if (!c || !k) return "";
+  if ((c.lts || []).length >= 4) return "Four lieutenants already.";
+  s.realm.standouts = s.realm.standouts.filter(x => x !== k); delete k.back; k.since = s.turn; c.lts = (c.lts || []).concat(k);
+  return `${k.name} is a lieutenant of ${c.name} now.`;
+};
 BL.replaceCaptain = function (s, coId, key) {
   const c = s.companies.find(x => x.id === coId); if (!c) return "";
   let k = null;
@@ -771,7 +777,7 @@ BL.replaceCaptain = function (s, coId, key) {
   else { k = BL.captainHires(s).find(x => "h" + x.id === key); if (!k) return ""; if (s.gold < k.cost) return "Not enough gold."; s.gold -= k.cost; s.capPool.list = s.capPool.list.filter(x => x !== k); }
   const old = c.captain;
   if (old) { if (old.traits.includes("proud")) say(s, `${old.name} takes being replaced badly and leaves the company.`); else if (s.realm.standouts.length < 4) { old.bond = Math.max(0, old.bond - 15); s.realm.standouts.push(old); } }
-  k.since = s.turn; c.captain = k; delete k.cost; delete k.hire;
+  k.since = s.turn; c.captain = k; c.raise = 0; delete k.cost; delete k.hire; delete k.back;
   return `${k.name} now captains ${c.name}.`;
 };
 

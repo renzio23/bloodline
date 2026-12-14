@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.1";              // keep in step with sw.js
+const APP_VERSION = "v1.8.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -354,7 +354,13 @@ function forgeCard(s) {
   const storeRow = (F.raw + F.iron > 0 || s.origin) ? `<div class="row" style="margin-top:6px">${stores.map(w => `<button class="btn center${store === w ? " primary" : ""}" data-a="orestore" data-id="${w}"><b>${w === "vault" ? "A vault in your keep" : "Down in the Hollow"}</b><span>${w === "vault" ? "Heirs inherit it. A thief or spy may find it." : "No thief can reach it. Raw ore draws the Gloam a little; 10 mana to fetch."}</span></button>`).join("")}</div>` : "";
   return `<div class="card"><h2>The starfall forge ${ibtn("forgehelp")}</h2>${itxt("forgehelp", "A star did fall, in the First Dark: a star of black shadow ore that fell out of the Hollow, not from heaven, and came down at Starcrest. The old smiths burned it clean in holy fire and forged the blades, and when it ran out they followed its road down into the Hollow for more. The common folk think it fell from the heavens, and that the Hollow and the First Dark are stories for children. Only someone who can walk the Hollow can find more: your first find comes soon, then at most one a generation. A find is three measures of iron; a sword takes two. Any lord can melt an old blade down. The Hallorans of Starcrest know the old way; otherwise your scholar works it out over years (a library doubles the pace).")}
     <dl class="kv"><dt>Clean iron</dt><dd>${F.iron} measure${F.iron === 1 ? "" : "s"}</dd>${F.raw || s.origin ? `<dt>Raw Hollow iron</dt><dd>${F.raw} measure${F.raw === 1 ? "" : "s"}</dd>` : ""}${F.raw + F.iron > 0 ? `<dt>Kept</dt><dd>${store === "hollow" ? "down in the Hollow" : "in a vault in your keep"}</dd>` : ""}${F.arrows ? `<dt>Starfall arrows</dt><dd>${F.arrows} quiver${F.arrows > 1 ? "s" : ""}</dd>` : ""}<dt>The old way</dt><dd>${Math.round(F.lore)}%${F.taught ? " · taught by the Hallorans" : ""}</dd>${F.n ? `<dt>Forged</dt><dd>${F.n}</dd>` : ""}${F.smith ? `<dt>At your forge</dt><dd>Wendric, the first smith</dd>` : ""}</dl>
-    ${ready && (F.raw || F.iron) ? `${kinds}${kind === "arrows" ? "" : `<label class="lab" for="bladename">Name it</label><input type="text" id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}">`}${btns}` : `<p class="tiny dim" style="margin:6px 0 0">${esc(ready ? "No iron to forge. Melt down a blade you hold, or find more in the deep Hollow." : `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`)}</p>`}${meltBtns ? `<details class="fold"><summary>Melt down a blade</summary><div class="fold-body">${meltBtns}</div></details>` : ""}${storeRow}</div>`;
+    ${ready && (F.raw || F.iron) ? `${kinds}${btns}` : `<p class="tiny dim" style="margin:6px 0 0">${esc(ready ? "No iron to forge. Melt down a blade you hold, or find more in the deep Hollow." : `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`)}</p>`}${meltBtns ? `<details class="fold"><summary>Melt down a blade</summary><div class="fold-body">${meltBtns}</div></details>` : ""}${storeRow}</div>`;
+}
+function forgeOkSheet(s) {
+  const A = V.forgeAsk || {}, kind = V.forgeKind || "sword1", K = C.FORGE_KINDS[kind], arrows = kind === "arrows";
+  return `<h2>${arrows ? "Forge the arrows" : "Forge the blade"}</h2><p class="small muted" style="margin:0 0 8px">${esc(K.name)} · ${esc((FORGE_WAY[A.how] || [""])[0])}. ${esc(A.what || "")}${A.from ? " The old blade is melted down for good." : ""}</p>
+    ${arrows ? "" : `<label class="lab" for="bladename">Name it</label><input type="text" id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}"><p class="small dim" style="margin:4px 0 8px">Leave it blank for the placeholder name. Once forged, the name is carved into the steel.</p>`}
+    <div class="row"><button class="btn primary center" data-a="forge" data-how="${esc(A.how || "")}" data-from="${esc(A.from || "")}" data-ok="1"><b>Forge it</b></button><button class="btn center" data-a="close"><b>Not yet</b></button></div>`;
 }
 function smithCard(s) {
   if (!BL.smiths || s.title < 4) return "";
@@ -527,11 +533,12 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G; }
 function coRowsIn(s, L, away) {
   return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
-    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
+    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : BL.beastCo && BL.beastCo(m) ? (S.wolf && S.wolf.alive ? `led by ${esc(S.wolf.name)}` : "") : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
     const LT = own ? ltsOf(s, A) : [], capK = (A.find(c => c.captain && !c.captain.acting) || {}).captain, mid = (A.find(c => !c.splitOff) || m).id;
-    const offs = own ? `<button class="orowbtn ocap" data-a="capone" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Captain</span>${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span>None yet: you lead them</span>'}</span><span class="dim">›</span></button>
+    const beast = BL.beastCo && BL.beastCo(m), W = S.wolf && S.wolf.alive ? S.wolf : null;
+    const offs = own && beast ? `<div class="orowbtn ocap" style="cursor:default"><span class="grow"><span class="olab" style="margin:0 0 2px">Alpha</span>${W ? `<b>${esc(W.name)}</b> <span class="small dim">your ${esc(BL.tameOf(S).one)}. The pack follows no captain.</span>` : '<span class="dim">None: the pack runs without its alpha</span>'}</span></div>` : own ? `<button class="orowbtn ocap" data-a="capone" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Captain</span>${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span>None yet: you lead them</span>'}</span><span class="dim">›</span></button>
       <button class="orowbtn olt" data-a="ltlist" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Lieutenants${LT.length ? ` · ${LT.length}` : ""}</span>${LT.length ? esc(LT.map(x => x.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0]).join(", ")) : '<span class="dim">None yet</span>'}</span><span class="dim">›</span></button>` : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
@@ -598,7 +605,7 @@ function tabArmy(s) {
   if (s.companies.length) {
     const mix = ["infantry", "archers", "cavalry"].map(t => [t, s.companies.filter(c => c.type === t).reduce((a, c) => a + c.men, 0)]).filter(x => x[1] > 0);
     B.cos += `<div class="card">${oneCo(s) ? `<h2>${esc(s.company.name)}</h2><p class="small muted" style="margin:0 0 6px">${mix.map(([t, n]) => `${fmt(n)} ${esc(C.UNITS[t].plural.toLowerCase())}`).join(" · ")}. One company, yours; each kind fights as its own block.</p>` : `<h2>Companies and captains ${ibtn("rolehelp")}</h2>${itxt("rolehelp", "Each kind has its job. Spearmen hold a cavalry charge: +25% against horse in the opening and the clash. Archers loose a free volley before the lines meet, but falter with no line in front of them. Cavalry run down the beaten: more of the enemy die in a rout. Free companies come under their own banner and captain; their wages are paid up front for the whole contract.")}`}${coGroups(s, away)}
-      ${s.realm.standouts.length ? fold("standouts", `Veterans who stood out <span class="pill">${s.realm.standouts.length}</span>`, s.realm.standouts.map(v => `<p class="small" style="margin:4px 0"><b>${esc(v.name)}</b> <span class="muted">command ${v.skill}${v.from ? `, noticed at ${esc(v.from)}` : ""}. Promote from a company's captain panel, or make a castellan.</span></p>`).join("")) : ""}</div>`;
+      ${s.realm.standouts.length ? fold("standouts", `Veterans who stood out <span class="pill">${s.realm.standouts.length}</span>`, s.realm.standouts.map(v => `<p class="small" style="margin:4px 0"><b>${esc(v.name)}</b> <span class="muted">command ${v.skill}${v.back ? `, back in the ranks of your ${esc(v.back.toLowerCase())}` : v.from ? `, noticed at ${esc(v.from)}` : ""}. Make them a captain or lieutenant from any kind's pop-up, or a castellan.</span></p>`).join("")) : ""}</div>`;
   }
   if (s.title >= 4) {
     const D = BL.direct(s);
@@ -1470,6 +1477,7 @@ function renderSheet(name) {
   } else if (name === "raisecap") {   // v1.7.5: three of the men step forward
     const c = s.companies.find(x => x.id === V.raiseCo), L = c ? BL.captainChoices(s, c.id) : [], R0 = C.RANKS;
     h = `<div class="tiny dim">${c ? esc(kindName(c)) : ""}</div><h2>${V.raiseLt ? "Raise a lieutenant" : "Raise a captain"}</h2><p class="small muted" style="margin:0 0 8px">Three of the men step forward.${c && BL.vet(c) >= 2 ? " Seasoned men make better leaders." : " Green men give green leaders; seasoned companies offer better."}${V.raiseLt ? " A lieutenant steps up if the captain falls." : ""}</p>
+      ${(s.realm.standouts || []).length ? `<label class="lab">Veterans who stood out <span class="dim">(free)</span></label>${s.realm.standouts.map(v => `<button class="btn" data-a="${V.raiseLt ? "vetlt" : "vetcap"}" data-k="v${v.id}"><b>${esc(v.name)}</b><span>Command ${v.skill} · sword ${R0[v.sword || 0]}${v.back ? ` · once with your ${esc(v.back.toLowerCase())}` : ""}</span></button>`).join("")}<label class="lab">Or one of these men</label>` : ""}
       ${L.map((k, i) => `<div class="co"><div class="top"><b>${esc(k.name)}</b><span class="small muted">age ${k.age}</span></div><div class="small muted">Command ${k.skill} · sword ${R0[k.sword || 0]}${(k.traits || []).length ? ` · ${esc(k.traits.map(x => C.CAPTAIN_TRAITS[x].name).join(", "))}` : ""}</div><div class="tiny dim">${esc((k.traits || []).map(x => C.CAPTAIN_TRAITS[x].desc || "").filter(Boolean).join(" "))}</div><button class="btn center" data-a="capchoose" data-i="${i}" style="margin-top:6px"><b>Choose ${esc(k.name.split(" ")[0])}</b></button></div>`).join("") || `<p class="small muted">No one else steps forward this season.</p>`}
       <button class="btn center" data-a="close" style="margin-top:10px"><b>Not now</b></button>`;
   } else if (name === "reqhow") {   // v1.5.9 (Renzio): tap a goal on the way to the next title to see how to reach it
@@ -1579,6 +1587,7 @@ function renderSheet(name) {
   else if (name === "capone") h = capOneSheet(s) + close;
   else if (name === "lts") h = ltsSheet(s) + close;
   else if (name === "dks") h = dksSheet(s) + close;
+  else if (name === "forgeok") h = forgeOkSheet(s);
   else if (name === "castellan") h = sheetCastellan(s);
   else if (name === "build") h = sheetBuild(s);
   else if (name === "council") h = sheetCouncil(s);
@@ -1888,8 +1897,23 @@ function boardArmy(s) {
   return { lead, cands: all, lt2: co2.filter(x => x.lt).map(x => x.k.slice(3)), co2: co2.filter(x => x.co).map(x => x.co.id), seat2: co2.filter(x => x.who).map(x => x.k.slice(3)), on: co2.map(x => x.k), perks: W, champs, send: boardSend(s) };
 }
 const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
+// v1.8.2 (Renzio): which formations the men you're sending allow; gold = ready, dim = tap to see what's missing
+function fchips(s, send) {
+  const sh = { inf: 0, cav: 0, arch: 0 }; let tot = 0;
+  for (const id in send) { const c = s.companies.find(x => x.id === +id), n = send[id]; if (!c || !(n > 0)) continue; sh[C.UNITS[c.type].cls] += n; tot += n; }
+  if (!tot) return "";
+  const p = k => sh[k] / tot, NM = { inf: "spearmen", cav: "cavalry", arch: "archers" }, dr = (t, cls) => s.companies.some(c => c.men > 0 && C.UNITS[c.type].cls === cls && c.drills[t]);
+  const NEED = { shieldwall: [["inf", 0.5]], hammer: [["cav", 0.1]], feigned: [["cav", 0.15]], pass: [], envelop: [["cav", 0.1]], rotation: [["inf", 0.6]], longbow: [["arch", 0.25]] };
+  const DRILL = { hammer: ["inf", "cav"], feigned: ["cav"], pass: ["inf"], envelop: ["inf", "cav"], rotation: ["inf"], longbow: ["arch"] };
+  const WHERE = { hammer: "Not in forest, marsh or a pass.", feigned: "Not in a marsh.", pass: "Only when defending a pass or ford.", envelop: "Needs open ground.", longbow: "Only when you're defending." };
+  const chips = Object.keys(NEED).filter(t => s.tactics[t]).map(t => { const miss = NEED[t].filter(([k, f]) => p(k) < f).map(([k, f]) => `needs ${Math.round(f * 100)}% ${NM[k]}, you have ${Math.round(p(k) * 100)}%`).concat((DRILL[t] || []).filter(cls => !dr(t, cls)).map(cls => `drill your ${NM[cls]} in it first`));
+    const why = `${C.TACTICS[t].name}: ${miss.length ? cap1(miss.join("; ")) + "." : "ready."}${WHERE[t] ? " " + WHERE[t] : ""}`;
+    return `<button class="chip${miss.length ? " no" : " on"}" data-a="fwhy" data-w="${esc(why)}">${esc(C.TACTICS[t].name)}</button>`; });
+  return chips.length ? `<label class="lab" style="margin-top:6px">Formations this mix allows</label><div class="row" style="flex-wrap:wrap;gap:6px">${chips.join("")}</div>` : "";
+}
 function boardLive(s) {
   const A = boardArmy(s), men = Object.values(A.send).reduce((a, n) => a + n, 0), l = $("#sndtot"); if (l) l.textContent = `${fmt(men)} men`;
+  const fc = $("#fchips"); if (fc) fc.innerHTML = fchips(s, A.send);
   for (const c of s.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = boardOdds(s, c, A); }
 }
 // v1.7.2 (Renzio's pick): who stays home guards it; tired men fight worse
@@ -1914,6 +1938,7 @@ function contractBoard(s) {
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
+  h += `<div id="fchips">${fchips(s, A.send)}</div>`;
   h += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const sent = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number), seatCo = (sent[0] || (F[0] || {}).id);
   const attr = lead.co ? `data-cap="${lead.co.id}"` : lead.who ? `data-cap="${seatCo}" data-by="${lead.k.slice(3)}"` : "";
@@ -2049,7 +2074,10 @@ function handle(a, d, el) {
     case "capraise": V.raiseCo = +d.id; V.raiseLt = d.lt ? 1 : 0; V.sheet = "raisecap"; rerender(); return;
     case "capchoose": { const r = BL.raiseCaptain(s, V.raiseCo, +d.i, V.raiseLt); V.sheet = null; if (r) toast(r); changed({ keep: true }); return; }
     case "capdismiss": { const r = BL.dismissCaptain(s, +d.id); if (r) toast(r); changed({ keep: true }); return; }
-    case "dub": { const r = BL.dub(s, d.r); if (r) toast(r); changed({ keep: true }); return; }
+    case "fwhy": toast(d.w); return;
+    case "vetcap": toast(BL.replaceCaptain(s, V.raiseCo, d.k)); V.sheet = null; changed({ keep: true }); return;
+    case "vetlt": toast(BL.vetToLt(s, V.raiseCo, d.k)); V.sheet = null; changed({ keep: true }); return;
+    case "dub": deedRes("Knighted", () => BL.dub(s, d.r)); return;   // v1.8.2: a proper results pop-up
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
@@ -2071,7 +2099,9 @@ function handle(a, d, el) {
     case "dkname": { const el = document.getElementById("dkname"), t = BL.renameDK(S, +d.i, el ? el.value : ""); V.dkRen = null; if (t) toast(t); changed({ keep: true }); return; }
     case "melt": if (window.confirm && !window.confirm("Melt it down for good?")) return; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
     case "orestore": { const t = BL.setOreStore(s, d.id); if (t) toast(t); changed({ keep: true }); return; }
-    case "forge": if (d.from && window.confirm && !window.confirm("Melt it down for good?")) return; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
+    case "forge":   // v1.8.2 (Renzio): first a pop-up to name it and confirm; only then is anything spent
+      if (!d.ok) { const sp = el && el.querySelector("span"); V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
+      V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = BL.freeCos(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;

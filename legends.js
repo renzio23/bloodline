@@ -359,8 +359,8 @@ BL.dub = function (s, ref) {
   const why = BL.canDub(s, ref); if (why) return why;
   const p = dubTarget(s, ref), old = p.name; s.dubTurn = s.turn;
   p.name = `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`; p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
-  chron(s, `${BL.styledName(s)} knighted ${old}.`, true); say(s, `${old} kneels; you touch the blade to each shoulder. Rise, ${p.name}.`);
-  return `Rise, ${p.name}. Loyalty up, +2 renown.`;
+  chron(s, `${BL.styledName(s)} knighted ${old}.`, true);
+  return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." The yard roars. ${p.sex === "f" ? "She" : "He"}'ll remember who knighted ${p.sex === "f" ? "her" : "him"}. Bond +15, renown +2.`;
 };
 BL.knightDeed = function (s, n, how) {
   const h = KN(s); if (s.dead || h.knight) return "";

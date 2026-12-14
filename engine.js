@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.1";
+BL.VERSION = "1.8.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1115,7 +1115,8 @@ const sumMen = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0);
 const ctr = (c, t) => !!(c && c.captain && c.captain.traits && c.captain.traits.includes(t));
 BL.ctr = ctr;
 BL.cmdOf = k => Math.max(1, (k.skill || 1) - (k.acting ? 1 : 0));   // v1.7.8: a lieutenant standing in commands a step lower
-function capMult(c) { const k = c.captain; if (!k) return 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
+// v1.8.2: a beast pack follows its alpha, your own beast (c.alpha)
+function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
 BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
@@ -1456,12 +1457,18 @@ BL.promoteLt = function (s, id, i) {   // v1.7.8 (Renzio): a lieutenant can rise
   c.lts.splice(i, 1); if (c.captain) c.lts.unshift(c.captain); k.since = s.turn; delete k.acting; c.captain = k; c.raise = 0;
   say(s, `${k.name} is made captain of ${c.name}.`); return `${k.name} is captain now.`;
 };
+// v1.8.2 (Renzio): back to the ranks isn't gone: they stay among the veterans who stood out, ready to lead anywhere
+BL.toStandouts = function (s, k, c) {
+  if (!k || !s.realm) return; s.realm.standouts = s.realm.standouts || [];
+  delete k.acting; k.back = c ? (C.UNITS[c.type] ? C.UNITS[c.type].name : c.name) : k.back; k.since = s.turn; s.realm.standouts.push(k);
+  while (s.realm.standouts.length > 10) { const i = s.realm.standouts.findIndex(x => !x.back); s.realm.standouts.splice(i >= 0 ? i : 0, 1); }
+};
 BL.dismissCaptain = function (s, id, lt) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
-  if (lt != null) { const k = (c.lts || [])[lt]; if (!k) return ""; c.lts.splice(lt, 1); return `${k.name} goes back to the ranks.`; }
+  if (lt != null) { const k = (c.lts || [])[lt]; if (!k) return ""; c.lts.splice(lt, 1); BL.toStandouts(s, k, c); return `${k.name} goes back to the ranks. You'll find them among the veterans who stood out.`; }
   const k = c.captain; if (!k) return "";
-  c.captain = (c.lts || []).shift() || null; c.raise = c.captain ? 0 : 1;
-  return `${k.name} goes back to the ranks.${c.captain ? ` ${c.captain.name} steps up.` : " You lead them yourself until you raise another."}`;
+  c.captain = (c.lts || []).shift() || null; c.raise = c.captain ? 0 : 1; BL.toStandouts(s, k, c);
+  return `${k.name} goes back to the ranks, among the veterans who stood out.${c.captain ? ` ${c.captain.name} steps up.` : " You lead them yourself until you raise another."}`;
 };
 BL.mergeKinds = function (s, all) {
   const U = BL.used(s), busy = id => !all && U.cos && U.cos[id], key = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|"), by = {};

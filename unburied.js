@@ -219,10 +219,22 @@ function wolfSeason(s) {
     let co = s.companies.find(c => c.type === T.unit);
     const cap0 = T.cap + (BL.hasBuilding && BL.hasBuilding(s, "barracks") ? T.cap : 0);
     if (!co) { co = X.newCompany(s, T.unit, 0, `${w.name}'s ${T.pack}`); co.house = 1; co.trained = 1; co.gear = 1; }
+    BL.beastFix(s);
     if (co.men < cap0) { const n = Math.min(cap0 - co.men, ri(s, Math.max(1, Math.round(T.cap / 6)), Math.max(2, Math.round(T.cap / 3.5)))); co.men += n; if (n) say(s, `${n} more ${C.UNITS[T.unit].plural} have joined ${w.name}'s ${T.pack.toLowerCase()}. Your beast-masters are learning to fight with them.`); }
   }
 }
 
+// v1.8.2 (Renzio: "isn't war wolves just wolves? their alpha would be my dire wolf"): beast packs take no captain or lieutenants
+BL.beastCo = c => !!c && Object.values(C.TAMES).some(T => T.unit === c.type);
+BL.beastFix = function (s) {
+  const w = s.wolf, alive = !!(w && w.alive);
+  for (const c of s.companies) if (BL.beastCo(c)) {
+    if (c.captain && BL.toStandouts) { BL.toStandouts(s, c.captain, c); c.captain = null; }
+    for (const l of c.lts || []) if (BL.toStandouts) BL.toStandouts(s, l, c);
+    c.lts = []; c.raise = 0; c.alpha = alive ? 1 : 0;
+  }
+};
+const _ldB = BL.load; if (_ldB) BL.load = function () { const s = _ldB.apply(this, arguments); if (s && s.companies) BL.beastFix(s); return s; };
 /* ================= the season and actions ================= */
 const _ext = BL.extActions;
 BL.extActions = function (s, add) {
