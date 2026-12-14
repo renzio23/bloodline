@@ -5,10 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.9 built, not pushed yet: rank without "Capt. Ser"
+## v1.7.9 built, not pushed yet: rank without "Capt. Ser", knighting, squire choices
 - Renzio: "Capt. Ser feels and looks weird"; and how do knights / King's Pillars who captain show? Names keep their own style (knights keep Ser/Dame via ui.js shortK), the rank goes after: board chips "Ser Halloran  captain · archers · cmd 5", "Reynard  lieutenant · spearmen · cmd 3"; kind lines "Bastian, captain · cmd 2". Seat holders (First Pillar, Marshal) still show their seat name.
 - Knight your own people (his pick "earned by deeds"): legends.js BL.canDub/BL.dub(s, ref) with ref "cap:<coId>", "lt:<coId>:<i>" or "seat:<key>". Needs: you are a knight (BL.isKnight), target not already Ser/Dame, 3+ battles or a deed or 8+ seasons' service, once a season (s.dubTurn). Gives Ser/Dame, bond +15, +2 renown, chronicle line. UI: "Knight X" chip in each kind's fold (captain and lieutenants) and in the council seat sheet; a grey "Can knight X after 3 battles..." hint when not yet.
-- Fuzz 100 lives 0 errors; ui/realm/court/crown phone tests pass.
+- Squire choices (his pick "Spar + take to battle"): legends.js BL.sparSquire(s, id) costs one hero action (BL.used(s).h), once a season per squire, not while hurt; squire rank +0.2 (+0.02 per your sword rank), bond +8 (new q.bond, 0-100, shown on the card), you gain 6-10 sword xp. BL.squireRide(s, id) toggles q.rides (12+). Riding squires go to battles you lead yourself (!b.led): rank +0.1, bond +3; on a loss 3% die, 15% hurt; on a win 6% hurt (q.hurt = turn+2, can't spar or ride), 25% earn a deed (13+). Measured ~7% hurt, ~38% deed per won battle (incl. the old 12% squire deed). UI: "Spar · 1 action" (results pop-up) and "Ride with me" chips; tutor chips now labelled "Move to".
+- Fuzz 160 lives 0 errors; 56 old saves; ui/realm/court/crown phone tests pass.
 
 ## v1.7.8 pushed live (2f40d78): lieutenants that matter
 - Renzio asked what lieutenants did (only backups: step up when a captain dies/is dismissed, can be moved to a captainless kind, extra captains become lieutenants on merge). His OK on the recommended upgrade, plus his follow-ups:

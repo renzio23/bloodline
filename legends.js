@@ -281,9 +281,26 @@ function squireSeason(s) {
   for (const k in C.HOUSES) { const W = s.realm.houses[k], F = W && W.fam; if (!F) continue; const h = F.find(p => !p.dead && p.role === "head" && p.fostered && !p.fosterNoted);
     if (h) { h.fosterNoted = 1; W.op = clamp(W.op + 25, -100, 100); chron(s, `${h.name}, once your squire, now rules House ${HN(k)}.`, true); say(s, `${h.name}, who carried your shield as a child, is head of House ${HN(k)} now. They write to you first. (+25 opinion)`); if (BL.houseHist) BL.houseHist(s, k, `${h.name}, fostered in your hall as a squire, became head of the house.`); } }
 }
+// v1.7.9 (Renzio's pick): spar with a squire (one training action), or take them into your battles
+BL.canSpar = (s, q) => !q || q.done ? "No squire." : q.hurt > s.turn ? "Can't spar: still healing." : q.spar === s.turn ? "Already sparred with them this season." : BL.slotsLeft(s) < 1 ? "No actions left this season." : "";
+BL.sparSquire = function (s, id) {
+  const q = SQ(s).find(x => x.id === id), why = BL.canSpar(s, q); if (why) return why;
+  BL.used(s).h += 1; q.spar = s.turn; q.rank = Math.min(5, q.rank + 0.2 + BL.swordRank(s) * 0.02); q.bond = Math.min(100, (q.bond || 0) + 8);
+  const g = gain(s, { sword: ri(s, 6, 10) });
+  return `You spar with ${q.name} in the yard until both of you are bruised. They're better for it, and fonder of you. ${g}.`;
+};
+BL.squireRide = function (s, id) { const q = SQ(s).find(x => x.id === id); if (!q) return ""; if (!q.rides && BL.sqAge(s, q) < 12) return "Too young to ride to war: 12 at least."; q.rides = q.rides ? 0 : 1;
+  return q.rides ? `${q.name} will ride with you to battle.` : `${q.name} stays behind when you ride out.`; };
 // a proven deed in battle: a squire old enough to ride with you may be noticed
 const _bc = BL.battleContinue;
-if (_bc) BL.battleContinue = function (s) { const b = s.pending, won = b && b.type === "battle" && b.result === "won"; const r = _bc.apply(this, arguments);
+if (_bc) BL.battleContinue = function (s) { const b = s.pending, won = b && b.type === "battle" && b.result === "won", lost = b && b.type === "battle" && b.result === "lost", you = b && b.type === "battle" && !b.led; const r = _bc.apply(this, arguments);
+  // squires riding at your side: they learn fast and may win a name, but battle is battle
+  if (you && (won || lost) && s.squires) { const where = b.name || (C.PLACES[b.place] || {}).name || "the fight"; for (const q of BL.squires(s).filter(x => x.rides && !x.done && !(x.hurt > s.turn))) {
+    q.rank = Math.min(5, q.rank + 0.1); q.bond = Math.min(100, (q.bond || 0) + 3);
+    if (lost && chance(s, 0.03)) { q.done = 1; q.dead = 1; chron(s, `${q.name}, your squire, fell at ${where}, aged ${BL.sqAge(s, q)}.`, true); say(s, `${q.name}, your squire, did not come back from ${where}.`); continue; }
+    if (chance(s, lost ? 0.15 : 0.06)) { q.hurt = s.turn + 2; say(s, `${q.name}, your squire, was hurt at ${where}. Half a year to heal.`); continue; }
+    if (won && !q.deed && BL.sqAge(s, q) >= 13 && chance(s, 0.25)) { q.deed = 1; chron(s, `${q.name}, a squire of ${BL.sqAge(s, q)}, fought at your side at ${where} and held when grown men broke.`, true); say(s, `${q.name}, your squire, fought beside you and saved a man's life. Everyone saw it.`); }
+  } }
   if (won && s.squires) { const q = BL.squires(s).find(x => !x.deed && BL.sqAge(s, x) >= 13 && x.knight); if (q && chance(s, 0.12)) { q.deed = 1; chron(s, `${q.name}, a squire of ${BL.sqAge(s, q)}, held the line when grown men broke.`, true); say(s, `${q.name}, your squire, saved a knight's life in the battle. Everyone saw it.`); } } return r; };
 ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKnight && !q.done), title: "Kneel, and rise",
   text: s => { const q = SQ(s).find(x => x.id === s.sqKnight), a = BL.sqAge(s, q); return `${q.name} is ${a}${q.deed ? ", and has already proven themselves in battle" : ""}. Sword ${C.RANKS[Math.floor(q.rank)]} rank, taught by ${BL.sqTutor(s, q) ? (BL.sqTutor(s, q).you ? "you" : BL.sqTutor(s, q).name) : "no one in particular"}. ${q.habits.length ? `They've picked up their teacher's ways: ${q.habits.map(h => (C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase()).join(", ")}.` : ""} It's time to knight them, or send them home.`; },

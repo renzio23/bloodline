@@ -589,8 +589,9 @@ function squiresCard(s) {
   if (!BL.squires || (s.title < 4 && !(BL.isKnight(s) || BL.squires(s).length))) return ""; const Q = BL.squires(s);
   const tutors = [["you", "You"]].concat((s.court ? s.court.wall : []).map(w => [String(w.id), w.name.replace(/,.*$/, "")]));
   return `<div class="card"><h2>Squires <span class="pill">${Q.length} of ${BL.squireCap(s)}</span> ${ibtn("sqhelp")}</h2>${itxt("sqhelp", "Lords' children and promising commoners ask to squire in your hall, around 10 to 12 years old. Put each with a knight of your Pillars, or yourself: they learn that knight's sword, and their ways, good or bad. They're knighted at 16, or earlier after a proven deed in battle. A seat among the Pillars needs 15 at least, and under 18 only with a deed. A great house's child raised here will remember it when they rule.")}
-    ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
-      <div class="row">${tutors.filter(([id]) => String(q.knight) !== id).slice(0, 4).map(([id, n]) => `<button class="chip" data-a="squireto" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div></div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}</div>`;
+    ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}. ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
+      <div class="row"><button class="chip" data-a="sqspar" data-id="${q.id}" ${BL.canSpar(s, q) ? "disabled" : ""}>Spar · 1 action</button><button class="chip ${q.rides ? "on" : ""}" data-a="sqride" data-id="${q.id}" ${!q.rides && BL.sqAge(s, q) < 12 ? "disabled" : ""}>${q.rides ? "Rides with you ✓" : "Ride with me"}</button></div>
+      <div class="row"><span class="small dim" style="align-self:center">Move to</span>${tutors.filter(([id]) => String(q.knight) !== id).slice(0, 4).map(([id, n]) => `<button class="chip" data-a="squireto" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div></div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}</div>`;
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);
@@ -2173,6 +2174,8 @@ function handle(a, d, el) {
     case "fossil": { deedRes("Raised", () => BL.raiseFossil(s, +d.i)); SFX.spell(); return; }
     case "watch": toast(BL.postWatch(s, +d.n)); changed({ keep: true }); return;
     case "squireto": toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
+    case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
+    case "sqride": toast(BL.squireRide(s, +d.id)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
     case "marshal": toast(BL.setMarshal(s, d.n)); changed({ keep: true }); return;
     case "gloamgo": V.pick = "gloam"; V.sheet = "pick"; rerender(); return;
