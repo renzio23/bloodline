@@ -239,7 +239,6 @@ function tabHome(s) {
   if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
   free.push(`<button class="tile" data-a="sheet" data-s="market"><b>Market</b></button>`);
   if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
-  if (offTile(s)) free.push(offTile(s));
   if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="tile" data-a="sendopen"><b>Send a lord</b></button>`);
   h += `<div class="card"><h2>Free <span class="tiny dim" style="font-weight:400">doesn't use your season</span></h2><div class="tiles t4">${free.join("")}</div></div>`;
   // main action
@@ -475,6 +474,30 @@ function capCtl(s, c) {
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
 let OFFSEC = 0, INFOLD = 0;
 // v1.7.9 (Renzio: captain shown once, cleaner): a Captain block and a Lieutenants block, one row per person, buttons beside who they act on
+// v1.8.0 (Renzio): under each kind a Captain row and a Lieutenants row; each opens a pop-up; one card per person
+const personCard = (s, k, chips, cls) => { const first = esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0]);
+  const hurt = BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
+  return `<div class="pcard${cls ? " " + cls : ""}"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
+    <p class="small muted" style="margin:2px 0 4px">${k.age || "?"} · Sword ${R[k.sword || 0]} · ${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)}) · ${k.battles || 0} battle${k.battles === 1 ? "" : "s"}</p>${hurt}
+    ${(k.known || []).map(tr => `<p class="small" style="margin:2px 0"><b>${esc(C.CAPTAIN_TRAITS[tr].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[tr].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="small dim" style="margin:2px 0">There's something about ${first} you haven't worked out yet.</p>` : ""}
+    ${chips ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${chips}</div>` : ""}</div>`; };
+// everyone who serves under a kind's captain: the lieutenants, and any lieutenant leading the men at home this season (same person, not a second captain)
+function ltsOf(s, A) { const main = A.find(c => !c.splitOff) || A[0];
+  return (main.lts || []).map((l, i) => ({ l, ref: `lt:${main.id}:${i}`, co: main.id, i })).concat(A.filter(c => c.captain && c.captain.acting).map(c => ({ l: c.captain, ref: `cap:${c.id}`, co: c.id, acting: 1 }))); }
+const kindOf = (s, id) => { const c = s.companies.find(x => x.id === id); if (!c) return null; const k = kindKey(c); return s.companies.filter(x => kindKey(x) === k && BL.ownCo(x) && (x.men > 0 || x.id === id)).sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)); };
+function capOneSheet(s) {
+  const A = kindOf(s, V.offCo); if (!A) return ""; const c = A.find(x => x.captain && !x.captain.acting), m = A[0];
+  return `<h2>Captain <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Free: nothing here uses an action.</p>` + (c ? personCard(s, c.captain, `${dubChip(s, "cap:" + c.id, c.captain, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button>`, "cap") : capCtl(s, A.find(x => !x.splitOff) || m));
+}
+function ltsSheet(s) {
+  const A = kindOf(s, V.offCo); if (!A) return ""; const m = A[0], main = A.find(x => !x.splitOff) || m, L = ltsOf(s, A), sel = L.find(x => x.ref === V.ltSel);
+  if (sel) return `<h2>${esc(sel.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} <span class="dim" style="font-size:16px">lieutenant</span></h2>${sel.acting ? `<p class="small muted" style="margin:0 0 8px">Leading the ${esc(kindName(m).toLowerCase())} at home while the captain is out. Back under the captain at season's end.</p>` : ""}`
+    + personCard(s, sel.l, `${dubChip(s, sel.ref, sel.l, 1)}${sel.acting ? "" : `<button class="chip" data-a="ltpromote" data-id="${sel.co}" data-i="${sel.i}">Make captain</button><button class="chip" data-a="ltdismiss" data-id="${sel.co}" data-i="${sel.i}">Back to the ranks</button>`}`)
+    + `<button class="btn center" data-a="ltsel" data-r="" style="margin-top:4px"><b>← All lieutenants</b></button>`;
+  return `<h2>Lieutenants <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>`
+    + (L.map(x => `<button class="pcard prow" data-a="ltsel" data-r="${esc(x.ref)}"><span><b>${esc(x.l.name)}</b> <span class="small dim">cmd ${BL.cmdOf ? BL.cmdOf(x.l) : x.l.skill || 1}</span>${x.acting ? `<br><span class="small" style="color:var(--gold)">Leading the men at home this season</span>` : ""}</span><span class="dim">›</span></button>`).join("") || '<p class="small dim" style="margin:0 0 6px">None yet.</p>')
+    + ((main.lts || []).length < 4 && main.captain ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${main.id}" data-lt="1">Add a lieutenant</button></div>` : "");
+}
 const ltBlock = (s, c, L) => `<div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
     ${L.map((l, i) => `<div class="pcard"><div class="orow"><span>${esc(l.name)} <span class="small dim">cmd ${l.skill || 1}</span></span></div><div class="row" style="gap:6px;margin:4px 0 0">${dubChip(s, `lt:${c.id}:${i}`, l, 1)}<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make captain</button></div></div>`).join("") || '<p class="small dim" style="margin:0 0 4px">None yet.</p>'}
     ${L.length < 4 ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button></div>` : ""}`;
@@ -507,8 +530,9 @@ function coRowsIn(s, L, away) {
     const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
-    const nl = A.reduce((a, c) => a + (c.lts || []).length, 0);
-    const offs = own ? `<button class="btn" data-a="offopen" data-k="${esc(g.k)}" style="margin:2px 0 8px"><b>Officers</b><span>${caps.length ? `${esc(shortK(caps[0].name))}${nl ? ` and ${nl} lieutenant${nl === 1 ? "" : "s"}` : ", no lieutenants"}` : "No captain yet: raise one"}</span></button>` : "";
+    const LT = own ? ltsOf(s, A) : [], capK = (A.find(c => c.captain && !c.captain.acting) || {}).captain, mid = (A.find(c => !c.splitOff) || m).id;
+    const offs = own ? `<button class="orowbtn" data-a="capone" data-id="${mid}"><span class="olab" style="margin:0">Captain</span><span class="grow">${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span style="color:#d8ac3c">None yet: you lead them</span>'}</span><span class="dim">›</span></button>
+      <button class="orowbtn" data-a="ltlist" data-id="${mid}"><span class="olab" style="margin:0">Lieutenants</span><span class="grow">${LT.length ? `<b>${LT.length}</b> <span class="small dim">${esc(LT.map(x => x.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0]).join(", "))}</span>` : '<span class="small dim">None</span>'}</span><span class="dim">›</span></button>` : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
 }
@@ -1543,6 +1567,8 @@ function renderSheet(name) {
   else if (name === "send") h = sheetSend(s);
   else if (name === "captain") h = sheetCaptain(s);
   else if (name === "officers") h = officersSheet(s) + close;
+  else if (name === "capone") h = capOneSheet(s) + close;
+  else if (name === "lts") h = ltsSheet(s) + close;
   else if (name === "castellan") h = sheetCastellan(s);
   else if (name === "build") h = sheetBuild(s);
   else if (name === "council") h = sheetCouncil(s);
@@ -2014,7 +2040,7 @@ function handle(a, d, el) {
     case "capchoose": { const r = BL.raiseCaptain(s, V.raiseCo, +d.i, V.raiseLt); V.sheet = null; if (r) toast(r); changed({ keep: true }); return; }
     case "capdismiss": { const r = BL.dismissCaptain(s, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "dub": { const r = BL.dub(s, d.r); if (r) toast(r); changed({ keep: true }); return; }
-    case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); changed({ keep: true }); return; }
+    case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
@@ -2212,6 +2238,10 @@ function handle(a, d, el) {
     case "fossil": { deedRes("Raised", () => BL.raiseFossil(s, +d.i)); SFX.spell(); return; }
     case "watch": toast(BL.postWatch(s, +d.n)); changed({ keep: true }); return;
     case "squireto": toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
+    case "capone": V.offCo = +d.id; V.sheet = "capone"; rerender(); return;
+    case "ltlist": V.offCo = +d.id; V.ltSel = null; V.sheet = "lts"; rerender(); return;
+    case "ltdismiss": { const r = BL.dismissCaptain(s, +d.id, +d.i); if (r) toast(r); V.ltSel = null; changed({ keep: true }); return; }
+    case "ltsel": V.ltSel = d.r || null; rerender(true); return;
     case "offopen": V.offK = d.k || null; V.sheet = "officers"; rerender(); return;
     case "sqmovepick": V.sqMove = d.id ? { id: +d.id, k: d.k } : null; rerender(true); return;
     case "sqmove": V.sqMove = null; toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;

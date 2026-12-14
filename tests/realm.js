@@ -61,7 +61,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await shot("13-after-night");
     // army: captains, garrisons
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
-    await tap('[data-a="tab"][data-t="army"]'); await tap('details[data-k^="kind-"] summary'); await tap('[data-a="offopen"]'); await shot("14-army-captain");
+    await tap('[data-a="tab"][data-t="army"]'); await tap('details[data-k^="kind-"] summary'); await tap('[data-a="capone"]'); await shot("14-army-captain");
     await tap('[data-a="capopen"]'); await shot("15-captain-sheet"); await tap('[data-a="close"]');
     await page.evaluate(() => window.scrollTo(0, 3000)); await shot("16-garrisons");
     // court and send
