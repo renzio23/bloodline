@@ -460,30 +460,51 @@ function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(
       <div class="small muted">${C.GEAR[c.gear].name} · ${C.VETERANCY[v].name}${Object.keys(c.drills).length ? ` · drilled: ${Object.keys(c.drills).map(t => C.TACTICS[t].name.toLowerCase()).join(", ")}` : ""}</div>
       ${(() => { const nx = C.VETERANCY[v + 1]; if (!nx) return "";   // v1.3.9 (Renzio): see their progress
         const lo = C.VETERANCY[v].xp, x = Math.max(0, c.xp - lo), need = nx.xp - lo; return `<div class="tiny dim" style="margin-top:4px">${esc(C.VETERANCY[v].name)} · ${Math.floor(x * 10) / 10}/${need} to ${esc(nx.name)} </div>${bar(x, need, "#d8ac3c")}`; })()}
-      ${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button><div class="row" style="margin-top:6px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`) : `<div class="row" style="margin-top:4px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`}
-      ${BL.ownCo && BL.ownCo(c) ? capCtl(s, c) : ""}
+      ${OFFSEC && BL.ownCo && BL.ownCo(c) ? `<div class="small muted" style="margin-top:4px">${k ? `Led by ${esc(k.name)} · cmd ${k.skill || 1}` : "No captain: you lead them"}</div>` + `<div class="row" style="margin-top:4px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy && !c.splitOff && !same[0].splitOff && !(BL.used(s).cos || {})[c.id] && !(BL.used(s).cos || {})[same[0].id] ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>` : k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button><div class="row" style="margin-top:6px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy && !c.splitOff && !same[0].splitOff && !(BL.used(s).cos || {})[c.id] && !(BL.used(s).cos || {})[same[0].id] ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`) : `<div class="row" style="margin-top:4px">${c.gear < 3 && !c.levy ? `<button class="btn" data-a="gear" data-id="${c.id}" ${s.gold >= up ? "" : "disabled"}><b>Re-equip: ${C.GEAR[c.gear + 1].name}</b><span>${fmt(up)} gold</span></button>` : ""}${same.length && !c.levy && !c.splitOff && !same[0].splitOff && !(BL.used(s).cos || {})[c.id] && !(BL.used(s).cos || {})[same[0].id] ? `<button class="btn" data-a="merge" data-id="${c.id}" data-into="${same[0].id}"><b>Merge into ${esc(same[0].name)}</b></button>` : ""}</div>`}
+      ${!OFFSEC && BL.ownCo && BL.ownCo(c) ? capCtl(s, c) : ""}
       ${sw !== null && !c.house && !/stay sellswords/.test(sw) ? `<div class="row" style="margin-top:4px"><button class="btn" data-a="cosworn" data-id="${c.id}" ${sw ? "disabled" : ""}><b>${!sw && BL.swearRoom && BL.swearRoom(s, c) < c.men ? `Take ${fmt(BL.swearRoom(s, c))} into service` : "Take into service"}</b><span>${sw ? esc(sw) : `${fmt(BL.swearCost(s, c))} gold. Wages −20%, no hiring out.${BL.swearRoom && BL.swearRoom(s, c) < c.men ? ` Your lands keep ${fmt(BL.householdCap(s))}; the other ${fmt(c.men - BL.swearRoom(s, c))} stay sellswords.` : ""}`}</span></button></div>` : ""}</div>`; }
 // v1.7.5 (Renzio, like Daenerys choosing Grey Worm): raise your own captains from the ranks
 function capCtl(s, c) {
   const k = c.captain, spare = s.companies.filter(x => x.id !== c.id && (x.lts || []).length && BL.ownCo(x));
-  if (!k) return `<p class="small" style="margin:4px 0 0"><b>No captain.</b> <span class="muted">You lead them yourself; without you they fight without a captain's command.</span></p>
+  if (!k) return `<p class="small muted" style="margin:4px 0 0">No captain: you lead them. Without you, no captain's command.</p>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}">Raise a captain</button>${spare.map(x => x.lts.map((l, i) => `<button class="chip" data-a="ltmove" data-f="${x.id}" data-i="${i}" data-id="${c.id}">Send ${esc(l.name.split(" ")[0])} (cmd ${l.skill})</button>`).join("")).join("")}</div>`;
   return `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${(c.lts || []).length < 4 ? `<button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button>` : ""}<button class="chip" data-a="capdismiss" data-id="${c.id}">Send ${esc(k.name.split(" ")[0])} back to the ranks</button></div>`;
 }
+// v1.7.7 (Renzio): when some of your men are out on a job, show who's free first, under its own subheading
+// v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
+let OFFSEC = 0;
+function officers(s, L) {
+  const U = BL.used(s), out = c => !!(U.cos && U.cos[c.id]);
+  const O = L.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0).sort((a, b) => out(a) - out(b)); if (!O.length) return "";
+  const nl = O.filter(c => c.captain).length + O.reduce((a, c) => a + (c.lts || []).length, 0), nc = O.filter(c => !c.captain).length;
+  return `<div class="co"><div class="top"><b>Officers</b><span class="small muted">${nl} officer${nl === 1 ? "" : "s"}${nc ? ` · ${nc} unled` : ""}</span></div>${(() => { const one = c => { const k = c.captain;
+    return `<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><div class="small"><b>${esc(kindName(c))}</b></div>${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>`) : ""}${capCtl(s, c)}</div>`; ; }, Fr = O.filter(c => !out(c)), Jb = O.filter(out), sub = (l, A) => `<div class="tiny dim" style="margin-top:10px"><b>${l}</b></div>`;
+    return Fr.length && Jb.length ? sub("Stayed home") + Fr.map(one).join("") + sub("On a job") + Jb.map(one).join("") : O.map(one).join(""); })()}</div>`;
+}
+function coRows(s, L, away) {
+  OFFSEC = 1; try { return officers(s, L) + coRowsIn(s, L, away); } finally { OFFSEC = 0; }
+}
+function coRowsIn(s, L, away) {
+  const U = BL.used(s), out = c => !!((U.cos && U.cos[c.id]) || (away || []).includes(c.id)), F = L.filter(c => !out(c)), J = L.filter(out);
+  if (!J.length || !F.length) return L.map(c => coRow(s, c, away)).join("");
+  const n = A => fmt(A.reduce((a, c) => a + c.men, 0));
+  ROWSUB = 1; const h = `<h3 class="sub">Stayed home <span class="pill good">${n(F)} free</span></h3>${F.map(c => coRow(s, c, away)).join("")}<h3 class="sub">On a job this season <span class="pill">${n(J)}</span></h3>${J.map(c => coRow(s, c, away)).join("")}`; ROWSUB = 0;
+  return h;   // the subheadings say it, so the rows just say "Spearmen"
+}
 function coGroups(s, away) {
-  if (s.title < 4) return s.companies.map(c => coRow(s, c, away)).join("");
+  if (s.title < 4) return coRows(s, s.companies, away);
   const Bs = BL.bands(s), H = s.companies.filter(c => c.house), W = s.companies.filter(c => !c.house && !c.band && !c.levy), Lv = s.companies.filter(c => c.levy);
-  let h = H.length ? `<h3 class="grp">Household <span class="pill gold">${fmt(H.reduce((a, c) => a + c.men, 0))}</span></h3>${H.map(c => coRow(s, c, away)).join("")}` : "";
+  let h = H.length ? `<h3 class="grp">Household <span class="pill gold">${fmt(H.reduce((a, c) => a + c.men, 0))}</span></h3>${coRows(s, H, away)}` : "";
   for (const id of Object.keys(Bs)) {
     const B = Bs[id], L = BL.bandCos(s, id); if (!L.length) continue;
     const left = BL.bandLeft(s, id), k = (BL.bandLead(s, id) || {}).captain, rp = BL.bandRenewPrice(s, id);
     h += `<h3 class="grp">${esc(cap1(B.name))} <span class="pill ${left <= 1 ? "bad" : ""}">${left} season${left === 1 ? "" : "s"} left</span></h3><p class="tiny dim" style="margin:0 0 4px">Paid up front, no wages${k ? ` · ${esc(k.name)}, command ${k.skill || 1}` : ""}</p>
-      ${L.map(c => coRow(s, c, away)).join("")}
+      ${coRows(s, L, away)}
       ${left <= 2 ? `<div class="row" style="flex-wrap:wrap">${C.BAND_TERMS.map(T => `<button class="btn center" data-a="bandrenew" data-id="${id}" data-t="${T.k}" ${s.gold >= BL.bandCost(rp, T.k) ? "" : "disabled"}><b>Renew ${esc(T.name.toLowerCase())}</b><span>${fmt(BL.bandCost(rp, T.k))} gold</span></button>`).join("")}</div>` : ""}
       <button class="chip" data-a="bandrel" data-id="${id}" style="margin:2px 0 8px">${V.relAsk === id ? "Tap again: they leave, no refund" : "Release them"}</button>`;
   }
   if (Lv.length) h += `<h3 class="grp">Levies <span class="pill">home at the end of the season</span></h3>${Lv.map(c => coRow(s, c, away)).join("")}`;
-  if (W.length) h += `<h3 class="grp">Sellswords on wages</h3>${W.map(c => coRow(s, c, away)).join("")}`;
+  if (W.length) h += `<h3 class="grp">Sellswords on wages</h3>${coRows(s, W, away)}`;
   return h;
 }
 /* v1.4 (Renzio): after lordship sellswords come as named free companies on contracts, paid up front */
@@ -1606,8 +1627,10 @@ const coLabel = (s, c) => { const grp = x => s.title >= 4 ? (x.levy ? "l" : x.ba
   const base = s.title >= 4 ? `${B ? cap1(B.name.replace(/^the /, "")) : c.levy ? "Levy" : c.house ? "Household" : "Sellsword"} ${C.UNITS[c.type].plural.toLowerCase()}` : C.UNITS[c.type].name;
   return base + twinTag(s, c, same); };
 // v1.7.6 (Renzio: "why is it still 1, 2, 3?"): a kind only splits for the season when part of it went on a job; say so instead of numbering
+let ROWSUB = 0;
 function twinTag(s, c, same) {
   if (same.length < 2) return "";
+  if (ROWSUB && (c.splitOff || c.rejoin || same.some(x => x.rejoin === c.id))) return "";
   const U = BL.used(s), job = U.cos && U.cos[c.id];
   if (c.splitOff || c.rejoin) return " (stayed home)";
   if (job && same.some(x => x.rejoin === c.id)) return " (on a job)";
@@ -1789,15 +1812,14 @@ function contractBoard(s) {
   const P = Object.keys(A.perks);
   if (P.length || A.champs) h += `<div class="tiny dim" style="margin:4px 0 6px">${P.map(t => `<b>${esc(C.CAPTAIN_TRAITS[t].name)}${A.perks[t] !== 1 ? ` ×${A.perks[t]}` : ""}</b>: ${esc(C.COMMAND_PERKS[t] || "")}`).join("<br>")}${A.champs ? `${P.length ? "<br>" : ""}Commanders as champions: +${A.champs} strength` : ""}</div>`;
   // the men: one block per household, free company and the rest, a slider per kind
-  const G = []; for (const c of F) { const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [] }); e.cos.push(c); }
+  // v1.7.7 (Renzio): only the men still free are listed; who is out on a job shows on the Army tab
+  const G = [], BU = BL.used(s), AWAY = BL.awayCompanies ? BL.awayCompanies(s) : [];
+  for (const c of F) { if (!(c.men > 0)) continue; const fr = true; const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [], busy: [] }); (fr ? e.cos : e.busy).push(c); }
+  const busyLine = c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}${AWAY.includes(c.id) ? " (away with a lord)" : BU.cos[c.id] ? "" : " (busy)"}`;
   h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label><p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other contracts this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))}</b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
-  // v1.5.9 (Renzio: "6,000 men but I can only send 2,800"): say who can't go this season, and why
-  { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], busy = s.companies.filter(c => c.men > 0 && !F.includes(c));
-    if (busy.length) { const by = {}; for (const c of busy) { const why = away.includes(c.id) ? "away with a lord" : U.cos[c.id] ? "already on a job this season" : "busy"; (by[why] = by[why] || []).push(c); }
-      h += `<p class="small" style="margin:6px 0 2px"><b>Not free this season: ${fmt(busy.reduce((a, c) => a + c.men, 0))} men.</b> ${Object.keys(by).map(w => `${by[w].map(c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}`).join(", ")}: ${w}`).join(". ")}. The rest of each kind is free above.</p>`; } }
   h += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const sent = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number), seatCo = (sent[0] || (F[0] || {}).id);
   const attr = lead.co ? `data-cap="${lead.co.id}"` : lead.who ? `data-cap="${seatCo}" data-by="${lead.k.slice(3)}"` : "";

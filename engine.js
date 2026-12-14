@@ -979,7 +979,8 @@ function genContracts(s) {
   if (T >= 3 || men >= 350) kinds.push(["skirmish", 4]);
   // v1.7.3 (Renzio): a fuller board, from a few stragglers to more than you can handle
   const n = ri(s, 5, 6);
-  for (let i = 0; i < n; i++) out.push(makeContract(s, wpick(s, kinds), men, i, n));
+  // v1.7.7: try each kind once before repeating one, and repeats get their own name
+  for (let i = 0; i < n; i++) { const left = kinds.filter(k => !out.some(c => c.kind === k[0])); out.push(makeContract(s, wpick(s, left.length ? left : kinds), men, i, n)); }
   return out;
 }
 const ENEMY = {
@@ -998,7 +999,7 @@ function makeContract(s, kind, men, i, n) {
   const pw = armyPower(s) + BL.heroWorth(s);
   const L = LADDER[Math.min(LADDER.length - 1, n === 5 && i >= 4 ? 5 : i)] || [0.55, 1.35], mult = rf(s, L[0], L[1]);
   const K = BL.start(s), HP = BL.hplace, HM = BL.home(s);
-  const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: "Guard a salt caravan", desc: "Escort a caravan. It may be ambushed, or not." },
+  const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: `Guard a ${["salt", "wool", "wine", "grain", "silver", "spice"][i % 6]} caravan`, desc: "Escort a caravan. It may be ambushed, or not." },
     bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
     raiders: { place: pick(s, [HP(K.grant), HP(K.battle), HP(K.town)]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
     pass: { place: K.pass, enemy: "clansmen", att: "them", name: `Hold ${HM.pass.replace(/^the /, "the ")} for a season`, desc: K.prov === "dusk" ? "Saltreach raiders want the causeway. Hold it." : "Clansmen want the pass. Hold it." },

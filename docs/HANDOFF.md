@@ -7,7 +7,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 ## v1.7.7 built, not pushed yet: no more "Spearmen 1, 2" mid-season
 - Renzio saw "Spearmen 1 / Spearmen 2" on the Army tab after v1.7.5. Not a merge bug: when part of a kind goes on a job, the rest split off for the season (v1.7.3) and rejoin at season's end. ui.js twinTag now labels them "(on a job)" and "(stayed home)" instead of numbers (Army rows and coLabel everywhere).
-- Fuzz 40 lives 0 errors; ui/realm/court/crown phone tests pass.
+- Then (his asks): Army tab rows sit under "Stayed home" (with N free) / "On a job this season" subheadings, stayed home on top, rows just say "Spearmen"; Merge hidden while either half is split or busy.
+- Officers section (his pick of 2): one box at the top of each company (BL.ownCo companies) with each kind's captain, lieutenants, Replace captain, Raise / Add a lieutenant / Send back / Send <lt>; also split Stayed home / On a job. Unit rows show one line "Led by X · cmd N" or "No captain: you lead them" plus gear/merge. ui.js officers(), OFFSEC flag, coRows wraps coRowsIn.
+- Contract board (his ask): only the men still free, under each company/household heading; the old "Not free this season" paragraph is gone (who is out shows on the Army tab).
+- Board: genContracts tries each contract kind once before repeating one; caravans vary their cargo (salt/wool/wine/grain/silver/spice) so the board no longer shows two "Guard a salt caravan".
+- Fuzz 100 lives 0 errors; ui/realm/court phone tests pass.
 
 ## v1.7.6 pushed live (fab3603): captains stay with the men at home
 - Renzio's report: after one contract (Rosamund leading, part of each kind sent), the board offered only "You" for the men still free. Cause: BL.splitSend kept the captain with the part that went, so the split-off rest had none (v1.7.5 gives new companies no captain). Fix: splitSend(s, c, n, leads): a captain who is not the leader or a co-commander (opt.captain / opt.co2) stays with the men at home, with the lieutenants; rejoinSplits brings captains home (one leads, the other joins the lieutenants).
