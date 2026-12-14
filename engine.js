@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.4";
+BL.VERSION = "1.7.5";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1412,6 +1412,28 @@ BL.deadShow = function (s, b) {
   return { sk: q.skeleton || 0, gh: q.ghoul || 0, dk: q.deathknight || 0, be: (q.creatures || []).length, lead: b.hollowHost && b.led && (s.hollow.dkNames || []).includes(b.led.name) ? b.led.name : q.deathknight && BL.dkCommand ? BL.dkCommand(s, q).name || null : null };   // v1.7.1: the knight you sent leads the dead
 };
 // v1.7.3 (Renzio's idea): men you didn't send split off for the season and can take other work; they rejoin at season end
+/* v1.7.4 (Renzio, again: one block per kind in each company, no "Spearmen 1, 2, 3"): companies of the same kind and the
+   same standing (household or sellswords, levy, an offer to serve, a free company) fold into one. The best captain leads;
+   the others serve under them as lieutenants. Veterancy and gear average by headcount; drills are pooled.
+   Companies already used this season stay apart until it turns (their jobs are tracked by company). */
+BL.mergeKinds = function (s, all) {
+  const U = BL.used(s), busy = id => !all && U.cos && U.cos[id], key = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|"), by = {};
+  for (const c of s.companies) { if (c.splitOff || c.rejoin || busy(c.id) || !(c.men > 0)) continue; (by[key(c)] = by[key(c)] || []).push(c); }
+  const gone = new Set();
+  for (const k in by) {
+    const G = by[k]; if (G.length < 2) continue;
+    const cap = c => c.captain ? (c.captain.skill || 0) * 10 + (c.captain.sword || 0) : -1;
+    G.sort((a, b) => cap(b) - cap(a) || b.men - a.men); const m = G[0], tot = G.reduce((a, c) => a + c.men, 0);
+    m.xp = G.reduce((a, c) => a + (c.xp || 0) * c.men, 0) / tot; m.gear = Math.round(G.reduce((a, c) => a + (c.gear || 1) * c.men, 0) / tot);
+    m.fresh = G.reduce((a, c) => a + (c.fresh || 0), 0) || m.fresh; m.drills = Object.assign({}, ...G.map(c => c.drills || {}));
+    m.lts = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort((a, b) => (b.skill || 0) - (a.skill || 0)).slice(0, 4);
+    m.born = Math.min(...G.map(c => c.born || 0)); m.men = tot;
+    for (const c of G.slice(1)) gone.add(c.id);
+  }
+  if (gone.size) s.companies = s.companies.filter(c => !gone.has(c.id));
+  // a fallen captain's place goes to the best lieutenant
+  for (const c of s.companies) if (!c.captain && c.lts && c.lts.length) c.captain = c.lts.shift();
+};
 function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {
     const p = s.companies.find(c => c.id === r.rejoin && c.men > 0);
@@ -1448,7 +1470,7 @@ const CHAIN = {
 
 /* ---------- season end ---------- */
 function endSeason(s) {
-  rejoinSplits(s);
+  rejoinSplits(s); BL.mergeKinds(s, 1);
   const men = BL.men(s);
   // idle companies hire out for garrison and escort work
   const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;
@@ -1620,6 +1642,7 @@ BL.load = function (json) {
   if (s.v > BL.SAVE_V) throw new Error("This save is from a newer version.");
   s.stack = s.stack || []; s.queue = s.queue || []; s.report = s.report || []; s.sys = s.sys || [];
   if (BL.migrate) BL.migrate(s);
+  if (s.companies) BL.mergeKinds(s);   // v1.7.4
   return s;
 };
 

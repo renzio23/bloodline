@@ -205,7 +205,7 @@ BL.captainsAfterBattle = function (s, b) {
     if (r === "dead") {
       say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd);
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
-      const st = s.realm && s.realm.standouts && s.realm.standouts.shift();
+      const st = c.lts && c.lts.length ? c.lts.shift() : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.newCaptain(s, { bond: 20 });
       say(s, `${c.captain.name} takes command of ${c.name}.`);
     } else if (r === "hurt") {

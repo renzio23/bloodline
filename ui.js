@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.4";              // keep in step with sw.js
+const APP_VERSION = "v1.7.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -450,7 +450,7 @@ function captainLine(c) {
   const k = c.captain; if (!k) return "";
   const known = (k.known || []).map(t => C.CAPTAIN_TRAITS[t].name), hidden = (k.traits || []).length - (k.known || []).length;
   const hurt = BL.hurt && S && BL.hurt(S, k) ? ` · <span style="color:var(--bad)">wounded, back in ${k.hurt - S.turn} season${k.hurt - S.turn === 1 ? "" : "s"}</span>` : "";   // v1.4
-  return `${c.band && c.lead ? "Commander" : "Captain"} ${esc(k.name)} · command ${k.skill || 1}${known.length ? ` · ${esc(known.join(", "))}` : ""}${hidden > 0 ? " · ?" : ""}${hurt}`;
+  return `${c.band && c.lead ? "Commander" : "Captain"} ${esc(k.name)} · command ${k.skill || 1}${known.length ? ` · ${esc(known.join(", "))}` : ""}${hidden > 0 ? " · ?" : ""}${hurt}${(c.lts || []).length ? `<br><span class="tiny dim">Under them: ${c.lts.map(x => esc(x.name.split(" ")[0])).join(", ")}</span>` : ""}`;   // v1.7.4: lieutenants from merged companies
 }
 /* v1.4 (Renzio): after lordship your men sit under headings: the household, each free company on contract, then sellswords on wages */
 function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(c, c.gear + 1, s) : 0; const same = s.companies.filter(x => x.type === c.type && x.id !== c.id && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy), k = c.captain;
