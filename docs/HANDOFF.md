@@ -12,6 +12,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - "Make X captain" chip (BL.promoteLt): the lieutenant becomes captain, the old captain a lieutenant.
 - Lieutenants can ride as co-commanders (opt.lt2 = "coId:i"; army.js armySetup adds them at half weight); on the board they sit behind a "+ lieutenants" chip. They never lead from the "Who leads" list unless standing in for an absent captain.
 - His rule: a lieutenant standing in leads only when no captain or seat holder rides; the board hides captains/seats as co-commanders under an acting lieutenant and BL.act drops them too.
+- Rank at a glance (his ask): chips and kind lines say "Capt. Bastian" / "Lt. Reynard"; captain details read "Lieutenant (standing in)" for a stand-in and list "Lieutenants: Name cmd N".
 - Fuzz 220 lives 0 errors; 56 old saves; FOCUS sim 200: Lord median s39 (y10); ui/realm/court phone tests pass.
 
 ## v1.7.7 pushed live (7e1de2c): no more "Spearmen 1, 2" mid-season
