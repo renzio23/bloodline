@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.5";              // keep in step with sw.js
+const APP_VERSION = "v1.7.6";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1789,7 +1789,7 @@ function contractBoard(s) {
   // v1.5.9 (Renzio: "6,000 men but I can only send 2,800"): say who can't go this season, and why
   { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], busy = s.companies.filter(c => c.men > 0 && !F.includes(c));
     if (busy.length) { const by = {}; for (const c of busy) { const why = away.includes(c.id) ? "away with a lord" : U.cos[c.id] ? "already on a job this season" : "busy"; (by[why] = by[why] || []).push(c); }
-      h += `<p class="small" style="margin:6px 0 2px"><b>Not free this season: ${fmt(busy.reduce((a, c) => a + c.men, 0))} men.</b> ${Object.keys(by).map(w => `${by[w].map(c => `${esc(cap1(grpName(s, grpOf(s, c))))} ${esc(kindName(c).toLowerCase())} (${fmt(c.men)})`).join(", ")}: ${w}`).join(". ")}. Each company does one job a season.</p>`; } }
+      h += `<p class="small" style="margin:6px 0 2px"><b>Not free this season: ${fmt(busy.reduce((a, c) => a + c.men, 0))} men.</b> ${Object.keys(by).map(w => `${by[w].map(c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}`).join(", ")}: ${w}`).join(". ")}. The rest of each kind is free above.</p>`; } }
   h += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const sent = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number), seatCo = (sent[0] || (F[0] || {}).id);
   const attr = lead.co ? `data-cap="${lead.co.id}"` : lead.who ? `data-cap="${seatCo}" data-by="${lead.k.slice(3)}"` : "";

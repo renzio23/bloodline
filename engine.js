@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.5";
+BL.VERSION = "1.7.6";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -349,7 +349,7 @@ BL.act = function (s, id, opt = {}) {
     const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
     if (opt.captain && !pick.some(c => c.id === opt.captain)) pick.push(free.find(c => c.id === opt.captain));
     const go = (pick.length ? pick : free).filter(Boolean);
-    if (opt.send) for (const c of go) BL.splitSend(s, c, Math.round(+opt.send[c.id] || 0));   // v1.7.3: the rest stay free this season
+    if (opt.send) { const cmd = [opt.captain].concat((opt.co2 || []).map(Number)); for (const c of go) BL.splitSend(s, c, Math.round(+opt.send[c.id] || 0), cmd.includes(c.id)); }   // v1.7.3: the rest stay free this season; v1.7.6: a captain who isn't leading stays with them
     for (const c of go) U.cos[c.id] = id;
     U.cur = go.map(c => c.id); U.co = id;
   } else U.cur = null;
@@ -1471,15 +1471,17 @@ BL.mergeKinds = function (s, all) {
 function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {
     const p = s.companies.find(c => c.id === r.rejoin && c.men > 0);
-    if (p && p.type === r.type) { const tot = p.men + r.men; if (tot > 0) p.xp = Math.round(((p.xp || 0) * p.men + (r.xp || 0) * r.men) / tot); p.men = tot; r.men = 0; }
+    if (p && p.type === r.type) { const tot = p.men + r.men; if (tot > 0) p.xp = Math.round(((p.xp || 0) * p.men + (r.xp || 0) * r.men) / tot); p.men = tot; r.men = 0;
+      if (r.captain && !p.captain) { p.captain = r.captain; p.raise = 0; } else if (r.captain && r.captain !== p.captain) p.lts = (p.lts || []).concat(r.captain); p.lts = (p.lts || []).concat(r.lts || []).slice(0, 4); }   // v1.7.6: captains come home with their men
     else r.rejoin = 0;
   }
   s.companies = s.companies.filter(c => !(c.rejoin && c.men <= 0) && !(c.splitOff && c.men <= 0));
 }
-BL.splitSend = function (s, c, n) {
+BL.splitSend = function (s, c, n, leads) {
   if (!(n > 0) || n >= c.men) return null;
   const rest = newCompany(s, c.type, c.men - n, c.name);
   Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1 });
+  if (!leads && BL.ownCo && BL.ownCo(c)) { rest.captain = c.captain; rest.lts = c.lts || []; c.captain = null; c.lts = []; }   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
   c.men = n; return rest;
 };
 BL.battleContinue = function (s) {

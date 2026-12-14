@@ -5,6 +5,11 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.6 built, not pushed yet: captains stay with the men at home
+- Renzio's report: after one contract (Rosamund leading, part of each kind sent), the board offered only "You" for the men still free. Cause: BL.splitSend kept the captain with the part that went, so the split-off rest had none (v1.7.5 gives new companies no captain). Fix: splitSend(s, c, n, leads): a captain who is not the leader or a co-commander (opt.captain / opt.co2) stays with the men at home, with the lieutenants; rejoinSplits brings captains home (one leads, the other joins the lieutenants).
+- Busy line on the board now reads "56 spearmen with Rosamund, 39 archers ...: already on a job this season. The rest of each kind is free above."
+- Fuzz 160 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
+
 ## v1.7.5 pushed live (89389c9): one block per kind, captains you raise
 - His reminder (we'd agreed one block per kind): BL.mergeKinds folds same-kind companies of the same standing (key type|house|band|levy|offer; not split-offs) into one, skipping companies used this season; runs on load and at the start of endSeason (after rejoinSplits). Best captain (skill, then sword) leads; the others go to c.lts (max 4, shown "Under them: ..."); xp and gear weighted by men; drills pooled. A fallen captain's place goes to a lieutenant first (army.js).
 - His Grey Worm idea (his pick "Raise from the ranks"): newCompany gives captain null + raise:1; realm.js's captain repair skips raise companies. BL.captainChoices (3 men from the ranks, command ri(1,3)+vet rank, cached per season), BL.raiseCaptain (captain, or lieutenant if one leads), BL.dismissCaptain, BL.moveLt (send a lieutenant to lead a captainless unit; his ask for loose sellswords). Army tab rows: Raise a captain / Add a lieutenant / Send back to the ranks / Send <lieutenant>; sheet "raisecap". Own captains who die leave the unit captainless unless a lieutenant steps up. Free companies and levies bring captains. Bot raises the best man.
