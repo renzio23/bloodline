@@ -322,6 +322,25 @@ BL.isKnight = s => !!(s.hero.knight && !s.hero.knight.stripped);
 BL.styledName = s => (BL.isKnight(s) ? (s.hero.sex === "f" ? "Dame " : "Ser ") : "") + BL.heroName(s);
 const aLord = s => { const L = s.realm && Object.values(s.realm.hold || {}).map(r => r.lord).filter(l => l && !l.dead && l.name); const l = L && L.length ? pick(s, L) : null; s.kSex = l ? l.sex || "m" : "m"; return l ? l.name : "Ser Hollis Brand, a hedge knight"; };
 const kHe = s => s.kSex === "f" ? "she" : "he";
+// v1.7.9 (Renzio's pick): a knight may dub their own people, for deeds: captains, lieutenants, your council
+function dubTarget(s, ref) { const [kind, a, b] = String(ref).split(":"); if (kind === "seat") return s.court && s.court.seats[a] || null;
+  const c = s.companies.find(x => x.id === +a); return !c ? null : kind === "lt" ? (c.lts || [])[+b] || null : c.captain || null; }
+BL.canDub = function (s, ref) {
+  const p = dubTarget(s, ref); if (!p) return "No one there.";
+  if (/^(Ser|Dame) /.test(p.name)) return `${p.name.split(" ").slice(0, 2).join(" ")} is already a knight.`;
+  if (!BL.isKnight(s)) return "Only a knight can make a knight.";
+  if (s.dubTurn === s.turn) return "You've knighted someone this season already.";
+  const served = p.since != null ? s.turn - p.since : 0;
+  if (!((p.battles || 0) >= 3 || p.deed || served >= 8)) return `after 3 battles or 2 years' service (${p.battles || 0} so far)`;
+  return "";
+};
+BL.dub = function (s, ref) {
+  const why = BL.canDub(s, ref); if (why) return why;
+  const p = dubTarget(s, ref), old = p.name; s.dubTurn = s.turn;
+  p.name = `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`; p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
+  chron(s, `${BL.styledName(s)} knighted ${old}.`, true); say(s, `${old} kneels; you touch the blade to each shoulder. Rise, ${p.name}.`);
+  return `Rise, ${p.name}. Loyalty up, +2 renown.`;
+};
 BL.knightDeed = function (s, n, how) {
   const h = KN(s); if (s.dead || h.knight) return "";
   h.kd += n; h.kdLast = how;
