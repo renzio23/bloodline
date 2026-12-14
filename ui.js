@@ -279,7 +279,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`;
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`;
 }
 function actsSheet(s) {
   const g = ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
@@ -589,9 +589,22 @@ function squiresCard(s) {
   if (!BL.squires || (s.title < 4 && !(BL.isKnight(s) || BL.squires(s).length))) return ""; const Q = BL.squires(s);
   const tutors = [["you", "You"]].concat((s.court ? s.court.wall : []).map(w => [String(w.id), w.name.replace(/,.*$/, "")]));
   return `<div class="card"><h2>Squires <span class="pill">${Q.length} of ${BL.squireCap(s)}</span> ${ibtn("sqhelp")}</h2>${itxt("sqhelp", "Lords' children and promising commoners ask to squire in your hall, around 10 to 12 years old. Put each with a knight of your Pillars, or yourself: they learn that knight's sword, and their ways, good or bad. They're knighted at 16, or earlier after a proven deed in battle. A seat among the Pillars needs 15 at least, and under 18 only with a deed. A great house's child raised here will remember it when they rule.")}
-    ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}. ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
-      <div class="row"><button class="chip" data-a="sqspar" data-id="${q.id}" ${BL.canSpar(s, q) ? "disabled" : ""}>Spar · 1 action</button><button class="chip ${q.rides ? "on" : ""}" data-a="sqride" data-id="${q.id}" ${!q.rides && BL.sqAge(s, q) < 12 ? "disabled" : ""}>${q.rides ? "Rides with you ✓" : "Ride with me"}</button></div>
-      <div class="row"><span class="small dim" style="align-self:center">Move to</span>${tutors.filter(([id]) => String(q.knight) !== id).slice(0, 4).map(([id, n]) => `<button class="chip" data-a="squireto" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div></div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}</div>`;
+    ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}.${q.rides ? " Rides with you." : ""} ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
+      </div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}${Q.length ? `<button class="btn center" data-a="sheet" data-s="squires" style="margin-top:6px"><b>Squire actions</b></button>` : ""}</div>`;
+}
+// v1.7.9 (Renzio): squire actions live in their own pop-up, like Train and Fight and explore
+function sqTile(s) { if (!BL.squires || !BL.squires(s).length) return ""; const Q = BL.squires(s), ok = Q.filter(q => !BL.canSpar(s, q)).length;
+  return `<button class="tile grpt${ok ? "" : " no"}" data-a="sheet" data-s="squires"><b>Squires</b><i class="dim">${ok} of ${Q.length} ready</i></button>`; }
+function squiresSheet(s) {
+  const Q = BL.squires(s), tutors = [["you", "You"]].concat((s.court ? s.court.wall : []).map(w => [String(w.id), w.name.replace(/,.*$/, "")]));
+  return `<h2>Squires</h2>` + Q.map(q => { const t = BL.sqTutor(s, q), why = BL.canSpar(s, q), young = BL.sqAge(s, q) < 12, mv = BL.canMoveSquire(s, q), M = V.sqMove && V.sqMove.id === q.id ? V.sqMove : null;
+    const opts = tutors.filter(([id]) => String(q.knight) !== id).slice(0, 4);
+    return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div>
+      <p class="small muted" style="margin:2px 0 6px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}. Taught by ${t ? (t.you ? "you" : esc(t.name)) : "no one"}.</p>
+      <div class="row"><button class="btn center" data-a="sqspar" data-id="${q.id}" ${why ? "disabled" : ""}><b>Spar</b><span>${esc(why || "1 action. Skill and bond up, sword xp for you.")}</span></button>
+      <button class="btn center" data-a="sqride" data-id="${q.id}" ${!q.rides && young ? "disabled" : ""}><b>${q.rides ? "Leave at home" : "Ride with me"}</b><span>${q.rides ? "They ride to your battles now." : young ? "12 at least." : "Learn faster in battle, may earn a deed, may be hurt."}</span></button></div>
+      ${M ? `<div class="tiledet"><p class="small" style="margin:0">Send ${esc(q.name)} to ${esc((tutors.find(x => x[0] === M.k) || [0, "?"])[1])}? You can only change a squire's teacher once a year.</p><div class="row"><button class="btn primary center" data-a="sqmove" data-id="${q.id}" data-k="${esc(M.k)}"><b>Confirm</b></button><button class="btn center" data-a="sqmovepick" data-id=""><b>Cancel</b></button></div></div>`
+      : q.knight == null ? `<p class="small" style="margin:6px 0 2px">Choose a teacher</p><div class="row">${opts.map(([id, n]) => `<button class="chip" data-a="sqmovepick" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div>` : opts.length ? fold(`sqmv-${q.id}`, `<span class="small">Change teacher</span>`, mv ? `<p class="small dim" style="margin:4px 0">${esc(mv)}</p>` : `<div class="row">${opts.map(([id, n]) => `<button class="chip" data-a="sqmovepick" data-id="${q.id}" data-k="${id}">${esc(n)}</button>`).join("")}</div>`) : ""}</div>`; }).join("");
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);
@@ -1433,6 +1446,8 @@ function renderSheet(name) {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
     h = actsSheet(s) + close;
+  } else if (name === "squires") {
+    h = squiresSheet(s) + close;
   } else if (name === "seat") {
     h = seatDetail(s, V.seatK) + close;
   } else if (name === "recruit") {
@@ -2174,6 +2189,8 @@ function handle(a, d, el) {
     case "fossil": { deedRes("Raised", () => BL.raiseFossil(s, +d.i)); SFX.spell(); return; }
     case "watch": toast(BL.postWatch(s, +d.n)); changed({ keep: true }); return;
     case "squireto": toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
+    case "sqmovepick": V.sqMove = d.id ? { id: +d.id, k: d.k } : null; rerender(true); return;
+    case "sqmove": V.sqMove = null; toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
     case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
     case "sqride": toast(BL.squireRide(s, +d.id)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;

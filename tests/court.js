@@ -82,7 +82,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const s = window.__BL_UI.S; s.sqOffer = { id: 99, sex: "m", born: s.year - 11, rank: 0, habits: [], knight: null, deed: 0, name: "Pip Harrow", from: "common" }; window.BL._.openEvent(s, "squire_offer"); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "squire offer")) { await shot("04h-squire-offer"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await tap('[data-a="tab"][data-t="army"]');
-    if (await need('[data-a="squireto"][data-k="you"]', "squire assign")) { await tap('[data-a="squireto"][data-k="you"]'); await shot("04i-squires");
+    // v1.7.9: squire actions moved to their own pop-up; choosing a teacher needs a confirm
+    await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = "squires"; window.__BL_UI.render(); });
+    if (await need('[data-a="sqmovepick"][data-k="you"]', "squire assign")) { await tap('[data-a="sqmovepick"][data-k="you"]'); await tap('[data-a="sqmove"]'); await shot("04i-squires");
       if (!(await page.evaluate(() => (window.__BL_UI.S.squires || []).some(q => q.knight === "you")))) errors.push(`${tag}: squire not assigned`); }
     await tap('[data-a="tab"][data-t="court"]');
     // the Last Wall

@@ -258,9 +258,13 @@ ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire fo
       chron(s, `Took ${q.name} as a squire.`); return `${q.name} carries your shield from today. Put them with a knight on the Army tab.`; } },
     { t: "Not this year", go(s) { const q = s.sqOffer; s.sqOffer = null; if (q && q.from.startsWith("lord:")) { const L = s.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op - 3, 0, 100); } return "They go home. Maybe another year."; } }
   ] });
+// v1.7.9 (Renzio): a squire's teacher isn't swapped on a whim: once a year
+BL.canMoveSquire = (s, q) => q && q.moved != null && s.turn - q.moved < 4 ? `Already moved this year: again in ${4 - (s.turn - q.moved)} season${4 - (s.turn - q.moved) === 1 ? "" : "s"}.` : "";
 BL.assignSquire = function (s, sqId, knight) {
   const q = SQ(s).find(x => x.id === sqId); if (!q || q.done) return "";
   if (knight !== "you" && !(s.court && s.court.wall.some(w => w.id === +knight))) return "No such knight.";
+  const why = BL.canMoveSquire(s, q); if (why) return why;
+  if (q.knight != null && String(q.knight) !== String(knight)) q.moved = s.turn;
   q.knight = knight === "you" ? "you" : +knight; const t = BL.sqTutor(s, q);
   return `${q.name} will squire for ${t.you ? "you" : t.name}.`;
 };
