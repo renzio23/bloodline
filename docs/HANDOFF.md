@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 14 Dec 2026. Live: v1.7.6 (fab3603): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 14 Dec 2026. Live: v1.7.7 (7e1de2c): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.7 built, not pushed yet: no more "Spearmen 1, 2" mid-season
+## v1.7.7 pushed live (7e1de2c): no more "Spearmen 1, 2" mid-season
 - Renzio saw "Spearmen 1 / Spearmen 2" on the Army tab after v1.7.5. Not a merge bug: when part of a kind goes on a job, the rest split off for the season (v1.7.3) and rejoin at season's end. ui.js twinTag now labels them "(on a job)" and "(stayed home)" instead of numbers (Army rows and coLabel everywhere).
 - Then (his asks): Army tab rows sit under "Stayed home" (with N free) / "On a job this season" subheadings, stayed home on top, rows just say "Spearmen"; Merge hidden while either half is split or busy.
 - Officers section (his pick of 2): one box at the top of each company (BL.ownCo companies) with each kind's captain, lieutenants, Replace captain, Raise / Add a lieutenant / Send back / Send <lt>; also split Stayed home / On a job. Unit rows show one line "Led by X · cmd N" or "No captain: you lead them" plus gear/merge. ui.js officers(), OFFSEC flag, coRows wraps coRowsIn.
