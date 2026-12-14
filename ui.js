@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.8";              // keep in step with sw.js
+const APP_VERSION = "v1.7.9";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -492,7 +492,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G; }
 function coRowsIn(s, L, away) {
   return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
-    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${caps[0].acting ? "Lt." : "Capt."} ${esc(caps[0].name.replace(/^(Ser|Dame) /, "").split(" ")[0])}, cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
+    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
     const offs = own ? (caps.length ? A.filter(c => c.captain).map(c => `<div style="margin:2px 0 8px">${capDetails(s, c, c.captain)}</div>`).join("") : `<div style="margin:2px 0 8px">${capCtl(s, A.find(c => !c.splitOff) || m)}</div>`) : "";
@@ -1781,16 +1781,17 @@ const kindName = c => C.UNITS[c.type] ? C.UNITS[c.type].name : c.type;
 const kindTwin = (s, c) => { if (s.title < 4) return coLabel(s, c); const tw = s.companies.filter(x => x.type === c.type && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy); return kindName(c) + (tw.length > 1 ? ` ${tw.indexOf(c) + 1}` : ""); };
 const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pillar:") ? "Pillar" : BL.seatName(S, "marshal");
 const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
+const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };   // v1.7.8: knights keep their Ser
 function boardSend(s) { const out = {}; for (const c of BL.freeCos(s)) { const v = V.send && V.send[c.id]; out[c.id] = v == null ? c.men : Math.max(0, Math.min(c.men, Math.round(v))); } return out; }
 function boardLeaders(s) {
   const L = [{ k: "you", name: "You", sub: s.hero.name }];
   for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) L.push({ k: "by:" + p.by, name: lab2(p.by), sub: short(p.name), skill: p.skill, sword: p.sword, traits: [], who: p });
   for (const c of BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1)))
-    L.push({ k: "co:" + c.id, name: (c.captain.acting ? "Lt. " : "Capt. ") + short(c.captain.name), sub: (s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase()), skill: BL.cmdOf(c.captain), sword: c.captain.sword, traits: c.captain.known || [], co: c });
+    L.push({ k: "co:" + c.id, name: shortK(c.captain.name), sub: (c.captain.acting ? "lieutenant · " : "captain · ") + (s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase()), skill: BL.cmdOf(c.captain), sword: c.captain.sword, traits: c.captain.known || [], co: c });
   return L;
 }
 // v1.7.8 (Renzio): lieutenants can ride as co-commanders (behind "+ lieutenants"); they lead only the men at home while their captain is out
-function boardLts(s) { const L = []; for (const c of BL.freeCos(s)) (c.lts || []).forEach((l, i) => { if (!BL.hurt(s, l)) L.push({ k: `lt:${c.id}:${i}`, name: "Lt. " + short(l.name), sub: kindName(c).toLowerCase(), skill: l.skill || 1, sword: l.sword, traits: l.known || [], lt: 1 }); }); return L; }
+function boardLts(s) { const L = []; for (const c of BL.freeCos(s)) (c.lts || []).forEach((l, i) => { if (!BL.hurt(s, l)) L.push({ k: `lt:${c.id}:${i}`, name: shortK(l.name), sub: "lieutenant · " + kindName(c).toLowerCase(), skill: l.skill || 1, sword: l.sword, traits: l.known || [], lt: 1 }); }); return L; }
 function boardLead(s) {
   const L = boardLeaders(s), cur = L.find(x => x.k === V.lead); if (cur) return cur;
   const first = s.contracts[0], youOk = first && !BL.canLead(s, "contracts", { id: first.id });

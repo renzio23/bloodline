@@ -1,9 +1,13 @@
 # Bloodline: handoff
 
-**Last updated: 14 Dec 2026. Live: v1.7.8 (2f40d78): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Built: v1.7.9 (not pushed). Live: v1.7.8 (2f40d78): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.7.9 built, not pushed yet: rank without "Capt. Ser"
+- Renzio: "Capt. Ser feels and looks weird"; and how do knights / King's Pillars who captain show? Names keep their own style (knights keep Ser/Dame via ui.js shortK), the rank goes after: board chips "Ser Halloran  captain · archers · cmd 5", "Reynard  lieutenant · spearmen · cmd 3"; kind lines "Bastian, captain · cmd 2". Seat holders (First Pillar, Marshal) still show their seat name.
+- ui/realm/court phone tests pass.
 
 ## v1.7.8 pushed live (2f40d78): lieutenants that matter
 - Renzio asked what lieutenants did (only backups: step up when a captain dies/is dismissed, can be moved to a captainless kind, extra captains become lieutenants on merge). His OK on the recommended upgrade, plus his follow-ups:
