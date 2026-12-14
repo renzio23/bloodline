@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Built: v1.8.1 (not pushed). Live: v1.8.0 (84355fc): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.1 (c51bc42): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.8.1 built, not pushed yet: Captain / Lieutenants rows easier to spot; same for the Unburied
+## v1.8.1 pushed live (c51bc42): Captain / Lieutenants rows easier to spot; same for the Unburied
 - Renzio: colour the boxes so they stand out; the lieutenants line looked awkward. Captain row: gold tint and border (.orowbtn.ocap), Lieutenants row: blue tint (.olt). Both two lines: small label on top ("CAPTAIN", "LIEUTENANTS · 3"), name / first names below, › on the right.
 - Same pattern for the Unburied (his yes): in the Army tab's Unburied panel, a Marshal row (violet, .omar) and a Death knights row (".odk", count + first names) replace the stacked Champions card. Both open the "dks" pop-up (dksSheet; V.dkSel picks one): the list, or one knight's card (dkCard: rank, battles, next rank, what they do leading the dead, Rename, Name X marshal) with "← All death knights". Free. tests/darkness.js opens the pop-up to name the marshal.
 - ui/realm/darkness tests pass, fuzz 20 lives 0 errors.
