@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.9";              // keep in step with sw.js
+const APP_VERSION = "v1.8.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -473,7 +473,17 @@ function capCtl(s, c) {
 // v1.7.7 (Renzio): when some of your men are out on a job, show who's free first, under its own subheading
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
 let OFFSEC = 0, INFOLD = 0;
-const capDetails = (s, c, k) => `<p class="small" style="margin:0 0 4px">${captainLine(c)}</p><dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>${capCtl(s, c)}`;
+// v1.7.9 (Renzio: captain shown once, cleaner): a Captain block and a Lieutenants block, one row per person, buttons beside who they act on
+const capDetails = (s, c, k) => { const first = n => esc(n.replace(/^(Ser|Dame) /, "").split(" ")[0]), L = c.lts || [];
+  const hurt = BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
+  const lab = c.band && c.lead ? "Commander" : k.acting ? "Lieutenant, standing in" : "Captain";
+  return `<div class="olab">${lab}</div><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
+    <p class="small muted" style="margin:2px 0 4px">${k.age || "?"} · Sword ${R[k.sword || 0]} · ${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)}) · ${k.battles || 0} battle${k.battles === 1 ? "" : "s"}</p>${hurt}
+    ${(k.known || []).map(tr => `<p class="small" style="margin:2px 0"><b>${esc(C.CAPTAIN_TRAITS[tr].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[tr].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="small dim" style="margin:2px 0">There's something about ${first(k.name)} you haven't worked out yet.</p>` : ""}
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${dubChip(s, "cap:" + c.id, k, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button></div>
+    <div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
+    ${L.map((l, i) => `<div class="orow"><span>${esc(l.name)} <span class="small dim">cmd ${l.skill || 1}</span></span><span class="row" style="gap:6px;margin:0">${dubChip(s, `lt:${c.id}:${i}`, l, 1)}<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make captain</button></span></div>`).join("") || '<p class="small dim" style="margin:0 0 4px">None yet.</p>'}
+    ${L.length < 4 ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button></div>` : ""}`; };
 function officers(s, L) {
   const O = L.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0); if (!O.length) return "";
   const G = kindGroups(O), nl = O.filter(c => c.captain).length + O.reduce((a, c) => a + (c.lts || []).length, 0), nc = G.filter(g => !g.cos.some(c => c.captain)).length;
@@ -695,9 +705,10 @@ function councilTable(s) {
     <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="12" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
 }
 // v1.7.9 (Renzio's pick): knight your own people, for deeds
-function dubChip(s, ref, p) {
+function dubChip(s, ref, p, quiet) {
   if (!BL.canDub || !p || /^(Ser|Dame) /.test(p.name) || !(BL.isKnight && BL.isKnight(s))) return "";
   const why = BL.canDub(s, ref), first = esc(p.name.split(" ")[0]);
+  if (quiet) return why ? "" : `<button class="chip" data-a="dub" data-r="${esc(ref)}">Knight</button>`;   // v1.7.9: beside the person, no reasons
   return why ? `<p class="tiny dim" style="margin:4px 0 0">Can knight ${first} ${esc(why)}</p>` : `<button class="chip" data-a="dub" data-r="${esc(ref)}">Knight ${first}</button>`;
 }
 function seatDetail(s, k) {
