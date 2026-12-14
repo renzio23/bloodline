@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 14 Dec 2026. Live: v1.7.4 (6d6f97a): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 14 Dec 2026. Live: v1.7.5 (89389c9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.5 built, not pushed yet: one block per kind, captains you raise
+## v1.7.5 pushed live (89389c9): one block per kind, captains you raise
 - His reminder (we'd agreed one block per kind): BL.mergeKinds folds same-kind companies of the same standing (key type|house|band|levy|offer; not split-offs) into one, skipping companies used this season; runs on load and at the start of endSeason (after rejoinSplits). Best captain (skill, then sword) leads; the others go to c.lts (max 4, shown "Under them: ..."); xp and gear weighted by men; drills pooled. A fallen captain's place goes to a lieutenant first (army.js).
 - His Grey Worm idea (his pick "Raise from the ranks"): newCompany gives captain null + raise:1; realm.js's captain repair skips raise companies. BL.captainChoices (3 men from the ranks, command ri(1,3)+vet rank, cached per season), BL.raiseCaptain (captain, or lieutenant if one leads), BL.dismissCaptain, BL.moveLt (send a lieutenant to lead a captainless unit; his ask for loose sellswords). Army tab rows: Raise a captain / Add a lieutenant / Send back to the ranks / Send <lieutenant>; sheet "raisecap". Own captains who die leave the unit captainless unless a lieutenant steps up. Free companies and levies bring captains. Bot raises the best man.
 - Numbers: fuzz 160 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass (ui/realm/court tests now raise captains first). Sim 300: Lord median s37 (y9). Crownsim 60: High Lord 53/60 s84, King 16/60 s135.
