@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.3";
+BL.VERSION = "1.7.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1235,6 +1235,7 @@ function resolveRound(s, b, choice) {
     b.summoned = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
     b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
+    b.start.dead = sc;   // v1.7.4: the results header counts your dead too
     const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.9: beasts with no dead
     if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);

@@ -380,9 +380,6 @@ X.ACT.hollowiron = function (s) {
   if (s.pending === before && !s.dead && chance(s, 0.2)) { say(s, "On the way back, the grey thickens behind you."); BL.hostBattle(s, "walk"); }
 };
 
-BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }
-})(typeof window !== "undefined" ? window : globalThis);
 // v1.7.1: "host" = choosing who goes before your dead hunt a host without you: free, uncapped, like the Hollow
 { const _scH = BL.summonCost, _ccH = BL.clampSummon;
   BL.summonCost = (s, sel, where) => where === "host" ? 0 : _scH(s, sel, where);
@@ -399,3 +396,7 @@ if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (
     if (out.deathknight) { const pickL = freeDk.includes(out.lead) ? out.lead : freeDk[0]; out.lead = pickL; out.co = (out.co || []).filter(i => freeDk.includes(i) && i !== pickL).slice(0, out.deathknight - 1); } else { delete out.lead; out.co = []; }
     return out;
   }; }
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLG) require("./legends.js"); }
+})(typeof window !== "undefined" ? window : globalThis);

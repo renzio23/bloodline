@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.3";              // keep in step with sw.js
+const APP_VERSION = "v1.7.4";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1348,12 +1348,13 @@ function renderSheet(name) {
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
-    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
+    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
       <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
       ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLM.replay(b, s, SET.motion)}` : ""}
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
       ${(() => { const nb = s.crown && BL.bladesAt ? BL.bladesAt(s, "you").filter(b => !(R.blades || []).includes(b) && s.hero.blade !== b) : []; return nb.map(b => `<button class="btn center" data-a="wield" data-b="${b}" style="margin-top:10px"><b>Carry ${esc(C.BLADES[b] ? C.BLADES[b].name : "it")} now</b></button>`).join(""); })()}
-      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>${R.back ? "Back" : "Continue"}</b></button>`;
+      ${(() => { const g = R.again, A = g && BL.actions(s).find(x => x.id === g.d.id); if (!A || s.pending || s.dead) return ""; return `<button class="btn center" data-a="cresagain" style="margin-top:14px" ${A.ok ? "" : "disabled"}><b>Do it again</b><span>${A.ok ? esc(A.name) : esc(A.why || "Not now")}</span></button>`; })()}
+      <button class="btn primary center" data-a="close" style="margin-top:${R.again ? 8 : 14}px"><b>${R.back || R.again ? "Back" : "Continue"}</b></button>`;
   } else if (name === "reqhow") {   // v1.5.9 (Renzio): tap a goal on the way to the next title to see how to reach it
     const tp = BL.titleProgress(s), r = (tp.reqs || [])[V.reqI] || { t: "", v: "" };
     h = `<div class="tiny dim">Next title: ${esc(tp.next || "")}</div><h2>${esc(r.t)}</h2><p class="small"><b>${r.ok ? "Done" : "Now"}: ${esc(r.v)}</b></p>${reqHow(s, r)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Got it</b></button>`;
@@ -1845,7 +1846,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "cname") V.create.name = t.value;
   if (t.id === "bladename") V.bladeName = t.value;
-  if (t.id === "sumshare") { V.sumShare = +t.value; const o = V.sum || {}; V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
+  if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); autosave(); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
   if (t.dataset && t.dataset.send) {   // v1.6.5: one slider can stand for several companies of a kind; fill them in order
@@ -1908,6 +1909,7 @@ function handle(a, d, el) {
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;
     case "nameborn": { const out = []; for (const id of S.newborns || []) { const el = document.getElementById("kidname_" + id); const t = BL.nameChild(S, id, el ? el.value : ""); if (t) out.push(t); } S.newborns = null; V.sheet = null; if (out.length) toast(out.join(" ")); changed({ keep: true }); return; }
+    case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
@@ -1944,8 +1946,11 @@ function handle(a, d, el) {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
+      const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
       if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id));   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
+      else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed");   // v1.7.4 (Renzio): training too, so you don't land back at the top
+      if (V.cres) { V.cres.again = { a: "act", d: { id: A.id, ok: "1" } }; if (fromAct) V.cres.back = fromAct; }
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
@@ -1954,16 +1959,17 @@ function handle(a, d, el) {
       // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
       if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); cresSnap(s, C0 ? C0.name || C0.title || "" : "", "contract"); }
       else if (cresKind(d.id)) cresSnap(s, (BL.actions(s).find(x => x.id === d.id) || {}).name || "", cresKind(d.id));
+      if (V.cres && d.id !== "contracts") V.cres.again = { a: "go", d: Object.assign({}, d) };   // v1.7.4: "Do it again" from the results
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble" || d.id === "gloam") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
     }
     // events and fights
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
     case "evcont": BL.eventContinue(s); changed(); return;
-    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
+    case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
     case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1; rerender(true); return; }
-    case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = 0; rerender(true); return; }
-    case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = 0; rerender(true); return; }
+    case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; rerender(true); return; }
+    case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = -1; V.sumPick = { lead: V.sum.lead, co: nx }; rerender(true); return; }
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
     case "rtype": V.rtype = d.t; rerender(true); return;
     case "leadpick": V.leadCap = +d.id; rerender(true); return;
@@ -1985,7 +1991,7 @@ function handle(a, d, el) {
       BL.battleRound(s, "summon", sel); SFX.spell(); buzz(18); const b = s.pending; if (b && b.type === "battle" && b.phase === "done") { b.result === "won" ? SFX.win() : SFX.lose(); } changed(); return;
     }
     case "move": {
-      if (d.m === "summon") { V.sumOpen = "fight"; V.sum = BL.summonPreset(s, "all", "fight"); V.sumShare = 100; /* v1.3.7: opens at a true 100% (it used to open on last time's pick) */ rerender(true); return; }
+      if (d.m === "summon") { V.sumOpen = "fight"; V.sum = BL.summonPreset(s, "all", "fight"); V.sumShare = 100; V.sumPick = null; /* v1.3.7: opens at a true 100% (it used to open on last time's pick) */ rerender(true); return; }
       const before = s.hero.hp, fb = s.pending.foe.hp;
       BL.fight(s, d.m);
       if (d.m === "spell" || d.m === "summon" || d.m === "fire") SFX.spell(); else if (s.pending && s.pending.foe && s.pending.foe.hp < fb) SFX.clash(); else SFX.thud();
@@ -1995,7 +2001,7 @@ function handle(a, d, el) {
       changed({ keep: true }); return;
     }
     case "fightcont": BL.fightContinue(s); changed(); return;
-    case "djopen": V.sumOpen = "host"; V.sum = BL.summonPreset(s, "all", "host"); V.sumShare = 100; rerender(true); return;
+    case "djopen": V.sumOpen = "host"; V.sum = BL.summonPreset(s, "all", "host"); V.sumShare = 100; V.sumPick = null; rerender(true); return;
     case "deadjob": { V.tile = null; deedRes(d.id === "host" ? "Your dead hunt a host" : "Your dead gather the restless", () => BL.deadJob(s, d.id)); SFX.spell(); return; }   // v1.6.8
     case "dg": { BL.dungeon(s, d.id); if (d.id === "raisebones") SFX.spell(); else SFX.click(); changed(); return; }
     case "btac": BL.battleSetup(s, "tactic", d.id); SFX.click(); changed({ keep: true }); return;
@@ -2003,7 +2009,7 @@ function handle(a, d, el) {
     case "bwithdraw": BL.battleSetup(s, "withdraw"); changed(); return;
     case "bbegin": BL.battleSetup(s, "begin"); SFX.horn(); buzz(15); changed(); return;
     case "bround": {
-      if (d.id === "summon") { V.sumOpen = "battle"; V.sum = BL.summonPreset(s, "all", "battle"); V.sumShare = 100; rerender(true); return; }
+      if (d.id === "summon") { V.sumOpen = "battle"; V.sum = BL.summonPreset(s, "all", "battle"); V.sumShare = 100; V.sumPick = null; rerender(true); return; }
       BL.battleRound(s, d.id);
       if (d.id === "summon") SFX.spell(); else SFX.clash();
       buzz(18);
@@ -2197,8 +2203,8 @@ function runAction(id, opt, repeat) {
     if (V.tab !== "home") V.tab = "home";
   } else BL.act(s, id, opt);
   if (s.pending && s.pending.type === "fight") SFX.clash();
-  window.scrollTo(0, 0);
-  changed();
+  // v1.7.4 (Renzio): stay where you were on the page unless something now needs you (a fight, an event)
+  const y = window.scrollY; changed({ keep: true }); if (s.pending || s.dead) window.scrollTo(0, 0); else window.scrollTo(0, y);
 }
 
 /* ---------- start ---------- */

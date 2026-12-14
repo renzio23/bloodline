@@ -5,6 +5,12 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.4 built, not pushed yet: host panel fixes, "Do it again"
+- Renzio's report: picking a leader or a rider ("Beside them") set the share slider to 0 ("no dead, beasts only") though the counts stayed; dragging the slider then dropped the rider. Fix: sumlead/sumco set V.sumShare = -1 ("your own pick") and remember V.sumPick {lead, co}, which the slider reapplies. Also the v1.7.1/v1.7.3 host blocks in unburied.js sat outside the module's closure (worked in the browser only); moved inside.
+- Results header counted only the living ("0 against 142"): battles now store start.dead, shown as "61 dead against 142" (or "N men and M dead").
+- His ask: after training (and any hero action), a results pop-up too, with "Do it again" (same action, no confirm) and "Back" (to the list you picked it from); runAction keeps the scroll position unless a fight or event needs you. Fight-and-explore picks get "Do it again" as well (not contracts).
+- Tests: tests/phone.js closes a reopened list before tapping a tile that isn't in it. Fuzz 60 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
+
 ## v1.7.3 pushed live (347ccd0): unsent men stay free, a bigger board, healers' tents
 - Renzio's idea (his pick "Yes, as you said"): no penalties for sending everyone; what you hold back stays free. Removed v1.7.2's weariness, home guard (restAndGuard/homeLevy) and the grey stirring. BL.splitSend: sending part of a company splits the rest into a company flagged `rejoin` that merges back at the start of endSeason (rejoinSplits). The Unburied: BL.deadBusy/deadFree track dead sent on a host hunt this season; clampSummon("host") only offers free dead; gather is once a season (H.gatherAt). Hosts still match what you send.
 - Contract board: 5-6 contracts (makeContract ladder 0.15x to 1.8x), new "Very easy" label. Bot takes Easy/Even and sends whole companies.

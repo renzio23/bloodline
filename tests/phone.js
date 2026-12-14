@@ -42,6 +42,8 @@ module.exports = function phone(page) {
     await find(sel);
     const m = typeof sel === "string" && sel.match(ACT);
     if (m) {
+      // v1.7.4: a results pop-up's Back can reopen the list it came from; shut it if the tile we want isn't in it
+      for (let i = 0; i < 4 && (await loc("#sheet:not([hidden])").count()) && !(await loc("#sheet").locator(`[data-a="tile"][data-id="${m[1]}"], [data-a="act"][data-id="${m[1]}"]`).count()); i++) { const c = loc('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); }
       if (!(await loc(`.tile.on[data-id="${m[1]}"]`).count())) { await loc(`[data-a="tile"][data-id="${m[1]}"]`).first().click(); await page.waitForTimeout(60); }
       await loc(`[data-a="act"][data-id="${m[1]}"]`).first().click();
     } else { await shutSheet(sel); const el = loc(sel).first(); if (await el.count()) await el.evaluate(e => { for (let d = e.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; }); await el.click(); }   // v1.6.0: buttons can sit in a folded card
