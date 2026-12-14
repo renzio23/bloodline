@@ -629,6 +629,13 @@ function squiresCard(s) {
     ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}.${q.rides ? " Rides with you." : ""} ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
       </div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}${Q.length ? `<button class="btn center" data-a="sheet" data-s="squires" style="margin-top:6px"><b>Squire actions</b></button>` : ""}</div>`;
 }
+// v1.8.1: death knights pop-up: the list, or one knight's card
+const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${H.dkXp[i] || 0} battle${H.dkXp[i] === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
+function dksSheet(s) {
+  const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s), i = V.dkSel;
+  if (i != null && H.dkNames[i] != null) return `<h2>${i === H.dkNames.indexOf(M) ? "Marshal" : "Death knight"}</h2>${dkCard(s, H.dkNames[i], i, M)}<button class="btn center" data-a="dksel" data-i="" style="margin-top:6px"><b>← All death knights</b></button>`;
+  return `<h2>Death knights</h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>` + H.dkNames.map((n, k) => `<button class="pcard prow" data-a="dksel" data-i="${k}"><span><b>${esc(n)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[k] || 0))} · ${H.dkXp[k] || 0} battle${H.dkXp[k] === 1 ? "" : "s"}</span>${n === M ? `<br><span class="small" style="color:#b9a8ff">Marshal</span>` : ""}</span><span class="dim">›</span></button>`).join("");
+}
 // v1.8.0 (Renzio): captains and lieutenants in their own pop-up, each on a card; knighting, promoting and relieving cost no action
 function officersSheet(s) {
   const O = s.companies.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0), G = kindGroups(O).filter(g => !V.offK || g.k === V.offK);
@@ -653,10 +660,12 @@ function squiresSheet(s) {
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);
-  const knights = H.dkNames.map((n, i) => `<div class="co"><div class="top"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="tiny dim" style="margin:2px 0 4px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${H.dkXp[i] || 0} battle${H.dkXp[i] === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`).join("");
+  const ix = H.dkNames.indexOf(M), nk = H.dkNames.length;
+  // v1.8.1 (Renzio): same pattern as captains: a Marshal row and a Death knights row, each opens a pop-up
+  const knights = nk ? `<button class="orowbtn omar" data-a="dksopen" data-i="${ix}"><span class="grow"><span class="olab" style="margin:0 0 2px">Marshal</span>${M ? `<b>${esc(M)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[ix] || 0))}</span>` : '<span class="dim">None yet: name one</span>'}</span><span class="dim">›</span></button>
+    <button class="orowbtn odk" data-a="dksopen" data-i=""><span class="grow"><span class="olab" style="margin:0 0 2px">Death knights · ${nk}</span>${esc(H.dkNames.map(n => n.replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0]).join(", "))}</span><span class="dim">›</span></button>` : "";
   return `<div class="card" style="border-color:#4b4285"><h2>${esc(cap1(C.ARMY_NAME))} <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span> ${ibtn("ubhelp")}</h2>${itxt("ubhelp", "Your dead rest in the Hollow until you summon them. Only you know it exists. Anyone with a soul can be raised; dead that are destroyed are gone for good. Death knights earn ranks in battle (Bound Blade at 3, Grave Captain at 8), and each rank makes the host stronger; the marshal adds a tenth more when they come.")}
-    <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => `<dt>Beast</dt><dd>${esc(c.name)}</dd>`).join("")}${M ? `<dt>Marshal</dt><dd>${esc(M)}</dd>` : ""}</dl></div>
-    ${knights ? `<div class="card"><h2>Champions</h2>${knights}</div>` : ""}
+    <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => `<dt>Beast</dt><dd>${esc(c.name)}</dd>`).join("")}</dl>${knights}</div>
     <div class="card"><h2>Patrols in the deep Hollow ${ibtn("patrolhelp")}</h2>${itxt("patrolhelp", "Skeletons you post down in the deep Hollow keep watch there. Now and then they bring back lost souls, grave goods, the old smiths' marks, or warnings of what's gathering in the north. Sometimes something down there takes a few. More of them, and a marshal, means more finds. They can't carry starfall iron: it burns the dead.")}
       <p class="small" style="margin:0 0 6px">${fmt(H.patrol)} on patrol</p><div class="row"><button class="btn center" data-a="patrol" data-n="-25" ${H.patrol ? "" : "disabled"}><b>−25</b></button><button class="btn center" data-a="patrol" data-n="25" ${(H.skeleton || 0) >= 1 ? "" : "disabled"}><b>+25</b><span>skeletons</span></button></div></div>`;
 }
@@ -1569,6 +1578,7 @@ function renderSheet(name) {
   else if (name === "officers") h = officersSheet(s) + close;
   else if (name === "capone") h = capOneSheet(s) + close;
   else if (name === "lts") h = ltsSheet(s) + close;
+  else if (name === "dks") h = dksSheet(s) + close;
   else if (name === "castellan") h = sheetCastellan(s);
   else if (name === "build") h = sheetBuild(s);
   else if (name === "council") h = sheetCouncil(s);
@@ -2241,6 +2251,8 @@ function handle(a, d, el) {
     case "capone": V.offCo = +d.id; V.sheet = "capone"; rerender(); return;
     case "ltlist": V.offCo = +d.id; V.ltSel = null; V.sheet = "lts"; rerender(); return;
     case "ltdismiss": { const r = BL.dismissCaptain(s, +d.id, +d.i); if (r) toast(r); V.ltSel = null; changed({ keep: true }); return; }
+    case "dksopen": V.dkSel = d.i === "" || d.i === "-1" ? null : +d.i; V.dkRen = null; V.sheet = "dks"; rerender(); return;
+    case "dksel": V.dkSel = d.i === "" ? null : +d.i; V.dkRen = null; rerender(true); return;
     case "ltsel": V.ltSel = d.r || null; rerender(true); return;
     case "offopen": V.offK = d.k || null; V.sheet = "officers"; rerender(); return;
     case "sqmovepick": V.sqMove = d.id ? { id: +d.id, k: d.k } : null; rerender(true); return;

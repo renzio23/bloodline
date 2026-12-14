@@ -52,7 +52,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // v0.7.0: the Unburied: champions, a marshal, patrols, and the deep Hollow (summon free there, with the slider)
     await ev(() => { const s = window.__BL_UI.S; s.hollow.deathknight = 2; window.BL.syncDK(s); s.hollow.skeleton = Math.max(s.hollow.skeleton, 80); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="army"]');
-    if (await need('[data-a="marshal"]', "marshal button")) { await tap('[data-a="marshal"]'); await tap('[data-a="patrol"][data-n="25"]'); await shot("03b-unburied");
+    // v1.8.1: death knights open in their own pop-up; tap one, then name them marshal
+    if (await need('[data-a="dksopen"][data-i=""]', "death knights row")) { await tap('[data-a="dksopen"][data-i=""]'); await tap('[data-a="dksel"]'); }
+    if (await need('[data-a="marshal"]', "marshal button")) { await tap('[data-a="marshal"]'); await tap('[data-a="close"]'); await tap('[data-a="patrol"][data-n="25"]'); await shot("03b-unburied");
       if (!(await ev(() => !!window.BL.marshal(window.__BL_UI.S) && window.__BL_UI.S.hollow.patrol === 25))) errors.push(`${tag}: marshal or patrol not set`); }
     await ev(() => { const s = window.__BL_UI.S; s.hero.hp = window.BL.maxHp(s); window.BL._.ACT.hollowexplore(s); window.__BL_UI.render(); });
     if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.type === "dungeon" && p.site === "deephollow"); })) {
