@@ -1,9 +1,13 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.0 (84355fc): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Built: v1.8.1 (not pushed). Live: v1.8.0 (84355fc): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.1 built, not pushed yet: Captain / Lieutenants rows easier to spot
+- Renzio: colour the boxes so they stand out; the lieutenants line looked awkward. Captain row: gold tint and border (.orowbtn.ocap), Lieutenants row: blue tint (.olt). Both two lines: small label on top ("CAPTAIN", "LIEUTENANTS · 3"), name / first names below, › on the right.
+- ui/realm tests pass.
 
 ## v1.8.0 pushed live (84355fc): captain shown once, Officers pop-up
 - Renzio: "the captain line should only appear once and the font size and everything for the captain and lieutenants still feel weird". ui.js capDetails rebuilt: small uppercase label (CAPTAIN / LIEUTENANT, STANDING IN / COMMANDER, class .olab), name row (.orow, 16px, bold) with a cmd pill, one muted line "age · Sword · bond · battles", traits, then chips Knight / Replace / Back to the ranks. LIEUTENANTS label with count, one row per lieutenant (name, cmd, Knight if eligible, Make captain), Add a lieutenant. The old captainLine sentence, kv table, big Replace button and "Can knight X after ..." lines are gone from this view (dubChip quiet mode). The kind's summary line stays the only one-line captain mention.

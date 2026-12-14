@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.0";              // keep in step with sw.js
+const APP_VERSION = "v1.8.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -531,8 +531,8 @@ function coRowsIn(s, L, away) {
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
     const LT = own ? ltsOf(s, A) : [], capK = (A.find(c => c.captain && !c.captain.acting) || {}).captain, mid = (A.find(c => !c.splitOff) || m).id;
-    const offs = own ? `<button class="orowbtn" data-a="capone" data-id="${mid}"><span class="olab" style="margin:0">Captain</span><span class="grow">${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span style="color:#d8ac3c">None yet: you lead them</span>'}</span><span class="dim">›</span></button>
-      <button class="orowbtn" data-a="ltlist" data-id="${mid}"><span class="olab" style="margin:0">Lieutenants</span><span class="grow">${LT.length ? `<b>${LT.length}</b> <span class="small dim">${esc(LT.map(x => x.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0]).join(", "))}</span>` : '<span class="small dim">None</span>'}</span><span class="dim">›</span></button>` : "";
+    const offs = own ? `<button class="orowbtn ocap" data-a="capone" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Captain</span>${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span>None yet: you lead them</span>'}</span><span class="dim">›</span></button>
+      <button class="orowbtn olt" data-a="ltlist" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Lieutenants${LT.length ? ` · ${LT.length}` : ""}</span>${LT.length ? esc(LT.map(x => x.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0]).join(", ")) : '<span class="dim">None yet</span>'}</span><span class="dim">›</span></button>` : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
 }
