@@ -239,6 +239,7 @@ function tabHome(s) {
   if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
   free.push(`<button class="tile" data-a="sheet" data-s="market"><b>Market</b></button>`);
   if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
+  if (offTile(s)) free.push(offTile(s));
   if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="tile" data-a="sendopen"><b>Send a lord</b></button>`);
   h += `<div class="card"><h2>Free <span class="tiny dim" style="font-weight:400">doesn't use your season</span></h2><div class="tiles t4">${free.join("")}</div></div>`;
   // main action
@@ -474,16 +475,17 @@ function capCtl(s, c) {
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
 let OFFSEC = 0, INFOLD = 0;
 // v1.7.9 (Renzio: captain shown once, cleaner): a Captain block and a Lieutenants block, one row per person, buttons beside who they act on
+const ltBlock = (s, c, L) => `<div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
+    ${L.map((l, i) => `<div class="pcard"><div class="orow"><span>${esc(l.name)} <span class="small dim">cmd ${l.skill || 1}</span></span></div><div class="row" style="gap:6px;margin:4px 0 0">${dubChip(s, `lt:${c.id}:${i}`, l, 1)}<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make captain</button></div></div>`).join("") || '<p class="small dim" style="margin:0 0 4px">None yet.</p>'}
+    ${L.length < 4 ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button></div>` : ""}`;
 const capDetails = (s, c, k) => { const first = n => esc(n.replace(/^(Ser|Dame) /, "").split(" ")[0]), L = c.lts || [];
   const hurt = BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
   const lab = c.band && c.lead ? "Commander" : k.acting ? "Lieutenant, standing in" : "Captain";
-  return `<div class="olab">${lab}</div><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
+  return `<div class="olab">${lab}</div><div class="pcard cap"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
     <p class="small muted" style="margin:2px 0 4px">${k.age || "?"} · Sword ${R[k.sword || 0]} · ${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)}) · ${k.battles || 0} battle${k.battles === 1 ? "" : "s"}</p>${hurt}
     ${(k.known || []).map(tr => `<p class="small" style="margin:2px 0"><b>${esc(C.CAPTAIN_TRAITS[tr].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[tr].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="small dim" style="margin:2px 0">There's something about ${first(k.name)} you haven't worked out yet.</p>` : ""}
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${dubChip(s, "cap:" + c.id, k, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button></div>
-    <div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
-    ${L.map((l, i) => `<div class="orow"><span>${esc(l.name)} <span class="small dim">cmd ${l.skill || 1}</span></span><span class="row" style="gap:6px;margin:0">${dubChip(s, `lt:${c.id}:${i}`, l, 1)}<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make captain</button></span></div>`).join("") || '<p class="small dim" style="margin:0 0 4px">None yet.</p>'}
-    ${L.length < 4 ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button></div>` : ""}`; };
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${dubChip(s, "cap:" + c.id, k, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button></div></div>
+    ${k.acting ? "" : ltBlock(s, c, L)}`; };
 function officers(s, L) {
   const O = L.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0); if (!O.length) return "";
   const G = kindGroups(O), nl = O.filter(c => c.captain).length + O.reduce((a, c) => a + (c.lts || []).length, 0), nc = G.filter(g => !g.cos.some(c => c.captain)).length;
@@ -505,7 +507,8 @@ function coRowsIn(s, L, away) {
     const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
-    const offs = own ? (caps.length ? A.filter(c => c.captain).map(c => `<div style="margin:2px 0 8px">${capDetails(s, c, c.captain)}</div>`).join("") : `<div style="margin:2px 0 8px">${capCtl(s, A.find(c => !c.splitOff) || m)}</div>`) : "";
+    const nl = A.reduce((a, c) => a + (c.lts || []).length, 0);
+    const offs = own ? `<button class="btn" data-a="offopen" data-k="${esc(g.k)}" style="margin:2px 0 8px"><b>Officers</b><span>${caps.length ? `${esc(shortK(caps[0].name))}${nl ? ` and ${nl} lieutenant${nl === 1 ? "" : "s"}` : ", no lieutenants"}` : "No captain yet: raise one"}</span></button>` : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
 }
@@ -602,6 +605,14 @@ function squiresCard(s) {
     ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}.${q.rides ? " Rides with you." : ""} ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
       </div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}${Q.length ? `<button class="btn center" data-a="sheet" data-s="squires" style="margin-top:6px"><b>Squire actions</b></button>` : ""}</div>`;
 }
+// v1.8.0 (Renzio): captains and lieutenants in their own pop-up, each on a card; knighting, promoting and relieving cost no action
+function officersSheet(s) {
+  const O = s.companies.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0), G = kindGroups(O).filter(g => !V.offK || g.k === V.offK);
+  return `<h2>Officers</h2><p class="small muted" style="margin:0 0 6px">Free: none of this uses an action.</p>` + (G.map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0];
+    return `<div class="lt-sec">${esc(kindName(m))} <span class="dim">${fmt(A.reduce((a, c) => a + c.men, 0))}</span></div>` + (A.some(c => c.captain) ? A.filter(c => c.captain).map(c => capDetails(s, c, c.captain)).join("") : capCtl(s, A.find(c => !c.splitOff) || m)); }).join("") || '<p class="small dim">No companies of your own yet.</p>')
+    + (V.offK ? `<button class="btn center" data-a="offopen" data-k="" style="margin-top:10px"><b>All officers</b></button>` : "");
+}
+function offTile(s) { return s.companies.some(c => BL.ownCo && BL.ownCo(c) && c.men > 0) ? `<button class="tile" data-a="offopen" data-k=""><b>Officers</b></button>` : ""; }
 // v1.7.9 (Renzio): squire actions live in their own pop-up, like Train and Fight and explore
 function sqTile(s) { if (!BL.squires || !BL.squires(s).length) return ""; const Q = BL.squires(s), ok = Q.filter(q => !BL.canSpar(s, q)).length;
   return `<button class="tile grpt${ok ? "" : " no"}" data-a="sheet" data-s="squires"><b>Squires</b><i class="dim">${ok} of ${Q.length} ready</i></button>`; }
@@ -1531,6 +1542,7 @@ function renderSheet(name) {
   else if (name === "night") h = sheetNight(s);
   else if (name === "send") h = sheetSend(s);
   else if (name === "captain") h = sheetCaptain(s);
+  else if (name === "officers") h = officersSheet(s) + close;
   else if (name === "castellan") h = sheetCastellan(s);
   else if (name === "build") h = sheetBuild(s);
   else if (name === "council") h = sheetCouncil(s);
@@ -2200,6 +2212,7 @@ function handle(a, d, el) {
     case "fossil": { deedRes("Raised", () => BL.raiseFossil(s, +d.i)); SFX.spell(); return; }
     case "watch": toast(BL.postWatch(s, +d.n)); changed({ keep: true }); return;
     case "squireto": toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
+    case "offopen": V.offK = d.k || null; V.sheet = "officers"; rerender(); return;
     case "sqmovepick": V.sqMove = d.id ? { id: +d.id, k: d.k } : null; rerender(true); return;
     case "sqmove": V.sqMove = null; toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
     case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
