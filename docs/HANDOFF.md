@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 14 Dec 2026. Live: v1.7.5 (89389c9): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 14 Dec 2026. Live: v1.7.6 (fab3603): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.7.6 built, not pushed yet: captains stay with the men at home
+## v1.7.6 pushed live (fab3603): captains stay with the men at home
 - Renzio's report: after one contract (Rosamund leading, part of each kind sent), the board offered only "You" for the men still free. Cause: BL.splitSend kept the captain with the part that went, so the split-off rest had none (v1.7.5 gives new companies no captain). Fix: splitSend(s, c, n, leads): a captain who is not the leader or a co-commander (opt.captain / opt.co2) stays with the men at home, with the lieutenants; rejoinSplits brings captains home (one leads, the other joins the lieutenants).
 - Busy line on the board now reads "56 spearmen with Rosamund, 39 archers ...: already on a job this season. The rest of each kind is free above."
 - Fuzz 160 lives 0 errors, 56 old saves 0 errors, all 11 phone tests pass.
