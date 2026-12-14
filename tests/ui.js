@@ -80,6 +80,7 @@ const server = http.createServer((q, r) => {
       await resolve(page, null, "15");
     }
     await shot("15b-after-contract"); await tap('[data-a="endturn"]'); await resolve(page);
+    await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
     // a captain takes a contract while you train
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve(page);
     if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) { await tap('[data-a="act"][data-id="contracts"]'); if (await page.locator('[data-a="blead"][data-v^="co:"]').count()) await tap('[data-a="blead"][data-v^="co:"]'); await shot("15c-board-captain"); await tap('[data-a="go"][data-id="contracts"][data-cap]'); await resolve(page); await shot("15d-captain-report"); }

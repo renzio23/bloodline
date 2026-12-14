@@ -34,7 +34,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 160; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 3; s.flags.landWon = "service";
       BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; s.pool.archers = 300; s.pool.cavalry = 200;
       BL.recruit(s, "infantry", 900, null, 1); BL.recruit(s, "archers", 250, null, 1); BL.recruit(s, "cavalry", 150, null, 1); s.hollow.skeleton = 200;
-      s.hero.necro = 3300; s.hero.lore = 5; s.hero.mana = BL.maxMana(s); s.queue = []; s.companies[0].captain.sword = 3; BL.refreshCourt(s); window.__BL_UI.render(); });
+      s.hero.necro = 3300; s.hero.lore = 5; s.hero.mana = BL.maxMana(s); s.queue = []; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); s.companies[0].captain.sword = 3; BL.refreshCourt(s); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
     // v0.7.6: two actions for you, one job per company (split them)
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve();
     if ((await ev(() => window.BL.used(window.__BL_UI.S).h)) !== 1) errors.push(`${tag}: first action didn't take one slot`);

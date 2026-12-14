@@ -477,7 +477,7 @@ BL.found = function (s, name, banner) {
 };
 function newCompany(s, type, men, name) {
   const c = { id: s.nextCo++, name: name || (type === "cavalry" ? `${pick(s, C.NAMES.adj)} Riders` : type === "archers" ? `${pick(s, C.NAMES.adj)} Bows` : `${pick(s, C.NAMES.adj)} ${pick(s, ["Shields", "Spears", "Blades", "Company"])}`),
-    type, men, gear: 1, xp: 0, captain: captain(s), drills: {}, born: s.turn };
+    type, men, gear: 1, xp: 0, captain: null, raise: 1, drills: {}, born: s.turn };   // v1.7.5 (Renzio): your own men have no captain until you raise one from their ranks
   s.companies.push(c); return c;
 }
 BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
@@ -1416,6 +1416,40 @@ BL.deadShow = function (s, b) {
    same standing (household or sellswords, levy, an offer to serve, a free company) fold into one. The best captain leads;
    the others serve under them as lieutenants. Veterancy and gear average by headcount; drills are pooled.
    Companies already used this season stay apart until it turns (their jobs are tracked by company). */
+/* v1.7.5 (Renzio, like Daenerys choosing Grey Worm): you raise captains for your own men from their own ranks.
+   Three of the men step forward (better men from a seasoned company); pick one to lead, or keep them as lieutenants
+   (they step up if the captain falls). Free companies and levies come with their own. A unit without a captain
+   fights a little worse (no command bonus) unless you lead it. */
+const ownCo = c => !c.band && !c.levy;
+BL.ownCo = ownCo;
+BL.captainChoices = function (s, id) {
+  const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return [];
+  if (c.cands && c.candT === s.turn) return c.cands;
+  const v = BL.vet(c);
+  c.cands = [0, 1, 2].map(() => { const k = captain(s, { skill: clamp(ri(s, 1, 3) + v, 1, 7), sword: clamp(ri(s, 0, 1) + (v >= 2 ? 1 : 0), 0, 3), bond: ri(s, 35, 50) }); k.known = (k.traits || []).slice(); k.age = ri(s, 19, 38); k.ranks = 1; return k; });
+  c.candT = s.turn; return c.cands;
+};
+BL.raiseCaptain = function (s, id, i, asLt) {
+  const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
+  const k = (BL.captainChoices(s, id) || [])[i]; if (!k) return "";
+  c.cands = c.cands.filter(x => x !== k); k.since = s.turn;
+  if (asLt || c.captain) { c.lts = (c.lts || []).concat(k).slice(0, 4); say(s, `${k.name} steps out of the ranks of ${c.name} as a lieutenant.`); return `${k.name} is a lieutenant of ${c.name} now.`; }
+  c.captain = k; c.raise = 0; say(s, `You raise ${k.name} from the ranks to captain ${c.name}.`); chron(s, `Raised ${k.name} from the ranks to captain ${c.name}.`);
+  return `${k.name} captains ${c.name} now.`;
+};
+// his ask: a lieutenant from another of your units can be sent over to lead men who have no captain
+BL.moveLt = function (s, from, lt, to) {
+  const a = s.companies.find(x => x.id === from), b = s.companies.find(x => x.id === to); if (!a || !b || !ownCo(b) || b.captain) return "";
+  const k = (a.lts || [])[lt]; if (!k) return ""; a.lts.splice(lt, 1); k.since = s.turn; b.captain = k; b.raise = 0;
+  say(s, `${k.name} leaves ${a.name} to captain ${b.name}.`); return `${k.name} captains ${b.name} now.`;
+};
+BL.dismissCaptain = function (s, id, lt) {
+  const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
+  if (lt != null) { const k = (c.lts || [])[lt]; if (!k) return ""; c.lts.splice(lt, 1); return `${k.name} goes back to the ranks.`; }
+  const k = c.captain; if (!k) return "";
+  c.captain = (c.lts || []).shift() || null; c.raise = c.captain ? 0 : 1;
+  return `${k.name} goes back to the ranks.${c.captain ? ` ${c.captain.name} steps up.` : " You lead them yourself until you raise another."}`;
+};
 BL.mergeKinds = function (s, all) {
   const U = BL.used(s), busy = id => !all && U.cos && U.cos[id], key = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|"), by = {};
   for (const c of s.companies) { if (c.splitOff || c.rejoin || busy(c.id) || !(c.men > 0)) continue; (by[key(c)] = by[key(c)] || []).push(c); }

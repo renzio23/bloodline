@@ -65,7 +65,7 @@ BL.hireBand = function (s, oid, term) {
   for (const t of KINDS) {
     if (!(o.men[t] > 0)) continue;
     const c = X.newCompany(s, t, o.men[t], t === lead ? o.name : `${o.name}'s ${C.UNITS[t].plural.toLowerCase()}`);
-    Object.assign(c, { band: id, gear: o.gear, xp: o.xp, born: s.turn });
+    Object.assign(c, { band: id, gear: o.gear, xp: o.xp, born: s.turn, raise: 0 }); c.captain = BL.newCaptain(s);   // free companies bring their own captains
     if (t === lead) { c.lead = 1; o.cap.since = s.turn; c.captain = o.cap; }
   }
   if (s.report) s.report.push(`Signed ${o.name} for ${T.name.toLowerCase()} (${fmt(cost)} gold).`);
@@ -205,9 +205,9 @@ BL.captainsAfterBattle = function (s, b) {
     if (r === "dead") {
       say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd);
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
-      const st = c.lts && c.lts.length ? c.lts.shift() : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
-      c.captain = st ? Object.assign(st, { since: s.turn }) : BL.newCaptain(s, { bond: 20 });
-      say(s, `${c.captain.name} takes command of ${c.name}.`);
+      const st = c.lts && c.lts.length ? c.lts.shift() : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
+      c.captain = st ? Object.assign(st, { since: s.turn }) : BL.ownCo(c) ? null : BL.newCaptain(s, { bond: 20 });   // v1.7.5: your own men wait for you to raise one
+      if (c.captain) say(s, `${c.captain.name} takes command of ${c.name}.`); else { c.raise = 1; say(s, `${c.name} has no captain now. Raise one from the ranks.`); }
     } else if (r === "hurt") {
       k.hurt = s.turn + 4; say(s, `${k.name} was badly wounded ${at}. Out for a year: a sergeant keeps ${c.name} in order.`);
     } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) k.skill++;
