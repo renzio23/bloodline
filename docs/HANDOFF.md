@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Built: v1.8.2 (not pushed). Live: v1.8.1 (c51bc42): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.2 (a40346d): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.8.2 built, not pushed yet: knighting pop-up, formation chips, forge confirm, back to the ranks, beast packs
+## v1.8.2 pushed live (a40346d): knighting pop-up, formation chips, forge confirm, back to the ranks, beast packs
 - Knighting your own people (Knight chip on a captain or lieutenant card) now opens the results pop-up (deedRes "Knighted"): ceremony line ("X kneels before your men... Rise, Ser X"), renown tile, bond +15, renown +2. The duplicate say() line was dropped.
 - Formation chips (Renzio's OK via the coordinator idea): under the contract board sliders, "Formations this mix allows": one chip per formation you know (not the plain Battle line). Gold (.chip.on) when the men you're sending meet its share and drill needs, dim (.chip.no) otherwise. Tap any chip for a toast: what's missing ("needs 50% spearmen, you have 21%", "drill your archers in it first") plus where it works (only defending, not in a marsh...). Updates live as you slide (boardLive re-renders #fchips). Thresholds mirror BL.tacticOptions; terrain/defending can't be known on the board, so they're shown as notes, not checked.
 - Starfall forge confirm (his ask): tapping a forge way no longer forges at once; it opens the "forgeok" pop-up (forgeOkSheet): kind, way and cost, the name field (moved here from the forge card; arrows have none), "Forge it" (data-ok) or "Not yet". Melting a held blade is noted there instead of the old window.confirm. tests/forge.js and tests/court.js name the blade in the pop-up; tests/forge.js opens the death knights pop-up to rename.
