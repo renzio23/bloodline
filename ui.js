@@ -481,7 +481,7 @@ function officers(s, L) {
   const row = g => { const A = g.cos.filter(c => c.captain), m = A[0] || g.cos.find(c => !c.splitOff) || g.cos[0], kn = esc(kindName(m));
     if (!A.length) return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)"><div class="hrow small"><b class="grow">${kn}</b><span class="muted">no captain · you lead</span></div>${capCtl(s, m).replace(/^<p[^]*?<\/p>\s*/, "")}</div>`;
     return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)">${A.map(c => { const k = c.captain, hurt = BL.hurt && BL.hurt(s, k);
-      return fold("cap-" + c.id, `<span class="hrow small" style="width:100%"><b class="grow">${kn}</b><span class="muted">${esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · cmd ${k.skill || 1}${(c.lts || []).length ? ` · +${c.lts.length} lt` : ""}${hurt ? ' · <span style="color:var(--bad)">wounded</span>' : ""}</span></span>`, capDetails(s, c, k)); }).join("")}</div>`; };
+      return fold("cap-" + c.id, `<span class="hrow small" style="flex:1;min-width:0"><b class="grow" style="color:var(--ink)">${kn}</b><span class="muted">${esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · cmd ${k.skill || 1}${(c.lts || []).length ? ` · +${c.lts.length} lt` : ""}${hurt ? ' · <span style="color:var(--bad)">wounded</span>' : ""}</span></span>`, capDetails(s, c, k)); }).join("")}</div>`; };
   return `<div class="co"><div class="top"><b>Officers</b><span class="small muted">${nl} officer${nl === 1 ? "" : "s"}${nc ? ` · ${nc} unled` : ""}</span></div>${G.map(row).join("")}</div>`;
 }
 function coRows(s, L, away) {
@@ -494,7 +494,7 @@ function coRowsIn(s, L, away) {
   return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
     const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(caps[0].name.replace(/^(Ser|Dame) /, "").split(" ")[0])}, cmd ${caps[0].skill || 1}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
-    const sum = `<span class="hrow" style="width:100%"><b class="grow">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
+    const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
     const offs = own ? (caps.length ? A.filter(c => c.captain).map(c => `<div style="margin:2px 0 8px">${capDetails(s, c, c.captain)}</div>`).join("") : `<div style="margin:2px 0 8px">${capCtl(s, A.find(c => !c.splitOff) || m)}</div>`) : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
