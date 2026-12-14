@@ -474,22 +474,29 @@ function capCtl(s, c) {
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
 let OFFSEC = 0;
 function officers(s, L) {
-  const U = BL.used(s), out = c => !!(U.cos && U.cos[c.id]);
-  const O = L.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0).sort((a, b) => out(a) - out(b)); if (!O.length) return "";
-  const nl = O.filter(c => c.captain).length + O.reduce((a, c) => a + (c.lts || []).length, 0), nc = O.filter(c => !c.captain).length;
-  return `<div class="co"><div class="top"><b>Officers</b><span class="small muted">${nl} officer${nl === 1 ? "" : "s"}${nc ? ` · ${nc} unled` : ""}</span></div>${(() => { const one = c => { const k = c.captain;
-    return `<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><div class="small"><b>${esc(kindName(c))}</b></div>${k ? fold("cap-" + c.id, `<span class="small">${captainLine(c)}</span>`, `<dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>`) : ""}${capCtl(s, c)}</div>`; ; }, Fr = O.filter(c => !out(c)), Jb = O.filter(out), sub = (l, A) => `<div class="tiny dim" style="margin-top:10px"><b>${l}</b></div>`;
-    return Fr.length && Jb.length ? sub("Stayed home") + Fr.map(one).join("") + sub("On a job") + Jb.map(one).join("") : O.map(one).join(""); })()}</div>`;
+  const O = L.filter(c => BL.ownCo && BL.ownCo(c) && c.men > 0); if (!O.length) return "";
+  const G = kindGroups(O), nl = O.filter(c => c.captain).length + O.reduce((a, c) => a + (c.lts || []).length, 0), nc = G.filter(g => !g.cos.some(c => c.captain)).length;
+  const det = (c, k) => `<p class="small" style="margin:0 0 4px">${captainLine(c)}</p><dl class="kv"><dt>Age</dt><dd>${k.age || "?"}</dd><dt>Sword</dt><dd>${R[k.sword || 0]}</dd><dt>Bond</dt><dd>${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)})</dd><dt>Battles</dt><dd>${k.battles || 0}</dd></dl>${(k.known || []).map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.CAPTAIN_TRAITS[t].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[t].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="tiny dim" style="margin:4px 0 0">There's something about ${esc(k.name.split(" ")[0])} you haven't worked out yet.</p>` : ""}<button class="btn" data-a="capopen" data-id="${c.id}"><b>Replace captain</b><span>Promote a veteran or hire a sellsword captain.</span></button>${capCtl(s, c)}`;
+  // v1.7.7 (Renzio: compact, easy to read): one line per kind; tap it for the captain's details and the buttons
+  const row = g => { const A = g.cos.filter(c => c.captain), m = A[0] || g.cos.find(c => !c.splitOff) || g.cos[0], kn = esc(kindName(m));
+    if (!A.length) return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)"><div class="hrow small"><b class="grow">${kn}</b><span class="muted">no captain · you lead</span></div>${capCtl(s, m).replace(/^<p[^]*?<\/p>\s*/, "")}</div>`;
+    return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)">${A.map(c => { const k = c.captain, hurt = BL.hurt && BL.hurt(s, k);
+      return fold("cap-" + c.id, `<span class="hrow small" style="width:100%"><b class="grow">${kn}</b><span class="muted">${esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · cmd ${k.skill || 1}${(c.lts || []).length ? ` · +${c.lts.length} lt` : ""}${hurt ? ' · <span style="color:var(--bad)">wounded</span>' : ""}</span></span>`, det(c, k)); }).join("")}</div>`; };
+  return `<div class="co"><div class="top"><b>Officers</b><span class="small muted">${nl} officer${nl === 1 ? "" : "s"}${nc ? ` · ${nc} unled` : ""}</span></div>${G.map(row).join("")}</div>`;
 }
 function coRows(s, L, away) {
-  OFFSEC = 1; try { return officers(s, L) + coRowsIn(s, L, away); } finally { OFFSEC = 0; }
+  OFFSEC = 1; try { const o = officers(s, L); return o + (o ? `<div class="tiny dim" style="margin:10px 0 0"><b>The men</b></div>` : "") + coRowsIn(s, L, away); } finally { OFFSEC = 0; }
 }
+// v1.7.7 (Renzio): one compact line per kind with the full count (mid-season halves shown as one), details behind a tap
+const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|");
+function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G; }
 function coRowsIn(s, L, away) {
-  const U = BL.used(s), out = c => !!((U.cos && U.cos[c.id]) || (away || []).includes(c.id)), F = L.filter(c => !out(c)), J = L.filter(out);
-  if (!J.length || !F.length) return L.map(c => coRow(s, c, away)).join("");
-  const n = A => fmt(A.reduce((a, c) => a + c.men, 0));
-  ROWSUB = 1; const h = `<h3 class="sub">Stayed home <span class="pill good">${n(F)} free</span></h3>${F.map(c => coRow(s, c, away)).join("")}<h3 class="sub">On a job this season <span class="pill">${n(J)}</span></h3>${J.map(c => coRow(s, c, away)).join("")}`; ROWSUB = 0;
-  return h;   // the subheadings say it, so the rows just say "Spearmen"
+  return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
+    const caps = A.map(c => c.captain).filter(Boolean), lead = caps.length ? `Led by ${esc(caps[0].name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : (BL.ownCo && BL.ownCo(m) ? "no captain" : "");
+    const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
+    const sum = `<span class="hrow" style="width:100%"><b class="grow">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
+    const body = A.map(c => coRow(s, c, away)).join("");
+    return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
 }
 function coGroups(s, away) {
   if (s.title < 4) return coRows(s, s.companies, away);
@@ -1817,7 +1824,7 @@ function contractBoard(s) {
   for (const c of F) { if (!(c.men > 0)) continue; const fr = true; const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [], busy: [] }); (fr ? e.cos : e.busy).push(c); }
   const busyLine = c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}${AWAY.includes(c.id) ? " (away with a lord)" : BU.cos[c.id] ? "" : " (busy)"}`;
   h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label><p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other contracts this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
-    return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))}</b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
+    return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
   h += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
