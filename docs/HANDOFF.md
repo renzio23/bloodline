@@ -5,6 +5,10 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.7.7 built, not pushed yet: no more "Spearmen 1, 2" mid-season
+- Renzio saw "Spearmen 1 / Spearmen 2" on the Army tab after v1.7.5. Not a merge bug: when part of a kind goes on a job, the rest split off for the season (v1.7.3) and rejoin at season's end. ui.js twinTag now labels them "(on a job)" and "(stayed home)" instead of numbers (Army rows and coLabel everywhere).
+- Fuzz 40 lives 0 errors; ui/realm/court/crown phone tests pass.
+
 ## v1.7.6 pushed live (fab3603): captains stay with the men at home
 - Renzio's report: after one contract (Rosamund leading, part of each kind sent), the board offered only "You" for the men still free. Cause: BL.splitSend kept the captain with the part that went, so the split-off rest had none (v1.7.5 gives new companies no captain). Fix: splitSend(s, c, n, leads): a captain who is not the leader or a co-commander (opt.captain / opt.co2) stays with the men at home, with the lieutenants; rejoinSplits brings captains home (one leads, the other joins the lieutenants).
 - Busy line on the board now reads "56 spearmen with Rosamund, 39 archers ...: already on a job this season. The rest of each kind is free above."

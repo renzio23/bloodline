@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.6";              // keep in step with sw.js
+const APP_VERSION = "v1.7.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -456,7 +456,7 @@ function captainLine(c) {
 function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(c, c.gear + 1, s) : 0; const same = s.companies.filter(x => x.type === c.type && x.id !== c.id && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy), k = c.captain;
       const sw = BL.canSwear ? BL.canSwear(s, c) : null;
       const twins = s.companies.filter(x => x.type === c.type && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy);
-      return `<div class="co"><div class="top"><b>${esc(s.title >= 4 ? kindName(c) + (twins.length > 1 ? ` ${twins.indexOf(c) + 1}` : "") : coLabel(s, c))}</b>${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}</span></div>
+      return `<div class="co"><div class="top"><b>${esc(s.title >= 4 ? kindName(c) + twinTag(s, c, twins) : coLabel(s, c))}</b>${c.offer && !c.house ? ' <span class="pill good">Asks to serve</span>' : ""}<span class="small muted">${fmt(c.men)} ${esc(C.UNITS[c.type].plural)}${away.includes(c.id) ? " · away" : ""}</span></div>
       <div class="small muted">${C.GEAR[c.gear].name} · ${C.VETERANCY[v].name}${Object.keys(c.drills).length ? ` · drilled: ${Object.keys(c.drills).map(t => C.TACTICS[t].name.toLowerCase()).join(", ")}` : ""}</div>
       ${(() => { const nx = C.VETERANCY[v + 1]; if (!nx) return "";   // v1.3.9 (Renzio): see their progress
         const lo = C.VETERANCY[v].xp, x = Math.max(0, c.xp - lo), need = nx.xp - lo; return `<div class="tiny dim" style="margin-top:4px">${esc(C.VETERANCY[v].name)} · ${Math.floor(x * 10) / 10}/${need} to ${esc(nx.name)} </div>${bar(x, need, "#d8ac3c")}`; })()}
@@ -1604,7 +1604,15 @@ const oneCo = s => s.title < 4 && !!s.company;
 const coLabel = (s, c) => { const grp = x => s.title >= 4 ? (x.levy ? "l" : x.band || (x.house ? "h" : "w")) : "", same = s.companies.filter(x => x.type === c.type && grp(x) === grp(c));
   const B = c.band && BL.bands ? BL.bands(s)[c.band] : null;   // v1.4: a free company's men go by its name
   const base = s.title >= 4 ? `${B ? cap1(B.name.replace(/^the /, "")) : c.levy ? "Levy" : c.house ? "Household" : "Sellsword"} ${C.UNITS[c.type].plural.toLowerCase()}` : C.UNITS[c.type].name;
-  return base + (same.length > 1 ? ` ${same.indexOf(c) + 1}` : ""); };
+  return base + twinTag(s, c, same); };
+// v1.7.6 (Renzio: "why is it still 1, 2, 3?"): a kind only splits for the season when part of it went on a job; say so instead of numbering
+function twinTag(s, c, same) {
+  if (same.length < 2) return "";
+  const U = BL.used(s), job = U.cos && U.cos[c.id];
+  if (c.splitOff || c.rejoin) return " (stayed home)";
+  if (job && same.some(x => x.rejoin === c.id)) return " (on a job)";
+  return ` ${same.indexOf(c) + 1}`;
+}
 function coPicker(s) {
   const F = BL.freeCos(s); if (F.length < 2) return "";
   const on = selCos(s).map(c => c.id);
