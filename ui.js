@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.7.7";              // keep in step with sw.js
+const APP_VERSION = "v1.7.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -468,7 +468,7 @@ function capCtl(s, c) {
   const k = c.captain, spare = s.companies.filter(x => x.id !== c.id && (x.lts || []).length && BL.ownCo(x));
   if (!k) return `<p class="small muted" style="margin:4px 0 0">No captain: you lead them. Without you, no captain's command.</p>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}">Raise a captain</button>${spare.map(x => x.lts.map((l, i) => `<button class="chip" data-a="ltmove" data-f="${x.id}" data-i="${i}" data-id="${c.id}">Send ${esc(l.name.split(" ")[0])} (cmd ${l.skill})</button>`).join("")).join("")}</div>`;
-  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${(c.lts || []).length < 4 ? `<button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button>` : ""}<button class="chip" data-a="capdismiss" data-id="${c.id}">Send ${esc(k.name.split(" ")[0])} back to the ranks</button></div>`;
+  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${(c.lts || []).map((l, i) => `<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make ${esc(l.name.split(" ")[0])} captain</button>`).join("")}${(c.lts || []).length < 4 ? `<button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button>` : ""}<button class="chip" data-a="capdismiss" data-id="${c.id}">Send ${esc(k.name.split(" ")[0])} back to the ranks</button></div>`;
 }
 // v1.7.7 (Renzio): when some of your men are out on a job, show who's free first, under its own subheading
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
@@ -492,7 +492,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G; }
 function coRowsIn(s, L, away) {
   return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
-    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(caps[0].name.replace(/^(Ser|Dame) /, "").split(" ")[0])}, cmd ${caps[0].skill || 1}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
+    const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(caps[0].name.replace(/^(Ser|Dame) /, "").split(" ")[0])}${caps[0].acting ? " (lt)" : ""}, cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");
     const tags = [m.offer && !m.house ? '<span class="pill good">Asks to serve</span>' : "", A.some(c => (away || []).includes(c.id)) ? "away" : ""].filter(Boolean);
     const sum = `<span style="flex:1;min-width:0;line-height:1.35"><b style="color:var(--ink)">${esc(s.title >= 4 ? kindName(m) : coLabel(s, m).replace(/ \((on a job|stayed home)\)$/, ""))} ${fmt(men)}</b><br><span class="small muted">${esc(C.VETERANCY[BL.vet(m)].name)}${lead ? ` · ${lead}` : ""}${tags.length ? ` · ${tags.join(" ")}` : ""}</span></span>`;
     const offs = own ? (caps.length ? A.filter(c => c.captain).map(c => `<div style="margin:2px 0 8px">${capDetails(s, c, c.captain)}</div>`).join("") : `<div style="margin:2px 0 8px">${capCtl(s, A.find(c => !c.splitOff) || m)}</div>`) : "";
@@ -1786,20 +1786,24 @@ function boardLeaders(s) {
   const L = [{ k: "you", name: "You", sub: s.hero.name }];
   for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) L.push({ k: "by:" + p.by, name: lab2(p.by), sub: short(p.name), skill: p.skill, sword: p.sword, traits: [], who: p });
   for (const c of BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1)))
-    L.push({ k: "co:" + c.id, name: short(c.captain.name), sub: s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase(), skill: c.captain.skill || 1, sword: c.captain.sword, traits: c.captain.known || [], co: c });
+    L.push({ k: "co:" + c.id, name: short(c.captain.name), sub: (c.captain.acting ? "lieutenant · " : "") + (s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase()), skill: BL.cmdOf(c.captain), sword: c.captain.sword, traits: c.captain.known || [], co: c });
   return L;
 }
+// v1.7.8 (Renzio): lieutenants can ride as co-commanders (behind "+ lieutenants"); they lead only the men at home while their captain is out
+function boardLts(s) { const L = []; for (const c of BL.freeCos(s)) (c.lts || []).forEach((l, i) => { if (!BL.hurt(s, l)) L.push({ k: `lt:${c.id}:${i}`, name: short(l.name), sub: `lieutenant · ${kindName(c).toLowerCase()}`, skill: l.skill || 1, sword: l.sword, traits: l.known || [], lt: 1 }); }); return L; }
 function boardLead(s) {
   const L = boardLeaders(s), cur = L.find(x => x.k === V.lead); if (cur) return cur;
   const first = s.contracts[0], youOk = first && !BL.canLead(s, "contracts", { id: first.id });
   return youOk ? L[0] : L.find(x => x.co) || L.find(x => x.k.startsWith("by:")) || L[0];
 }
 function boardArmy(s) {
-  const lead = boardLead(s), all = boardLeaders(s).filter(x => x.k !== "you" && x.k !== lead.k), co2 = all.filter(x => (V.co2 || []).includes(x.k));
+  const lead = boardLead(s), actLt = lead.co && lead.co.captain && lead.co.captain.acting;
+  // a lieutenant standing in leads only when no captain rides: any captain or seat holder outranks them
+  const all = boardLeaders(s).filter(x => x.k !== "you" && x.k !== lead.k && (!actLt || (x.co && x.co.captain.acting))).concat(boardLts(s)), co2 = all.filter(x => (V.co2 || []).includes(x.k));
   const W = {}; const add = (traits, w) => { for (const t of traits || []) W[t] = Math.min(1.5, (W[t] || 0) + w); };
   if (lead.k !== "you") add(lead.traits, 1); for (const x of co2) add(x.traits, 0.5);
   const champs = (lead.k !== "you" ? BL.champWorth(lead) : 0) + co2.reduce((a, x) => a + BL.champWorth(x), 0);
-  return { lead, cands: all, co2: co2.filter(x => x.co).map(x => x.co.id), seat2: co2.filter(x => x.who).map(x => x.k.slice(3)), on: co2.map(x => x.k), perks: W, champs, send: boardSend(s) };
+  return { lead, cands: all, lt2: co2.filter(x => x.lt).map(x => x.k.slice(3)), co2: co2.filter(x => x.co).map(x => x.co.id), seat2: co2.filter(x => x.who).map(x => x.k.slice(3)), on: co2.map(x => x.k), perks: W, champs, send: boardSend(s) };
 }
 const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
 function boardLive(s) {
@@ -1816,7 +1820,7 @@ function contractBoard(s) {
   let h = `<h2>The contract board</h2>
     <label class="lab">Who leads <span class="dim">(their men · cmd = command skill)</span></label><div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>
     <p class="tiny dim" style="margin:2px 0 6px">${lead.k === "you" ? "You lead: full renown and generalship, and you can use the dead. A short job takes one action, a long one both." : `${esc(lead.sub && lead.k.startsWith("by:") ? lead.sub : lead.name)} leads: your actions stay free, half the renown, nobody raised. Their traits work for the whole army.`}</p>`;
-  if (A.cands.length) h += `<label class="lab">Co-commanders <span class="dim">(their traits at half strength; each fights as a champion)</span></label><div class="row" style="flex-wrap:wrap">${(more ? A.cands : A.cands.filter((x, i) => i < 6 || A.on.includes(x.k))).map(x => chip(x, A.on.includes(x.k), "bco2")).join("")}</div>`;
+  if (A.cands.length) h += `<label class="lab">Co-commanders <span class="dim">(their traits at half strength; each fights as a champion)</span></label><div class="row" style="flex-wrap:wrap">${(more ? A.cands.filter(x => !x.lt) : A.cands.filter(x => !x.lt).filter((x, i) => i < 6 || A.on.includes(x.k))).map(x => chip(x, A.on.includes(x.k), "bco2")).join("")}${A.cands.some(x => x.lt) ? (V.boardLts ? A.cands.filter(x => x.lt).map(x => chip(x, A.on.includes(x.k), "bco2")).join("") + `<button class="chip" data-a="blts">Hide lieutenants</button>` : `<button class="chip" data-a="blts">+ lieutenants${A.cands.filter(x => x.lt && A.on.includes(x.k)).length ? ` (${A.cands.filter(x => x.lt && A.on.includes(x.k)).length})` : ""}</button>`) : ""}</div>`;
   const P = Object.keys(A.perks);
   if (P.length || A.champs) h += `<div class="tiny dim" style="margin:4px 0 6px">${P.map(t => `<b>${esc(C.CAPTAIN_TRAITS[t].name)}${A.perks[t] !== 1 ? ` ×${A.perks[t]}` : ""}</b>: ${esc(C.COMMAND_PERKS[t] || "")}`).join("<br>")}${A.champs ? `${P.length ? "<br>" : ""}Commanders as champions: +${A.champs} strength` : ""}</div>`;
   // the men: one block per household, free company and the rest, a slider per kind
@@ -1963,6 +1967,7 @@ function handle(a, d, el) {
     case "capraise": V.raiseCo = +d.id; V.raiseLt = d.lt ? 1 : 0; V.sheet = "raisecap"; rerender(); return;
     case "capchoose": { const r = BL.raiseCaptain(s, V.raiseCo, +d.i, V.raiseLt); V.sheet = null; if (r) toast(r); changed({ keep: true }); return; }
     case "capdismiss": { const r = BL.dismissCaptain(s, +d.id); if (r) toast(r); changed({ keep: true }); return; }
+    case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
@@ -2009,7 +2014,7 @@ function handle(a, d, el) {
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
-      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
+      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; } if (d.id === "trouble") o.id = d.o; if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.lt2 = A.lt2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
       V.sheet = null; V.pick = null;
       // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
       if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); cresSnap(s, C0 ? C0.name || C0.title || "" : "", "contract"); }
@@ -2034,6 +2039,7 @@ function handle(a, d, el) {
     case "stepdown": if (!V.stepAsk) { V.stepAsk = 1; rerender(true); return; } V.stepAsk = 0; { const m = BL.stepDown(s); if (m) toast(m); } changed(); return;
     case "ball": V.boardAll = !V.boardAll; rerender(true); return;
     case "blead": V.lead = d.v; V.co2 = (V.co2 || []).filter(k => k !== d.v); rerender(true); return;
+    case "blts": V.boardLts = !V.boardLts; rerender(true); return;
     case "bco2": { const L = V.co2 || []; V.co2 = L.includes(d.v) ? L.filter(k => k !== d.v) : L.concat(d.v); rerender(true); return; }
     case "bandhire": { deedRes("A free company", () => BL.hireBand(s, d.id, d.t)); SFX.click(); return; }
     case "bandrenew": { deedRes("Contract renewed", () => BL.renewBand(s, d.id, d.t)); return; }

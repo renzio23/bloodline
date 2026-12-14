@@ -1,9 +1,18 @@
 # Bloodline: handoff
 
-**Last updated: 14 Dec 2026. Live: v1.7.7 (7e1de2c): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
+**Last updated: 14 Dec 2026. Built: v1.7.8 (not pushed). Live: v1.7.7 (7e1de2c): v1.5.9 (more actions, Pillars lead, lords ride together, births named, goals explained), v1.6.0 (trimming pass), v1.6.1 (results pop-up after every deed), v1.6.2 (train a skill twice a season). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v9, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.7.8 built, not pushed yet: lieutenants that matter
+- Renzio asked what lieutenants did (only backups: step up when a captain dies/is dismissed, can be moved to a captainless kind, extra captains become lieutenants on merge). His OK on the recommended upgrade, plus his follow-ups:
+- When a captain rides out on a job (splitSend with leads), the best lieutenant not riding stays and leads the men at home (k.acting=1), one command lower (BL.cmdOf). Back under the captain at season end (rejoinSplits clears acting).
+- Lieutenants drill the men: battle xp x(1 + 0.1 per lieutenant, max +30%).
+- "Make X captain" chip (BL.promoteLt): the lieutenant becomes captain, the old captain a lieutenant.
+- Lieutenants can ride as co-commanders (opt.lt2 = "coId:i"; army.js armySetup adds them at half weight); on the board they sit behind a "+ lieutenants" chip. They never lead from the "Who leads" list unless standing in for an absent captain.
+- His rule: a lieutenant standing in leads only when no captain or seat holder rides; the board hides captains/seats as co-commanders under an acting lieutenant and BL.act drops them too.
+- Fuzz 220 lives 0 errors; 56 old saves; FOCUS sim 200: Lord median s39 (y10); ui/realm/court phone tests pass.
 
 ## v1.7.7 pushed live (7e1de2c): no more "Spearmen 1, 2" mid-season
 - Renzio saw "Spearmen 1 / Spearmen 2" on the Army tab after v1.7.5. Not a merge bug: when part of a kind goes on a job, the rest split off for the season (v1.7.3) and rejoin at season's end. ui.js twinTag now labels them "(on a job)" and "(stayed home)" instead of numbers (Army rows and coLabel everywhere).

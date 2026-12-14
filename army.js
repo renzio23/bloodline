@@ -175,6 +175,10 @@ BL.armySetup = function (s, b, o) {
     const c = s.companies.find(x => x.id === +id); if (!c || !c.captain || BL.hurt(s, c.captain) || cm.some(m => m.cap === c.captain.id)) continue;
     cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword });
   }
+  for (const x of A.lt2 || []) {   // v1.7.8: lieutenants ride as co-commanders
+    const l = x && x.l; if (!l || BL.hurt(s, l) || cm.some(m => m.cap && m.cap === l.id)) continue;
+    cm.push({ w: 0.5, name: l.name, cap: l.id || null, co: x.co, traits: (l.traits || []).slice(), sword: l.sword });
+  }
   for (const by of A.seat2 || []) {
     const p = BL.seatLeader(s, by); if (!p || cm.some(m => m.by === by) || BL.hurt(s, p)) continue;
     (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword });

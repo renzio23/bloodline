@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.7.7";
+BL.VERSION = "1.7.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -349,7 +349,13 @@ BL.act = function (s, id, opt = {}) {
     const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
     if (opt.captain && !pick.some(c => c.id === opt.captain)) pick.push(free.find(c => c.id === opt.captain));
     const go = (pick.length ? pick : free).filter(Boolean);
+    // v1.7.8 (Renzio): lieutenants riding as co-commanders, found before any split; a lieutenant standing in leads only if no captain or seat holder rides
+    const lt2 = (opt.lt2 || []).map(x => { const [ci, i] = String(x).split(":").map(Number), c = s.companies.find(y => y.id === ci), l = c && (c.lts || [])[i]; return l ? { l, co: ci } : null; }).filter(Boolean);
+    const ldr = opt.captain && s.companies.find(c => c.id === opt.captain);
+    if (ldr && ldr.captain && ldr.captain.acting) opt = Object.assign({}, opt, { co2: (opt.co2 || []).filter(id => { const c = s.companies.find(y => y.id === +id); return c && c.captain && c.captain.acting; }), seat2: [] });
+    s._ltRide = lt2.map(x => x.l);
     if (opt.send) { const cmd = [opt.captain].concat((opt.co2 || []).map(Number)); for (const c of go) BL.splitSend(s, c, Math.round(+opt.send[c.id] || 0), cmd.includes(c.id)); }   // v1.7.3: the rest stay free this season; v1.7.6: a captain who isn't leading stays with them
+    s._ltRide = null; s._lt2 = lt2;
     for (const c of go) U.cos[c.id] = id;
     U.cur = go.map(c => c.id); U.co = id;
   } else U.cur = null;
@@ -357,7 +363,7 @@ BL.act = function (s, id, opt = {}) {
   const fat = s.night && s.night.fatigue || 0; s._mult = tr.includes("hero") ? (fat >= 3 ? 0.6 : fat >= 2 ? 0.8 : 0) : 0;
   s._ledBy = opt.captain && opt.by && BL.seatLeaders(s).some(p => p.by === opt.by) ? opt.by : null;
   // v1.4: how many of each company's men go, and who rides as co-commanders
-  s._army = opt.send || opt.co2 || opt.seat2 ? { send: opt.send || null, co2: opt.co2 || [], seat2: opt.seat2 || [] } : null;
+  s._army = opt.send || opt.co2 || opt.seat2 || (s._lt2 && s._lt2.length) ? { send: opt.send || null, co2: opt.co2 || [], seat2: opt.seat2 || [], lt2: s._lt2 || [] } : null; s._lt2 = null;
   const f = ACT[id]; s._acting = 1; try { f(s, opt); } finally { s._acting = 0; }
   s._mult = 0; s._ledBy = null; s._army = null;
   if (!s.pending && s.flow === "action") s.flow = "act";
@@ -1043,7 +1049,7 @@ function startBattle(s, o) {
   // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
   const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
   const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
-  if (o.led) you.gen = Math.max(1, Math.min(10, Math.round((o.led.captain.skill || 1) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
+  if (o.led) you.gen = Math.max(1, Math.min(10, Math.round(BL.cmdOf(o.led.captain) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
   const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? named(s, foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06), o) : null };
@@ -1108,7 +1114,8 @@ function autoBattle(s, b) {
 const sumMen = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0);
 const ctr = (c, t) => !!(c && c.captain && c.captain.traits && c.captain.traits.includes(t));
 BL.ctr = ctr;
-function capMult(c) { const k = c.captain; if (!k) return 1; return 1 + 0.015 * (k.skill || 1) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
+BL.cmdOf = k => Math.max(1, (k.skill || 1) - (k.acting ? 1 : 0));   // v1.7.8: a lieutenant standing in commands a step lower
+function capMult(c) { const k = c.captain; if (!k) return 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
 BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
@@ -1335,7 +1342,7 @@ function finishBattle(s, b) {
     let lost = Math.max(0, (u.m0 || co.men) - u.men);
     const cz = Math.max(ctr(co, "cautious") ? 0.25 : 0, 0.15 * ((b.perks && b.perks.cautious) || 0));   // v1.4: a cautious commander keeps the whole army alive
     if (cz) { const back = Math.round(lost * cz); u.men += back; }
-    co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += won ? 1 : 0.5;   // v0.6.8: only the men who went can fall
+    co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += (won ? 1 : 0.5) * (1 + 0.1 * Math.min(3, (co.lts || []).length + (co.captain && co.captain.acting ? 1 : 0)));   // v1.7.8: lieutenants drill the men: +10% each, up to +30%   // v0.6.8: only the men who went can fall
     if (BL.woundMen && !co.levy) { const w = BL.woundMen(s, co, Math.max(0, (u.m0 || u.men) - u.men)); b.wHeld = (b.wHeld || 0) + w.held; b.wDied = (b.wDied || 0) + w.died; }   // v1.7.3: healers' tents
   }
   s.companies = s.companies.filter(x => x.men > 0);
@@ -1444,6 +1451,11 @@ BL.moveLt = function (s, from, lt, to) {
   const k = (a.lts || [])[lt]; if (!k) return ""; a.lts.splice(lt, 1); k.since = s.turn; b.captain = k; b.raise = 0;
   say(s, `${k.name} leaves ${a.name} to captain ${b.name}.`); return `${k.name} captains ${b.name} now.`;
 };
+BL.promoteLt = function (s, id, i) {   // v1.7.8 (Renzio): a lieutenant can rise to captain; the old captain becomes a lieutenant
+  const c = s.companies.find(x => x.id === id), k = c && (c.lts || [])[i]; if (!k) return "";
+  c.lts.splice(i, 1); if (c.captain) c.lts.unshift(c.captain); k.since = s.turn; delete k.acting; c.captain = k; c.raise = 0;
+  say(s, `${k.name} is made captain of ${c.name}.`); return `${k.name} is captain now.`;
+};
 BL.dismissCaptain = function (s, id, lt) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
   if (lt != null) { const k = (c.lts || [])[lt]; if (!k) return ""; c.lts.splice(lt, 1); return `${k.name} goes back to the ranks.`; }
@@ -1473,6 +1485,7 @@ function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {
     const p = s.companies.find(c => c.id === r.rejoin && c.men > 0);
     if (p && p.type === r.type) { const tot = p.men + r.men; if (tot > 0) p.xp = Math.round(((p.xp || 0) * p.men + (r.xp || 0) * r.men) / tot); p.men = tot; r.men = 0;
+      if (r.captain) delete r.captain.acting;
       if (r.captain && !p.captain) { p.captain = r.captain; p.raise = 0; } else if (r.captain && r.captain !== p.captain) p.lts = (p.lts || []).concat(r.captain); p.lts = (p.lts || []).concat(r.lts || []).slice(0, 4); }   // v1.7.6: captains come home with their men
     else r.rejoin = 0;
   }
@@ -1482,7 +1495,8 @@ BL.splitSend = function (s, c, n, leads) {
   if (!(n > 0) || n >= c.men) return null;
   const rest = newCompany(s, c.type, c.men - n, c.name);
   Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1 });
-  if (!leads && BL.ownCo && BL.ownCo(c)) { rest.captain = c.captain; rest.lts = c.lts || []; c.captain = null; c.lts = []; }   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
+  if (!leads && BL.ownCo && BL.ownCo(c)) { rest.captain = c.captain; rest.lts = c.lts || []; c.captain = null; c.lts = []; }
+  else if (leads && (c.lts || []).filter(l => !(s._ltRide || []).includes(l)).length) { const L = c.lts.filter(l => !(s._ltRide || []).includes(l)).sort((a, b) => (b.skill || 0) - (a.skill || 0)), k = L[0]; c.lts.splice(c.lts.indexOf(k), 1); k.acting = 1; rest.captain = k; rest.raise = 0; }   // v1.7.8 (Renzio): the best lieutenant leads the men who stayed home, one command lower   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
   c.men = n; return rest;
 };
 BL.battleContinue = function (s) {
