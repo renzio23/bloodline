@@ -1,14 +1,14 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.7: the Pillars sheet in clear sections (v1.8.6: bonds you build, Pillars you choose). Built, waiting for "push it": v1.8.8 (your beast comes by its land's story and you name it; no background line under your name) and v1.8.9 (spar from a person's own card). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.8.9 built (not pushed yet): spar from a person's own card
+## v1.8.9 pushed live: spar from a person's own card
 Renzio (screenshot of a Pillar's card): "let me spar with them when I go to their character page too". `sparBtn(s, ref)` in ui.js: a "Spar with X" button on a Pillar's card (Court, Pillars), the captain pop-up and a lieutenant's pop-up (Army). It shows what happens (who learns, X/Y toward the next rank), uses your sword training for the season (`sparnow` sets `s.sparWith` and runs train_sword; the result pop-up is titled "Spar with X"), and is greyed with the reason once you've trained. The captain and lieutenant pop-ups now say "Free, except sparring". The "Spar with" chips on the training tile stay. tests/bonds.js spars from a Pillar's card. Full gate: 14 phone tests, fuzz 240 + LORD 240, 56 saves.
 
-## v1.8.8 built (not pushed yet): beasts by their land's story, named by you
+## v1.8.8 pushed live: beasts by their land's story, named by you
 Renzio: "why does it say Squire under my name" (it was your starting background) "no need, my name and title are at the top"; "let me name my direwolf"; "weird that I kill the pack and then adopt one of them; change the story per land". He chose a story per land (over sparing the pack, or both).
 - Hero card: the line under your name is now "Age 25 · Pact origin" (plus "generation N" after the first). No background.
 - Hunting a lair gives loot and renown only (the old `wolf_pup` / `tame_young` events stay for saves with one queued). Each land has its own story (unburied.js; `cd` 24, a year in, only while you have no beast):
