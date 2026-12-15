@@ -178,7 +178,11 @@ function botIntrigue(s, smart) {
     if (a && T.length) { const t = smart ? T.map(t => [t, BL.advOdds(s, a, t.key)]).sort((x, y) => y[1] - x[1])[0][0] : pickR(T); if (!smart || (BL.advOdds(s, a, t.key) > 0.45 && s.gold > a.fee * 3)) BL.hireAdv(s, a.id, t.key); }
   }
   if (BL.mindRank(s) >= 0 && s.hero.mana >= 12 && Math.random() < (smart ? 0.3 : 0.5)) {
-    const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const t = pickR(T); const pw = smart ? t.powers[t.powers.length - 1] : pickR(t.powers); BL.useMind(s, t.key, pw); }
+    const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const G = smart ? T.filter(t => t.dom && !t.dom.today && (t.dom.ready ? s.hero.mana >= BL.domCost(s) && BL.mindRank(s) >= 3 : true)).sort((a, b) => b.dom.n - a.dom.n) : []; const t = G.length && Math.random() < 0.85 ? G[0] : pickR(T); const pw = smart ? (t.dom ? (t.dom.ready ? 3 : t.dom.next) : t.powers[t.powers.length - 1]) : pickR(t.powers); BL.useMind(s, t.key, pw); }
+    // v1.8.3: now and then let a puppet go, or forget
+    const P = BL.puppets ? BL.puppets(s) : []; if (P.length && Math.random() < 0.05) { const r = Math.random(); BL.releasePuppet(s, pickR(P), r < 0.4 ? "gentle" : "let", r < 0.2 ? "keep" : r < 0.3 ? "ward" : r < 0.4 ? "rent" : null); }
+    if (P.length && Math.random() < 0.2) BL.warmPuppet(s, pickR(P));
+    if (BL.canForget && !BL.canForget(s) && s.suspicion > 50) BL.forget(s);
   }
 }
 function botDark(s, smart) {

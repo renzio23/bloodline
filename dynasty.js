@@ -417,6 +417,7 @@ function succeed(s, k, cause, title, retire) {
   // a passed-over child
   const rival = wasLaw && wasLaw !== k && wasLaw.alive ? wasLaw : sibs.find(x => x.alive && x.resent >= 40);
   if (rival) { rival.resent = Math.max(rival.resent, 50); s.queue.push("sibling_claim:" + rival.id); }
+  if (BL.onSucceed) BL.onSucceed(s, lines);   // v1.8.3: puppets wake, or wait for the heir's touch
   D.lastSucc = { lines, from: oldName, title, to: k.name };
   // clear the stage, as death does
   s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^sibling_claim/.test(q)); s.plan = null;

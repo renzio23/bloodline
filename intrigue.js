@@ -199,6 +199,8 @@ BL.operatives = function (s, type) {
   for (const a of I.agents) if (!a.away && !a.planted && I.guard !== "ag:" + a.id) out.push({ ref: "ag:" + a.id, name: a.name, skill: a.skill, kind: a.kind, desc: `${C.AGENT_KINDS[a.kind].name}, skill ${a.skill}` });
   if (s.court) {
     if (M.kind === "blade") for (const w of s.court.wall) if (!w.away) out.push({ ref: "wall:" + w.id, name: w.name, skill: clamp(w.sword * 2, 1, 10), kind: "blade", desc: `The Pillars, sword ${C.RANKS[w.sword]}. Away from your side while gone.` });
+    // v1.8.3 (Renzio): the Mind at A (Iron will): your puppets go on any mission, and never talk
+    if (BL.mindRank && BL.mindRank(s) >= 4 && BL.puppets) for (const id of BL.puppets(s)) { const L = s.realm.hold[id].lord; if (!L.away) out.push({ ref: "pup:" + id, name: L.name, skill: clamp(4 + Math.round((L.gen || 3) / 2), 1, 10), kind: M.kind, desc: `Your puppet, of ${hm(id)}. Never talks.` }); }
     if (M.kind === "envoy") for (const k in s.court.seats) { const c = s.court.seats[k]; if (c && !c.away && !c.companion) out.push({ ref: "cou:" + k, name: c.name, skill: c.skill, kind: "envoy", desc: `Your ${BL.seatName(s, k)}. The seat goes unworked while away.` }); }
   }
   return out;
@@ -208,6 +210,7 @@ function opById(s, ref) {
   if (k === "ag") return s.intr.agents.find(a => a.id === +v);
   if (k === "wall") return s.court && BL.wallById(s, +v);
   if (k === "cou") return s.court && s.court.seats[v];
+  if (k === "pup") return s.realm && s.realm.hold[v] && s.realm.hold[v].lord;
   return null;
 }
 function opSkill(s, ref) { const o = BL.operatives(s, "spy").concat(BL.operatives(s, "assassinate"), BL.operatives(s, "envoy")).find(x => x.ref === ref); return o ? o : null; }
@@ -267,8 +270,9 @@ function lostOp(s, m, how) {
   if (k === "ag") s.intr.agents = s.intr.agents.filter(a => a.id !== +v);
   if (k === "wall" && o) { BL.wallFall(s, o, how); }
   if (k === "cou" && o) { s.court.seats[v] = null; chron(s, `${o.name} was lost on a mission.`); }
+  if (k === "pup" && o) { chron(s, `${o.name} was lost on a mission.`); kill(s, "x:" + v, "", false); }
 }
-function loyaltyOf(s, m) { const o = opById(s, m.ref); const [k] = m.ref.split(":"); if (!o) return 50; return k === "ag" ? o.loyal : k === "wall" ? 40 + o.bond * 0.6 : o.op; }
+function loyaltyOf(s, m) { const o = opById(s, m.ref); const [k] = m.ref.split(":"); if (!o) return 50; return k === "ag" ? o.loyal : k === "wall" ? 40 + o.bond * 0.6 : k === "pup" ? 100 : o.op; }
 function resolveMission(s, m) {
   const M = C.MISSIONS[m.type], h = keyHouse(s, m.key), R = s.realm, I = s.intr;
   const odds = BL.missionOdds(s, m.type, m.ref, m.key) || m.odds;
@@ -444,6 +448,10 @@ function addMind(s, n) {
   if (a > b) { X.sys(s, `[SYSTEM] The Mind: ${C.RANKS[a]} rank. ${C.MIND[a].name}.`); s.stop = s.stop || "rank"; }
   else { const raw = C.MIND_XP.filter(x => s.hero.mind >= x).length - 1; if (raw > a && raw > s.hero.lore && !s.flags.mindLore) { s.flags.mindLore = 1; X.sys(s, `[SYSTEM] Your Mind is ready for ${C.RANKS[raw]} rank, but you lack the lore. Seek it.`); } }
 }
+// v1.8.3 (Renzio): seeking lore can find the Mind, once your lore is 2+: 8%, +1% a lore point past 2, at most 15%
+BL.seekMindChance = s => !s.origin || s.hero.mind == null || s.hero.mind >= 0 || (s.hero.lore || 0) < 2 ? 0 : Math.min(0.15, 0.08 + 0.01 * ((s.hero.lore || 0) - 2));
+BL.seekMind = function (s) { const p = BL.seekMindChance(s); if (!p || s.queue.some(q => /^mind_found/.test(q)) || !chance(s, p)) return ""; s.queue.push("mind_found:lore"); return " Something else listens back tonight."; };
+BL.addMind = (s, n) => addMind(s, n);
 BL.unlockMind = function (s, why) { if (!s.origin || s.hero.mind >= 0) return; s.hero.mind = 0; X.sys(s, "[SYSTEM] A new art: the Mind. E rank, Read thoughts."); chron(s, `Found a second art: the Mind (${why}).`, true); };
 // every target the Mind can reach, with the powers that work on it
 BL.mindTargets = function (s) {
@@ -658,10 +666,10 @@ ev({ id: "adv_talk", valid: s => !!s.intr.advs.find(a => a.id === +arg(s)), titl
     { t: "Make sure they never talk again", go(s2, h) { s2.intr.advs = s2.intr.advs.filter(x => x !== a); s2.hollow.skeleton += a.size; return `${cap(a.name)} don't come back from their next job. ${a.size} more stand in the Hollow. ${h.gain(s2, { infamy: 5, suspicion: 4 })}.`; } }]; } });
 ev({ id: "mind_found", valid: s => s.origin && s.hero.mind < 0, title: "Another door",
   text: s => { const w = arg(s); const c = s.companion && s.companion.alive ? s.companion.name : "a voice in the dark";
-    return w === "chapel" ? "The adventurers brought back a silver circlet from the Still Chapel. When you put it on, the room fills with whispering: the cook worrying about her son, the guard thinking of dice, your steward counting what he's stolen. You take it off. You can still hear them, faintly." :
+    return w === "lore" ? `You sit in the dark for the grave-craft, and tonight the voice says something else. "You hear them, don't you? The living. What they think when they smile at you." You have. You thought it was the lack of sleep. "It's another door," the voice says. "Older than the graves. Open it."` : w === "chapel" ? "The adventurers brought back a silver circlet from the Still Chapel. When you put it on, the room fills with whispering: the cook worrying about her son, the guard thinking of dice, your steward counting what he's stolen. You take it off. You can still hear them, faintly." :
       w === "spouse" ? `${SP(s).name} takes your hand in the dark. "Don't speak. Listen." And you hear ${his(SP(s))} thoughts, as clear as words. "The Vaels have always had this," ${he(SP(s))} says aloud. "Now you do."` :
       `${c} looks at you oddly over the fire. "You've been hearing things, haven't you? Thoughts that aren't yours." You have. You thought it was madness. "It's an art," ${c} says. "Older than the grave-craft. Shall I show you?"`; },
-  choices: [{ t: "Open the door", go(s, h) { BL.unlockMind(s, arg(s) === "chapel" ? "the Still Chapel" : arg(s) === "spouse" ? "the old blood" : "your teacher"); return `A second art: the Mind. Practise it as your season's action; use it from the Hero tab.`; } },
+  choices: [{ t: "Open the door", go(s, h) { BL.unlockMind(s, arg(s) === "chapel" ? "the Still Chapel" : arg(s) === "spouse" ? "the old blood" : arg(s) === "lore" ? "seeking lore" : "your teacher"); return `A second art: the Mind. Practise it as your season's action; use it from the Hero tab.`; } },
     { t: "Close it", hint: "One damned art is enough.", go: () => "You put it away. It may knock again." }] });
 
 BL._evmap = null;   // rebuild the event map with these events

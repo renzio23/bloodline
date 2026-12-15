@@ -345,6 +345,7 @@ const aLord = s => { const L = s.realm && Object.values(s.realm.hold || {}).map(
 const kHe = s => s.kSex === "f" ? "she" : "he";
 // v1.7.9 (Renzio's pick): a knight may dub their own people, for deeds: captains, lieutenants, your council
 function dubTarget(s, ref) { const [kind, a, b] = String(ref).split(":"); if (kind === "seat") return s.court && s.court.seats[a] || null;
+  if (kind === "vet") return (s.realm && s.realm.standouts || []).find(v => v.id === +a) || null;   // v1.8.3: veterans who stood out can be knighted
   const c = s.companies.find(x => x.id === +a); return !c ? null : kind === "lt" ? (c.lts || [])[+b] || null : c.captain || null; }
 BL.canDub = function (s, ref) {
   const p = dubTarget(s, ref); if (!p) return "No one there.";
@@ -352,12 +353,15 @@ BL.canDub = function (s, ref) {
   if (!BL.isKnight(s)) return "Only a knight can make a knight.";
   if (s.dubTurn === s.turn) return "You've knighted someone this season already.";
   const served = p.since != null ? s.turn - p.since : 0;
-  if (!((p.battles || 0) >= 3 || p.deed || served >= 8)) return `after 3 battles or 2 years' service (${p.battles || 0} so far)`;
+  if (!((p.battles || 0) >= 3 || p.deed || p.from || served >= 8)) return `after 3 battles or 2 years' service (${p.battles || 0} so far)`;
   return "";
 };
-BL.dub = function (s, ref) {
-  const why = BL.canDub(s, ref); if (why) return why;
-  const p = dubTarget(s, ref), old = p.name; s.dubTurn = s.turn;
+BL.dubTarget = dubTarget;
+// v1.8.3 (Renzio): field = knighted on the field after a battle you won and led (no season limit, the battle is the deed)
+BL.dub = function (s, ref, field) {
+  const p0 = dubTarget(s, ref);
+  const why = field ? (!p0 ? "No one there." : /^(Ser|Dame) /.test(p0.name) ? "Already a knight." : !BL.isKnight(s) ? "Only a knight can make a knight." : "") : BL.canDub(s, ref); if (why) return why;
+  const p = p0, old = p.name; if (!field) s.dubTurn = s.turn;
   p.name = `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`; p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
   chron(s, `${BL.styledName(s)} knighted ${old}.`, true);
   return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." The yard roars. ${p.sex === "f" ? "She" : "He"}'ll remember who knighted ${p.sex === "f" ? "her" : "him"}. Bond +15, renown +2.`;

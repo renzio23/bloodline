@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.2";
+BL.VERSION = "1.8.3";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -277,7 +277,7 @@ BL.leaderOf = function (s, co) {   // the company that goes, with whoever really
   (s.ledBy = s.ledBy || {})[by] = s.turn;
   return Object.assign({}, co, { captain: p });
 };
-BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0] || null;
+BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort(BL.capCmp)[0] || null;
 BL.actions = function (s) {
   const U = BL.used(s), left = BL.slotsLeft(s), free = BL.freeCos(s).length, anyCo = s.companies.some(c => c.men > 0);
   let A = s.siege && BL.siegeActions ? BL.siegeActions(s).concat(baseActions(s).filter(a => AT_SIEGE[a.id])) : baseActions(s);
@@ -323,7 +323,8 @@ function seekDesc(s) {
   const o = s.origin;
   const t = { witch: "Learn at Morwen's fire in the fen.", book: "Hunt for the book's missing pages.", ring: "Follow the ring's old trail with Ysolde.", pact: "Listen in the dark for the patron's voice." }[o];
   const cur = C.LORE_NEED[s.hero.lore], need = C.LORE_NEED[s.hero.lore + 1];
-  return `${t} Lore ${s.hero.lore}${need ? ` (${s.hero.lorePts - cur}/${need - cur} to ${s.hero.lore + 1})` : " (complete)"}.`;
+  const mp = BL.seekMindChance ? BL.seekMindChance(s) : 0;
+  return `${t} Lore ${s.hero.lore}${need ? ` (${s.hero.lorePts - cur}/${need - cur} to ${s.hero.lore + 1})` : " (complete)"}.${mp ? ` Another door may answer (${Math.round(mp * 100)}%).` : ""}`;
 }
 
 BL.act = function (s, id, opt = {}) {
@@ -411,6 +412,7 @@ const ACT = {
     let t = `${flavour} ${gain(s, { lore: pts, necro: ri(s, 8, 16) })}.`;
     if (s.companion) s.companion.bond = clamp(s.companion.bond + 3, 0, 100);
     if (chance(s, 0.3)) t += " " + revealLair(s);
+    if (BL.seekMind) t += BL.seekMind(s);   // v1.8.3 (Renzio): seeking lore can open the Mind
     say(s, t); statGrow(s, "arcana", 0.25);   // v1.6.9 (Renzio): a surer way to grow arcana
   },
   labour(s) { const g = ri(s, 3, 7) + (s.hero.stats.might > 10 ? 1 : 0); say(s, `You hauled sacks on the ${BL.home(s).town} docks. ${gain(s, { gold: g })}.`); },
@@ -1114,7 +1116,12 @@ function autoBattle(s, b) {
 const sumMen = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0);
 const ctr = (c, t) => !!(c && c.captain && c.captain.traits && c.captain.traits.includes(t));
 BL.ctr = ctr;
-BL.cmdOf = k => Math.max(1, (k.skill || 1) - (k.acting ? 1 : 0));   // v1.7.8: a lieutenant standing in commands a step lower
+BL.cmdOf = k => Math.max(1, (k.skill || 1) - (k.acting ? 1 : 0));
+// v1.8.3 (Renzio): knights outrank non-knights wherever the game picks for you (merges, step-ups, stand-ins, default leaders)
+BL.isSer = p => !!(p && /^(Ser|Dame) /.test(p.name || ""));
+BL.rankCmp = (a, b) => (BL.isSer(b) - BL.isSer(a)) || ((b.skill || 1) - (a.skill || 1));
+BL.capCmp = (a, b) => BL.rankCmp(a.captain || {}, b.captain || {});
+BL.takeLt = function (c, skip) { const L = (c.lts || []).filter(l => !(skip || []).includes(l)).sort(BL.rankCmp); const k = L[0]; if (k) c.lts.splice(c.lts.indexOf(k), 1); return k || null; };   // v1.7.8: a lieutenant standing in commands a step lower
 // v1.8.2: a beast pack follows its alpha, your own beast (c.alpha)
 function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
 BL.capMult = capMult;
@@ -1476,17 +1483,17 @@ BL.mergeKinds = function (s, all) {
   const gone = new Set();
   for (const k in by) {
     const G = by[k]; if (G.length < 2) continue;
-    const cap = c => c.captain ? (c.captain.skill || 0) * 10 + (c.captain.sword || 0) : -1;
+    const cap = c => c.captain ? (BL.isSer(c.captain) ? 1000 : 0) + (c.captain.skill || 0) * 10 + (c.captain.sword || 0) : -1;
     G.sort((a, b) => cap(b) - cap(a) || b.men - a.men); const m = G[0], tot = G.reduce((a, c) => a + c.men, 0);
     m.xp = G.reduce((a, c) => a + (c.xp || 0) * c.men, 0) / tot; m.gear = Math.round(G.reduce((a, c) => a + (c.gear || 1) * c.men, 0) / tot);
     m.fresh = G.reduce((a, c) => a + (c.fresh || 0), 0) || m.fresh; m.drills = Object.assign({}, ...G.map(c => c.drills || {}));
-    m.lts = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort((a, b) => (b.skill || 0) - (a.skill || 0)).slice(0, 4);
+    m.lts = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort(BL.rankCmp).slice(0, 4);
     m.born = Math.min(...G.map(c => c.born || 0)); m.men = tot;
     for (const c of G.slice(1)) gone.add(c.id);
   }
   if (gone.size) s.companies = s.companies.filter(c => !gone.has(c.id));
   // a fallen captain's place goes to the best lieutenant
-  for (const c of s.companies) if (!c.captain && c.lts && c.lts.length) c.captain = c.lts.shift();
+  for (const c of s.companies) if (!c.captain && c.lts && c.lts.length) c.captain = BL.takeLt(c);
 };
 function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {
@@ -1503,7 +1510,7 @@ BL.splitSend = function (s, c, n, leads) {
   const rest = newCompany(s, c.type, c.men - n, c.name);
   Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1 });
   if (!leads && BL.ownCo && BL.ownCo(c)) { rest.captain = c.captain; rest.lts = c.lts || []; c.captain = null; c.lts = []; }
-  else if (leads && (c.lts || []).filter(l => !(s._ltRide || []).includes(l)).length) { const L = c.lts.filter(l => !(s._ltRide || []).includes(l)).sort((a, b) => (b.skill || 0) - (a.skill || 0)), k = L[0]; c.lts.splice(c.lts.indexOf(k), 1); k.acting = 1; rest.captain = k; rest.raise = 0; }   // v1.7.8 (Renzio): the best lieutenant leads the men who stayed home, one command lower   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
+  else if (leads && (c.lts || []).filter(l => !(s._ltRide || []).includes(l)).length) { const k = BL.takeLt(c, s._ltRide); k.acting = 1; rest.captain = k; rest.raise = 0; }   // v1.7.8 (Renzio): the best lieutenant leads the men who stayed home, one command lower   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
   c.men = n; return rest;
 };
 BL.battleContinue = function (s) {

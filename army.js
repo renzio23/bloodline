@@ -209,7 +209,7 @@ BL.captainsAfterBattle = function (s, b) {
     if (r === "dead") {
       say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd);
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
-      const st = c.lts && c.lts.length ? c.lts.shift() : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
+      const st = c.lts && c.lts.length ? BL.takeLt(c) : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.ownCo(c) ? null : BL.newCaptain(s, { bond: 20 });   // v1.7.5: your own men wait for you to raise one
       if (c.captain) say(s, `${c.captain.name} takes command of ${c.name}.`); else { c.raise = 1; say(s, `${c.name} has no captain now. Raise one from the ranks.`); }
     } else if (r === "hurt") {
@@ -241,7 +241,7 @@ BL.seatLeader = function (s, by) {
   if (src && BL.hurt(s, src)) return null;
   p.sword = src && src.sword != null ? src.sword : 2; return p;
 };
-BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0] || null;
+BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp)[0] || null;
 
 /* ---------- the contract board: who goes, how many of each ---------- */
 // send = { companyId: men }; the odds by the numbers (your tactics and scouts move them)
@@ -291,5 +291,5 @@ function tentSeason(s) {
 }
 { const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLFE) require("./fealty.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
