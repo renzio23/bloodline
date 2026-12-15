@@ -86,8 +86,9 @@ function resolvePending(s, smart) {
         BL.battleRound(s, c);
       }
     } else if (p.type === "raise") {
-      const I = BL.raiseInfo(s);
-      if (I.dk) BL.raise(s, "dk");
+      const I = BL.raiseInfo(s), B = BL.bindInfo ? BL.bindInfo(s).filter(x => !x.why) : [];
+      if (B.length && Math.random() < 0.45) BL.bindDead(s, pickR(B).k);   // v1.8.12: bind a company, a giant or a wight
+      else if (I.dk) BL.raise(s, "dk");
       else if (I.maxGh > I.maxSk / 3 && I.r >= 1) BL.raise(s, "ghoul");
       else if (I.maxSk > 0 && (!smart || I.risk < 8 || s.suspicion < 30)) BL.raise(s, "skeleton");
       else BL.raise(s, "leave");

@@ -247,5 +247,5 @@ function legendSeason(s) {   // a legend who joined from another house talks to 
 }
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLGN) require("./legion.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

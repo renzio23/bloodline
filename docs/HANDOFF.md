@@ -1,9 +1,17 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.11: the Gloam never ends (tides, the vision, the Watch). v1.8.10: Send a lord fixed (v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.12: new kinds of dead (bone archers, grave riders, wights, bone giants, revenants). v1.8.11: the Gloam never ends (tides, the vision, the Watch). v1.8.10: Send a lord fixed (v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.12 pushed live: new kinds of dead
+Renzio: "more things I can raise for my army, different classes, not just skeletons, ghouls and knights". New module **legion.js** (after bonds.js; bonds.js requires it in node, flag `root.BLLGN` because `BLLG` was taken by legends.js; in index.html and sw.js SHELL). They're bound dead in `s.hollow.creatures` (beside raised beasts, `dead: 1, wild: 1` so they never become lairs), so summons, battle power, losses and room already count them.
+- From a field of dead (the raise sheet, `BL.bindInfo` / `BL.bindDead`; bot binds 45% of the time when it can): **Bone archers** (D rank: 40 bodies, 14 mana, 30 room, strength 34), **Grave riders** (C: 30 bodies, 18 mana, 32 room, 40; when you win with them out, +20% dead on the field to raise, in `BL.battleContinue`), **Bone giant** (B: 300 bodies, 45 mana, 60 room, 70; while one is in your Hollow, walls you storm count one step lower, via `BL.stormMult`; named: the Gatebreaker, Old Marrowhill...).
+- From a champion: **Wight** (C: 6 mana, 8 room; each wight that goes out adds +12% to your skeletons' and ghouls' strength, three at most; in `BL.summonPower` and `BL.hollowPower`).
+- Your own fallen: **Revenant** (C): when a captain falls in battle or a Pillar falls, `lg_revenant` offers to raise them (25 mana, 12 room): their name, strength 14 + 7 × sword rank (`c.pw`, `BL.crePow`); +6 suspicion unless revealed; the household judges it a hard call (letting them rest is mercy).
+- Hollow card lists each by kind with its strength. intrigue.js: the Wilds' lair rumours skip bound dead.
+- Numbers: 12 LORD FOCUS lives × 60 years: 54 wights, 30 bone archer and 28 grave rider companies, 8 bone giants, 4 revenants. Full gate: 14 phone tests (darkness.js binds all four from a field, raises a sword-B revenant to strength 35, finds them on the Hollow card), fuzz 240 + LORD 240, 56 saves, talecheck clean.
 
 ## v1.8.11 pushed live: the Gloam never ends
 Renzio: "no ending, a continuous progression like BitLife"; "the voice truly on my side"; build the tides, the new dead and the sovereigns in one go, pushing each stage as it passes the gate (he OK'd that; no playtest between). All in darkness.js.

@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.11"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.12"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -132,6 +132,16 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "gloam_comes"); window.__BL_UI.render(); });
     if (!(await has('text=The winter tide'))) errors.push(`${tag}: the second tide isn't named`); else { await shot("23d-winter"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await resolve();
+    // v1.8.12: new kinds of dead: bind from a field, a wight from a champion, a revenant of your own
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.hero.necro = 99999; s.hero.lore = 5; s.hero.stats.will = 30; s.hero.mana = 500;
+      s.pending = { type: "raise", arm: 0, bodies: 400, champions: ["Ser Aldric Venn"], where: "battle", witnesses: 0, done: 0 }; window.__BL_UI.render(); });
+    for (const k of ["bonegiant", "bonearchers", "graveriders", "wight"]) { const b = page.locator(`#sheet [data-a="bind"][data-k="${k}"]:not([disabled]), [data-a="bind"][data-k="${k}"]:not([disabled])`); if (!(await b.count())) { errors.push(`${tag}: can't bind ${k}`); continue; } if (k === "bonegiant") await shot("23e-bind"); await b.first().click(); await page.waitForTimeout(120); }
+    { const got = await ev(() => window.__BL_UI.S.hollow.creatures.map(c => c.key).join(",")); for (const k of ["bonegiant", "bonearchers", "graveriders", "wight"]) if (!got.includes(k)) errors.push(`${tag}: no ${k} in the Hollow (${got})`); }
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.legion = { fallen: [{ name: "Ser Hal Brandt", sex: "m", sword: 3, post: "captain of the infantry", t: s.turn }] }; window.BL._.openEvent(s, "lg_revenant:0"); window.__BL_UI.render(); });
+    if (!(await has('text=Ser Hal Brandt, cold'))) errors.push(`${tag}: no revenant choice`); else { await shot("23f-revenant"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    if ((await ev(() => (window.__BL_UI.S.hollow.creatures.find(c => c.key === "revenant") || {}).pw)) !== 35) errors.push(`${tag}: the revenant isn't sword-strong`);
+    await resolve(); await tap('[data-a="tab"][data-t="army"]');
+    if (!(await P.has('text=Bone giant'))) errors.push(`${tag}: the Hollow doesn't list the bone giant`); else { await page.locator('text=Bone giant').first().scrollIntoViewIfNeeded(); await shot("23g-hollow"); }
     // another life where the realm is lost
     await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
     await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);
