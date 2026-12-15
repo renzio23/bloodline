@@ -38,7 +38,7 @@ const PLACE = r => { const P = Object.values(C.PLACES || {}).map(x => x.name).fi
 const FOES = ["a Skarde raiding party", "a Garrow war-band", "outlaws in the hills", "a rival lord's champion", "a wolf pack in the snow", "a company of sellswords", "a tusked boar the size of a pony", "three men at once"];
 function deeds(p) {
   const r = rng("before:" + p.name), out = [], he = p.sex === "f" ? "she" : "he";
-  if (p.legend && C.LEGENDS) { const l = C.LEGENDS.find(x => x.id === p.legend); if (l) { out.push(`${l.title}: ${l.desc}`); out.push(`Won ${2 + Math.floor(r() * 9)} tourneys and was never unhorsed in the melee.`); return out; } }
+  if (p.legend && C.LEGENDS) { const l = C.LEGENDS.find(x => x.id === p.legend); if (l) { out.push(`${cap(l.title)}: ${l.desc}`); out.push(`Won ${2 + Math.floor(r() * 9)} tourneys and was never unhorsed in the melee.`); return out; } }
   if (p.fromLord) { out.push(`Fostered at ${PLACE(r)} and squired for a hedge knight of ${PLACE(r)}.`); out.push(`Won ${pk(r, ["the squires' melee", "a ride at the ring", "first blood against outlaws"])} at sixteen.`); }
   else if (p.capId || p.ownKind) { out.push(`${cap(he)} rose in your own ranks: ${p.ownKind === "vet" ? "a veteran who stood out in your battles" : p.ownKind === "lt" ? "a lieutenant of your companies" : "a captain of your companies"}.`); out.push(`Fought for you at ${PLACE(r)}${r() < 0.5 ? ` and held when the line broke` : ""}.`); }
   else { if (p.src) out.push(`${cap(p.src)}.`); out.push(`${pk(r, ["Held a ford", "Broke", "Rode down", "Turned back", "Killed the leader of"])} ${pk(r, FOES)} at ${PLACE(r)}.`); }
@@ -50,7 +50,7 @@ BL.beforeDeeds = p => p ? (p.before || (p.before = deeds(p))) : [];
 /* ---------- why they were sworn ---------- */
 function why(s, w) {
   const l = w.legend && C.LEGENDS ? C.LEGENDS.find(x => x.id === w.legend) : null;
-  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow he'd made" : `asked of House ${C.HOUSES[l.house].name}`; return `${l.title}, ${how}.`; }
+  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow he'd made" : `asked of House ${C.HOUSES[l.house].name}`; return `${cap(l.title)}, ${how}.`; }
   if (w.fromLord) { const r2 = s.realm && s.realm.hold[w.fromLord], L = r2 && r2.lord; return `Given by ${L ? L.name : "a sworn lord"} as a pledge of ${L && L.sex === "f" ? "her" : "his"} house's loyalty.`; }
   if (w.capId) return `Raised from your captains for ${w.sex === "f" ? "her" : "his"} sword.`;
   if (w.ownKind) return `Raised from your own ${w.ownKind === "vet" ? "veterans" : "lieutenants"} for ${w.sex === "f" ? "her" : "his"} sword.`;
