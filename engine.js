@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.4";
+BL.VERSION = "1.8.5";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1474,8 +1474,9 @@ BL.dismissCaptain = function (s, id, lt) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
   if (lt != null) { const k = (c.lts || [])[lt]; if (!k) return ""; c.lts.splice(lt, 1); BL.toStandouts(s, k, c); return `${k.name} goes back to the ranks. You'll find them among the veterans who stood out.`; }
   const k = c.captain; if (!k) return "";
-  c.captain = (c.lts || []).shift() || null; c.raise = c.captain ? 0 : 1; BL.toStandouts(s, k, c);
-  return `${k.name} goes back to the ranks, among the veterans who stood out.${c.captain ? ` ${c.captain.name} steps up.` : " You lead them yourself until you raise another."}`;
+  // v1.8.5 (Renzio): sending a captain back doesn't promote anyone; the post stays empty until you choose
+  c.captain = null; c.raise = 1; c.vacant = 1; BL.toStandouts(s, k, c);
+  return `${k.name} goes back to the ranks, among the veterans who stood out. The post is empty: ${(c.lts || []).length ? "make one of the lieutenants captain, raise a veteran, " : "raise a veteran "}or lead them yourself.`;
 };
 BL.mergeKinds = function (s, all) {
   const U = BL.used(s), busy = id => !all && U.cos && U.cos[id], key = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|"), by = {};
@@ -1493,7 +1494,7 @@ BL.mergeKinds = function (s, all) {
   }
   if (gone.size) s.companies = s.companies.filter(c => !gone.has(c.id));
   // a fallen captain's place goes to the best lieutenant
-  for (const c of s.companies) if (!c.captain && c.lts && c.lts.length) c.captain = BL.takeLt(c);
+  for (const c of s.companies) { if (c.captain) delete c.vacant; else if (!c.vacant && c.lts && c.lts.length) c.captain = BL.takeLt(c); }   // v1.8.5: not a post you emptied on purpose
 };
 function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {

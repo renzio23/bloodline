@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.4";              // keep in step with sw.js
+const APP_VERSION = "v1.8.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -478,7 +478,7 @@ function coRow(s, c, away) { const v = BL.vet(c), up = c.gear < 3 ? BL.gearCost(
 function capCtl(s, c) {
   const k = c.captain, spare = s.companies.filter(x => x.id !== c.id && (x.lts || []).length && BL.ownCo(x));
   if (!k) return `<p class="small muted" style="margin:4px 0 0">No captain: you lead them. Without you, no captain's command.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}">Raise a captain</button>${spare.map(x => x.lts.map((l, i) => `<button class="chip" data-a="ltmove" data-f="${x.id}" data-i="${i}" data-id="${c.id}">Send ${esc(l.name.split(" ")[0])} (cmd ${l.skill})</button>`).join("")).join("")}</div>`;
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${(c.lts || []).map((l, i) => `<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make ${esc(l.name.split(" ")[0])} captain (cmd ${l.skill})</button>`).join("")}<button class="chip" data-a="capraise" data-id="${c.id}">Raise a captain</button>${spare.map(x => x.lts.map((l, i) => `<button class="chip" data-a="ltmove" data-f="${x.id}" data-i="${i}" data-id="${c.id}">Send ${esc(l.name.split(" ")[0])} (cmd ${l.skill})</button>`).join("")).join("")}</div>`;
   return `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${dubChip(s, "cap:" + c.id, k)}${(c.lts || []).map((l, i) => dubChip(s, `lt:${c.id}:${i}`, l)).join("")}${(c.lts || []).map((l, i) => `<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make ${esc(l.name.split(" ")[0])} captain</button>`).join("")}${(c.lts || []).length < 4 ? `<button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button>` : ""}<button class="chip" data-a="capdismiss" data-id="${c.id}">Send ${esc(k.name.split(" ")[0])} back to the ranks</button></div>`;
 }
 // v1.7.7 (Renzio): when some of your men are out on a job, show who's free first, under its own subheading

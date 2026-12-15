@@ -1,9 +1,13 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.4 (ce4f161): sieges with hidden stores, spirit, stronghold traits and terms both ways; request an audience; the King's peace; mastery for the arts. Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.4 (ce4f161). Built: v1.8.5 (back to the ranks leaves the captain's post empty), waiting for the full gate and "push it". Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.5 built (not pushed yet): back to the ranks leaves the post empty
+- Renzio (playtest screenshot, captain pop-up): sending a captain back to the ranks must NOT promote someone else automatically. `BL.dismissCaptain` now leaves `c.captain = null`, `c.raise = 1` and sets `c.vacant = 1`, so `mergeKinds`' "a fallen captain's place goes to the best lieutenant" pass skips it (the flag clears once anyone is captain). A captain who **dies** still has the best lieutenant step up (army.js), unchanged. The empty-post controls (`capCtl`) now offer "Make <lieutenant> captain" for the kind's own lieutenants, beside Raise a captain and sending a lieutenant from another kind.
+- Tests while building: fuzz 60 + LORD 40 lives 0 errors, ui and realm phone tests pass, a node check (dismiss → empty, survives a merge pass and a season). Full gate runs before the push.
 
 ## v1.8.4 pushed live (ce4f161): sieges, audiences, the King's peace, mastery
 Renzio's calls (15 Dec). His questions: do strongholds differ beyond levies (some: walls, garrison share, granary, castellan, seat, house quality; but no character of their own and defenders never tire); can he spy on their readiness (a Scout mission existed, but the siege card showed their exact food for free); does the King care when houses fight (no, never). He asked for all of it at once ("do it altogether"), plus: surrender so more levies survive for the new lord, a quiet audience before a siege (the Mind can help; risk by the lord's loyalty; read first to know the risk), people shouldn't detect the Mind since they don't believe in magic (Claude's pushback, his OK: most can't name it; the Church, witches, the old blood and anyone who knows your secret can), and higher ranks should make powers better, not just unlock new ones. New module `siege.js` (after fealty.js; fealty.js requires it in node; in sw.js SHELL). realm.js gained hooks: `BL.onDeclareWar`, `BL.siegeFall`, `BL.endSiege`, `BL.stormMult`, `BL.nightMult`, `BL.siegeDrain`, `BL.onSiegeSeason`, `BL.forageMult`, `BL.onFallLevy`.
