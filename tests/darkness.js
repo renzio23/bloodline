@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.12"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.13"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -142,6 +142,25 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if ((await ev(() => (window.__BL_UI.S.hollow.creatures.find(c => c.key === "revenant") || {}).pw)) !== 35) errors.push(`${tag}: the revenant isn't sword-strong`);
     await resolve(); await tap('[data-a="tab"][data-t="army"]');
     if (!(await P.has('text=Bone giant'))) errors.push(`${tag}: the Hollow doesn't list the bone giant`); else { await page.locator('text=Bone giant').first().scrollIntoViewIfNeeded(); await shot("23g-hollow"); }
+    // v1.8.13: Hollow sovereigns: face one, raise one (one chance), it speaks, they quarrel, you mend a sulk
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.hero.hp = window.BL.maxHp(s); s.sov = { st: { sexton: { met: s.turn, xp: 0, loyal: 50 } }, gone: [] }; window.BL._.openEvent(s, "sov_found:sexton"); window.__BL_UI.render(); });
+    if (!(await has('text=The Sexton'))) errors.push(`${tag}: no sovereign encounter`); else { await shot("23h-sov-found"); await tap('[data-a="choose"]'); }
+    if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: facing a sovereign didn't start a fight`);
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.hero.mana = 900; window.BL._.H.chance = () => true; s.sov.st.firstknight = { met: s.turn, xp: 0, loyal: 50, beaten: 1 }; window.BL._.openEvent(s, "sov_rise:firstknight"); window.__BL_UI.render(); });
+    if (!(await has('text=Raise the First Knight?'))) errors.push(`${tag}: no rise choice`); else { await shot("23i-sov-rise"); await tap('[data-a="choose"]'); await shot("23j-sov-risen"); await tap('[data-a="evcont"]'); }
+    if (!(await ev(() => window.BL.sovHas(window.__BL_UI.S, "firstknight")))) errors.push(`${tag}: the First Knight wasn't raised`);
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.sov.st.greyherald = { met: s.turn, xp: 0, loyal: 50, beaten: 1 }; window.BL._.openEvent(s, "sov_rise:greyherald"); window.__BL_UI.render(); });
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "sov_quarrel:firstknight:greyherald"); window.__BL_UI.render(); });
+    if (!(await has('text=Your sovereigns quarrel'))) errors.push(`${tag}: no quarrel`); else { await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "sov_counsel:firstknight"); window.__BL_UI.render(); });
+    if (!(await has('text=The First Knight speaks'))) errors.push(`${tag}: no counsel`); else { await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S; s.sov.st.greyherald.loyal = 10; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="army"]');
+    if (!(await P.has('text=Sovereigns · 2'))) errors.push(`${tag}: no sovereigns on the Hollow card`);
+    else { const m = page.locator('[data-a="sovmend"][data-id="greyherald"]'); if (!(await m.count()) || !(await m.first().isVisible())) { await page.locator('details[data-k="sov-greyherald"] > summary').click(); await page.waitForTimeout(150); }
+      await page.locator('details[data-k="sov-greyherald"]').scrollIntoViewIfNeeded(); await shot("23k-sovereigns");
+      if (await m.count()) { await m.first().click(); await page.waitForTimeout(100); if ((await ev(() => window.__BL_UI.S.sov.st.greyherald.loyal)) !== 30) errors.push(`${tag}: sitting with a sulking sovereign didn't help`); } else errors.push(`${tag}: no way to mend a sulk`); }
     // another life where the realm is lost
     await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
     await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);

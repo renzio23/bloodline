@@ -133,7 +133,7 @@ function wildsSeason(s) {
 C.TROUBLES.greyband = { name: "A grey band", text: "A band of the Gloamed, left over from the last tide, is walking the roads around {h}. The villages are emptying.", enemy: "gloam", size: [0.1, 0.25], cut: 0.35 };
 function lowTide(s) {
   const D = s.dark; if (!D.tide || BL.gloamActive(s) || s.title < 4 || !s.realm) return;
-  const p = clamp(0.012 + D.tide * 0.004 - D.watch / 20000, 0.004, 0.03), wide = D.last === "plague";
+  const p = clamp(0.012 + D.tide * 0.004 - D.watch / 20000, 0.004, 0.03) * (BL.sovHas && BL.sovHas(s, "greyherald") ? 0.5 : 1), wide = D.last === "plague";
   for (const id of BL.mineAll(s)) { const r = s.realm.hold[id]; if (r.trouble || BL.isFallen(s, id) || (!wide && !C.NORTH.includes(HD(id).prov))) continue;
     if (chance(s, p)) { D.st.bands = (D.st.bands || 0) + 1; BL.startTrouble(s, id, "greyband"); break; } }
 }
@@ -314,7 +314,7 @@ function gloamSeason(s) {
   // it grows: the dead of the fallen, and the dead it takes from you
   const T = BL.tideOf(s);
   D.host += Math.round((250 + D.host * 0.01 + D.fallen.length * 70) * (T.grow || 1));
-  if (T.cold && s.season === 3) { let lost = 0; for (const c of s.companies) if (c.men > 0 && !c.away) { const n = Math.floor(c.men * rf(s, 0.01, 0.03)); c.men -= n; lost += n; } if (lost) say(s, `The winter tide's cold reached your camps: ${fmt(lost)} men lost to frost.`); }
+  if (T.cold && s.season === 3 && !(BL.sovHas && BL.sovHas(s, "shepherd"))) { let lost = 0; for (const c of s.companies) if (c.men > 0 && !c.away) { const n = Math.floor(c.men * rf(s, 0.01, 0.03)); c.men -= n; lost += n; } if (lost) say(s, `The winter tide's cold reached your camps: ${fmt(lost)} men lost to frost.`); }
   if (s.origin && s.hollow.skeleton > 0 && BL.artRank(s) < 3) {
     const n = Math.round(s.hollow.skeleton * (0.04 - BL.artRank(s) * 0.01) * (T.turn || 1)); if (n > 0) { s.hollow.skeleton -= n; D.host += n; D.st.turned += n; if (!D.turnWarned) { D.turnWarned = 1; s.queue.push("gloam_turns"); } }
   }
@@ -497,7 +497,7 @@ ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `$
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
       if (credit >= 30 && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
-      const n = D.tide; ebb(s2);
+      const n = D.tide; ebb(s2); if (BL.tideGeneral) BL.tideGeneral(s2, D.last);   // v1.8.13: its general can be faced, and raised
       return `+${Math.min(80, Math.round(credit))} renown. Every great house thinks better of you (+${Math.min(30, Math.round(credit / 2))}). But it isn't dead; it never is. ${n ? `This was the ${BL.tideNo(n)} tide.` : "It will rise again."} The Watch goes on.`; } }] });
 ev({ id: "gloam_vision", valid: s => !!(s.dark && s.origin), title: "What the master saw",
   text: s => `The Pale Envoy comes on a night with no moon and sits by your fire like an old friend. "You've wondered why my master answered you," he says. "Look." And you see it: the north gone grey, a host with no fires walking down out of the Teeth, and every village it passes getting up and walking with it. ${s.dark.come ? "It's here already." : `"It's coming, in your time or your children's. It never dies, it only sleeps. The houses will each fight it alone and each fall alone. Only a crown makes them stand together."`} He looks at you. "My master has watched it for longer than this realm has had a name. You're what it chose to stand against it. The dead listen to you. When it comes, they're the only army that won't run."`,

@@ -133,5 +133,5 @@ ev({ id: "lg_revenant", valid: s => !!(F(s) && s.origin && BL.artRank(s) >= 2), 
     { t: "Let them rest", go(s2) { const f = F(s2); s2.legion.fallen = s2.legion.fallen.filter(x => x !== f); if (BL.judgeChoice) BL.judgeChoice(s2, "mercy"); return `You let ${f.name} go where the dead go. It's harder than you'd thought.`; } }
   ] });
 BL._evmap = null;
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSV) require("./sovereigns.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

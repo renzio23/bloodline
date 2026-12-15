@@ -295,3 +295,7 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - No ending: the game is a continuous life, like BitLife. The Gloam never dies; it comes in tides about a generation apart, each bigger and of its own kind, and your house holds the Watch against it. Between tides the realm forgets and the politics come back.
 - The pact's master is truly on your side: it answered you to raise a guardian. Its Envoy shows you the Gloam in your first year; becoming King is the house's mission because only a crown unites the houses.
 - Next (agreed): new kinds of dead (v1.8.12) and Hollow sovereigns with unique abilities (v1.8.13); each tide's general becomes a sovereign you can raise.
+
+## New dead and sovereigns (v1.8.12-13, Renzio's calls, 15 Dec)
+- Classes of dead beyond skeletons, ghouls and death knights: bone archers, grave riders, wights (drive the lesser dead), bone giants (break walls), revenants (your own fallen, with their names).
+- Hollow sovereigns are the Beru tier: unique, intelligent, one chance to raise, unique abilities (always, in battle, for you, top rank). They speak, quarrel and sulk; your heir must be able to hold them. Each Gloam tide's general is one, so every generation can add a legend to the house's army.

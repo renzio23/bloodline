@@ -23,6 +23,8 @@ function resolvePending(s, smart) {
         // avoid obviously ruinous choices: prefer the first "safe" one for suspicion events
         if (p.id === "trial") c = ok.find(x => /Open/.test(x.t)) || ok.find(x => /Cut/.test(x.t)) || c;
         if (p.id === "vane_war") c = ok.find(x => /Redford/.test(x.t)) || c;
+        if (p.id === "sov_rise") c = ok.find(x => /^Raise/.test(x.t)) || ok.find(x => /Not yet/.test(x.t)) || c;   // v1.8.13
+        if (p.id === "sov_found") c = ok.find(x => /Face/.test(x.t)) || ok.find(x => /Not yet/.test(x.t)) || c;
         if (p.id === "accused") c = ok.find(x => /Flee/.test(x.t)) || c;
         if (p.id === "inquisitor") c = ok.find(x => /Donate/.test(x.t)) || ok.find(x => /Leave/.test(x.t)) || c;
         if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
