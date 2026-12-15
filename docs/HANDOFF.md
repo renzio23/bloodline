@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.5. Built: v1.8.6 (bonds you build, Pillars you choose: sparring, choices count, feast honours, requests, First Pillar at any title, Pillars from your own people and lords' families, legendary knights), waiting for "push it". Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.6: bonds you build, Pillars you choose (sparring, choices count, feast honours, requests, First Pillar at any title, Pillars from your own people and lords' families, legendary knights). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.8.6 built (not pushed yet): bonds you build, Pillars you choose
+## v1.8.6 pushed live: bonds you build, Pillars you choose
 Renzio (playtest, Pillars screen): "surely there should be ways to increase bond other than gold", then "sparring should raise their sword if I'm better", "these bond ways for council and captains too", and "how do I make my own trusted people, a lord's family or a legendary knight (our Dayne, our Clegane) a Pillar?". He asked for all of it at once. New module `bonds.js` (after siege.js; siege.js requires it in node; in sw.js SHELL; index.html).
 - **Household** (`BL.household`): Pillars and councillors (bond / opinion), captains and lieutenants of your own units (bond). `BL.temper(p)`: Pillars by conscience (pragmatic + greedy = greedy); others by traits (butcher/cruel → ruthless, greedy, honest/loyal/steady → honourable, ambitious/bold/veteran → pragmatic).
 - **Your choices count** (`BL.judgeChoice(s, kind)`): mercy (oath/kneel on a fall, releasing a prisoner) honourable +3, ruthless −1; hard calls (executions, threats at an audience) ruthless +3, honourable −2; victories over 200+ pragmatic +2, ruthless +1, greedy +1; a broken word honourable −6, pragmatic −2. One line in the season report: "Roderic and Odette approved of the hard call. Isra did not." (The old infamy → honourable Pillars' bond loss in depth.js is unchanged.)
@@ -65,7 +65,7 @@ All Renzio's calls in a long design talk (15 Dec). He asked why the Mind and Fir
 - Full suite: fuzz 240 lives 0 errors (half LORD=1); 56 old saves; talecheck clean; FOCUS sim 120: sword S 92% (median y25); all 11 phone tests (see below).
 
 ## Next (for whichever account picks this up)
-- Push v1.8.6 on "push it". Renzio playtests v1.8.3 to v1.8.6 (Domination groundwork, releasing puppets, grants to his own knights, field knightings, sieges and terms, audiences, the King's peace). Flagged to him: the King's herald comes ~5 times a life in sims (could be limited to his closest houses), and "Lean on his mind" at Mind S is strong (a proud lord at 73% on a free offer).
+- Renzio playtests v1.8.3 to v1.8.6 (watch: Pillars reach bond 100 by the end of a long reign; too easy?) (Domination groundwork, releasing puppets, grants to his own knights, field knightings, sieges and terms, audiences, the King's peace). Flagged to him: the King's herald comes ~5 times a life in sims (could be limited to his closest houses), and "Lean on his mind" at Mind S is strong (a proud lord at 73% on a free offer).
 - Workflow (his OK, 15 Dec, after comparing with the backup account's v1.7.5-v1.8.2 rounds of 6-15 min): small releases, tiered testing (related tests while building, the full gate before every push), sims only when balance changes. See CLAUDE.md. Old saves now live in the repo: `saves/` (56 gzipped saves from v1.1.0, v1.3.8, v1.4.3, v1.5.0 and v1.8.2; `node tools/play.js saves saves`), so no session has to rebuild them.
 - Open: master archers (skipped for now). Done in v1.8.3: knights outrank non-knights, Seek lore can open the Mind.
 - Still open from before: the host-hunt "always lose" report (needs his screenshot), Serevan and naval war, the childhood prologue, the in-game names (the Hollow, the Gloam, the Ferrant House, the Grey Choir).
