@@ -1,11 +1,11 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.13: the Hollow sovereigns. Built, waiting for "push it": v1.8.14 (raise your fallen), v1.8.15 (a Pillar's own page: weapons, deeds before, the Book as sworn + deeds in service), v1.8.16 (guard posts; agents watch the household). v1.8.12: new kinds of dead (bone archers, grave riders, wights, bone giants, revenants). v1.8.11: the Gloam never ends (tides, the vision, the Watch). v1.8.10: Send a lord fixed (v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.16: guard posts; agents watch the household. v1.8.15: a Pillar's own page (weapons, deeds before; the Book as sworn + deeds in service). v1.8.14: raise your fallen. v1.8.13: the Hollow sovereigns. v1.8.12: new kinds of dead (bone archers, grave riders, wights, bone giants, revenants). v1.8.11: the Gloam never ends (tides, the vision, the Watch). v1.8.10: Send a lord fixed (v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
-## v1.8.16 built (not pushed yet): guard posts
+## v1.8.16 pushed live: guard posts
 Renzio: "why can agents guard me when I have Pillars whose job is to guard me?"; "the First Pillar controls the shifts, like a lord commander; or a rotation; or I assign them? What do unassigned Pillars do?" Agreed: posts that hold until changed, the First Pillar arranges them unless you set one, the yard for the rest, threats to family, agents watch the household. New module **guards.js** (after arms.js, which requires it in node; flag `root.BLGD`; index.html, sw.js).
 - **Posts** (`C.POSTS`, `w.post`, `w.postSet` when you set it; `BL.postOf`, `BL.arrangePosts`, `BL.setPost`, `BL.onPost`): **at your side** (ride with you in battle; only they give the battle morale now: `BL.onBattleStart` recomputes court.js's bonus from those at your side; they stop knives), **with your family** (heir and spouse), **in the yard** (8 sword points a season toward the next rank, up to A; your own directly held keep holds out +1 season per yard Pillar, max +2, via `BL.holdout`). A Pillar away on a mission has no post. Auto: the First Pillar first, then by sword: 1 at your side (2 from three Pillars), 1 with your family once you have one (2 from five), the rest in the yard; there's always at least one at your side.
 - **Guard odds** (`BL.guardOdds`): 45% + 8% per sword rank of the best on the post + 8% per other Pillar there + 1.5% per point of the First Pillar's command (30-95%).
@@ -15,7 +15,7 @@ Renzio: "why can agents guard me when I have Pillars whose job is to guard me?";
 - UI: the Pillars card has a guard line (how many at your side, with your family, in the yard, and who arranges it) and each row shows the post; the Pillar's page has a **Post** section (Your side / Family / The yard, "Let X decide").
 - Full gate: 14 phone tests (bonds.js sets a post, hands it back, checks the guard line, a Pillar stopping an assassin, a knife for the heir), fuzz 240 + LORD 240, 58 saves, talecheck clean.
 
-## v1.8.15 built (not pushed yet): a Pillar's own page
+## v1.8.15 pushed live: a Pillar's own page
 Renzio (screenshot of the Pillar dropdown): "a Details button that shows a pop-up instead of a drop-down"; "add their weapons: a starfall blade with its name, a plain one as just the kind, a mastercrafted one named like swords in GoT"; "a section of what they did before joining, to have been worthy"; "the Book of Pillars should show when and why they were sworn, and their deeds in the Pillars, not before". New module **arms.js** (after sovereigns.js, which requires it in node; flag `root.BLARMS` because `BLAR` was army.js's; index.html, sw.js).
 - Everything is drawn from the person's name with its own hash RNG, never the game's dice, so seeded games and old saves don't shift.
 - **Weapons** (`BL.armsOf(p)` sets `p.arms = { kind, q, name }`, `BL.armsText`, `BL.armsTag`): 12 kinds; mastercrafted chance by sword (E 0, D 3%, C 12%, B 30%, A 60%, S 90%) with a two-part name (Thornmourn, Ravenbite...); legends carry their own (`C.LEGEND_ARMS`): Lastlight (starfall greatsword, Halloran), Widowmaker, Saltwife, Vigil, Riverwind, Goldtongue, Pale Mercy (starfall).
@@ -25,7 +25,7 @@ Renzio (screenshot of the Pillar dropdown): "a Details button that shows a pop-u
 - Bug caught by fuzz: a Pillar who becomes one of the realm's legends (legends.js) also has `w.legend`; `why()` assumed a legendary knight. Guarded.
 - Full gate: 14 phone tests (bonds.js opens Details, checks Weapon / Before / In your Pillars, Riverwind on the River Lance, First Pillar from the page, the Book's why), fuzz 240 + LORD 240, 58 saves.
 
-## v1.8.14 built (not pushed yet): raise your fallen
+## v1.8.14 pushed live: raise your fallen
 Renzio: "if a commander, captain or co-commander dies in battle, can I ride out and raise them? Stronger the better their sword or command; if Halloran dies he should be sovereign level". In legion.js (the v1.8.12 revenant code replaced):
 - **Everyone counts**: `roster(s)` snapshots your people by name (Pillars, councillors, captains, lieutenants via `BL.household`, sworn lords); after `BL.captainsAfterBattle`, `BL.onBattleEnd` and `BL.realmSeason`, anyone gone from the roster whose name starts a new report line with "fell / was killed / died" is offered (`lg_revenant:<name>`, art C+). Valid that season or the next.
 - **Ride out**: on the field if you were in the battle (`!b.led`); otherwise "Ride out and raise X" costs one of this season's actions (`U.ids` gets "rideout", shown as "Rode out to the fallen") and is refused once you've used them.
