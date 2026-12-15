@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.10";              // keep in step with sw.js
+const APP_VERSION = "v1.8.11";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1032,12 +1032,17 @@ function wildsCard(s) {
       <div class="row"><button class="btn" data-a="watch" data-n="25" ${s.hollow.skeleton ? "" : "disabled"}><b>Send 25</b></button><button class="btn" data-a="watch" data-n="100" ${s.hollow.skeleton ? "" : "disabled"}><b>Send 100</b></button><button class="btn" data-a="watch" data-n="-${D.watch}" ${D.watch ? "" : "disabled"}><b>Call back</b></button></div></div>` : ""}</div>`;
 }
 function gloamCard(s) {
-  const D = s.dark; if (!D || (!D.come && D.signs < 1)) return "";
+  const D = s.dark; if (!D || (!D.come && D.signs < 1 && !D.tide)) return "";
+  // v1.8.11: between tides, the ebb: how many it has taken, and what the north is doing now
+  if (!D.come && D.tide) { const yrs = Math.max(0, Math.floor((s.turn - (D.quiet || s.turn)) / 4)), T = D.risen && D.kind ? C.TIDES[D.kind] : null;
+    return `<div class="card" style="border-color:#55606b"><h2>${esc(DN())} <span class="pill">Ebbing</span></h2><p class="small muted" style="margin:0 0 6px">${T ? `<b>${esc(cap1(T.name))} is rising.</b> ${esc(T.note)} It comes within the year.` : `Broken ${D.tide} time${D.tide > 1 ? "s" : ""}, and it will rise again: it always does, bigger each time. ${yrs ? `${yrs} quiet year${yrs > 1 ? "s" : ""} so far.` : "The north is quiet, for now."}`}</p>
+      <dl class="kv"><dt>Tides broken</dt><dd>${D.tide}</dd><dt>The Watch</dt><dd>${D.warden ? "Yours: Warden of the North" : s.title >= 6 ? "The crown's" : "No one's"}${D.watch ? ` · ${fmt(D.watch)} dead on the Teeth` : ""}</dd></dl>
+      ${D.log.length ? fold("gloamlog", "<b>The war in the north</b>", D.log.map(x => `<p class="small" style="margin:3px 0">${esc(x.t)} <span class="tiny dim">${esc(x.d)}</span></p>`).join(""), "row-fold") : ""}</div>`; }
   if (!D.come) return `<div class="card" style="border-color:#55606b"><h2>Something in the north</h2>${C.GLOAM_SIGNS.slice(0, D.signs).map(t => `<p class="small muted" style="margin:4px 0">${esc(t)}</p>`).join("")}</div>`;
   const act = BL.gloamActive(s), pct = D.host0 ? Math.min(100, Math.round(D.host / D.host0 * 100)) : 0;
   const fallen = D.fallen.map(id => `<div class="co"><div class="top"><b>${esc(HNm(id))}</b><span class="pill bad">Fallen</span></div><p class="small muted" style="margin:2px 0 6px">${esc(BL.ownerName(s, id))}'s, before. Gives nothing while the Gloamed hold it.</p>${act ? `<div class="row"><button class="btn" data-a="gloamgo" data-o="${id}" ${BL.men(s) ? "" : "disabled"}><b>Take it back</b><span>A battle, with ${D.warden ? "the council's levies" : "your banners"}.</span></button>${BL.fireRank(s) >= 3 ? `<button class="btn" data-a="pyre" data-o="${id}" ${s.hero.mana >= BL.fireCost(s, 3) ? "" : "disabled"} style="border-color:#8a4a1f"><b>The pyre</b><span>${BL.fireCost(s, 3)} mana. Burn them out, alone.</span></button>` : ""}</div>` : ""}</div>`).join("");
-  return `<div class="card" style="border-color:#55606b"><h2>${esc(DN())}${D.broken ? ' <span class="pill good">Broken</span>' : D.lost ? ' <span class="pill bad">Victorious</span>' : ""}</h2>
-    ${act ? `<p class="small muted" style="margin:0 0 6px">A grey host out of the north, about <b>${fmt(D.host)}</b> strong. Its dead have no souls: you can't raise them, and unless you burn them, half of them get up again. It takes your weakly bound dead. It grows on every holding it takes. If Kingsreach falls, or fourteen holdings, the realm is lost.</p>
+  return `<div class="card" style="border-color:#55606b"><h2>${esc(D.tide ? cap1(BL.tideOf(s).name) : DN())}${D.broken ? ' <span class="pill good">Broken</span>' : D.lost ? ' <span class="pill bad">Victorious</span>' : ""}</h2>
+    ${act ? `<p class="small muted" style="margin:0 0 6px">${D.tide ? `The ${BL.tideNo(D.tide)} tide. ${esc(BL.tideOf(s).note)} ` : ""}A host about <b>${fmt(D.host)}</b> strong. Its dead have no souls: you can't raise them, and unless you burn them, half of them get up again. It takes your weakly bound dead. It grows on every holding it takes. If Kingsreach falls, or fourteen holdings, the realm is lost.</p>
       <div class="barrow"><span>Its strength since it came</span><b>${pct}%</b></div>${bar(pct, 100, "#6f7a86")}
       <dl class="kv"><dt>Holdings fallen</dt><dd>${D.fallen.length} / 14</dd><dt>Your part</dt><dd>${D.warden ? "Warden of the North" : D.credit >= 20 ? "Fighting it" : "Watching"}</dd><dt>Where it strikes</dt><dd>${esc(BL.gloamFront(s).slice(0, 3).map(HNm).join(", "))}</dd></dl>
       <button class="btn center" data-a="gloamgo" data-o="" ${BL.men(s) ? "" : "disabled"}><b>March against it</b><span>Your season and your company's.</span></button>` : `<p class="small muted" style="margin:0">${D.broken ? "It walked back into the north and lay down in the snow." : "It took the realm."}</p>`}

@@ -1164,7 +1164,7 @@ ev({ id: "lost_patrol", cd: 20, when: s => DK(s) && T(s) >= 4 && s.dark.pressure
     { t: "Write them off", go(s, h) { s.dark.pressure = Math.min(100, s.dark.pressure + 2); return "Twenty letters to twenty families."; } }
   ],
   after: (s, h, r) => r === "won" ? `Six of them are alive, in a cave, half mad. ${h.gain(s, { renown: 4 })}.` : `You find nothing but blood and come back with less. ${h.gain(s, { hp: -6 })}.` });
-ev({ id: "fallen_memorial", once: 1, when: s => s.dark && s.dark.broken && T(s) >= 4, title: "The names of the fallen",
+ev({ id: "fallen_memorial", once: 1, when: s => s.dark && (s.dark.broken || s.dark.tide >= 1) && T(s) >= 4, title: "The names of the fallen",
   text: s => `The war with ${DN()} is over. The widows of the north ask for a stone with the names of the dead on it.`,
   choices: [
     { t: "Raise it at Kingsreach", hint: s => `${fmt(g(s, 15))} gold.`, req: pay(s => g(s, 15)), go(s, h) { h.chron(s, `Raised the stone of the fallen of the war with ${DN()}.`); return `Ten thousand names, and room for more. ${h.gain(s, { gold: -g(s, 15), renown: 6 })}.`; } },

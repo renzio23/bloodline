@@ -65,11 +65,41 @@ C.GLOAM_SIGNS = [
   "Your dead are restless. At night the Hollow pulls north, like a tide."
 ];
 
+/* v1.8.11 (Renzio: "no ending, a continuous progression like BitLife"): the Gloam never dies. It comes in tides: break one
+   and it ebbs for a generation or so, then rises again, bigger, and each tide is its own kind. Between tides the realm forgets. */
+C.TIDES = {
+  grey:    { name: "the grey tide", host: 1, come: "a grey host with no banners and no fires", note: "The first and plainest: it walks down out of the north and takes what it touches." },
+  winter:  { name: "the winter tide", host: 1.2, cold: 1, come: "a host that walks inside a blizzard that never ends", note: "Bigger. In winter the cold kills your men in the north while it lasts." },
+  drowned: { name: "the drowned tide", host: 1.1, south: 1, come: "a host that rises out of the fens and walks up the rivers, dripping and silent", note: "It comes from the south and the rivers, not the Teeth." },
+  plague:  { name: "the restless tide", host: 0.8, anywhere: 1, grow: 1.6, come: "the dead getting up out of every churchyard at once", note: "Smaller, but everywhere at once, and it grows fast." },
+  kin:     { name: "the tide of your blood", host: 1.15, turn: 2, kin: 1, come: "a host with your own dead at its head", note: "Your ancestors walk in it. It pulls on your dead twice as hard." }
+};
+BL.tideOf = s => C.TIDES[(s.dark && s.dark.kind) || "grey"] || C.TIDES.grey;
+const TIDE_NO = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+BL.tideNo = n => TIDE_NO[n] || `${n + 1}th`;
+function nextKind(s) {
+  const D = s.dark; if (!D.tide) return "grey";
+  const k = Object.keys(C.TIDES).filter(x => x !== "grey" && x !== D.last && (!C.TIDES[x].kin || (s.dyn && s.dyn.gen >= 2 && (s.dyn.rulers || []).some(r => r.to))));
+  return k.length ? pick(s, k) : "winter";
+}
+function kinName(s) { const R = (s.dyn && s.dyn.rulers || []).filter(r => r.to); return R.length ? R[0].name : "the first of your line"; }
+BL.tideKin = kinName;
+
 /* ================= state ================= */
 function initDark(s) {
-  if (!s.dark) s.dark = { pressure: 8, watch: 0, scouted: {}, bones: [], digs: 0, signs: 0, gen: chance(s, 0.45) ? 2 : chance(s, 0.7) ? 3 : 4, at: null, come: 0, host: 0, fallen: [], warden: 0, credit: 0, council: 0, broken: 0, lost: 0, st: { raids: 0, battles: 0, won: 0, turned: 0, retaken: 0 }, log: [] };
+  if (!s.dark) s.dark = { pressure: 8, watch: 0, scouted: {}, bones: [], digs: 0, signs: 0, gen: chance(s, 0.65) ? 1 : 2, at: null, tide: 0, kind: null, come: 0, host: 0, fallen: [], warden: 0, credit: 0, council: 0, broken: 0, lost: 0, st: { raids: 0, battles: 0, won: 0, turned: 0, retaken: 0 }, log: [] };
   if (s.hero.fire == null) s.hero.fire = -1;
+  const D = s.dark; if (D.tide == null) D.tide = 0;
+  // an old save where the Gloam was broken for good: it ebbs instead, and rises again
+  if (D.broken && !D.lost && !(s.queue || []).some(q => /^gloam_broken/.test(q)) && !(s.pending && s.pending.id === "gloam_broken") && !(s.stack || []).some(p => p && p.id === "gloam_broken")) ebb(s, 1);
 }
+// v1.8.11: a broken tide ebbs. The next one comes in 10 to 22 years
+function ebb(s, old) {
+  const D = s.dark; D.tide = (D.tide || 0) + 1; D.last = D.kind || "grey"; D.kind = null;
+  D.broken = 0; D.come = 0; D.host = 0; D.host0 = 0; D.council = 0; D.turnWarned = 0; D.credit = Math.round((D.credit || 0) * 0.3);
+  D.quiet = s.turn; D.at = s.turn + (old ? ri(s, 16, 60) : ri(s, 40, 88)); D.risen = 0; D.grumble = 0;
+}
+BL.gloamEbb = ebb;
 BL.initDark = initDark;
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initDark(s); };
@@ -98,6 +128,14 @@ function wildsSeason(s) {
     if (BL.gloamActive(s)) { const lost = Math.ceil(D.watch * rf(s, 0.03, 0.08)); D.watch -= lost; }
     if (chance(s, 0.03) && !(s.crown && s.crown.revealed)) say(s, `A shepherd on the Teeth saw your dead walking the ridge at dusk. ${gain(s, { suspicion: 3 })}.`);
   }
+}
+// v1.8.11: the low tide. Between tides, small grey bands still come down on the north (on any of your lands after a restless tide)
+C.TROUBLES.greyband = { name: "A grey band", text: "A band of the Gloamed, left over from the last tide, is walking the roads around {h}. The villages are emptying.", enemy: "gloam", size: [0.1, 0.25], cut: 0.35 };
+function lowTide(s) {
+  const D = s.dark; if (!D.tide || BL.gloamActive(s) || s.title < 4 || !s.realm) return;
+  const p = clamp(0.012 + D.tide * 0.004 - D.watch / 20000, 0.004, 0.03), wide = D.last === "plague";
+  for (const id of BL.mineAll(s)) { const r = s.realm.hold[id]; if (r.trouble || BL.isFallen(s, id) || (!wide && !C.NORTH.includes(HD(id).prov))) continue;
+    if (chance(s, p)) { D.st.bands = (D.st.bands || 0) + 1; BL.startTrouble(s, id, "greyband"); break; } }
 }
 // the Hollow counts the dead on watch
 const _hu = BL.hollowUsed;
@@ -236,13 +274,18 @@ function signsSeason(s) {
   const D = s.dark, gen = s.dyn ? s.dyn.gen : 1, yrs = s.turn / 4;
   const want = D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
   if (want > D.signs && s.season === 1 && !s.queue.some(q => /^gloam_sign/.test(q))) { D.signs++; s.queue.push("gloam_sign:" + D.signs); }
-  if (!D.at && gen >= D.gen && s.title >= 4) D.at = s.turn + ri(s, 6, 20);
-  if (D.at && !D.come && s.turn >= D.at) { D.come = 1; const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0); D.host = Math.round(total * rf(s, 0.13, 0.18) + 1000 * gen); /* v0.6.5: was 0.11-0.16 */ D.host0 = D.host; s.queue.unshift("gloam_comes"); }
+  if (!D.at && !D.tide && gen >= D.gen && s.title >= 4 && (gen > 1 || yrs >= 12)) D.at = s.turn + ri(s, 6, 20);
+  // v1.8.11: a year before a later tide, the signs
+  if (D.tide && D.at && !D.come && !D.risen && s.turn >= D.at - 4) { D.risen = 1; D.kind = nextKind(s); s.queue.push("tide_rising"); }
+  if (D.at && !D.come && s.turn >= D.at) { D.come = 1; D.kind = D.kind || nextKind(s); const T = BL.tideOf(s);
+    const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0);
+    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); }
 }
 // where it strikes next: the northernmost holdings that still stand
 function frontTargets(s) {
-  const D = s.dark, all = Object.keys(s.realm.hold).filter(id => !D.fallen.includes(id));
-  return all.sort((a, b) => HD(a).y - HD(b).y).slice(0, 4);
+  const D = s.dark, all = Object.keys(s.realm.hold).filter(id => !D.fallen.includes(id)), T = BL.tideOf(s);
+  if (T.anywhere) { const h = id => { let x = (D.tide + 7) * 2654435761 >>> 0; for (const ch of id) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; }; return all.filter(id => id !== "kingsreach").sort((a, b) => h(a) - h(b)).slice(0, 4); }   // the same everywhere-at-once order all tide
+  return all.sort((a, b) => T.south ? HD(b).y - HD(a).y : HD(a).y - HD(b).y).slice(0, 4);
 }
 BL.gloamFront = s => s.dark && BL.gloamActive(s) ? frontTargets(s) : [];
 function fall(s, id) {
@@ -256,7 +299,7 @@ function fall(s, id) {
   chron(s, `${hm(id)} fell to ${C.DARK_NAME}.`, mine);
   dlog(s, `${hm(id)} fell.`);
   if (mine) { say(s, `${hm(id)} has fallen to ${C.DARK_NAME}. Its people walk with them now.`); s.stop = s.stop || "war"; for (const x of BL.sworn(s)) s.realm.hold[x].lord.op = clamp(s.realm.hold[x].lord.op - 3, 0, 100); }
-  if (!D.council && D.fallen.length >= 1) { D.council = 1; s.queue.push("gloam_council"); }
+  if (!D.council && D.fallen.length >= 1) { D.council = 1; if (!D.warden) s.queue.push("gloam_council"); }   // v1.8.11: a Warden who kept the Watch needn't be named again
 }
 BL.gloamFall = (s, id) => fall(s, id);
 BL.retake = function (s, id, how) {
@@ -269,9 +312,11 @@ BL.retake = function (s, id, how) {
 function gloamSeason(s) {
   const D = s.dark, R = s.realm;
   // it grows: the dead of the fallen, and the dead it takes from you
-  D.host += Math.round(250 + D.host * 0.01 + D.fallen.length * 70);
+  const T = BL.tideOf(s);
+  D.host += Math.round((250 + D.host * 0.01 + D.fallen.length * 70) * (T.grow || 1));
+  if (T.cold && s.season === 3) { let lost = 0; for (const c of s.companies) if (c.men > 0 && !c.away) { const n = Math.floor(c.men * rf(s, 0.01, 0.03)); c.men -= n; lost += n; } if (lost) say(s, `The winter tide's cold reached your camps: ${fmt(lost)} men lost to frost.`); }
   if (s.origin && s.hollow.skeleton > 0 && BL.artRank(s) < 3) {
-    const n = Math.round(s.hollow.skeleton * (0.04 - BL.artRank(s) * 0.01)); if (n > 0) { s.hollow.skeleton -= n; D.host += n; D.st.turned += n; if (!D.turnWarned) { D.turnWarned = 1; s.queue.push("gloam_turns"); } }
+    const n = Math.round(s.hollow.skeleton * (0.04 - BL.artRank(s) * 0.01) * (T.turn || 1)); if (n > 0) { s.hollow.skeleton -= n; D.host += n; D.st.turned += n; if (!D.turnWarned) { D.turnWarned = 1; s.queue.push("gloam_turns"); } }
   }
   // the realm fights it with or without you
   const realmStr = Object.keys(R.hold).reduce((a, id) => a + (R.hold[id].liege === "you" && !R.hold[id].lord ? 0 : R.hold[id].levy), 0);   // every lord fights for his own walls
@@ -364,8 +409,14 @@ BL.reveal = function (s, why) {
 
 /* ================= each season ================= */
 function darkSeason(s) {
-  initDark(s); if (!s.realm) return;
-  wildsSeason(s); signsSeason(s);
+  initDark(s);
+  const D = s.dark;
+  // v1.8.11 (Renzio: the voice is truly on your side): half a year after the pact, the Envoy shows you why
+  if (s.origin && !D.vision && s.turn >= 2 && !s.queue.includes("gloam_vision")) { D.vision = 1; s.queue.push("gloam_vision"); }
+  if (!s.realm) return;
+  // long quiet: the houses forget why they keep the Watch
+  if (D.tide && !D.come && !D.grumble && D.quiet != null && s.turn - D.quiet >= 24 && (D.warden || s.title >= 6)) { D.grumble = 1; s.queue.push("quiet_years"); }
+  wildsSeason(s); signsSeason(s); lowTide(s);
   if (BL.gloamActive(s)) gloamSeason(s);
   // the Glass Watchtower held the Fire too
   if (s.origin && s.hero.fire < 0 && s.intr && s.intr.ruins && s.intr.ruins.glasswatch === 1 && !s.dark.towerFire) { s.dark.towerFire = 1; s.queue.push("fire_found:tower"); }
@@ -401,8 +452,8 @@ ev({ id: "gloam_sign", valid: s => !!s.dark, title: s => +arg(s) >= 4 ? "The Hol
   text: s => C.GLOAM_SIGNS[clamp(+arg(s) - 1, 0, 3)] + (+arg(s) === 4 && !s.origin ? " Your hounds won't stop howling at the north." : ""),
   choices: s => [{ t: "Listen", go(s2) { chron(s2, ["Heard that the villages beyond the Teeth are empty.", "The Garrows warned every house that something moves in the Wilds.", "A blind man came out of the Teeth and died at Wolfgap.", "The dead pulled north. Something is coming."][clamp(+arg(s2) - 1, 0, 3)]); s2.dark.pressure += 5; return "You keep it in mind. The Wilds press harder on the north."; } },
     { t: "Send riders to look", hint: "40 gold.", req: s2 => s2.gold < 40 ? "Not enough gold." : null, go(s2) { s2.gold -= 40; s2.dark.pressure = Math.max(0, s2.dark.pressure - 4); return +arg(s2) >= 3 ? `Two of the five come back. They saw a grey army with no fires, far in the north. ${s2.dark.at ? "It's coming." : "Not yet coming. Waiting."}` : "They come back with furs and stories, and a sense that something is wrong."; } }] });
-ev({ id: "gloam_comes", valid: s => BL.gloamActive(s), title: `${cap(C.DARK_NAME)} crosses the Teeth`,
-  text: s => `It comes down out of the north in the dead of winter: a grey host with no banners and no fires, about ${fmt(s.dark.host)} strong, and every village it passes walks on with it. The Garrows ride out to meet it. ${s.origin ? "Your own dead turn their heads north and listen to something you can't hear." : ""} Every house in Thalmere looks to its walls.`,
+ev({ id: "gloam_comes", valid: s => BL.gloamActive(s), title: s => s.dark.tide ? `${cap(BL.tideOf(s).name)}` : `${cap(C.DARK_NAME)} crosses the Teeth`,
+  text: s => `${s.dark.tide ? `The ${BL.tideNo(s.dark.tide)} tide. ` : ""}It comes ${BL.tideOf(s).south ? "out of the fens" : BL.tideOf(s).anywhere ? "from everywhere at once" : "down out of the north"}: ${BL.tideOf(s).kin ? `a host with ${BL.tideKin(s)} walking at its head, your own blood, grey-eyed and silent` : BL.tideOf(s).come}, about ${fmt(s.dark.host)} strong, and every village it passes walks on with it. ${BL.tideOf(s).south ? "The river lords ride out to meet it." : BL.tideOf(s).anywhere ? "Every lord rides out to his own churchyards." : "The Garrows ride out to meet it."} ${s.origin ? "Your own dead turn their heads north and listen to something you can't hear." : ""} Every house in Thalmere looks to its walls.`,
   choices: [{ t: "Ride north", hint: "You'll be remembered for it.", go(s, h) { s.dark.credit += 4; return `You send word to every house: ${BL.heroName(s)} rides against it. ${h.gain(s, { renown: 6 })}.`; } },
     { t: "Look to your own walls", go: s => "You double the watch and wait to see where it strikes." }] });
 ev({ id: "gloam_turns", valid: s => BL.gloamActive(s), title: "Your dead hear another voice",
@@ -438,15 +489,40 @@ ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.can
   text: s => `Everyone on that field saw your dead fight ${C.DARK_NAME}, and everyone knows whose they are. The men are saying it at every fire: the dead fought for us. This is the moment, if there is one. While ${C.DARK_NAME} is at the gates, most houses won't turn on you for it.`,
   choices: [{ t: "Reveal yourself now", hint: "The Church still hates you, but it won't call a crusade while the Gloam lives. Most houses stand down.", go(s) { return BL.reveal(s, "gloam"); } },
     { t: "Let it be a rumour", go(s, h) { return `Your captains tell the men they saw a miracle. Some believe it. ${h.gain(s, { suspicion: 6 })}.`; } }] });
-ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: `${cap(C.DARK_NAME)} is broken`,
-  text: s => `The grey host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}`,
+ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `${cap(BL.tideOf(s).name)} is broken`,
+  text: s => `The host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}`,
   choices: s => [{ t: "Bury the dead", go(s2) {
       const D = s2.dark; for (const id of D.fallen.slice()) { D.fallen = D.fallen.filter(x => x !== id); s2.realm.hold[id].levy = Math.round((s2.realm.hold[id].gloamLevy || HD(id).levy) * 0.3); }
       chron(s2, `${cap(C.DARK_NAME)} was broken in ${BL.date(s2)}.`, true);
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
       if (credit >= 30 && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
-      return `+${Math.min(80, Math.round(credit))} renown. Every great house thinks better of you (+${Math.min(30, Math.round(credit / 2))}).`; } }] });
+      const n = D.tide; ebb(s2);
+      return `+${Math.min(80, Math.round(credit))} renown. Every great house thinks better of you (+${Math.min(30, Math.round(credit / 2))}). But it isn't dead; it never is. ${n ? `This was the ${BL.tideNo(n)} tide.` : "It will rise again."} The Watch goes on.`; } }] });
+ev({ id: "gloam_vision", valid: s => !!(s.dark && s.origin), title: "What the master saw",
+  text: s => `The Pale Envoy comes on a night with no moon and sits by your fire like an old friend. "You've wondered why my master answered you," he says. "Look." And you see it: the north gone grey, a host with no fires walking down out of the Teeth, and every village it passes getting up and walking with it. ${s.dark.come ? "It's here already." : `"It's coming, in your time or your children's. It never dies, it only sleeps. The houses will each fight it alone and each fall alone. Only a crown makes them stand together."`} He looks at you. "My master has watched it for longer than this realm has had a name. You're what it chose to stand against it. The dead listen to you. When it comes, they're the only army that won't run."`,
+  choices: [
+    { t: "Then I'll be ready", hint: "A purpose for your house: the crown, and the Watch.", go(s, h) { h.chron(s, `The Pale Envoy showed ${BL.heroName(s)} the Gloam, and why the pact was made.`, true); X.addNecro(s, 20); return "He nods as if that settles something very old. When you look up he's gone, and your fire has burned down to ash. (+20 necromancy xp)"; } },
+    { t: "Why me?", go(s, h) { h.chron(s, `The Pale Envoy showed ${BL.heroName(s)} the Gloam, and why the pact was made.`, true); X.addNecro(s, 20); return `"Because you said yes," he says, "and because you'd have said it for the right reasons, if you'd known them. Make your blood strong. One of you will always have to stand on the Teeth." (+20 necromancy xp)`; } }
+  ] });
+ev({ id: "tide_rising", valid: s => !!(s.dark && s.dark.kind && !s.dark.come), title: "The tide is rising",
+  text: s => { const k = s.dark.kind; return ({
+    winter: "The snow comes in autumn and doesn't stop. Shepherds on the Teeth hear marching in the blizzard, slow and endless, and nothing living marches like that.",
+    drowned: "The fens are rising, and the fen-folk are leaving them. They say the drowned are standing up under the water, all of them facing the rivers.",
+    plague: "In a dozen villages the same week, graves are found open from the inside. The priests say it's grave-robbers. The gravediggers won't dig.",
+    kin: `Your dead are uneasy. At night in the Hollow they turn to face a figure you can't quite see, who wears ${BL.tideKin(s)}'s face.`
+  }[k] || "Traders stop coming down from the Teeth. The north has gone quiet in a way you've learned to hate.") + ` ${s.origin ? "The Envoy says only: \"It's waking.\"" : ""} ${cap(BL.tideOf(s).name)} will come within the year.`; },
+  choices: [
+    { t: "Warn every house", hint: "They'll think better of you when it comes true.", go(s) { s.dark.credit += 3; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 2, -100, 100); return "Some laugh. Most don't. +2 opinion with every great house."; } },
+    { t: "Ready your own walls", go: () => "You double the watch and fill the granaries. Let them laugh." }
+  ] });
+ev({ id: "quiet_years", valid: s => !!(s.dark && s.dark.tide && !s.dark.come), title: "Six quiet years",
+  text: s => `Six years and no grey host. ${s.dark.warden ? "The great houses still send levies to their Warden of the North" : "The great houses still pay for the King's Watch"}, and now they're asking why. "The Gloam is broken," says Lord Garrow at council, "and we're still paying for a war that's over." Nobody who was on the Teeth says it's over.`,
+  choices: [
+    { t: "Remind them", hint: "Presence. Fail, and they resent it.", go(s, h) { if (h.chance(s, clamp(0.35 + s.hero.stats.presence * 0.03 + s.renown / 2000, 0.2, 0.85))) return "You tell them about the last tide, house by house, by name. Nobody asks again for a while."; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 5, -100, 100); return "They hear you out and don't believe you. −5 opinion with every great house."; } },
+    { t: "Let the Watch lapse", hint: "Gratitude now. The next time it comes, you start again.", go(s) { s.dark.warden = 0; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 6, -100, 100); return "The levies go home. The houses toast you. +6 opinion with every great house. You're not Warden of the North any more."; } },
+    { t: "Pay for the Watch yourself", hint: "400 gold. Nobody can complain about what they don't pay for.", req: s => s.gold < 400 ? "Needs 400 gold." : null, go(s) { s.gold -= 400; return "You pay the Watch out of your own coffers. The houses go quiet, and the Teeth stay watched."; } }
+  ] });
 ev({ id: "saviour_crown", valid: s => s.title >= 4 && s.title < 6 && !!s.crown, title: "The realm's saviour",
   text: s => `The great houses come to you, one after another, and then the Hierarch himself. The Caddocs hid behind Kingsreach's walls while you held the north. "The realm needs a ${s.hero.sex === "f" ? "queen" : "king"} who fought for it," they say. "Take the crown."`,
   choices: [{ t: "Take the crown", hint: "Crowned by the Hierarch, with the great houses kneeling.", go(s) { BL.becomeKing(s, false); s.dark.saviour = 1; chron(s, `Crowned for saving the realm from ${C.DARK_NAME}.`, true); return `You are crowned in Kingsreach, and for once nobody argues.`; } },

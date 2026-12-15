@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.10"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.11"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -118,6 +118,20 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await resolve();
     if (!(await ev(() => window.__BL_UI.S.title >= 6))) errors.push(`${tag}: not crowned as saviour`);
     await tap('[data-a="tab"][data-t="realm"]'); await shot("23-realm-after");
+    // v1.8.11: it ebbs instead of dying, and rises again as another kind of tide
+    if (!(await ev(() => { const D = window.__BL_UI.S.dark; return D.tide >= 1 && !D.come && !D.broken && D.at > window.__BL_UI.S.turn; }))) errors.push(`${tag}: the Gloam didn't ebb after breaking`);
+    if (!(await P.has('text=Ebbing'))) errors.push(`${tag}: no ebb card on the Realm tab`); else { await page.locator('text=Ebbing').first().scrollIntoViewIfNeeded(); await shot("23a-ebb"); }
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; window.BL._.openEvent(s, "gloam_vision"); window.__BL_UI.render(); });
+    if (!(await has('text=What the master saw'))) errors.push(`${tag}: no vision`); else { await shot("23b-vision"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.dark.warden = 1; window.BL._.openEvent(s, "quiet_years"); window.__BL_UI.render(); });
+    if (!(await has('text=Six quiet years'))) errors.push(`${tag}: no quiet years`); else { await tap('[data-a="choose"][data-i="1"]'); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S, D = s.dark; s.pending = null; s.stack = []; s.queue = []; D.kind = "winter"; D.risen = 1; window.BL._.openEvent(s, "tide_rising"); window.__BL_UI.render(); });
+    if (!(await has('text=The tide is rising'))) errors.push(`${tag}: no rising tide`); else { await shot("23c-rising"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S, D = s.dark; s.pending = null; s.stack = []; s.queue = []; D.at = s.turn; window.BL.darkSeason(s); });
+    if (!(await ev(() => { const D = window.__BL_UI.S.dark; return D.come === 1 && D.kind === "winter" && D.host > 0; }))) errors.push(`${tag}: the winter tide didn't come`);
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "gloam_comes"); window.__BL_UI.render(); });
+    if (!(await has('text=The winter tide'))) errors.push(`${tag}: the second tide isn't named`); else { await shot("23d-winter"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    await resolve();
     // another life where the realm is lost
     await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
     await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);

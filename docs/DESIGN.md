@@ -290,3 +290,8 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## Beasts (v1.8.8, Renzio's call, 15 Dec)
 - You never adopt the young of a pack you've just killed. Each land's beast comes by its own story (a snared wolf, a cub under an avalanche, a caged kitten, a fen-folk egg); setting one free can bring it back to you later. You name it.
+
+## The endless Gloam (v1.8.11, Renzio's calls, 15 Dec)
+- No ending: the game is a continuous life, like BitLife. The Gloam never dies; it comes in tides about a generation apart, each bigger and of its own kind, and your house holds the Watch against it. Between tides the realm forgets and the politics come back.
+- The pact's master is truly on your side: it answered you to raise a guardian. Its Envoy shows you the Gloam in your first year; becoming King is the house's mission because only a crown unites the houses.
+- Next (agreed): new kinds of dead (v1.8.12) and Hollow sovereigns with unique abilities (v1.8.13); each tide's general becomes a sovereign you can raise.
