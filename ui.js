@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.15";              // keep in step with sw.js
+const APP_VERSION = "v1.8.16";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -812,9 +812,12 @@ function councilCard(s) {
 function wallCard(s) {
   const K = s.court; if (!K) return "";
   const n = BL.wallSeats(s), W = K.wall;
+  if (BL.arrangePosts) BL.arrangePosts(s);
+  const postTxt = w => { const p = BL.postOf ? BL.postOf(s, w) : "you"; return p === "away" ? "Away" : C.POSTS[p].short; };
+  const kp = BL.keeperOf ? BL.keeperOf(s) : null, guardLine = W.length && BL.onPost ? `<p class="small" style="margin:0 0 6px"><b>The guard:</b> ${BL.onPost(s, "you").length} at your side, ${BL.onPost(s, "family").length} with your family, ${BL.onPost(s, "yard").length} in the yard. <span class="muted">${kp ? `${esc(kp.name)}, your First Pillar, arranges it` : "The Pillars arrange it among themselves"} unless you set a post yourself.</span></p>` : "";
   // v1.8.15 (Renzio): a Details button opens the Pillar's own page instead of a dropdown
-  const rows = W.map(w => `<div class="co"><div class="hrow" style="width:100%;gap:10px"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}<span class="small dim" style="display:block;margin:2px 0 0">Sword ${C.RANKS[w.sword]} · ${esc(BL.armsText ? BL.armsText(BL.armsOf(w)) : "")}</span>${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span><button class="btn center" data-a="pillar" data-id="${w.id}" style="flex:0 0 auto;width:auto;margin:0"><b>Details</b></button></div></div>`).join("");
-  return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
+  const rows = W.map(w => `<div class="co"><div class="hrow" style="width:100%;gap:10px"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}<span class="small dim" style="display:block;margin:2px 0 0">${esc(postTxt(w))}${w.postSet ? " (yours)" : ""} · Sword ${C.RANKS[w.sword]} · ${esc(BL.armsText ? BL.armsText(BL.armsOf(w)) : "")}</span>${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span><button class="btn center" data-a="pillar" data-id="${w.id}" style="flex:0 0 auto;width:auto;margin:0"><b>Details</b></button></div></div>`).join("");
+  return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${guardLine}${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
 }
 function prisonersCard(s) {
   const K = s.court; if (!K || !K.prisoners.length) return "";
@@ -853,10 +856,10 @@ function sheetArrange(s) {
 }
 function agentsCard(s) {
   const I = s.intr; if (!I || s.title < 4) return "";
-  const where = a => a.away ? `<span class="pill">On a mission</span>` : a.planted ? `<span class="pill hollow">In ${a.planted === "church" ? "the Church" : "House " + esc(C.HOUSES[a.planted].name)}</span>` : I.guard === "ag:" + a.id ? `<span class="pill gold">Guarding you</span>` : `<span class="pill good">Ready</span>`;
+  const where = a => a.away ? `<span class="pill">On a mission</span>` : a.planted ? `<span class="pill hollow">In ${a.planted === "church" ? "the Church" : "House " + esc(C.HOUSES[a.planted].name)}</span>` : I.watch === "ag:" + a.id ? `<span class="pill gold">Watching the household</span>` : `<span class="pill good">Ready</span>`;
   const ag = I.agents.map(a => fold("ag-" + a.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(a.name)}</b> <span class="small muted">${esc(C.AGENT_KINDS[a.kind].name)} · skill ${a.skill}</span></span>${where(a)}</span>`,
     `<p class="small muted" style="margin:0 0 6px">${esc(cap1(a.cover))} to the world. ${a.done} mission${a.done === 1 ? "" : "s"} done. ${fmt(BL.agentWage(s, a))} gold a season. Loyalty ${a.loyalKnown ? (a.loyal >= 65 ? "high" : a.loyal >= 45 ? "fair" : "low") : "unknown"}.</p>
-    <div class="row">${!a.away && !a.planted ? `<button class="btn center" data-a="guard" data-ref="${I.guard === "ag:" + a.id ? "" : "ag:" + a.id}"><b>${I.guard === "ag:" + a.id ? "Stop guarding" : "Guard me"}</b></button>` : ""}${a.planted ? `<button class="btn center" data-a="recall" data-h="${a.planted}"><b>Bring home</b></button>` : ""}<button class="btn center" data-a="adismiss" data-id="${a.id}" ${a.away ? "disabled" : ""}><b>Pay off</b></button></div>`, "row-fold")).join("");
+    <div class="row">${!a.away && !a.planted ? `<button class="btn center" data-a="guard" data-ref="${I.watch === "ag:" + a.id ? "" : "ag:" + a.id}"><b>${I.watch === "ag:" + a.id ? "Stop watching" : "Watch the household"}</b><span>Catch knives and moles early</span></button>` : ""}${a.planted ? `<button class="btn center" data-a="recall" data-h="${a.planted}"><b>Bring home</b></button>` : ""}<button class="btn center" data-a="adismiss" data-id="${a.id}" ${a.away ? "disabled" : ""}><b>Pay off</b></button></div>`, "row-fold")).join("");
   const mis = I.missions.map(m => `<p class="small" style="margin:3px 0"><b>${esc(m.who)}</b> <span class="muted">${esc(C.MISSIONS[m.type].name.toLowerCase())}: ${esc(m.tname)}, back in ${m.left} season${m.left === 1 ? "" : "s"}.</span></p>`).join("");
   const net = Object.keys(I.net).map(h => `<div class="hrow small" style="margin:4px 0"><span class="grow">${h === "church" ? "The Church" : "House " + esc(C.HOUSES[h].name)}${I.net[h].double ? " (a turned spy)" : ""}${h !== "church" ? ` <span class="dim">· ${fmt(BL.houseStrength(s, h))} swords, opinion ${Math.round(s.realm.houses[h].op)}${s.realm.houses[h].war ? ", at war" : ""}</span>` : ' <span class="dim">· reports about you go missing</span>'}</span></div>`).join("");
   const secH = Object.keys(I.secrets).filter(h => I.secrets[h] > 0 && C.HOUSES[h]);
@@ -872,7 +875,7 @@ function agentsCard(s) {
 function sheetAgents(s) {
   const I = s.intr, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   if (!I.recruits.length) BL.refreshRecruits(s);
-  return `<h2>Hire an agent</h2><p class="muted small">You can keep ${BL.agentCap(s)}. Spies watch, scout, plant and steal; blades sabotage, kill and guard; envoys talk. Loyalty is hidden: a disloyal agent who's caught talks.</p>
+  return `<h2>Hire an agent</h2><p class="muted small">You can keep ${BL.agentCap(s)}. Spies watch, scout, plant and steal; blades sabotage, kill and watch your household for knives; envoys talk. Loyalty is hidden: a disloyal agent who's caught talks.</p>
   ${I.recruits.map(a => `<div class="co"><div class="top"><b>${esc(a.name)}</b><span class="pill">${esc(C.AGENT_KINDS[a.kind].name)} · ${a.skill}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(cap1(a.cover))}. ${esc(C.AGENT_KINDS[a.kind].desc)} ${fmt(BL.agentWage(s, a))} gold a season.</p><button class="btn center" data-a="hireag" data-id="${a.id}" ${I.agents.length >= BL.agentCap(s) ? "disabled" : ""}><b>Hire ${esc(nm1(a.name))}</b></button></div>`).join("") || `<p class="muted">No one this year.</p>`}${close}`;
 }
 function sheetMission(s) {
@@ -1202,6 +1205,9 @@ function sheetPillar(s) {
   const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null, dd = pg ? pg.deeds.slice(-6).reverse() : [];
   return `<h2>${esc(w.name)}</h2><p class="small muted" style="margin:0 0 8px">${w.keeper ? "First Pillar. " : ""}${BL.wallTier(w.bond)}${w.knows ? ". Knows what you are" : ""}.</p>${bar(w.bond, 100, "#d8ac3c")}
     <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
+    ${BL.postOf ? (() => { const cur = BL.postOf(s, w), kp = BL.keeperOf(s), fam = BL.hasFamily(s);
+      return `<h3 class="sub">Post</h3><p class="small muted" style="margin:0 0 6px">${cur === "away" ? "Away on your business." : `${esc(C.POSTS[cur].name)}${w.postSet ? ", where you put them" : `, where ${kp && !w.keeper ? esc(kp.name) : "the Pillars"} put them`}.`} At your side they ride with you and stop knives; with your family they guard your heir and spouse; in the yard they drill (slow sword progress) and your own keep holds out longer.</p>
+      ${cur === "away" ? "" : `<div class="row">${["you", "family", "yard"].map(p => `<button class="btn center${cur === p && w.postSet ? " primary" : ""}" data-a="post" data-id="${w.id}" data-p="${p}" ${p === "family" && !fam ? "disabled" : ""}><b>${esc(C.POSTS[p].short)}</b>${p === "family" && !fam ? "<span>No family yet</span>" : cur === p ? "<span>Here now</span>" : ""}</button>`).join("")}</div>${w.postSet ? `<button class="btn center" data-a="post" data-id="${w.id}" data-p="auto"><b>Let ${kp && !w.keeper ? esc(kp.name.replace(/^(Ser|Dame) /, "")) : "the Pillars"} decide</b></button>` : ""}`}`; })() : ""}
     <h3 class="sub">Before the Pillars</h3>${BL.beforeDeeds(w).map(l => `<p class="small" style="margin:3px 0">· ${esc(l)}</p>`).join("")}
     <h3 class="sub">In your Pillars</h3><p class="small" style="margin:3px 0">${pg && !pg.old ? `Sworn ${esc(pg.sworn)}, to ${esc(pg.ruler)}.` : "Sworn before the Book was kept."} ${esc(w.why || (pg && pg.why) || "")}</p>
     <p class="small muted" style="margin:3px 0">${w.battles ? `Rode in ${w.battles} battle${w.battles === 1 ? "" : "s"} at your side.` : "No battles at your side yet."}</p>
@@ -2204,6 +2210,7 @@ function handle(a, d, el) {
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
+    case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
     case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
     case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;

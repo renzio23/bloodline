@@ -31,7 +31,7 @@ C.SPOUSE_FOCUS = {
 C.ROYAL_MATCH = { f: "Princess Maelis Caddoc", m: "Prince Corwen Caddoc" };   // the king's younger child, by the hero's sex
 C.AGENT_KINDS = {
   spy: { name: "Spy", desc: "Watching, scouting, planting, stealing." },
-  blade: { name: "Blade", desc: "Sabotage and killing. And guarding you." },
+  blade: { name: "Blade", desc: "Sabotage and killing. And watching your household for knives." },
   envoy: { name: "Envoy", desc: "Talking: winning houses, turning lords." }
 };
 C.AGENT_COVERS = ["a wine merchant", "a laundress", "a travelling priest", "a horse trader", "a minstrel", "a scrivener", "a smith's widow", "a pardoner", "a falconer", "a cook", "a sell-sword", "a moneylender's clerk"];
@@ -69,7 +69,7 @@ function initIntrigue(s) {
   const I = s.intr = s.intr || {};
   I.next = I.next || 1; I.spouse = I.spouse || null; I.matches = I.matches || []; I.agents = I.agents || []; I.recruits = I.recruits || [];
   I.missions = I.missions || []; I.net = I.net || {}; I.intel = I.intel || {}; I.scouted = I.scouted || {}; I.secrets = I.secrets || {}; I.log = I.log || [];
-  I.st = I.st || { sent: {}, ok: {}, caught: {}, jobs: 0, jobsOk: 0, moles: 0, assassins: 0 }; I.advs = I.advs || []; I.jobs = I.jobs || []; I.ruins = I.ruins || {}; I.moles = I.moles || []; I.guard = I.guard || null; I.matched = I.matched || {}; I.wary = I.wary || {}; I.sab = I.sab || {};
+  I.st = I.st || { sent: {}, ok: {}, caught: {}, jobs: 0, jobsOk: 0, moles: 0, assassins: 0 }; I.advs = I.advs || []; I.jobs = I.jobs || []; I.ruins = I.ruins || {}; I.moles = I.moles || []; I.guard = I.guard || null; if (I.guard) { if (/^ag:/.test(I.guard)) I.watch = I.guard; I.guard = null; } I.watch = I.watch || null; I.matched = I.matched || {}; I.wary = I.wary || {}; I.sab = I.sab || {};
   if (s.hero.mind == null) s.hero.mind = -1;
 }
 const _ic = BL.initCrown;
@@ -189,14 +189,14 @@ BL.hireAgent = function (s, id) {
 BL.dismissAgent = function (s, id) {
   const I = s.intr, a = I.agents.find(x => x.id === +id); if (!a) return "";
   if (a.away) return "They're away on a mission.";
-  I.agents = I.agents.filter(x => x !== a); if (I.guard === "ag:" + a.id) I.guard = null;
+  I.agents = I.agents.filter(x => x !== a); if (I.watch === "ag:" + a.id) I.watch = null;
   if (a.planted) delete I.net[a.planted];
   return `${a.name} is paid off and goes back to being ${a.cover}.`;
 };
 // who can be sent: your agents, a Wallsworn (blade work), a councillor (envoy work)
 BL.operatives = function (s, type) {
   const M = C.MISSIONS[type], out = [], I = s.intr;
-  for (const a of I.agents) if (!a.away && !a.planted && I.guard !== "ag:" + a.id) out.push({ ref: "ag:" + a.id, name: a.name, skill: a.skill, kind: a.kind, desc: `${C.AGENT_KINDS[a.kind].name}, skill ${a.skill}` });
+  for (const a of I.agents) if (!a.away && !a.planted && I.watch !== "ag:" + a.id) out.push({ ref: "ag:" + a.id, name: a.name, skill: a.skill, kind: a.kind, desc: `${C.AGENT_KINDS[a.kind].name}, skill ${a.skill}` });
   if (s.court) {
     if (M.kind === "blade") for (const w of s.court.wall) if (!w.away) out.push({ ref: "wall:" + w.id, name: w.name, skill: clamp(w.sword * 2, 1, 10), kind: "blade", desc: `The Pillars, sword ${C.RANKS[w.sword]}. Away from your side while gone.` });
     // v1.8.3 (Renzio): the Mind at A (Iron will): your puppets go on any mission, and never talk
@@ -342,7 +342,7 @@ BL.useSecret = function (s, h) {
   if (W.war && chance(s, 0.6)) { W.war = 0; chron(s, `House ${HN(h)} made peace rather than see a secret told.`, true); return `A letter to ${C.HOUSES[h].head}, naming what you know. House ${HN(h)} makes peace, and won't march on you for two years.`; }
   return `A quiet word to ${C.HOUSES[h].head} about what you know. House ${HN(h)} becomes very friendly, and won't march on you for two years.`;
 };
-BL.setGuard = function (s, ref) {
+BL.setGuard = function (s, ref) { if (BL.setWatch) return BL.setWatch(s, ref);
   const I = s.intr; if (!ref) { I.guard = null; return "No one guards you in particular."; }
   const o = opById(s, ref); if (!o || o.away) return "";
   I.guard = ref; return `${o.name} watches your back now. Assassins will have to get past ${him(o)}.`;
@@ -589,13 +589,17 @@ function intrigueSeason(s) {
     const hostile = Object.keys(C.HOUSES).filter(h => houseLive(s, h) && (R.houses[h].war || R.houses[h].op < -20) && !I.moles.some(m => m.house === h));
     if (hostile.length && chance(s, 0.05 + hostile.length * 0.01)) { const h = pick(s, hostile); I.moles.push({ id: nid(s), house: h, since: s.turn, name: `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`, cover: pick(s, C.AGENT_COVERS) }); }
     for (const m of I.moles.slice()) {
-      const p = BL.spouse(s), catchP = clamp(0.08 + (s.court && s.court.seats.spymaster ? BL.seatWork(s, "spymaster") * 0.035 : 0) + (p && p.focus === "shadows" ? BL.spouseSkill(s) * 0.02 : 0) + (I.guard ? 0.05 : 0), 0.05, 0.7);
+      const p = BL.spouse(s), catchP = clamp(0.08 + (s.court && s.court.seats.spymaster ? BL.seatWork(s, "spymaster") * 0.035 : 0) + (p && p.focus === "shadows" ? BL.spouseSkill(s) * 0.02 : 0) + (BL.watcher && BL.watcher(s) ? 0.06 + BL.watcher(s).skill * 0.01 : 0), 0.05, 0.7);
       if (chance(s, catchP)) { I.st.moles++; I.moles = I.moles.filter(x => x !== m); s.queue.push("mole_caught:" + m.id); I.caught = I.caught || []; I.caught.push(m); }
       else { R.houses[m.house].op -= 0.5; if (s.origin && !(s.crown && s.crown.revealed) && chance(s, 0.25)) gain(s, { suspicion: 2 }); if (BL.atWar(s).includes(m.house)) I.intelOnYou = s.turn; }
     }
     // assassins sent against you
     const foes = BL.atWar(s).filter(h => houseLive(s, h));
-    if (foes.length && chance(s, 0.03 * foes.length) && !s.queue.some(q => /^assassin/.test(q))) { I.st.assassins++; s.queue.push("assassin:" + pick(s, foes)); }
+    if (foes.length && chance(s, 0.03 * foes.length) && !s.queue.some(q => /^assassin/.test(q))) { I.st.assassins++; const hf = pick(s, foes), wa = BL.watcher && BL.watcher(s);
+      // v1.8.16: an agent watching the household may catch the knife at the gate; and sometimes the knife is for your family
+      if (wa && chance(s, clamp(0.25 + wa.skill * 0.05, 0.25, 0.75))) { I.st.foiled = (I.st.foiled || 0) + 1; R.houses[hf].op -= 3; say(s, `${wa.name}, watching your household, caught a man with a knife at the kitchen door. House ${C.HOUSES[hf].name} sent him.`); }
+      else if (BL.hasFamily && BL.hasFamily(s) && chance(s, 0.35)) s.queue.push(`assassin_kin:${hf}:${BL.heir && BL.heir(s) && (!BL.spouse(s) || chance(s, 0.6)) ? "heir" : "spouse"}`);
+      else s.queue.push("assassin:" + hf); }
     // the spouse
     const p = I.spouse;
     if (p) {
@@ -650,8 +654,10 @@ ev({ id: "mole_caught", valid: s => !!(s.intr.caught || []).find(m => m.id === +
     { t: "Send them back with a message", go(s2) { done(); s2.realm.houses[m.house].op += 6; return `${m.name} rides home with your compliments. House ${HN(m.house)} is embarrassed, and a little afraid.`; } }]; } });
 ev({ id: "assassin", valid: s => !!C.HOUSES[arg(s)], title: "A knife in the dark",
   text: s => `A servant you don't know brings wine to your chamber, and his hand isn't steady. House ${HN(arg(s))} wants you dead.`,
-  choices: s => { const g = s.intr.guard && opById(s, s.intr.guard); return [
-    ...(g ? [{ t: `${g.name} is already there`, go(s2) { s2.realm.houses[arg(s2)].op -= 5; if (g.bond != null) g.bond = clamp(g.bond + 5, 0, 100); return `${g.name} had been watching him all evening. He's dead before the cup reaches you.`; } }] : []),
+  choices: s => { const g = BL.bestOn ? BL.bestOn(s, "you") : null, odds = g ? BL.guardOdds(s, "you") : 0; return [
+    ...(g ? [{ t: `${g.name} is already there`, hint: `${Math.round(odds * 100)}%: your Pillars at your side.`, go(s2, h) { s2.realm.houses[arg(s2)].op -= 5;
+      if (h.chance(s2, odds)) { g.bond = clamp((g.bond || 0) + 5, 0, 100); if (BL.bookDeed) BL.bookDeed(s2, g, `Killed an assassin of House ${C.HOUSES[arg(s2)].name} before the cup reached you.`); return `${g.name} had been watching him all evening. He's dead before the cup reaches you.`; }
+      return `He's quicker than ${g.name} thought. The knife opens your arm before ${g.sex === "f" ? "she" : "he"} drags him down. ${h.gain(s2, { hp: -Math.round(BL.maxHp(s2) * 0.15) })}.`; } }] : []),
     { t: "Fight him", go(s2, h) { h.fight(s2, "bandit", 1, "He drops the cup and comes at you with a knife.", "assassin"); return ""; } },
     { t: "Throw the wine in his face and shout for the guard", hint: "Agility.", go(s2, h) { if (h.chance(s2, 0.4 + s2.hero.stats.agility * 0.025)) return "The guard drags him off. Under questioning he names who paid him."; return `He cuts you before the guard comes. ${h.gain(s2, { hp: -Math.round(root.BL.maxHp(s2) * 0.3) })}.`; } }]; },
   after: (s, h, r) => r === "won" ? `He won't be paid. ${h.gain(s, { renown: 2 })}.` : `He got away, and left a cut that won't heal clean. ${h.gain(s, { hp: -10 })}.` });

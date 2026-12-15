@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.15"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.16"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -57,7 +57,18 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await shot("03b-pillar-page"); }
     { const lance = await ev(() => { const w = window.__BL_UI.S.court.wall.find(x => x.legend === "lance"); return w ? window.BL.armsText(window.BL.armsOf(w)) : null; }); if (lance && !/Riverwind/.test(lance)) errors.push(`${tag}: the River Lance has no Riverwind (${lance})`); }
     if (await has('#sheet [data-a="keeper"]')) { await tap('#sheet [data-a="keeper"]'); await page.waitForTimeout(150); } else errors.push(`${tag}: no First Pillar button at Lord`);
+    // v1.8.16: guard posts: set one yourself, hand it back, the guard line on the card
+    if (await has('#sheet [data-a="post"][data-p="yard"]')) { await tap('#sheet [data-a="post"][data-p="yard"]'); await page.waitForTimeout(120); await shot("03d-post-yard");
+      if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => w.post === "yard" && w.postSet)))) errors.push(`${tag}: setting a post didn't stick`);
+      if (await has('#sheet [data-a="post"][data-p="auto"]')) await tap('#sheet [data-a="post"][data-p="auto"]'); else errors.push(`${tag}: no way to hand a post back`); }
+    else errors.push(`${tag}: no posts on the Pillar's page`);
     await back();
+    if (!(await page.locator('text=/The guard:/').count())) errors.push(`${tag}: no guard line on the Pillars card`);
+    // a knife in the dark: a Pillar at your side; and one for your heir
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "assassin:garrow"); window.__BL_UI.render(); });
+    if (!(await page.locator('[data-a="choose"]', { hasText: "is already there" }).count())) errors.push(`${tag}: no Pillar steps in against the assassin`); else { await shot("03e-assassin"); await page.locator('[data-a="choose"]', { hasText: "is already there" }).click(); await tap('[data-a="evcont"]'); }
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; const k = window.BL.addChild(s, {}); k.born = s.turn - 60; window.BL.arrangePosts(s); window.BL._.openEvent(s, "assassin_kin:garrow:heir"); window.__BL_UI.render(); });
+    if (!(await has('text=A knife for your family'))) errors.push(`${tag}: no knife for your family`); else { await shot("03f-assassin-kin"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await tap('[data-a="sheet"][data-s="book"]');
     if (!(await page.locator('#sheet', { hasText: /asked of House|Raised from|asked to serve|Given by|beaten in single combat/ }).count())) errors.push(`${tag}: the Book doesn't say why they were sworn`); else await shot("03c-book");
     await back();

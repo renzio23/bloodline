@@ -299,3 +299,8 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 ## New dead and sovereigns (v1.8.12-13, Renzio's calls, 15 Dec)
 - Classes of dead beyond skeletons, ghouls and death knights: bone archers, grave riders, wights (drive the lesser dead), bone giants (break walls), revenants (your own fallen, with their names).
 - Hollow sovereigns are the Beru tier: unique, intelligent, one chance to raise, unique abilities (always, in battle, for you, top rank). They speak, quarrel and sulk; your heir must be able to hold them. Each Gloam tide's general is one, so every generation can add a legend to the house's army.
+
+## Raising your fallen, the Pillars' page, guard posts (v1.8.14-16, Renzio's calls, 16 Dec)
+- Anyone of yours who falls can be raised: on the field if you were there, or you ride out that season. Strength comes from sword and command; the great ones (S sword, legends) rise as fallen legends at sovereign tier. Their families may find out.
+- Each Pillar has a page: weapon (plain, mastercrafted and named, or starfall), what they did before, and why and when they were sworn; the Book of Pillars keeps the sworn day, the why and the deeds in service.
+- The Pillars are your guard: posts (your side, your family, the yard) held until changed, arranged by the First Pillar unless you set them. Agents don't guard; they watch the household.
