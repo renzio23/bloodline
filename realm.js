@@ -267,7 +267,7 @@ function callBanners(s, pay) {
     const L = m.lord && s.realm.hold[m.from].lord;
     if (m.harvest && m.men > 0) BL.scar(s, m.from, 0.06);
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
-    if (m.answer === "refuses") lines.push(`${m.lord} refused your summons.`);
+    if (m.answer === "refuses") { lines.push(`${m.lord} refused your summons.`); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
     else if (m.answer === "half") lines.push(`${m.lord} sent half his strength.`);
     else if (m.answer === "busy") lines.push(`${m.lord} is fighting troubles at home.`);
     else if (m.answer === "price" && !pay) lines.push(`${m.lord} wanted paying first. You didn't.`);

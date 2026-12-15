@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.18"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.19"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -81,6 +81,19 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.hero.mind = 3200; s.hero.lore = 5; s.suspicion = 70; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); });
     await tap('[data-a="mindopen"]'); await tap('#sheet [data-a="forget"]'); await page.waitForTimeout(200); await shot("12-forget");
     if ((await ev(() => window.__BL_UI.S.suspicion)) !== 0) errors.push(`${tag}: the forgetting didn't clear suspicion`);
+    await back();
+    // v1.8.19: trade seats with a friendly lord; buy another out and grant the keep to one of yours
+    { const ids = await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.gold = 99999; const R = s.realm; for (const id of Object.keys(R.hold).filter(id => R.hold[id].lord && !R.hold[id].lord.head && R.hold[id].liege !== "you").slice(0, 2)) R.hold[id].liege = "you";
+      const L = window.BL.sworn(s).filter(id => !s.realm.hold[id].lord.head && !s.realm.hold[id].lord.dominated); L.forEach(id => { s.realm.hold[id].lord.op = 80; }); window.__BL_UI.render(); return L; });
+      if (ids.length < 2) errors.push(`${tag}: not enough sworn lords to test unseating (${ids.length})`);
+      else { await tap('[data-a="tab"][data-t="court"]'); await tap(`[data-a="unseatopen"][data-id="${ids[0]}"]`); await page.waitForTimeout(150); await shot("13-unseat");
+        if (!(await has('#sheet [data-a="swapseat"]:not([disabled])'))) errors.push(`${tag}: can't trade seats`); else { await tap('#sheet [data-a="swapseat"]'); await page.waitForTimeout(150); }
+        if ((await ev(() => window.BL.seatOf(window.__BL_UI.S))) !== ids[0]) errors.push(`${tag}: the seat didn't move`);
+        await tap(`[data-a="unseatopen"][data-id="${ids[1]}"]`); await page.waitForTimeout(150);
+        if (!(await has('#sheet [data-a="unseat"][data-k="buy"]:not([disabled])'))) errors.push(`${tag}: can't buy a lord out`);
+        else { await tap('#sheet [data-a="unseat"][data-k="buy"]'); await page.waitForTimeout(150); await shot("14-grant-after");
+          if (!(await page.locator('#sheet [data-a="grant"]').count())) errors.push(`${tag}: no grant sheet after unseating`); else { await page.locator('#sheet [data-a="grant"]').first().click(); await page.waitForTimeout(150); }
+          if (!(await ev((id) => !!window.__BL_UI.S.realm.hold[id].lord, ids[1]))) errors.push(`${tag}: the keep wasn't granted`); } } }
     await ctx.close();
   }
   await browser.close(); server.close();

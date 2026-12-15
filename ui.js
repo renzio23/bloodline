@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.18";              // keep in step with sw.js
+const APP_VERSION = "v1.8.19";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -615,7 +615,7 @@ function tabArmy(s) {
   if (s.title >= 4) {
     const D = BL.direct(s);
     B.gar += `<div class="card"><h2>Garrisons and castellans ${ibtn("i-garrisonsand2")}</h2>${itxt("i-garrisonsand2", `Holdings you rule directly. Garrison men cost 2 gold to raise and 0.6 a season. A siege lasts longer with more men and a better castellan.`)}${D.length ? "" : `<p class="small muted" style="margin:6px 0 0">You rule no holding directly right now.</p>`}${D.map(id => { const r = s.realm.hold[id], c = r.cast;
-      return `<div class="co"><div class="top"><b>${esc(HNm(id))}</b><span class="small muted">holds ~${BL.holdout(s, id)} seasons</span></div>
+      return `<div class="co"><div class="top"><b>${esc(HNm(id))}</b>${BL.seatOf && BL.seatOf(s) === id ? ' <span class="pill gold">Your seat</span>' : ""}<span class="small muted">holds ~${BL.holdout(s, id)} seasons</span></div>${BL.seatOf && BL.seatOf(s) !== id ? `<button class="chip" data-a="moveseat" data-id="${id}" style="margin:4px 0">Make it your seat</button>` : ""}
       <div class="small muted">${fmt(r.gar)} men · ${c ? `${esc(c.name)} (command ${c.skill})` : "no castellan"}</div>
       <div class="row" style="margin-top:4px"><button class="btn center" data-a="gar" data-id="${id}" data-d="-50" ${r.gar > 0 ? "" : "disabled"}><b>−50</b></button><button class="btn center" data-a="gar" data-id="${id}" data-d="50"><b>+50</b><span>100 gold</span></button><button class="btn center" data-a="castopen" data-id="${id}"><b>Castellan</b></button><button class="btn center" data-a="buildopen" data-id="${id}"><b>Build</b><span>${BL.slotsUsed(s, id)}/${C.BUILD_SLOTS[C.HOLDINGS[id].kind]}</span></button>${BL.grantables && BL.grantables(s).includes(id) ? `<button class="btn center" data-a="grantopen" data-id="${id}"><b>Grant</b><span>Make a lord</span></button>` : ""}</div></div>`; }).join("")}${D.length ? `<p class="tiny dim" style="margin:6px 0 0">Buildings cost ${fmt(BL.upkeep(s))} gold a season in upkeep.</p>` : ""}</div>`;
   }
@@ -706,6 +706,7 @@ function lordCard(s, id) {
     `<dl class="kv"><dt>Holding</dt><dd>${esc(HNm(id))} (${esc(C.KIND_NAMES[C.HOLDINGS[id].kind].toLowerCase())})</dd><dt>Levies</dt><dd>${fmt(r.levy)} of ${fmt(C.HOLDINGS[id].levy)}</dd><dt>Opinion of you</dt><dd>${Math.round(L.op)}</dd><dt>Generalship</dt><dd>${L.gen}</dd>${r.trouble ? `<dt>Trouble</dt><dd>${esc(C.TROUBLES[r.trouble.kind].name)}</dd>` : ""}</dl>
     ${L.traits.map(t => `<p class="small" style="margin:3px 0"><b>${esc(C.LORD_TRAITS[t].name)}</b> <span class="muted">${esc(C.LORD_TRAITS[t].desc)}</span></p>`).join("")}
     <p class="tiny dim" style="margin:4px 0">Opinion decides their levies ${ibtn("lordhelp")}</p>${itxt("lordhelp", "Loyal (60+) bring everything when you call the banners; lukewarm send half; resentful want paying; hostile refuse, and can rebel. Low-opinion lords may turn on you in battle.")}
+    <div class="row"><button class="btn" data-a="unseatopen" data-id="${id}"><b>Unseat or trade seats</b><span>${BL.unseatCauses && BL.unseatCauses(s, id).length ? "You have cause" : "No cause yet"}</span></button></div>
     <div class="row"><button class="btn" data-a="gift" data-id="${id}" ${L.gift === s.turn ? "disabled" : ""}><b>Send a gift</b><span>${fmt(BL.giftCost(s, id))} gold</span></button><button class="btn" data-a="sendopen" data-lord="${id}" ${onCamp ? "disabled" : ""}><b>${onCamp ? "In the field" : "Send on campaign"}</b></button></div>
     ${s.court ? (() => { const pv = C.HOLDINGS[id].prov, w = BL.wardenOf(s, pv); return w === id ? `<div class="row"><button class="btn" data-a="unwarden" data-p="${pv}"><b>Warden of ${esc(C.PROVINCES[pv].name)}</b><span>Strip the title. Every lord takes note.</span></button></div>` : `<div class="row"><button class="btn" data-a="warden" data-id="${id}"><b>Make Warden of ${esc(C.PROVINCES[pv].name)}</b><span>+20 opinion. ${w ? "The current warden will resent it." : "Deals with trouble in the province."}</span></button></div>`; })() : ""}`, "row-fold");
 }
@@ -1257,6 +1258,17 @@ function wallMore(s) {
     <button class="btn" data-a="legduel" data-id="${l.id}" ${dw ? "disabled" : ""}><b>Challenge ${esc(l.name.split(" ")[1])} to a duel</b><span>${dw ? "Not again this year." : `To the yield. ${l.con === "ruthless" ? "Half the time, a ruthless one swears to whoever beats them." : "Win, and they swear to you."}`}</span></button></div>`; }).join("")}` : "";
   return { lordH, legH };
 }
+// v1.8.19 (Renzio): unseat a sworn lord and place someone you trust; or trade keeps and live in his seat
+function sheetUnseat(s) {
+  const id = V.unseatId, r = s.realm.hold[id], L = r && r.lord, back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  if (!L || r.liege !== "you") return `<h2>Unseat a lord</h2><p class="small muted">There's no lord of yours there now.</p>${back}`;
+  const causes = BL.unseatCauses(s, id), sw = BL.swapOk(s, id), seat = BL.seatOf(s);
+  return `<h2>${esc(L.name)} ${ibtn("i-unseat")}</h2>${itxt("i-unseat", "Unseat a lord and grant the keep to someone you trust: a knight of yours, a Pillar, a councillor, or your kin. New lords have no roots for about two years (half the levies). With cause, the others shrug; by decree, they all wonder if they're next. A lord who likes you can be bought out.")}
+    <p class="small muted" style="margin:0 0 6px">${esc(HNm(id))} · opinion ${Math.round(L.op)}${L.dominated ? " · your puppet (the puppet sheet can make him step down)" : ""}</p>
+    ${causes.length ? `<p class="small" style="margin:0 0 6px"><b>Cause:</b> ${causes.map(esc).join("; ")}.</p>` : `<p class="small muted" style="margin:0 0 6px">No cause yet: a refused summons, a rising, a faction he leads, or a secret of his in your ledger would be one.</p>`}
+    ${BL.unseatOpts(s, id).map(o => `<button class="btn" data-a="unseat" data-id="${id}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.name.replace("him", L.sex === "f" ? "her" : "him"))}</b><span>${esc(o.why || o.desc)}</span></button>`).join("")}
+    <h3 class="sub" style="margin-top:14px">Trade seats</h3><button class="btn" data-a="swapseat" data-id="${id}" ${sw ? "disabled" : ""}><b>Trade ${esc(seat ? HNm(seat) : "your keep")} for ${esc(HNm(id))}</b><span>${esc(sw || `${L.name} and ${L.sex === "f" ? "her" : "his"} family take ${seat ? HNm(seat) : "your keep"}; you live in ${HNm(id)} and muster its levies. ${L.dominated ? "Your puppet won't mind." : "He'll mind a little."}`)}</span></button>${back}`;
+}
 function sheetGrant(s) {
   const id = V.grantId, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   return `<h2>Grant ${esc(HNm(id))}</h2><p class="muted small">Your own knights, or your kin. Whoever you choose becomes its lord, sworn to you. You lose its rents (you get 12% dues). A new lord has no roots: half its levies answer at first, all in about two years (not if they were already its castellan). Proud lords grumble at new men.</p>
@@ -1711,6 +1723,7 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "grant") h = sheetGrant(s);
+  else if (name === "unseat") h = sheetUnseat(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
 function renderPick(s) {
@@ -2467,6 +2480,10 @@ function handle(a, d, el) {
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
+    case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
+    case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }
+    case "swapseat": { toast(BL.swapSeat(s, d.id)); V.sheet = null; changed({ keep: true }); return; }
+    case "moveseat": { toast(BL.moveSeat(s, d.id)); changed({ keep: true }); return; }
     case "grant": if (!window.confirm || window.confirm("Grant this holding away?")) { deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
     case "build": deedRes("Building", () => BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "law": toast(BL.setLaw(s, d.k, d.v) || "No change."); changed({ keep: true }); return;
