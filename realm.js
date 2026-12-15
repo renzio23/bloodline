@@ -298,9 +298,12 @@ function declareWar(s, h) {
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }
   chron(s, `Went to war with House ${C.HOUSES[h].name}.`, true); news(s, `${BL.heroName(s)} goes to war with House ${C.HOUSES[h].name}.`);
+  if (BL.onDeclareWar) BL.onDeclareWar(s, h);   // v1.8.4: the King's peace
   return ` House ${C.HOUSES[h].name} is now at war with you.`;
 }
 BL.declareWar = declareWar;
+BL.siegeFall = (s, id, how) => fall(s, id, how);   // v1.8.4: terms of surrender
+BL.endSiege = (s, won) => endSiege(s, won);
 
 /* ================= actions: war, troubles, scheming, cover ================= */
 const ACT = X.ACT;
@@ -311,7 +314,7 @@ BL.extActions = function (s, add) {
     const tr = BL.troubles(s);
     if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
     add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : " and Ashford's levies"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
-    add("scheme", "Turn a lord", "Bribe or frighten another house's lord into swearing to you.", BL.schemeTargets(s).length > 0, "No lords within reach.");
+    add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. If he turns, his holding and levies are yours.", BL.schemeTargets(s).length > 0, "No lords within reach.");
   }
   if (s.suspicion >= 8 || (s.night && s.night.trail >= 8)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");
 };
@@ -332,14 +335,14 @@ ACT.war = function (s, o) {
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
   const mine = X.armyPower(s) + B.units.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);
   const nm = o.night && BL.canNightMarch && BL.canNightMarch(s);
-  if (nm) s.hero.mana -= C.NIGHT_MARCH_MANA;
+  if (nm) s.hero.mana -= BL.mCost ? BL.mCost(s, "necro", 3, C.NIGHT_MARCH_MANA) : C.NIGHT_MARCH_MANA;
   s.warp = { target: id, levies: B.units, supply: o.supply || "haul", night: nm ? 1 : 0 };
   say(s, `You marched on ${hm(id)}${nm ? " by the dead's roads, at night, unseen" : ""}.${txt}`);
   if (D.field > 0 && (D.field * 0.9 * D.q > mine / 3 || chance(s, 0.5))) {
     const e = X.enemyArmy(s, "host", D.field); e.gen = D.gen; e.q = D.q;
     X.startBattle(s, { name: `The battle for ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: e, enemyName: `${BL.lordName(s, id)}'s host`, allies: B.units, chain: "warfield", big: D.field >= 3000 ? 1 : 0, war: { kind: "field", id },
       intro: nm ? `You come out of the dark before ${hm(id)}. ${BL.lordName(s, id)} scrambles to form a line.` : `${BL.lordName(s, id)} rides out to meet you before ${hm(id)}.` });
-    if (nm && s.pending && s.pending.type === "battle") { const b = s.pending; b.known = 1; b.scouted = 1; b.morale.them -= 15; b.nightMarch = 1; }
+    if (nm && s.pending && s.pending.type === "battle") { const b = s.pending; b.known = 1; b.scouted = 1; b.morale.them -= Math.round(15 * (BL.mPow ? BL.mPow(s, "necro", 3) : 1)); b.nightMarch = 1; }
   } else { say(s, `${BL.lordName(s, id)} shut the gates and waits behind ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}.`); beginSiege(s, id, D.gar); }
 };
 function placeOf(id) { const map = { highgate: "highgate", ashford: "ashford", harrowgate: "harrowgate", redford: "redford", greywood: "greywood" }; return map[id] || ("h:" + id); }
@@ -365,7 +368,7 @@ ACT.siege_starve = function (s) { say(s, `The siege of ${hm(s.siege.target)} goe
 ACT.siege_lift = function (s) { const id = s.siege.target; say(s, `You lifted the siege of ${hm(id)}. ${gain(s, { renown: -2 })}.`); endSiege(s, false); };
 ACT.siege_storm = function (s) {
   const S2 = s.siege, id = S2.target, D = BL.defenders(s, id);
-  const e = X.enemyArmy(s, "host", S2.gar); e.q = D.q * C.WALLS[BL.wallsOf(s, id)].storm; e.gen = D.gen;
+  const e = X.enemyArmy(s, "host", S2.gar); e.q = D.q * C.WALLS[BL.wallsOf(s, id)].storm * (BL.stormMult ? BL.stormMult(s, id) : 1); e.gen = D.gen;   // v1.8.4: their spirit, the stronghold, a hidden gate
   X.startBattle(s, { name: `The storming of ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: e, enemyName: `the garrison of ${hm(id)}`, allies: S2.levies, chain: "storm", war: { kind: "storm", id },
     intro: `Ladders up. ${fmt(S2.gar)} defenders wait on the walls of ${hm(id)}.` });
 };
@@ -373,7 +376,7 @@ ACT.siege_night = function (s) {
   const S2 = s.siege, id = S2.target, D = BL.defenders(s, id);
   s.hero.mana -= 12;
   const mine = BL.hollowPower(s) * 0.85, theirs = S2.gar * 0.9 * D.q * C.WALLS[BL.wallsOf(s, id)].storm * 0.55;
-  const p = clamp(sig(1.7 * Math.log(mine / Math.max(1, theirs))), 0.05, 0.95);
+  const p = clamp(sig(1.7 * Math.log(mine * (BL.nightMult ? BL.nightMult(s, id) : 1) / Math.max(1, theirs))), 0.05, 0.95);
   if (chance(s, p)) {
     const g = gain(s, { suspicion: 8 + Math.min(14, S2.gar / 80) });
     say(s, `At midnight the dead went over the walls of ${hm(id)}. By dawn the gates stood open and no defender was left alive. Your own men whisper about what they found inside. ${g}.`);
@@ -387,8 +390,9 @@ ACT.siege_night = function (s) {
 };
 function siegeSeason(s) {
   const S2 = s.siege; if (!S2) return;
-  S2.seasons++; S2.food -= 1 + (S2.burned || 0); S2.burned = 0;
+  S2.seasons++; S2.food -= (BL.siegeDrain ? BL.siegeDrain(s, S2) : 1) + (S2.burned || 0); S2.burned = 0;
   if (S2.food <= 0) { say(s, `${hm(S2.target)} has eaten its last horse. The gates open.`); return fall(s, S2.target, "starved"); }
+  if (BL.onSiegeSeason && BL.onSiegeSeason(s)) return;   // v1.8.4: spirit, sickness, sallies and terms
   // relief army? (not while a Night March keeps them guessing)
   if (S2.night > 0) { S2.night--; return; }
   const h = s.realm.hold[S2.target].liege, W = s.realm.houses[h];
@@ -406,7 +410,7 @@ function siegeSupply(s) {
     if (s.food >= need) { s.food -= need; say(s, `Supply wagons fed the siege camp: -${fmt(need)} food.`); return; }
     say(s, "Your stores ran dry; the camp had to forage."); S2.supply = "forage";
   }
-  const T = HD(S2.target).terrain, loss = (winter ? 0.07 : 0.03) + (T === "marsh" ? 0.02 : 0);
+  const T = HD(S2.target).terrain, loss = ((winter ? 0.07 : 0.03) + (T === "marsh" ? 0.02 : 0)) * (BL.forageMult ? BL.forageMult(s, S2.target) : 1);
   BL.scar(s, S2.target, 0.12);
   for (const c of s.companies) c.men = Math.floor(c.men * (1 - loss));
   for (const u of S2.levies) u.men = Math.floor(u.men * (1 - loss));
@@ -421,6 +425,7 @@ function endSiege(s, won) {
 }
 function fall(s, id, how) {
   const S2 = s.siege, r = s.realm.hold[id], H = HD(id), old = r.liege;
+  if (BL.onFallLevy && S2) BL.onFallLevy(s, id, how, S2);   // v1.8.4: who survives decides the levies the holding keeps
   endSiege(s, true);
   if (old === "you" || !C.HOUSES[old]) { say(s, `${hm(id)} had already come to you by the time the gates opened.`); return; }   // knelt or crowned mid-siege
   const ren = BL.wallsOf(s, id) * 3 + Math.round(H.levy / 800) + (H.seat ? 15 : 0);
@@ -566,13 +571,13 @@ CHAIN.storm = function (s, res, b) {
   S2.gar = Math.max(0, b.them.units.reduce((a, u) => a + u.men, 0));
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
   if (res === "won") { s.siegeBodies = (s.siegeBodies || 0); fall(s, S2.target, "storm"); }
-  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); S2.seasons++; S2.food -= 1; if (S2.food <= 0) fall(s, S2.target, "starved"); }
+  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); S2.seasons++; S2.food -= 1; S2.mor = Math.min(100, (S2.mor || 60) + 8); if (S2.food <= 0) fall(s, S2.target, "starved"); }
 };
 CHAIN.relief = function (s, res, b) {
   const S2 = s.siege; if (!S2) return;
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
   const h = s.realm.hold[S2.target].liege;
-  if (res === "won") { s.realm.houses[h].weary += 2; say(s, "The relief army is broken. The siege goes on."); }
+  if (res === "won") { s.realm.houses[h].weary += 2; S2.mor = Math.max(0, (S2.mor || 60) - 12); say(s, "The relief army is broken. The siege goes on, and the walls saw it."); }
   else { say(s, `The relief army broke your siege of ${hm(S2.target)}.`); endSiege(s, false); }
 };
 CHAIN.relieve = function (s, res, b) {

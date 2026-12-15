@@ -183,15 +183,15 @@ const fireSeen = (s, n) => s.crown && s.crown.revealed ? "" : ` ${gain(s, { susp
 const _fm = BL.fightMoves;
 BL.fightMoves = function (s) {
   const M = _fm(s), f = s.pending;
-  if (f && f.type === "fight" && BL.fireRank(s) >= 0) M.splice(M.findIndex(m => m.id === "flee" || m.id === "yield") < 0 ? M.length : M.findIndex(m => m.id === "flee" || m.id === "yield"), 0, { id: "fire", name: "Kindle", desc: `Fire from your hand (5 mana). Burns through guards; the dead burn twice.${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 5 });
+  if (f && f.type === "fight" && BL.fireRank(s) >= 0) M.splice(M.findIndex(m => m.id === "flee" || m.id === "yield") < 0 ? M.length : M.findIndex(m => m.id === "flee" || m.id === "yield"), 0, { id: "fire", name: "Kindle", desc: `Fire from your hand (${FC(s, 0)} mana). Burns through guards; the dead burn twice.${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 5 });
   return M;
 };
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending;
   if (move === "fire") {
-    if (!f || f.type !== "fight" || f.over || s.hero.mana < 5 || BL.fireRank(s) < 0) return;
-    s.hero.mana -= 5;
+    if (!f || f.type !== "fight" || f.over || s.hero.mana < FC(s, 0) || BL.fireRank(s) < 0) return;
+    s.hero.mana -= FC(s, 0);
     const dmg = Math.round((6 + s.hero.stats.arcana * 0.6 + BL.fireRank(s) * 4) * rf(s, 0.85, 1.15) * (f.foe.undead ? 2 : 1));
     f.foe.hp = Math.max(0, f.foe.hp - dmg); addFire(s, 3);
     const taken = f.intent === "guard" ? 0 : Math.max(1, Math.round(f.foe.atk * (f.intent === "heavy" ? 1.8 : 1) * 0.7 - 2));
@@ -205,20 +205,23 @@ BL.fight = function (s, move, arg) {
   }
   return _fi(s, move, arg);
 };
+// v1.8.4 (Renzio): mastery: each rank above a spell's own makes it stronger and cheaper
+const FC = (s, i) => BL.mCost ? BL.mCost(s, "fire", i, C.FIRE[i].mana) : C.FIRE[i].mana, FP = (s, i) => BL.mPow ? BL.mPow(s, "fire", i) : 1;
+BL.fireCost = FC;
 // in battle: Firestorm (D)
 const _rc = BL.roundChoices;
 BL.roundChoices = function (s) {
   const A = _rc(s), b = s.pending;
-  if (b && b.type === "battle" && !b.led && !b.fire && BL.fireRank(s) >= 1) A.unshift({ id: "firestorm", name: "Call down fire", desc: `${C.FIRE[1].mana} mana. Fire falls on their line: some die, the rest waver.${b.gloam ? " The Gloamed burn twice as well." : ""} Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Everyone will see."}`, ok: s.hero.mana >= C.FIRE[1].mana });
+  if (b && b.type === "battle" && !b.led && !b.fire && BL.fireRank(s) >= 1) A.unshift({ id: "firestorm", name: "Call down fire", desc: `${FC(s, 1)} mana. Fire falls on their line: some die, the rest waver.${b.gloam ? " The Gloamed burn twice as well." : ""} Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Everyone will see."}`, ok: s.hero.mana >= FC(s, 1) });
   return A;
 };
 const _br = BL.battleRound;
 BL.battleRound = function (s, choice, arg) {
   const b = s.pending;
   if (choice === "firestorm") {
-    if (!b || b.type !== "battle" || b.fire || BL.fireRank(s) < 1 || s.hero.mana < C.FIRE[1].mana) return;
-    s.hero.mana -= C.FIRE[1].mana; b.fire = 1;
-    const frac = (0.04 + BL.fireRank(s) * 0.015 + s.hero.stats.arcana * 0.002) * (b.gloam ? 2 : 1);
+    if (!b || b.type !== "battle" || b.fire || BL.fireRank(s) < 1 || s.hero.mana < FC(s, 1)) return;
+    s.hero.mana -= FC(s, 1); b.fire = 1;
+    const frac = (0.04 + BL.fireRank(s) * 0.015 + s.hero.stats.arcana * 0.002) * (b.gloam ? 2 : 1) * FP(s, 1);
     let killed = 0; for (const u of b.them.units) { const k = Math.round(u.men * frac); u.men -= k; killed += k; }
     b.morale.them -= b.gloam ? 12 : 22; b.mom = (b.mom || 0) + 0.3; addFire(s, 8);
     b.log.push(`You raise your hands and the sky over their line catches fire. ${fmt(killed)} of them burn${b.gloam ? ", and the Gloamed burn like tallow" : ""}.${b.gloam ? "" : " The rest scream and break ranks."}`);
@@ -333,8 +336,8 @@ X.ACT.gloam = function (s, o) {
 };
 // the pyre (Fire B): take a fallen holding back without a battle
 BL.pyre = function (s, id) {
-  const D = s.dark; if (!D.fallen.includes(id) || BL.fireRank(s) < 3 || s.hero.mana < C.FIRE[3].mana) return "";
-  s.hero.mana -= C.FIRE[3].mana; addFire(s, 20); D.host = Math.max(0, D.host - Math.round(D.host * 0.06));
+  const D = s.dark; if (!D.fallen.includes(id) || BL.fireRank(s) < 3 || s.hero.mana < FC(s, 3)) return "";
+  s.hero.mana -= FC(s, 3); addFire(s, 20); D.host = Math.max(0, D.host - Math.round(D.host * 0.06 * FP(s, 3)));
   BL.retake(s, id, "in fire");
   return `You walk into ${hm(id)} alone at night and set it burning from the inside. In the morning the Gloamed are ash, and the people who hid in the cellars come out.${fireSeen(s, 14)}`;
 };
@@ -423,9 +426,9 @@ ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] 
         X.addNecro(s2, 15);
         if (ok) { s2.dark.host = Math.max(0, Math.round(s2.dark.host - pw * 0.8)); s2.dark.credit += 3; return `Your dead meet theirs in the dark below ${hm(id)}. By dawn the valley is full of bones that don't move, and the grey host has gone back north.${h.chance(s2, 0.3) ? fireSeen(s2, 5) : ""}`; }
         fall(s2, id); return `Your dead weren't enough. ${hm(id)} falls before morning.`; } },
-    { t: "Burn the approaches", hint: `Wall of flame (Fire C, ${C.FIRE[2].mana} mana). Much better odds for the walls.`, show: s2 => BL.fireRank(s2) >= 2, req: s2 => s2.hero.mana < C.FIRE[2].mana ? "Not enough mana." : null, go(s2, h) {
-        s2.hero.mana -= C.FIRE[2].mana; addFire(s2, 12); s2.dark.host = Math.max(0, Math.round(s2.dark.host * 0.93));
-        if (h.chance(s2, 0.75 + BL.wallsOf(s2, id) * 0.05)) { s2.dark.credit += 3; return `You ring ${hm(id)} with fire for three nights. The Gloamed walk into it and burn, and in the end they stop coming.${fireSeen(s2, 8)}`; }
+    { t: "Burn the approaches", hint: `Wall of flame (Fire C, ${FC(s, 2)} mana). Much better odds for the walls.`, show: s2 => BL.fireRank(s2) >= 2, req: s2 => s2.hero.mana < FC(s2, 2) ? "Not enough mana." : null, go(s2, h) {
+        s2.hero.mana -= FC(s2, 2); addFire(s2, 12); s2.dark.host = Math.max(0, Math.round(s2.dark.host * 0.93));
+        if (h.chance(s2, Math.min(0.97, 0.75 + BL.wallsOf(s2, id) * 0.05 + (FP(s2, 2) - 1) * 0.4))) { s2.dark.credit += 3; return `You ring ${hm(id)} with fire for three nights. The Gloamed walk into it and burn, and in the end they stop coming.${fireSeen(s2, 8)}`; }
         fall(s2, id); return `The fire burned for two nights. On the third it went out, and so did ${hm(id)}.`; } },
     { t: "Trust the walls", go(s2, h) {
         const r = s2.realm.hold[id], def = (Math.max(r.levy, 100) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32);

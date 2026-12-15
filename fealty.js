@@ -37,16 +37,16 @@ BL.fireArcanaFor = BL.fireArcanaFor || (r => 4 + 3 * r);
 const _rc = BL.roundChoices;
 BL.roundChoices = function (s) {
   const A = _rc(s), b = s.pending;
-  if (b && b.type === "battle" && BL.fireRank && BL.fireRank(s) >= 4) { const i = A.findIndex(a => a.id === "firestorm"); if (i >= 0) A[i] = { id: "burninghost", name: "Burning host", desc: `${C.FIRE[4].mana} mana. Fire runs along their whole line: many burn, the rest break.${b.gloam ? " The Gloamed burn twice as well." : ""} Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Everyone will see."}`, ok: s.hero.mana >= C.FIRE[4].mana }; }
+  if (b && b.type === "battle" && BL.fireRank && BL.fireRank(s) >= 4) { const i = A.findIndex(a => a.id === "firestorm"); if (i >= 0) A[i] = { id: "burninghost", name: "Burning host", desc: `${BL.fireCost(s, 4)} mana. Fire runs along their whole line: many burn, the rest break.${b.gloam ? " The Gloamed burn twice as well." : ""} Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Everyone will see."}`, ok: s.hero.mana >= BL.fireCost(s, 4) }; }
   return A;
 };
 const _br = BL.battleRound;
 BL.battleRound = function (s, choice, arg) {
   const b = s.pending;
   if (choice === "burninghost") {
-    if (!b || b.type !== "battle" || b.fire || BL.fireRank(s) < 4 || s.hero.mana < C.FIRE[4].mana) return;
-    s.hero.mana -= C.FIRE[4].mana; b.fire = 1;
-    const frac = (0.04 + BL.fireRank(s) * 0.015 + s.hero.stats.arcana * 0.002) * 1.6 * (b.gloam ? 2 : 1);
+    if (!b || b.type !== "battle" || b.fire || BL.fireRank(s) < 4 || s.hero.mana < BL.fireCost(s, 4)) return;
+    s.hero.mana -= BL.fireCost(s, 4); b.fire = 1;
+    const frac = (0.04 + BL.fireRank(s) * 0.015 + s.hero.stats.arcana * 0.002) * 1.6 * (b.gloam ? 2 : 1) * (BL.mPow ? BL.mPow(s, "fire", 4) : 1);
     let killed = 0; for (const u of b.them.units) { const k = Math.round(u.men * frac); u.men -= k; killed += k; }
     b.morale.them -= b.gloam ? 20 : 36; b.mom = (b.mom || 0) + 0.5; if (BL.addFire) BL.addFire(s, 10);
     b.log.push(`You open your hands and their whole line goes up. ${fmt(killed)} of them burn${b.gloam ? ", and the Gloamed burn like tallow" : ""}. The rest throw down their shields and run from the heat.`);
@@ -90,8 +90,8 @@ if (_fb) BL.forgeBlade = function (s, name, from, how, kind) {
 
 /* ================= Domination, earned ================= */
 BL.puppets = s => s.realm ? Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.liege === "you" && r.lord && r.lord.dominated; }) : [];
-BL.domCost = s => 25 + 5 * BL.puppets(s).length;
-BL.mindCost = (s, p) => p === 3 ? BL.domCost(s) : C.MIND[p] ? C.MIND[p].mana : 0;
+BL.domCost = s => { const b = 25 + 5 * BL.puppets(s).length; return BL.mCost ? BL.mCost(s, "mind", 3, b) : b; };   // v1.8.4: mastery makes it cheaper too
+BL.mindCost = (s, p) => p === 3 ? BL.domCost(s) : C.MIND[p] ? (BL.mCost && C.MIND[p].mana ? BL.mCost(s, "mind", p, C.MIND[p].mana) : C.MIND[p].mana) : 0;
 BL.domNeed = (s, will) => Math.max(2, (will >= 13 ? 4 : 3) - (BL.mindRank(s) >= 4 ? 1 : 0));
 function mindObj(s, key) {
   const [k, v] = String(key).split(":");
@@ -135,14 +135,14 @@ BL.useMind = function (s, key, power) {
     const L = o;
     if (power === 0) { L.read = s.turn; if (L.op < 30) L.watched = s.turn + 4; t = `${L.name} smiles at you and thinks ${L.op >= 60 ? "well of you, mostly" : L.op >= 40 ? "about his harvest, his debts, and how far you can be trusted" : L.op >= 25 ? "about the lords who'd pay more for his sword" : "about your death"}.`.replace(/\bhis\b/g, his(L)); }
     else if (power === 1) { const ln = R.lean && R.lean[v]; if (ln) L.leanSeen = ln; t = `You walk through ${L.name}'s memories.${ln && C.HOUSES[ln] ? ` ${cap(his(L))} heart was never yours: it's with House ${HN(ln)}.` : ` ${cap(he(L))} is what ${he(L)} seems.`}`; }
-    else if (power === 2) { L.op = clamp(L.op + 20, 0, 100); t = `${L.name} leaves your hall thinking it was ${his(L)} own idea to love you. Opinion +20.`; }
+    else if (power === 2) { const SG = Math.round(20 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1)); L.op = clamp(L.op + SG, 0, 100); t = `${L.name} leaves your hall thinking it was ${his(L)} own idea to love you. Opinion +${SG}.`; }
     else { L.opB = L.op; L.dominated = 1; L.domT = s.turn; L.domKind = "sworn"; L.op = 100; if (!L.traits.includes("loyal")) { L.traits.push("loyal"); L.addedLoyal = 1; } delete L.mg;
       t = `${L.name}'s will folds like wet paper. ${cap(he(L))} will never turn against you, and ${his(L)} eyes are a little empty now.`; chron(s, `Bent the will of ${L.name}.`); }
   } else if (k === "foe") {
     const r2 = R.hold[v], L = o, h = r2.liege;
     if (power === 0) { L.read = s.turn; t = `At a parley, ${L.name} smiles at you and thinks ${L.op >= 50 ? "you'd make a better liege than his own" : L.op >= 30 ? "about what you'd pay him" : "that you're a jumped-up sellsword"}.`.replace(/\bhis\b/g, his(L)); }
     else if (power === 1) { if (I && h && C.HOUSES[h]) I.intel[h] = s.turn + 8; t = `You walk through ${L.name}'s memories: House ${HN(h)}'s councils, its strength, its plans. You'll know how they fight for a while.`; }
-    else if (power === 2) { L.op = clamp(L.op + 20, 0, 100); t = `${L.name} rides home thinking better of you than ${he(L)} can explain. Opinion +20.`; }
+    else if (power === 2) { const SG = Math.round(20 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1)); L.op = clamp(L.op + SG, 0, 100); L.sugT = s.turn; t = `${L.name} rides home thinking better of you than ${he(L)} can explain. Opinion +${SG}.`; }
     else { L.opB = L.op; r2.liege = "you"; L.op = 100; L.dominated = 1; L.domT = s.turn; L.domKind = "foe"; L.domFrom = h; delete L.mg; if (R.houses[h]) R.houses[h].op -= 20;
       t = `${L.name} rides home from a parley and tells ${his(L)} household they serve you now. ${hm(v)} is yours.`; chron(s, `${L.name} of ${hm(v)} swore to you, and no one knows why.`, true); BL.checkHighLord(s); }
   } else if (k === "pr") {
@@ -153,8 +153,8 @@ BL.useMind = function (s, key, power) {
     else t = dominateHead(s, p);
   }
   if (felt) {
-    const n = s.suspicion >= 60 ? 9 : 5;
-    t += ` ${cap(who)} felt something cold in ${power >= 2 ? "their head" : "the room"}. ${gain(s, { suspicion: n })}.`;
+    const n = s.suspicion >= 60 ? 9 : 5, knows = BL.mindKnows ? BL.mindKnows(s, o, k) : true;   // v1.8.4: only those who know what it is can name it
+    t += knows ? ` ${cap(who)} felt something cold in ${power >= 2 ? "their head" : "the room"}, and knew what it was. ${gain(s, { suspicion: n })}.` : ` ${cap(who)} felt uneasy around you, and couldn't say why.`;
     if ((k === "lord" || k === "foe") && power < 3) o.op = clamp(o.op - 12, 0, 100);
     if (k === "foe" && power === 3) t += " The Church hears of a lord who changed sides with no price paid.";
   }
@@ -230,8 +230,8 @@ BL.wakePuppet = function (s, id, mode) {
 BL.renewPuppet = function (s, id) {
   const r = s.realm && s.realm.hold[id], L = r && r.lord; if (!L || !L.dominated) return "No one there.";
   if (BL.mindRank(s) < 0) return "You don't have the Mind.";
-  if (s.hero.mana < C.MIND[0].mana) return `Needs ${C.MIND[0].mana} mana.`;
-  s.hero.mana -= C.MIND[0].mana; if (BL.addMind) BL.addMind(s, 6); delete L.renewBy;
+  if (s.hero.mana < BL.mindCost(s, 0)) return `Needs ${BL.mindCost(s, 0)} mana.`;
+  s.hero.mana -= BL.mindCost(s, 0); if (BL.addMind) BL.addMind(s, 6); delete L.renewBy;
   let t = `You find ${L.name}'s will where your parent left it, and put your own hand on it. ${cap(he(L))} is yours now.`;
   if (chance(s, BL.mindChance(s, 10))) t += ` ${gain(s, { suspicion: 3 })}.`;
   return t;
@@ -423,5 +423,5 @@ ev({ id: "fe_questions", valid: s => FE(s).ends >= 3 && !(s.crown && s.crown.rev
     { t: "Send him away", go(s) { for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 3, 0, 100); return `He goes, and talks. ${gain(s, { suspicion: 15 })}. Your lords hear about it too.`; } }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLSG) require("./siege.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -273,3 +273,12 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - Your lords come from your own people. Household knights are the men and women you knighted (plus anyone already a Ser or Dame in your service); grants and castellans come from them, or from your kin as a cadet branch, with a stranger as the fallback. A new lord has no roots (half the levies at first, all in about two years, unless they already held that keep as castellan); a lord who steps down leaves a claimant; too many convenient ends bring questions from the Church.
 - Knighting: one a season at court, plus up to two on the field after a battle you won and led yourself; veterans who stood out can be knighted. Knights outrank non-knights wherever the game picks for you.
 - Seeking lore can open the Mind once your lore is 2+ (about 8–15% a time).
+
+## Sieges, audiences, the King's peace, mastery (v1.8.4, Renzio's calls, 15 Dec)
+- Strongholds differ: each has one trait from its ground (cliff fort, sea gate, river crossing, fever marsh, old tunnels, crowded walls, deep wells), and some hide a postern gate.
+- You don't know a besieged keep's stores or spirit until you learn them: a scout, a spy in their house, the Mind at a parley, prisoners from a sally, or deserters once the siege drags on. Defenders wear down from fresh to hungry to desperate, and sickness comes to long sieges, on both sides.
+- Most sieges should end in a deal. Offer terms (generous, hard, or yield), or they offer their own when desperate. A surrender keeps the garrison alive, so the holding keeps its levies for the lord you put there. Keep your word and later keeps surrender more easily; break it and they fight to the last.
+- Before any siege you can request an audience: an honest offer, gold or a threat, and the Mind can lean on him. A refusal stays private unless he's loyal enough to tell his liege; reading him first shows you exactly how likely that is.
+- The Mind can't be named by people who don't believe in it. Only the Church, witches, the old blood and those who know your secret recognise it; everyone else just feels uneasy around you.
+- The King keeps the peace when he's strong: he orders you to stop a war on one of his houses (obey, pay a fine, or defy him) and ends the houses' own wars. As King, the houses bring their quarrels to you.
+- Mastery: every rank above a power's own makes it about 15% stronger and 10% cheaper; the Unburied grow 4% stronger and 5% cheaper to call per necromancy rank.

@@ -196,7 +196,7 @@ function botDark(s, smart) {
   if (BL.squires && s.squires) for (const q of BL.squires(s)) if (!q.knight) { const w = s.court && s.court.wall.length ? pickR(s.court.wall) : null; BL.assignSquire(s, q.id, w ? w.id : "you"); }
   // v0.7.0: the Unburied: a marshal, and patrols in the deep Hollow
   if (s.origin && BL.ub) { const H = BL.ub(s); BL.syncDK(s); if (!BL.marshal(s) && H.dkNames.length) BL.setMarshal(s, H.dkNames[0]); if (H.patrol < 40 && (H.skeleton || 0) > 120 && Math.random() < 0.2) BL.postPatrol(s, 30); if (!smart && Math.random() < 0.03 && H.patrol) BL.postPatrol(s, -10); }
-  if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= C.FIRE[3].mana) BL.pyre(s, D.fallen[0]);
+  if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= BL.fireCost(s, 3)) BL.pyre(s, D.fallen[0]);
 }
 function botDarkAction(s, has) {
   const D = s.dark; if (!D || process.env.NODARK) return null;
@@ -263,6 +263,9 @@ function botRealm(s, has) {
   if (s.siege) {
     const S2 = s.siege, D = BL.defenders(s, S2.target);
     const mine = BL.armyPower(s) + S2.levies.reduce((a, u) => a + u.men * 0.85, 0), theirs = S2.gar * D.q * C.WALLS[C.HOLDINGS[S2.target].walls].storm;
+    // v1.8.4: offer terms when they look worn down; the bot keeps its word (fall choices put the kept ones first)
+    if (BL.termsOdds && S2.termT !== s.turn) { const k = BL.termsOdds(s, "hard") > 0.45 ? "hard" : "generous"; if (BL.termsOdds(s, k) > 0.35) { BL.offerTerms(s, k); if (!s.siege) return ["rest"]; } }
+    if (BL.siegeMind && BL.mindRank(s) >= 1 && !(S2.kn && S2.kn.food) && s.hero.mana > 30) BL.siegeMind(s, 1);
     if (S2.food > 2 && mine > theirs * 3) return ["siege_storm"];
     return ["siege_starve"];
   }

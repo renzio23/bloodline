@@ -392,20 +392,21 @@ BL.revokeWarden = function (s, prov) {
 };
 
 /* ---------- the arts: Night March (B) and Wraith Host (A) ---------- */
-BL.canNightMarch = s => !!s.origin && BL.artRank(s) >= 3 && s.hero.mana >= C.NIGHT_MARCH_MANA;
+BL.canNightMarch = s => !!s.origin && BL.artRank(s) >= 3 && s.hero.mana >= (BL.mCost ? BL.mCost(s, "necro", 3, C.NIGHT_MARCH_MANA) : C.NIGHT_MARCH_MANA);
+const WM = s => BL.mCost ? BL.mCost(s, "necro", 4, C.WRAITH_MANA) : C.WRAITH_MANA, WSM = s => BL.mCost ? BL.mCost(s, "necro", 4, C.WRAITH_SIEGE_MANA) : C.WRAITH_SIEGE_MANA, WP = s => BL.mPow ? BL.mPow(s, "necro", 4) : 1;   // v1.8.4: mastery
 BL.canWraiths = s => !!s.origin && BL.artRank(s) >= 4;
 const _rc = BL.roundChoices;
 BL.roundChoices = function (s) {
   const A = _rc(s), b = s.pending;
-  if (b && b.type === "battle" && !b.led && !b.wraiths && BL.canWraiths(s)) A.unshift({ id: "wraiths", name: "Loose the Wraith Host", desc: `${C.WRAITH_MANA} mana. Cold shapes in the fog break their nerve and show you their formation. Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Some will talk."}`, ok: s.hero.mana >= C.WRAITH_MANA });
+  if (b && b.type === "battle" && !b.led && !b.wraiths && BL.canWraiths(s)) A.unshift({ id: "wraiths", name: "Loose the Wraith Host", desc: `${WM(s)} mana. Cold shapes in the fog break their nerve and show you their formation. Doesn't use the round.${s.crown && s.crown.revealed ? "" : " Some will talk."}`, ok: s.hero.mana >= WM(s) });
   return A;
 };
 const _br = BL.battleRound;
 BL.battleRound = function (s, choice, arg) {
   const b = s.pending;
   if (choice === "wraiths") {
-    if (!b || b.type !== "battle" || b.wraiths || !BL.canWraiths(s) || s.hero.mana < C.WRAITH_MANA) return;
-    s.hero.mana -= C.WRAITH_MANA; b.wraiths = 1; b.known = 1; b.morale.them -= 30; b.mom = (b.mom || 0) + 0.4;
+    if (!b || b.type !== "battle" || b.wraiths || !BL.canWraiths(s) || s.hero.mana < WM(s)) return;
+    s.hero.mana -= WM(s); b.wraiths = 1; b.known = 1; b.morale.them -= Math.round(30 * WP(s)); b.mom = (b.mom || 0) + 0.4;
     b.log.push(`A grey fog rolls over their line, and the Wraith Host walks in it. Men scream at shapes that aren't there. Their ${C.TACTICS[b.tThem].name.toLowerCase()} falls apart at the edges.`);
     if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: 7 }) + ".");
     X.addNecro(s, 6); wallSees(s, "the Wraith Host");
@@ -416,13 +417,13 @@ BL.battleRound = function (s, choice, arg) {
 const _sa = BL.siegeActions;
 BL.siegeActions = function (s) {
   const A = _sa(s);
-  if (BL.canWraiths(s)) A.splice(2, 0, { id: "siege_wraiths", name: "Send the wraiths into the walls", desc: `${C.WRAITH_SIEGE_MANA} mana. A season of nights nobody inside sleeps through. They'll hold a season less, and some will desert.`, ok: s.hero.mana >= C.WRAITH_SIEGE_MANA, why: `Needs ${C.WRAITH_SIEGE_MANA} mana.`, plan: false });
+  if (BL.canWraiths(s)) A.splice(2, 0, { id: "siege_wraiths", name: "Send the wraiths into the walls", desc: `${WSM(s)} mana. A season of nights nobody inside sleeps through. They'll hold a season less, and some will desert.`, ok: s.hero.mana >= WSM(s), why: `Needs ${WSM(s)} mana.`, plan: false });
   return A;
 };
 X.TRACK.BOTH.siege_wraiths = 1;
 X.ACT.siege_wraiths = function (s) {
   const S2 = s.siege; if (!S2) return;
-  s.hero.mana -= C.WRAITH_SIEGE_MANA; S2.food -= 1; S2.gar = Math.round(S2.gar * 0.88); X.addNecro(s, 8);
+  s.hero.mana -= WSM(s); S2.food -= 1; S2.gar = Math.round(S2.gar * (1 - 0.12 * WP(s))); S2.mor = Math.max(0, (S2.mor != null ? S2.mor : 60) - Math.round(12 * WP(s))); X.addNecro(s, 8);
   say(s, `For a whole season the wraiths walked the walls of ${hm(S2.target)}. Men threw themselves from the battlements. ${s.crown && s.crown.revealed ? "" : gain(s, { suspicion: 6 }) + "."}`.trim());
   wallSees(s, "the wraiths on the walls");
   X.ACT.siege_starve(s);

@@ -474,8 +474,9 @@ BL.mindChance = (s, will) => clamp((will * 1.6 - BL.mindRank(s) * 2.5 - s.hero.s
 BL.useMind = function (s, key, power) {
   const r = BL.mindRank(s), T = BL.mindTargets(s).find(x => x.key === key);
   if (!T || !T.powers.includes(power)) return "That won't work on them.";
-  const P = C.MIND[power]; if (s.hero.mana < P.mana) return `${P.name} needs ${P.mana} mana.`;
-  s.hero.mana -= P.mana; addMind(s, 6 + power * 6);
+  const P = C.MIND[power], PM = BL.mindCost ? BL.mindCost(s, power) : P.mana; if (s.hero.mana < PM) return `Needs ${PM} mana for ${P.name}.`;
+  s.hero.mana -= PM; addMind(s, 6 + power * 6);
+  const SG = Math.round(20 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1));   // v1.8.4: Suggestion grows with mastery
   const felt = chance(s, BL.mindChance(s, T.will) + (power === 3 ? 0.1 : 0));
   const K = s.court, R = s.realm, [k, v] = key.split(":");
   let t = "";
@@ -492,9 +493,9 @@ BL.useMind = function (s, key, power) {
   } else if (power === 2) {
     const o = k === "cou" ? K.seats[v] : k === "wall" ? BL.wallById(s, +v) : k === "sp" ? I0(s).spouse : k === "lord" ? R.hold[v].lord : null;
     if (o && o.knows && k !== "lord") { o.knows = 0; if (k === "wall") o.sawWhy = null; t = `You reach into ${o.name}'s memory and turn the night ${he(o)} saw you into a bad dream. ${cap(he(o))} no longer knows.`; }
-    else if (k === "lord") { o.op = clamp(o.op + 20, 0, 100); t = `${o.name} leaves your hall thinking it was ${his(o)} own idea to love you. Opinion +20.`; }
-    else if (k === "sp") { o.bond = clamp(o.bond + 15, 0, 100); t = `${o.name} feels a warmth for you that wasn't there yesterday.`; }
-    else if (o) { if (o.op != null) o.op = clamp(o.op + 20, 0, 100); if (o.bond != null) o.bond = clamp(o.bond + 12, 0, 100); t = `${o.name} feels better about you than ${he(o)} can explain.`; }
+    else if (k === "lord") { o.op = clamp(o.op + SG, 0, 100); t = `${o.name} leaves your hall thinking it was ${his(o)} own idea to love you. Opinion +${SG}.`; }
+    else if (k === "sp") { o.bond = clamp(o.bond + Math.round(SG * 0.75), 0, 100); t = `${o.name} feels a warmth for you that wasn't there yesterday.`; }
+    else if (o) { if (o.op != null) o.op = clamp(o.op + SG, 0, 100); if (o.bond != null) o.bond = clamp(o.bond + Math.round(SG * 0.6), 0, 100); t = `${o.name} feels better about you than ${he(o)} can explain.`; }
   } else if (power === 3) {
     if (k === "lord") { const L = R.hold[v].lord; L.dominated = 1; L.op = 100; if (!L.traits.includes("loyal")) L.traits.push("loyal"); t = `${L.name}'s will folds like wet paper. ${cap(he(L))} will never turn against you, and ${his(L)} eyes are a little empty now.`; chron(s, `Bent the will of ${L.name}.`); }
     else if (k === "foe") { const r2 = R.hold[v], old = r2.liege; r2.liege = "you"; r2.lord.op = 90; r2.lord.dominated = 1; R.houses[old].op -= 20; t = `${r2.lord.name} rides home from a parley and tells ${his(r2.lord)} household they serve you now. ${hm(v)} is yours.`; chron(s, `${r2.lord.name} of ${hm(v)} swore to you, and no one knows why.`, true); BL.checkHighLord(s); }
@@ -503,8 +504,10 @@ BL.useMind = function (s, key, power) {
       else t = `${p.name} walks out of your cells, empty-eyed. It was a waste.`; }
   }
   if (felt) {
-    const n = s.suspicion >= 60 ? 9 : 5;
-    t += ` ${cap(who)} felt something cold in ${power >= 2 ? "their head" : "the room"}. ${gain(s, { suspicion: n })}.`;
+    // v1.8.4 (Renzio): most people don't believe in magic; only those who know what it is (the Church, witches, the old blood, anyone who knows your secret) can name it
+    const ob = k === "cou" ? K.seats[v] : k === "wall" ? BL.wallById(s, +v) : k === "sp" ? I0(s).spouse : k === "lord" ? R.hold[v] && R.hold[v].lord : null;
+    const knows = BL.mindKnows ? BL.mindKnows(s, ob, k) : true, n = s.suspicion >= 60 ? 9 : 5;
+    t += knows ? ` ${cap(who)} felt something cold in ${power >= 2 ? "their head" : "the room"}, and knew what it was. ${gain(s, { suspicion: n })}.` : ` ${cap(who)} felt uneasy around you, and couldn't say why.`;
     if (k === "lord") R.hold[v].lord.op = clamp(R.hold[v].lord.op - (power === 3 ? 0 : 12), 0, 100);
     if (k === "sp") I0(s).spouse.bond = clamp(I0(s).spouse.bond - 10, 0, 100);
     if (k === "cou" && K.seats[v]) K.seats[v].op = clamp(K.seats[v].op - 10, 0, 100);
