@@ -11,6 +11,7 @@ Renzio: "why can agents guard me when I have Pillars whose job is to guard me?";
 - **Guard odds** (`BL.guardOdds`): 45% + 8% per sword rank of the best on the post + 8% per other Pillar there + 1.5% per point of the First Pillar's command (30-95%).
 - **Assassins** (intrigue.js): "X is already there" is now the best Pillar at your side, a roll at those odds (fail: −15% of your health). A third of the time the knife is for your heir or spouse instead (`assassin_kin`, guards.js): a family guard's roll, or the house guards (45%); fail: wounded, or an heir killed 35% of the time. Both write the deed in the Book.
 - **Agents** (`I.watch`, `BL.setWatch`, `BL.watcher`; the old `I.guard` agent becomes the watcher on load): "Watch the household" instead of "Guard me": a watcher catches an assassin at the door 25% + 5% per skill (max 75%) and adds 6% + 1% per skill to catching moles.
+- Renzio: the deeds in service belong in the Book, not on the Pillar's page: the page keeps "In your Pillars" (sworn when, why, battles at your side) and a button to the Book.
 - UI: the Pillars card has a guard line (how many at your side, with your family, in the yard, and who arranges it) and each row shows the post; the Pillar's page has a **Post** section (Your side / Family / The yard, "Let X decide").
 - Full gate: 14 phone tests (bonds.js sets a post, hands it back, checks the guard line, a Pillar stopping an assassin, a knife for the heir), fuzz 240 + LORD 240, 58 saves, talecheck clean.
 

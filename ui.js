@@ -1202,7 +1202,7 @@ function candFile(s) {
 function sheetPillar(s) {
   const K = s.court, w = K && K.wall.find(x => x.id === V.pid), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!w) return `<h2>The Pillars</h2><p class="muted small">They're no longer among your Pillars.</p>${back}`;
-  const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null, dd = pg ? pg.deeds.slice(-6).reverse() : [];
+  const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null;   // v1.8.16 (Renzio): deeds live in the Book, not on the page
   return `<h2>${esc(w.name)}</h2><p class="small muted" style="margin:0 0 8px">${w.keeper ? "First Pillar. " : ""}${BL.wallTier(w.bond)}${w.knows ? ". Knows what you are" : ""}.</p>${bar(w.bond, 100, "#d8ac3c")}
     <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
     ${BL.postOf ? (() => { const cur = BL.postOf(s, w), kp = BL.keeperOf(s), fam = BL.hasFamily(s);
@@ -1211,7 +1211,7 @@ function sheetPillar(s) {
     <h3 class="sub">Before the Pillars</h3>${BL.beforeDeeds(w).map(l => `<p class="small" style="margin:3px 0">· ${esc(l)}</p>`).join("")}
     <h3 class="sub">In your Pillars</h3><p class="small" style="margin:3px 0">${pg && !pg.old ? `Sworn ${esc(pg.sworn)}, to ${esc(pg.ruler)}.` : "Sworn before the Book was kept."} ${esc(w.why || (pg && pg.why) || "")}</p>
     <p class="small muted" style="margin:3px 0">${w.battles ? `Rode in ${w.battles} battle${w.battles === 1 ? "" : "s"} at your side.` : "No battles at your side yet."}</p>
-    ${dd.length ? dd.map(d => `<p class="small" style="margin:3px 0">· ${esc(d)}</p>`).join("") : `<p class="tiny dim" style="margin:3px 0">No deeds in the Book yet.</p>`}
+    <button class="btn center" data-a="sheet" data-s="book"><b>Their deeds, in the Book of Pillars</b><span>${pg && pg.deeds.length ? `${pg.deeds.length} written` : "Nothing written yet"}</span></button>
     <div class="row" style="margin-top:10px"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>${sparBtn(s, "wall:" + w.id)}${back}`;
 }
 // v1.3.2: the Book of Pillars, a page for every knight who ever swore to you or your line
