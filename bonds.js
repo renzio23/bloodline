@@ -231,7 +231,7 @@ const _ef = X.DONE.eventFight;
 X.DONE.eventFight = function (s, r, d, f) {
   if (!d || !d.leg) return _ef(s, r, d, f);
   const l = LEG(d.leg);
-  if (r === "won") { s.renown += 8; chron(s, `Beat ${l.name}, ${l.title}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
+  if (r === "won") { s.renown += 8; BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { won: 1 }); chron(s, `Beat ${l.name}, ${l.title}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
     const swears = l.con !== "ruthless" || chance(s, 0.5), K = s.court;
     if (swears && K && K.wall.length < BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
     say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or he'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }

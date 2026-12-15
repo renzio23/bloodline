@@ -242,5 +242,5 @@ ev({ id: "sov_quarrel", valid: s => { const [a, b] = s.evArg || []; return !!(BL
 // a sulking sovereign can be won back: an offering (the Hollow card has the button)
 BL.sovMend = function (s, id) { const st = SV(s).st[id]; if (!st || !BL.sovHas(s, id)) return ""; if (s.hero.mana < 20) return "Needs 20 mana."; s.hero.mana -= 20; st.loyal = clamp(st.loyal + 20, 0, 100); return `You go down into the Hollow and sit with ${BL.sovName(s, id)} a while. ${st.loyal >= 25 ? "It'll come when you call again." : "It's listening, at least."}`; };
 BL._evmap = null;
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLARMS) require("./arms.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

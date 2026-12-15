@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.14";              // keep in step with sw.js
+const APP_VERSION = "v1.8.15";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -812,9 +812,8 @@ function councilCard(s) {
 function wallCard(s) {
   const K = s.court; if (!K) return "";
   const n = BL.wallSeats(s), W = K.wall;
-  const rows = W.map(w => fold("wall-" + w.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span></span>`,
-    `<dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd><dt>Battles</dt><dd>${w.battles}</dd><dt>Was</dt><dd>${esc(w.src)}</dd></dl>
-    <div class="row"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>${sparBtn(s, "wall:" + w.id)}`, "row-fold")).join("");
+  // v1.8.15 (Renzio): a Details button opens the Pillar's own page instead of a dropdown
+  const rows = W.map(w => `<div class="co"><div class="hrow" style="width:100%;gap:10px"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}<span class="small dim" style="display:block;margin:2px 0 0">Sword ${C.RANKS[w.sword]} · ${esc(BL.armsText ? BL.armsText(BL.armsOf(w)) : "")}</span>${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span><button class="btn center" data-a="pillar" data-id="${w.id}" style="flex:0 0 auto;width:auto;margin:0"><b>Details</b></button></div></div>`).join("");
   return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
 }
 function prisonersCard(s) {
@@ -1196,17 +1195,30 @@ function candFile(s) {
     ${plain.length ? `<p style="margin:8px 0 0">${plain.map(p => `<span class="pill">${esc(p)}</span>`).join(" ")}</p>` : `<p class="tiny dim" style="margin:8px 0 0">Your spymaster, asking around or reading their mind would tell you more.</p>`}
     <button class="btn center" data-a="candback" style="margin-top:14px"><b>Back</b></button>`;
 }
+// v1.8.15 (Renzio): a Pillar's own page: who they are now, their weapon, what they did before, and their time in your Pillars
+function sheetPillar(s) {
+  const K = s.court, w = K && K.wall.find(x => x.id === V.pid), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  if (!w) return `<h2>The Pillars</h2><p class="muted small">They're no longer among your Pillars.</p>${back}`;
+  const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null, dd = pg ? pg.deeds.slice(-6).reverse() : [];
+  return `<h2>${esc(w.name)}</h2><p class="small muted" style="margin:0 0 8px">${w.keeper ? "First Pillar. " : ""}${BL.wallTier(w.bond)}${w.knows ? ". Knows what you are" : ""}.</p>${bar(w.bond, 100, "#d8ac3c")}
+    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
+    <h3 class="sub">Before the Pillars</h3>${BL.beforeDeeds(w).map(l => `<p class="small" style="margin:3px 0">· ${esc(l)}</p>`).join("")}
+    <h3 class="sub">In your Pillars</h3><p class="small" style="margin:3px 0">${pg && !pg.old ? `Sworn ${esc(pg.sworn)}, to ${esc(pg.ruler)}.` : "Sworn before the Book was kept."} ${esc(w.why || (pg && pg.why) || "")}</p>
+    <p class="small muted" style="margin:3px 0">${w.battles ? `Rode in ${w.battles} battle${w.battles === 1 ? "" : "s"} at your side.` : "No battles at your side yet."}</p>
+    ${dd.length ? dd.map(d => `<p class="small" style="margin:3px 0">· ${esc(d)}</p>`).join("") : `<p class="tiny dim" style="margin:3px 0">No deeds in the Book yet.</p>`}
+    <div class="row" style="margin-top:10px"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>${sparBtn(s, "wall:" + w.id)}${back}`;
+}
 // v1.3.2: the Book of Pillars, a page for every knight who ever swore to you or your line
 function sheetBook(s) {
   const B = (BL.bookSync(s) || []).slice(), close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   const live = B.filter(p => !p.end).reverse(), gone = B.filter(p => p.end).reverse();
   const page = p => fold("book-" + (p.id != null ? p.id : p.name), `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(p.name)}</b>${p.first ? ' <span class="pill gold">First Pillar</span>' : ""}${p.black ? ' <span class="pill bad">Oath broken</span>' : p.end && p.end.died ? ' <span class="pill">✝</span>' : ""}</span><span class="tiny dim">${p.deeds.length > (BL.BOOK_PAGE || 8) ? `${Math.ceil(p.deeds.length / (BL.BOOK_PAGE || 8))} pages · ` : ""}${p.swornYear != null ? `${p.swornYear}${p.end && p.end.d ? `–${esc(String(p.end.d).replace(/^.*year /i, ""))}` : ""}` : ""}</span></span>`,
-    `<p class="small" style="margin:4px 0">${p.old ? "Sworn before the Book was kept." : `Sworn ${esc(p.sworn)}${p.age ? `, aged ${p.age}` : ""}, to ${esc(p.ruler)}.`}${p.src ? ` Was ${esc(p.src)}.` : ""}${p.first ? ` Named First Pillar ${esc(p.first)}.` : ""}</p>
+    `<p class="small" style="margin:4px 0">${p.old ? "Sworn before the Book was kept." : `Sworn ${esc(p.sworn)}${p.age ? `, aged ${p.age}` : ""}, to ${esc(p.ruler)}.`}${p.why ? ` ${esc(p.why)}` : ""}${p.first ? ` Named First Pillar ${esc(p.first)}.` : ""}</p>
     ${p.battles ? `<p class="small muted" style="margin:2px 0">Rode in ${p.battles} battle${p.battles === 1 ? "" : "s"} at your side.</p>` : ""}
     ${(() => { const per = BL.BOOK_PAGE || 8, n = Math.ceil(p.deeds.length / per); if (!n) return "";
       return Array.from({ length: n }, (_, i) => `${n > 1 ? `<p class="tiny dim" style="margin:8px 0 0;letter-spacing:1px">PAGE ${i + 1} OF ${n}</p>` : ""}<ul class="small" style="margin:4px 0 4px 16px;padding:0">${p.deeds.slice(i * per, i * per + per).map(d => `<li style="margin:2px 0">${esc(d)}</li>`).join("")}</ul>`).join(""); })()}
     ${p.end ? `<p class="small" style="margin:4px 0;${p.black ? "color:var(--bad)" : ""}"><b>${esc(p.end.t)}</b></p>` : ""}`);
-  return `<h2>The Book of Pillars</h2><p class="muted small">Every knight who swore to your Pillars, kept for as long as your line lasts.</p>
+  return `<h2>The Book of Pillars</h2><p class="muted small">Every knight who swore to your Pillars: when and why they were sworn, and what they did in your service. Kept for as long as your line lasts.</p>
     ${live.length ? `<h3 class="sub">Standing</h3>${live.map(page).join("")}` : ""}${gone.length ? `<h3 class="sub">Gone</h3>${gone.map(page).join("")}` : ""}${close}`;
 }
 function wallCandCard(s, w) {
@@ -1691,6 +1703,7 @@ function renderSheet(name) {
   else if (name === "ward") h = sheetWard(s);
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
+  else if (name === "pillar") h = sheetPillar(s);
   else if (name === "grant") h = sheetGrant(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
@@ -2190,6 +2203,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
+    case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
     case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
     case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;
