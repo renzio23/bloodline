@@ -10,6 +10,11 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 
 ## Workflow (Renzio's rules)
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
+- **Keep releases small and testing tiered** (Renzio, 15 Dec: faster, without losing quality):
+  - Releases hold 1-3 changes he checks each round; bigger asks are split into several releases.
+  - While building: only the phone tests that touch what changed, plus `fuzz 20-40`. Run long tests in the background while replying.
+  - **Before every push, the full gate:** all 12 phone tests, `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (56 old saves kept in the repo), `talecheck 3` if events changed. Never push without it.
+  - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
 - Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js, tests/darkness.js, tests/depth.js, tests/tales.js and tests/fealty.js (tests/replay.js and tests/forge.js have none). Bump only those declarations (match `BL.VERSION = `, `APP_VERSION = `, `"bl-`, `text=v`): a blanket `s/1.5.8/1.5.9/` also rewrites old `// v1.5.x` comment tags.
@@ -19,7 +24,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Text only, code-drawn visuals. Original names, except war books use real historical names.
 
 ## Tests
-- `node tools/play.js saves <dir> [seasons]` (old saves: loads every .json save in a folder and plays on)
+- `node tools/play.js saves saves [seasons]` (old saves: loads every .json or .json.gz save in a folder and plays on; `saves/` holds 56 from v1.1.0, v1.3.8, v1.4.3, v1.5.0 and v1.8.2. Add a few from a new version when the save format changes)
 - `node tools/play.js fuzz 100` (`LORD=1` starts as a lord; `HOUSE=0` on any sim stops the bot taking companies into service; `SLOTS=1` plays the old one-action season for comparison)
 - `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
 - `node tools/battlesim.js` (`TAC=1` adds a tactic table)

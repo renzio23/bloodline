@@ -32,7 +32,7 @@ All Renzio's calls in a long design talk (15 Dec). He asked why the Mind and Fir
 
 ## Next (for whichever account picks this up)
 - Renzio playtests v1.8.3 (Domination groundwork, releasing puppets, grants to his own knights, field knightings).
-- Workflow question open: v1.8.3 took ~50 minutes (7 features + the full suite + rebuilding old saves). Offered: smaller releases, only the affected tests per build and the full suite before a push, keep old saves in a `saves/` folder in the repo. He's asking the other account how it worked; wait for his call.
+- Workflow (his OK, 15 Dec, after comparing with the backup account's v1.7.5-v1.8.2 rounds of 6-15 min): small releases, tiered testing (related tests while building, the full gate before every push), sims only when balance changes. See CLAUDE.md. Old saves now live in the repo: `saves/` (56 gzipped saves from v1.1.0, v1.3.8, v1.4.3, v1.5.0 and v1.8.2; `node tools/play.js saves saves`), so no session has to rebuild them.
 - Open: master archers (skipped for now). Done in v1.8.3: knights outrank non-knights, Seek lore can open the Mind.
 - Still open from before: the host-hunt "always lose" report (needs his screenshot), Serevan and naval war, the childhood prologue, the in-game names (the Hollow, the Gloam, the Ferrant House, the Grey Choir).
 - Standing UI taste (v1.7.7 to v1.8.1): people go in tinted tap-rows that open pop-ups (Captain gold, Lieutenants blue, Marshal violet, Death knights grey), never stacked cards; anything that isn't an action is free and says so; font sizes only 12/14/16/19/24; new text behind an (i) or a fold.

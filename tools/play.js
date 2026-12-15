@@ -422,9 +422,11 @@ if (mode === "fuzz") {
   console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
 } else if (mode === "saves") {
   // v1.0: old saves (JSON files in a folder) must load and play on: node tools/play.js saves <dir> [seasons]
-  const fs = require("fs"), dir = nArg, more = +process.argv[4] || 80; let ok = 0, err = 0;
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json"))) {
-    try { const s = BL.load(fs.readFileSync(dir + "/" + f, "utf8")); if (s.dead) { ok++; continue; } life(1, true, more, s); life(2, false, 20, BL.load(fs.readFileSync(dir + "/" + f, "utf8"))); ok++; }
+  // v1.8.3: also reads .json.gz (the repo keeps 56 old saves in saves/: node tools/play.js saves saves)
+  const fs = require("fs"), zlib = require("zlib"), dir = nArg, more = +process.argv[4] || 80; let ok = 0, err = 0;
+  const read = f => f.endsWith(".gz") ? zlib.gunzipSync(fs.readFileSync(dir + "/" + f)).toString("utf8") : fs.readFileSync(dir + "/" + f, "utf8");
+  for (const f of fs.readdirSync(dir).filter(f => /\.json(\.gz)?$/.test(f))) {
+    try { const s = BL.load(read(f)); if (s.dead) { ok++; continue; } life(1, true, more, s); life(2, false, 20, BL.load(read(f))); ok++; }
     catch (e) { err++; console.log(f, e.stack.split("\n").slice(0, 4).join("\n")); }
   }
   console.log(`saves done: ${ok} loaded and played on, ${err} errors`);
