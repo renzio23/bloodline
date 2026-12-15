@@ -1,9 +1,13 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.10: Send a lord fixed (v1.8.9: spar from a person's own card (v1.8.8: your beast comes by its land's story and you name it; v1.8.7: the Pillars sheet in sections; v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.10 pushed live: Send a lord fixed
+Renzio (screenshot): "Something went wrong" on Send a lord. Since v1.8.5 a captain's post can be empty, and the sheet's "A captain at his side" read `c.captain.name` for every company. Now only companies with a captain and men are offered, a stale pick is dropped, and `BL.launchCampaign` ignores a company without a captain. **tests/phone.js now counts taps that throw** (the game catches them and shows "Something went wrong", so they were never page errors): each prints `HANDLER ERROR` and the run ends with `HANDLER ERRORS: n` as its last line and exit code 1. tests/realm.js empties a captain's post before opening Send a lord. Full gate: 14 phone tests (no handler errors anywhere), fuzz 240 + LORD 240, 56 saves.
+- Renzio's next ask (agreed 15 Dec, he OK'd pushing each stage as it passes the gate, no playtest between): the Gloam never ends (tides, a year-one vision from your origin, the voice is truly on your side; the Watch passes to your heir), new kinds of dead (bone archers, grave riders, wights, a bone giant, revenants), and Hollow sovereigns with unique abilities (the First Knight, the Gravemother, the Drowned King, the Ashen Smith, each tide's general). No ending: continuous, like BitLife.
 
 ## v1.8.9 pushed live: spar from a person's own card
 Renzio (screenshot of a Pillar's card): "let me spar with them when I go to their character page too". `sparBtn(s, ref)` in ui.js: a "Spar with X" button on a Pillar's card (Court, Pillars), the captain pop-up and a lieutenant's pop-up (Army). It shows what happens (who learns, X/Y toward the next rank), uses your sword training for the season (`sparnow` sets `s.sparWith` and runs train_sword; the result pop-up is titled "Spar with X"), and is greyed with the reason once you've trained. The captain and lieutenant pop-ups now say "Free, except sparring". The "Spar with" chips on the training tile stay. tests/bonds.js spars from a Pillar's card. Full gate: 14 phone tests, fuzz 240 + LORD 240, 56 saves.

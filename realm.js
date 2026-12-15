@@ -643,7 +643,7 @@ BL.sendCampaign = function (s, o) {
   const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !BL.inField(s, id));
   if (R.campaigns.some(c => c.target.kind === o.target.kind && c.target.id === o.target.id)) return "Someone is already on that task.";
   if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h).trim()); }
-  const co = o.co ? s.companies.find(c => c.id === o.co) : null;
+  const co = o.co ? s.companies.find(c => c.id === o.co && c.captain) : null;
   const ward = o.wall && BL.wallById ? BL.wallById(s, o.wall) : null;
   if (ward && R.campaigns.some(c => c.wall === ward.id)) return `${ward.name} is already in the field.`;
   R.campaigns.push({ lord: o.lord, target: o.target, orders: o.orders || "careful", wall: ward ? ward.id : null, with: withL, co: co ? co.id : null, cos: (o.cos || []).filter(id => s.companies.some(c => c.id === id)), left: 1, stage: "march" });

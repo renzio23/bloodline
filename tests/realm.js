@@ -67,7 +67,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // court and send
     await tap('[data-a="tab"][data-t="court"]'); await shot("17-court");
     const hasSworn = await page.evaluate(() => window.BL.sworn(window.__BL_UI.S).length);
-    if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); await shot("18-send"); await tap('[data-a="close"]'); }
+    // v1.8.10: an empty captain's post (v1.8.5) broke Send a lord
+    await page.evaluate(() => { const s = window.__BL_UI.S, c = s.companies.find(x => x.captain && window.BL.ownCo(x)); if (c) { c.captain = null; c.vacant = 1; } window.__BL_UI.render(); });
+    if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); if (!(await page.locator('#sheet h2', { hasText: "Send a lord" }).count())) errors.push(`${tag}: Send a lord didn't open`); await shot("18-send"); await tap('[data-a="close"]'); }
     // cover
     await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");
