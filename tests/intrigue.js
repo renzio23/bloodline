@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.5"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.6"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -58,7 +58,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, R = s.realm; R.hold.redford.liege = "you"; if (!R.hold.redford.lord) R.hold.redford.lord = { name: "Lord Test", sex: "m", traits: ["ambitious"], gen: 3, op: 40, opL: 0, house: "Test" }; window.__BL_UI.render(); });
     if (await need('[data-a="arrangeopen"]', "arrange a match")) { await tap('[data-a="arrangeopen"]'); await tap('[data-a="arrlord"]'); await shot("11-arrange"); await tap('[data-a="arrange"]'); }
     // an enemy spy caught, and an assassin
-    await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.intr.caught = [{ id: 901, house: "vael", name: "Wenna Quill", cover: "a laundress" }]; s.queue = ["mole_caught:901", "assassin:garrow"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.intr.caught = [{ id: 901, house: "vael", name: "Wenna Quill", cover: "a laundress" }]; s.hero.hp = window.BL.maxHp(s); s.queue = ["mole_caught:901", "assassin:garrow"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
     if (await has('[data-a="choose"]')) { await shot("12-mole"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     if (await has('[data-a="choose"]')) { await shot("13-assassin"); await resolve(); }
     // adventurers

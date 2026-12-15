@@ -177,6 +177,10 @@ function botIntrigue(s, smart) {
     const a = pickR(I.advs.filter(x => !x.busy)); const T = BL.advTargets(s).filter(t => !I.jobs.some(j => j.key === t.key));
     if (a && T.length) { const t = smart ? T.map(t => [t, BL.advOdds(s, a, t.key)]).sort((x, y) => y[1] - x[1])[0][0] : pickR(T); if (!smart || (BL.advOdds(s, a, t.key) > 0.45 && s.gold > a.fee * 3)) BL.hireAdv(s, a.id, t.key); }
   }
+  // v1.8.6: spar, ask a lord for a sword, go after a legend
+  if (BL.sparPartners && Math.random() < 0.4) { const P = BL.sparPartners(s); if (P.length) s.sparWith = pickR(P).ref; }
+  if (s.court && BL.wallSeats(s) > s.court.wall.length && Math.random() < 0.05) { const L = BL.sworn(s); if (L.length) BL.lordSwordAsk(s, pickR(L)); }
+  if (s.court && BL.legendKnights && BL.wallSeats(s) > s.court.wall.length && Math.random() < 0.04 && !s.pending) { const G = BL.legendKnights(s).filter(l => l.st.status !== "yours"); if (G.length) { const l = pickR(G); if (Math.random() < 0.5) BL.legendAsk(s, l.id); else BL.legendDuel(s, l.id); } }
   if (BL.mindRank(s) >= 0 && s.hero.mana >= 12 && Math.random() < (smart ? 0.3 : 0.5)) {
     const T = BL.mindTargets(s).filter(t => t.powers.length); if (T.length) { const G = smart ? T.filter(t => t.dom && !t.dom.today && (t.dom.ready ? s.hero.mana >= BL.domCost(s) && BL.mindRank(s) >= 3 : true)).sort((a, b) => b.dom.n - a.dom.n) : []; const t = G.length && Math.random() < 0.85 ? G[0] : pickR(T); const pw = smart ? (t.dom ? (t.dom.ready ? 3 : t.dom.next) : t.powers[t.powers.length - 1]) : pickR(t.powers); BL.useMind(s, t.key, pw); }
     // v1.8.3: now and then let a puppet go, or forget

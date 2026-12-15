@@ -1,0 +1,65 @@
+/* v1.8.6: sparring on the train sheet, Pillars from your lords' families, legendary knights (ask, challenge),
+   honour at a feast, First Pillar at any title.
+   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/bonds.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2] || "/tmp/bl-bonds";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(ROOT, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8793);
+(async () => {
+  const browser = await chromium.launch(); const errors = [];
+  for (const vp of [{ width: 390, height: 844 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await page.route(/fonts\./, r => r.abort());
+    page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`)); page.on("dialog", d => d.accept());
+    const tag = vp.width, shot = async n => { await page.waitForTimeout(150); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: false }); };
+    const P = require("./phone.js")(page), tap = P.tap, has = P.has;
+    const ev = (f, a) => page.evaluate(f, a);
+    const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
+    await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
+    if (!(await has("text=v1.8.6"))) errors.push(`${tag}: version not on the title screen`);
+    await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
+    await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
+      BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 600, null, 1); s.hero.sword = 1600; s.queue = []; s.pending = null;
+      for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0);
+      for (const h in window.BLC.HOUSES) if (s.realm.houses[h]) s.realm.houses[h].op = 70; for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = 70; BL.refreshCourt(s); window.__BL_UI.render(); });
+    // sparring on the train sheet
+    { const g = page.locator('[data-a="grp"]'), n = await g.count(); for (let i = 0; i < n; i++) { if (await page.locator('#sheet:not([hidden])').count()) await back(); await g.nth(i).click(); await page.waitForTimeout(80); if (await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').count()) break; }
+      await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').first().click(); await page.waitForTimeout(150); }
+    const sp = page.locator('[data-a="spar"][data-r^="cap"]').first();
+    if (!(await sp.count())) errors.push(`${tag}: no sparring partners on the train sheet`); else { await sp.click(); await page.waitForTimeout(120); }
+    await shot("01-spar");
+    await page.locator('[data-a="act"][data-id="train_sword"][data-ok="1"]').first().click(); await page.waitForTimeout(200);
+    const rep = await ev(() => window.__BL_UI.S.report.join(" ")); if (!/You sparred with/.test(rep)) errors.push(`${tag}: sparring didn't happen`);
+    await back();
+    // the Pillars: a lord's child, then a legend from their house
+    await tap('[data-a="tab"][data-t="court"]'); await tap('[data-a="wallopen"]'); await page.waitForTimeout(150);
+    const ls = page.locator('#sheet [data-a="lordsword"]:not([disabled])').first();
+    if (await ls.count()) { await ls.click(); await page.waitForTimeout(150); if (!(await ev(() => window.__BL_UI.S.court.wallC.some(w => w.fromLord)))) errors.push(`${tag}: no lord's child among the candidates`); }
+    const lg = page.locator('#sheet h3', { hasText: "Legendary knights" }); if (!(await lg.count())) errors.push(`${tag}: no legendary knights`); else await lg.scrollIntoViewIfNeeded();
+    await shot("02-legends");
+    await ev(() => { window.__BL_UI.S.realm.houses.talbrook.op = 100; });
+    const ask = page.locator('#sheet [data-a="legask"][data-id="lance"][data-m="0"]');
+    for (let i = 0; i < 6 && !(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend))); i++) { await ev(() => { const L = window.__BL_UI.S.bd.leg.lance; if (L) L.askT = -99; window.__BL_UI.render(); }); if (await ask.count()) { await ask.click(); await page.waitForTimeout(150); await back(); await tap('[data-a="wallopen"]'); } }
+    if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend === "lance")))) errors.push(`${tag}: asking for the River Lance never worked`);
+    await back(); await shot("03-pillars");
+    // First Pillar at Lord: needs two Pillars
+    await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; if (w) window.BL.swear(s, w.id); window.__BL_UI.render(); });
+    if (await has('[data-a="keeper"]')) { await tap('[data-a="keeper"]'); await page.waitForTimeout(150); } else errors.push(`${tag}: no First Pillar button at Lord`);
+    // a duel with a legend starts a fight
+    await tap('[data-a="wallopen"]'); const dl = page.locator('#sheet [data-a="legduel"][data-id="ox"]'); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }
+    await shot("04-duel");
+    if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: challenging a legend didn't start a fight`);
+    // honour at a feast
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = ["bd_honour"]; s.flow = "events"; window.BL.settle(s); window.__BL_UI.render(); });
+    await page.waitForTimeout(200); await shot("05-honour");
+    if (!(await page.locator("text=A toast before your court").count())) errors.push(`${tag}: no feast toast`);
+    else { await page.locator('[data-a="choose"]').first().click(); await page.waitForTimeout(150); }
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  if (errors.length) { console.log(errors.join("\n")); process.exit(1); }
+  console.log("bonds UI test passed, no page errors.");
+})();

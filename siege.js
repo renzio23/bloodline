@@ -276,5 +276,5 @@ ev({ id: "sg_terms", valid: s => !!(s.siege && s.siege.mor != null && s.siege.mo
     { t: "Refuse", go(s2) { s2.siege.mor = Math.min(100, s2.siege.mor + 5); return "You send the herald back. The siege goes on."; } }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLBD) require("./bonds.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

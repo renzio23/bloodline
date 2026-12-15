@@ -1,0 +1,251 @@
+/* Bloodline v1.8.6 (Renzio's calls, 15 Dec 2026): bonds you build, and Pillars you choose.
+   - Sparring: train your sword with a Pillar, captain, lieutenant or your master-at-arms. Bond +4. If you're the better
+     sword they learn from you (up to your rank); if they're better, you learn faster.
+   - Your choices count: people react to what you do by who they are (mercy, hard calls, wins, a good haul).
+   - Honour someone at a feast. One personal request a year across your household. First Pillar at any title.
+   - Pillars from your own people (any captain, lieutenant, knight or veteran with sword B+), a sworn lord's son or
+     daughter, or a house's legendary knight (ask their house, or beat them in a duel).
+   Loaded after siege.js. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+const { ri, chance, pick, clamp, fmt, gain, say, chron, cap } = X;
+const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+root.BLBD = 1;
+const ev = o => { o.manual = 1; E.push(o); };
+const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
+const he = p => p && p.sex === "f" ? "she" : "he", his = p => p && p.sex === "f" ? "her" : "his", him = p => p && p.sex === "f" ? "her" : "him";
+const BD = s => { s.bd = s.bd || { leg: {}, reqT: -99, said: [] }; return s.bd; };
+const first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+
+/* ================= people you have, and their temper ================= */
+// everyone whose bond (or opinion) you can build: Pillars, captains, lieutenants, councillors
+BL.household = function (s) {
+  const out = [], K = s.court;
+  if (K) { for (const w of K.wall) out.push({ ref: "wall:" + w.id, p: w, post: w.keeper ? "First Pillar" : "Pillar", key: "bond" });
+    for (const k in K.seats) { const c = K.seats[k]; if (c && !c.companion) out.push({ ref: "cou:" + k, p: c, post: BL.seatName(s, k), key: "op" }); } }
+  for (const c of s.companies) { if (!BL.ownCo(c)) continue; const kn = (C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name).toLowerCase();
+    if (c.captain) out.push({ ref: "cap:" + c.id, p: c.captain, post: `captain, ${kn}`, key: "bond" });
+    (c.lts || []).forEach((l, i) => out.push({ ref: `lt:${c.id}:${i}`, p: l, post: `lieutenant, ${kn}`, key: "bond" })); }
+  return out;
+};
+const bump = (H, n) => { H.p[H.key] = clamp((H.p[H.key] || 0) + n, 0, 100); };
+// honourable | ruthless | pragmatic | greedy
+BL.temper = function (p) {
+  if (!p) return null; if (p.con) return p.flaw === "greedy" && p.con === "pragmatic" ? "greedy" : p.con;
+  const T = (p.traits || []);
+  if (T.includes("butcher") || T.includes("cruel")) return "ruthless";
+  if (T.includes("greedy")) return "greedy";
+  if (T.includes("honest") || T.includes("loyal") || T.includes("steady")) return "honourable";
+  if (T.includes("ambitious") || T.includes("bold") || T.includes("veteran")) return "pragmatic";
+  return null;
+};
+// kind: mercy | cruel | win | loot | broke
+const LIKES = { mercy: { honourable: 3, ruthless: -1 }, cruel: { ruthless: 3, honourable: -2 }, win: { pragmatic: 2, ruthless: 1, greedy: 1 }, broke: { honourable: -6, pragmatic: -2 } };
+const WHY = { mercy: "your mercy", cruel: "the hard call", win: "the victory", broke: "your broken word" };
+BL.judgeChoice = function (s, kind) {
+  const L = LIKES[kind]; if (!L) return; const up = [], down = [];
+  for (const H of BL.household(s)) { const t = BL.temper(H.p), n = t && L[t]; if (!n) continue; bump(H, n); (n > 0 ? up : down).push(first(H.p.name)); }
+  const t = [];
+  if (up.length) t.push(`${up.slice(0, 2).join(" and ")}${up.length > 2 ? ` and ${up.length - 2} more` : ""} approved of ${WHY[kind]}.`);
+  if (down.length) t.push(`${down.slice(0, 2).join(" and ")}${down.length > 2 ? ` and ${down.length - 2} more` : ""} did not.`);
+  if (t.length) say(s, t.join(" "));
+};
+// hooks: what you do with the fallen and the captive, terms, threats, victories
+const _fch = BL.fallChoose;
+BL.fallChoose = function (s, choice) {
+  const T = s.pendingTerms, p = s.pending, id = p && p.id, broke = T && id === T.id && T.kind !== "yield" && !({ generous: ["oath", "kneel"], hard: ["hold", "oath", "kneel"] }[T.kind] || []).includes(choice);
+  _fch(s, choice);
+  BL.judgeChoice(s, broke ? "broke" : choice === "execute" ? "cruel" : choice === "oath" || choice === "kneel" ? "mercy" : choice === "cells" ? null : null);
+};
+const _jd = BL.judge;
+BL.judge = function (s, id, how) { const t = _jd(s, id, how); if (t) BL.judgeChoice(s, how === "execute" ? "cruel" : how === "release" ? "mercy" : null); return t; };
+const _cab = BL.captainsAfterBattle;
+BL.captainsAfterBattle = function (s, b) { if (_cab) _cab(s, b); if (b && b.result === "won" && !b.hollowHost && (b.start && b.start.them || 0) >= 200) BL.judgeChoice(s, "win"); };
+const _sch = X.ACT.scheme;
+X.ACT.scheme = function (s, o) { _sch(s, o); if (o && o.how === "threat") BL.judgeChoice(s, "cruel"); };
+
+/* ================= sparring ================= */
+BL.sparPartners = function (s) {
+  return BL.household(s).filter(H => (H.ref.startsWith("wall") || H.ref.startsWith("cap") || H.ref.startsWith("lt") || H.ref === "cou:marshal") && !(BL.hurt && BL.hurt(s, H.p)))
+    .map(H => Object.assign(H, { rank: H.p.sword != null ? H.p.sword : 1 }));
+};
+const SPAR_NEED = r => 60 + r * 40;   // sparring points a partner needs to rise from rank r
+BL.sparPreview = function (s, ref) {
+  const P = BL.sparPartners(s).find(x => x.ref === ref); if (!P) return null; const my = BL.swordRank(s);
+  return { name: P.p.name, rank: P.rank, my, teach: my > P.rank, learn: P.rank > my, pts: my > P.rank ? 10 * (my - P.rank) : 0, need: SPAR_NEED(P.rank), have: P.p.spx || 0 };
+};
+const _ts = X.ACT.train_sword;
+X.ACT.train_sword = function (s, o) {
+  const ref = (o && o.spar) || s.sparWith; s.sparWith = null;
+  const P = ref && BL.sparPartners(s).find(x => x.ref === ref);
+  if (!P) return _ts(s, o);
+  const before = s.hero.sword, my = BL.swordRank(s);
+  _ts(s, o);
+  const base = Math.max(1, s.hero.sword - before);
+  let t = `You sparred with ${P.p.name}.`;
+  bump(P, 4);
+  if (P.rank > my) { const x = Math.round(base * 0.35 * (P.rank - my)); t += ` ${cap(he(P.p))} is the better sword, and you learn faster for it. ${gain(s, { sword: x })}.`; }
+  else if (my > P.rank) { P.p.spx = (P.p.spx || 0) + 10 * (my - P.rank); if (P.p.spx >= SPAR_NEED(P.p.sword || 0)) { P.p.spx = 0; P.p.sword = Math.min(my, (P.p.sword || 0) + 1); t += ` ${cap(he(P.p))} has learned enough from you: sword ${C.RANKS[P.p.sword]} now!`; chron(s, `${P.p.name} reached ${C.RANKS[P.p.sword]} with the sword, sparring with you.`); if (BL.wallCapSync) BL.wallCapSync(s); }
+    else t += ` ${cap(he(P.p))} learns from you (${P.p.spx}/${SPAR_NEED(P.p.sword || 0)} toward ${C.RANKS[(P.p.sword || 0) + 1]}).`; }
+  else t += " You're evenly matched: good for you both.";
+  say(s, t + ` Bond +4.`);
+};
+
+/* ================= honour at a feast ================= */
+const _fe = X.ACT.feast;
+X.ACT.feast = function (s, o) { const g = s.gold; _fe(s, o); if (s.gold < g && BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4) && !s.queue.includes("bd_honour")) s.queue.unshift("bd_honour"); };
+ev({ id: "bd_honour", valid: s => BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4), title: "A toast before your court",
+  text: "The hall goes quiet when you stand with your cup. Whoever you name tonight, every lord in the room will remember it.",
+  choices: s => BL.household(s).filter(H => !H.p.honT || s.turn - H.p.honT >= 4).sort((a, b) => (a.p[a.key] || 0) - (b.p[b.key] || 0)).slice(0, 5)
+    .map(H => ({ t: `Honour ${H.p.name}`, hint: `${cap(H.post)} · ${H.key === "op" ? "opinion" : "bond"} ${Math.round(H.p[H.key] || 0)}`, go(s2) { bump(H, 8); H.p.honT = s2.turn; return `You name ${H.p.name} before the whole hall: ${pick(s2, ["for courage", "for loyalty", "for a debt you'll never repay", "for being there when it counted"])}. ${cap(he(H.p))} doesn't say much, but ${he(H.p)} won't forget it. ${H.key === "op" ? "Opinion" : "Bond"} +8. ${gain(s2, { renown: 1 })}.`; } }))
+    .concat([{ t: "Toast the whole hall instead", go: () => "You toast everyone, and no one in particular. The wine is good." }]) });
+
+/* ================= First Pillar ================= */
+const _mk = BL.makeKeeper;
+BL.makeKeeper = function (s, id) {
+  const K = s.court, prev = K.wall.find(w => w.keeper), t = _mk(s, id), w = BL.wallById(s, +id);
+  if (w && prev !== w) { w.bond = clamp(w.bond + 15, 0, 100); for (const x of K.wall) if (x !== w) x.bond = clamp(x.bond - (x.flaw === "bitter" ? 6 : 3), 0, 100); }
+  return t + (w && prev !== w ? ` Bond +15.${K.wall.length > 1 ? ` The other Pillars notice (−3${K.wall.some(x => x !== w && x.flaw === "bitter") ? ", more for the bitter ones" : ""}).` : ""}` : "");
+};
+
+/* ================= one request a year ================= */
+const REQ = {
+  cut: { who: p => BL.temper(p) === "greedy" || (p.traits || []).includes("greedy") || p.flaw === "greedy", ask: (s, p) => `${p.name} asks for a share of what the last campaigns brought in.`, cost: s => Math.round(clamp((s.gold || 0) * 0.05, 50, 300)), give: "Give them their cut" },
+  first: { who: p => p.flaw === "bitter" && !p.keeper && p.con != null, ask: (s, p) => `${p.name} has stood among your Pillars long enough to think ${he(p)} should lead them. ${cap(he(p))} asks to be named First Pillar.`, cost: () => 0, give: "Name them First Pillar" },
+  shrine: { who: p => p.flaw === "zealot" || (p.traits || []).includes("zealous"), ask: (s, p) => `${p.name} asks for a shrine in your keep, to pray where ${he(p)} serves.`, cost: () => 150, give: "Build the shrine" },
+  family: { who: () => true, ask: (s, p) => `${p.name} asks for leave to ride home and see ${his(p)} family, and a good horse for the road.`, cost: () => 40, give: "Grant the leave and the horse" }
+};
+function reqSeason(s) {
+  const F = BD(s); if (s.turn - F.reqT < 4 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
+  const H = BL.household(s).filter(x => x.ref.startsWith("wall") || x.ref.startsWith("cou") || x.ref.startsWith("cap")); if (!H.length) return;
+  const cands = []; for (const x of H) for (const k of ["first", "cut", "shrine"]) if (REQ[k].who(x.p)) cands.push([x, k]);
+  const [x, k] = cands.length ? pick(s, cands) : [pick(s, H), "family"];
+  F.reqT = s.turn; s.queue.push(`bd_req:${x.ref.replace(/:/g, "~")}:${k}`);
+}
+const reqWho = s => { const ref = (s.evArg && s.evArg[0] || "").replace(/~/g, ":"); return BL.household(s).find(H => H.ref === ref); };
+ev({ id: "bd_req", valid: s => !!reqWho(s), title: "A request",
+  text: s => { const H = reqWho(s), k = s.evArg[1]; return REQ[k].ask(s, H.p); },
+  choices: s => { const H = reqWho(s), k = s.evArg[1], R = REQ[k], c = R.cost(s), big = k === "first" ? 15 : 12; return [
+    { t: R.give + (c ? ` (${fmt(c)} gold)` : ""), hint: `${H.key === "op" ? "Opinion" : "Bond"} +${big}.${k === "first" ? " The other Pillars notice." : ""}`, req: s2 => s2.gold < c ? "Not enough gold." : null, go(s2) {
+      s2.gold -= c; if (k === "first") { BL.makeKeeper(s2, H.p.id); return `${H.p.name} is First Pillar. ${cap(he(H.p))} kneels a little longer than the oath requires.`; }
+      bump(H, big);
+      return `${H.p.name} thanks you, and means it. ${H.key === "op" ? "Opinion" : "Bond"} +${big}.`; } },
+    { t: "Refuse", hint: `${H.key === "op" ? "Opinion" : "Bond"} −8.`, go(s2) { bump(H, -8); return `${H.p.name} takes the refusal without a word. You can see it land.`; } }]; } });
+
+/* ================= Pillars from your own people and your lords' families ================= */
+const nid = s => s.court.next++;
+function pillarOf(s, p, o) {
+  return Object.assign({ id: nid(s), name: p.name, sex: p.sex || "m", age: p.age || ri(s, 22, 36), sword: p.sword || 3, skill: p.skill || 3, con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
+    conKnown: 0, flawKnown: 0, bond: p.bond != null ? p.bond : 20, knows: 0, since: s.turn, src: o.src, capId: null, battles: p.battles || 0 }, o.extra || {});
+}
+// your own people with sword B+ join the candidates (lieutenants, knighted veterans); service of 2 years means you know them
+const _wcs = BL.wallCapSync;
+BL.wallCapSync = function (s) {
+  if (_wcs) _wcs(s); const K = s.court; if (!K || !BL.wallSeats(s)) return;
+  const has = id => K.wall.concat(K.wallC).some(w => w.ownId === id || w.capId === id);
+  for (const c of s.companies) { if (!BL.ownCo(c)) continue; for (const l of c.lts || []) if ((l.sword || 0) >= 3 && l.id != null && !has(l.id)) K.wallC.push(pillarOf(s, l, { src: `your lieutenant in ${c.name}`, extra: { ownId: l.id, ownKind: "lt", ownCo: c.id } })); }
+  for (const v of (s.realm && s.realm.standouts) || []) if ((v.sword || 0) >= 3 && v.id != null && !has(v.id)) K.wallC.push(pillarOf(s, v, { src: "a veteran who stood out in your service", extra: { ownId: v.id, ownKind: "vet" } }));
+  // you know the people who've served you: a bond of 30+ means their conscience and flaw are no secret
+  for (const w of K.wallC) if ((w.capId || w.ownId) && w.bond >= 30) { w.conKnown = 1; w.flawKnown = 1; }
+};
+// swearing your own: their post empties (you choose the next captain); a lord's child or a legend has their own price
+const _sw = BL.swear;
+BL.swear = function (s, cid) {
+  const K = s.court, w = K.wallC.find(x => x.id === +cid); if (!w) return _sw(s, cid);
+  if (K.wall.length >= BL.wallSeats(s)) return "Every seat among the Pillars is taken.";
+  const capId = w.capId; let co = null;
+  if (capId) { co = s.companies.find(c => c.captain && c.captain.id === capId); w.capId = null; }
+  if (w.ownKind === "lt") { const c = s.companies.find(x => x.id === w.ownCo); if (c) c.lts = (c.lts || []).filter(l => l.id !== w.ownId); }
+  if (w.ownKind === "vet" && s.realm) s.realm.standouts = s.realm.standouts.filter(v => v.id !== w.ownId);
+  const t = _sw(s, cid);
+  if (co) { co.captain = null; co.raise = 1; co.vacant = 1; }
+  if (w.legend) { BD(s).leg[w.legend].status = "yours"; chron(s, `${w.name}, the legend of House ${HN(w.house)}, swore to your Pillars.`, true); }
+  return t.replace(" A new captain takes the company.", co ? ` The captain's post in ${co.name} is yours to fill.` : "");
+};
+// ask a sworn lord for their best sword
+BL.lordSwordAsk = function (s, id) {
+  const K = s.court, r = s.realm && s.realm.hold[id], L = r && r.lord; if (!L || r.liege !== "you") return "No one there.";
+  if (L.childPillar) return `${L.name} already has a child among your Pillars.`;
+  if (L.op < 40) return `${L.name} doesn't trust you with ${his(L)} children.`;
+  if (K.wallC.some(w => w.fromLord === id)) return "They're already among the candidates.";
+  const sex = chance(s, 0.3) ? "f" : "m", p = { name: `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${L.house || first(L.name)}`, sex, sword: chance(s, 0.25) ? 4 : 3, skill: ri(s, 2, 6), bond: 15, age: ri(s, 18, 28) };
+  K.wallC.unshift(pillarOf(s, p, { src: `${sex === "f" ? "a daughter" : "a son"} of ${L.name} of ${C.HOLDINGS[id].name}`, extra: { fromLord: id } }));
+  return `${L.name} sends ${p.name} to your court, proud to be asked. Swear ${him(p)} in from the Pillars' candidates.`;
+};
+function lordChildSeason(s) {
+  const K = s.court; if (!K || !s.realm) return;
+  for (const w of K.wall) { if (!w.fromLord) continue; const r = s.realm.hold[w.fromLord], L = r && r.lord;
+    if (!L || r.liege !== "you") continue; L.childPillar = w.id; if (L.op < 30) L.op = 30;   // they rarely rebel while their child guards you
+    if (L.op < 40) w.bond = clamp(w.bond - 2, 0, 100); }   // split loyalty
+}
+const _sw2 = BL.swear;
+BL.swear = function (s, cid) { const w = s.court.wallC.find(x => x.id === +cid), t = _sw2(s, cid); if (w && w.fromLord && s.court.wall.includes(w)) { const L = s.realm.hold[w.fromLord] && s.realm.hold[w.fromLord].lord; if (L) { L.op = clamp(L.op + 10, 0, 100); L.childPillar = w.id; } return t + ` ${L ? L.name : "The family"} is honoured (+10).`; } return t; };
+
+/* ================= legendary knights ================= */
+C.LEGENDS = [
+  { id: "starcrest", house: "aurel", banner: "Halloran", name: "Ser Corran Halloran", sex: "m", title: "the Sword of Starcrest", sword: 5, skill: 6, con: "honourable", flaw: "none", hp: 95, atk: 17, def: 5, desc: "The finest blade of the finest sword-house in Thalmere. Courteous, unbeaten, and bored. He has said he'd follow anyone who could beat him fairly." },
+  { id: "ox", house: "garrow", name: "Ser Gorm Hallas", sex: "m", title: "the Ox of the Wintermarch", sword: 4, skill: 4, con: "ruthless", flaw: "bitter", hp: 110, atk: 16, def: 3, desc: "A giant who fights with a two-handed axe and no mercy. House Garrow keeps him on a short chain. He serves whoever lets him off it." },
+  { id: "widow", house: "skarde", name: "Dame Hrafna Skarde", sex: "f", title: "the Salt Widow", sword: 4, skill: 7, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 4, desc: "Raider captain of the Saltreach, widowed three times by her own hand, they say. She respects strength and gold, in that order." },
+  { id: "needle", house: "orrin", name: "Ser Tobias Orrin", sex: "m", title: "the Warden of the Needle", sword: 4, skill: 8, con: "honourable", flaw: "zealot", hp: 85, atk: 14, def: 6, desc: "Held the Needle pass for eleven days with forty men. Pious, stubborn, and loyal to his house unless it shames him." },
+  { id: "lance", house: "talbrook", name: "Dame Isra Wells", sex: "f", title: "the River Lance", sword: 4, skill: 6, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 4, desc: "Unhorsed every champion of the river lords in a single tourney. She serves House Talbrook for pay, and says so." },
+  { id: "gilded", house: "aurel", name: "Ser Lucan Aurel", sex: "m", title: "the Gilded", sword: 4, skill: 5, con: "pragmatic", flaw: "greedy", hp: 82, atk: 15, def: 5, desc: "A Sunvale cousin with golden armour and expensive habits. He has never refused a better offer." },
+  { id: "pale", house: "vael", name: "Ser Mordaunt Vael", sex: "m", title: "the Pale Knight", sword: 4, skill: 5, con: "ruthless", flaw: "none", hp: 88, atk: 16, def: 4, desc: "Old blood of Duskmere. They say he can tell when something is wrong with a man. Something is wrong with him too." }
+];
+const LEG = id => C.LEGENDS.find(l => l.id === id);
+for (const l of C.LEGENDS) C.FOES["leg_" + l.id] = { name: `${l.name}, ${l.title}`, hp: l.hp, atk: l.atk, def: l.def, deceit: 0.15 };
+BL.legendKnights = s => C.LEGENDS.map(l => Object.assign({}, l, { st: BD(s).leg[l.id] || {} })).filter(l => C.HOUSES[l.house] && l.st.status !== "dead");
+BL.legendAskOdds = function (s, id, mind) {
+  const l = LEG(id), H = s.realm && s.realm.houses[l.house]; if (!H) return 0;
+  let p = (H.op - 20) / 120 + (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0.3 : 0) + (H.war ? -0.5 : 0) + (l.flaw === "greedy" ? 0.15 : 0) - (l.con === "honourable" ? 0.15 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000);
+  if (mind) p += 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1);
+  return clamp(p, 0.02, 0.85);
+};
+BL.legendCost = (s, id) => { const l = LEG(id); return (l.sword >= 5 ? 900 : 500) + (l.flaw === "greedy" ? 300 : 0); };
+function joinLegend(s, l) {
+  const K = s.court, w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill, bond: 15, age: ri(s, 26, 40) }, { con: l.con, flaw: l.flaw, src: `${l.title} of House ${HN(l.house)}`, extra: { legend: l.id, house: l.house, conKnown: 1, flawKnown: 1 } });
+  K.wallC.unshift(w); BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { status: "waiting" });
+  return BL.swear(s, w.id);
+}
+BL.legendAsk = function (s, id, mind) {
+  const l = LEG(id), F = BD(s), st = F.leg[id] = F.leg[id] || {}, K = s.court;
+  if (!K || K.wall.length >= BL.wallSeats(s)) return "Every seat among the Pillars is taken.";
+  if (st.status === "yours") return "Already yours."; if (st.askT != null && s.turn - st.askT < 4) return "You asked within the year.";
+  const cost = BL.legendCost(s, id); if (s.gold < cost) return `Needs ${fmt(cost)} gold.`;
+  if (mind) { const mc = BL.mindCost(s, 2); if (BL.mindRank(s) < 2 || s.hero.mana < mc) return "Not enough for the Mind."; s.hero.mana -= mc; }
+  st.askT = s.turn; const p = BL.legendAskOdds(s, id, mind), H = s.realm.houses[l.house];
+  if (!chance(s, p)) { H.op = clamp(H.op - 5, -100, 100); return `House ${HN(l.house)} won't part with ${l.name}. (${Math.round(p * 100)}% it was.) They're a little insulted you asked.`; }
+  s.gold -= cost; H.op = clamp(H.op - (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0 : 8), -100, 100);
+  return `House ${HN(l.house)} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold and a debt they'll remember. ` + joinLegend(s, l);
+};
+BL.legendDuel = function (s, id) {
+  const l = LEG(id), F = BD(s), st = F.leg[id] = F.leg[id] || {};
+  if (st.status === "yours") return "Already yours."; if (st.duelT != null && s.turn - st.duelT < 4) return `${l.name} won't face you again within the year.`;
+  if (s.hero.hp < BL.maxHp(s) * 0.6) return "You're too hurt to fight a legend.";
+  st.duelT = s.turn;
+  X.H.fight(s, "leg_" + id, 1, `${l.name}, ${l.title}, meets you on the field before a crowd. To the yield, not the death.`, "legend", { leg: id, risk: 0.05 });
+  return "";
+};
+// the duel's ending: read the data the fight carried
+const _ef = X.DONE.eventFight;
+X.DONE.eventFight = function (s, r, d, f) {
+  if (!d || !d.leg) return _ef(s, r, d, f);
+  const l = LEG(d.leg);
+  if (r === "won") { s.renown += 8; chron(s, `Beat ${l.name}, ${l.title}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
+    const swears = l.con !== "ruthless" || chance(s, 0.5), K = s.court;
+    if (swears && K && K.wall.length < BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
+    say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or he'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
+  say(s, `${l.name} beats you, and helps you up. ${gain(s, { renown: -1 })}. You can try again next year.`);
+};
+
+/* ================= each season ================= */
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.dead) return; reqSeason(s); lordChildSeason(s); if (BL.wallCapSync) BL.wallCapSync(s); legendSeason(s); };
+function legendSeason(s) {   // a legend who joined from another house talks to them until the bond grows
+  const K = s.court; if (!K) return;
+  for (const w of K.wall) if (w.legend && w.bond < 40 && C.HOUSES[w.house] && chance(s, 0.04) && !(s.crown && s.crown.revealed)) { s.suspicion = clamp(s.suspicion + 3, 0, 100); say(s, `Word of your affairs reaches House ${HN(w.house)}. ${w.name} still writes home. Suspicion +3.`); }
+}
+
+BL._evmap = null;
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

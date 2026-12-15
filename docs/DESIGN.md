@@ -282,3 +282,8 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - The Mind can't be named by people who don't believe in it. Only the Church, witches, the old blood and those who know your secret recognise it; everyone else just feels uneasy around you.
 - The King keeps the peace when he's strong: he orders you to stop a war on one of his houses (obey, pay a fine, or defy him) and ends the houses' own wars. As King, the houses bring their quarrels to you.
 - Mastery: every rank above a power's own makes it about 15% stronger and 10% cheaper; the Unburied grow 4% stronger and 5% cheaper to call per necromancy rank.
+
+## Bonds and Pillars (v1.8.6, Renzio's calls, 15 Dec)
+- Bond grows by living together, not just gold: sparring (and a better sword teaches the worse one, both ways), your choices judged by each person's nature (mercy, hard calls, victories, broken words), an honour at a feast, and one personal request a year across your whole household. It works for Pillars, captains, lieutenants and councillors alike, kept light: no per-person chores, at most one request a year.
+- You choose who guards you: your own captains, lieutenants, knights and veterans once they're B with the sword, a sworn lord's son or daughter (the family is honoured and bound to you), or a great house's legendary knight, asked for or beaten in a duel. Random knights are only filler.
+- First Pillar can be named at any title.
