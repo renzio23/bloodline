@@ -13,7 +13,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - **Keep releases small and testing tiered** (Renzio, 15 Dec: faster, without losing quality):
   - Releases hold 1-3 changes he checks each round; bigger asks are split into several releases.
   - While building: only the phone tests that touch what changed, plus `fuzz 20-40`. Run long tests in the background while replying.
-  - **Before every push, the full gate:** all 13 phone tests, `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (56 old saves kept in the repo), `talecheck 3` if events changed. Never push without it.
+  - **Before every push, the full gate:** all 13 phone tests, `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (56 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.

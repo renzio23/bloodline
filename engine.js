@@ -1494,7 +1494,13 @@ BL.mergeKinds = function (s, all) {
   }
   if (gone.size) s.companies = s.companies.filter(c => !gone.has(c.id));
   // a fallen captain's place goes to the best lieutenant
-  for (const c of s.companies) { if (c.captain) delete c.vacant; else if (!c.vacant && c.lts && c.lts.length) c.captain = BL.takeLt(c); }   // v1.8.5: not a post you emptied on purpose
+  // v1.8.5 (Renzio): your own units never get a captain you didn't choose. A lieutenant who took over in the field steps back
+  // at season's end, once home; an empty post waits for you. Free companies and levies still fill their own.
+  for (const c of s.companies) {
+    if (all && c.captain && c.captain.fieldUp && !c.splitOff && !c.rejoin && BL.ownCo(c)) { const k = c.captain; delete k.fieldUp; delete k.acting; c.lts = [k].concat(c.lts || []).slice(0, 4); c.captain = null; c.raise = 1; c.vacant = 1; say(s, `${k.name} led ${c.name} home and steps back to lieutenant. The captain's post is yours to fill.`); continue; }
+    if (c.captain) { delete c.vacant; if (!c.captain.fieldUp && BL.ownCo(c)) delete c.raise; continue; }
+    if (BL.ownCo(c)) { c.vacant = 1; c.raise = 1; } else if (c.lts && c.lts.length) c.captain = BL.takeLt(c);
+  }
 };
 function rejoinSplits(s) {
   for (const r of s.companies.filter(c => c.rejoin)) {

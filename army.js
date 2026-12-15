@@ -211,7 +211,9 @@ BL.captainsAfterBattle = function (s, b) {
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
       const st = c.lts && c.lts.length ? BL.takeLt(c) : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.ownCo(c) ? null : BL.newCaptain(s, { bond: 20 });   // v1.7.5: your own men wait for you to raise one
-      if (c.captain) say(s, `${c.captain.name} takes command of ${c.name}.`); else { c.raise = 1; say(s, `${c.name} has no captain now. Raise one from the ranks.`); }
+      // v1.8.5 (Renzio): a lieutenant who takes over in the field leads only until they're home; then the post is yours to fill
+      if (c.captain && BL.ownCo(c) && st) { c.captain.fieldUp = 1; c.raise = 1; }
+      if (c.captain) say(s, `${c.captain.name} takes command of ${c.name}${c.captain.fieldUp ? " for now. Back home, the captain's post is yours to fill" : ""}.`); else { c.raise = 1; say(s, `${c.name} has no captain now. Raise one from the ranks.`); }
     } else if (r === "hurt") {
       k.hurt = s.turn + 4; say(s, `${k.name} was badly wounded ${at}. Out for a year: a sergeant keeps ${c.name} in order.`);
     } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) k.skill++;
