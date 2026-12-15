@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.17"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.18"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -70,6 +70,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await page.locator('[data-a="choose"]', { hasText: "is already there" }).count())) errors.push(`${tag}: no Pillar steps in against the assassin`); else { await shot("03e-assassin"); await page.locator('[data-a="choose"]', { hasText: "is already there" }).click(); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; const k = window.BL.addChild(s, {}); k.born = s.turn - 60; window.BL.arrangePosts(s); window.BL._.openEvent(s, "assassin_kin:garrow:heir"); window.__BL_UI.render(); });
     if (!(await has('text=A knife for your family'))) errors.push(`${tag}: no knife for your family`); else { await shot("03f-assassin-kin"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    // v1.8.18: a Pillar can lead a contract for a company with no captain; and the reason, company by company, when no one can
+    { const r = await ev(() => { const s = window.__BL_UI.S, keep = s.companies.map(c => c.captain), U0 = s.used; s.used = { hero: 0, hero2: 0, h: 2, co: 0, cos: {}, cur: null, ids: ["train_sword", "train_sword"], pts: { train: 2, venture: 0 } };
+        for (const c of s.companies) c.captain = null; const A = window.BL.actions(s).find(a => a.id === "contracts"), why = window.BL.leadWhy(s);
+        s.companies.forEach((c, i) => { c.captain = keep[i]; }); s.used = U0; return [A && A.ok, why]; });
+      if (!r[0]) errors.push(`${tag}: a Pillar can't lead a captainless company`); if (!/Free: .*no captain/.test(r[1])) errors.push(`${tag}: the lead reason doesn't name the companies: ${r[1]}`); }
     await tap('[data-a="sheet"][data-s="book"]');
     if (!(await page.locator('#sheet', { hasText: /asked of House|Raised from|asked to serve|Given by|beaten in single combat/ }).count())) errors.push(`${tag}: the Book doesn't say why they were sworn`); else await shot("03c-book");
     await back();

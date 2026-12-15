@@ -14,7 +14,7 @@ C.POSTS = { you: { name: "At your side", short: "Your side" }, family: { name: "
 const K_ = s => s.court;
 BL.hasFamily = s => !!((BL.heir && BL.heir(s)) || (BL.spouse && BL.spouse(s)));
 BL.keeperOf = s => K_(s) && K_(s).wall.find(w => w.keeper);
-BL.postOf = (s, w) => w.away ? "away" : (w.post && C.POSTS[w.post] ? w.post : "you");
+BL.postOf = (s, w) => w.away || (s.ledBy && (s.ledBy["pillar:" + w.id] === s.turn || (w.keeper && s.ledBy.keeper === s.turn))) ? "away" : (w.post && C.POSTS[w.post] ? w.post : "you");   // v1.8.18: a Pillar leading a job this season is away
 // the First Pillar (or, without one, the Pillars among themselves) arranges every post you haven't set
 BL.arrangePosts = function (s) {
   const K = K_(s); if (!K || !K.wall.length) return;

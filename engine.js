@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.17";
+BL.VERSION = "1.8.18";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -278,6 +278,14 @@ BL.leaderOf = function (s, co) {   // the company that goes, with whoever really
   return Object.assign({}, co, { captain: p });
 };
 BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort(BL.capCmp)[0] || null;
+// v1.8.18 (Renzio: "these captains weren't sent out"): say exactly why no one can lead, company by company
+BL.leadWhy = function (s) {
+  const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], all = s.companies.filter(c => c.men > 0);
+  const nm = c => (C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name), who = c => c.captain ? c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0] : null;
+  const busy = all.filter(c => U.cos[c.id] || away.includes(c.id)).map(c => `${nm(c)}${who(c) ? ` (${who(c)})` : ""}: ${away.includes(c.id) ? "away" : "already worked this season"}`);
+  const free = all.filter(c => !U.cos[c.id] && !away.includes(c.id)).map(c => `${nm(c)}: ${!c.captain ? "no captain" : BL.hurt && BL.hurt(s, c.captain) ? `${who(c)} is wounded` : "free"}`);
+  return `You've used your season, and no free company has a captain who can lead.${free.length ? ` Free: ${free.join("; ")}.` : ""}${busy.length ? ` Busy: ${busy.join("; ")}.` : ""} Name a captain in Army${s.court && s.court.wall.length ? ", or a Pillar can lead once a company is free" : ""}.`;
+};
 BL.actions = function (s) {
   const U = BL.used(s), left = BL.slotsLeft(s), free = BL.freeCos(s).length, anyCo = s.companies.some(c => c.men > 0);
   let A = s.siege && BL.siegeActions ? BL.siegeActions(s).concat(baseActions(s).filter(a => AT_SIEGE[a.id])) : baseActions(s);
@@ -287,7 +295,7 @@ BL.actions = function (s) {
   for (const a of A) {
     a.track = CAPTAIN_OK[a.id] ? "co" : BL.trackOf(a.id).length > 1 ? "both" : BL.trackOf(a.id)[0];
     a.big = !!(BIG[a.id] || a.track === "both");
-    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s); }
+    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s) || (["contracts", "gloam"].includes(a.id) && BL.freeCos(s).length > 0 && !!(BL.seatLeaders && BL.seatLeaders(s).length)); }   // v1.8.18: a Pillar or your Marshal can lead a company that has no captain
     if (!a.ok) continue;
     const needCo = a.track !== "hero" && anyCo;
     if (needCo && !free) { a.ok = false; a.why = "Every company has had its work this season."; }
@@ -295,7 +303,7 @@ BL.actions = function (s) {
     else if (a.track === "hero" && !left2) { a.ok = false; a.why = "You've already had your season."; }
     else if (a.track === "hero" && BL.poolFull(s, a.id)) { a.ok = false; a.why = BL.poolWhy(s, a.id); }
     else if (COURTLY[a.id] && (U.ids || []).some(x => COURTLY[x])) { a.ok = false; a.why = "You've already given this season to court business. Politics keep their own pace."; }
-    else if (CAPTAIN_OK[a.id] && !a.lead && !a.byCaptain) { a.ok = false; a.why = "You've used your season, and no free company has a captain to lead it."; }
+    else if (CAPTAIN_OK[a.id] && !a.lead && !a.byCaptain) { a.ok = false; a.why = BL.leadWhy(s); }
   }
   return A;
 };
@@ -332,7 +340,7 @@ BL.act = function (s, id, opt = {}) {
   const A = BL.actions(s).find(a => a.id === id);
   if (!A || !A.ok) return false;
   const U = BL.used(s), left = BL.slotsLeft(s);
-  if (CAPTAIN_OK[id] && opt.captain && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.9: a company whose captain died (trial by combat) can't lead
+  if (CAPTAIN_OK[id] && opt.captain && !opt.by && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.9: a company whose captain died (trial by combat) can't lead
   if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
