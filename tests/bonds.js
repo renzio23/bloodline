@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.6"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.7"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -38,6 +38,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="court"]'); await tap('[data-a="wallopen"]'); await page.waitForTimeout(150);
     const ls = page.locator('#sheet [data-a="lordsword"]:not([disabled])').first();
     if (await ls.count()) { await ls.click(); await page.waitForTimeout(150); if (!(await ev(() => window.__BL_UI.S.court.wallC.some(w => w.fromLord)))) errors.push(`${tag}: no lord's child among the candidates`); }
+    { const hs = await page.locator('#sheet .wsec-h').allTextContents(); if (!hs.length || !/^Your own people/.test(hs[0]) || !/^Wandering/.test(hs[hs.length - 1])) errors.push(`${tag}: Pillar sections out of order: ${hs.join(" | ")}`); }
+    await page.locator('#sheet .wsec').first().scrollIntoViewIfNeeded(); await shot("02a-sections");
+    await page.locator('#sheet .wsec').last().scrollIntoViewIfNeeded(); await shot("02b-wandering");
     const lg = page.locator('#sheet h3', { hasText: "Legendary knights" }); if (!(await lg.count())) errors.push(`${tag}: no legendary knights`); else await lg.scrollIntoViewIfNeeded();
     await shot("02-legends");
     await ev(() => { window.__BL_UI.S.realm.houses.talbrook.op = 100; });

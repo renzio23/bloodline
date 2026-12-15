@@ -1,9 +1,12 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.6: bonds you build, Pillars you choose (sparring, choices count, feast honours, requests, First Pillar at any title, Pillars from your own people and lords' families, legendary knights). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.6: bonds you build, Pillars you choose. Built: v1.8.7 (the Pillars sheet in clear sections, wandering knights last), waiting for "push it". Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.7 built (not pushed yet): the Pillars sheet in sections
+Renzio (screenshot): the sheet ran together, and random knights shouldn't be on top. Now one section per road, each with a gold heading, a rule above it and a "N ready" pill: **Your own people** (ready ones, then those not at B yet, the sparring hint), **Your lords' sons and daughters** (candidates, then the ask chips), **Legendary knights** (one already won and waiting, then the rest), **Wandering knights and dames** last. `wallCandCard(s, w)` draws a candidate (careful: `wallCard(s)` is the Court tab's Pillars card; the first try reused the name and broke the Court tab). `wallMore` now returns `{ lordH, legH }`. tests/bonds.js checks the order (own people first, wandering last). Full gate: 14 phone tests, fuzz 240 + LORD 240, 56 saves, 0 errors.
 
 ## v1.8.6 pushed live: bonds you build, Pillars you choose
 Renzio (playtest, Pillars screen): "surely there should be ways to increase bond other than gold", then "sparring should raise their sword if I'm better", "these bond ways for council and captains too", and "how do I make my own trusted people, a lord's family or a legendary knight (our Dayne, our Clegane) a Pillar?". He asked for all of it at once. New module `bonds.js` (after siege.js; siege.js requires it in node; in sw.js SHELL; index.html).
