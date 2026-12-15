@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.13"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.14"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -137,11 +137,18 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       s.pending = { type: "raise", arm: 0, bodies: 400, champions: ["Ser Aldric Venn"], where: "battle", witnesses: 0, done: 0 }; window.__BL_UI.render(); });
     for (const k of ["bonegiant", "bonearchers", "graveriders", "wight"]) { const b = page.locator(`#sheet [data-a="bind"][data-k="${k}"]:not([disabled]), [data-a="bind"][data-k="${k}"]:not([disabled])`); if (!(await b.count())) { errors.push(`${tag}: can't bind ${k}`); continue; } if (k === "bonegiant") await shot("23e-bind"); await b.first().click(); await page.waitForTimeout(120); }
     { const got = await ev(() => window.__BL_UI.S.hollow.creatures.map(c => c.key).join(",")); for (const k of ["bonegiant", "bonearchers", "graveriders", "wight"]) if (!got.includes(k)) errors.push(`${tag}: no ${k} in the Hollow (${got})`); }
-    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.legion = { fallen: [{ name: "Ser Hal Brandt", sex: "m", sword: 3, post: "captain of the infantry", t: s.turn }] }; window.BL._.openEvent(s, "lg_revenant:0"); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.legion = { fallen: [{ name: "Ser Hal Brandt", sex: "m", sword: 3, cmd: 5, post: "captain of the infantry", t: s.turn, present: 1 }] }; window.BL._.openEvent(s, "lg_revenant:Ser Hal Brandt"); window.__BL_UI.render(); });
     if (!(await has('text=Ser Hal Brandt, cold'))) errors.push(`${tag}: no revenant choice`); else { await shot("23f-revenant"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
-    if ((await ev(() => (window.__BL_UI.S.hollow.creatures.find(c => c.key === "revenant") || {}).pw)) !== 35) errors.push(`${tag}: the revenant isn't sword-strong`);
+    if ((await ev(() => (window.__BL_UI.S.hollow.creatures.find(c => c.key === "revenant") || {}).pw)) !== 46) errors.push(`${tag}: the revenant isn't sword- and command-strong`);
+    // v1.8.14: a legend who fell far away: ride out, and he rises as a fallen legend
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null, ids: [], pts: { train: 0, venture: 0 } }; s.hero.mana = 500;
+      s.legion.fallen.push({ name: "Ser Corran Halloran", sex: "m", sword: 5, cmd: 6, post: "of the Pillars", con: "honourable", legend: "starcrest", house: "aurel", t: s.turn, present: 0 }); window.BL._.openEvent(s, "lg_revenant:Ser Corran Halloran"); window.__BL_UI.render(); });
+    if (!(await has('text=Ride out and raise Corran'))) errors.push(`${tag}: no ride out`); else { await shot("23f2-rideout"); await tap('[data-a="choose"]'); await shot("23f3-legend"); await tap('[data-a="evcont"]'); }
+    { const r = await ev(() => { const s = window.__BL_UI.S, c = s.hollow.creatures.find(x => x.key === "fallenlegend"); return c ? [c.pw, c.fl.kind, c.fl.loyal, (s.used.ids || []).includes("rideout")] : null; });
+      if (!r || r[0] !== 84 || r[1] !== "duel" || r[2] !== 30 || !r[3]) errors.push(`${tag}: the fallen legend is wrong: ${JSON.stringify(r)}`); }
     await resolve(); await tap('[data-a="tab"][data-t="army"]');
     if (!(await P.has('text=Bone giant'))) errors.push(`${tag}: the Hollow doesn't list the bone giant`); else { await page.locator('text=Bone giant').first().scrollIntoViewIfNeeded(); await shot("23g-hollow"); }
+    if (!(await P.has('text=Fallen legends · 1'))) errors.push(`${tag}: no fallen legends on the Hollow card`);
     // v1.8.13: Hollow sovereigns: face one, raise one (one chance), it speaks, they quarrel, you mend a sulk
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.hero.hp = window.BL.maxHp(s); s.sov = { st: { sexton: { met: s.turn, xp: 0, loyal: 50 } }, gone: [] }; window.BL._.openEvent(s, "sov_found:sexton"); window.__BL_UI.render(); });
     if (!(await has('text=The Sexton'))) errors.push(`${tag}: no sovereign encounter`); else { await shot("23h-sov-found"); await tap('[data-a="choose"]'); }

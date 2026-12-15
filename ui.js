@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.13";              // keep in step with sw.js
+const APP_VERSION = "v1.8.14";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -248,7 +248,7 @@ function tabHome(s) {
 }
 /* ---------- the season: one action for you, one for your company, then Next season ---------- */
 function seasonBusy(s) { const U = BL.used(s); return !!(U.h || U.co); }
-const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", trouble: "Trouble", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
+const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", rideout: "Rode out to the fallen", trouble: "Trouble", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
 function nextBar(s, top) {
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
   const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s);
@@ -678,18 +678,27 @@ function unburiedCard(s) {
   const knights = nk ? `<button class="orowbtn omar" data-a="dksopen" data-i="${ix}"><span class="grow"><span class="olab" style="margin:0 0 2px">Marshal</span>${M ? `<b>${esc(M)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[ix] || 0))}</span>` : '<span class="dim">None yet: name one</span>'}</span><span class="dim">›</span></button>
     <button class="orowbtn odk" data-a="dksopen" data-i=""><span class="grow"><span class="olab" style="margin:0 0 2px">Death knights · ${nk}</span>${esc(H.dkNames.map(n => n.replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0]).join(", "))}</span><span class="dim">›</span></button>` : "";
   return `<div class="card" style="border-color:#4b4285"><h2>${esc(cap1(C.ARMY_NAME))} <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span> ${ibtn("ubhelp")}</h2>${itxt("ubhelp", "Your dead rest in the Hollow until you summon them. Only you know it exists. Anyone with a soul can be raised; dead that are destroyed are gone for good. Death knights earn ranks in battle (Bound Blade at 3, Grave Captain at 8), and each rank makes the host stronger; the marshal adds a tenth more when they come. From a field of dead you can also bind whole companies: bone archers (D rank), grave riders (C), a bone giant (B); a champion as a wight (C), who drives the lesser dead; and your own fallen as revenants (C).")}
-    <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => { const K = C.CREATURES[c.key]; return `<dt>${K.dead ? esc(K.sov ? "Sovereign" : c.key === "revenant" ? "Revenant" : c.key === "wight" ? "Wight" : c.key === "bonegiant" ? "Bone giant" : K.name) : "Beast"}</dt><dd>${esc(c.name)}${K.dead ? ` <span class="dim">· ${Math.round(BL.crePow ? BL.crePow(c) : K.power)} strength</span>` : ""}</dd>`; }).join("")}</dl>${knights}${sovBlock(s)}</div>
+    <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => { const K = C.CREATURES[c.key]; return `<dt>${K.dead ? esc(K.sov ? "Sovereign" : c.key === "fallenlegend" ? "Fallen legend" : c.key === "revenant" ? "Revenant" : c.key === "wight" ? "Wight" : c.key === "bonegiant" ? "Bone giant" : K.name) : "Beast"}</dt><dd>${esc(c.name)}${K.dead ? ` <span class="dim">· ${Math.round(BL.crePow ? BL.crePow(c) : K.power)} strength</span>` : ""}</dd>`; }).join("")}</dl>${knights}${sovBlock(s)}</div>
     <div class="card"><h2>Patrols in the deep Hollow ${ibtn("patrolhelp")}</h2>${itxt("patrolhelp", "Skeletons you post down in the deep Hollow keep watch there. Now and then they bring back lost souls, grave goods, the old smiths' marks, or warnings of what's gathering in the north. Sometimes something down there takes a few. More of them, and a marshal, means more finds. They can't carry starfall iron: it burns the dead.")}
       <p class="small" style="margin:0 0 6px">${fmt(H.patrol)} on patrol</p><div class="row"><button class="btn center" data-a="patrol" data-n="-25" ${H.patrol ? "" : "disabled"}><b>−25</b></button><button class="btn center" data-a="patrol" data-n="25" ${(H.skeleton || 0) >= 1 ? "" : "disabled"}><b>+25</b><span>skeletons</span></button></div></div>`;
 }
 // v1.8.13 (Renzio): the Hollow sovereigns, one card each: rank, loyalty, what they do
+// v1.8.14: fallen legends (your great dead), the same shape as the sovereigns
+function flBlock(s) {
+  const L = BL.fallenLegends ? BL.fallenLegends(s) : []; if (!L.length) return "";
+  return `<div class="olab" style="margin-top:10px">Fallen legends · ${L.length}</div>` + L.map((c, i) => { const K = C.FL_KINDS[c.fl.kind], r = BL.flRank(c), nx = C.SOV_RANKS[r + 1];
+    return fold("fl-" + i, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(c.name)}</b> <span class="small dim">${esc(BL.flRankName(c))}</span>${bar(c.fl.loyal, 100, c.fl.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(c.pw)}</span></span>`,
+      `<dl class="kv"><dt>Was</dt><dd>${esc(c.was || "")}</dd><dt>Rank</dt><dd>${esc(BL.flRankName(c))}${nx ? ` · ${c.fl.xp}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(c.fl.loyal)}${c.fl.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
+      <p class="small" style="margin:3px 0"><b>${esc(K.name)}</b> <span class="muted">${esc(K.text)}</span></p>
+      ${c.fl.loyal < 60 ? `<button class="btn" data-a="flmend" data-n="${esc(c.name)}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0])}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
+}
 function sovBlock(s) {
-  if (!BL.sovOwned) return ""; const own = BL.sovOwned(s); if (!own.length) return "";
+  if (!BL.sovOwned) return flBlock(s); const own = BL.sovOwned(s); if (!own.length) return flBlock(s);
   return `<div class="olab" style="margin-top:10px">Sovereigns · ${own.length}</div>` + own.map(id => { const S = C.SOVS[id], st = BL.sovSt(s, id), r = BL.sovRank(s, id), nx = C.SOV_RANKS[r + 1];
     return fold("sov-" + id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(BL.sovName(s, id))}</b> <span class="small dim">${esc(BL.sovRankName(s, id))}</span>${bar(st.loyal, 100, st.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(S.power * (1 + 0.25 * r))}</span></span>`,
       `<dl class="kv"><dt>Rank</dt><dd>${esc(BL.sovRankName(s, id))}${nx ? ` · ${st.xp || 0}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(st.loyal)}${st.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>Always</b> <span class="muted">${esc(S.always)}</span></p><p class="small" style="margin:3px 0"><b>In battle</b> <span class="muted">${esc(S.battle)}</span></p><p class="small" style="margin:3px 0"><b>For you</b> <span class="muted">${esc(S.world)}</span></p><p class="small" style="margin:3px 0"><b>Top rank</b> <span class="muted">${esc(S.top)}</span></p>
-      ${st.loyal < 60 ? `<button class="btn" data-a="sovmend" data-id="${id}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.sovName(s, id).replace(/^the /, ""))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
+      ${st.loyal < 60 ? `<button class="btn" data-a="sovmend" data-id="${id}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.sovName(s, id).replace(/^the /, ""))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("") + flBlock(s);
 }
 function lordCard(s, id) {
   const r = s.realm.hold[id], L = r.lord, onCamp = BL.inField(s, id);
@@ -2297,6 +2306,7 @@ function handle(a, d, el) {
     case "rpspeed": window.BLM.toggleSpeed(); return;
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
+    case "flmend": { const r = BL.flMend(s, d.n); if (r) toast(r); changed({ keep: true }); return; }
     case "sovmend": { const r = BL.sovMend(s, d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "bind": { const r = BL.bindDead(s, d.k); if (r) SFX.spell(); changed(); return; }
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;

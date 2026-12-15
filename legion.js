@@ -98,40 +98,115 @@ BL.stormMult = function (s, id) {
   return m * C.WALLS[w - 1].storm / C.WALLS[w].storm;
 };
 
-/* ---------- revenants: your own fallen ---------- */
-// who fell: captains in battle (army.js says it), Pillars (court.js), and the season's report is how we know
-const _cab = BL.captainsAfterBattle;
-BL.captainsAfterBattle = function (s, b) {
-  const before = s.companies.filter(c => c.captain).map(c => ({ k: c.captain, co: c.name }));
-  const r = _cab.apply(this, arguments);
-  for (const x of before) if (!s.companies.some(c => c.captain === x.k) && (s.report || []).some(l => typeof l === "string" && l.indexOf(`${x.k.name}, captain of`) === 0 && / fell /.test(l))) fallen(s, x.k, `captain of ${x.co}`);
-  return r;
+/* ---------- v1.8.14 (Renzio): raise your fallen ----------
+   Anyone of yours who falls (captains, lieutenants, Pillars, councillors, sworn lords) can be raised. On the field if you were
+   there; if not, you ride out that season (it costs an action) before they're buried. Strength from sword AND command; a
+   revenant who could command leads your dead. The great ones (an S sword, or a legend) rise as fallen legends: sovereign tier,
+   their own ability, ranks and loyalty. The price: grief, their family's fury, and an honourable knight resents it. */
+C.CREATURES.fallenlegend = { name: "Fallen legend", wild: 1, dead: 1, dom: 30, power: 60, rank: 4, desc: "One of the great ones, raised." };
+C.SUMMON_MANA.fallenlegend = 6;
+C.FL_KINDS = {
+  duel: { name: "The challenge", text: "Before the clash he calls out their champion and kills him: everything you summon fights a fifth harder, and every battle won with him out is +2 renown." },
+  terror: { name: "Terror", text: "The living break at the sight of him: everything you summon fights a fifth harder against living armies." },
+  command: { name: "The old command", text: "He commands the dead as he commanded men: everything you summon fights a sixth harder." },
+  plunder: { name: "The take", text: "He still knows where the money is: everything you summon fights a seventh harder, and +40 gold for every battle won with him out." }
 };
-const _wf = BL.wallFall;
-if (_wf) BL.wallFall = function (s, w, where) { const r = _wf.apply(this, arguments); fallen(s, w, "of the Pillars"); return r; };
-function fallen(s, p, post) {
-  if (!s.origin || BL.artRank(s) < 2 || !p || !p.name) return;
-  const L = s.legion || (s.legion = { fallen: [] }); if (L.fallen.some(f => f.name === p.name)) return;
-  L.fallen.push({ name: p.name, sex: p.sex, sword: p.sword || 0, post, t: s.turn, bond: Math.round(p.bond || 0) }); if (L.fallen.length > 4) L.fallen.shift();
-  if (!s.queue.some(q => /^lg_revenant/.test(q))) s.queue.push("lg_revenant:" + (L.fallen.length - 1));
+BL.revenantPow = (sword, cmd) => 10 + 7 * (sword || 0) + 3 * (cmd || 0);
+BL.legendPow = f => 50 + 4 * (f.cmd || 0) + ((f.sword || 0) >= 5 ? 10 : 0);
+const flKind = f => f.con === "ruthless" ? "terror" : f.con === "greedy" ? "plunder" : (f.cmd || 0) >= 7 || f.con === "pragmatic" ? "command" : "duel";
+BL.flRank = c => { let r = 0; (C.SOV_RANKS || [[0], [3], [8], [15]]).forEach(([n], i) => { if ((c.fl.xp || 0) >= n) r = i; }); return r; };
+BL.flRankName = c => (C.SOV_RANKS ? C.SOV_RANKS[BL.flRank(c)][1] : ["Risen", "Bound", "Sworn", "Sovereign"][BL.flRank(c)]);
+BL.fallenLegends = s => H(s).creatures.filter(c => c.key === "fallenlegend" && c.fl);
+// who's yours right now, by name (Pillars, councillors, captains, lieutenants, sworn lords)
+function roster(s) {
+  const M = new Map(); const add = (p, post, x) => { if (p && p.name && !M.has(p.name)) M.set(p.name, Object.assign({ name: p.name, sex: p.sex, sword: p.sword || 0, cmd: p.skill || 0, post, con: BL.temper ? BL.temper(p) : null, legend: p.legend || null, house: p.house || null, lordOf: p.fromLord || null, bond: Math.round(p.bond || p.op || 0) }, x || {})); };
+  if (BL.household) for (const h of BL.household(s)) add(h.p, h.ref.startsWith("wall") ? (h.p.keeper ? "First Pillar" : "of the Pillars") : h.post, { kind: h.ref.split(":")[0] });
+  if (s.realm && BL.sworn) for (const id of BL.sworn(s)) { const L = s.realm.hold[id].lord; if (L) add(L, `lord of ${C.HOLDINGS[id] ? C.HOLDINGS[id].name : id}`, { kind: "lord", hold: id }); }
+  return M;
 }
-BL.revenantPow = sword => 14 + 7 * (sword || 0);
+const SNAP = new WeakMap(), SEEN = new WeakMap();
+function snap(s) { SNAP.set(s, roster(s)); const r = s.report || []; SEEN.set(s, r.length); }
+function scan(s, present) {
+  const before = SNAP.get(s); if (!before || !s.origin) return; const now = roster(s), r = s.report || [];
+  let from = SEEN.get(s) || 0; if (from > r.length) from = 0;
+  const lines = r.slice(from).filter(l => typeof l === "string");
+  for (const [n, f] of before) if (!now.has(n) && lines.some(l => l.indexOf(n) === 0 && /\bfell\b|\bwas killed\b|\bdied\b/.test(l))) fallen(s, f, present);
+  SNAP.set(s, now); SEEN.set(s, r.length);
+}
+function fallen(s, f, present) {
+  if (!s.origin || BL.artRank(s) < 2) return;
+  const L = s.legion || (s.legion = { fallen: [] }); if (L.fallen.some(x => x.name === f.name)) return;
+  L.fallen.push(Object.assign({}, f, { t: s.turn, present: present ? 1 : 0 })); if (L.fallen.length > 6) L.fallen.shift();
+  s.queue.push("lg_revenant:" + f.name);
+}
+// battles: captains and Pillars fall in captainsAfterBattle, a Pillar covering a retreat in onBattleEnd
+for (const fn of ["captainsAfterBattle", "onBattleEnd"]) { const _f = BL[fn]; if (!_f) continue; BL[fn] = function (s, b) { snap(s); const r = _f.apply(this, arguments); scan(s, !(b && b.led)); return r; }; }
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) { snap(s); const r = _rs ? _rs.apply(this, arguments) : undefined; scan(s, false); return r; };
+BL.isGreatFallen = f => (f.sword || 0) >= 5 || !!f.legend;
 
 /* ---------- events ---------- */
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
 const ev = o => { o.manual = 1; E.push(o); };
-const F = s => s.legion && s.legion.fallen[+((s.evArg || [])[0])];
-ev({ id: "lg_revenant", valid: s => !!(F(s) && s.origin && BL.artRank(s) >= 2), title: s => `${F(s).name}, cold`,
-  text: s => { const f = F(s), he = f.sex === "f" ? "she" : "he"; return `They laid ${f.name}, ${f.post}, out in the cold tent. You knew ${f.sex === "f" ? "her" : "him"}. The Hollow knows ${f.sex === "f" ? "her" : "him"} too: you can feel ${f.sex === "f" ? "her" : "his"} soul still close, not yet gone where souls go. You could bring ${f.sex === "f" ? "her" : "him"} back. Not as ${he} was: but with ${f.sex === "f" ? "her" : "his"} name, and ${f.sex === "f" ? "her" : "his"} sword (${C.RANKS[f.sword || 0]}).`; },
-  choices: s => [
-    { t: `Raise ${F(s).name.replace(/^(Ser|Dame) /, "").split(" ")[0]}`, hint: `25 mana, ${C.CREATURES.revenant.dom} room. A revenant, strength ${BL.revenantPow(F(s).sword)}. The living who knew them will know.`,
-      req: s2 => s2.hero.mana < 25 ? "Needs 25 mana." : BL.dominion(s2) - BL.hollowUsed(s2) < C.CREATURES.revenant.dom ? `Needs ${C.CREATURES.revenant.dom} room in the Hollow.` : null,
-      go(s2, h) { const f = F(s2); s2.hero.mana -= 25; H(s2).creatures.push({ key: "revenant", name: f.name, pw: BL.revenantPow(f.sword), sex: f.sex, sword: f.sword, was: f.post });
-        s2.legion.fallen = s2.legion.fallen.filter(x => x !== f); X.addNecro(s2, 50); chron(s2, `Raised ${f.name} as a revenant.`, true);
-        if (BL.judgeChoice) BL.judgeChoice(s2, "cruel");
-        return `${f.name} opens eyes that are no colour at all, and stands, and waits for your order. ${s2.crown && s2.crown.revealed ? "" : `${h.gain(s2, { suspicion: 6 })}. `}Those who knew ${f.sex === "f" ? "her" : "him"} keep their distance.`; } },
-    { t: "Let them rest", go(s2) { const f = F(s2); s2.legion.fallen = s2.legion.fallen.filter(x => x !== f); if (BL.judgeChoice) BL.judgeChoice(s2, "mercy"); return `You let ${f.name} go where the dead go. It's harder than you'd thought.`; } }
-  ] });
+const F = s => s.legion && s.legion.fallen.find(x => x.name === (s.evArg || []).join(":"));
+const pro = f => f.sex === "f" ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" };
+const first = f => f.name.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+function raiseCost(f) { return BL.isGreatFallen(f) ? { mana: 40, dom: C.CREATURES.fallenlegend.dom } : { mana: 25, dom: C.CREATURES.revenant.dom }; }
+function canRide(s) { return BL.slotsLeft ? BL.slotsLeft(s) > 0 : true; }
+function raiseFallen(s, f, h) {
+  const great = BL.isGreatFallen(f), cost = raiseCost(f), P = pro(f);
+  s.hero.mana -= cost.mana; X.addNecro(s, great ? 90 : 50);
+  if (!f.present) { const U = BL.used(s); U.ids = U.ids || []; U.ids.push("rideout"); if (!U.hero) U.hero = "rideout"; else U.hero2 = "rideout"; U.h = Math.min(BL.heroSlots ? BL.heroSlots(s) : 2, (U.h || 0) + 1); }
+  let out;
+  if (great) { const kind = flKind(f), loyal = f.con === "honourable" ? 30 : 50;
+    H(s).creatures.push({ key: "fallenlegend", name: f.name, pw: BL.legendPow(f), sex: f.sex, sword: f.sword, cmd: f.cmd, was: f.post, fl: { kind, xp: 0, loyal, pw0: BL.legendPow(f), con: f.con } });
+    chron(s, `Raised ${f.name}, ${f.post}, as a fallen legend.`, true);
+    out = `${f.name} stands up out of death the way ${P.he} used to stand up from a fall in the lists: slowly, then all at once. Strength ${BL.legendPow(f)}. ${C.FL_KINDS[kind].name}: ${C.FL_KINDS[kind].text}${f.con === "honourable" ? ` ${cap(P.he)} looks at you for a long time. ${cap(P.he)} would never have chosen this, and you both know it (loyalty 30).` : ""}`;
+  } else {
+    H(s).creatures.push({ key: "revenant", name: f.name, pw: BL.revenantPow(f.sword, f.cmd), sex: f.sex, sword: f.sword, cmd: f.cmd, was: f.post });
+    chron(s, `Raised ${f.name} as a revenant.`, true);
+    out = `${f.name} opens eyes that are no colour at all, and stands, and waits for your order. Strength ${BL.revenantPow(f.sword, f.cmd)}.${(f.cmd || 0) >= 4 ? ` ${cap(P.he)} commanded men once: ${P.he}'ll command your dead.` : ""}`;
+  }
+  s.legion.fallen = s.legion.fallen.filter(x => x !== f);
+  if (BL.judgeChoice) BL.judgeChoice(s, "cruel");
+  if (!(s.crown && s.crown.revealed)) out += ` ${h.gain(s, { suspicion: great ? 9 : 6 })}.`;
+  // the family finds out
+  const house = f.house || (f.kind === "lord" ? null : null), lordHold = f.lordOf || (f.kind === "lord" ? f.hold : null);
+  if (house && s.realm && s.realm.houses[house] && h.chance(s, 0.4)) { s.realm.houses[house].op = clamp(s.realm.houses[house].op - 25, -100, 100); out += ` Word reaches House ${C.HOUSES[house].name} that ${f.name} walks again. They will never forgive it (−25 opinion).`; }
+  else if (lordHold && s.realm && s.realm.hold[lordHold] && s.realm.hold[lordHold].lord && h.chance(s, 0.4)) { const L2 = s.realm.hold[lordHold].lord; L2.op = clamp((L2.op || 0) - 30, -100, 100); out += ` ${L2.name} learns what became of ${f.kind === "lord" ? "the old lord" : `${P.his} child`} (−30 opinion).`; }
+  return out + ` Those who knew ${P.him} keep their distance.`;
+}
+ev({ id: "lg_revenant", valid: s => !!(F(s) && s.origin && BL.artRank(s) >= 2 && s.turn <= F(s).t + 1), title: s => `${F(s).name}, cold`,
+  text: s => { const f = F(s), P = pro(f), great = BL.isGreatFallen(f);
+    return `${f.present ? `They lay ${f.name}, ${f.post}, out in the cold tent after the battle.` : `Word comes that ${f.name}, ${f.post}, fell, far from you. They'll bury ${P.him} soon.`} You knew ${P.him}. The Hollow knows ${P.him} too: ${P.his} soul is still close, not yet gone where souls go. You could bring ${P.him} back, with ${P.his} name, ${P.his} sword (${C.RANKS[f.sword || 0]}) and ${P.his} command (${f.cmd || 0}).${great ? ` And ${P.he} was one of the great ones: ${P.he} would rise as something more than a revenant.` : ""}`; },
+  choices: s => { const f = F(s), c = raiseCost(f), great = BL.isGreatFallen(f); return [
+    { t: `${f.present ? "Raise" : "Ride out and raise"} ${first(f)}`, hint: `${c.mana} mana, ${c.dom} room${f.present ? "" : ", and one of your actions this season"}. ${great ? `A fallen legend, strength ${BL.legendPow(f)}, with ${C.FL_KINDS[flKind(f)].name.toLowerCase()}.` : `A revenant, strength ${BL.revenantPow(f.sword, f.cmd)}${(f.cmd || 0) >= 4 ? ", who leads your dead" : ""}.`} The living who knew ${pro(f).him} will know${f.house || f.lordOf || f.kind === "lord" ? `, and so may ${pro(f).his} family` : ""}.`,
+      req: s2 => s2.hero.mana < c.mana ? `Needs ${c.mana} mana.` : BL.dominion(s2) - BL.hollowUsed(s2) < c.dom ? `Needs ${c.dom} room in the Hollow.` : !f.present && !canRide(s2) ? "You've used this season's actions: you can't ride out." : null,
+      go(s2, h) { return raiseFallen(s2, F(s2), h); } },
+    { t: "Let them rest", go(s2) { const f2 = F(s2); s2.legion.fallen = s2.legion.fallen.filter(x => x !== f2); if (BL.judgeChoice) BL.judgeChoice(s2, "mercy"); return `You let ${f2.name} go where the dead go. It's harder than you'd thought.`; } }
+  ]; } });
+
+/* ---------- what revenant commanders and fallen legends do ---------- */
+const _sp2 = BL.summonPower;
+BL.summonPower = function (s, sel) {
+  const p = _sp2(s, sel); const cre = (sel && sel.creatures || []).map(i => H(s).creatures[i]).filter(Boolean); if (!cre.length) return p;
+  const b = s.pending && s.pending.type === "battle" ? s.pending : null; let m = 0;
+  const cmdr = cre.filter(c => c.key === "revenant" && (c.cmd || 0) >= 4).reduce((a, c) => Math.max(a, c.cmd), 0); if (cmdr) m += Math.min(0.21, (cmdr - 3) * 0.03);
+  for (const c of cre) if (c.fl) { const k = c.fl.kind; m += k === "duel" ? 0.2 : k === "terror" ? (b && b.chain === "gloam" ? 0 : 0.2) : k === "command" ? 0.16 : 0.14; }
+  return p * (1 + m);
+};
+const _pre2 = BL.summonPreset;
+BL.summonPreset = function (s) { const sel = _pre2.apply(this, arguments); if (sel && sel.creatures) sel.creatures = sel.creatures.filter(i => { const c = H(s).creatures[i]; return !(c && c.fl && c.fl.loyal < 25); }); return sel; };
+const _bc3 = BL.battleContinue;
+BL.battleContinue = function (s) {
+  const b = s.pending;
+  if (b && b.type === "battle" && b.summoned && !b.flDone) { b.flDone = 1;
+    for (const i of (b.summonSel && b.summonSel.creatures) || []) { const c = H(s).creatures[i]; if (!c || !c.fl) continue; const r0 = BL.flRank(c); c.fl.xp++; c.fl.loyal = clamp(c.fl.loyal + 2, 0, 100);
+      if (BL.flRank(c) > r0) { c.pw = Math.round(c.fl.pw0 * (1 + 0.25 * BL.flRank(c))); say(s, `${c.name} is ${BL.flRankName(c)} now.`); }
+      if (b.result === "won") { if (c.fl.kind === "duel") s.renown += 2; if (c.fl.kind === "plunder") s.gold += 40; } } }
+  return _bc3.apply(this, arguments);
+};
+BL.flMend = function (s, name) { const c = BL.fallenLegends(s).find(x => x.name === name); if (!c) return ""; if (s.hero.mana < 20) return "Needs 20 mana."; s.hero.mana -= 20; c.fl.loyal = clamp(c.fl.loyal + 20, 0, 100); return `You sit with ${c.name} in the Hollow and talk about who ${c.sex === "f" ? "she" : "he"} was. ${c.fl.loyal >= 25 ? "It's enough, for now." : "It's a start."}`; };
 BL._evmap = null;
 if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSV) require("./sovereigns.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
