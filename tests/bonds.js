@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.8"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.9"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -51,6 +51,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // First Pillar at Lord: needs two Pillars
     await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; if (w) window.BL.swear(s, w.id); window.__BL_UI.render(); });
     if (await has('[data-a="keeper"]')) { await tap('[data-a="keeper"]'); await page.waitForTimeout(150); } else errors.push(`${tag}: no First Pillar button at Lord`);
+    // v1.8.9: spar from a Pillar's own card (a fresh season, so the sword training is free)
+    await ev(() => { const s = window.__BL_UI.S; s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null }; s.report = []; window.__BL_UI.render(); });
+    if (!(await has('[data-a="sparnow"][data-r^="wall"]'))) errors.push(`${tag}: no spar button on a Pillar`);
+    else { await tap('[data-a="sparnow"][data-r^="wall"]'); await page.waitForTimeout(200); await shot("04a-spar-pillar");
+      if (!/You sparred with/.test(await ev(() => window.__BL_UI.S.report.join(" ")))) errors.push(`${tag}: sparring from the Pillar card didn't happen`);
+      for (let i = 0; i < 3 && (await page.locator('#sheet:not([hidden])').count()); i++) { const c = page.locator('#sheet [data-a="close"], #sheet [data-a="cresok"], #sheet [data-a="evcont"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(100); } }
     // a duel with a legend starts a fight
     await tap('[data-a="wallopen"]'); const dl = page.locator('#sheet [data-a="legduel"][data-id="ox"]'); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }
     await shot("04-duel");

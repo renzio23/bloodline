@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.8";              // keep in step with sw.js
+const APP_VERSION = "v1.8.9";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -498,14 +498,14 @@ function ltsOf(s, A) { const main = A.find(c => !c.splitOff) || A[0];
 const kindOf = (s, id) => { const c = s.companies.find(x => x.id === id); if (!c) return null; const k = kindKey(c); return s.companies.filter(x => kindKey(x) === k && BL.ownCo(x) && (x.men > 0 || x.id === id)).sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)); };
 function capOneSheet(s) {
   const A = kindOf(s, V.offCo); if (!A) return ""; const c = A.find(x => x.captain && !x.captain.acting), m = A[0];
-  return `<h2>Captain <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Free: nothing here uses an action.</p>` + (c ? personCard(s, c.captain, `${dubChip(s, "cap:" + c.id, c.captain, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button>`, "cap") : capCtl(s, A.find(x => !x.splitOff) || m));
+  return `<h2>Captain <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Free, except sparring (your sword training this season).</p>` + (c ? personCard(s, c.captain, `${dubChip(s, "cap:" + c.id, c.captain, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button>`, "cap") + sparBtn(s, "cap:" + c.id) : capCtl(s, A.find(x => !x.splitOff) || m));
 }
 function ltsSheet(s) {
   const A = kindOf(s, V.offCo); if (!A) return ""; const m = A[0], main = A.find(x => !x.splitOff) || m, L = ltsOf(s, A), sel = L.find(x => x.ref === V.ltSel);
   if (sel) return `<h2>${esc(sel.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} <span class="dim" style="font-size:16px">lieutenant</span></h2>${sel.acting ? `<p class="small muted" style="margin:0 0 8px">Leading the ${esc(kindName(m).toLowerCase())} at home while the captain is out. Back under the captain at season's end.</p>` : ""}`
-    + personCard(s, sel.l, `${dubChip(s, sel.ref, sel.l, 1)}${sel.acting ? "" : `<button class="chip" data-a="ltpromote" data-id="${sel.co}" data-i="${sel.i}">Make captain</button><button class="chip" data-a="ltdismiss" data-id="${sel.co}" data-i="${sel.i}">Back to the ranks</button>`}`)
+    + personCard(s, sel.l, `${dubChip(s, sel.ref, sel.l, 1)}${sel.acting ? "" : `<button class="chip" data-a="ltpromote" data-id="${sel.co}" data-i="${sel.i}">Make captain</button><button class="chip" data-a="ltdismiss" data-id="${sel.co}" data-i="${sel.i}">Back to the ranks</button>`}`) + sparBtn(s, sel.ref)
     + `<button class="btn center" data-a="ltsel" data-r="" style="margin-top:4px"><b>← All lieutenants</b></button>`;
-  return `<h2>Lieutenants <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>`
+  return `<h2>Lieutenants <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free, except sparring (your sword training this season).</p>`
     + (L.map(x => `<button class="pcard prow" data-a="ltsel" data-r="${esc(x.ref)}"><span><b>${esc(x.l.name)}</b> <span class="small dim">cmd ${BL.cmdOf ? BL.cmdOf(x.l) : x.l.skill || 1}</span>${x.acting ? `<br><span class="small" style="color:var(--gold)">Leading the men at home this season</span>` : ""}</span><span class="dim">›</span></button>`).join("") || '<p class="small dim" style="margin:0 0 6px">None yet.</p>')
     + ((main.lts || []).length < 4 && main.captain ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${main.id}" data-lt="1">Add a lieutenant</button></div>` : "");
 }
@@ -796,7 +796,7 @@ function wallCard(s) {
   const n = BL.wallSeats(s), W = K.wall;
   const rows = W.map(w => fold("wall-" + w.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(w.name)}</b>${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}${bar(w.bond, 100, "#d8ac3c")}</span><span class="pill">${BL.wallTier(w.bond)}</span></span>`,
     `<dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd><dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd><dt>Battles</dt><dd>${w.battles}</dd><dt>Was</dt><dd>${esc(w.src)}</dd></dl>
-    <div class="row"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>`, "row-fold")).join("");
+    <div class="row"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>${sparBtn(s, "wall:" + w.id)}`, "row-fold")).join("");
   return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span></h2><p class="tiny dim" style="margin:0 0 6px">Sworn for life. They ride beside you (better morale in your battles), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not.</p>${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : ""}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
 }
 function prisonersCard(s) {
@@ -1825,6 +1825,13 @@ function sparBlock(s, id) {
   const SP = id === "train_sword" && BL.sparPartners ? BL.sparPartners(s) : [], cur = SP.find(x => x.ref === s.sparWith), pv = cur && BL.sparPreview(s, cur.ref);
   return SP.length ? `<label class="lab" style="margin-top:8px">Spar with <span class="dim">(bond +4)</span></label><div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip${cur ? "" : " on"}" data-a="spar" data-r="">Train alone</button>${SP.slice(0, 10).map(x => `<button class="chip${cur === x ? " on" : ""}" data-a="spar" data-r="${x.ref}">${esc(x.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} <span class="dim">${esc(x.post.split(",")[0])} · ${C.RANKS[x.rank]}</span></button>`).join("")}</div>${pv ? `<p class="tiny" style="margin:4px 0 0;color:var(--soft)">${pv.learn ? `${esc(pv.name)} is the better sword: you learn faster.` : pv.teach ? `${esc(pv.name)} learns from you: ${pv.have}/${pv.need} toward ${C.RANKS[pv.rank + 1]} (+${pv.pts} a session).` : "Evenly matched: good for you both."}</p>` : ""}` : "";
 }
+// v1.8.9 (Renzio): spar from the person's own card too (Pillars, captains, lieutenants); it's your sword training for the season
+function sparBtn(s, ref) {
+  if (!BL.sparPartners) return ""; const P = BL.sparPartners(s).find(x => x.ref === ref); if (!P) return "";
+  const A = BL.actions(s).find(x => x.id === "train_sword"), pv = BL.sparPreview(s, ref), first = esc(P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]);
+  const what = pv.learn ? `${first} is the better sword: you learn faster.` : pv.teach ? `${first} learns from you: ${pv.have}/${pv.need} toward ${C.RANKS[pv.rank + 1]} (+${pv.pts}).` : "An even match: good for you both.";
+  return `<button class="btn" data-a="sparnow" data-r="${esc(ref)}" ${A && A.ok ? "" : "disabled"}><b>Spar with ${first}</b><span>${A && A.ok ? `Your sword training this season. Bond +4. ${what}` : esc((A && A.why) || "You can't train this season.")}</span></button>`;
+}
 // v1.3.5 (Renzio): the training tiles show where you stand and this season's gain, without a tap
 function tileXP(s, id) {
   const P = BL.trainPreview(s, id), H = s.hero, R = C.RANKS; if (!P) return "";
@@ -2190,6 +2197,8 @@ function handle(a, d, el) {
       if (msg) toast(msg);
       window.scrollTo(0, 0); changed(); return;
     }
+    case "sparnow": { const A = BL.actions(s).find(x => x.id === "train_sword"); if (!A || !A.ok) { toast((A && A.why) || "You can't train this season."); return; }
+      const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.pick = A.id; V.sheet = "pick"; rerender(); return; }
