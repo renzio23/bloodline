@@ -192,7 +192,59 @@ const W = s => s.wolf;
 BL.wolf = W;
 BL.tameOf = s => C.TAMES[(s.wolf && s.wolf.kind) || "direwolves"];
 const _hd = X.DONE.huntDone;
-X.DONE.huntDone = function (s, r, d) { _hd.call(this, s, r, d); if (r === "won" && C.TAMES[d.lair] && !s.wolf) s.queue.push(d.lair === "direwolves" ? "wolf_pup" : `tame_young:${d.lair}`); };
+// v1.8.8 (Renzio: "weird that I kill the pack and then adopt one of them"): a hunt brings loot and renown only. The beast
+// comes by its own story in each land (below). The old den events stay for saves that already have one queued.
+X.DONE.huntDone = function (s, r, d) { _hd.call(this, s, r, d); };
+// taking a young beast: it has a name only once you give it one (the event's result asks; the bot keeps the suggestion)
+function takeBeast(s, k, older) {
+  const T = C.TAMES[k]; s.wolf = { kind: k === "direwolves" ? undefined : k, name: pick(s, T.names), born: s.turn - (older || 0), alive: 1, pack: 0, unnamed: 1 };
+  if (!s.wolf.kind) delete s.wolf.kind; return s.wolf;
+}
+BL.nameBeast = function (s, name) {
+  const w = s.wolf; if (!w) return ""; const nm = String(name || "").replace(/\s+/g, " ").trim().slice(0, 24); if (nm) w.name = nm;
+  const T = BL.tameOf(s), first = w.unnamed; w.unnamed = 0;
+  if (first) chron(s, `Took in a ${T.one} ${T.young === "egg" ? "hatchling" : T.young} and named it ${w.name}.`, true);
+  return first ? "" : `Your ${T.one} is ${w.name} now.`;
+};
+const _evc = BL.eventContinue;
+BL.eventContinue = function (s) { if (s.wolf && s.wolf.unnamed) BL.nameBeast(s, ""); return _evc.apply(this, arguments); };
+const land = k => s => !s.wolf && BL.start(s).tame === k && s.turn >= 4 && !s.flags.tameGate;
+const NAMEIT = " It needs a name.";
+ev({ id: "tame_snare", cd: 24, w: 2, when: land("direwolves"), title: "A wolf in a snare",
+  text: "Your huntsman finds a she-wolf in {forest} with a poacher's iron on her leg, three days caught and too weak to snarl. A pup lies against her belly, grey and too big for its age, and it growls at you with everything it has.",
+  choices: [
+    { t: "End her pain and take the pup", hint: "Raise it yourself. A dire wolf grows fast, and only ever has one master.", go(s) { takeBeast(s, "direwolves"); return "You make it quick. The pup chews your glove all the way home, then sleeps by your fire as if it always had." + NAMEIT; } },
+    { t: "Free her", hint: "She might live, if she can still hunt.", go(s) { s.flags.tameGate = s.turn + ri(s, 3, 5); if (BL.judgeChoice) BL.judgeChoice(s, "mercy"); return "The iron comes off. She drags herself into the pines, and the pup goes with her without looking back."; } },
+    { t: "Leave them", go: () => "The poacher can come back for his iron. Some things aren't yours to mend." }
+  ] });
+ev({ id: "tame_slide", cd: 24, w: 2, when: land("snowbears"), title: "Under the snow",
+  text: "A slide came off {forest} in the night and buried the bears' den. Your men dig out the old sow, dead, and under her, alive and furious, a white cub no bigger than a hound.",
+  choices: [
+    { t: "Take the cub home", hint: "Raise it yourself. A snow bear grows slowly and never forgets who fed it.", go(s) { takeBeast(s, "snowbears"); return "It bites you twice on the way home. In three years it will stand taller than you." + NAMEIT; } },
+    { t: "Give it to the shepherds", go: () => "The shepherds take it, uneasily. By spring they've sold it south to someone's menagerie." }
+  ] });
+ev({ id: "tame_cage", cd: 24, w: 2, when: land("dunecats"), title: "A kitten in a cage",
+  text: "A beast-seller in {town}'s market has a dune cat kitten in a wicker cage too small to turn round in. It's stopped eating. He wants 60 gold, and says it'll be dead by Sunday otherwise.",
+  choices: [
+    { t: "Buy it", hint: "60 gold. A dune cat is grown in a year and a half, and hunts at your side.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s, h) { s.gold -= 60; takeBeast(s, "dunecats"); return "It rides home inside your shirt, growling. By next summer it will outrun your horse." + NAMEIT; } },
+    { t: "Buy it and let it go", hint: "60 gold. Back to the hills where it belongs.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s) { s.gold -= 60; s.flags.tameGate = s.turn + ri(s, 3, 5); if (BL.judgeChoice) BL.judgeChoice(s, "mercy"); return "In {hills} it's gone before the cage door is fully open."; } },
+    { t: "Walk on", go: () => "The market is full of small cruelties. You can't buy them all." }
+  ] });
+ev({ id: "tame_egg", cd: 24, w: 2, when: s => land("bogdrakes")(s) && s.renown >= 10, title: "A gift from the fen",
+  text: "Fen-folk from {fen} come to your door with something wrapped in wet moss: a drake's egg, warm and leathery. The water is rising in the nesting reeds and this one would have drowned. A drake raised by a lord, they say, is a drake that won't take their children.",
+  choices: [
+    { t: "Accept it", hint: "Hatch it yourself. A bog drake grows for years and only ever knows one master.", go(s) { takeBeast(s, "bogdrakes"); return "You keep it by the fire. Three nights later it hatches and bites the dog." + NAMEIT; } },
+    { t: "Send it back with thanks", go: () => "They carry it back into the reeds, disappointed. Something will hatch out there, one day." }
+  ] });
+// the one you set free comes back, a year older, and won't leave
+ev({ id: "tame_gate", w: 50, when: s => !s.wolf && s.flags.tameGate && s.turn >= s.flags.tameGate,
+  title: s => BL.start(s).tame === "dunecats" ? "A cat on the wall" : "A wolf at your gate",
+  text: s => BL.start(s).tame === "dunecats" ? "A young dune cat has taken to sleeping on your wall in the sun, one ear notched where the cage wire caught it. The kitchens are missing a ham a day, and it watches your door like it's waiting for someone."
+    : "A half-grown dire wolf has sat outside your gate for three days. Your huntsman swears it's the pup from the snare: the mother must be dead. It won't eat what the kennelmen throw it, and it won't leave.",
+  choices: [
+    { t: "Let it in", hint: "It chose you. It's a year grown already.", go(s) { const k = BL.start(s).tame; s.flags.tameGate = 0; takeBeast(s, k, 4); return (k === "dunecats" ? "It walks in like it owns the place, and sleeps on your bed that night." : "It walks past the kennelmen and lies down at your feet.") + NAMEIT; } },
+    { t: "Drive it off", go(s) { s.flags.tameGate = 0; return "It goes, slowly, looking back. You don't see it again."; } }
+  ] });
 ev({ id: "tame_young", manual: 1, valid: s => !!C.TAMES[(s.evArg || [])[0]] && !s.wolf,
   title: s => C.TAMES[s.evArg[0]].title, text: s => C.TAMES[s.evArg[0]].text,
   choices: [
@@ -210,6 +262,7 @@ const _swp = BL.swordPow;
 BL.swordPow = s => _swp(s) + (BL.wolfGrown(s) ? BL.tameOf(s).pow : 0);
 function wolfSeason(s) {
   const w = s.wolf; if (!w || !w.alive) return;
+  if (w.unnamed) BL.nameBeast(s, "");
   const age = (s.turn - w.born) / 4;
   const T = BL.tameOf(s);
   if (age >= 12 && chance(s, 0.15)) { w.alive = 0; chron(s, `${w.name}, your ${T.one}, died old, by the fire.`, true); say(s, `${w.name} died in the night, old and grey, at the foot of your bed.`); return; }

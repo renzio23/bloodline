@@ -1,9 +1,21 @@
 # Bloodline: handoff
 
-**Last updated: 15 Dec 2026. Live: v1.8.7: the Pillars sheet in clear sections, wandering knights last (v1.8.6: bonds you build, Pillars you choose). Next: Renzio playtests.**
+**Last updated: 15 Dec 2026. Live: v1.8.7: the Pillars sheet in clear sections (v1.8.6: bonds you build, Pillars you choose). Built: v1.8.8 (your beast comes by its land's story and you name it; no background line under your name), waiting for "push it". Next: Renzio playtests.**
 
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
+
+## v1.8.8 built (not pushed yet): beasts by their land's story, named by you
+Renzio: "why does it say Squire under my name" (it was your starting background) "no need, my name and title are at the top"; "let me name my direwolf"; "weird that I kill the pack and then adopt one of them; change the story per land". He chose a story per land (over sparing the pack, or both).
+- Hero card: the line under your name is now "Age 25 · Pact origin" (plus "generation N" after the first). No background.
+- Hunting a lair gives loot and renown only (the old `wolf_pup` / `tame_young` events stay for saves with one queued). Each land has its own story (unburied.js; `cd` 24, a year in, only while you have no beast):
+  - Kessmoor, dire wolf, **A wolf in a snare** (`tame_snare`): a she-wolf in a poacher's iron with a pup. End her pain and take the pup / free her (mercy, judged by your household) / leave them.
+  - Wintermarch, snow bear, **Under the snow** (`tame_slide`): a slide buried the den, the sow is dead, a cub alive under her. Take it / give it to the shepherds.
+  - Sunreach, dune cat, **A kitten in a cage** (`tame_cage`): a beast-seller's dying kitten, 60 gold. Buy it / buy it and let it go (mercy) / walk on.
+  - Dusk, bog drake, **A gift from the fen** (`tame_egg`, renown 10+): fen-folk bring a drowning egg. Accept / send it back.
+  - Set one free and 3-5 seasons later it comes back a year grown and won't leave (`tame_gate`, "A wolf at your gate" / "A cat on the wall"): let it in or drive it off.
+- **Naming**: when you take one, the result has a name box (blank keeps the suggestion); `BL.nameBeast(s, name)` (24 chars), chronicle "Took in a dire wolf pup and named it X". The beast card on the Hero tab has a Rename chip. The bot keeps the suggestion (`unnamed` is settled on Continue or at season end).
+- Numbers: unburiedsim 20 lives x 160 seasons: dire wolves in 18/20 (lord) and 19/20 (sellsword) lives. tests/bonds.js: the snare story, naming, renaming, no background line. Full gate: 14 phone tests, fuzz 240 + LORD 240, 56 saves, talecheck clean.
 
 ## v1.8.7 pushed live: the Pillars sheet in sections
 Renzio (screenshot): the sheet ran together, and random knights shouldn't be on top. Now one section per road, each with a gold heading, a rule above it and a "N ready" pill: **Your own people** (ready ones, then those not at B yet, the sparring hint), **Your lords' sons and daughters** (candidates, then the ask chips), **Legendary knights** (one already won and waiting, then the rest), **Wandering knights and dames** last. `wallCandCard(s, w)` draws a candidate (careful: `wallCard(s)` is the Court tab's Pillars card; the first try reused the name and broke the Court tab). `wallMore` now returns `{ lordH, legH }`. tests/bonds.js checks the order (own people first, wandering last). Full gate: 14 phone tests, fuzz 240 + LORD 240, 56 saves, 0 errors.

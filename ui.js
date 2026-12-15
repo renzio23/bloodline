@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.7";              // keep in step with sw.js
+const APP_VERSION = "v1.8.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -437,7 +437,7 @@ function tabHero(s) {
   const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
   const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[raw + 1] : null, L = loreLine(h);
   const tacState = t => { const k = s.tactics[t]; return k ? (k.m ? '<span class="pill good">Mastered</span>' : '<span class="pill">Known</span>') : '<span class="pill">Unknown</span>'; };
-  const P1 = `<div class="card"><h2>${BL.isKnight && BL.isKnight(s) ? (h.sex === "f" ? "Dame " : "Ser ") : ""}${esc(h.name)}${h.epithet ? `, <span class="gold">${esc(h.epithet)}</span>` : ""}</h2><p class="small muted" style="margin:0">${s.dyn && s.dyn.gen > 1 ? `Of House ${esc(s.house ? s.house.name : "")}, generation ${s.dyn.gen}` : esc(bg.name)}, age ${h.age}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
+  const P1 = `<div class="card"><h2>${BL.isKnight && BL.isKnight(s) ? (h.sex === "f" ? "Dame " : "Ser ") : ""}${esc(h.name)}${h.epithet ? `, <span class="gold">${esc(h.epithet)}</span>` : ""}</h2><p class="small muted" style="margin:0">Age ${h.age}${s.dyn && s.dyn.gen > 1 ? ` · generation ${s.dyn.gen}` : ""}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
     ${fold("traits", `<span class="row" style="gap:6px">${h.traits.map(t => `<span class="chip">${esc(C.TRAITS[t].name)}</span>`).join("")}</span>`, h.traits.map(t => `<p class="small" style="margin:4px 0"><b>${esc(C.TRAITS[t].name)}</b> <span class="muted">${esc(C.TRAITS[t].desc)}</span></p>`).join(""))}</div>
   <div class="card"><h2>Attributes</h2><div class="grid3">${C.STATS.map(k => `<div class="stat"><div class="k">${C.STAT_NAMES[k]}</div><div class="v">${h.stats[k]}</div></div>`).join("")}</div>
     ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Knighthood</dt><dd>${h.knight ? (h.knight.stripped ? "Stripped, for the dark arts" : `Knighted by ${esc(h.knight.by)}, year ${h.knight.year}`) : `Not yet · deeds ${Math.min(h.kd || 0, C.KNIGHT_DEEDS || 4)} / ${C.KNIGHT_DEEDS || 4}`}</dd><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
@@ -632,7 +632,8 @@ function wolfCard(s) {
   const T = BL.tameOf(s);
   if (!w.alive) return `<div class="card"><h2>${esc(w.name)}</h2><p class="small muted" style="margin:0">Your ${esc(T.one)}. Gone now, but the ${esc(T.pack.toLowerCase())} remembers.</p></div>`;
   const age = Math.floor((s.turn - w.born) / 4), pack = s.companies.find(c => c.type === T.unit), yrs = T.grow / 4;
-  return `<div class="card"><h2>${esc(w.name)} <span class="pill">${BL.wolfGrown(s) ? "Grown" : cap1(T.young === "egg" ? "hatchling" : T.young)}</span></h2><p class="small muted" style="margin:0">Your ${esc(T.one)}, ${age ? `${age} year${age === 1 ? "" : "s"} old` : "a few months old"}. ${BL.wolfGrown(s) ? `${cap1(T.size)}; goes everywhere you go and ${esc(T.what)} in a fight (+${T.pow} sword power).` : `Grown in ${yrs === Math.round(yrs) ? yrs : yrs.toFixed(1)} years. Then it fights beside you.`}${pack ? ` ${esc(pack.name)}: ${fmt(pack.men)} ${esc(C.UNITS[T.unit].plural)}.` : BL.wolfGrown(s) && s.title < 4 ? ` With lands of your own, more ${esc(C.UNITS[T.unit].plural)} would gather around it.` : ""}</p></div>`;
+  const ren = V.beastRen ? `<div class="row" style="gap:6px;margin-top:8px"><input type="text" id="beastrename" maxlength="24" placeholder="${esc(w.name)}" autocomplete="off" autocapitalize="words" spellcheck="false" style="flex:1"><button class="btn center" data-a="beastname" style="flex:0 0 auto;width:auto"><b>Save</b></button></div>` : "";
+  return `<div class="card"><h2 style="display:flex;align-items:center;gap:8px">${esc(w.name)} <span class="pill">${BL.wolfGrown(s) ? "Grown" : cap1(T.young === "egg" ? "hatchling" : T.young)}</span><button class="chip" data-a="beastren" style="margin-left:auto;font:500 13px Inter,system-ui,sans-serif;color:var(--soft)">${V.beastRen ? "Cancel" : "Rename"}</button></h2><p class="small muted" style="margin:0">Your ${esc(T.one)}, ${age ? `${age} year${age === 1 ? "" : "s"} old` : "a few months old"}. ${BL.wolfGrown(s) ? `${cap1(T.size)}; goes everywhere you go and ${esc(T.what)} in a fight (+${T.pow} sword power).` : `Grown in ${yrs === Math.round(yrs) ? yrs : yrs.toFixed(1)} years. Then it fights beside you.`}${pack ? ` ${esc(pack.name)}: ${fmt(pack.men)} ${esc(C.UNITS[T.unit].plural)}.` : BL.wolfGrown(s) && s.title < 4 ? ` With lands of your own, more ${esc(C.UNITS[T.unit].plural)} would gather around it.` : ""}</p>${ren}</div>`;
 }
 function squiresCard(s) {
   if (!BL.squires || (s.title < 4 && !(BL.isKnight(s) || BL.squires(s).length))) return ""; const Q = BL.squires(s);
@@ -1348,7 +1349,7 @@ function renderPending(s) {
 }
 function pEvent(s, p) {
   return `<h2>${esc(p.title)}</h2><p style="font-size:16px">${esc(p.text)}</p>
-  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a"><p style="margin:0">${esc(p.result)}</p></div><button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
+  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a"><p style="margin:0">${esc(p.result)}</p></div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("")}`;
 }
 function hpBars(s) {
@@ -2212,7 +2213,9 @@ function handle(a, d, el) {
     }
     // events and fights
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
-    case "evcont": BL.eventContinue(s); changed(); return;
+    case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); } BL.eventContinue(s); changed(); return;
+    case "beastren": V.beastRen = !V.beastRen; rerender(); return;
+    case "beastname": { const nb = $("#beastrename"); const r = BL.nameBeast(s, nb ? nb.value : ""); V.beastRen = 0; if (r) toast(r); changed({ keep: true }); return; }
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
     case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1; rerender(true); return; }
     case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; rerender(true); return; }

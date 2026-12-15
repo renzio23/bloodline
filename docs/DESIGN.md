@@ -287,3 +287,6 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - Bond grows by living together, not just gold: sparring (and a better sword teaches the worse one, both ways), your choices judged by each person's nature (mercy, hard calls, victories, broken words), an honour at a feast, and one personal request a year across your whole household. It works for Pillars, captains, lieutenants and councillors alike, kept light: no per-person chores, at most one request a year.
 - You choose who guards you: your own captains, lieutenants, knights and veterans once they're B with the sword, a sworn lord's son or daughter (the family is honoured and bound to you), or a great house's legendary knight, asked for or beaten in a duel. Random knights are only filler.
 - First Pillar can be named at any title.
+
+## Beasts (v1.8.8, Renzio's call, 15 Dec)
+- You never adopt the young of a pack you've just killed. Each land's beast comes by its own story (a snared wolf, a cub under an avalanche, a caged kitten, a fen-folk egg); setting one free can bring it back to you later. You name it.

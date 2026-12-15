@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.7"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.8"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -60,6 +60,17 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.waitForTimeout(200); await shot("05-honour");
     if (!(await page.locator("text=A toast before your court").count())) errors.push(`${tag}: no feast toast`);
     else { await page.locator('[data-a="choose"]').first().click(); await page.waitForTimeout(150); }
+    // v1.8.8: a beast by its land's story, named by you, renamed on the Hero tab
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; delete s.wolf; s.start = "kess"; s.flags.tameGate = 0; window.BL._.openEvent(s, "tame_snare"); window.__BL_UI.render(); });
+    await page.waitForTimeout(150);
+    if (!(await page.locator("text=A wolf in a snare").count())) errors.push(`${tag}: no snare story`);
+    else { await page.locator('[data-a="choose"]').first().click(); await page.waitForTimeout(150);
+      if (!(await page.locator("#beastname").count())) errors.push(`${tag}: no name box for the pup`); else { await page.fill("#beastname", "Nymeria"); await shot("06-name"); }
+      await tap('[data-a="evcont"]');
+      if ((await ev(() => window.__BL_UI.S.wolf && window.__BL_UI.S.wolf.name)) !== "Nymeria") errors.push(`${tag}: the pup wasn't named`); }
+    await back(); await tap('[data-a="tab"][data-t="hero"]'); await page.waitForTimeout(150);
+    { const rn = page.locator('[data-a="beastren"]'); if (!(await rn.count())) errors.push(`${tag}: no rename on the Hero tab`); else { await rn.first().click(); await page.waitForTimeout(120); await page.fill("#beastrename", "Ghost"); await tap('[data-a="beastname"]'); if ((await ev(() => window.__BL_UI.S.wolf.name)) !== "Ghost") errors.push(`${tag}: rename didn't work`); await page.locator("text=Ghost").first().scrollIntoViewIfNeeded(); await shot("07-renamed"); } }
+    if (await page.locator("text=/^Squire, age/").count()) errors.push(`${tag}: background still under the name`);
     await ctx.close();
   }
   await browser.close(); server.close();
