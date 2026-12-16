@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8791/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.30"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.31"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -53,6 +53,20 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!/Storm it/.test(sc) || !/Starved out in about/.test(sc) || !(await has('.card [data-odds]'))) errors.push(`${tag}: siege card has no storm odds or outlook (${sc.slice(0, 160)})`);
     { const o = await ev(() => { const s = window.__BL_UI.S, O = window.BL.stormOdds(s), A = window.BL.siegeActions(s); return { win: O.win, st: (A.find(a => a.id === "siege_storm") || {}).desc, sv: (A.find(a => a.id === "siege_starve") || {}).desc, shown: +document.querySelector(".card [data-odds]").dataset.odds }; });
       if (o.shown !== o.win || !o.st.includes(`about ${o.win}%`) || !/Starved out/.test(o.sv)) errors.push(`${tag}: storm/starve actions don't show the odds (${JSON.stringify(o)})`); }
+    // v1.8.31 (Renzio): seize their source (you take its yield each season) or burn it (they starve faster, it earns half for years)
+    { const r = await ev(() => { const s = window.__BL_UI.S, BL = window.BL, S2 = s.siege, A = BL.siegeActions(s), out = {};
+        out.acts = A.filter(a => /^siege_(seize|burn)$/.test(a.id)).map(a => a.id + ":" + a.name);
+        const snap = JSON.stringify(s); const g0 = s.gold, f0 = s.food, food0 = S2.food;
+        BL.act(s, "siege_seize", {}); out.seized = s.siege && s.siege.src; out.gain = s.gold - g0;
+        Object.assign(s, JSON.parse(snap)); BL.siegeInfo(s); const W0 = BL.siegeOutlook(s); s.siege.src = "burned"; const W1 = BL.siegeOutlook(s); s.siege.src = null;
+        out.faster = W1.starve[W1.starve.length - 1] <= W0.starve[W0.starve.length - 1];
+        BL.act(s, "siege_burn", {}); out.burned = s.siege && s.siege.src; out.burnt = s.realm.hold[S2.target].burnt > s.turn; out.half = BL.burntMult(s, S2.target);
+        out.after = BL.siegeActions(s).filter(a => /^siege_(seize|burn)$/.test(a.id)).length;
+        Object.assign(s, JSON.parse(snap)); s.siege.src = "seized"; window.__BL_UI.render(); return out; });
+      if (r.acts.length !== 2 || r.seized !== "seized" || !(r.gain > 0) || !r.faster || r.burned !== "burned" || !r.burnt || r.half !== 0.5 || r.after !== 0) errors.push(`${tag}: seize or burn their source is off (${JSON.stringify(r)})`);
+      await page.locator(".card", { hasText: "Siege of" }).first().scrollIntoViewIfNeeded(); await shot("03b-seized");
+      if (!(await page.locator('.card [data-siegesrc="seized"]').count())) errors.push(`${tag}: the siege card doesn't say their source is yours`);
+      await ev(() => { window.__BL_UI.S.siege.src = null; window.__BL_UI.render(); }); }
     await page.locator('[data-a="siegemind"][data-p="1"]').first().click(); await page.waitForTimeout(200);
     if ((await page.locator(".card", { hasText: "Siege of" }).first().innerText()).includes("unknown")) errors.push(`${tag}: parley didn't reveal their stores`);
     // wear them down, then their herald comes; accept, and keep your word

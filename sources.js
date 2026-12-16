@@ -117,5 +117,60 @@ BL.realmSeason = function (s) {
   }
 };
 
+/* ================= v1.8.31 (Renzio's plan): seize or burn their source in a siege =================
+   Seize it: your men work their fields (or mines, boats, herds); each season of the siege you take 60% of its rents and food,
+   and the defenders lose heart watching (spirit -3 a season).
+   Burn it: they starve faster (their stores run down half a season faster each season; burning the fields three quarters;
+   burning a sea gate's boats also ends the boats' night runs), their spirit falls once (-6), +2 infamy, and the keep earns
+   half for three years, even once it's yours. You can burn what you seized, not the other way round.
+   Both take your army's season, like waiting them out, and the siege goes on. */
+const VERB = { grain: ["Reap their fields", "Burn their fields"], market: ["Take over their market", "Burn the market"], tolls: ["Take their tolls", "Burn the toll bridges"],
+  timber: ["Fell their woods", "Fire their woods"], iron: ["Work their mines", "Flood their mines"], silver: ["Work their silver mines", "Flood their mines"], gold: ["Work their gold mine", "Flood the gold mine"],
+  wine: ["Take the vintage", "Burn the vines"], fish: ["Take their boats", "Burn their boats"], salt: ["Work their salt pans", "Spoil the salt pans"], sheep: ["Drive off their flocks", "Slaughter their flocks"],
+  horses: ["Take their herds", "Burn the pastures"] };
+BL.srcVerb = (id, i) => (VERB[BL.srcOf(id)] || ["Seize their land", "Burn their land"])[i];
+BL.burntMult = (s, id) => { const r = R0(s) && s.realm.hold[id]; return r && r.burnt > s.turn ? 0.5 : 1; };
+const _gm2 = BL.goldMult; BL.goldMult = function (s, id) { return _gm2(s, id) * BL.burntMult(s, id); };
+const _fm2 = BL.foodMult; BL.foodMult = function (s, id) { return _fm2(s, id) * BL.burntMult(s, id); };
+BL.seizeTake = (s, id) => ({ gold: Math.round(BL.holdingGold(s, id) * 0.6), food: Math.round((BL.holdingFood ? BL.holdingFood(s, id) : 0) * 0.6) });
+// their stores: a burnt source drains faster (the outlook reads the same drain, so it stays exact)
+const _sd = BL.siegeDrain;
+if (_sd) BL.siegeDrain = function (s, S2) { let d = _sd(s, S2); if (S2.src === "burned") { if (d < 1) d = 1; d += BL.srcOf(S2.target) === "grain" ? 0.75 : 0.5; } return d; };
+// their spirit: a seized source costs them 3 a season (applied before their own check for terms, as the outlook counts it)
+BL.srcMorLoss = (s, S2) => S2 && S2.src === "seized" ? 3 : 0;
+const _os = BL.onSiegeSeason;
+if (_os) BL.onSiegeSeason = function (s) {
+  const S2 = s.siege; if (S2 && BL.siegeInfo) BL.siegeInfo(s);   // sets their spirit on a siege that hasn't had a season yet
+  if (S2 && S2.src === "seized" && S2.mor != null) {
+    S2.mor = Math.max(0, S2.mor - BL.srcMorLoss(s, S2));
+    const T = BL.seizeTake(s, S2.target); s.gold += T.gold; s.food += T.food;
+    say(s, `Your men work the ${(C.RESOURCES[BL.srcOf(S2.target)] || { name: "land" }).name.toLowerCase()} of ${hm(S2.target)}: +${fmt(T.gold)} gold, +${fmt(T.food)} food. On the walls they watch you take it.`);
+  }
+  return _os(s);
+};
+const TR = X.TRACK; if (TR && TR.CO_ONLY) { TR.CO_ONLY.siege_seize = 1; TR.CO_ONLY.siege_burn = 1; }
+const _sa = BL.siegeActions;
+BL.siegeActions = function (s) {
+  const A = _sa(s), S2 = s.siege; if (!S2) return A; const id = S2.target, T = BL.seizeTake(s, id), at = A.findIndex(a => a.id === "siege_supply"), add = [];
+  const res = (C.RESOURCES[BL.srcOf(id)] || { name: "land" }).name.toLowerCase();
+  if (!S2.src) add.push({ id: "siege_seize", name: BL.srcVerb(id, 0), desc: `Their ${res} works for you while the siege lasts: about +${fmt(T.gold)} gold and +${fmt(T.food)} food a season, and their spirit falls faster. The siege goes on.`, ok: true, why: "", plan: false });
+  if (S2.src !== "burned") add.push({ id: "siege_burn", name: BL.srcVerb(id, 1), desc: `They starve faster${BL.keepTrait && BL.keepTrait(id) === "sea" && BL.srcOf(id) === "fish" ? " and their boats stop coming at night" : ""}, and their spirit drops. +2 infamy, and ${hm(id)} earns half for three years, even once it's yours.${S2.src === "seized" ? " Ends what you seized." : ""}`, ok: true, why: "", plan: false });
+  A.splice(at >= 0 ? at : A.length, 0, ...add);
+  return A;
+};
+X.ACT.siege_seize = function (s) {
+  const S2 = s.siege; if (!S2 || S2.src) return X.ACT.siege_starve(s);
+  S2.src = "seized"; say(s, `${BL.srcVerb(S2.target, 0)}: your men go out into the ${(C.RESOURCES[BL.srcOf(S2.target)] || { name: "land" }).name.toLowerCase()} of ${hm(S2.target)}, and what it yields is yours now.`);
+  X.ACT.siege_starve(s);
+};
+X.ACT.siege_burn = function (s) {
+  const S2 = s.siege; if (!S2 || S2.src === "burned") return X.ACT.siege_starve(s);
+  const id = S2.target, r = s.realm.hold[id]; S2.src = "burned"; if (S2.mor != null) S2.mor = Math.max(0, S2.mor - 6);
+  r.burnt = s.turn + 12; BL.scar(s, id, 0.1); s.infamy = (s.infamy || 0) + 2;
+  say(s, `${BL.srcVerb(id, 1)}: the smoke over ${hm(id)} can be seen for miles. They'll go hungry sooner. +2 infamy.`);
+  chron(s, `${BL.srcVerb(id, 1)} at ${hm(id)} during the siege.`);
+  X.ACT.siege_starve(s);
+};
+
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -69,7 +69,16 @@ for (const js of snaps) {
   while (s.siege && n < 40) { n++; s.queue = []; X.ACT.siege_starve(s); s.pending = null; }
   if (n === want) ok++; else { off++; if (off < 4) console.log(`  starve: estimated ${want}, took ${n}`); }
 }
-if (off) bad++;
-console.log(`\nWaiting them out: ${ok} estimates right, ${off} wrong`);
+// v1.8.31: the same with their source seized or burned
+let ok2 = 0, off2 = 0;
+for (const js of snaps) for (const how of ["siege_seize", "siege_burn"]) {
+  const s = fresh(js, 2); if (!s.siege) continue; BL.siegeInfo(s); s.siege.kn.food = 1; s.siege.kn.mor = 1; s.siege.night = 999; s.siege.src = how === "siege_seize" ? "seized" : "burned";
+  const W = BL.siegeOutlook(s), want = W.starve[0]; let n = 0, tAt = null;
+  while (s.siege && n < 40) { n++; s.queue = []; X.ACT.siege_starve(s); s.pending = null; if (tAt == null && s.siege && s.siege.mor < 30) tAt = n; }
+  const tOk = W.terms == null || tAt == null || tAt <= W.terms || n < W.terms;   // sickness can only bring it sooner
+  if (n === want && tOk) ok2++; else { off2++; if (off2 < 4) console.log(`  ${how}: estimated ${want} (terms ${W.terms}), took ${n} (terms ${tAt})`); }
+}
+if (off || off2) bad++;
+console.log(`\nWaiting them out: ${ok} estimates right, ${off} wrong; with their source seized or burned: ${ok2} right, ${off2} wrong`);
 console.log(bad ? `\nODDS OFF in ${bad} place(s)` : "\nodds match");
 process.exit(bad ? 1 : 0);

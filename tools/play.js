@@ -280,6 +280,8 @@ function botRealm(s, has) {
     if (BL.termsOdds && S2.termT !== s.turn) { const k = BL.termsOdds(s, "hard") > 0.45 ? "hard" : "generous"; if (BL.termsOdds(s, k) > 0.35) { BL.offerTerms(s, k); if (!s.siege) return ["rest"]; } }
     if (BL.siegeMind && BL.mindRank(s) >= 1 && !(S2.kn && S2.kn.food) && s.hero.mana > 30) BL.siegeMind(s, 1);
     if (S2.food > 2 && mine > theirs * 3) return ["siege_storm"];
+    if (!S2.src && S2.food > 2 && Math.random() < 0.4) return ["siege_seize"];   // v1.8.31
+    if (S2.src !== "burned" && S2.food > 3 && Math.random() < 0.1) return ["siege_burn"];
     return ["siege_starve"];
   }
   if (has("trouble")) { const id = BL.troubles(s)[0]; const e = BL.troubleArmy(s, id); const em = e.units.reduce((a, u) => a + u.men, 0); if (BL.armyPower(s) > em * 0.9) return ["trouble", { id }]; }

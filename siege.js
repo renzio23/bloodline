@@ -100,7 +100,7 @@ BL.siegeOutlook = function (s) {
   const S2 = SI(s); if (!S2) return null; const I = BL.siegeInfo(s), dr = BL.siegeDrain(s, S2), T = tr(s, S2.target);
   const foods = I.food ? [S2.food] : [Math.max(0.5, S2.est[0] - S2.seasons * dr), Math.max(1, S2.est[1] - S2.seasons * dr)];
   const starve = foods.map(f => Math.max(1, Math.ceil(f / dr - 1e-9)));
-  const termsAt = f0 => { let m = S2.mor, f = f0; for (let n = 1; n <= 40; n++) { f -= dr; if (f <= 0) return null; m -= 6 + (f <= 1 ? 10 : f <= 2 ? 5 : 0) + (S2.sick ? 5 : 0) + (T === "crowded" ? 3 : 0); if (m < 30) return n; } return null; };
+  const termsAt = f0 => { let m = S2.mor, f = f0; for (let n = 1; n <= 40; n++) { f -= dr; if (f <= 0) return null; m -= 6 + (f <= 1 ? 10 : f <= 2 ? 5 : 0) + (S2.sick ? 5 : 0) + (T === "crowded" ? 3 : 0) + (BL.srcMorLoss ? BL.srcMorLoss(s, S2) : 0); if (m < 30) return n; } return null; };
   const terms = S2.termsAsked ? 0 : termsAt(foods[foods.length - 1]);
   return { starve: starve[0] === starve[starve.length - 1] ? [starve[0]] : starve, known: I.food, terms: I.mor ? terms : null, asked: !!S2.termsAsked };
 };

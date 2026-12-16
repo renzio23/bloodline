@@ -320,4 +320,4 @@ Agents do quiet work, Pillars do loud work in your name, captains lead companies
 ## Odds, sources (v1.8.29-30, Renzio's calls, 16-17 Dec)
 - Every fight you choose shows its odds before you commit: contracts, storming walls, Send a lord, and how long waiting out a siege takes. The odds shown must be the odds the game rolls (checked by tools/oddsim.js).
 - Every keep's source matters while you rule it: its own effect and its own building. Gold mines are rare and coveted (houses envy you, and may go to war for one); horse pastures make cavalry cheaper and, with a stud farm, better.
-
+- In a siege you can seize their source (its yield is yours while the siege lasts, and they lose heart) or burn it (they starve sooner, but the keep is poorer for years, even once it's yours).

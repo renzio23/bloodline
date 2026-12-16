@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.30";              // keep in step with sw.js
+const APP_VERSION = "v1.8.31";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -483,7 +483,9 @@ function homeAlerts(s) {
 const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff} · ~${O.win}%</span>`;
 function oddsRows(s) {
   const O = BL.stormOdds && BL.stormOdds(s), W = BL.siegeOutlook && BL.siegeOutlook(s); if (!O || !W) return "";
-  return `<dt>Storm it</dt><dd>${stormPill(O)} <span class="small muted">your choices in the fight move it</span></dd><dt>Wait them out</dt><dd class="small" data-outlook="${W.starve.join("-")}">${esc(BL.outlookText(W))}</dd>`;
+  const sid = s.siege.target, sk = BL.srcOf ? BL.srcOf(sid) : null, TK = sk && BL.seizeTake ? BL.seizeTake(s, sid) : null;
+  const src = sk ? `<dt>Their source</dt><dd data-siegesrc="${esc(s.siege.src || "")}">${srcPill(sid)} ${s.siege.src === "seized" ? `<span class="small">yours while the siege lasts: +${fmt(TK.gold)} gold, +${fmt(TK.food)} food a season</span>` : s.siege.src === "burned" ? `<span class="small" style="color:var(--bad)">burned: they starve faster</span>` : `<span class="small muted">untouched: seize it or burn it (your army's season)</span>`}</dd>` : "";
+  return `${src}<dt>Storm it</dt><dd>${stormPill(O)} <span class="small muted">your choices in the fight move it</span></dd><dt>Wait them out</dt><dd class="small" data-outlook="${W.starve.join("-")}">${esc(BL.outlookText(W))}</dd>`;
 }
 function siegeCard(s) {
   const S = s.siege, id = S.target, H = C.HOLDINGS[id], lev = S.levies.reduce((a, u) => a + u.men, 0), I = BL.siegeInfo ? BL.siegeInfo(s) : null, T = I && C.KEEP_TRAITS[I.trait];
