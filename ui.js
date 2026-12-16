@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.27";              // keep in step with sw.js
+const APP_VERSION = "v1.8.28";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1666,6 +1666,12 @@ function bannerEditor() {
   <label class="lab">Charge colour</label>${sw("c3")}
   <button class="btn center" data-a="brandom"><b>Random banner</b></button>`;
 }
+// 16 Dec (Renzio): a Back button pinned at the top left of every pop-up, doing what the page's own Back (or Done) does
+function popBar(h) {
+  const all = [...h.matchAll(/<button([^>]*)>\s*<b>(Back|Done|Close|Cancel)<\/b>/g)].filter(m => /data-a="/.test(m[1]) && !/disabled/.test(m[1]));
+  const m = all[all.length - 1], attrs = m ? m[1].replace(/\s*class="[^"]*"/, "").replace(/\s*style="[^"]*"/, "") : ' data-a="close"';
+  return `<div class="popbar"><button class="popback"${attrs} aria-label="Back">‹ Back</button></div>`;
+}
 function renderSheet(name) {
   const s = S, sh = $("#sheet"); let h = "";
   const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
@@ -1835,7 +1841,7 @@ function renderSheet(name) {
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);
-  sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
+  sh.innerHTML = `<div class="wrap fade"><div class="pop">${popBar(h)}${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
 function renderPick(s) {
   const id = V.pick, close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
@@ -1889,7 +1895,7 @@ function pickScheme(s) {
   const pc = (i) => i.exact ? `${Math.round(i.p * 100)}%` : `${Math.round(i.lo * 100)}–${Math.round(i.hi * 100)}%`;
   return `<h2>Request an audience</h2><p class="muted small">A private word with another house's lord. If he turns, he brings his holding and every one of his levies. If he refuses, a loyal lord tells his liege; others keep it to themselves. Uses your court action.</p>
   ${rk >= 2 ? `<div class="seg" style="margin-bottom:8px"><button data-a="audmind" data-v="0" class="${mind ? "" : "on"}">Words only</button><button data-a="audmind" data-v="1" class="${mind ? "on" : ""}" ${s.hero.mana >= mc ? "" : "disabled"}>Lean on his mind (${mc} mana)</button></div>` : ""}
-  ${BL.schemeTargets(s).map(id => { const r = s.realm.hold[id], L = r.lord, cost = BL.bribeCost(s, id), I = k => BL.audienceInfo(s, id, k, mind), ip = I("promise"), ib = I("bribe"), it = I("threat");
+  ${BL.schemeTargets(s).filter(id => !V.audOnly || id === V.audOnly).map(id => { const r = s.realm.hold[id], L = r.lord, cost = BL.bribeCost(s, id), I = k => BL.audienceInfo(s, id, k, mind), ip = I("promise"), ib = I("bribe"), it = I("threat");
     return `<div class="card"><h2>${esc(L.name)}</h2><p class="small muted" style="margin:0">${esc(HNm(id))}, sworn to House ${esc(C.HOUSES[r.liege].name)}. ${fmt(r.levy)} levies. ${L.traits.map(t => C.LORD_TRAITS[t].name).join(", ")}.</p>
     <p class="tiny" style="margin:4px 0;color:${ip.exact ? "var(--soft)" : "var(--dim)"}">${ip.exact ? `You've read him. If he refuses: <b>${Math.round(ip.risk * 100)}%</b> he tells House ${esc(C.HOUSES[r.liege].name)}.${ip.lean ? ` His heart is with House ${esc(C.HOUSES[ip.lean].name)}.` : ""}` : "Odds are a guess, and you can't tell if he'd talk."}${!ip.exact && rk >= 0 ? ` <button class="chip" data-a="audread" data-id="${id}" ${s.hero.mana >= BL.mindCost(s, 0) ? "" : "disabled"}>Read him first (${BL.mindCost(s, 0)} mana)</button>` : ""}</p>
     <div class="row"><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="promise"><b>An honest offer · ${pc(ip)}</b><span>Protection and a place at your court. Free.</span></button><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="bribe" ${s.gold >= cost ? "" : "disabled"}><b>Gold · ${pc(ib)}</b><span>${fmt(cost)} gold</span></button>${it.p ? `<button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="threat"><b>Threaten · ${pc(it)}</b><span>Infamy. He'll hate you.</span></button>` : ""}</div></div>`; }).join("")}${close}`;
@@ -2336,7 +2342,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+    case "close": if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
@@ -2376,7 +2382,7 @@ function handle(a, d, el) {
       const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
-      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.pick = A.id; V.sheet = "pick"; rerender(); return; }
+      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
@@ -2469,7 +2475,7 @@ function handle(a, d, el) {
     case "warpay": V.warPay = +d.v; rerender(true); return;
     case "warnight": V.warNight = +d.v; rerender(true); return;
     case "wargo": { const t = V.warT; V.sheet = null; V.pick = null; SFX.horn(); buzz(20, 2); runAction("war", { target: t, supply: V.warSup, pay: !!V.warPay, night: !!V.warNight }, 1); V.warNight = 0; return; }
-    case "schemeopen": V.pick = "scheme"; V.sheet = "pick"; rerender(); return;
+    case "schemeopen": V.audOnly = d.id || null; V.audBack = d.id ? V.sheet : null; V.pick = "scheme"; V.sheet = "pick"; rerender(); return;   // 16 Dec (Renzio): from a keep, just that lord
     case "fall": BL.fallChoose(s, d.id); SFX.level(); changed(); return;
     case "maskpick": V.mask = d.w; rerender(true); return;
     case "maskdone": BL.maskDone(s, (V.mask || "").trim() || C.MASK_NAMES[0]); V.mask = null; SFX.spell(); changed(); return;

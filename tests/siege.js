@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8791/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.27"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.28"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -31,7 +31,18 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const rd = page.locator('#sheet [data-a="audread"]').first(); if (await rd.count()) { await rd.click(); await page.waitForTimeout(200); }
     if (!(await page.locator("#sheet", { hasText: "You've read him" }).count())) errors.push(`${tag}: reading him didn't show the exact odds`);
     await tap('#sheet [data-a="audmind"][data-v="1"]'); await page.waitForTimeout(120); await shot("02-audience-mind");
+    // 16 Dec (Renzio): Back pinned at the top left of every pop-up
+    if (!(await has('#sheet .popback'))) errors.push(`${tag}: no Back at the top of the pop-up`);
     await back();
+    // 16 Dec (Renzio): "Turn" from a keep's page shows only that lord, and Back returns to the keep
+    { const id = await ev(() => window.BL.schemeTargets(window.__BL_UI.S)[0]);
+      if (id) { await ev(id => { const V = window.__BL_UI.V; V.keepId = id; V.sheet = "keep"; window.__BL_UI.render(); }, id);
+        if (await has(`#sheet [data-a="schemeopen"][data-id="${id}"]`)) { await tap(`#sheet [data-a="schemeopen"][data-id="${id}"]`); await shot("02b-audience-one");
+          const n = await ev(() => new Set([...document.querySelectorAll('#sheet [data-a="go"][data-id="scheme"]')].map(b => b.dataset.o)).size);
+          if (n !== 1) errors.push(`${tag}: Turn from a keep shows ${n} lords, not just him`);
+          await tap('#sheet .popback'); if ((await ev(() => window.__BL_UI.V.sheet)) !== "keep") errors.push(`${tag}: Back didn't return to the keep`); }
+        else errors.push(`${tag}: no Turn on the keep page`);
+        await ev(() => { window.__BL_UI.V.sheet = null; window.__BL_UI.render(); }); } }
     // a siege: their food unknown, spirit unknown, the stronghold's trait, terms with odds, a parley
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL, id = "redford", h = s.realm.hold[id].liege; BL.declareWar(s, h); s.queue = [];
       s.siege = { target: id, gar: 220, food: BL.holdout(s, id), seasons: 0, levies: [], supply: "haul", burned: 0, night: 0 }; window.__BL_UI.render(); });
