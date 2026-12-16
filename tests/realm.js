@@ -76,6 +76,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         await tap('#sheet [data-a="keepback"]'); if (!(await page.locator('#sheet h2', { hasText: "Send a lord" }).count())) errors.push(`${tag}: Back didn't return to Send a lord`); }
       else errors.push(`${tag}: no Details on Send a lord's targets`);
       await tap('[data-a="close"]'); }
+    // 16 Dec (Renzio): trouble a lord is already riding against says so and stops asking for action
+    if (hasSworn) { const r = await page.evaluate(() => { const s = window.__BL_UI.S, B = window.BL, R = s.realm, ids = B.sworn(s), a = ids[0], b = ids[1] || ids[0];
+        const keepT = JSON.stringify(R.campaigns); B.startTrouble(s, a, "bandits"); R.campaigns.push({ lord: b, target: { kind: "trouble", id: a }, orders: "careful", wall: null, with: [], co: null, cos: [], left: 1, stage: "march" });
+        window.__BL_UI.V.tab = "home"; window.__BL_UI.render(); const card = [...document.querySelectorAll(".card")].find(c => /Your lands/.test(c.innerText));
+        const out = { on: !!card && /is on it/.test(card.textContent), red: !!card && card.classList.contains("alert"), send: !!card && !!card.querySelector('[data-a="sendopen"]'), troubles: B.troubles(s).length };
+        R.hold[a].trouble = null; R.campaigns = JSON.parse(keepT); window.__BL_UI.render(); return out; });
+      if (!r.on) errors.push(`${tag}: Home doesn't say a lord is on it`);
+      if (r.troubles === 1 && (r.red || r.send)) errors.push(`${tag}: trouble being dealt with still asks for action`); }
     // v1.8.20: tap a keep on the map
     await tap('[data-a="tab"][data-t="realm"]');
     { const k = page.locator('.realm-map [data-a="keep"]'); if (!(await k.count())) errors.push(`${tag}: keeps on the map can't be tapped`); else { await k.nth(3).click({ force: true }); await page.waitForTimeout(150); await shot("18b-keep-from-map");

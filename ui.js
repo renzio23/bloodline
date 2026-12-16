@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.24";              // keep in step with sw.js
+const APP_VERSION = "v1.8.25";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -399,16 +399,31 @@ function heroBlades(s) {
 const HNm = id => C.HOLDINGS[id].name.replace(/^the /, "The ");
 const opColor = op => op >= 60 ? "#74c487" : op >= 40 ? "#d8ac3c" : op >= 25 ? "#e3a44a" : "#ea6767";
 const opBar = op => `<div class="opbar"><i style="width:${Math.max(3, Math.min(100, op))}%;background:${opColor(op)}"></i></div>`;
+// 16 Dec (Renzio): a legendary knight's own page before you choose: what they're known for, build, weapon, house
+const legP = l => ({ name: l.name, sex: l.sex, sword: l.sword, legend: l.id });
+function sheetLegend(s) {
+  const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => x.id === V.legId), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  if (!l) return `<h2>Gone</h2><p class="small muted">They're no longer to be found.</p>${back}`;
+  const H = s.realm && s.realm.houses[l.house], p = legP(l), B = BL.buildOf ? C.BUILDS[BL.buildOf(p)] : null, A = BL.armsOf ? BL.armsOf(p) : null, D = BL.beforeDeeds ? BL.beforeDeeds(p) : [];
+  return `<h2>${esc(l.name)}</h2><p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>
+    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}</dd>` : ""}<dt>House</dt><dd>${esc(C.HOUSES[l.house].name)}${H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
+    <label class="lab">Known for</label><p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>${D.slice(1).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}${back}`;
+}
 function homeAlerts(s) {
   if (!s.realm) return "";
   const R = s.realm, lines = [];
-  for (const t of R.threats) lines.push(`<b>${esc(HNm(t.id))}</b> besieged by House ${esc(C.HOUSES[t.house].name)} (${fmt(t.men)}): holds ${t.left} more season${t.left === 1 ? "" : "s"}.`);
-  for (const id of BL.troubles(s)) { const t = R.hold[id].trouble; lines.push(`<b>${esc(HNm(id))}</b>: ${esc(C.TROUBLES[t.kind].name.toLowerCase())} (${fmt(t.men)}). Rents cut until it's dealt with.`); }
-  for (const c of R.campaigns) { const L = R.hold[c.lord] && R.hold[c.lord].lord; if (!L) continue; const w = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord); lines.push(`${esc(L.name)}${w.length ? ` and ${w.length === 1 ? esc(R.hold[w[0]].lord.name) : `${w.length} more lords`}` : ""} ${w.length ? "are" : "is"} in the field against ${esc(c.target.kind === "holding" ? HNm(c.target.id) : c.target.kind === "threat" ? `the siege of ${HNm(c.target.id)}` : `trouble at ${HNm(c.target.id)}`)}${c.stage === "siege" ? " (besieging)" : ""}.`); }
+  // 16 Dec (Renzio): something a lord is already riding to deal with says so, and no longer asks for action
+  const onIt = (kind, id) => { const c = R.campaigns.find(c => c.target.kind === kind && c.target.id === id && R.hold[c.lord] && R.hold[c.lord].lord); return c ? R.hold[c.lord].lord : null; };
+  const dealt = L => ` <span style="color:var(--ok)">${esc(L.name)} is on it.</span>`;
+  let open = 0;
+  for (const t of R.threats) { const L = onIt("threat", t.id); if (!L) open++; lines.push(`<b>${esc(HNm(t.id))}</b> besieged by House ${esc(C.HOUSES[t.house].name)} (${fmt(t.men)}): holds ${t.left} more season${t.left === 1 ? "" : "s"}.${L ? dealt(L) : ""}`); }
+  for (const id of BL.troubles(s)) { const t = R.hold[id].trouble, L = onIt("trouble", id); if (!L) open++; lines.push(`<b>${esc(HNm(id))}</b>: ${esc(C.TROUBLES[t.kind].name.toLowerCase())} (${fmt(t.men)}). ${L ? `Rents cut until it's over.${dealt(L)}` : "Rents cut until it's dealt with."}`); }
+  for (const c of R.campaigns) { const L = R.hold[c.lord] && R.hold[c.lord].lord; if (!L || (c.target.kind === "trouble" && R.hold[c.target.id] && R.hold[c.target.id].trouble) || (c.target.kind === "threat" && R.threats.some(x => x.id === c.target.id))) continue; const w = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord); lines.push(`${esc(L.name)}${w.length ? ` and ${w.length === 1 ? esc(R.hold[w[0]].lord.name) : `${w.length} more lords`}` : ""} ${w.length ? "are" : "is"} in the field against ${esc(c.target.kind === "holding" ? HNm(c.target.id) : c.target.kind === "threat" ? `the siege of ${HNm(c.target.id)}` : `trouble at ${HNm(c.target.id)}`)}${c.stage === "siege" ? " (besieging)" : ""}.`); }
   if (!lines.length) return "";
-  const send = BL.sworn(s).length && (R.threats.length || BL.troubles(s).length) ? `<button class="btn" data-a="sendopen"><b>Send a lord to deal with it</b></button>` : "";
-  const sum = [R.threats.length && `${R.threats.length} under siege`, BL.troubles(s).length && `${BL.troubles(s).length} in trouble`, R.campaigns.length && `${R.campaigns.length} lord${R.campaigns.length === 1 ? "" : "s"} in the field`].filter(Boolean).join(" · ");
-  return `<div class="card alert">${fold("lands", `<b>Your lands</b> <span class="small muted">${sum}</span>`, lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join(""))}${send}</div>`;
+  const send = BL.sworn(s).length && open ? `<button class="btn" data-a="sendopen"><b>Send a lord to deal with it</b></button>` : "";
+  const nT = R.threats.length + BL.troubles(s).length;
+  const sum = [R.threats.length && `${R.threats.length} under siege`, BL.troubles(s).length && `${BL.troubles(s).length} in trouble`, nT && !open && (nT === 1 ? "being dealt with" : "all being dealt with"), nT && open && open < nT && `${nT - open} being dealt with`, R.campaigns.length && `${R.campaigns.length} lord${R.campaigns.length === 1 ? "" : "s"} in the field`].filter(Boolean).join(" · ");
+  return `<div class="card${open ? " alert" : ""}">${fold("lands", `<b>Your lands</b> <span class="small muted">${sum}</span>`, lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join(""))}${send}</div>`;
 }
 
 function siegeCard(s) {
@@ -1274,7 +1289,7 @@ function wallMore(s) {
   const lordH = lords.length ? `<p class="tiny dim" style="margin:8px 0 6px">Ask a sworn lord for a son or daughter. The lord is honoured (+10) and rarely rebels while their child guards you, but the child's loyalty is split.</p><div class="row" style="flex-wrap:wrap;gap:6px">${lords.map(x => `<button class="chip" data-a="lordsword" data-id="${x.id}" ${x.L.op < 40 ? "disabled" : ""}>${esc(x.L.name)} <span class="dim">${x.L.op < 40 ? "won't" : `op ${Math.round(x.L.op)}`}</span></button>`).join("")}</div>` : "";
   const legs = BL.legendKnights ? BL.legendKnights(s).filter(l => l.st.status !== "yours" && !K.wallC.some(w => w.legend === l.id)) : [];
   const legH = legs.length ? `<p class="tiny dim" style="margin:0 0 6px">Ask their house (gold, and their goodwill), or beat them in a duel: some swear to whoever beats them.${full ? " Every seat is taken: free one first." : ""}</p>${legs.map(l => { const H = s.realm.houses[l.house], c = BL.legendCost(s, l.id), p = BL.legendAskOdds(s, l.id), pm = rk >= 2 ? BL.legendAskOdds(s, l.id, 1) : 0, wait = l.st.askT != null && s.turn - l.st.askT < 4, dw = l.st.duelT != null && s.turn - l.st.duelT < 4;
-    return `<div class="co"><div class="top"><b>${esc(l.name)}</b><span class="pill">Sword ${C.RANKS[l.sword]}</span></div><p class="small" style="margin:2px 0"><b>${esc(cap1(l.title))}</b> <span class="muted">· House ${esc(C.HOUSES[l.house].name)}${H ? ` (thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you)` : ""} · command ${l.skill}</span></p><p class="small muted" style="margin:0 0 6px">${esc(l.desc)}</p>
+    return `<div class="co"><div class="top"><b>${esc(l.name)}</b><span style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill">Sword ${C.RANKS[l.sword]}</span><button class="chip" data-a="legend" data-id="${l.id}">Details</button></span></div><p class="small" style="margin:2px 0 6px"><b>${esc(cap1(l.title))}</b> <span class="muted">· House ${esc(C.HOUSES[l.house].name)}${BL.buildText ? ` · ${esc(C.BUILDS[BL.buildOf(legP(l))].name)}` : ""}</span></p>
     <div class="row"><button class="btn center" data-a="legask" data-id="${l.id}" data-m="0" ${full || wait || s.gold < c ? "disabled" : ""}><b>Ask House ${esc(C.HOUSES[l.house].name)} · ${Math.round(p * 100)}%</b><span>${wait ? "Asked this year" : `${fmt(c)} gold`}</span></button>${rk >= 2 ? `<button class="btn center hollow" data-a="legask" data-id="${l.id}" data-m="1" ${full || wait || s.gold < c || s.hero.mana < BL.mindCost(s, 2) ? "disabled" : ""}><b>Ask, leaning on minds · ${Math.round(pm * 100)}%</b><span>+${BL.mindCost(s, 2)} mana</span></button>` : ""}</div>
     <button class="btn" data-a="legduel" data-id="${l.id}" ${dw ? "disabled" : ""}><b>Challenge ${esc(l.name.split(" ")[1])} to a duel</b><span>${dw ? "Not again this year." : `To the yield. ${l.con === "ruthless" ? "Half the time, a ruthless one swears to whoever beats them." : "Win, and they swear to you."}`}</span></button></div>`; }).join("")}` : "";
   return { lordH, legH };
@@ -1774,6 +1789,7 @@ function renderSheet(name) {
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
   else if (name === "pillar") h = sheetPillar(s);
+  else if (name === "legend") h = sheetLegend(s);
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);
@@ -2277,7 +2293,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+    case "close": if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
@@ -2540,6 +2556,7 @@ function handle(a, d, el) {
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
+    case "legend": V.legBack = V.sheet; V.legId = d.id; V.sheet = "legend"; rerender(); return;
     case "keep": { V.keepBack = V.sheet && V.sheet !== "keep" ? V.sheet : null; V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
     case "keepback": V.sheet = V.keepBack || null; V.keepBack = null; rerender(); return;
     case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }

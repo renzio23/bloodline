@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.24"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.25"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -43,6 +43,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.locator('#sheet .wsec').last().scrollIntoViewIfNeeded(); await shot("02b-wandering");
     const lg = page.locator('#sheet h3', { hasText: "Legendary knights" }); if (!(await lg.count())) errors.push(`${tag}: no legendary knights`); else await lg.scrollIntoViewIfNeeded();
     await shot("02-legends");
+    // 16 Dec (Renzio): a legendary knight's own page before you choose
+    if (await has('#sheet [data-a="legend"][data-id="lance"]')) { await page.locator('#sheet [data-a="legend"][data-id="lance"]').click(); await page.waitForTimeout(150); await shot("02a-legend-page");
+      for (const x of ["Known for", "Build", "Weapon", "Temper"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the legend's page has no ${x}`);
+      await tap('#sheet [data-a="close"]'); if (!(await has('#sheet [data-a="legask"]'))) errors.push(`${tag}: Back didn't return to the Pillars`); }
+    else errors.push(`${tag}: no Details on a legendary knight`);
     await ev(() => { window.__BL_UI.S.realm.houses.talbrook.op = 100; });
     const ask = page.locator('#sheet [data-a="legask"][data-id="lance"][data-m="0"]');
     for (let i = 0; i < 6 && !(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend))); i++) { await ev(() => { const L = window.__BL_UI.S.bd.leg.lance; if (L) L.askT = -99; window.__BL_UI.render(); }); if (await ask.count()) { await ask.click(); await page.waitForTimeout(150); await back(); await tap('[data-a="wallopen"]'); } }

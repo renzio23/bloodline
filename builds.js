@@ -12,7 +12,7 @@ root.BLBUILD = 1;
 
 C.BUILDS = {
   slight: { name: "Slight", cm: [160, 171], hp: 0.92, hit: 0.95, taken: 0.88, champ: 0.93, desc: "Small and quick: hard to hit, but can't take much." },
-  lean: { name: "Lean", cm: [170, 181], hp: 0.97, hit: 1, taken: 0.94, champ: 1, desc: "Wiry and fast on his feet." },
+  lean: { name: "Lean", cm: [170, 181], hp: 0.97, hit: 1, taken: 0.94, champ: 1, desc: "Wiry and fast on their feet." },
   average: { name: "Average", cm: [172, 183], hp: 1, hit: 1, taken: 1, champ: 1, desc: "" },
   broad: { name: "Broad", cm: [178, 190], hp: 1.06, hit: 1.05, taken: 1, champ: 1.07, desc: "Heavy in the shoulder: hits harder and takes more." },
   huge: { name: "Huge", cm: [192, 211], hp: 1.12, hit: 1.1, taken: 1.08, champ: 1.15, desc: "A head taller than anyone in the hall: hits like a horse and frightens men, but easy to hit." }
