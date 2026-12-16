@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.19";              // keep in step with sw.js
+const APP_VERSION = "v1.8.20";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1298,8 +1298,39 @@ function holdingRow(s, id) {
   if (s.title >= 4 && T && r.lord && !H.seat) acts.push(`<button class="btn" data-a="schemeopen" data-id="${id}"><b>Turn ${esc(r.lord.name)}</b><span>Bribe ${Math.round(BL.turnChance(s, id, "bribe") * 100)}% for ${fmt(BL.bribeCost(s, id))} gold${BL.turnChance(s, id, "threat") ? `, threaten ${Math.round(BL.turnChance(s, id, "threat") * 100)}%` : ""}.</span></button>`);
   if (s.title >= 4 && T && BL.sworn(s).length) acts.push(`<button class="btn" data-a="sendopen" data-target="holding:${id}"><b>Send a lord against it</b></button>`);
   if (BL.nightOpen(s) && !mine && BL.nightTargets(s, "haunt").includes(id)) acts.push(`<button class="btn hollow" data-a="nightopen" data-id="${id}"><b>A night visit</b><span>Haunt, rob or terrorise ${esc(HNm(id))}${r.haunt ? ` (haunted ${r.haunt} of 3)` : ""}.</span></button>`);
+  acts.unshift(`<button class="btn" data-a="keep" data-id="${id}"><b>Everything about ${esc(HNm(id))}</b><span>Distance, siege picture, and all you can do there</span></button>`);
   return fold("ho-" + id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(HNm(id))}</b>${H.seat ? ' <span class="pill gold">Seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}${r.fled ? ' <span class="pill hollow">Lord fled</span>' : ""}</span><span class="small" style="color:${mine ? "var(--gold)" : "var(--soft)"}">${esc(liege)}</span></span>`,
     `<dl class="kv"><dt>Lord</dt><dd>${esc(lordTxt)}${r.lord && mine ? ` (${BL.opTier(r.lord.op).toLowerCase()})` : ""}</dd><dt>Kind</dt><dd>${esc(C.KIND_NAMES[H.kind])}, ${esc(C.TERRAIN[H.terrain].name.toLowerCase())}</dd><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}</dd><dt>Wealth</dt><dd>${esc(C.RESOURCES[C.HOLDING_RES[id]].name)}</dd>${r.scar >= 0.05 ? `<dt>War scars</dt><dd>-${Math.round(r.scar * 100)}% yield</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}${H.q && H.q > 1 ? `<dt>Known for</dt><dd>its swordsmen</dd>` : ""}${mine && !r.lord ? `<dt>Rents</dt><dd>${fmt(BL.holdingGold(s, id))} gold a season</dd>` : ""}</dl>${id === "starcrest" ? `<p class="small muted" style="margin:4px 0">House Halloran's seat, where a star fell. Embertide waits for a worthy Starbearer.</p>` : ""}${acts.join("")}`, "row-fold");
+}
+// v1.8.20 (Renzio: "I keep closing this to look at the realm map"): a keep's own page, from the map or any list of targets:
+// what it is, who holds it, how far from your seat, its siege picture, and everything you can do there
+function keepDist(s, id) {
+  const from = (BL.seatOf && BL.seatOf(s)) || BL.start(s).grant, A = C.HOLDINGS[from], B = C.HOLDINGS[id];
+  if (!A || !B || from === id) return from === id ? "Your seat." : "";
+  const d = Math.hypot(A.x - B.x, A.y - B.y), days = Math.max(1, Math.round(d / 14)), same = A.prov === B.prov;
+  return `${days} day${days > 1 ? "s" : ""}' ride from ${HNm(from)}${same ? ", in the same province" : `, in ${C.PROVINCES[B.prov].name}`}.`;
+}
+function sheetKeep(s) {
+  const id = V.keepId, R = s.realm, r = R && R.hold[id], H = C.HOLDINGS[id]; const back = `<button class="btn center" data-a="keepback" style="margin-top:12px"><b>Back</b></button>`;
+  if (!r || !H) return `<h2>Unknown</h2>${back}`;
+  const mine = r.liege === "you", L = r.lord, hs = C.HOUSES[r.liege], W = hs ? R.houses[r.liege] : null, T = BL.warTargets(s).includes(id), D = !mine ? BL.defenders(s, id) : null;
+  const tr = BL.keepTrait ? BL.keepTrait(id) : null, TR = tr && C.KEEP_TRAITS ? C.KEEP_TRAITS[tr] : null, pl = C.PLACES[id];
+  const desc = pl && pl.desc ? pl.desc : `A ${C.KIND_NAMES[H.kind].toLowerCase()} in the ${C.TERRAIN[H.terrain].name.toLowerCase()}, known for its ${C.RESOURCES[C.HOLDING_RES[id]].name.toLowerCase()}.`;
+  const who = mine ? (L ? `${L.name}, sworn to you (${BL.opTier(L.op).toLowerCase()}, ${Math.round(L.op)})` : BL.seatOf && BL.seatOf(s) === id ? "You: your seat" : "You") : `${L ? L.name : hs.head}, for House ${hs.name}`;
+  const acts = [];
+  if (s.title >= 4 && T) acts.push(`<button class="btn" data-a="waropen" data-id="${id}"><b>March on ${esc(HNm(id))}</b><span>Takes your season. ~${fmt(D.field)} would ride out to meet you, then a siege.</span></button>`);
+  if (s.title >= 4 && T && BL.sworn(s).length) acts.push(`<button class="btn" data-a="sendopen" data-target="holding:${id}"><b>Send a lord against it</b><span>Your lords ride with their own levies. Doesn't use your season.</span></button>`);
+  if (s.title >= 4 && !mine && L && !H.seat && BL.turnChance) acts.push(`<button class="btn" data-a="schemeopen" data-id="${id}"><b>Turn ${esc(L.name)}</b><span>Request an audience: an honest offer, gold or a threat${BL.mindRank(s) >= 2 ? ", or the Mind" : ""}.</span></button>`);
+  if (BL.nightOpen(s) && !mine && BL.nightTargets(s, "haunt").includes(id)) acts.push(`<button class="btn hollow" data-a="nightopen" data-id="${id}"><b>A night visit</b><span>Haunt, rob or terrorise it${r.haunt ? ` (haunted ${r.haunt} of 3)` : ""}.</span></button>`);
+  if (mine && L) { acts.push(`<button class="btn" data-a="sendopen" data-lord="${id}"><b>Send ${esc(L.name.replace(/^(Lord|Lady) /, ""))} out</b><span>With ${L.sex === "f" ? "her" : "his"} own levies, against your enemies.</span></button>`);
+    acts.push(`<button class="btn" data-a="gift" data-id="${id}" ${L.gift === s.turn ? "disabled" : ""}><b>Send a gift</b><span>${fmt(BL.giftCost(s, id))} gold</span></button>`);
+    if (BL.unseatOpts) acts.push(`<button class="btn" data-a="unseatopen" data-id="${id}"><b>Unseat or trade seats</b><span>${BL.unseatCauses(s, id).length ? "You have cause" : "No cause yet"}</span></button>`); }
+  if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
+  if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
+  return `<h2>${esc(HNm(id))}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2><p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
+    <dl class="kv"><dt>Held by</dt><dd>${esc(who)}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Wealth</dt><dd>${esc(C.RESOURCES[C.HOLDING_RES[id]].name)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}</dd>${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
+    <h3 class="sub" style="margin-top:12px">${mine ? "If it were besieged" : "If you besieged it"}</h3><dl class="kv"><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd>${TR ? `<dt>${esc(TR.name)}</dt><dd class="small">${esc(TR.desc)}</dd>` : ""}<dt>Holds out</dt><dd>~${BL.holdout(s, id)} seasons</dd>${D ? `<dt>Defenders</dt><dd>~${fmt(D.field)} in the field, ~${fmt(D.gar)} on the walls</dd>` : L ? `<dt>Defenders</dt><dd>${esc(L.name.replace(/^(Lord|Lady) /, ""))}'s own ~${fmt(Math.round(r.levy * 0.85))} men, ~${fmt(Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * 0.25)))} on the walls</dd>` : `<dt>Garrison</dt><dd>${fmt(r.gar || 0)} men${r.cast ? `, under ${esc(r.cast.name)}` : ""}</dd>`}</dl>
+    ${acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
 }
 function tabRealm(s) {
   const R = s.realm, sel = V.prov || (s.title >= 4 && BL.mineAll(s).length ? C.HOLDINGS[BL.mineAll(s)[0]].prov : BL.start(s).prov), P = C.PROVINCES[sel], own = BL.provOwner(s, sel);
@@ -1724,6 +1755,7 @@ function renderSheet(name) {
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
+  else if (name === "keep") h = sheetKeep(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`; sh.hidden = false; document.body.classList.add("noscroll");
 }
 function renderPick(s) {
@@ -1824,7 +1856,7 @@ function sheetSend(s) {
   const L = R.hold[O.lord].lord, label = t => t.kind === "trouble" ? `${C.TROUBLES[R.hold[t.id].trouble.kind].name} at ${HNm(t.id)}` : t.kind === "threat" ? `Break the siege of ${HNm(t.id)}` : `Take ${HNm(t.id)}${isProvSeat(t.id) ? " (province seat)" : ""}`;
   return `<h2>Send a lord</h2><p class="muted small">A sworn lord rides with his own levies. It doesn't use your season. Without one of your captains at his side, he may lie about losses, pocket the loot, or burn villages in your name.</p>
   <label class="lab">Who <span class="dim">· tap more than one to ride together</span></label>${lords.map(id => `<button class="btn ${O.lords.includes(id) ? "primary" : ""}" data-a="sendset" data-k="lord" data-v="${id}"><b>${esc(R.hold[id].lord.name)}</b><span>${fmt(R.hold[id].levy)} levies · ${BL.opTier(R.hold[id].lord.op)} · ${esc(R.hold[id].lord.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`).join("")}
-  <label class="lab">Against</label>${T.length ? T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.</span></button>`).join("") : `<p class="small muted">Nothing to send him against.</p>`}
+  <label class="lab">Against</label>${T.length ? T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.${t.kind === "holding" ? ` ${esc(keepDist(s, t.id))}` : ""}</span></button>${t.kind === "holding" ? `<button class="chip" data-a="keep" data-id="${t.id}" style="margin:-4px 0 8px">Details: ${esc(HNm(t.id))}</button>` : ""}`).join("") : `<p class="small muted">Nothing to send him against.</p>`}
   <label class="lab">Orders</label><div class="seg">${Object.keys(C.ORDERS).map(k => `<button data-a="sendset" data-k="orders" data-v="${k}" class="${(O.orders || "careful") === k ? "on" : ""}">${esc(C.ORDERS[k].name)}</button>`).join("")}</div>
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => c.captain && c.men > 0 && !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
@@ -2481,6 +2513,8 @@ function handle(a, d, el) {
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
+    case "keep": { V.keepBack = V.sheet && V.sheet !== "keep" ? V.sheet : null; V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
+    case "keepback": V.sheet = V.keepBack || null; V.keepBack = null; rerender(); return;
     case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }
     case "swapseat": { toast(BL.swapSeat(s, d.id)); V.sheet = null; changed({ keep: true }); return; }
     case "moveseat": { toast(BL.moveSeat(s, d.id)); changed({ keep: true }); return; }

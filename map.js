@@ -37,7 +37,7 @@ function realm(s, sel) {
     if (fallen) m += `<circle cx="${H.x}" cy="${H.y}" r="7.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
     if (r.fled) m += `<circle cx="${H.x - 5}" cy="${H.y - 5}" r="1.8" fill="#a796ff"/>`;
     const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${H.x}" y="${H.y + 12}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text>` : "";
-    return `<g data-a="prov" data-id="${H.prov}" style="cursor:pointer">${m}${lab}</g>`;
+    return `<g data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
   }).join("");
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">
   <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff14" stroke-width="2"/></pattern>

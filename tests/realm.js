@@ -69,7 +69,17 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const hasSworn = await page.evaluate(() => window.BL.sworn(window.__BL_UI.S).length);
     // v1.8.10: an empty captain's post (v1.8.5) broke Send a lord
     await page.evaluate(() => { const s = window.__BL_UI.S, c = s.companies.find(x => x.captain && window.BL.ownCo(x)); if (c) { c.captain = null; c.vacant = 1; } window.__BL_UI.render(); });
-    if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); if (!(await page.locator('#sheet h2', { hasText: "Send a lord" }).count())) errors.push(`${tag}: Send a lord didn't open`); await shot("18-send"); await tap('[data-a="close"]'); }
+    if (hasSworn) { await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sendopen"]'); if (!(await page.locator('#sheet h2', { hasText: "Send a lord" }).count())) errors.push(`${tag}: Send a lord didn't open`); await shot("18-send");
+      // v1.8.20: a target's Details open the keep's page, and Back returns to Send a lord
+      if (await page.locator('#sheet [data-a="keep"]').count()) { await page.locator('#sheet [data-a="keep"]').first().click(); await page.waitForTimeout(150); await shot("18a-keep-from-send");
+        if (!(await page.locator('#sheet', { hasText: "If you besieged it" }).count())) errors.push(`${tag}: the keep page has no siege picture`);
+        await tap('#sheet [data-a="keepback"]'); if (!(await page.locator('#sheet h2', { hasText: "Send a lord" }).count())) errors.push(`${tag}: Back didn't return to Send a lord`); }
+      else errors.push(`${tag}: no Details on Send a lord's targets`);
+      await tap('[data-a="close"]'); }
+    // v1.8.20: tap a keep on the map
+    await tap('[data-a="tab"][data-t="realm"]');
+    { const k = page.locator('.realm-map [data-a="keep"]'); if (!(await k.count())) errors.push(`${tag}: keeps on the map can't be tapped`); else { await k.nth(3).click({ force: true }); await page.waitForTimeout(150); await shot("18b-keep-from-map");
+      if (!(await page.locator('#sheet', { hasText: /What you can do|Nothing you can do/ }).count())) errors.push(`${tag}: no keep page from the map`); await tap('#sheet [data-a="keepback"]'); } }
     // cover
     await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");
