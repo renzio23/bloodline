@@ -327,3 +327,6 @@ Agents do quiet work, Pillars do loud work in your name, captains lead companies
 - Houses marry each other and ally; an alliance fights as one. Their own lords rise against them now and then: back the rising (gold or a lord's levies) or use the moment.
 - Taking a great house's seat doesn't end its family. You decide the heir, the lady and the children: kindness softens the house's old lords, harshness makes a grudge, and a claimant at large can take the seat back if nobody stops them.
 
+## Pop-ups in pages (v1.8.33-34, Renzio's call, 17 Dec)
+- A pop-up should never be a wall: long lists become pages (tabs) or a list you pick from, then that one thing's page; long lists fold beyond the first few; explanations sit behind (i). Whatever newly opens in a pop-up starts at its top.
+

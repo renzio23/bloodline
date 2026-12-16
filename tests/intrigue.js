@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.34"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -104,7 +104,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await need('[data-a="choose"]', "mind found")) { await shot("19-mind-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.hero.mind = 750; s.hero.mana = window.BL.maxMana(s); window.BL.addPrisoner(s, { name: "Lord Ulric Garrow", kind: "head", house: "garrow", val: 3000 }); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]'); await P.has('[data-a="mindopen"]'); await page.locator('[data-a="mindopen"]').first().scrollIntoViewIfNeeded(); await shot("20-mind-card");
-    await tap('[data-a="mindopen"]'); await shot("21-mind-sheet"); await tap('[data-a="mind"][data-p="0"]'); await shot("22-mind-read");
+    await tap('[data-a="mindopen"]'); await shot("21-mind-sheet");
+    // v1.8.34: the Mind lists people by page; tap one for their powers
+    if (!(await page.locator('#sheet [data-a="mindt"]').count())) errors.push(`${tag}: the Mind doesn't list people to pick`);
+    const mpick = async f => { for (let i = 0; i < 3 && (await page.evaluate(() => window.__BL_UI.V.sheet === "cresult")); i++) { await page.locator('#sheet [data-a="close"]').last().click(); await page.waitForTimeout(120); } const k = await ev(f); if (k) { await page.evaluate(k => { const V = window.__BL_UI.V; V.mindT = k; window.__BL_UI.render(); }, k); } return k; };
+    await mpick(() => (window.BL.mindTargets(window.__BL_UI.S).find(t => t.powers.includes(0)) || {}).key); await tap('[data-a="mind"][data-p="0"]'); await shot("22-mind-read");
+    await mpick(() => (window.BL.mindTargets(window.__BL_UI.S).find(t => t.powers.includes(3)) || {}).key);
     if (await need('[data-a="mind"][data-p="3"]', "domination")) await tap('[data-a="mind"][data-p="3"]');
     await shot("23-mind-dominate"); await tap('[data-a="close"]');
     await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="wallopen"]'); await page.locator('[data-a="wallopen"]').first().scrollIntoViewIfNeeded(); await tap('[data-a="wallopen"]');

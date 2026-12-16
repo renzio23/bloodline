@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.34"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -77,7 +77,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // a beast raid, fought with fire
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.realm.hold.ashford.trouble = null; BL.startTrouble(s, "ashford", "beasts"); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]');
-    if (await need('[data-a="act"][data-id="trouble"]', "beast raid")) { await tap('[data-a="act"][data-id="trouble"]'); await tap('[data-a="go"][data-id="trouble"]');
+    if (await need('[data-a="act"][data-id="trouble"]', "beast raid")) { await tap('[data-a="act"][data-id="trouble"]'); if (await page.locator('#sheet [data-a="trpick"]').count()) await page.locator('#sheet [data-a="trpick"]').first().click(); await tap('[data-a="go"][data-id="trouble"]');
       if (await has('[data-a="bbegin"]')) await tap('[data-a="bbegin"]');
       if (await need('[data-a="bround"][data-id="firestorm"]', "call down fire")) { await shot("07-battle-fire"); await tap('[data-a="bround"][data-id="firestorm"]'); await shot("08-after-fire"); } }
     await resolve();

@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8777/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.34"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a High Lord with sworn lords, a spymaster, a Wall and a town
@@ -111,7 +111,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       s.realm.hold.ashford.trouble = null; BL.startTrouble(s, "ashford", "bandits"); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) { await tap('[data-a="endturn"]'); await resolve(); }
     await ev(() => { const s = window.__BL_UI.S; if (!s.realm.hold.ashford.trouble) window.BL.startTrouble(s, "ashford", "bandits"); window.__BL_UI.render(); });
-    if (await need('[data-a="act"][data-id="trouble"]', "trouble")) { await tap('[data-a="act"][data-id="trouble"]'); await tap('[data-a="go"][data-id="trouble"]'); await shot("22-tactics");
+    if (await need('[data-a="act"][data-id="trouble"]', "trouble")) { await tap('[data-a="act"][data-id="trouble"]'); if (await page.locator('#sheet [data-a="trpick"]').count()) await page.locator('#sheet [data-a="trpick"]').first().click(); await tap('[data-a="go"][data-id="trouble"]'); await shot("22-tactics");
       if (!(await has("text=Oblique order"))) errors.push(`${tag}: no oblique order`); if (!(await has("text=Avoid battle"))) errors.push(`${tag}: no avoid battle`); }
     await resolve();
     await ctx.close();

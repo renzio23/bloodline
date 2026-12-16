@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.34"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -38,27 +38,28 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const key = await ev(() => { const T = window.BL.mindTargets(window.__BL_UI.S).find(t => t.dom && t.key.startsWith("foe:")); return T && T.key; });
     if (!key) errors.push(`${tag}: no foe to dominate`);
     else {
-      await page.locator(`#sheet [data-a="mind"][data-k="${key}"][data-p="3"]`).click(); await page.waitForTimeout(150);
+      const mt = async () => { await ev(k => { const V = window.__BL_UI.V; V.mindT = k; V.ptab = V.ptab || {}; V.ptab.mind = "foes"; window.__BL_UI.render(); }, key); };   // v1.8.34: a target's own page
+      await mt(); await page.locator(`#sheet [data-a="mind"][data-k="${key}"][data-p="3"]`).click(); await page.waitForTimeout(150);
       if (await ev(() => window.BL.puppets(window.__BL_UI.S).length)) errors.push(`${tag}: Domination worked with no groundwork`);
-      for (let i = 0; i < 3; i++) { await back(); await tap('[data-a="mindopen"]'); const nx = await ev(k => window.BL.mindTargets(window.__BL_UI.S).find(t => t.key === k).dom.next, key);
+      for (let i = 0; i < 3; i++) { await back(); await tap('[data-a="mindopen"]'); await mt(); const nx = await ev(k => window.BL.mindTargets(window.__BL_UI.S).find(t => t.key === k).dom.next, key);
         await page.locator(`#sheet [data-a="mind"][data-k="${key}"][data-p="${nx}"]`).click(); await page.waitForTimeout(150); if (i === 1) await shot("03-groundwork"); await ev(() => { window.__BL_UI.S.turn++; window.__BL_UI.S.hero.mana = window.BL.maxMana(window.__BL_UI.S); }); }
-      await back(); await tap('[data-a="mindopen"]'); await shot("04-ready");
+      await back(); await tap('[data-a="mindopen"]'); await mt(); await shot("04-ready");
       const cost0 = await ev(() => window.BL.domCost(window.__BL_UI.S));
       await page.locator(`#sheet [data-a="mind"][data-k="${key}"][data-p="3"]`).click(); await page.waitForTimeout(200); await shot("05-dominated");
       const P1 = await ev(() => window.BL.puppets(window.__BL_UI.S));
       if (P1.length !== 1) errors.push(`${tag}: Domination failed after groundwork`);
       if ((await ev(() => window.BL.domCost(window.__BL_UI.S))) !== cost0 + 5) errors.push(`${tag}: price didn't rise`);
       // the puppet pop-up: preview, warmth, then a last order: step down
-      await back(); await tap('[data-a="mindopen"]'); await tap(`#sheet [data-a="pupopen"][data-id="${P1[0]}"]`); await shot("06-puppet");
+      await back(); await tap('[data-a="mindopen"]'); await ev(() => { const V = window.__BL_UI.V; V.ptab.mind = "pups"; V.mindT = null; window.__BL_UI.render(); }); await tap(`#sheet [data-a="pupopen"][data-id="${P1[0]}"]`); await shot("06-puppet");
       const txt = await page.locator("#sheet").innerText(); if (!/Wake gently/.test(txt) || !/Just let go/.test(txt) || !/1 in 3 remembers/.test(txt)) errors.push(`${tag}: puppet pop-up missing the preview`);
-      await tap('#sheet [data-a="pupwarm"]'); await page.waitForTimeout(150); await back(); await tap('[data-a="mindopen"]'); await tap(`#sheet [data-a="pupopen"][data-id="${P1[0]}"]`);
+      await tap('#sheet [data-a="pupwarm"]'); await page.waitForTimeout(150); await back(); await tap('[data-a="mindopen"]'); await ev(() => { const V = window.__BL_UI.V; V.ptab.mind = "pups"; V.mindT = null; window.__BL_UI.render(); }); await tap(`#sheet [data-a="pupopen"][data-id="${P1[0]}"]`);
       await tap('#sheet [data-a="pupfree"][data-o="keep"]'); await page.waitForTimeout(200); await shot("07-stepped-down");
       if (!(await ev(id => window.BL.direct(window.__BL_UI.S).includes(id), P1[0]))) errors.push(`${tag}: step down didn't give you the keep`);
       // grant it: your knights first, then kin, then a stranger
       await back(); await ev(id => { window.__BL_UI.V && 0; }, P1[0]);
       await page.evaluate(id => { const b = document.createElement("button"); b.dataset.a = "grantopen"; b.dataset.id = id; b.id = "tgrant"; document.body.appendChild(b); }, P1[0]);
       await page.locator("#tgrant").click(); await page.waitForTimeout(150); await shot("08-grant");
-      const g = await page.locator("#sheet").innerText(); if (!/Your knights/.test(g) || !/A stranger with a sword/.test(g)) errors.push(`${tag}: grant sheet missing knights or the stranger`);
+      const g = await page.locator("#sheet").innerText(), gs = await ev(() => document.querySelector("#sheet").textContent); if (!/Your knights/.test(g) || !(await page.locator('#sheet [data-a="ptab"][data-k="grant"][data-v="stranger"]').count())) errors.push(`${tag}: grant sheet missing knights or the stranger (v1.8.34: pages)`);
       await page.locator('#sheet [data-a="grant"][data-who^="vet:"]').first().click(); await page.waitForTimeout(200);
       const L = await ev(id => { const r = window.__BL_UI.S.realm.hold[id]; return r.lord ? { name: r.lord.name, gap: r.rootGap || 0 } : null; }, P1[0]);
       if (!L || !L.gap) errors.push(`${tag}: knight not granted, or no roots gap (${JSON.stringify(L)})`); await shot("09-granted");
