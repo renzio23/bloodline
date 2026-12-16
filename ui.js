@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.26";              // keep in step with sw.js
+const APP_VERSION = "v1.8.27";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -540,7 +540,19 @@ function ltsOf(s, A) { const main = A.find(c => !c.splitOff) || A[0];
 const kindOf = (s, id) => { const c = s.companies.find(x => x.id === id); if (!c) return null; const k = kindKey(c); return s.companies.filter(x => kindKey(x) === k && BL.ownCo(x) && (x.men > 0 || x.id === id)).sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)); };
 function capOneSheet(s) {
   const A = kindOf(s, V.offCo); if (!A) return ""; const c = A.find(x => x.captain && !x.captain.acting), m = A[0];
-  return `<h2>Captain <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Free, except sparring (your sword training this season).</p>` + (c ? personCard(s, c.captain, `${dubChip(s, "cap:" + c.id, c.captain, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button>`, "cap") + sparBtn(s, "cap:" + c.id) : capCtl(s, A.find(x => !x.splitOff) || m));
+  return `<h2>Captain <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Spar with them (your sword training this season), or give them orders (their company's job).</p>` + (c ? personCard(s, c.captain, `${dubChip(s, "cap:" + c.id, c.captain, 1)}<button class="chip" data-a="capopen" data-id="${c.id}">Replace</button><button class="chip" data-a="capdismiss" data-id="${c.id}">Back to the ranks</button>`, "cap") + sparBtn(s, "cap:" + c.id) + capOrders(s, c) : capCtl(s, A.find(x => !x.splitOff) || m));
+}
+// 16 Dec (Renzio): give a captain orders from their own page: a contract, trouble in your lands, or drill (their company's season)
+function capOrders(s, c) {
+  const k = c.captain, A = BL.actions(s), act = id => A.find(x => x.id === id), free = BL.freeCos(s).includes(c);
+  const why = k.held ? (BL.heldBy ? BL.heldBy(s, k) : "Held") + "." : BL.hurt(s, k) ? "Wounded." : !free ? "Their company has its job this season." : "";
+  const n = k.name.replace(/^(Ser|Dame) /, "").split(" ")[0];
+  const opt = (id, name, sub, show) => { if (!show) return ""; const a = act(id), no = why || (!a ? "Not now." : !a.ok ? a.why || "Not now." : "");
+    return `<button class="btn" data-a="caporder" data-o="${id}" data-id="${c.id}" ${no ? "disabled" : ""}><b>${name}</b><span>${esc(no || sub)}</span></button>`; };
+  const h = opt("contracts", `${esc(n)} takes a contract`, `${s.contracts.length} on the board. ${n} leads; you pick the job and who goes with them.`, true)
+    + opt("trouble", `${esc(n)} rides against trouble`, `${BL.troubles(s).length} of your keeps in trouble.`, s.realm && BL.troubles(s).length)
+    + opt("drill", `${esc(n)} drills the company`, "Teach them a formation you know.", Object.keys(s.tactics || {}).some(x => x !== "line"));
+  return `<label class="lab" style="margin-top:10px">Orders ${ibtn("i-caporders")}</label>${itxt("i-caporders", "Each company does one job a season. Orders from here use this company's job, with this captain leading.")}${h}`;
 }
 function ltsSheet(s) {
   const A = kindOf(s, V.offCo); if (!A) return ""; const m = A[0], main = A.find(x => !x.splitOff) || m, L = ltsOf(s, A), sel = L.find(x => x.ref === V.ltSel);
@@ -2602,6 +2614,11 @@ function handle(a, d, el) {
     case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;
     case "back": deedRes("A claimant", () => BL.backClaimant(s, d.c)); SFX.horn(); changed({ keep: true }); return;
     case "wield": toast(BL.wieldBlade(s, d.b)); changed({ keep: true }); return;
+    case "caporder": { const A = BL.actions(s).find(x => x.id === d.o), c = s.companies.find(x => x.id === +d.id); if (!A || !A.ok || !c) { toast((A && A.why) || "Not now."); return; }   // 16 Dec
+      V.coOff = BL.freeCos(s).filter(x => x !== c).map(x => x.id); V.leadCap = c.id;
+      if (d.o === "contracts") { V.send = null; V.lead = "co:" + c.id; V.co2 = []; V.coOff = []; }
+      if (d.o === "trouble") V.coOff = [];
+      V.pick = d.o; V.sheet = "pick"; rerender(); return; }
     case "blade": V.bladeId = d.b; V.meltAsk = null; V.reblade = null; V.bladeBack = V.sheet; V.sheet = "blade"; rerender(); return;   // 16 Dec
     case "meltask": V.meltAsk = d.b; rerender(); return;
     case "meltno": V.meltAsk = null; rerender(); return;

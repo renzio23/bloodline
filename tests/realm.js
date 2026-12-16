@@ -62,6 +62,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // army: captains, garrisons
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
     await tap('[data-a="tab"][data-t="army"]'); await tap('details[data-k^="kind-"] summary'); await tap('[data-a="capone"]'); await shot("14-army-captain");
+    // 16 Dec (Renzio): orders from a captain's own page
+    if (!(await page.locator('#sheet [data-a="caporder"][data-o="contracts"]').count())) errors.push(`${tag}: no orders on the captain's page`);
+    else if (await page.locator('#sheet [data-a="caporder"][data-o="contracts"]:not([disabled])').count()) {
+      await page.locator('#sheet [data-a="caporder"][data-o="contracts"]').scrollIntoViewIfNeeded(); await shot("14b-captain-orders"); await page.locator('#sheet [data-a="caporder"][data-o="contracts"]').click(); await page.waitForTimeout(150);
+      const r = await page.evaluate(() => ({ pick: window.__BL_UI.V.pick, lead: window.__BL_UI.V.lead, ok: !!document.querySelector('#sheet [data-a="go"][data-id="contracts"]') }));
+      if (r.pick !== "contracts" || !/^co:/.test(r.lead || "") || !r.ok) errors.push(`${tag}: the contract order didn't open the board with this captain leading (${JSON.stringify(r)})`); else await shot("14c-captain-contract");
+      await tap('#sheet [data-a="close"]'); await tap('[data-a="capone"]'); }
     await tap('[data-a="capopen"]'); await shot("15-captain-sheet"); await tap('[data-a="close"]');
     await page.evaluate(() => window.scrollTo(0, 3000)); await shot("16-garrisons");
     // court and send

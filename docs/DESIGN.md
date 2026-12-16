@@ -313,3 +313,6 @@ Small men are better at quiet work (spying, theft, knives) and slip away more of
 
 ## Your people held (v1.8.23, Renzio's call, 16 Dec)
 Captains, Pillars, children, your spouse and wards can be taken by great houses (lost battles, loud jobs gone wrong, snatches in wartime, wards when war comes). Four ways home, each with its own cost: gold (ransom), risk to an agent (quiet rescue), war (the Pillars storm the cells), or an army (take the keep). Peace sends most home in time; a long war can kill a soldier in the cells, never a child or spouse.
+
+## Captains don't take missions (16 Dec, Renzio and Claude)
+Agents do quiet work, Pillars do loud work in your name, captains lead companies. Captains get orders from their own page instead (a contract, trouble in your lands, drill), using their company's job for the season.
