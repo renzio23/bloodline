@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.23"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.24"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -87,8 +87,23 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       const L = window.BL.sworn(s).filter(id => !s.realm.hold[id].lord.head && !s.realm.hold[id].lord.dominated); L.forEach(id => { s.realm.hold[id].lord.op = 80; }); window.__BL_UI.render(); return L; });
       if (ids.length < 2) errors.push(`${tag}: not enough sworn lords to test unseating (${ids.length})`);
       else { await tap('[data-a="tab"][data-t="court"]'); await tap(`[data-a="unseatopen"][data-id="${ids[0]}"]`); await page.waitForTimeout(150); await shot("13-unseat");
+        // 16 Dec (Renzio): trading keeps with a lord away on campaign broke Home. Now it waits until he's home
+        await ev(id => { const s = window.__BL_UI.S, R = s.realm; R.campaigns.push({ lord: id, target: { kind: "trouble", id }, orders: "careful", wall: null, with: [], co: null, cos: [], left: 1, stage: "march" }); window.__BL_UI.render(); }, ids[0]);
+        if (!(await ev(id => /campaign/.test(window.BL.swapOk(window.__BL_UI.S, id)), ids[0]))) errors.push(`${tag}: can trade keeps with a lord in the field`);
+        if (await ev(id => { const s = window.__BL_UI.S, R = s.realm, L = R.hold[id].lord; R.hold[id].lord = null; window.__BL_UI.V.tab = "home"; window.__BL_UI.render();
+            const broke = document.body.innerText.includes("This page hit a bug"); R.hold[id].lord = L; R.campaigns = []; window.__BL_UI.V.tab = "court"; window.__BL_UI.render(); return broke; }, ids[0])) errors.push(`${tag}: Home breaks on a campaign whose lord is gone`);
         if (!(await has('#sheet [data-a="swapseat"]:not([disabled])'))) errors.push(`${tag}: can't trade seats`); else { await tap('#sheet [data-a="swapseat"]'); await page.waitForTimeout(150); }
         if ((await ev(() => window.BL.seatOf(window.__BL_UI.S))) !== ids[0]) errors.push(`${tag}: the seat didn't move`);
+        // 16 Dec (Renzio): after trading seats Home wouldn't open and the autosave wouldn't load
+        await back(); await tap('[data-a="tab"][data-t="home"]'); await page.waitForTimeout(150); await shot("13a-home-after-swap");
+        { const r = await ev(() => { try { const B = window.BL, s2 = B.load(JSON.stringify(window.__BL_UI.S)); window.__BL_UI.render(); return s2 ? "ok" : "null"; } catch (e) { return String(e && e.stack || e).slice(0, 400); } });
+          if (r !== "ok") errors.push(`${tag}: a save after trading seats won't load: ${r}`); }
+        // a page that hits a bug shows it and the rest of the game still works
+        await ev(() => { window.__keepSL = window.BL.slotsLeft; window.BL.slotsLeft = () => { throw new Error("TEST-BOUNDARY"); }; window.__BL_UI.V.tab = "home"; window.__BL_UI.render(); });
+        if (!(await has("text=This page hit a bug"))) errors.push(`${tag}: a broken page took the game down`); else await shot("13b-page-bug");
+        await tap('[data-a="tab"][data-t="hero"]'); if (await has("text=This page hit a bug")) errors.push(`${tag}: the other tabs broke too`);
+        await ev(() => { window.BL.slotsLeft = window.__keepSL; window.__BL_UI.render(); });
+        await tap('[data-a="tab"][data-t="court"]');
         await tap(`[data-a="unseatopen"][data-id="${ids[1]}"]`); await page.waitForTimeout(150);
         if (!(await has('#sheet [data-a="unseat"][data-k="buy"]:not([disabled])'))) errors.push(`${tag}: can't buy a lord out`);
         else { await tap('#sheet [data-a="unseat"][data-k="buy"]'); await page.waitForTimeout(150); await shot("14-grant-after");

@@ -10,7 +10,7 @@ let HANDLER = 0;
 process.on("exit", () => { if (HANDLER) { console.log(`HANDLER ERRORS: ${HANDLER} tap(s) threw (see above)`); process.exitCode = 1; } });
 module.exports = function phone(page) {
   const loc = page.locator.bind(page);
-  page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|net::/.test(m.text())) { HANDLER++; console.log("HANDLER ERROR:", m.text().slice(0, 300)); } });
+  page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|net::|TEST-BOUNDARY/.test(m.text())) { HANDLER++; console.log("HANDLER ERROR:", m.text().slice(0, 300)); } });
   const seed = process.env.SEED === "random" ? null : (+process.env.SEED || 20261209) >>> 0;
   if (seed != null) page.addInitScript(sd => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
   const shutSheet = async sel => {

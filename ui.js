@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.23";              // keep in step with sw.js
+const APP_VERSION = "v1.8.24";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -147,6 +147,7 @@ function renderTitle() {
     <h1>Bloodline</h1>
     <p class="tag">A text-only dynasty of sword, secrets and the dead.</p>
     ${a && !a.meta.dead ? `<button class="btn primary" data-a="continue"><b>Continue</b><span>${esc(a.meta.name)}, ${esc(a.meta.title)} · ${esc(a.meta.date)} · age ${a.meta.age}</span></button>` : ""}
+    ${V.autoBad ? `<div class="card"><h2>The autosave hit a bug</h2><p class="small muted">It's still here. Export it and send it to Claude with the error, so it can be fixed and you can carry on.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="exportauto"><b>Export the autosave</b></button><button class="btn center" data-a="copyerr"><b>Copy the error</b></button></div></div>` : ""}
     <button class="btn" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
     <button class="btn" data-a="sheet" data-s="saves"><b>Saves</b><span>Load a slot, or import a save file.</span></button>
     <button class="btn" data-a="sheet" data-s="settings"><b>Settings</b><span>Sound, vibration, motion.</span></button>
@@ -174,10 +175,16 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  const head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))} · age ${s.hero.age}</div></div><div class="hgold" aria-label="Gold"><b>${fmt(Math.floor(s.gold))}</b><span>gold</span></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div></header>`;
-  const body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s);
+  let head; try { head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))} · age ${s.hero.age}</div></div><div class="hgold" aria-label="Gold"><b>${fmt(Math.floor(s.gold))}</b><span>gold</span></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div></header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
+  // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
+  let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }
+  catch (e) { V.lastErr = `${APP_VERSION} ${V.tab}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); body = errCard(); }
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + nav;
+}
+function errCard() {
+  return `<div class="card"><h2>This page hit a bug</h2><p class="small muted">Your game is safe. The other tabs, saving and exporting still work. Send Claude the error so it can be fixed.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="copyerr"><b>Copy the error</b></button><button class="btn center" data-a="export"><b>Export this life</b></button></div></div>`;
 }
 // v0.6.7: love (right, green) or fear (left, red), with the middle marked
 const lfBar = b => `<div class="lfbar"><i style="left:${(b + 100) / 2}%"></i></div><div class="lflab"><span>Feared</span><span>Loved</span></div>`;
@@ -397,7 +404,7 @@ function homeAlerts(s) {
   const R = s.realm, lines = [];
   for (const t of R.threats) lines.push(`<b>${esc(HNm(t.id))}</b> besieged by House ${esc(C.HOUSES[t.house].name)} (${fmt(t.men)}): holds ${t.left} more season${t.left === 1 ? "" : "s"}.`);
   for (const id of BL.troubles(s)) { const t = R.hold[id].trouble; lines.push(`<b>${esc(HNm(id))}</b>: ${esc(C.TROUBLES[t.kind].name.toLowerCase())} (${fmt(t.men)}). Rents cut until it's dealt with.`); }
-  for (const c of R.campaigns) { const L = R.hold[c.lord].lord, w = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord); lines.push(`${esc(L.name)}${w.length ? ` and ${w.length === 1 ? esc(R.hold[w[0]].lord.name) : `${w.length} more lords`}` : ""} ${w.length ? "are" : "is"} in the field against ${esc(c.target.kind === "holding" ? HNm(c.target.id) : c.target.kind === "threat" ? `the siege of ${HNm(c.target.id)}` : `trouble at ${HNm(c.target.id)}`)}${c.stage === "siege" ? " (besieging)" : ""}.`); }
+  for (const c of R.campaigns) { const L = R.hold[c.lord] && R.hold[c.lord].lord; if (!L) continue; const w = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord); lines.push(`${esc(L.name)}${w.length ? ` and ${w.length === 1 ? esc(R.hold[w[0]].lord.name) : `${w.length} more lords`}` : ""} ${w.length ? "are" : "is"} in the field against ${esc(c.target.kind === "holding" ? HNm(c.target.id) : c.target.kind === "threat" ? `the siege of ${HNm(c.target.id)}` : `trouble at ${HNm(c.target.id)}`)}${c.stage === "siege" ? " (besieging)" : ""}.`); }
   if (!lines.length) return "";
   const send = BL.sworn(s).length && (R.threats.length || BL.troubles(s).length) ? `<button class="btn" data-a="sendopen"><b>Send a lord to deal with it</b></button>` : "";
   const sum = [R.threats.length && `${R.threats.length} under siege`, BL.troubles(s).length && `${BL.troubles(s).length} in trouble`, R.campaigns.length && `${R.campaigns.length} lord${R.campaigns.length === 1 ? "" : "s"} in the field`].filter(Boolean).join(" · ");
@@ -2165,7 +2172,7 @@ function renderAll() {
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
-  if (V.sheet) { renderSheet(V.sheet); return; }
+  if (V.sheet) { try { renderSheet(V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
   sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll");
 }
 let lastScroll = null;
@@ -2230,7 +2237,11 @@ function importSave(txt) {
 function handle(a, d, el) {
   const s = S;
   switch (a) {
-    case "continue": if (V.auto) { try { startGame(BL.load(V.auto.json)); } catch (e) { toast("Couldn't load the autosave."); } } return;
+    case "continue": if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
+      try { startGame(st); } catch (e) { V.lastErr = `${APP_VERSION} start: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; S = null; V.screen = "title"; toast("Couldn't open the autosave."); rerender(); } } return;
+    case "copyerr": { const t2 = V.lastErr || ""; (navigator.clipboard ? navigator.clipboard.writeText(t2) : Promise.reject()).then(() => toast("Error copied."), () => toast("Couldn't copy.")); return; }
+    case "exportauto": { if (!V.auto) return; const blob = new Blob([V.auto.json], { type: "application/json" }), url = URL.createObjectURL(blob), a2 = document.createElement("a");
+      a2.href = url; a2.download = "bloodline-autosave.json"; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Autosave downloaded."); return; }
     case "new": newLife(); return;
     case "title": V.screen = "title"; render(); return;
     case "totitle": V.screen = "title"; V.sheet = null; S = null; refreshMeta().then(render); return;
