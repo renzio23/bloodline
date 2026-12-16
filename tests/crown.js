@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v1.8.25").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v1.8.26").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
@@ -64,7 +64,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await P.has('[data-a="buildopen"]')) { await tap('[data-a="buildopen"]'); await shot("13-build"); await tap('[data-a="build"][data-k="granary"]:not([disabled])'); await shot("14-built"); await tap('[data-a="close"]'); }
     else errors.push(`${tag}: no build button`);
     await tap('[data-a="tab"][data-t="hero"]'); await shot("15-hero-blades");
-    await tap('[data-a="wield"]'); await shot("16-blade-wielded");
+    { const b = await page.evaluate(() => { const s = window.__BL_UI.S; return window.BL.bladesAt(s, "you").find(x => s.hero.blade !== x); });   // 16 Dec: carry it from the blade's own page
+      if (b) { await tap('[data-a="sec"][data-v="arts"]'); await page.locator(`[data-a="blade"][data-b="${b}"]:visible`).first().click(); await page.waitForTimeout(120); await tap('#sheet [data-a="wield"]'); await shot("16-blade-wielded");
+        if ((await page.evaluate(() => window.__BL_UI.S.hero.blade)) !== b) errors.push(`${tag}: Carry it didn't`); } }
     await tap('[data-a="tab"][data-t="realm"]'); await page.evaluate(() => window.scrollTo(0, 600)); await tap('details[data-k^="ho-"] summary'); await shot("17-holding-wealth");
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="sheet"][data-s="orders"]'); await shot("18-orders"); await tap('[data-a="close"]');
     // High Lord on a dying king's watch: the throne

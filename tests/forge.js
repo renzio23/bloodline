@@ -115,6 +115,17 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="forge"][data-how="church"]'); await shot("forge-confirm"); await page.locator("#bladename").fill("Thornreach"); await tap('[data-a="forge"][data-ok="1"]'); await page.waitForTimeout(200);   // v1.8.2: name and confirm in a pop-up
     const got = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; return BL.bladesAt(s, "you").map(b => BL.bladeKind(b) + ":" + window.BLC.BLADES[b].name); });
     if (!got.some(x => /^spear:Thornreach/.test(x))) errors.push(`${tag}: spear not forged (${got})`);
+    // 16 Dec (Renzio): the Hero page names the starfall blade you carry; tap a blade for its page: carry, give, rename, melt
+    { const b = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, b = BL.bladesAt(s, "you").find(x => window.BLC.BLADES[x].name === "Thornreach"); s.hero.blade = b; BL.sf(s).lore = 100; window.__BL_UI.render(); return b; });
+      await tap('[data-a="sec"][data-v="you"]');
+      if (!(await page.locator('[data-a="blade"]', { hasText: "Thornreach" }).count())) errors.push(`${tag}: the Hero page doesn't name your starfall blade`);
+      await tap('[data-a="sec"][data-v="arts"]'); await page.locator(`.card [data-a="blade"][data-b="${b}"]:visible`).first().click(); await page.waitForTimeout(150); await shot("blade-page");
+      await page.locator("#rebladename").fill("Thornspike"); await tap('#sheet [data-a="renameblade"]');
+      if ((await page.evaluate(b => window.BLC.BLADES[b].name, b)) !== "Thornspike") errors.push(`${tag}: rename didn't take`);
+      if (!(await P.has('#sheet [data-a="meltask"]:not([disabled])'))) errors.push(`${tag}: no Melt it down on the blade's page`);
+      else { await tap('#sheet [data-a="meltask"]'); if (!(await P.has('#sheet [data-a="meltno"]'))) errors.push(`${tag}: melting doesn't ask first`); await shot("blade-melt-ask"); await tap('#sheet [data-a="meltno"]'); }
+      if ((await page.evaluate(b => window.__BL_UI.S.crown.blades[b].at, b)) !== "you") errors.push(`${tag}: Keep it didn't keep it`);
+      await tap('#sheet [data-a="close"]'); await tap('[data-a="sec"][data-v="arts"]'); }
     await tap('[data-a="orestore"][data-id="hollow"]'); await page.waitForTimeout(150);
     if ((await page.evaluate(() => window.BL.sf(window.__BL_UI.S).store)) !== "hollow") errors.push(`${tag}: ore not moved to the Hollow`);
     await page.locator(".card", { hasText: "The starfall forge" }).first().scrollIntoViewIfNeeded(); await shot("forge-after");

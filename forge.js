@@ -246,6 +246,22 @@ if (_jg) BL.judge = function (s, id, how) { const r = _jg.apply(this, arguments)
 const _fc = BL.fallChoose;
 if (_fc) BL.fallChoose = function (s, choice) { const r = _fc.apply(this, arguments); if (choice === "execute") { const t = headsman(s); if (t) say(s, t.trim()); } return r; };
 
+// 16 Dec (Renzio): rename a blade you forged; take a blade back from a captain
+BL.renameBlade = function (s, b, name) {
+  const F = SF(s), B = s.crown && s.crown.blades[b]; if (!B || B.at !== "you" || !F.forged[b]) return "Only a blade you forged, in your hands, can take a new name.";
+  const nm = String(name || "").replace(/\s+/g, " ").trim().slice(0, 28); if (!nm) return "Give it a name.";
+  const old = F.forged[b].name; if (nm === old) return "That's already its name.";
+  F.forged[b].name = nm; if (C.BLADES[b]) C.BLADES[b].name = nm; chron(s, `Renamed ${old} to ${nm}.`);
+  return `${old} is ${nm} now. The smiths cut the new name into the tang.`;
+};
+BL.takeBlade = function (s, b) {
+  const B = s.crown && s.crown.blades[b]; if (!B || !/^cap:/.test(B.at)) return "";
+  const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === B.at);
+  B.at = "you"; if (!s.hero.blade) s.hero.blade = b;
+  if (k) { k.blade = null; k.bond = clamp((k.bond || 0) - 15, 0, 100); }
+  chron(s, `Took ${BL.bladeName(b)} back${k ? ` from ${k.name}` : ""}.`);
+  return k ? `${k.name} hands ${BL.bladeName(b)} back without a word. It stings (-15 bond).` : `${BL.bladeName(b)} is back in your armoury.`;
+};
 BL._forge = { headsman, nickRealm };
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLAR) require("./army.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

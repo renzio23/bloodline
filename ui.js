@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.25";              // keep in step with sw.js
+const APP_VERSION = "v1.8.26";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -381,6 +381,22 @@ function smithCard(s) {
   if (M.dead || F.smith) h += row(`${(M.dead || 0) + (F.smith ? 1 : 0)} of the old smiths`, `Bound to your forge: the old way, but no holy fire${F.smith ? " (Wendric among them)" : ""}.`);
   return `<div class="card"><h2>Your smiths</h2>${h}</div>`;
 }
+function sheetBlade(s) {
+  const b = V.bladeId, B = s.crown && s.crown.blades[b], D = C.BLADES[b], back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  if (!B || !D) return `<h2>Gone</h2><p class="small muted">That blade isn't yours any more.</p>${back}`;
+  const mine = B.at === "you", capK = /^cap:/.test(B.at) ? s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === B.at) : null, carried = s.hero.blade === b;
+  const where = carried ? "You carry it." : mine ? "In your armoury." : capK ? `Carried by ${capK.name}.` : "Not in your hands.";
+  const caps = mine ? s.companies.filter(c => c.captain && !c.captain.blade) : [], melt = mine && BL.canMelt ? BL.canMelt(s, b) : "x";
+  let acts = "";
+  if (mine && !carried) acts += `<button class="btn center primary" data-a="wield" data-b="${esc(b)}"><b>Carry it</b></button>`;
+  if (caps.length) acts += `<label class="lab">Give it to a captain ${ibtn("i-giveb")}</label>${itxt("i-giveb", "Their company fights 8% harder, and it binds them to you (+25 bond). A starfall blade nobody has seen before makes men wonder where it came from.")}<div class="row" style="flex-wrap:wrap;gap:6px">${caps.map(c => `<button class="chip" data-a="giveblade" data-b="${esc(b)}" data-co="${c.id}">${esc(c.captain.name)}</button>`).join("")}</div>`;
+  if (capK) acts += `<button class="btn center" data-a="takeblade" data-b="${esc(b)}"><b>Take it back</b><span>${esc(capK.name.split(" ")[0])} won't like it</span></button>`;
+  if (D.forged && mine) acts += `<label class="lab" for="rebladename">Rename it</label><div class="row"><input type="text" id="rebladename" maxlength="28" value="${esc(V.reblade != null ? V.reblade : D.name)}"><button class="btn center" data-a="renameblade" data-b="${esc(b)}" style="flex:0 0 auto"><b>Save</b></button></div>`;
+  if (mine) acts += V.meltAsk === b
+    ? `<div class="co" style="border-color:var(--bad);margin-top:12px"><p class="small" style="margin:0 0 8px">Melt ${esc(D.name)} down for good? ${D.forged ? "" : "Its name and story are gone, and every house will hear. "}You get the iron back.</p><div class="row"><button class="btn center" data-a="melt" data-id="${esc(b)}" style="border-color:var(--bad)"><b>Yes, melt it</b></button><button class="btn center" data-a="meltno"><b>Keep it</b></button></div></div>`
+    : `<button class="btn center" data-a="meltask" data-b="${esc(b)}" ${melt ? "disabled" : ""} style="margin-top:12px"><b>Melt it down</b><span>${esc(melt || (n => `${n} measure${n === 1 ? "" : "s"} of clean iron`)(D.m || (D.great ? 3 : 2)))}</span></button>`;
+  return `<h2>${esc(D.name)}</h2><p class="small" style="margin:0 0 6px"><span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${D.forged ? ' <span class="pill gold">Forged</span>' : ""}${D.tainted ? ' <span class="pill hollow">Raw Hollow iron</span>' : ""} <span class="muted">${esc(where)}</span></p>${bladeSvg(b)}<p class="small muted" style="margin:4px 0 8px">${esc(D.desc)} It cuts the dead.</p>${acts}${back}`;
+}
 function heroBlades(s) {
   if (!s.crown) return "";
   const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^cap:/.test(s.crown.blades[b].at));
@@ -390,6 +406,10 @@ function heroBlades(s) {
   const body = b => `${bladeSvg(b)}<p class="small muted" style="margin:2px 0 6px">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
     <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>`;
   const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
+  // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
+  const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
+  if (BL.renameBlade) return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head. Tap a blade to carry it, give it, rename it or melt it down.")}
+    ${carried.map(b => rowB(b, "you carry it")).join("")}${rest.map(b => rowB(b, "in your armoury")).join("")}${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return rowB(b, `carried by ${k ? k.name : "a captain who is gone"}`); }).join("")}</div>`;
   return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head.")}
     ${carried.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b> ${pills(b)}<span class="pill gold">You carry it</span></div>${body(b)}</div>`).join("")}
     ${rest.map(b => fold("bl-" + b, `<b>${esc(C.BLADES[b].name)}</b> ${pills(b)}`, body(b), "row-fold")).join("")}
@@ -462,7 +482,7 @@ function tabHero(s) {
   const P1 = `<div class="card"><h2>${BL.isKnight && BL.isKnight(s) ? (h.sex === "f" ? "Dame " : "Ser ") : ""}${esc(h.name)}${h.epithet ? `, <span class="gold">${esc(h.epithet)}</span>` : ""}</h2><p class="small muted" style="margin:0">Age ${h.age}${BL.heroBuildOf ? ` · ${(BL.heroBuildOf(s), esc(BL.buildText(s.hero)))}` : ""}${s.dyn && s.dyn.gen > 1 ? ` · generation ${s.dyn.gen}` : ""}${s.origin ? ` · ${esc(C.ORIGINS[s.origin].short)} origin` : ""}</p>
     ${fold("traits", `<span class="row" style="gap:6px">${h.traits.map(t => `<span class="chip">${esc(C.TRAITS[t].name)}</span>`).join("")}</span>`, h.traits.map(t => `<p class="small" style="margin:4px 0"><b>${esc(C.TRAITS[t].name)}</b> <span class="muted">${esc(C.TRAITS[t].desc)}</span></p>`).join(""))}</div>
   <div class="card"><h2>Attributes</h2><div class="grid3">${C.STATS.map(k => `<div class="stat"><div class="k">${C.STAT_NAMES[k]}</div><div class="v">${h.stats[k]}</div></div>`).join("")}</div>
-    ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Knighthood</dt><dd>${h.knight ? (h.knight.stripped ? "Stripped, for the dark arts" : `Knighted by ${esc(h.knight.by)}, year ${h.knight.year}`) : `Not yet · deeds ${Math.min(h.kd || 0, C.KNIGHT_DEEDS || 4)} / ${C.KNIGHT_DEEDS || 4}`}</dd><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
+    ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Knighthood</dt><dd>${h.knight ? (h.knight.stripped ? "Stripped, for the dark arts" : `Knighted by ${esc(h.knight.by)}, year ${h.knight.year}`) : `Not yet · deeds ${Math.min(h.kd || 0, C.KNIGHT_DEEDS || 4)} / ${C.KNIGHT_DEEDS || 4}`}</dd><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${h.blade && C.BLADES[h.blade] ? `<button class="chip" data-a="blade" data-b="${esc(h.blade)}">${esc(C.BLADES[h.blade].name)}</button> <span class="dim small">starfall ${esc(BL.bladeKind ? BL.bladeKind(h.blade) : "sword")}</span>` : ["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
   <div class="card"><h2>Sword <span class="pill gold">${R[sr]}</span></h2>
     <div class="barrow"><span>${nextSw ? `To ${R[sr + 1]}` : "Mastered"}</span><b>${nextSw ? `${fmt(h.sword - C.SWORD_XP[sr])} / ${fmt(nextSw - C.SWORD_XP[sr])}` : fmt(h.sword)}</b></div>${bar(h.sword - C.SWORD_XP[sr], nextSw ? nextSw - C.SWORD_XP[sr] : 1, "#d8ac3c")}
     ${fold("techs", `Techniques <span class="dim">· ${esc(C.SWORD_TECH[sr].split(":")[0])}</span>`, C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<p class="small" style="margin:4px 0"><b>${R[i]}</b> ${esc(t)}</p>`).join(""))}</div>`;
@@ -913,13 +933,14 @@ function sheetAgents(s) {
 }
 function sheetMission(s) {
   const M = V.mis || (V.mis = {}), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
-  if (!M.type) return `<h2>Send on a mission</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, your agent may be caught, and may talk.</p>${Object.keys(C.MISSIONS).filter(k => C.MISSIONS[k].tgt !== "held" || (s.held || []).length).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
+  const whoO = M.who ? BL.missionWho(s, M.who) : null;
+  if (!M.type) return `<h2>${whoO ? `Send ${esc(whoO.name)}` : "Send on a mission"}</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, ${whoO ? "they" : "your agent"} may be caught${whoO ? "" : ", and may talk"}.</p>${Object.keys(C.MISSIONS).filter(k => (C.MISSIONS[k].tgt !== "held" || (s.held || []).length) && (!M.who || BL.operatives(s, k).some(o => o.ref === M.who))).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k).filter(o => !M.who || o.ref === M.who); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
   const T = BL.missionTargets(s, M.type);
   if (!M.key) return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(C.MISSIONS[M.type].desc)}</p>${T.map(t => `<button class="btn" data-a="misset" data-k="key" data-v="${esc(t.key)}"><b>${esc(t.name)}</b><span>${fmt(BL.missionCost(s, M.type, t.key))} gold${t.house && t.house !== "church" && s.intr.net[t.house] ? " · your network is there" : ""}</span></button>`).join("")}<button class="btn center" data-a="misset" data-k="type" data-v=""><b>Back</b></button>`;
   const t = T.find(x => x.key === M.key), cost = BL.missionCost(s, M.type, M.key);
   // v1.8.22: a Pillar can ride with them as escort
-  const ES = BL.escorts ? BL.escorts(s, M.type, null) : []; if (M.esc && !ES.some(w => w.id === +M.esc)) M.esc = null;
-  const O = BL.operatives(s, M.type).filter(o => !M.esc || o.ref !== "wall:" + M.esc);
+  const ES = BL.escorts ? BL.escorts(s, M.type, M.who || null) : []; if (M.esc && !ES.some(w => w.id === +M.esc)) M.esc = null;
+  const O = BL.operatives(s, M.type).filter(o => (!M.esc || o.ref !== "wall:" + M.esc) && (!M.who || o.ref === M.who));
   const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
   return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${s.gold < cost ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
 }
@@ -1249,7 +1270,15 @@ function sheetPillar(s) {
     <h3 class="sub" style="margin-top:16px">In your Pillars</h3><p class="small" style="margin:3px 0">${pg && !pg.old ? `Sworn ${esc(pg.sworn)}, to ${esc(pg.ruler)}.` : "Sworn before the Book was kept."} ${esc(cap1(w.why || (pg && pg.why) || ""))}</p>
     <p class="small muted" style="margin:3px 0">${w.battles ? `Rode in ${w.battles} battle${w.battles === 1 ? "" : "s"} at your side.` : "No battles at your side yet."}</p>
     <button class="btn center" data-a="sheet" data-s="book"><b>Their deeds, in the Book of Pillars</b><span>${pg && pg.deeds.length ? `${pg.deeds.length} written` : "Nothing written yet"}</span></button>
-    <div class="row" style="margin-top:10px"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}<button class="btn center" data-a="wallrelease" data-id="${w.id}"><b>Release</b></button></div>${sparBtn(s, "wall:" + w.id)}${back}`;
+    <div class="row" style="margin-top:10px"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}</div>${sparBtn(s, "wall:" + w.id)}${pillarMisBtn(s, w)}
+    ${V.relAsk === w.id ? `<div class="co" style="border-color:var(--bad);margin-top:14px"><p class="small" style="margin:0 0 8px">Release ${esc(w.name)} from vows meant for life? ${w.sex === "f" ? "She" : "He"} leaves your service, and the Book keeps ${w.sex === "f" ? "her" : "his"} page.</p><div class="row"><button class="btn center" data-a="wallrelease" data-id="${w.id}" style="border-color:var(--bad)"><b>Yes, release</b></button><button class="btn center" data-a="relno"><b>Keep them</b></button></div></div>` : `<button class="btn center" data-a="relask" data-id="${w.id}" style="margin-top:14px;border-color:var(--bad)"><b>Release from the Pillars</b></button>`}${back}`;
+}
+// 16 Dec (Renzio): send a Pillar on a mission from their own page
+function pillarMisBtn(s, w) {
+  if (!s.intr || !BL.operatives) return "";
+  const ref = "wall:" + w.id, types = Object.keys(C.MISSIONS).filter(k => BL.operatives(s, k).some(o => o.ref === ref) && BL.missionTargets(s, k).length);
+  const why = w.held ? "Held by another house." : w.away ? "Away on a mission." : !types.length ? "Nothing they can do right now." : `${types.map(k => C.MISSIONS[k].name).join(", ")}. Or ride as escort when you send an agent.`;
+  return `<button class="btn" data-a="wallmis" data-id="${w.id}" ${types.length && !w.away && !w.held ? "" : "disabled"}><b>Send on a mission</b><span>${esc(why)}</span></button>`;
 }
 // v1.3.2: the Book of Pillars, a page for every knight who ever swore to you or your line
 function sheetBook(s) {
@@ -1790,6 +1819,7 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);
+  else if (name === "blade") h = sheetBlade(s);
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);
@@ -2216,6 +2246,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "cname") V.create.name = t.value;
   if (t.id === "bladename") V.bladeName = t.value;
+  if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); autosave(); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
@@ -2293,7 +2324,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+    case "close": if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
@@ -2311,7 +2342,7 @@ function handle(a, d, el) {
     case "hiresmith": deedRes("A smith", () => d.id === "halloran" ? BL.hireHalloran(s) : BL.hireMaster(s)); changed({ keep: true }); return;
     case "dkren": V.dkRen = +d.i; rerender(); return;
     case "dkname": { const el = document.getElementById("dkname"), t = BL.renameDK(S, +d.i, el ? el.value : ""); V.dkRen = null; if (t) toast(t); changed({ keep: true }); return; }
-    case "melt": if (window.confirm && !window.confirm("Melt it down for good?")) return; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
+    case "melt": if (V.sheet !== "blade" && window.confirm && !window.confirm("Melt it down for good?")) return; V.meltAsk = null; if (V.sheet === "blade") V.sheet = null; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
     case "orestore": { const t = BL.setOreStore(s, d.id); if (t) toast(t); changed({ keep: true }); return; }
     case "forge":   // v1.8.2 (Renzio): first a pop-up to name it and confirm; only then is anything spent
       if (!d.ok) { const sp = el && el.querySelector("span"); V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
@@ -2550,7 +2581,10 @@ function handle(a, d, el) {
     case "swear": deedRes("Sworn", () => BL.swear(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); return;
     case "wallgift": deedRes("A gift", () => BL.wallGift(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
     case "keeper": toast(BL.makeKeeper(s, +d.id)); changed({ keep: true }); return;
-    case "wallrelease": if (!window.confirm || window.confirm("Release them from vows meant for life?")) { deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); } return;
+    case "relask": V.relAsk = +d.id; rerender(); return;   // 16 Dec (Renzio): an in-game "are you sure", at the bottom of the page
+    case "relno": V.relAsk = null; rerender(); return;
+    case "wallrelease": V.relAsk = null; if (V.sheet === "pillar") V.sheet = null; deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); return;
+    case "wallmis": V.mis = { who: "wall:" + d.id }; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;
     case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
@@ -2568,7 +2602,12 @@ function handle(a, d, el) {
     case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;
     case "back": deedRes("A claimant", () => BL.backClaimant(s, d.c)); SFX.horn(); changed({ keep: true }); return;
     case "wield": toast(BL.wieldBlade(s, d.b)); changed({ keep: true }); return;
-    case "giveblade": if (!window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
+    case "blade": V.bladeId = d.b; V.meltAsk = null; V.reblade = null; V.bladeBack = V.sheet; V.sheet = "blade"; rerender(); return;   // 16 Dec
+    case "meltask": V.meltAsk = d.b; rerender(); return;
+    case "meltno": V.meltAsk = null; rerender(); return;
+    case "takeblade": toast(BL.takeBlade(s, d.b)); changed({ keep: true }); return;
+    case "renameblade": { const el = document.getElementById("rebladename"); toast(BL.renameBlade(s, d.b, el ? el.value : "")); V.reblade = null; changed({ keep: true }); return; }
+    case "giveblade": if (V.sheet === "blade" || !window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
     case "reveal": if (!window.confirm || window.confirm("Reveal yourself to the realm? This can never be undone.")) { const t = BL.reveal(s, "choice"); s.report = [t]; s.repDate = "The reveal"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "capset": toast(BL.replaceCaptain(s, V.capCo, d.k)); V.sheet = null; changed(); return;
     case "housedone": BL.houseDone(s, (V.house.name || V.houseDefault || "Ashborne").trim(), (V.house.words || C.WORDS_SUGGEST[0]).trim(), Object.assign({}, V.banner)); V.banner = null; SFX.level(); changed(); return;

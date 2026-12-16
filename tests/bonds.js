@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.25"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.26"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -60,7 +60,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     else { await page.locator('[data-a="pillar"]').last().scrollIntoViewIfNeeded(); await shot("03a-pillar-rows"); await page.locator('[data-a="pillar"]').last().click(); await page.waitForTimeout(150);
       if (await has('#sheet [data-a="info"][data-k="i-post"]')) { await tap('#sheet [data-a="info"][data-k="i-post"]'); if (!(await page.locator('#sheet .itxt', { hasText: "In the yard they drill" }).count())) errors.push(`${tag}: the post's (i) doesn't open`); } else errors.push(`${tag}: no (i) by Post`);
       for (const x of ["Weapon", "Build", " cm", "Before the Pillars", "In your Pillars"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the Pillar's page has no ${x}`);
-      await shot("03b-pillar-page"); }
+      await shot("03b-pillar-page");
+      // 16 Dec (Renzio): Send on a mission from the page; Release at the very bottom, with an in-game check
+      if (!(await has('#sheet [data-a="wallmis"]'))) errors.push(`${tag}: no Send on a mission on the Pillar page`);
+      const order = await ev(() => [...document.querySelectorAll("#sheet button")].map(b => b.dataset.a).slice(-2).join(","));
+      if (order !== "relask,close") errors.push(`${tag}: Release isn't at the bottom (${order})`);
+      await tap('#sheet [data-a="relask"]'); if (!(await has('#sheet [data-a="relno"]'))) errors.push(`${tag}: Release doesn't ask first`); else { await shot("03c-release-ask"); await tap('#sheet [data-a="relno"]'); }
+      if (!(await ev(() => window.__BL_UI.S.court.wall.length))) errors.push(`${tag}: Keep them didn't keep them`);
+      if (await has('#sheet [data-a="wallmis"]:not([disabled])')) { await tap('#sheet [data-a="wallmis"]'); if (!(await page.locator('#sheet h2', { hasText: "Send " }).count())) errors.push(`${tag}: the mission page didn't open`); else await shot("03d-pillar-mission"); await tap('#sheet [data-a="close"]'); }
+    }
     { const lance = await ev(() => { const w = window.__BL_UI.S.court.wall.find(x => x.legend === "lance"); return w ? window.BL.armsText(window.BL.armsOf(w)) : null; }); if (lance && !/Riverwind/.test(lance)) errors.push(`${tag}: the River Lance has no Riverwind (${lance})`); }
     if (await has('#sheet [data-a="keeper"]')) { await tap('#sheet [data-a="keeper"]'); await page.waitForTimeout(150); } else errors.push(`${tag}: no First Pillar button at Lord`);
     // v1.8.16: guard posts: set one yourself, hand it back, the guard line on the card
