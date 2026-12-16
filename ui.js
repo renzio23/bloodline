@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.34";              // keep in step with sw.js
+const APP_VERSION = "v1.8.35";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -850,7 +850,8 @@ function tabCourt(s) {
 const traitPills = (list, T) => list.map(t => `<span class="pill" title="${esc(T[t].desc)}">${esc(T[t].name)}</span>`).join(" ");
 function asksCard(s) {
   const K = s.court; if (!K || !K.asks.length) return "";
-  return `<div class="card" style="border-color:#6d5a2a"><h2>Your council asks <span class="pill">${K.asks.length}</span></h2>${K.asks.map(a => `<div class="co"><div class="top"><b>${esc(a.title)}</b><span class="pill">${esc(BL.seatName(s, a.seat))}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(a.text)} <span class="dim">${esc(a.who)} would say: ${esc((a.opts.find(o => o[0] === a.def) || a.opts[0])[1].toLowerCase())}.</span></p><div class="row">${a.opts.map(o => `<button class="btn center" data-a="askans" data-id="${a.id}" data-k="${o[0]}"><b>${esc(o[1])}</b></button>`).join("")}</div></div>`).join("")}<p class="tiny dim" style="margin:6px 0 0">Unanswered asks lapse after two seasons. Trust a seat more in the Court tab and it acts alone.</p></div>`;
+  return `<div class="card" style="border-color:#6d5a2a"><h2>Your council asks <span class="pill">${K.asks.length}</span></h2>${K.asks.map(a => { const L0 = a.kind === "plot" && s.realm && s.realm.hold[a.key] && s.realm.hold[a.key].lord, ot = t => L0 && L0.sex === "f" ? t.replace(/\bhim\b/g, "her") : t;   // v1.8.35: asks saved before the fix said "him" for a lady
+    return `<div class="co"><div class="top"><b>${esc(a.title)}</b><span class="pill">${esc(BL.seatName(s, a.seat))}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(a.text)} <span class="dim">${esc(cap1(String(a.who || "")))} would say: ${esc(ot((a.opts.find(o => o[0] === a.def) || a.opts[0])[1]).toLowerCase())}.</span></p><div class="row">${a.opts.map(o => `<button class="btn center" data-a="askans" data-id="${a.id}" data-k="${o[0]}"><b>${esc(ot(o[1]))}</b></button>`).join("")}</div></div>`; }).join("")}<p class="tiny dim" style="margin:6px 0 0">Unanswered asks lapse after two seasons. Trust a seat more in the Court tab and it acts alone.</p></div>`;
 }
 // v0.6.6: the council around a table. Tap a seat to manage it.
 const SEAT_SHORT = { keeper: "1st Pillar", watch: "Watch", hand: "Hand", treasurer: "Coin", marshal: "Marshal", spymaster: "Spies", justice: "Justice", scholar: "Scholar" };

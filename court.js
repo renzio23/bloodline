@@ -239,7 +239,7 @@ function makeAsks(s) {
   if (K.seats.spymaster) {
     const w = BL.seatWork(s, "spymaster");
     const sus = BL.sworn(s).filter(id => R.hold[id].lord.op < 30 && !(R.hold[id].lord.watched > s.turn) && !R.hold[id].lord.head);
-    if (sus.length && chance(s, clamp(0.2 + w * 0.06, 0.2, 0.75))) { const id = sus[0], L = R.hold[id].lord; ask(s, "spymaster", { kind: "plot", key: id, title: `${L.name} is plotting`, text: `${L.name} of ${hm(id)} has been writing to other houses and counting ${his(L)} spears. Opinion of you: ${Math.round(L.op)}.`, cost: 200, opts: [["gift", "Win him back (200 gold)"], ["arrest", "Arrest him"], ["watch", "Keep watching"]], def: s.gold >= 600 ? "gift" : "watch" }); }
+    if (sus.length && chance(s, clamp(0.2 + w * 0.06, 0.2, 0.75))) { const id = sus[0], L = R.hold[id].lord; ask(s, "spymaster", { kind: "plot", key: id, title: `${L.name} is plotting`, text: `${L.name} of ${hm(id)} has been writing to other houses and counting ${his(L)} spears. Opinion of you: ${Math.round(L.op)}.`, cost: 200, opts: [["gift", `Win ${him(L)} back (200 gold)`], ["arrest", `Arrest ${him(L)}`], ["watch", "Keep watching"]], def: s.gold >= 600 ? "gift" : "watch" }); }
   }
   if (K.seats.hand && chance(s, 0.3)) {
     const ids = BL.sworn(s).filter(id => R.hold[id].lord.op < 55); if (ids.length) { const id = pick(s, ids), L = R.hold[id].lord; ask(s, "hand", { kind: "favour", key: id, title: `${L.name} asks for help`, text: `A poor harvest at ${hm(id)}. ${L.name} asks for 150 gold.`, cost: 150, opts: [["yes", "Give it"], ["no", "Refuse"]], def: s.gold >= 800 ? "yes" : "no" }); }

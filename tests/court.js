@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.34"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.35"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -127,6 +127,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // King: six seats and seven swords
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.becomeKing(s, "usurp"); BL.refreshCourt(s); window.__BL_UI.render(); }); await resolve();
     await tap('[data-a="tab"][data-t="court"]'); await shot("20-king-court");
+    // v1.8.35 (Renzio): "why is the pronoun him for a lady?" A plotting lady's ask says her, and the adviser's name starts with a capital
+    { const r = await ev(() => { const s = window.__BL_UI.S, BL = window.BL, R = s.realm; const id = Object.keys(R.hold).find(x => R.hold[x].liege === "you" && R.hold[x].lord) || Object.keys(R.hold).find(x => R.hold[x].lord);
+        R.hold[id].liege = "you"; const L = R.hold[id].lord; L.sex = "f"; L.name = "Lady Edda Rook"; s.pending = null; s.stack = []; s.queue = []; s.flow = "act";
+        s.court.asks.push({ id: 9901, seat: "spymaster", kind: "plot", key: id, title: "Lady Edda Rook is plotting", text: "Old text.", cost: 200, opts: [["gift", "Win him back (200 gold)"], ["arrest", "Arrest him"], ["watch", "Keep watching"]], def: "gift", who: "the Pale Envoy", t: s.turn });
+        window.__BL_UI.V.tab = "home"; window.__BL_UI.V.sheet = null; window.__BL_UI.render(); const c = [...document.querySelectorAll(".card")].find(x => /Lady Edda Rook is plotting/.test(x.textContent)); return c ? c.textContent : ""; });
+      if (!r || /\bhim\b/.test(r) || !/Win her back/.test(r) || /the Pale Envoy would/.test(r)) errors.push(`${tag}: a lady's plot ask is wrong (${r.slice(0, 160)})`); }
     await ctx.close();
   }
   await browser.close(); server.close();
