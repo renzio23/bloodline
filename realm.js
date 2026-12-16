@@ -652,20 +652,50 @@ BL.sendCampaign = function (s, o) {
   for (const id of withL) { const L2 = R.hold[id].lord; L2.op = clamp(L2.op + (L2.traits.includes("glory") ? 6 : 3), 0, 100); }
   return `${L.name}${withL.length ? ` and ${withL.map(id => R.hold[id].lord.name).join(" and ")}` : ""} ride${withL.length ? "" : "s"} out${ward ? ` with ${ward.name} of the Pillars` : ""}${co ? ` ${ward ? "and" : "with"} ${co.captain.name} at ${L.sex === "f" ? "her" : "his"} side` : ""}.`;
 };
+/* v1.8.29: one place for a campaign's strengths, used by the season's roll and by the odds Send a lord shows.
+   c: a campaign ({ lord, with, cos, co, wall, target, stage }). gone: the task is already over. */
+function campPower(s, c) {
+  const R = s.realm, r = R.hold[c.lord], L = r.lord, co = c.co ? s.companies.find(x => x.id === c.co) : null, ward = c.wall && BL.wallById ? BL.wallById(s, c.wall) : null, minder = ward || (co && co.captain);
+  let enemy = 0, terrain = "plains", tname = "", gone = "";
+  const t = c.target;
+  if (t.kind === "trouble") { const tr = R.hold[t.id].trouble; if (!tr) gone = "trouble"; else { enemy = tr.men * (tr.kind === "bandits" ? 0.75 : tr.kind === "raiders" ? 0.9 : 0.85); tname = `${C.TROUBLES[tr.kind].name.toLowerCase()} at ${hm(t.id)}`; terrain = HD(t.id).terrain; } }
+  else if (t.kind === "threat") { const th = R.threats.find(x => x.id === t.id); if (!th) gone = "threat"; else { enemy = th.men * 0.95 * C.HOUSES[th.house].q; tname = `House ${C.HOUSES[th.house].name}'s siege of ${hm(t.id)}`; terrain = HD(t.id).terrain; } }
+  else { const tr = R.hold[t.id]; if (tr.liege === "you") gone = "mine"; else { const D = BL.defenders(s, t.id); enemy = (c.stage === "siege" ? 0 : D.field * 0.9 * D.q); tname = hm(t.id); terrain = HD(t.id).terrain; } }
+  const lent = (c.cos || []).map(id => s.companies.find(x => x.id === id)).filter(Boolean);
+  const withIds = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you"), allies = withIds.map(id => R.hold[id]);
+  const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + withIds.reduce((a, id) => a + R.hold[id].levy * 0.85 * (HD(id).q || 1), 0) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x), 0);
+  const ratio = mine / Math.max(1, enemy), glory = L.traits.includes("glory");
+  const gen = (L.gen + (minder ? (minder.skill || 0) / 3 : 0)) * 0.04;
+  const mu = Math.log(Math.max(1e-6, ratio)) * 1.6 + gen + (glory ? 0.1 : 0);
+  return { gone, co, ward, minder, enemy, tname, terrain, lent, withIds, allies, mine, ratio, mu };
+}
+const phi = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2); return x >= 0 ? (1 + y) / 2 : (1 - y) / 2; };
+/* v1.8.29 (Renzio): the odds Send a lord shows, worked out the way the season rolls it. o: { lord, with, co, cos, wall, target, orders }.
+   win: chance of winning the fight (the field battle before a siege); wait: careful orders and too weak, so he holds back instead;
+   siege: seasons of siege after the field (holdings); coward: a coward may hold back anyway (60% while under 1.6 to 1, no minder). */
+BL.campaignOdds = function (s, o) {
+  const R = s.realm; if (!R.hold[o.lord] || !R.hold[o.lord].lord) return null;
+  const c = { lord: o.lord, with: o.with || [], cos: o.cos || (o.co ? [o.co] : []), co: o.co || null, wall: o.wall || null, target: o.target, stage: "march" };
+  // the roll comes at the end of the season, after levies grow back (+7% of full) and trouble grows (+8%): look ahead to then
+  const keep = [];
+  for (const id in R.hold) { const r = R.hold[id], H = HD(id); keep.push([r, r.levy, r.trouble ? r.trouble.men : null]); r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07)); if (r.trouble) r.trouble.men = Math.round(r.trouble.men * 1.08); }
+  let P; try { P = campPower(s, c); } finally { for (const [r, lv, tm] of keep) { r.levy = lv; if (tm != null && r.trouble) r.trouble.men = tm; } }
+  if (P.gone) return null; const L = R.hold[o.lord].lord;
+  const win = P.enemy > 0 ? clamp(Math.round(phi(P.mu / 0.8) * 100), 1, 99) : 100;
+  const diff = win >= 80 ? "Easy" : win >= 55 ? "Even" : win >= 30 ? "Hard" : "Deadly";
+  const wait = P.enemy > 0 && (o.orders || "careful") === "careful" && P.ratio < 1.3 && !L.traits.includes("glory");
+  const coward = P.enemy > 0 && L.traits.includes("coward") && P.ratio < 1.6 && !P.minder;
+  return { win, diff, wait, coward, ratio: P.ratio, mine: Math.round(P.mine), enemy: Math.round(P.enemy), siege: o.target.kind === "holding" ? Math.max(0, BL.holdout(s, o.target.id) - 1) : 0 };
+};
 function campaignsTick(s) {
   const R = s.realm;
   R.campaigns = R.campaigns.filter(c => {
     const r = R.hold[c.lord]; if (!r || !r.lord || r.liege !== "you") return false;
-    const L = r.lord, co = c.co ? s.companies.find(x => x.id === c.co) : null, ward = c.wall && BL.wallById ? BL.wallById(s, c.wall) : null, minder = ward || (co && co.captain);
-    let enemy = 0, eq = 1, terrain = "plains", tname = "";
-    const t = c.target;
-    if (t.kind === "trouble") { const tr = R.hold[t.id].trouble; if (!tr) { say(s, `${L.name} found the trouble at ${hm(t.id)} already over and rode home.`); return false; } enemy = tr.men * (tr.kind === "bandits" ? 0.75 : tr.kind === "raiders" ? 0.9 : 0.85); tname = `${C.TROUBLES[tr.kind].name.toLowerCase()} at ${hm(t.id)}`; terrain = HD(t.id).terrain; }
-    else if (t.kind === "threat") { const th = R.threats.find(x => x.id === t.id); if (!th) { say(s, `${L.name} arrived at ${hm(t.id)} to find the siege already over.`); return false; } enemy = th.men * 0.95 * C.HOUSES[th.house].q; tname = `House ${C.HOUSES[th.house].name}'s siege of ${hm(t.id)}`; terrain = HD(t.id).terrain; }
-    else { const tr = R.hold[t.id]; if (tr.liege === "you") return false; const D = BL.defenders(s, t.id); enemy = (c.stage === "siege" ? 0 : D.field * 0.9 * D.q); tname = hm(t.id); terrain = HD(t.id).terrain; }
-    const lent = (c.cos || []).map(id => s.companies.find(x => x.id === id)).filter(Boolean);
-    c.with = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you"); const allies = c.with.map(id => R.hold[id]);
-    const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + c.with.reduce((a, id) => a + R.hold[id].levy * 0.85 * (HD(id).q || 1), 0) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x), 0);
-    const ratio = mine / Math.max(1, enemy);
+    const L = r.lord, P = campPower(s, c), t = c.target;
+    if (P.gone === "trouble") { say(s, `${L.name} found the trouble at ${hm(t.id)} already over and rode home.`); return false; }
+    if (P.gone === "threat") { say(s, `${L.name} arrived at ${hm(t.id)} to find the siege already over.`); return false; }
+    if (P.gone) return false;
+    const { co, ward, minder, enemy, tname, lent, allies, ratio } = P; c.with = P.withIds;
     const glory = L.traits.includes("glory"), coward = L.traits.includes("coward"), honest = L.traits.includes("honest") || !!minder;
     // talking a rebel down
     if (t.kind === "trouble" && R.hold[t.id].trouble.kind === "rebel" && c.orders === "talk" && chance(s, 0.35 + s.hero.stats.presence * 0.02)) {
@@ -675,8 +705,7 @@ function campaignsTick(s) {
     if (enemy > 0 && holdBack) { say(s, `Dispatch from ${L.name}: "The enemy at ${tname} is too strong. I hold my ground and await your word."`); c.wait = (c.wait || 0) + 1; return c.wait < 3; }
     let won = true, lossY = 0, lossT = 0;
     if (enemy > 0) {
-      const gen = (L.gen + (minder ? minder.skill / 3 : 0)) * 0.04;
-      const x = Math.log(ratio) * 1.6 + gen + (glory ? 0.1 : 0) + gauss(s) * 0.8;
+      const x = P.mu + gauss(s) * 0.8;   // v1.8.29: BL.campaignOdds shows exactly this roll
       won = x > 0; lossY = clamp(0.06 + 0.12 * sig(-x * 1.5), 0.04, 0.35); lossT = clamp(0.1 + 0.25 * sig(x * 1.5), 0.05, 0.5);
       r.levy = Math.round(r.levy * (1 - lossY)); for (const h of allies) h.levy = Math.round(h.levy * (1 - lossY)); for (const x2 of lent) x2.men = Math.round(x2.men * (1 - lossY));
       s.companies = s.companies.filter(x2 => x2.men > 0);

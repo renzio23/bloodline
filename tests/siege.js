@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8791/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.28"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.29"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -49,6 +49,10 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="home"]'); await page.locator(".card", { hasText: "Siege of" }).first().scrollIntoViewIfNeeded(); await shot("03-siege");
     const sc = await page.locator(".card", { hasText: "Siege of" }).first().innerText();
     if (!/unknown/.test(sc) || !/River crossing/.test(sc) || !/Generous terms/.test(sc)) errors.push(`${tag}: siege card missing unknown food, trait or terms (${sc.slice(0, 120)})`);
+    // v1.8.29 (Renzio): the odds of storming and how long waiting takes, on the card and on the actions
+    if (!/Storm it/.test(sc) || !/Starved out in about/.test(sc) || !(await has('.card [data-odds]'))) errors.push(`${tag}: siege card has no storm odds or outlook (${sc.slice(0, 160)})`);
+    { const o = await ev(() => { const s = window.__BL_UI.S, O = window.BL.stormOdds(s), A = window.BL.siegeActions(s); return { win: O.win, st: (A.find(a => a.id === "siege_storm") || {}).desc, sv: (A.find(a => a.id === "siege_starve") || {}).desc, shown: +document.querySelector(".card [data-odds]").dataset.odds }; });
+      if (o.shown !== o.win || !o.st.includes(`about ${o.win}%`) || !/Starved out/.test(o.sv)) errors.push(`${tag}: storm/starve actions don't show the odds (${JSON.stringify(o)})`); }
     await page.locator('[data-a="siegemind"][data-p="1"]').first().click(); await page.waitForTimeout(200);
     if ((await page.locator(".card", { hasText: "Siege of" }).first().innerText()).includes("unknown")) errors.push(`${tag}: parley didn't reveal their stores`);
     // wear them down, then their herald comes; accept, and keep your word
@@ -62,6 +66,27 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!(await keep.count())) errors.push(`${tag}: fall choices don't say which keep your word`);
       else { await keep.click(); await page.waitForTimeout(200); }
       const T = await ev(() => window.__BL_UI.S.terms); if (!T || T.kept !== 1) errors.push(`${tag}: keeping terms not counted (${JSON.stringify(T)})`); }
+    // v1.8.29 (Renzio): Send a lord shows its odds, the same as BL.campaignOdds; a busy season's repeats fold into one line
+    await ev(() => { const s = window.__BL_UI.S, BL = window.BL, R = s.realm; s.pending = null; s.stack = []; s.queue = []; s.flow = "act"; s.siege = null;
+      const id = BL.direct(s)[0]; R.hold[id].trouble = { kind: "raiders", men: 400, since: s.turn };
+      const ids = Object.keys(R.hold).filter(x => R.hold[x].liege === "aurel" || R.hold[x].liege === "talbrook").slice(0, 1);
+      for (const x of ids) { R.hold[x].liege = "you"; R.hold[x].lord = R.hold[x].lord || { name: "Lord Test Marrow", sex: "m", traits: ["loyal"], gen: 4, op: 70, opL: 0 }; R.hold[x].lord.op = 70; R.hold[x].lord.traits = ["loyal"]; }
+      window.__BL_UI.V.send = {}; window.__BL_UI.V.sheet = "send"; window.__BL_UI.render(); });
+    await page.waitForTimeout(150); await shot("07a-send-odds");
+    { const o = await ev(() => { const s = window.__BL_UI.S, V = window.__BL_UI.V, [kind, id] = V.send.target.split(":"); const A = window.BL.campaignOdds(s, { lord: V.send.lord, with: [], target: { kind, id }, orders: V.send.orders || "careful" }); const el = document.querySelector("#sheet [data-sendodds]"); return { win: A && A.win, shown: el ? +el.dataset.sendodds : null, pills: document.querySelectorAll("#sheet [data-sodds]").length }; });
+      if (o.win == null || o.shown !== o.win || o.pills < 2) errors.push(`${tag}: Send a lord doesn't show the odds (${JSON.stringify(o)})`); }
+    await ev(() => { const s = window.__BL_UI.S; window.__BL_UI.V.sheet = null; s.repDate = "Spring, year 9";
+      s.report = ["Victory at Wolfgap. You lost 10 men; they lost 90. +400 gold, +12 renown.", "Wages: -50 gold.", "Victory at the Barrow Downs. You lost 20 men; they lost 60. +300 gold, +8 renown.", "Victory at Ashford. You lost 5 men; they lost 40. +540 gold, +4 renown."];
+      s.sys = ["[SYSTEM] Generalship 1 → 2.", "[SYSTEM] Sword xp +12."]; window.__BL_UI.render(); });
+    await tap('[data-a="tab"][data-t="home"]'); await page.waitForTimeout(150);
+    { const g = page.locator('.card.log details.grp[data-n="3"]').first(); const t = (await g.count()) ? await g.innerText() : "";
+      if (!/3 victories/.test(t) || !/\+1,240 gold/.test(t) || !/\+24 renown/.test(t)) errors.push(`${tag}: repeated victories not folded on Home (${t.slice(0, 120)})`);
+      else { await g.locator("summary").click(); await page.waitForTimeout(100); if (!(await g.locator("p", { hasText: "Barrow Downs" }).count())) errors.push(`${tag}: tapping the group didn't show each line`); }
+      await g.scrollIntoViewIfNeeded().catch(() => {}); await shot("07b-grouped"); }
+    { const pend = await ev(() => { const s = window.__BL_UI.S, p = s.pending; window.__BL_UI.V.sheet = "season"; window.__BL_UI.render(); return p ? p.type + ":" + (p.id || p.name) : ""; }); if (pend) errors.push(`${tag}: something pending before the report (${pend})`); }
+    await page.waitForTimeout(150);
+    if (!(await page.locator('#sheet details.grp[data-n="3"]').count()) || !(await page.locator('#sheet details.grp[data-n="2"]').count())) errors.push(`${tag}: the full report doesn't fold repeats`);
+    await shot("07c-report"); await back();
     // the King's peace: a new war brings his herald
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.pending = null; s.stack = []; const h = Object.keys(window.BLC.HOUSES).find(x => x !== "caddoc" && !s.realm.houses[x].war && BL.houseHoldings(s, x).length); BL.declareWar(s, h); s.flow = "events"; BL.settle(s); window.__BL_UI.render(); });
     await page.waitForTimeout(200); await shot("07-kings-peace");

@@ -533,7 +533,8 @@ ev({ id: "claimant_wins", manual: 1, title: "Your claimant is crowned",
   text: s => `${K(s).king.name} sits the throne you helped win. The new court remembers its friends.`,
   choices: [{ t: "Kneel to your king", go(s, h) {
     const R = s.realm, loser = RB().warTargets(s).filter(id => !R.hold[id].lord || !C2().HOLDINGS[id].seat).find(id => R.hold[id].liege !== K(s).house);
-    R.houses[K(s).house].op += 40; let t = `${h.gain(s, { renown: 25, gold: 600 })}.`;
+    if (R.houses[K(s).house]) R.houses[K(s).house].op += 40;   // v1.8.29: the boy king's house is the crown, not a great house
+    let t = `${h.gain(s, { renown: 25, gold: 600 })}.`;
     if (loser) { R.hold[loser].liege = "you"; if (R.hold[loser].lord) R.hold[loser].lord.op = 30; t += ` The king grants you ${HN(loser)}, taken from a house that chose wrong.`; h.chron(s, `Granted ${HN(loser)} by the new king.`, true); }
     return t; } }] });
 ev({ id: "acclamation", manual: 1, valid: s => K(s).vacant && s.title >= 5 && s.title < 6,

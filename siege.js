@@ -80,6 +80,30 @@ BL.siegeDrain = (s, S2) => (tr(s, S2.target) === "sea" ? 0.5 : tr(s, S2.target) 
 BL.forageMult = (s, id) => tr(s, id) === "river" ? 0.5 : tr(s, id) === "fever" ? 1.5 : 1;
 BL.nightMult = (s, id) => tr(s, id) === "tunnels" ? 1.5 : 1;
 BL.stormMult = (s, id) => { const S2 = SI(s); return (tr(s, id) === "cliff" ? 1.5 : 1) * (S2 ? 0.8 + S2.mor / 250 : 1) * (S2 && S2.kn.gate && BL.hasGate(id) ? 0.75 : 1); };
+/* v1.8.29 (Renzio): the odds of storming the walls. The same strengths the storm uses (your companies at the siege, you,
+   your banners; their garrison times the walls, the stronghold, their spirit and a known gate), on the contract board's curve.
+   Calibrated against the real storm (tools/oddsim.js): within about 4 points with sensible play; your choices still move it. */
+BL.stormOdds = function (s) {
+  const S2 = SI(s); if (!S2) return null; const id = S2.target, D = BL.defenders(s, id);
+  const away = BL.awayCompanies ? BL.awayCompanies(s) : [];
+  const q = D.q * C.WALLS[BL.wallsOf(s, id)].storm * BL.stormMult(s, id);
+  const mine = s.companies.filter(c => c.men > 0 && !away.includes(c.id)).reduce((a, c) => a + c.men * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult, 0)
+    + BL.heroWorth(s) + S2.levies.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);
+  const theirs = Math.max(1, S2.gar * 0.95 * q), ratio = mine / theirs;
+  const win = clamp(Math.round(100 / (1 + Math.pow(ratio * 1.04, -2.5))), 1, 99);   // fitted to the real storm (tools/oddsim.js)
+  return { win, ratio, diff: ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly", mine: Math.round(mine), theirs: Math.round(theirs) };
+};
+/* v1.8.29: how long until they give in. Their stores run down by the drain each season (sea gate half, crowded walls more);
+   their spirit falls each season (faster when food is short, when sick, on crowded walls) and below 30 they start asking for terms.
+   Unknown stores give a range. */
+BL.siegeOutlook = function (s) {
+  const S2 = SI(s); if (!S2) return null; const I = BL.siegeInfo(s), dr = BL.siegeDrain(s, S2), T = tr(s, S2.target);
+  const foods = I.food ? [S2.food] : [Math.max(0.5, S2.est[0] - S2.seasons * dr), Math.max(1, S2.est[1] - S2.seasons * dr)];
+  const starve = foods.map(f => Math.max(1, Math.ceil(f / dr - 1e-9)));
+  const termsAt = f0 => { let m = S2.mor, f = f0; for (let n = 1; n <= 40; n++) { f -= dr; if (f <= 0) return null; m -= 6 + (f <= 1 ? 10 : f <= 2 ? 5 : 0) + (S2.sick ? 5 : 0) + (T === "crowded" ? 3 : 0); if (m < 30) return n; } return null; };
+  const terms = S2.termsAsked ? 0 : termsAt(foods[foods.length - 1]);
+  return { starve: starve[0] === starve[starve.length - 1] ? [starve[0]] : starve, known: I.food, terms: I.mor ? terms : null, asked: !!S2.termsAsked };
+};
 BL.onSiegeSeason = function (s) {
   const S2 = SI(s); if (!S2) return false; const id = S2.target, T = tr(s, id);
   S2.mor = Math.max(0, S2.mor - (6 + (S2.food <= 1 ? 10 : S2.food <= 2 ? 5 : 0) + (S2.sick ? 5 : 0) + (T === "crowded" ? 3 : 0)));
@@ -124,9 +148,17 @@ BL.siegeMind = function (s, power) {
 const _sa = BL.siegeActions;
 BL.siegeActions = function (s) {
   const A = _sa(s), I = BL.siegeInfo(s); if (!I) return A;
-  const st = A.find(a => a.id === "siege_starve"); if (st && !I.food) st.desc = `How long they can hold: ${I.foodTxt.replace(/^unknown /, "unknown, ")}. Your ${s.siege.supply === "haul" ? "wagons feed" : "foragers feed"} the camp.`;
+  const st = A.find(a => a.id === "siege_starve");
   const sm = A.find(a => a.id === "siege_storm"); if (sm) sm.desc += `${I.mor ? ` They look ${I.tier.toLowerCase()}.` : ""}${I.gate ? " You know a hidden gate." : ""}`;
+  // v1.8.29 (Renzio): the odds, on the storm and on waiting them out
+  const O = BL.stormOdds(s), W = BL.siegeOutlook(s);
+  if (sm && O) { sm.odds = O; sm.desc += ` Your odds: ${O.diff}, about ${O.win}% (your choices in the fight move it).`; }
+  if (st && W) { st.outlook = W; st.desc = `${BL.outlookText(W)} Your ${s.siege.supply === "haul" ? "wagons feed" : "foragers feed"} the camp.`; }
   return A;
+};
+BL.outlookText = W => {
+  const n = W.starve, sv = n.length > 1 ? `${n[0]}-${n[1]} seasons` : `${n[0]} season${n[0] === 1 ? "" : "s"}`;
+  return `Starved out in about ${sv}${W.known ? "" : " (a guess: you don't know their stores)"}.${W.asked ? " They've already asked for terms once." : W.terms != null ? ` They may ask for terms from about ${W.terms === 1 ? "next season" : `${W.terms} seasons from now`}.` : ""}`;
 };
 /* ================= terms of surrender ================= */
 const NAME = s => { s.terms = s.terms || { kept: 0, broke: 0 }; return s.terms; };

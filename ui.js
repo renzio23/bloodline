@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.28";              // keep in step with sw.js
+const APP_VERSION = "v1.8.29";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -229,6 +229,39 @@ function ledgerHtml(s) {   // v1.6.0 (Renzio: too wordy): one line of changes; t
   const bits = [c("Gold", L.from.gold, L.to.gold), c("Food", L.from.food, L.to.food), c("Men", L.from.men, L.to.men), c("Renown", L.from.renown, L.to.renown), s.origin ? c("Dead", L.from.dead, L.to.dead) : ""].filter(Boolean);
   return `<div class="small" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px">${bits.join("") || '<span class="dim">Nothing changed.</span>'}<button class="chip" data-a="ledgeropen" style="margin-left:auto">Full report</button></div>`;
 }
+/* v1.8.29 (Renzio, 17 Dec): a busy season folds repeated kinds of line into one, with a count and the totals; tap to see each.
+   groupLines(lines) -> [{ t } | { n, label, sum, items }] in the order each kind first appeared. */
+const GROUPS = [
+  [/^\[SYSTEM\]/, "sys", n => `${n} system notes`],
+  [/^(Victory at |.+ led your companies to victory at |.+ and your dead broke the host|Your dead broke the host)/, "won", n => `${n} victories`],
+  [/^(Defeat at |Retreat at |.+ was beaten at |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
+  [/ approved of the victory\.?$/, "approve", n => `${n} times your people approved`],
+  [/^Dispatch from /, "dispatch", n => `${n} dispatches from your lords`],
+  [/^You raised \d[\d,]* (skeletons|ghouls)/, "raise", n => `${n} raisings`],
+  [/^.+ took .+ on the contract\. /, "contract", n => `${n} contracts`],
+  [/^You turned down .+ at the last moment/, "declined", n => `${n} contracts turned down`]
+];
+const SUMS = [["gold", "gold"], ["food", "food"], ["renown", "renown"], ["suspicion", "suspicion"], ["infamy", "infamy"], ["lore", "lore"]];
+function lineSum(items) {
+  const tot = {}; let lostY = 0, lostT = 0;
+  for (const t of items) {
+    for (const [k] of SUMS) { const re = new RegExp(`([+\\u2212-])(\\d[\\d,]*) ${k}\\b`, "g"); let m; while ((m = re.exec(t))) tot[k] = (tot[k] || 0) + (m[1] === "+" ? 1 : -1) * +m[2].replace(/,/g, ""); }
+    const m1 = /(?:You|They|The company) lost (\d[\d,]*) (?:men|man)[;,] (?:they|the enemy) lost (\d[\d,]*)/.exec(t); if (m1) { lostY += +m1[1].replace(/,/g, ""); lostT += +m1[2].replace(/,/g, ""); }
+  }
+  const out = SUMS.filter(([k]) => tot[k]).map(([k, u]) => `${tot[k] > 0 ? "+" : "−"}${fmt(Math.abs(tot[k]))} ${u}`);
+  if (lostY || lostT) out.unshift(`lost ${fmt(lostY)} men, they lost ${fmt(lostT)}`);
+  return out.join(", ");
+}
+function groupLines(lines) {
+  const out = [], at = {};
+  const keyOf = t => { for (const [re, k] of GROUPS) if (re.test(t)) return k; return "=" + String(t).replace(/\d[\d,.]*/g, "#").split(/\. /)[0]; };
+  for (const t of lines) { if (!t) continue; const k = keyOf(t); if (at[k] != null) out[at[k]].items.push(t); else { at[k] = out.length; out.push({ k, items: [t] }); } }
+  // system notes name what moved instead of summing ("4 system notes: Generalship, Sword xp, Necromancy")
+  const what = items => [...new Set(items.map(t => t.replace(/^\[SYSTEM\] ?/, "").split(/[\d+:→(.]/)[0].trim()).filter(Boolean))].slice(0, 4).join(", ");
+  return out.map(g => { if (g.items.length < 2) return { t: g.items[0] }; const G = GROUPS.find(x => x[1] === g.k); return { n: g.items.length, label: G ? G[2](g.items.length) : `${g.items.length} times: ${g.items[0].replace(/\d[\d,.]*/g, "#").split(/\. /)[0].replace(/#/g, "…")}`, sum: g.k === "sys" ? what(g.items) : lineSum(g.items), items: g.items }; });
+}
+// one grouped line as HTML; f(t) draws a single line's text
+const groupHtml = (g, f, cls = "") => g.t != null ? `<p class="${cls}${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}">${f(g.t)}</p>` : `<details class="grp ${cls}" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${f(g.sum)}` : ""}</summary>${g.items.map(t => `<p class="${/^\[SYSTEM\]/.test(t) ? "sys" : ""}">${f(t)}</p>`).join("")}</details>`;
 function tabHome(s) {
   let h = statsBlock(s);
   h += homeAlerts(s);
@@ -236,9 +269,9 @@ function tabHome(s) {
   if (s.siege) h += siegeCard(s);
   if (BL.nightOpen(s)) h += nightCard(s);
   if (s.report.length || s.sys.length) {
-    const rep = s.report.filter(Boolean), sysl = s.sys, keep = 3;
+    const rep = groupLines(s.report.filter(Boolean)), sysl = groupLines(s.sys), keep = 3;   // v1.8.29: repeats folded
     const shown = rep.slice(-keep), older = rep.slice(0, -keep);
-    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${sysl.slice(-3).map(t => `<p class="sys fade">${esc(t)}</p>`).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(t => `<p class="sys">${esc(t)}</p>`).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(t => `<p>${esc(t)}</p>`).join("")) : ""}${shown.map(t => `<p class="fade">${esc(t)}</p>`).join("")}</div>`;
+    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${sysl.slice(-3).map(g => groupHtml(g, esc, "sys fade")).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(g => groupHtml(g, esc, "sys")).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(g => groupHtml(g, esc)).join("")) : ""}${shown.map(g => groupHtml(g, esc, "fade")).join("")}</div>`;
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -446,6 +479,12 @@ function homeAlerts(s) {
   return `<div class="card${open ? " alert" : ""}">${fold("lands", `<b>Your lands</b> <span class="small muted">${sum}</span>`, lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join(""))}${send}</div>`;
 }
 
+// v1.8.29 (Renzio): the odds of storming, and how long waiting takes
+const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff} · ~${O.win}%</span>`;
+function oddsRows(s) {
+  const O = BL.stormOdds && BL.stormOdds(s), W = BL.siegeOutlook && BL.siegeOutlook(s); if (!O || !W) return "";
+  return `<dt>Storm it</dt><dd>${stormPill(O)} <span class="small muted">your choices in the fight move it</span></dd><dt>Wait them out</dt><dd class="small" data-outlook="${W.starve.join("-")}">${esc(BL.outlookText(W))}</dd>`;
+}
 function siegeCard(s) {
   const S = s.siege, id = S.target, H = C.HOLDINGS[id], lev = S.levies.reduce((a, u) => a + u.men, 0), I = BL.siegeInfo ? BL.siegeInfo(s) : null, T = I && C.KEEP_TRAITS[I.trait];
   // v1.8.4 (Renzio): what you know of them, their spirit, the stronghold's trait, terms both ways, the Mind at a parley
@@ -453,7 +492,7 @@ function siegeCard(s) {
   const terms = I ? `<label class="lab" style="margin-top:8px">Offer terms <span class="dim">(free, once a season · your name: ${esc(BL.termsName(s))})</span></label>${["generous", "hard", "yield"].map(k => `<button class="btn" data-a="terms" data-k="${k}" ${S.termT === s.turn ? "disabled" : ""}><b>${k === "generous" ? "Generous terms" : k === "hard" ? "Hard terms" : "Yield, no terms"} · ${Math.round(BL.termsOdds(s, k) * 100)}%</b><span>${esc(S.termT === s.turn ? "You've sent heralds this season." : BL.termsText(s, k))}</span></button>`).join("")}` : "";
   const rk = BL.mindRank(s), mind = I && rk >= 0 ? `<div class="row" style="margin-top:6px"><button class="btn center hollow" data-a="siegemind" data-p="0" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 0) ? "disabled" : ""}><b>Parley: read the lord</b><span>${BL.mindCost(s, 0)} mana · their spirit</span></button>${rk >= 1 ? `<button class="btn center hollow" data-a="siegemind" data-p="1" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 1) ? "disabled" : ""}><b>Parley: his memories</b><span>${BL.mindCost(s, 1)} mana · stores, any hidden gate</span></button>` : ""}</div>` : "";
   return `<div class="card alert"><h2>Siege of ${esc(HNm(id))} <span class="pill bad">Season ${S.seasons + 1}</span></h2>
-    <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men + ${fmt(lev)} from your banners</dd><dt>Supply</dt><dd>${S.supply === "haul" ? "Wagons from home" : "Foraging"}</dd></dl>
+    <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men + ${fmt(lev)} from your banners</dd><dt>Supply</dt><dd>${S.supply === "haul" ? "Wagons from home" : "Foraging"}</dd>${oddsRows(s)}</dl>
     ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${mind}${terms}</div>`;
 }
 function nightCard(s) {
@@ -1720,7 +1759,7 @@ function renderSheet(name) {
       ${K.map(k => `<label class="lab">${k.sex === "f" ? "Daughter" : "Son"}${k.blood ? ` <span class="dim">· something of the dark in ${k.sex === "f" ? "her" : "him"}</span>` : ""}</label><input type="text" id="kidname_${k.id}" value="${esc(k.name)}" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" style="width:100%">`).join("")}
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
   } else if (name === "season") {   // v1.5.5 (Renzio): clearer structure: Treasury, Army, Standing, then what happened
-    const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = (s.sys || []).concat((s.report || []).filter(Boolean)).slice(-4);
+    const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = groupLines((s.sys || []).concat((s.report || []).filter(Boolean)));   // v1.8.29: everything, repeats folded
     const chip = (a, b) => { const d = (b || 0) - (a || 0); return `<span class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "–"}</span>`; };
     const big = (k, a, b, cls, sub) => `<div class="lt ${cls}"><div class="lt-k">${k}</div><div class="lt-row"><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>${sub ? `<div class="lt-x">${sub}</div>` : ""}</div>`;
     const line = (k, a, b, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>`;
@@ -1733,7 +1772,7 @@ function renderSheet(name) {
       <div class="lt men">${line("Men", F.men, T.men)}${kindsLine(F.kinds, T.kinds)}${L.trained ? `<div class="lt-x">${fmt(L.trained)} trained in the barracks this season</div>` : ""}</div>
       <div class="lt-sec">Standing</div>
       <div class="lt ren">${line("Renown", F.renown, T.renown)}${s.origin && (F.dead || T.dead) ? line("The dead", F.dead, T.dead, "dead") : ""}</div>
-      ${rep.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${rep.map(x => `<li class="${/^\[SYSTEM\]/.test(x) ? "sys" : ""}">${paint(x.replace(/^\[SYSTEM\] ?/, ""))}</li>`).join("")}</ul>` : ""}
+      ${rep.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${rep.map(g => g.t != null ? `<li class="${/^\[SYSTEM\]/.test(g.t) ? "sys" : ""}">${paint(g.t.replace(/^\[SYSTEM\] ?/, ""))}</li>` : `<li class="${g.items.every(x => /^\[SYSTEM\]/.test(x)) ? "sys" : ""}"><details class="grp" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${paint(g.sum)}` : ""}</summary>${g.items.map(x => `<p>${paint(x.replace(/^\[SYSTEM\] ?/, ""))}</p>`).join("")}</details></li>`).join("")}</ul>` : ""}
       <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Full report on Home · turn this off in Settings</p>`;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
@@ -1941,13 +1980,25 @@ function sheetSend(s) {
   const L = R.hold[O.lord].lord, label = t => t.kind === "trouble" ? `${C.TROUBLES[R.hold[t.id].trouble.kind].name} at ${HNm(t.id)}` : t.kind === "threat" ? `Break the siege of ${HNm(t.id)}` : `Take ${HNm(t.id)}${isProvSeat(t.id) ? " (province seat)" : ""}`;
   return `<h2>Send a lord</h2><p class="muted small">A sworn lord rides with his own levies. It doesn't use your season. Without one of your captains at his side, he may lie about losses, pocket the loot, or burn villages in your name.</p>
   <label class="lab">Who <span class="dim">· tap more than one to ride together</span></label>${lords.map(id => `<button class="btn ${O.lords.includes(id) ? "primary" : ""}" data-a="sendset" data-k="lord" data-v="${id}"><b>${esc(R.hold[id].lord.name)}</b><span>${fmt(R.hold[id].levy)} levies · ${BL.opTier(R.hold[id].lord.op)} · ${esc(R.hold[id].lord.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`).join("")}
-  <label class="lab">Against</label>${T.length ? T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.${t.kind === "holding" ? ` ${esc(keepDist(s, t.id))}` : ""}</span></button>${t.kind === "holding" ? `<button class="chip" data-a="keep" data-id="${t.id}" style="margin:-4px 0 8px">Details: ${esc(HNm(t.id))}</button>` : ""}`).join("") : `<p class="small muted">Nothing to send him against.</p>`}
+  <label class="lab">Against</label>${T.length ? T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))} ${sendPill(s, O, t)}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.${t.kind === "holding" ? ` ${esc(keepDist(s, t.id))}` : ""}</span></button>${t.kind === "holding" ? `<button class="chip" data-a="keep" data-id="${t.id}" style="margin:-4px 0 8px">Details: ${esc(HNm(t.id))}</button>` : ""}`).join("") : `<p class="small muted">Nothing to send him against.</p>`}
   <label class="lab">Orders</label><div class="seg">${Object.keys(C.ORDERS).map(k => `<button data-a="sendset" data-k="orders" data-v="${k}" class="${(O.orders || "careful") === k ? "on" : ""}">${esc(C.ORDERS[k].name)}</button>`).join("")}</div>
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => c.captain && c.men > 0 && !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
   <p class="tiny dim">${O.co ? `${esc(s.companies.find(c => c.id === +O.co).captain.name)} and ${esc(s.companies.find(c => c.id === +O.co).name)} go too: honest reports, a restrained lord, more strength. ${L.traits.includes("proud") ? `${esc(L.name)} is proud and will resent the minder.` : ""}` : "He goes alone with his levies."}</p>
   ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !w.away && !w.held && !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
-  <button class="btn primary center" data-a="senddo" ${O.target ? "" : "disabled"}><b>Send ${many ? `${O.lords.length} lords` : esc(L.name)}</b></button>${close}`;
+  ${sendOddsLine(s, O)}<button class="btn primary center" data-a="senddo" ${O.target ? "" : "disabled"}><b>Send ${many ? `${O.lords.length} lords` : esc(L.name)}</b></button>${close}`;
+}
+// v1.8.29 (Renzio): Send a lord shows its odds like the contract board, worked out the way the season rolls it (BL.campaignOdds)
+const sendArgs = (O, t) => ({ lord: O.lord, with: (O.lords || []).slice(1), target: t, orders: O.orders || "careful", co: O.co ? +O.co : null, cos: O.co ? [+O.co] : [], wall: O.wall ? +O.wall : null });
+const sendPill = (s, O, t) => { const A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, t)); return A ? `<span class="pill ${A.diff === "Easy" ? "good" : A.diff === "Even" ? "" : "bad"}" data-sodds="${A.win}">${A.diff} · ~${A.win}%</span>` : ""; };
+function sendOddsLine(s, O) {
+  if (!O.target) return ""; const [kind, id] = O.target.split(":"), A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, { kind, id })); if (!A) return "";
+  const many = (O.lords || []).length > 1, he = many ? "they" : "he";
+  const bits = [`About ${A.win}% to win${kind === "holding" ? " the field" : ""}: ${fmt(A.mine)} strength against ${fmt(A.enemy)}.`];
+  if (kind === "holding") bits.push(`Then about ${A.siege} season${A.siege === 1 ? "" : "s"} of siege before it falls.`);
+  if (A.wait) bits.push(`Careful orders: ${he}'ll hold back and wait for your word while under 1.3 to 1.`);
+  if (A.coward) bits.push(`A coward with no minder: he may hold back anyway.`);
+  return `<p class="small" data-sendodds="${A.win}" style="margin:10px 0 4px"><b>Odds</b> ${sendPill(s, O, { kind, id })} <span class="muted">${esc(bits.join(" "))}</span></p>`;
 }
 function sheetCaptain(s) {
   const c = s.companies.find(x => x.id === V.capCo), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
