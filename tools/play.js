@@ -99,7 +99,9 @@ function resolvePending(s, smart) {
     } else if (p.type === "house") {
       BL.houseDone(s, "Bot", "We hold.", null);
     } else if (p.type === "fall") {
-      const ch = BL.fallChoices(s); BL.fallChoose(s, smart ? (ch.find(c => c.id === "oath" || c.id === "kneel") || ch[0]).id : pickR(ch).id);
+      const ch = BL.fallChoices(s), r0 = Math.random();   // SEATFALL=1 (worldsim): a great seat is often held or its head executed, so the family is taken
+      const sf = process.env.SEATFALL && ch.some(c => c.id === "kneel") ? (r0 < 0.5 ? "hold" : r0 < 0.65 ? "execute" : "kneel") : null;
+      BL.fallChoose(s, smart ? (sf || (ch.find(c => c.id === "oath" || c.id === "kneel") || ch[0]).id) : pickR(ch).id);
     } else if (p.type === "mask") {
       BL.maskDone(s, "the Grey Rider");
     } else { console.log("unknown pending", p.type); break; }
@@ -222,7 +224,15 @@ function botDarkAction(s, has) {
   if (has("wilds") && s.hero.hp > BL.maxHp(s) * 0.8 && (D.pressure > 35 || !D.ring) && Math.random() < 0.1) return ["wilds", { land: !D.ring ? "ashreach" : pickR(Object.keys(C.WILDLANDS)) }];
   return null;
 }
+// v1.8.32: the living world: decide a fallen house's family, back a rising now and then
+function botWorld(s, smart) {
+  if (!BL.fallen || !s.realm || process.env.NOWORLD) return;
+  for (const f of BL.fallen(s)) f.ppl.forEach((p, i) => { if (p.fate !== "" && !(p.fate === "claimant" && Math.random() < 0.05)) return; const O = BL.fallenOpts(s, f, p).filter(o => !o.why); if (!O.length || Math.random() < 0.4) return;
+    const o = smart ? (O.find(x => x.k === (p.role === "heir" ? pickR(["ward", "ward", "marry", "free", "free", "kill"]) : p.role === "spouse" ? pickR(["lord", "lord", "holy", "free"]) : pickR(["foster", "foster", "free"]))) || O[0]) : pickR(O); BL.fallenDo(s, f.h, i, o.k); });
+  for (const x of BL.risings(s).slice()) if (Math.random() < (smart ? 0.15 : 0.3)) BL.backRising(s, x.id, Math.random() < 0.5 ? "gold" : "men");
+}
 function botDepth(s, smart) {
+  botWorld(s, smart);
   const D = s.dep; if (!D || process.env.NODEPTH || s.title < 4) return;
   if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => s.realm.houses[h].op >= 10); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
   if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length && s.gold > 600) BL.charter(s, T[0], smart ? "merchants" : pickR(Object.keys(C.GUILDS))); }

@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.31"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.32"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -109,6 +109,47 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else { await tap('#sheet [data-a="unseat"][data-k="buy"]'); await page.waitForTimeout(150); await shot("14-grant-after");
           if (!(await page.locator('#sheet [data-a="grant"]').count())) errors.push(`${tag}: no grant sheet after unseating`); else { await page.locator('#sheet [data-a="grant"]').first().click(); await page.waitForTimeout(150); }
           if (!(await ev((id) => !!window.__BL_UI.S.realm.hold[id].lord, ids[1]))) errors.push(`${tag}: the keep wasn't granted`); } } }
+    // v1.8.32 (Renzio): the living world. A lord dies and his heir takes the keep; a great seat falls and its family is yours to decide;
+    // a house's lord rises and you back him; houses marry and ally
+    await ev(() => { const V = window.__BL_UI.V; V.sheet = null; window.__BL_UI.render(); });
+    { const r = await ev(() => { const s = window.__BL_UI.S, BL = window.BL, R = s.realm, out = {};
+        const id = BL.sworn(s)[0]; if (!id) return { err: "no sworn lord" }; const L = R.hold[id].lord; L.born = s.year - 90; L.die = 60;
+        for (let i = 0; i < 80 && R.hold[id].lord === L; i++) { s.queue = []; BL.realmSeason(s); }
+        out.died = R.hold[id].lord !== L; out.heirOf = R.hold[id].lord.heirOf === L.name; out.age = BL.lordAge(s, R.hold[id].lord);
+        // a house's lord rises: back him with gold
+        const hid = Object.keys(R.hold).find(x => { const r = R.hold[x]; return r.lord && window.BLC.HOUSES[r.liege] && !window.BLC.HOLDINGS[x].seat && !BL.crownHouse(s, r.liege); });
+        R.risings = [{ id: hid, house: R.hold[hid].liege, lord: R.hold[hid].lord.name, left: 3, since: s.turn, gold: 0, men: null }];
+        const d0 = BL.defenders(s, Object.keys(R.hold).find(x => R.hold[x].liege === R.hold[hid].liege && x !== hid) || hid);
+        out.rid = hid; out.weak = BL.risingWeak(s, R.hold[hid].liege); s.gold = Math.max(s.gold, 5000);
+        // a great seat falls; the family is taken
+        const h = Object.keys(window.BLC.HOUSES).find(k => { const st = window.BLC.HOUSES[k].seat, r2 = st && R.hold[st]; return r2 && r2.liege === k && !r2.lord && !BL.crownHouse(s, k); });
+        out.h = h; BL._.push(s, { type: "fall", id: window.BLC.HOUSES[h].seat, from: h, how: "storm", seat: true }); BL.fallChoose(s, "hold");
+        s.pending = null; s.stack = []; s.queue = []; s.flow = "act";
+        out.fallen = BL.fallen(s).length; out.was = R.hold[window.BLC.HOUSES[h].seat].was === h;
+        // two houses marry
+        const hs = Object.keys(window.BLC.HOUSES).filter(k => k !== h && BL.houseHoldings(s, k).length && !BL.crownHouse(s, k)); R.alliances = [{ a: hs[0], b: hs[1], since: s.turn }]; out.ally = hs[0];
+        window.__BL_UI.V.tab = "realm"; window.__BL_UI.render(); return out; });
+      if (r.err || !r.died || !r.heirOf || !(r.age >= 16) || r.weak !== 0.75 || r.fallen !== 1 || !r.was) errors.push(`${tag}: the living world is off (${JSON.stringify(r)})`);
+      await tap('[data-a="tab"][data-t="realm"]'); await page.waitForTimeout(150);
+      await has('[data-card="fallen"]'); const fc = page.locator('[data-card="fallen"]'); if (!(await fc.count())) errors.push(`${tag}: no card for the fallen house's family`);
+      else { await fc.scrollIntoViewIfNeeded(); await shot("15-fallen");
+        await ev(() => document.querySelectorAll('[data-card="fallen"] details').forEach(d => d.open = true));
+        const b = fc.locator('[data-a="fallen"][data-k="ward"]').first(); if (!(await b.count())) errors.push(`${tag}: can't make the heir your ward`);
+        else { await b.click(); await page.waitForTimeout(150); await back();
+          const f = await ev(h => window.BL.fallenOf(window.__BL_UI.S, h).ppl.find(p => p.role === "heir").fate, r.h); if (f !== "ward") errors.push(`${tag}: the heir isn't your ward (${f})`); }
+        await ev(() => document.querySelectorAll('[data-card="fallen"] details').forEach(d => d.open = true));
+        const kids = page.locator('[data-card="fallen"] [data-a="fallen"][data-k="foster"]'); if (await kids.count()) { await kids.first().click(); await page.waitForTimeout(150); await back(); } }
+      await tap('[data-a="tab"][data-t="realm"]');
+      await has(`[data-rising="${r.rid}"]`); const rc = page.locator(`[data-rising="${r.rid}"]`); if (!(await rc.count())) errors.push(`${tag}: no card for the rising`);
+      else { await rc.scrollIntoViewIfNeeded(); await shot("16-rising"); await rc.locator('[data-a="backrise"][data-k="gold"]').click(); await page.waitForTimeout(150); await back();
+        if (!(await ev(id => window.BL.risingAt(window.__BL_UI.S, id).gold, r.rid))) errors.push(`${tag}: backing the rising with gold didn't take`); }
+      // the house's history and the alliance show
+      await ev(h => { window.__BL_UI.V.loreHouse = h; window.__BL_UI.V.sheet = "lore"; window.__BL_UI.render(); }, r.h); await page.waitForTimeout(150); await shot("17-lore-fallen");
+      if (!(await page.locator("#sheet", { hasText: "your ward" }).count())) errors.push(`${tag}: the house's family doesn't show the heir as your ward`);
+      { const ib = page.locator('#sheet [data-a="info"][data-k="lorehist"]'); if (await ib.count() && !(await ev(() => document.querySelector("#sheet").textContent.includes("The family was taken")))) { await ib.first().click(); await page.waitForTimeout(150); } }
+      if (!(await ev(() => document.querySelector("#sheet").textContent.includes("The family was taken")))) errors.push(`${tag}: the house's history doesn't say the family was taken`);
+      await back(); await tap('[data-a="tab"][data-t="realm"]');
+      if (!(await has(`[data-allies="${r.ally}"]`))) errors.push(`${tag}: the great houses don't show the alliance`); }
     await ctx.close();
   }
   await browser.close(); server.close();

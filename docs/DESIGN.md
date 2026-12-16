@@ -321,3 +321,9 @@ Agents do quiet work, Pillars do loud work in your name, captains lead companies
 - Every fight you choose shows its odds before you commit: contracts, storming walls, Send a lord, and how long waiting out a siege takes. The odds shown must be the odds the game rolls (checked by tools/oddsim.js).
 - Every keep's source matters while you rule it: its own effect and its own building. Gold mines are rare and coveted (houses envy you, and may go to war for one); horse pastures make cavalry cheaper and, with a stud farm, better.
 - In a siege you can seize their source (its yield is yours while the siege lasts, and they lose heart) or burn it (they starve sooner, but the keep is poorer for years, even once it's yours).
+
+## The living world (v1.8.32, Renzio's calls, 16-17 Dec)
+- Lords grow old and die like the great houses' families; their heirs are new people who may like you more or less.
+- Houses marry each other and ally; an alliance fights as one. Their own lords rise against them now and then: back the rising (gold or a lord's levies) or use the moment.
+- Taking a great house's seat doesn't end its family. You decide the heir, the lady and the children: kindness softens the house's old lords, harshness makes a grudge, and a claimant at large can take the seat back if nobody stops them.
+

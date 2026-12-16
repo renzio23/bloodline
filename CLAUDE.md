@@ -15,7 +15,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - **Keep releases small and testing tiered** (Renzio, 15 Dec: faster, without losing quality):
   - Releases hold 1-3 changes he checks each round; bigger asks are split into several releases.
   - While building: only the phone tests that touch what changed, plus `fuzz 20-40`. Run long tests in the background while replying.
-  - **Before every push, the full gate:** all 14 phone tests, `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (59 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
+  - **Before every push, the full gate:** all 14 phone tests, `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (61 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
@@ -26,7 +26,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Text only, code-drawn visuals. Original names, except war books use real historical names.
 
 ## Tests
-- `node tools/play.js saves saves [seasons]` (old saves: loads every .json or .json.gz save in a folder and plays on; `saves/` holds 59 from v1.1.0, v1.3.8, v1.4.3, v1.5.0, v1.8.2, v1.8.13 and v1.8.23. Add a few from a new version when the save format changes)
+- `node tools/play.js saves saves [seasons]` (old saves: loads every .json or .json.gz save in a folder and plays on; `saves/` holds 61 from v1.1.0, v1.3.8, v1.4.3, v1.5.0, v1.8.2, v1.8.13, v1.8.23 and v1.8.32. Add a few from a new version when the save format changes)
 - `node tools/play.js fuzz 100` (`LORD=1` starts as a lord; `HOUSE=0` on any sim stops the bot taking companies into service; `SLOTS=1` plays the old one-action season for comparison)
 - `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
 - `node tools/battlesim.js` (`TAC=1` adds a tactic table)
@@ -39,6 +39,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `LORD=1 FOCUS=1 node tools/unburiedsim.js 30 240` (the Unburied: ranks, marshal, patrols, the deep Hollow; taming)
 - `LORD=1 FOCUS=1 node tools/starsim.js 30 400` (starfall: Hollow iron finds per generation, forging, the smith, thieves)
 - `LORD=1 FOCUS=1 node tools/legendsim.js 20 400` (legends, the King's Wall, house stewards, squires)
+- `node tools/worldsim.js 20 400` (the living world over 100 years: lords dying, house marriages and alliances, risings, fallen houses' families and claimants)
 - `node tools/oddsim.js 16 25` (do the odds shown for storming, waiting out a siege and Send a lord match what the game rolls; exits 1 if off by more than 8 points)
 - `node tools/talecheck.js 6` (every tale event, every choice, from ~70 states) and `node tools/talesim.js 20 240` (how often tales fire; `NOTALES=1` on any sim leaves them out)
 - `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers NODE_PATH=$(npm root -g) node tests/ui.js /tmp/shots`, and the same for `tests/realm.js`, `tests/crown.js`, `tests/court.js`, `tests/intrigue.js`, `tests/dynasty.js`, `tests/darkness.js`, `tests/depth.js`, `tests/tales.js`, `tests/replay.js`, `tests/forge.js`, `tests/fealty.js`, `tests/siege.js`, `tests/bonds.js` (they share `tests/phone.js` for tiles and section pills; it seeds the game so runs repeat: `SEED=n` tries another game, `SEED=random` real chance)

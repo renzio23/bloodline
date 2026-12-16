@@ -172,5 +172,5 @@ X.ACT.siege_burn = function (s) {
   X.ACT.siege_starve(s);
 };
 
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLWLD) require("./world.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
