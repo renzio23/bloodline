@@ -14,7 +14,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
     page.on("dialog", d => d.accept());
     const tag = vp.width, shot = async n => { await page.waitForTimeout(250); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const P = require("./phone.js")(page), tap = P.tap, has = P.has;
+    const P = require("./phone.js")(page), tap = P.tap, has = P.has, ev = (f, a) => page.evaluate(f, a);
     const pend = () => page.evaluate(() => { const p = window.__BL_UI.S.pending; return p ? p.type + (p.phase ? ":" + p.phase : "") : null; });
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await pend(); if (!p) return; await page.evaluate(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
         if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, (p.id === "hollow_call" ? p.choices.filter(c => c.ok).slice(-1)[0] : p.choices.find(c => c.ok)).i); }   // v1.8.32: never send the hero down into the deep Hollow mid-test
@@ -108,6 +108,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
           if (want && !got.includes(want)) errors.push(`${tag}: the build list misses its own building ${want} (${got})`);
           const others = await page.evaluate(([id, got]) => got.filter(k => { const B = window.BLC.BUILDINGS[k]; return B.needs && !B.needs.includes(window.BL.srcOf(id)); }), [id, got]);
           if (others.length) errors.push(`${tag}: the build list shows other sources' buildings (${others})`);
+          // v1.8.33 (Renzio): a result pop-up opens at its top, not where the last pop-up was scrolled to
+          { const ok = page.locator('#sheet [data-a="build"]:not([disabled])').last(); if (await ok.count()) { await ev(() => { document.querySelector("#sheet").scrollTop = 5000; }); await ok.click(); await page.waitForTimeout(250);
+              const st = await ev(() => ({ top: document.querySelector("#sheet").scrollTop, sheet: window.__BL_UI.V.sheet })); if (st.sheet === "cresult" && st.top > 5) errors.push(`${tag}: the result pop-up opened scrolled down (${st.top}px)`);
+              await shot("18e-build-result"); const c = page.locator('#sheet [data-a="close"]'); if (await c.count()) { await c.last().click(); await page.waitForTimeout(150); } } }
+          if ((await ev(() => window.__BL_UI.V.sheet)) !== "build") await ev(id => { const V = window.__BL_UI.V; V.buildId = id; V.buildBack = 1; V.sheet = "build"; window.__BL_UI.render(); }, id);
           await page.locator('#sheet [data-a="keep"]').last().click(); await page.waitForTimeout(150);
           if ((await page.evaluate(() => window.__BL_UI.V.sheet)) !== "keep") errors.push(`${tag}: Back from Build didn't return to the keep page`);
           await tap('#sheet [data-a="keepback"]'); } }

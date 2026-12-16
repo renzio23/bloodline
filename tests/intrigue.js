@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.32"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -94,7 +94,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="advopen"]'); await shot("15-adv-hire"); await tap('[data-a="advhire"]');
     await ev(() => { const s = window.__BL_UI.S; s.intr.advs.push(Object.assign({}, s.intr.advs[0], { id: 9901, name: "the Copper Crows", busy: null })); s.gold = Math.max(s.gold, 3000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]');
-    if (await need('[data-a="act"][data-id="adventure"]:not([disabled])', "ride with adventurers")) { await tap('[data-a="act"][data-id="adventure"]'); await shot("16-adv-pick"); await tap('[data-a="go"][data-id="adventure"]'); await shot("17-adv-peril"); if (await has('[data-a="choose"]')) { await tap('[data-a="choose"] >> nth=1'); await shot("18-adv-result"); } await resolve(); }
+    if (await need('[data-a="act"][data-id="adventure"]:not([disabled])', "ride with adventurers")) { await tap('[data-a="act"][data-id="adventure"]'); await shot("16-adv-pick");
+      // v1.8.33 (Renzio): pages: an area, then a place, then who rides
+      if (await page.locator('#sheet [data-a="go"][data-id="adventure"]').count()) errors.push(`${tag}: the adventurers page lists every company and place at once`);
+      if (!(await page.locator('#sheet [data-a="advarea"]').count())) errors.push(`${tag}: no area tabs on the adventurers page`);
+      await tap('#sheet [data-a="advkey"]'); await shot("16b-adv-place"); await tap('[data-a="go"][data-id="adventure"]'); await shot("17-adv-peril"); if (await has('[data-a="choose"]')) { await tap('[data-a="choose"] >> nth=1'); await shot("18-adv-result"); } await resolve(); }
     // the Mind
     await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.queue = ["mind_found:companion"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "mind found")) { await shot("19-mind-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }

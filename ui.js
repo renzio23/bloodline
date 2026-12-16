@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.32";              // keep in step with sw.js
+const APP_VERSION = "v1.8.33";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1009,11 +1009,23 @@ function sheetAdv(s) {
   return `<h2>${esc(cap1(a.name))}</h2><p class="muted small">${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(a.fee)} gold up front. Dead adventurers are your problem only if you raise them.</p>
   ${T.map(t => `<button class="btn" data-a="advhire" data-k="${esc(t.key)}" ${s.gold < a.fee ? "disabled" : ""}><b>${esc(t.name)} · ${Math.round(BL.advOdds(s, a, t.key) * 100)}%</b><span>${esc(t.desc)} ${t.left} season${t.left === 1 ? "" : "s"}.</span></button>`).join("") || `<p class="muted">Nowhere to send them. Rumours of lairs come with time.</p>`}${close}`;
 }
+// v1.8.33 (Renzio: "separate areas instead of one super long list"): pages. Pick an area (beasts, ruins, long roads),
+// then a place (with the best odds any company gives), then who rides with you.
+const ADV_AREAS = [["beasts", "Beasts", t => /^lair:/.test(t.key)], ["ruins", "Ruins", t => !/^lair:/.test(t.key) && !(t.left > 1)], ["roads", "Long roads", t => !/^lair:/.test(t.key) && t.left > 1]];
 function pickAdventure(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, I = s.intr;
-  const T = BL.advTargets(s).filter(t => !I.jobs.some(j => j.key === t.key));
-  return `<h2>Ride with adventurers</h2><p class="muted small">Half their fee, and your season. Better odds, and the loot is yours. If it goes bad down there, you can call your dead, and they'll see it.</p>
-  ${I.advs.filter(a => !a.busy).map(a => `<div class="card"><h2>${esc(cap1(a.name))}</h2><p class="small muted" style="margin:0 0 6px">${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(Math.round(a.fee / 2))} gold.</p>${T.map(t => `<button class="btn" data-a="go" data-id="adventure" data-adv="${a.id}" data-o="${esc(t.key)}" ${s.gold < Math.round(a.fee / 2) ? "disabled" : ""}><b>${esc(t.name)} · ${Math.round(BL.advOdds(s, a, t.key, true) * 100)}%</b><span>${t.left > 1 ? "A long road, but you'll be back by the season's end with them." : "One season."}</span></button>`).join("")}</div>`).join("")}${close}`;
+  const T = BL.advTargets(s).filter(t => !I.jobs.some(j => j.key === t.key)), A = I.advs.filter(a => !a.busy);
+  const pct = (a, t) => Math.round(BL.advOdds(s, a, t.key, true) * 100);
+  const intro = `<h2>Ride with adventurers</h2><p class="muted small">Half their fee, and your season. Better odds, and the loot is yours. If it goes bad down there, you can call your dead, and they'll see it.</p>`;
+  if (!A.length) return intro + `<p class="small muted">Every company is out on a job.</p>${close}`;
+  const t = V.advKey && T.find(x => x.key === V.advKey);
+  if (t) return `<h2>${esc(t.name)}</h2><p class="muted small">${esc(t.desc || "")} ${t.left > 1 ? "A long road, but you'll be back by the season's end with them." : "One season."}</p><label class="lab">Who rides with you</label>
+    ${A.slice().sort((x, y) => pct(y, t) - pct(x, t)).map(a => `<button class="btn" data-a="go" data-id="adventure" data-adv="${a.id}" data-o="${esc(t.key)}" ${s.gold < Math.round(a.fee / 2) ? "disabled" : ""}><b>${esc(cap1(a.name))} · ${pct(a, t)}%</b><span>${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(Math.round(a.fee / 2))} gold.${a.spec === t.spec ? " Their kind of job." : ""}</span></button>`).join("")}
+    <button class="btn center" data-a="advkey" data-k=""><b>Back</b></button>`;
+  const areas = ADV_AREAS.map(([k, n, f]) => [k, n, T.filter(f)]).filter(x => x[2].length), cur = areas.find(x => x[0] === V.advArea) || areas[0];
+  if (!cur) return intro + `<p class="small muted">Nowhere to go right now. Hunting a beast or finding a ruin opens more.</p>${close}`;
+  return intro + `<div class="seg" style="margin:8px 0">${areas.map(([k, n, L]) => `<button data-a="advarea" data-v="${k}" class="${k === cur[0] ? "on" : ""}">${esc(n)} (${L.length})</button>`).join("")}</div>
+    ${cur[2].map(x => { const best = A.slice().sort((p, q) => pct(q, x) - pct(p, x))[0]; return `<button class="btn" data-a="advkey" data-k="${esc(x.key)}"><b>${esc(x.name)} · up to ${pct(best, x)}%</b><span>Best with ${esc(cap1(best.name))}. ${x.left > 1 ? "A long road." : "One season."}</span></button>`; }).join("")}${close}`;
 }
 function mindCard(s) {
   const r = BL.mindRank(s); if (r < 0) return "";
@@ -1462,7 +1474,8 @@ function sheetKeep(s) {
   const acts = [];
   if (s.title >= 4 && T) acts.push(`<button class="btn" data-a="waropen" data-id="${id}"><b>March on ${esc(HNm(id))}</b><span>Takes your season. ~${fmt(D.field)} would ride out to meet you, then a siege.</span></button>`);
   if (s.title >= 4 && T && BL.sworn(s).length) acts.push(`<button class="btn" data-a="sendopen" data-target="holding:${id}"><b>Send a lord against it</b><span>Your lords ride with their own levies. Doesn't use your season.</span></button>`);
-  if (s.title >= 4 && !mine && L && !H.seat && BL.turnChance) acts.push(`<button class="btn" data-a="schemeopen" data-id="${id}"><b>Turn ${esc(L.name)}</b><span>Request an audience: an honest offer, gold or a threat${BL.mindRank(s) >= 2 ? ", or the Mind" : ""}.</span></button>`);
+  if (s.title >= 4 && !mine && L && !H.seat && BL.turnChance) { const why = BL.schemeWhy ? BL.schemeWhy(s, id) : "";   // v1.8.33: say why when he can't be approached
+    acts.push(`<button class="btn" data-a="schemeopen" data-id="${id}" ${why ? "disabled" : ""}><b>Turn ${esc(L.name)}</b><span>${esc(why || `Request an audience: an honest offer, gold or a threat${BL.mindRank(s) >= 2 ? ", or the Mind" : ""}.`)}</span></button>`); }
   if (BL.nightOpen(s) && !mine && BL.nightTargets(s, "haunt").includes(id)) acts.push(`<button class="btn hollow" data-a="nightopen" data-id="${id}"><b>A night visit</b><span>Haunt, rob or terrorise it${r.haunt ? ` (haunted ${r.haunt} of 3)` : ""}.</span></button>`);
   if (mine && L) { acts.push(`<button class="btn" data-a="sendopen" data-lord="${id}"><b>Send ${esc(L.name.replace(/^(Lord|Lady) /, ""))} out</b><span>With ${L.sex === "f" ? "her" : "his"} own levies, against your enemies.</span></button>`);
     acts.push(`<button class="btn" data-a="gift" data-id="${id}" ${L.gift === s.turn ? "disabled" : ""}><b>Send a gift</b><span>${fmt(BL.giftCost(s, id))} gold</span></button>`);
@@ -1960,12 +1973,17 @@ function pickScheme(s) {
   // v1.8.4 (Renzio): request an audience: an honest offer, gold or a threat, with the Mind's help; read him first to know the odds and whether he'd talk
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, rk = BL.mindRank(s), mc = rk >= 2 ? BL.mindCost(s, 2) : 0, mind = !!(V.audMind && rk >= 2 && s.hero.mana >= mc);
   const pc = (i) => i.exact ? `${Math.round(i.p * 100)}%` : `${Math.round(i.lo * 100)}–${Math.round(i.hi * 100)}%`;
+  // v1.8.33 (Renzio: "pressing just changes the states but I don't know if the action is commenced"): the Mind switch is labelled as a setting,
+  // the offers below are what you tap, and an empty list or a used court action says why
+  const T = BL.schemeTargets(s).filter(id => !V.audOnly || id === V.audOnly), A = BL.actions(s).find(a => a.id === "scheme"), shut = !A || !A.ok;
+  const none = T.length ? "" : `<p class="small" style="color:var(--warn);margin:8px 0">${esc(V.audOnly && BL.schemeWhy ? `${s.realm.hold[V.audOnly] && s.realm.hold[V.audOnly].lord ? s.realm.hold[V.audOnly].lord.name : "He"} can't be approached. ${BL.schemeWhy(s, V.audOnly)}` : "No lord you can reach right now. You can approach the lords of other houses in your own provinces and the ones next to them (not a great house's seat).")}</p>`;
   return `<h2>Request an audience</h2><p class="muted small">A private word with another house's lord. If he turns, he brings his holding and every one of his levies. If he refuses, a loyal lord tells his liege; others keep it to themselves. Uses your court action.</p>
-  ${rk >= 2 ? `<div class="seg" style="margin-bottom:8px"><button data-a="audmind" data-v="0" class="${mind ? "" : "on"}">Words only</button><button data-a="audmind" data-v="1" class="${mind ? "on" : ""}" ${s.hero.mana >= mc ? "" : "disabled"}>Lean on his mind (${mc} mana)</button></div>` : ""}
-  ${BL.schemeTargets(s).filter(id => !V.audOnly || id === V.audOnly).map(id => { const r = s.realm.hold[id], L = r.lord, cost = BL.bribeCost(s, id), I = k => BL.audienceInfo(s, id, k, mind), ip = I("promise"), ib = I("bribe"), it = I("threat");
+  ${shut && T.length ? `<p class="small" style="color:var(--warn);margin:4px 0 8px">${esc(A ? A.why || "You can't hold an audience this season." : "You can't hold an audience this season.")}</p>` : ""}${none}
+  ${rk >= 2 && T.length ? `<label class="lab">How you speak <span class="dim">· a setting, then pick an offer below</span></label><div class="seg" style="margin-bottom:8px"><button data-a="audmind" data-v="0" class="${mind ? "" : "on"}">Words only</button><button data-a="audmind" data-v="1" class="${mind ? "on" : ""}" ${s.hero.mana >= mc ? "" : "disabled"}>Lean on his mind (${mc} mana)</button></div>` : ""}
+  ${T.map(id => { const r = s.realm.hold[id], L = r.lord, cost = BL.bribeCost(s, id), I = k => BL.audienceInfo(s, id, k, mind), ip = I("promise"), ib = I("bribe"), it = I("threat");
     return `<div class="card"><h2>${esc(L.name)}</h2><p class="small muted" style="margin:0">${esc(HNm(id))}, sworn to House ${esc(C.HOUSES[r.liege].name)}. ${fmt(r.levy)} levies. ${L.traits.map(t => C.LORD_TRAITS[t].name).join(", ")}.</p>
     <p class="tiny" style="margin:4px 0;color:${ip.exact ? "var(--soft)" : "var(--dim)"}">${ip.exact ? `You've read him. If he refuses: <b>${Math.round(ip.risk * 100)}%</b> he tells House ${esc(C.HOUSES[r.liege].name)}.${ip.lean ? ` His heart is with House ${esc(C.HOUSES[ip.lean].name)}.` : ""}` : "Odds are a guess, and you can't tell if he'd talk."}${!ip.exact && rk >= 0 ? ` <button class="chip" data-a="audread" data-id="${id}" ${s.hero.mana >= BL.mindCost(s, 0) ? "" : "disabled"}>Read him first (${BL.mindCost(s, 0)} mana)</button>` : ""}</p>
-    <div class="row"><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="promise"><b>An honest offer · ${pc(ip)}</b><span>Protection and a place at your court. Free.</span></button><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="bribe" ${s.gold >= cost ? "" : "disabled"}><b>Gold · ${pc(ib)}</b><span>${fmt(cost)} gold</span></button>${it.p ? `<button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="threat"><b>Threaten · ${pc(it)}</b><span>Infamy. He'll hate you.</span></button>` : ""}</div></div>`; }).join("")}${close}`;
+    <div class="row"><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="promise" ${shut ? "disabled" : ""}><b>An honest offer · ${pc(ip)}</b><span>Protection and a place at your court. Free.</span></button><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="bribe" ${s.gold >= cost && !shut ? "" : "disabled"}><b>Gold · ${pc(ib)}</b><span>${fmt(cost)} gold</span></button>${it.p ? `<button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="threat" ${shut ? "disabled" : ""}><b>Threaten · ${pc(it)}</b><span>Infamy. He'll hate you.</span></button>` : ""}</div></div>`; }).join("")}${close}`;
 }
 function sheetNight(s) {
   const N = s.night, D = BL.nightDeeds(s), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
@@ -2312,18 +2330,23 @@ function renderAll() {
   if (V.screen === "create") { renderCreate(); sh.hidden = true; document.body.classList.remove("noscroll"); return; }
   renderGame();
   if (S.dead) { renderDeath(S); return; }
-  if (S.pending) { V.sheet = null; renderPending(S); return; }
+  if (S.pending) { V.sheet = null; renderPending(S); topIfNew("p:" + S.pending.type + ":" + (S.pending.id || "")); return; }
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
-  if (V.sheet) { try { renderSheet(V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
-  sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll");
+  if (V.sheet) { try { renderSheet(V.sheet); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
+  sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll"); shownKey = "";
 }
 let lastScroll = null;
+// v1.8.33 (Renzio): whatever opens in the pop-up (a contract's results after the board, a battle, an event) starts at its top
+let shownKey = "";
+function topIfNew(k) { const sh = $("#sheet"); if (k !== shownKey) { shownKey = k; if (sh && !sh.hidden) sh.scrollTop = 0; } }
 function rerender(keepScroll) {
-  const sh = $("#sheet"), y = keepScroll ? sh.scrollTop : 0;
+  const sh = $("#sheet"), y = keepScroll ? sh.scrollTop : 0, was = sh.hidden ? "" : (V.shown || "");
   render();
-  if (keepScroll) sh.scrollTop = y; else if (!sh.hidden) sh.scrollTop = 0;
+  // v1.8.33 (Renzio): a new pop-up (a contract's results after the board, say) opens at its top; the same one keeps its place
+  const now = sh.hidden ? "" : (V.sheet || ""); V.shown = now;
+  if (keepScroll && now === was) sh.scrollTop = y; else if (!sh.hidden) sh.scrollTop = 0;
 }
 
 /* ---------- after every change: sounds, autosave ---------- */
@@ -2462,7 +2485,7 @@ function handle(a, d, el) {
       const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
-      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
+      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "adventure") V.advKey = null; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
@@ -2691,6 +2714,8 @@ function handle(a, d, el) {
     case "legend": V.legBack = V.sheet; V.legId = d.id; V.sheet = "legend"; rerender(); return;
     case "keep": { V.keepBack = V.sheet === "build" && V.buildBack ? V.keepBack : V.sheet && V.sheet !== "keep" ? V.sheet : null; V.buildBack = 0; /* v1.8.30: back from Build keeps the keep page's own Back */ V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
     case "keepback": V.sheet = V.keepBack || null; V.keepBack = null; rerender(); return;
+    case "advarea": V.advArea = d.v; V.advKey = null; rerender(); return;   // v1.8.33: adventurers in pages
+    case "advkey": V.advKey = d.k || null; rerender(); return;
     case "fallen": deedRes("Their fate", () => BL.fallenDo(s, d.h, d.i, d.k)); return;   // v1.8.32
     case "backrise": deedRes("The rising", () => BL.backRising(s, d.id, d.k)); return;
     case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }

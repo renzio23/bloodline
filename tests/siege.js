@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8791/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.32"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.33"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -43,6 +43,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
           await tap('#sheet .popback'); if ((await ev(() => window.__BL_UI.V.sheet)) !== "keep") errors.push(`${tag}: Back didn't return to the keep`); }
         else errors.push(`${tag}: no Turn on the keep page`);
         await ev(() => { window.__BL_UI.V.sheet = null; window.__BL_UI.render(); }); } }
+    // v1.8.33 (Renzio: the audience opened with nothing to tap): a lord out of reach has a disabled Turn with the reason, and an empty audience says why
+    { const far = await ev(() => { const s = window.__BL_UI.S, BL = window.BL; return Object.keys(s.realm.hold).find(id => { const r = s.realm.hold[id]; return r.lord && r.liege !== "you" && !window.BLC.HOLDINGS[id].seat && BL.schemeWhy(s, id); }); });
+      if (far) { await ev(id => { const V = window.__BL_UI.V; V.keepId = id; V.sheet = "keep"; window.__BL_UI.render(); }, far);
+        const t = await ev(id => { const b = document.querySelector(`#sheet [data-a="schemeopen"][data-id="${id}"]`); return b ? (b.disabled ? b.innerText : "enabled") : "none"; }, far);
+        if (t === "enabled" || t === "none" || !/Too far|truce|Crown|seat/.test(t)) errors.push(`${tag}: an out-of-reach lord's Turn isn't disabled with a reason (${t.slice(0, 80)})`);
+        await ev(id => { const V = window.__BL_UI.V; V.audOnly = id; V.pick = "scheme"; V.sheet = "pick"; window.__BL_UI.render(); }, far); await shot("02c-audience-empty");
+        if (!(await page.locator("#sheet", { hasText: "can't be approached" }).count())) errors.push(`${tag}: an empty audience doesn't say why`);
+        await ev(() => { const V = window.__BL_UI.V; V.audOnly = null; V.sheet = null; window.__BL_UI.render(); }); } }
     // a siege: their food unknown, spirit unknown, the stronghold's trait, terms with odds, a parley
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL, id = "redford", h = s.realm.hold[id].liege; BL.declareWar(s, h); s.queue = [];
       s.siege = { target: id, gar: 220, food: BL.holdout(s, id), seasons: 0, levies: [], supply: "haul", burned: 0, night: 0 }; window.__BL_UI.render(); });
