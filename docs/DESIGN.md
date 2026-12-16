@@ -304,3 +304,6 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 - Anyone of yours who falls can be raised: on the field if you were there, or you ride out that season. Strength comes from sword and command; the great ones (S sword, legends) rise as fallen legends at sovereign tier. Their families may find out.
 - Each Pillar has a page: weapon (plain, mastercrafted and named, or starfall), what they did before, and why and when they were sworn; the Book of Pillars keeps the sworn day, the why and the deeds in service.
 - The Pillars are your guard: posts (your side, your family, the yard) held until changed, arranged by the First Pillar unless you set them. Agents don't guard; they watch the household.
+
+## Body builds (v1.8.21, Renzio's call, 16 Dec)
+Everyone who matters has a build (Slight, Lean, Average, Broad, Huge) and a height in cm. Each is a trade-off, kept to 5-15% so a build never beats a sword rank: slight is hard to hit but frail, huge has more health and heavier blows but is easier to hit and frightens the enemy's front rank; a huge Pillar at your side puts knives off; a slight agent watches the household better. Drawn from the name (no dice); children take after a parent; giant blood makes you Huge. Weight isn't shown: the build word says it.

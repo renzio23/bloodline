@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.20"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.21"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -54,7 +54,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await has('[data-a="pillar"]'))) errors.push(`${tag}: no Details on a Pillar`);
     else { await page.locator('[data-a="pillar"]').last().scrollIntoViewIfNeeded(); await shot("03a-pillar-rows"); await page.locator('[data-a="pillar"]').last().click(); await page.waitForTimeout(150);
       if (await has('#sheet [data-a="info"][data-k="i-post"]')) { await tap('#sheet [data-a="info"][data-k="i-post"]'); if (!(await page.locator('#sheet .itxt', { hasText: "In the yard they drill" }).count())) errors.push(`${tag}: the post's (i) doesn't open`); } else errors.push(`${tag}: no (i) by Post`);
-      for (const x of ["Weapon", "Before the Pillars", "In your Pillars"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the Pillar's page has no ${x}`);
+      for (const x of ["Weapon", "Build", " cm", "Before the Pillars", "In your Pillars"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the Pillar's page has no ${x}`);
       await shot("03b-pillar-page"); }
     { const lance = await ev(() => { const w = window.__BL_UI.S.court.wall.find(x => x.legend === "lance"); return w ? window.BL.armsText(window.BL.armsOf(w)) : null; }); if (lance && !/Riverwind/.test(lance)) errors.push(`${tag}: the River Lance has no Riverwind (${lance})`); }
     if (await has('#sheet [data-a="keeper"]')) { await tap('#sheet [data-a="keeper"]'); await page.waitForTimeout(150); } else errors.push(`${tag}: no First Pillar button at Lord`);
@@ -70,6 +70,16 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await page.locator('[data-a="choose"]', { hasText: "is already there" }).count())) errors.push(`${tag}: no Pillar steps in against the assassin`); else { await shot("03e-assassin"); await page.locator('[data-a="choose"]', { hasText: "is already there" }).click(); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; const k = window.BL.addChild(s, {}); k.born = s.turn - 60; window.BL.arrangePosts(s); window.BL._.openEvent(s, "assassin_kin:garrow:heir"); window.__BL_UI.render(); });
     if (!(await has('text=A knife for your family'))) errors.push(`${tag}: no knife for your family`); else { await shot("03f-assassin-kin"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
+    // v1.8.21: builds. The hero's, a child that takes after a parent, and the effects stay small
+    { const r = await ev(() => { const s = window.__BL_UI.S, B = window.BL, C = B._.C, keep = s.hero.build, out = {};
+        for (const b of Object.keys(C.BUILDS)) { s.hero.build = b; out[b] = [B.maxHp(s), B.swordPow(s), B.buildTaken(s)]; } s.hero.build = keep;
+        const k = B.addChild(s, {}); out.kid = k.build; out.giant = B.inheritBuild(s, { name: "X", born: 0, id: 1, traits: ["giant"] }); return out; });
+      if (!(r.huge[0] > r.average[0] && r.slight[0] < r.average[0])) errors.push(`${tag}: build doesn't change health`);
+      if (!(r.huge[1] > r.average[1] && r.slight[2] < 1 && r.huge[2] > 1)) errors.push(`${tag}: build doesn't change blows or how easy you are to hit`);
+      if (r.huge[0] / r.average[0] > 1.15) errors.push(`${tag}: Huge is worth too much health`);
+      if (!r.kid || r.giant !== "huge") errors.push(`${tag}: children don't take after a parent`); }
+    await tap('[data-a="tab"][data-t="hero"]'); if (!(await page.locator('text=/(Slight|Lean|Average|Broad|Huge), \\d+ cm/').count())) errors.push(`${tag}: no build on the hero page`); else await shot("03g-hero-build");
+    await tap('[data-a="tab"][data-t="court"]');
     // v1.8.18: a Pillar can lead a contract for a company with no captain; and the reason, company by company, when no one can
     { const r = await ev(() => { const s = window.__BL_UI.S, keep = s.companies.map(c => c.captain), U0 = s.used; s.used = { hero: 0, hero2: 0, h: 2, co: 0, cos: {}, cur: null, ids: ["train_sword", "train_sword"], pts: { train: 2, venture: 0 } };
         for (const c of s.companies) c.captain = null; const A = window.BL.actions(s).find(a => a.id === "contracts"), why = window.BL.leadWhy(s);

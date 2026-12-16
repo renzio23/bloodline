@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.20";
+BL.VERSION = "1.8.21";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -635,7 +635,7 @@ BL.fight = function (s, move, arg) {
   if (f.ex === 1 && (foe.undead || foe.beast || foe.boss) && s.sf && s.sf.arrows > 0) { s.sf.arrows--; pow *= 2; f.arrowNote = 1; }
   const fa = foe.spear ? foe.atk * reach : foe.atk;
   const atk = fa * roll(), heavy = fa * 1.8 * roll(), arm = armour(s);
-  const hit = x => Math.max(1, x - arm);
+  const hit = x => Math.max(1, x - arm) * (BL.buildTaken ? BL.buildTaken(s) : 1);   // v1.8.21: a slight fighter is harder to hit, a huge one easier
   const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (KB.shield ? 0.88 : 1);   // v1.1.2: a one-handed sword leaves room for a shield
   if (move === "strike") {
     if (i === "guard") { dealt = pow * (KB.axe ? 0.8 : 0.45); line = KB.axe ? "Your axe smashes through their guard." : "Your blow lands on their guard."; }

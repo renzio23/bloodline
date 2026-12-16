@@ -73,8 +73,10 @@ function newChild(s, o = {}) {
   if (p) for (const t of p.traits) { const m = C.SPOUSE_TO_TRAIT[t]; if (m && C.TRAITS[m] && !traits.includes(m) && chance(s, t === "dark" ? 0.6 : 0.3) && traits.length < 2) traits.push(m); }
   if (!traits.length && chance(s, 0.4)) traits.push(pick(s, Object.keys(C.TRAITS).filter(t => t !== "giant")));   // giant blood only comes from the Vorns
   const blood = !!(p && p.traits.includes("dark")) || (s.origin && chance(s, 0.25));
-  return Object.assign({ id: nid(s), name: pick(s, pool.length ? pool : C.NAMES[sex]), sex, born: s.turn, alive: 1, pot, traits, blood, other: p ? p.name : null,
+  const kid = Object.assign({ id: nid(s), name: pick(s, pool.length ? pool : C.NAMES[sex]), sex, born: s.turn, alive: 1, pot, traits, blood, other: p ? p.name : null,
     edu: null, tutor: null, eduPts: 0, love: ri(s, 55, 75), knows: 0, ward: null, wed: null, resent: 0 }, o);
+  if (BL.inheritBuild && !kid.build) kid.build = BL.inheritBuild(s, kid);   // v1.8.21: built like a parent (no dice used)
+  return kid;
 }
 BL.addChild = (s, o) => { initDyn(s); const k = newChild(s, o || {}); s.dyn.kids.push(k); return k; };
 function births(s) {
@@ -370,6 +372,7 @@ function succeed(s, k, cause, title, retire) {
   // the new hero
   const nh = { name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
     sword: IN.sword, necro: 0, lore: 0, lorePts: 0, gen: IN.gen, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
+  if (k.build) nh.build = k.build;   // v1.8.21: the heir keeps the build they grew up with
   if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(`${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
   for (const st of C.STATS) nh.stats[st] = clamp(Math.round(nh.stats[st]), 3, 20);
   if (s.origin && knows) {

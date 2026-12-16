@@ -94,5 +94,5 @@ CH.trouble = function (s, res, b) {
 // the yard's Pillars hold your seat, not every keep you rule
 const _ho = BL.holdout;
 BL.holdout = function (s, id) { const v = _ho(s, id); if (!BL.onPost) return v; const r = s.realm && s.realm.hold[id]; if (!r || r.liege !== "you" || r.lord || id === BL.seatOf(s)) return v; return v - Math.min(2, BL.onPost(s, "yard").length); };
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLBUILD) require("./builds.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
