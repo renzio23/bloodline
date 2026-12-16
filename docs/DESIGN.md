@@ -329,4 +329,4 @@ Agents do quiet work, Pillars do loud work in your name, captains lead companies
 
 ## Pop-ups in pages (v1.8.33-34, Renzio's call, 17 Dec)
 - A pop-up should never be a wall: long lists become pages (tabs) or a list you pick from, then that one thing's page; long lists fold beyond the first few; explanations sit behind (i). Whatever newly opens in a pop-up starts at its top.
-
+- Taking a province's seat makes its lords answer: each swears to you or stays with his house, by his opinion of you against his loyalty; those who refuse are easier to turn while you hold the seat (Renzio, 17 Dec).

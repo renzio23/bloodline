@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.35"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.36"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -127,10 +127,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         out.h = h; BL._.push(s, { type: "fall", id: window.BLC.HOUSES[h].seat, from: h, how: "storm", seat: true }); BL.fallChoose(s, "hold");
         s.pending = null; s.stack = []; s.queue = []; s.flow = "act";
         out.fallen = BL.fallen(s).length; out.was = R.hold[window.BLC.HOUSES[h].seat].was === h;
+        // v1.8.36 (Renzio): the province's lords answer: each swore to you or refused (and is easier to turn)
+        const pv = window.BLC.HOLDINGS[window.BLC.HOUSES[h].seat].prov, pl = Object.keys(R.hold).filter(x => window.BLC.HOLDINGS[x].prov === pv && x !== window.BLC.HOUSES[h].seat && R.hold[x].lord);
+        out.answered = pl.every(x => R.hold[x].liege === "you" || R.hold[x].refusedSeat === pv) && s.report.some(t => /the lords of/.test(t));
+        const ref = pl.find(x => R.hold[x].refusedSeat === pv); if (ref) { const p0 = BL.turnChance(s, ref, "bribe"); delete R.hold[ref].refusedSeat; out.easier = p0 > BL.turnChance(s, ref, "bribe"); R.hold[ref].refusedSeat = pv; } else out.easier = true;
         // two houses marry
         const hs = Object.keys(window.BLC.HOUSES).filter(k => k !== h && BL.houseHoldings(s, k).length && !BL.crownHouse(s, k)); R.alliances = [{ a: hs[0], b: hs[1], since: s.turn }]; out.ally = hs[0];
         window.__BL_UI.V.tab = "realm"; window.__BL_UI.render(); return out; });
-      if (r.err || !r.died || !r.heirOf || !(r.age >= 16) || r.weak !== 0.75 || r.fallen !== 1 || !r.was) errors.push(`${tag}: the living world is off (${JSON.stringify(r)})`);
+      if (r.err || !r.died || !r.heirOf || !(r.age >= 16) || r.weak !== 0.75 || r.fallen !== 1 || !r.was || !r.answered || !r.easier) errors.push(`${tag}: the living world is off (${JSON.stringify(r)})`);
       await tap('[data-a="tab"][data-t="realm"]'); await page.waitForTimeout(150);
       await has('[data-card="fallen"]'); const fc = page.locator('[data-card="fallen"]'); if (!(await fc.count())) errors.push(`${tag}: no card for the fallen house's family`);
       else { await fc.scrollIntoViewIfNeeded(); await shot("15-fallen");

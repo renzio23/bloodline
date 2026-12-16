@@ -327,12 +327,54 @@ function fallenSeason(s) {
   R.fallen = R.fallen.filter(f => f.ppl.some(p => ["", "claimant", "ward", "hostage"].includes(p.fate)) || s.turn - f.at < 40);
 }
 
+/* ================= 5. v1.8.36 (Renzio's call, 17 Dec): a province's lords answer when you take its seat =================
+   Taking a province's seat used to bring only the castle; every other keep stayed sworn to its old house (Greywood Lodge in
+   Kessmoor sworn to House Talbrook of the Riverholds). Now each lord of that province decides, the moment the seat is yours:
+   he swears to you or stays with his house, by his opinion of you against his loyalty to his liege and his nature. Those who
+   refuse are easier to turn (+20%) while you hold their seat. Only seats taken from v1.8.36 on (old saves start counted). */
+BL.seatSwearOdds = function (s, id) {
+  const r = s.realm.hold[id], L = r && r.lord; if (!L) return 0; const T = L.traits || [], R = s.realm;
+  const others = BL.houseHoldings(s, r.liege).filter(x => x !== id && HD(x).prov === HD(id).prov).length;
+  return clamp(0.55 + ((L.op || 30) - 30) / 100 + (50 - (L.opL != null ? L.opL : 50)) / 120 - (R.lean && R.lean[id] && R.lean[id] !== "you" ? 0.1 : 0)
+    - (T.includes("loyal") ? 0.25 : 0) + (T.includes("ambitious") ? 0.1 : 0) + (T.includes("coward") ? 0.15 : 0) - (T.includes("proud") ? 0.1 : 0) + (others ? 0 : 0.1), 0.1, 0.9);
+};
+function seatCheck(s) {
+  const R = s.realm; if (!R) return;
+  const held = BL.provincesHeld(s);
+  if (!R.seatsSeen) { R.seatsSeen = held.slice(); return; }   // old saves: what you hold now is already counted
+  for (const p of held) {
+    if (R.seatsSeen.includes(p)) continue; R.seatsSeen.push(p);
+    const seat = C.PROVINCES[p].seat, ids = Object.keys(R.hold).filter(id => id !== seat && HD(id).prov === p && R.hold[id].lord && C.HOUSES[R.hold[id].liege]);
+    if (!ids.length) continue;
+    const yes = [], no = [];
+    for (const id of ids) {
+      const r = R.hold[id], L = r.lord, h = r.liege;
+      if (chance(s, BL.seatSwearOdds(s, id))) { r.was = h; r.liege = "you"; L.op = clamp(Math.max(L.op || 0, 20), 0, 100); L.swore = s.turn; delete r.refusedSeat; yes.push(id); hist(s, h, `${L.name} of ${hm(id)} swore to ${BL.heroName(s)} when ${hm(seat)} fell.`); }
+      else { r.refusedSeat = p; no.push(id); }
+    }
+    const nm = id => `${R.hold[id].lord.name} of ${hm(id)}`;
+    say(s, `With ${hm(seat)} yours, the lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answer. ${yes.length ? `${yes.map(nm).join(", ")} swear${yes.length === 1 ? "s" : ""} to you.` : "None of them swears to you."}${no.length ? ` ${no.map(id => `${nm(id)} stays with House ${HN(R.hold[id].liege)}`).join("; ")}: easier to turn while you hold ${hm(seat)}.` : ""}`);
+    chron(s, `The lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
+    if (yes.length) news(s, `${yes.length} lord${yes.length === 1 ? "" : "s"} of ${C.PROVINCES[p].name.replace(/^the /, "")} swear${yes.length === 1 ? "s" : ""} to ${BL.heroName(s)}.`);
+    if (BL.checkHighLord) BL.checkHighLord(s);
+  }
+  for (const k of R.seatsSeen.slice()) if (!held.includes(k)) R.seatsSeen = R.seatsSeen.filter(x => x !== k);   // lost it: taking it again asks them again
+}
+BL.seatCheck = seatCheck;
+// a lord who refused you is easier to turn while you hold his province's seat
+const _tc = BL.turnChance;
+BL.turnChance = function (s, id, how, mind) { const p = _tc(s, id, how, mind), r = s.realm.hold[id]; return p && r && r.refusedSeat && BL.provOwner(s, HD(id).prov) === "you" ? clamp(p + 0.2, 0.02, 0.95) : p; };
+const _fc2 = BL.fallChoose;
+BL.fallChoose = function (s, choice) { const out = _fc2.apply(this, arguments); if (s.realm) seatCheck(s); return out; };
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.realm && !s.realm.seatsSeen) s.realm.seatsSeen = BL.provincesHeld(s); };
+
 /* ================= the season ================= */
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) {
   _rs(s);
   if (!s.realm) return;
-  WS(s); lordsSeason(s); alliancesSeason(s); risingsSeason(s); fallenSeason(s);
+  WS(s); seatCheck(s); lordsSeason(s); alliancesSeason(s); risingsSeason(s); fallenSeason(s);
 };
 
 if (typeof module !== "undefined") module.exports = BL;
