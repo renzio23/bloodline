@@ -310,3 +310,6 @@ Everyone who matters has a build (Slight, Lean, Average, Broad, Huge) and a heig
 
 ## Missions by build, loud Pillars, escorts (v1.8.22, Renzio's call, 16 Dec)
 Small men are better at quiet work (spying, theft, knives) and slip away more often; big men are worse. Pillars don't spy (they're famous and armoured); their blade work is done in the open in your colours: surer, but always blamed, and an assassination means war. Instead of spying, a Pillar rides with an agent as escort: better odds, and a chance to cut a caught agent free.
+
+## Your people held (v1.8.23, Renzio's call, 16 Dec)
+Captains, Pillars, children, your spouse and wards can be taken by great houses (lost battles, loud jobs gone wrong, snatches in wartime, wards when war comes). Four ways home, each with its own cost: gold (ransom), risk to an agent (quiet rescue), war (the Pillars storm the cells), or an army (take the keep). Peace sends most home in time; a long war can kill a soldier in the cells, never a child or spouse.

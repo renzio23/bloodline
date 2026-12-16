@@ -100,5 +100,141 @@ BL.courtSeason = function (s) {
   for (const w of K.wall) if (typeof w.away === "number" && !I.missions.some(m => m.id === w.away)) w.away = null;   // an escort comes home with the mission
 };
 
+/* ================= v1.8.23: your people taken, and getting them back =================
+   Renzio: rescue missions. Captains and Pillars can be taken after a lost battle against a great house (or a Pillar caught on a
+   loud job), a house at war can snatch a child or your spouse, and a ward becomes a hostage when their house goes to war with you.
+   Four ways home: pay the ransom; a quiet rescue (an agent: small builds help); the Pillars storm the cells (loud: war);
+   or take the keep they're held in. Peace sends most of them home in time. */
+const hm = id => BL.holdName ? BL.holdName(id) : (C.HOLDINGS && C.HOLDINGS[id] ? C.HOLDINGS[id].name : id);
+const H = s => (s.held = s.held || []);
+const live = (s, h) => C.HOUSES[h] && BL.houseHoldings(s, h).length > 0;
+function captainById(s, id) { for (const c of s.companies) if (c.captain && c.captain.id === id) return c.captain; return null; }
+BL.heldWho = function (s, c) {
+  if (c.kind === "cap") return captainById(s, c.pid);
+  if (c.kind === "wall") return BL.wallById(s, c.pid);
+  if (c.kind === "kid") { const k = BL.kidById && BL.kidById(s, c.pid); return k && k.alive ? k : null; }
+  if (c.kind === "spouse") { const p = s.intr && s.intr.spouse; return p && p.name === c.name && !p.dead ? p : null; }
+  return null;
+};
+BL.heldOf = (s, p) => p && p.held ? H(s).find(c => c.id === p.held) : null;
+BL.heldBy = (s, p) => { const c = BL.heldOf(s, p); return c ? `Held by House ${HN(c.house)} at ${hm(c.at)}` : ""; };
+function prisonOf(s, h) { const seat = C.HOUSES[h] && C.HOUSES[h].seat; if (seat && s.realm.hold[seat] && s.realm.hold[seat].liege === h) return seat; return BL.houseHoldings(s, h)[0] || null; }
+const KIND = (s, c) => c.kind === "cap" ? "Captain" : c.kind === "wall" ? "Pillar" : c.kind === "spouse" ? (c.sex === "f" ? "Your wife" : "Your husband") : (c.sex === "f" ? "Your daughter" : "Your son");
+BL.takeCaptive = function (s, o) {
+  const h = o.house; if (!live(s, h)) return "";
+  const p = o.kind === "cap" ? captainById(s, o.id) : o.kind === "wall" ? BL.wallById(s, o.id) : o.kind === "kid" ? BL.kidById(s, o.id) : o.kind === "spouse" ? s.intr && s.intr.spouse : null;
+  if (!p || p.held) return "";
+  const at = prisonOf(s, h); if (!at) return "";
+  s.nextHeld = (s.nextHeld || 0) + 1;
+  const c = { id: s.nextHeld, kind: o.kind, pid: o.kind === "spouse" ? 0 : o.id, name: p.name, sex: p.sex, house: h, at, since: s.turn, hard: at === "kingsreach" ? 0.1 : 0 };
+  H(s).push(c); p.held = c.id; if (o.kind === "wall") p.away = "held";
+  chron(s, `${p.name} was taken by House ${HN(h)}.`, true);
+  return `${p.name} is in House ${HN(h)}'s cells at ${hm(at)}. Pay, send someone quiet, send the Pillars, or take the keep.`;
+};
+BL.freeCaptive = function (s, c, why) {
+  const p = BL.heldWho(s, c); s.held = H(s).filter(x => x !== c);
+  if (!p) return ""; p.held = null; if (c.kind === "wall") p.away = null;
+  if (c.kind === "kid") p.love = clamp((p.love || 60) + 6, 0, 100);
+  chron(s, `${p.name} came home from House ${HN(c.house)}'s cells${why ? ` (${why})` : ""}.`);
+  return `${p.name} is home.`;
+};
+BL.ransomCost = function (s, c) {
+  const p = BL.heldWho(s, c), W = s.realm.houses[c.house];
+  const base = c.kind === "cap" ? 120 + 40 * ((BL.cmdOf ? BL.cmdOf(p || {}) : (p && p.skill)) || 3) : c.kind === "wall" ? 300 + 120 * ((p && p.sword) || 2) : c.kind === "kid" ? 500 : 650;
+  return Math.round(base * (W && W.war ? 1.5 : 1) * (s.title >= 6 ? 2 : 1) / 10) * 10;
+};
+BL.ransom = function (s, cid) {
+  const c = H(s).find(x => x.id === +cid); if (!c) return "";
+  const cost = BL.ransomCost(s, c); if (s.gold < cost) return `They want ${X.fmt(cost)} gold.`;
+  s.gold -= cost; const W = s.realm.houses[c.house]; if (W) W.op = clamp(W.op + 5, -100, 100);
+  const nm = c.name; BL.freeCaptive(s, c, "ransomed");
+  return `You paid House ${HN(c.house)} ${X.fmt(cost)} gold. ${nm} rides home.`;
+};
+
+C.MISSIONS.rescue = { cost: 60, name: "Rescue", kind: "spy", base: 0.45, left: 2, tgt: "held", blame: 15, desc: "Get one of yours out of a great house's cells, quietly. Small men do this best." };
+C.MISSIONS.storm = { cost: 30, name: "Storm the cells", kind: "blade", base: 0.42, left: 1, tgt: "held", blame: 25, desc: "Pillars go in with swords drawn and come out with your people. Only Pillars go. Loud: it means war." };
+const _mt = BL.missionTargets;
+BL.missionTargets = function (s, type) {
+  const M = C.MISSIONS[type]; if (!M || M.tgt !== "held") return _mt(s, type);
+  return H(s).filter(c => live(s, c.house)).map(c => ({ key: `h:${c.house}:${c.id}`, name: `${c.name}, at ${hm(c.at)}`, house: c.house, hard: c.hard || 0 }));
+};
+const _op2 = BL.operatives;
+BL.operatives = function (s, type) { const out = _op2(s, type); return type === "storm" ? out.filter(o => o.ref.startsWith("wall:")) : out; };
+const _mo2 = BL.missionOdds;
+BL.missionOdds = function (s, type, ref, key, esc) {
+  let p = _mo2(s, type, ref, key, esc); if (!p || !C.MISSIONS[type] || C.MISSIONS[type].tgt !== "held") return p;
+  const t = BL.missionTargets(s, type).find(x => x.key === key); return clamp(p - (t ? t.hard : 0), 0.05, 0.92);
+};
+const cOfKey = (s, key) => H(s).find(c => c.id === +String(key).split(":")[2]);
+const _me = BL.missionEffect;
+BL.missionEffect = function (s, m, h, nm) {
+  if (m.type !== "rescue" && m.type !== "storm") return _me ? _me(s, m, h, nm) : "";
+  const c = cOfKey(s, m.key); if (!c) return `${nm} found the cell empty: they'd already gone.`;
+  const who = c.name; BL.freeCaptive(s, c, m.type === "storm" ? "the Pillars broke them out" : "got out quietly");
+  return m.type === "storm" ? `${nm} went over the wall at ${hm(c.at)} and came back with ${who}.` : `${nm} bribed a turnkey at ${hm(c.at)} and walked ${who} out through the kitchens.`;
+};
+const _ma = BL.missionAfter;
+BL.missionAfter = function (s, m, h, t, how) {
+  if ((m.type === "rescue" || m.type === "storm") && how !== "ok") { const c = cOfKey(s, m.key); if (c) c.hard = Math.min(0.3, (c.hard || 0) + 0.1); }
+  t = _ma(s, m, h, t, how);
+  if (m.type === "storm" && how === "ok" && h && s.realm.houses[h] && !s.realm.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h);
+  return t;
+};
+const _oc = BL.onCaught;
+BL.onCaught = function (s, m, h, o) { if (m.type === "rescue" || m.type === "storm") { const c = cOfKey(s, m.key); if (c) c.hard = Math.min(0.3, (c.hard || 0) + 0.1); } return _oc(s, m, h, o); };
+
+// held people can't lead, spar, guard or go on missions
+const _hurt = BL.hurt; BL.hurt = (s, k) => _hurt(s, k) || !!(k && k.held);
+
+// taken after a lost battle against a great house
+const _cab = BL.captainsAfterBattle;
+BL.captainsAfterBattle = function (s, b) {
+  if (_cab) _cab(s, b);
+  if (!b || b.result === "won" || b.result === "declined" || b.hollowHost || s.title < 4 || !s.realm) return;
+  const h = b.war && (b.war.house || (b.war.id && s.realm.hold[b.war.id] && s.realm.hold[b.war.id].liege)); if (!h || h === "you" || !live(s, h)) return;
+  const rout = b.start && b.start.you > 0 && X.sumMen(b.you) < b.start.you * 0.7, P = rout ? 0.12 : 0.06, msgs = [];
+  for (const c of s.companies) { const k = c.captain; if (!k || k.held || k.since === s.turn || !b.you.units.some(u => u.co === c.id)) continue;
+    if (chance(s, P)) { const t = BL.takeCaptive(s, { kind: "cap", id: k.id, house: h }); if (t) msgs.push(`${k.name}, captain of ${c.name}, was taken in the rout.`); } }
+  for (const m of b.cmdrs || []) { const w = m.by && (m.by === "keeper" ? (s.court && s.court.wall.find(x => x.keeper)) : m.by.startsWith("pillar:") ? BL.wallById(s, +m.by.slice(7)) : null);
+    if (w && !w.held && chance(s, P * 0.8)) { const t = BL.takeCaptive(s, { kind: "wall", id: w.id, house: h }); if (t) msgs.push(`${w.name} of the Pillars was dragged down and taken.`); } }
+  if (msgs.length) say(s, msgs.join(" ") + ` House ${HN(h)} holds them. See Your people held, in the Court.`);
+};
+
+// kidnappings, hostages, and the slow way home
+const _cs2 = BL.courtSeason;
+BL.courtSeason = function (s) {
+  if (_cs2) _cs2(s);
+  if (!s.realm || s.title < 4) return;
+  const R = s.realm, war = Object.keys(C.HOUSES).filter(h => R.houses[h] && R.houses[h].war && live(s, h));
+  // a ward at a house that goes to war with you is a hostage now
+  if (s.dyn) for (const k of BL.kids(s)) if (k.ward && R.houses[k.ward] && R.houses[k.ward].war) { const h = k.ward; k.ward = null; const t = BL.takeCaptive(s, { kind: "kid", id: k.id, house: h }); if (t) say(s, `House ${HN(h)} won't send ${k.name} home now. Your ward is their hostage. ${t}`); }
+  // a snatch at your gates
+  for (const h of war) {
+    if (!chance(s, 0.008)) continue;
+    const kids = s.dyn ? BL.kids(s).filter(k => !k.held && !k.ward && !k.out && BL.kidAge(s, k) >= 2 && BL.kidAge(s, k) < C.ADULT) : [], sp = s.intr && s.intr.spouse && !s.intr.spouse.held && !s.intr.spouse.dead ? s.intr.spouse : null;
+    const who = sp && (!kids.length || chance(s, 0.25)) ? { kind: "spouse", id: 0, p: sp } : kids.length ? (k => ({ kind: "kid", id: k.id, p: k }))(X.pick(s, kids)) : null; if (!who) continue;
+    const g = BL.guardOdds ? BL.guardOdds(s, "family") : 0;
+    if (g && chance(s, g)) { const L = BL.onPost(s, "family"); say(s, `Men of House ${HN(h)} came over the wall at night for ${who.p.name}. ${L[0] ? L[0].name : "Your Pillars"} met them on the stair. None of them went home.`); chron(s, `The Pillars stopped House ${HN(h)} taking ${who.p.name}.`); continue; }
+    const t = BL.takeCaptive(s, { kind: who.kind, id: who.id, house: h }); if (t) say(s, `House ${HN(h)} took ${who.p.name} from under your roof. ${t}`);
+  }
+  for (const c of H(s).slice()) {
+    const p = BL.heldWho(s, c); if (!p) { s.held = H(s).filter(x => x !== c); continue; }
+    if (!live(s, c.house)) { say(s, BL.freeCaptive(s, c, "their house fell") + ` House ${HN(c.house)} is gone, and its cells with it.`); continue; }
+    const r = R.hold[c.at];
+    if (!r || r.liege !== c.house) {
+      if (r && r.liege === "you") { say(s, `You hold ${hm(c.at)} now. ` + BL.freeCaptive(s, c, "you took the keep")); continue; }
+      const nx = prisonOf(s, c.house); if (!nx) { say(s, BL.freeCaptive(s, c, "the keep changed hands")); continue; } c.at = nx;
+    }
+    const W = R.houses[c.house];
+    if (!W.war && W.op >= -30 && chance(s, 0.2)) { say(s, `House ${HN(c.house)} sends ${c.name} home with the peace. ` + BL.freeCaptive(s, c, "sent home with the peace")); continue; }
+    if (W.war && (c.kind === "cap" || c.kind === "wall") && chance(s, 0.01)) { s.held = H(s).filter(x => x !== c); p.held = null;
+      if (c.kind === "wall") BL.wallFall(s, p, `in House ${HN(c.house)}'s cells`); else { const co = s.companies.find(x => x.captain === p); if (co) { co.captain = null; co.raise = 1; } chron(s, `${p.name} died in House ${HN(c.house)}'s cells.`, true); }
+      say(s, `${p.name} died in House ${HN(c.house)}'s cells at ${hm(c.at)}.`); }
+  }
+};
+// your heir comes home to be crowned
+const _od2 = BL.onDeath;
+if (_od2) BL.onDeath = function (s) { const k = BL.heir ? BL.heir(s) : null, c = k && BL.heldOf(s, k); if (c) BL.freeCaptive(s, c, "ransomed by the realm to be crowned"); return _od2.apply(this, arguments); };
+
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

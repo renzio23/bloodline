@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.22"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.23"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -67,6 +67,20 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.intr.secrets.garrow = 1; s.intr.net.garrow = { ag: null, lvl: 1, since: s.turn, double: 1 }; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("10-network");
     if (await need('[data-a="secret"]', "use a secret")) await tap('[data-a="secret"]');
+    // v1.8.23: your people held: a Pillar ransomed, a child rescued quietly, a storm only Pillars can do
+    { const r = await ev(() => { const s = window.__BL_UI.S, B = window.BL, w = s.court.wall.find(x => !x.away); s.gold += 5000;
+        const a = w ? B.takeCaptive(s, { kind: "wall", id: w.id, house: "garrow" }) : ""; const k = B.addChild(s, {}); k.born = s.turn - 40;
+        const b = B.takeCaptive(s, { kind: "kid", id: k.id, house: "orrin" }); window.__BL_UI.render();
+        return { a, b, n: (s.held || []).length, hurt: w ? B.hurt(s, w) : true, post: w ? B.postOf(s, w) : "away", storm: B.operatives(s, "storm").every(o => o.ref.startsWith("wall:")) }; });
+      if (r.n < 2 || !r.a || !r.b) errors.push(`${tag}: couldn't take captives (${r.n})`);
+      if (!r.hurt || r.post !== "away") errors.push(`${tag}: a held Pillar still works (${r.post})`);
+      if (!r.storm) errors.push(`${tag}: someone other than a Pillar can storm the cells`); }
+    if (await need('[data-a="ransom"]', "the held card")) { await page.locator('[data-a="ransom"]').first().scrollIntoViewIfNeeded(); await shot("10a-held");
+      await page.locator('[data-a="ransom"]').first().click(); await page.waitForTimeout(150); await ev(() => { window.__BL_UI.render(); });
+      if (await ev(() => (window.__BL_UI.S.held || []).length !== 1)) errors.push(`${tag}: ransom didn't free them`);
+      if (await has('#sheet [data-a="close"]')) await tap('#sheet [data-a="close"]');
+      if (await has('[data-a="heldmis"][data-t="rescue"]:not([disabled])')) { await tap('[data-a="heldmis"][data-t="rescue"]'); if (!(await has('#sheet [data-a="misgo"]'))) errors.push(`${tag}: no one to send on a rescue`); else { await shot("10b-rescue-who"); await tap('#sheet [data-a="misgo"]'); } }
+      else errors.push(`${tag}: no quiet rescue button`); }
     // arranged match for a lord
     await ev(() => { const s = window.__BL_UI.S, R = s.realm; R.hold.redford.liege = "you"; if (!R.hold.redford.lord) R.hold.redford.lord = { name: "Lord Test", sex: "m", traits: ["ambitious"], gen: 3, op: 40, opL: 0, house: "Test" }; window.__BL_UI.render(); });
     if (await need('[data-a="arrangeopen"]', "arrange a match")) { await tap('[data-a="arrangeopen"]'); await tap('[data-a="arrlord"]'); await shot("11-arrange"); await tap('[data-a="arrange"]'); }
