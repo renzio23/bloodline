@@ -14,7 +14,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     page.on("pageerror", e => errors.push(`${vp.width}: ${e.message}`));
     page.on("dialog", d => d.accept());
     const tag = vp.width, shot = async n => { await page.waitForTimeout(250); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) errors.push(`${tag} ${n}: ${w}px too wide`); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
-    const P = require("./phone.js")(page), tap = P.tap;
+    const P = require("./phone.js")(page), tap = P.tap, has = P.has;
     const pend = () => page.evaluate(() => { const p = window.__BL_UI.S.pending; return p ? p.type + (p.phase ? ":" + p.phase : "") : null; });
     const resolve = async () => { for (let g = 0; g < 60; g++) { const p = await pend(); if (!p) return; await page.evaluate(() => { const s = window.__BL_UI.S, p = s.pending, BL = window.BL;
         if (p.type === "event") { if (p.result != null) BL.eventContinue(s); else BL.choose(s, p.choices.find(c => c.ok).i); }
@@ -95,6 +95,36 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="realm"]');
     { const k = page.locator('.realm-map [data-a="keep"]'); if (!(await k.count())) errors.push(`${tag}: keeps on the map can't be tapped`); else { await k.nth(3).click({ force: true }); await page.waitForTimeout(150); await shot("18b-keep-from-map");
       if (!(await page.locator('#sheet', { hasText: /What you can do|Nothing you can do/ }).count())) errors.push(`${tag}: no keep page from the map`); await tap('#sheet [data-a="keepback"]'); } }
+    // v1.8.30 (Renzio): every keep's source shows on its page, the map and Garrisons; each has its own building; Build from the keep page
+    { const id = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, R = s.realm; const id = BL.direct(s)[0]; s.gold = Math.max(s.gold, 5000);
+        const V = window.__BL_UI.V; V.sheet = null; V.keepId = id; V.sheet = "keep"; window.__BL_UI.render(); return id; });
+      if (!id) errors.push(`${tag}: no keep of your own to test sources on`); else {
+        await page.waitForTimeout(150); await shot("18c-keep-source");
+        const src = await page.evaluate(id => window.BL.srcOf(id), id);
+        if (!(await page.locator(`#sheet [data-srcpill="${src}"]`).count()) || !(await page.locator(`#sheet [data-src="${src}"]`).count())) errors.push(`${tag}: the keep page doesn't show its source`);
+        const bb = page.locator('#sheet [data-a="buildopen"][data-from="keep"]');
+        if (!(await bb.count())) errors.push(`${tag}: no Build button on your keep's page`); else { await bb.click(); await page.waitForTimeout(150); await shot("18d-build-from-keep");
+          const want = await page.evaluate(id => window.BL.srcBuilding(id), id), got = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-a="build"]')].map(b => b.dataset.k));
+          if (want && !got.includes(want)) errors.push(`${tag}: the build list misses its own building ${want} (${got})`);
+          const others = await page.evaluate(([id, got]) => got.filter(k => { const B = window.BLC.BUILDINGS[k]; return B.needs && !B.needs.includes(window.BL.srcOf(id)); }), [id, got]);
+          if (others.length) errors.push(`${tag}: the build list shows other sources' buildings (${others})`);
+          await page.locator('#sheet [data-a="keep"]').last().click(); await page.waitForTimeout(150);
+          if ((await page.evaluate(() => window.__BL_UI.V.sheet)) !== "keep") errors.push(`${tag}: Back from Build didn't return to the keep page`);
+          await tap('#sheet [data-a="keepback"]'); } }
+      // Garrisons and the map
+      await page.evaluate(() => { window.__BL_UI.V.sheet = null; window.__BL_UI.render(); });
+      await tap('[data-a="tab"][data-t="army"]'); if (!(await has('[data-srcpill]'))) errors.push(`${tag}: Garrisons don't show each keep's source`);
+      await tap('[data-a="tab"][data-t="realm"]');
+      if (!(await page.locator('.realm-map [data-msrc]').count())) errors.push(`${tag}: the map doesn't name sources in the chosen province`);
+      // the effects: a horse pasture makes riders cheaper and more plentiful; a gold mine more than doubles rents; a mill feeds more
+      const fx = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, R = s.realm, out = {};
+        const was = R.hold.dustford.liege, lord = R.hold.dustford.lord; const h0 = BL.hireMult(s, "cavalry"); R.hold.dustford.liege = "you"; R.hold.dustford.lord = null; R.hold.dustford.build = R.hold.dustford.build || {};
+        out.hire = BL.hireMult(s, "cavalry") / h0; out.pool = BL.srcCavPool(s); R.hold.dustford.build.stud = 1; out.q = BL.srcUnitQ(s, { type: "cavalry" }); delete R.hold.dustford.build.stud;
+        R.hold.dustford.liege = was; R.hold.dustford.lord = lord;
+        out.gold = BL.goldMult(s, "hawkcliff") / BL.goldMult(s, "highgate") * window.BLC.RESOURCES.sheep.gold;
+        const id = BL.direct(s)[0], f0 = BL.foodMult(s, id), b0 = R.hold[id].build.mill; R.hold[id].build.mill = 1; out.mill = BL.foodMult(s, id) / f0; if (b0 == null) delete R.hold[id].build.mill; else R.hold[id].build.mill = b0;
+        return out; });
+      if (Math.abs(fx.hire - 0.8) > 0.01 || fx.pool !== 1.5 || fx.q !== 1.06 || fx.gold < 2 || Math.abs(fx.mill - 1.25) > 0.01) errors.push(`${tag}: source effects off (${JSON.stringify(fx)})`); }
     // cover
     await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");

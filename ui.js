@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.29";              // keep in step with sw.js
+const APP_VERSION = "v1.8.30";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -709,7 +709,7 @@ function tabArmy(s) {
     const D = BL.direct(s);
     B.gar += `<div class="card"><h2>Garrisons and castellans ${ibtn("i-garrisonsand2")}</h2>${itxt("i-garrisonsand2", `Holdings you rule directly. Garrison men cost 2 gold to raise and 0.6 a season. A siege lasts longer with more men and a better castellan.`)}${D.length ? "" : `<p class="small muted" style="margin:6px 0 0">You rule no holding directly right now.</p>`}${D.map(id => { const r = s.realm.hold[id], c = r.cast;
       return `<div class="co"><div class="top"><b>${esc(HNm(id))}</b>${BL.seatOf && BL.seatOf(s) === id ? ' <span class="pill gold">Your seat</span>' : ""}<span class="small muted">holds ~${BL.holdout(s, id)} seasons</span></div>${BL.seatOf && BL.seatOf(s) !== id ? `<button class="chip" data-a="moveseat" data-id="${id}" style="margin:4px 0">Make it your seat</button>` : ""}
-      <div class="small muted">${fmt(r.gar)} men · ${c ? `${esc(c.name)} (command ${c.skill})` : "no castellan"}</div>
+      <div class="small muted">${fmt(r.gar)} men · ${c ? `${esc(c.name)} (command ${c.skill})` : "no castellan"}</div>${srcLine(s, id)}
       <div class="row" style="margin-top:4px"><button class="btn center" data-a="gar" data-id="${id}" data-d="-50" ${r.gar > 0 ? "" : "disabled"}><b>−50</b></button><button class="btn center" data-a="gar" data-id="${id}" data-d="50"><b>+50</b><span>100 gold</span></button><button class="btn center" data-a="castopen" data-id="${id}"><b>Castellan</b></button><button class="btn center" data-a="buildopen" data-id="${id}"><b>Build</b><span>${BL.slotsUsed(s, id)}/${C.BUILD_SLOTS[C.HOLDINGS[id].kind]}</span></button>${BL.grantables && BL.grantables(s).includes(id) ? `<button class="btn center" data-a="grantopen" data-id="${id}"><b>Grant</b><span>Make a lord</span></button>` : ""}</div></div>`; }).join("")}${D.length ? `<p class="tiny dim" style="margin:6px 0 0">Buildings cost ${fmt(BL.upkeep(s))} gold a season in upkeep.</p>` : ""}</div>`;
   }
   B.cos += squiresCard(s);
@@ -1426,6 +1426,10 @@ function keepDist(s, id) {
   const d = Math.hypot(A.x - B.x, A.y - B.y), days = Math.max(1, Math.round(d / 14)), same = A.prov === B.prov;
   return `${days} day${days > 1 ? "s" : ""}' ride from ${HNm(from)}${same ? ", in the same province" : `, in ${C.PROVINCES[B.prov].name}`}.`;
 }
+// v1.8.30 (Renzio): every keep's source, with what it does and its own building
+const srcPill = id => { const k = BL.srcOf ? BL.srcOf(id) : C.HOLDING_RES[id], R0 = C.RESOURCES[k] || { name: k }; return `<span class="pill ${k === "gold" ? "gold" : ""}" data-srcpill="${esc(k)}">${esc(R0.name)}</span>`; };
+const srcBuildTxt = (s, id) => { const b = BL.srcBuilding && BL.srcBuilding(id); if (!b) return ""; const st = s.realm.hold[id].build && s.realm.hold[id].build[b]; return ` Its building: ${C.BUILDINGS[b].name}${st === 1 ? " (built)" : st && st.left ? ` (${st.left} season${st.left === 1 ? "" : "s"} left)` : ""}.`; };
+const srcLine = (s, id) => BL.srcText ? `<div class="small" style="margin-top:2px">${srcPill(id)} <span class="muted">${esc(BL.srcText(id).replace(/^[A-Za-z]+: /, ""))}</span></div>` : "";
 function sheetKeep(s) {
   const id = V.keepId, R = s.realm, r = R && R.hold[id], H = C.HOLDINGS[id]; const back = `<button class="btn center" data-a="keepback" style="margin-top:12px"><b>Back</b></button>`;
   if (!r || !H) return `<h2>Unknown</h2>${back}`;
@@ -1441,10 +1445,11 @@ function sheetKeep(s) {
   if (mine && L) { acts.push(`<button class="btn" data-a="sendopen" data-lord="${id}"><b>Send ${esc(L.name.replace(/^(Lord|Lady) /, ""))} out</b><span>With ${L.sex === "f" ? "her" : "his"} own levies, against your enemies.</span></button>`);
     acts.push(`<button class="btn" data-a="gift" data-id="${id}" ${L.gift === s.turn ? "disabled" : ""}><b>Send a gift</b><span>${fmt(BL.giftCost(s, id))} gold</span></button>`);
     if (BL.unseatOpts) acts.push(`<button class="btn" data-a="unseatopen" data-id="${id}"><b>Unseat or trade seats</b><span>${BL.unseatCauses(s, id).length ? "You have cause" : "No cause yet"}</span></button>`); }
+  if (mine && !L && s.title >= 4) acts.push(`<button class="btn" data-a="buildopen" data-id="${id}" data-from="keep"><b>Build</b><span>${BL.slotsUsed(s, id)} of ${C.BUILD_SLOTS[H.kind]} slots used${BL.srcBuilding && BL.srcBuilding(id) && !BL.hasBuilt(s, id, BL.srcBuilding(id)) ? ` · its own: ${esc(C.BUILDINGS[BL.srcBuilding(id)].name.toLowerCase())}` : ""}</span></button>`);   // v1.8.30 (Renzio)
   if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
   if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
   return `<h2>${esc(HNm(id))}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2><p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
-    <dl class="kv"><dt>Held by</dt><dd>${esc(who)}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Wealth</dt><dd>${esc(C.RESOURCES[C.HOLDING_RES[id]].name)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}</dd>${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
+    <dl class="kv"><dt>Held by</dt><dd>${esc(who)}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Source</dt><dd>${srcPill(id)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}${BL.srcText ? `<div class="small muted" data-src="${esc(BL.srcOf(id))}">${esc(BL.srcText(id))}${srcBuildTxt(s, id)}</div>` : ""}</dd>${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
     <h3 class="sub" style="margin-top:12px">${mine ? "If it were besieged" : "If you besieged it"}</h3><dl class="kv"><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd>${TR ? `<dt>${esc(TR.name)}</dt><dd class="small">${esc(TR.desc)}</dd>` : ""}<dt>Holds out</dt><dd>~${BL.holdout(s, id)} seasons</dd>${D ? `<dt>Defenders</dt><dd>~${fmt(D.field)} in the field, ~${fmt(D.gar)} on the walls</dd>` : L ? `<dt>Defenders</dt><dd>${esc(L.name.replace(/^(Lord|Lady) /, ""))}'s own ~${fmt(Math.round(r.levy * 0.85))} men, ~${fmt(Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * 0.25)))} on the walls</dd>` : `<dt>Garrison</dt><dd>${fmt(r.gar || 0)} men${r.cast ? `, under ${esc(r.cast.name)}` : ""}</dd>`}</dl>
     ${acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
 }
@@ -1454,7 +1459,7 @@ function tabRealm(s) {
   const B = { north: "", trade: "", houses: "", news: "" };
   let h = `<div class="card" style="padding:10px"><div class="hrow"><h2 class="grow" style="margin:0">${esc(C.KINGDOM.long.replace(/^the /, "The "))}</h2><span class="small muted">${BL.provincesHeld(s).length}/8 yours</span></div>${window.BLM.realm(s, sel)}
     <div class="legend">${Object.keys(C.HOUSES).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
-    <p class="tiny dim" style="margin:6px 0 0">Tap a province. Squares are castles and keeps, circles towns; ! is trouble, a red ring a siege.</p></div>`;
+    <p class="tiny dim" style="margin:6px 0 0">Tap a province to see each keep and its source; tap a keep for its page. Squares are castles and keeps, circles towns; ! is trouble, a red ring a siege, a gold diamond a gold mine.</p></div>`;
   B.north += gloamCard(s) + wildsCard(s); B.trade += tradeCard(s);
   h += `<div class="card"><h2>${esc(P.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0 0 6px">${own === "you" ? `Yours: you hold its seat, ${esc(HNm(P.seat))}.` : `Held by House ${esc(C.HOUSES[own].name)}${BL.crownHouse(s, own) && s.title < 5 && !s.crown.vacant ? ". The Crown's lands are beyond you until you are a High Lord, or the throne stands empty." : ""}.`}</p>
     ${C.HOUSES[own] ? `<button class="btn" data-a="lore" data-h="${own}"><b>House ${esc(C.HOUSES[own].name)}</b><span>Family, sworn houses, blades and history</span></button>` : ""}${Object.keys(R.hold).filter(id => C.HOLDINGS[id].prov === sel).map(id => holdingRow(s, id)).join("")}</div>`;
@@ -2256,8 +2261,9 @@ function contractBoard(s) {
 }
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
-  return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${esc(C.RESOURCES[C.HOLDING_RES[id]].name)}${C.RESOURCES[C.HOLDING_RES[id]].note ? `: ${esc(C.RESOURCES[C.HOLDING_RES[id]].note)}` : ""}. ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${C.BUILD_SLOTS[C.HOLDINGS[id].kind]} building slots used. Gold: ${fmt(s.gold)}.</p>
-  ${BL.buildOptions(s, id).map(o => `<button class="btn ${o.hidden ? "hollow" : ""}" data-a="build" data-k="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.built ? " · built" : ` · ${fmt(o.cost)} gold`}</b><span>${esc(o.why && !o.ok ? o.why : `${o.desc} ${o.seasons} seasons, then ${o.upkeep} a season.`)}</span></button>`).join("")}${close}`;
+  const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
+  return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${C.BUILD_SLOTS[C.HOLDINGS[id].kind]} building slots used. Gold: ${fmt(s.gold)}.</p>
+  ${BL.buildOptions(s, id).map(o => `<button class="btn ${o.hidden ? "hollow" : ""}" data-a="build" data-k="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.built ? " · built" : ` · ${fmt(o.cost)} gold`}${o.own ? ' <span class="pill gold">Its source</span>' : ""}</b><span>${esc(o.why && !o.ok ? o.why : `${o.desc} ${o.seasons} seasons, then ${o.upkeep} a season.`)}</span></button>`).join("")}${close2}`;
 }
 function sheetCastellan(s) {
   const id = V.castId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
@@ -2545,7 +2551,7 @@ function handle(a, d, el) {
     case "castopen": V.castId = d.id; V.sheet = "castellan"; rerender(); return;
     case "castset": toast(BL.setCastellan(s, V.castId, d.k)); V.sheet = null; changed(); return;
     case "capopen": V.capCo = +d.id; V.sheet = "captain"; rerender(); return;
-    case "buildopen": V.buildId = d.id; V.sheet = "build"; rerender(); return;
+    case "buildopen": V.buildId = d.id; V.buildBack = d.from === "keep" ? 1 : 0; V.sheet = "build"; rerender(); return;
     case "matchopen": V.sheet = "match"; rerender(); return;
     case "marry": if (!window.confirm || window.confirm("Marry? It's for life.")) { deedRes("A marriage", () => BL.marry(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); } return;
     case "sfocus": BL.setSpouseFocus(s, d.v); changed({ keep: true }); return;
@@ -2660,7 +2666,7 @@ function handle(a, d, el) {
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
     case "legend": V.legBack = V.sheet; V.legId = d.id; V.sheet = "legend"; rerender(); return;
-    case "keep": { V.keepBack = V.sheet && V.sheet !== "keep" ? V.sheet : null; V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
+    case "keep": { V.keepBack = V.sheet === "build" && V.buildBack ? V.keepBack : V.sheet && V.sheet !== "keep" ? V.sheet : null; V.buildBack = 0; /* v1.8.30: back from Build keeps the keep page's own Back */ V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
     case "keepback": V.sheet = V.keepBack || null; V.keepBack = null; rerender(); return;
     case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }
     case "swapseat": { toast(BL.swapSeat(s, d.id)); V.sheet = null; changed({ keep: true }); return; }

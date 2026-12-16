@@ -77,7 +77,7 @@ BL.buildOptions = function (s, id) {
     if (k === "walls") { if (st && st.left) why = `Building: ${st.left} season${st.left === 1 ? "" : "s"} left.`; else if (BL.wallsOf(s, id) >= 3) why = "As strong as walls get."; }
     else if (st === 1) why = "Built.";
     else if (st && st.left) why = `Building: ${st.left} season${st.left === 1 ? "" : "s"} left.`;
-    else if (B.needs && !B.needs.includes(C.HOLDING_RES[id])) why = "Needs iron or silver here.";
+    else if (B.needs && !B.needs.includes(C.HOLDING_RES[id])) why = B.needsTxt || "Needs iron or silver here.";
     else if (BL.slotsUsed(s, id) >= C.BUILD_SLOTS[H.kind]) why = `No room: a ${C.KIND_NAMES[H.kind].toLowerCase()} has ${C.BUILD_SLOTS[H.kind]} building slots.`;
     out.push({ id: k, ...B, cost: BL.buildCost(s, id, k), built: st === 1, ok: !why && s.gold >= BL.buildCost(s, id, k), why: why || (s.gold < BL.buildCost(s, id, k) ? "Not enough gold." : "") });
   }

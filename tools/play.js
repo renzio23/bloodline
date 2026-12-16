@@ -270,7 +270,7 @@ function botRealm(s, has) {
   if (s.title < 4) return null;
   const R = s.realm;
   for (const id of BL.direct(s)) if (R.hold[id].gar < 120 && s.gold > 400) BL.setGarrison(s, id, 120);
-  for (const id of BL.direct(s)) for (const k of ["market", "granary", "mine", "barracks", "walls"]) { const o = BL.buildOptions(s, id).find(x => x.id === k); if (o && o.ok && s.gold > o.cost * 3 + BL.wages(s)) BL.build(s, id, k); }
+  for (const id of BL.direct(s)) for (const k of [BL.srcBuilding && BL.srcBuilding(id), "market", "granary", "mine", "barracks", "walls"].filter(Boolean)) { const o = BL.buildOptions(s, id).find(x => x.id === k); if (o && o.ok && s.gold > o.cost * 3 + BL.wages(s)) BL.build(s, id, k); }
   for (const id of BL.sworn(s)) if (R.hold[id].lord.op < 40 && s.gold > 600) BL.gift(s, id);
   for (const h of BL.atWar(s)) if (R.threats.length && s.gold > BL.peaceCost(s, h) * 3 && R.houses[h].weary > 4) BL.suePeace(s, h);
   if (s.siege) {

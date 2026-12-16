@@ -36,7 +36,10 @@ function realm(s, sel) {
     if (R.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) m += `<circle cx="${H.x}" cy="${H.y}" r="8" fill="none" stroke="#ea6767" stroke-width="1.3" stroke-dasharray="2 2"/>`;
     if (fallen) m += `<circle cx="${H.x}" cy="${H.y}" r="7.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
     if (r.fled) m += `<circle cx="${H.x - 5}" cy="${H.y - 5}" r="1.8" fill="#a796ff"/>`;
-    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${H.x}" y="${H.y + 12}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text>` : "";
+    // v1.8.30: a gold mine always shows a gold diamond; a selected province names each keep's source under it
+    const src = BL.srcOf ? BL.srcOf(id) : C.HOLDING_RES[id];
+    if (src === "gold") m += `<path d="M${H.x + 6},${H.y + 2} l2.6,2.6 l-2.6,2.6 l-2.6,-2.6 z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".6" pointer-events="none"/>`;
+    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${H.x}" y="${H.y + 12}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${H.x}" y="${H.y + 19}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
     return `<g data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
   }).join("");
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">

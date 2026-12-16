@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.29";
+BL.VERSION = "1.8.30";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -499,7 +499,7 @@ function newCompany(s, type, men, name) {
 BL.canRecruit = s => s.title >= 1 && !s.pending && !s.dead;
 /* v1.1.3 (Renzio): no hiring men you can't keep. After hiring you must have enough, with your lands' steady income,
    to pay this season's wages and everyone's wages next season, and to feed everyone for both seasons. */
-const hireMult = (s, type) => (has(s, "shrewd") ? 0.9 : 1) * (type === "cavalry" && s.start === "sun" ? 0.9 : 1);
+const hireMult = (s, type) => (has(s, "shrewd") ? 0.9 : 1) * (type === "cavalry" && s.start === "sun" ? 0.9 : 1) * (BL.srcHire ? BL.srcHire(s, type) : 1);   // v1.8.30: horse pastures
 BL.hireMult = hireMult;
 const hireCost = (s, type, n) => Math.ceil(n * C.UNITS[type].hire * hireMult(s, type));
 BL.upkeepAfter = function (s, type, n) {
@@ -982,7 +982,7 @@ BL.raise = function (s, kind, n) {
 function refreshSeason(s, keepPool) {
   const R = s.renown;
   const pm = BL.poolMult && s.realm && s.realm.laws ? BL.poolMult(s) : 1;
-  s.pool = { infantry: Math.round(Math.min(700, 10 + R * 2.6 + s.title * 20) * pm), archers: Math.round(Math.min(350, 5 + R * 1.3) * pm), cavalry: s.title >= 2 ? Math.round(Math.min(220, 4 + R * 0.6) * pm) : 0 };
+  s.pool = { infantry: Math.round(Math.min(700, 10 + R * 2.6 + s.title * 20) * pm), archers: Math.round(Math.min(350, 5 + R * 1.3) * pm), cavalry: s.title >= 2 ? Math.round(Math.min(220, 4 + R * 0.6) * pm * (BL.srcCavPool ? BL.srcCavPool(s) : 1)) : 0 };   // v1.8.30: horse pastures
   s.contracts = s.title >= 1 ? genContracts(s) : [];
   if (chance(s, 0.35) || s.turn === 0) { const left = Object.keys(C.BOOKS).filter(b => !s.books.includes(b) && !s.market.books.includes(b)); if (left.length && s.market.books.length < 2) s.market.books.push(pick(s, left)); }
 }
@@ -1058,7 +1058,7 @@ function startBattle(s, o) {
   const U0 = BL.used(s), away = (BL.awayCompanies ? BL.awayCompanies(s) : []).concat(U0.cur ? Object.keys(U0.cos).map(Number).filter(i => !U0.cur.includes(i)) : []);
   // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
   const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult, plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult * (BL.srcUnitQ ? BL.srcUnitQ(s, c) : 1), plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round(BL.cmdOf(o.led.captain) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
