@@ -59,7 +59,7 @@ function spouseStats(s, p) {
 
 /* ================= births ================= */
 function fertile(s) {
-  const p = BL.spouse && BL.spouse(s); if (!p || p.dead || s.hero.lich) return false;
+  const p = BL.spouse && BL.spouse(s); if (!p || p.dead || p.held || s.hero.lich) return false;
   const mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25);
   const father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age;
   return mother >= 16 && mother <= 44 && father <= 65;
@@ -147,6 +147,7 @@ BL.inheritPreview = function (s, k) {   // what an heir would start with if they
 function schooling(s) {
   for (const k of BL.kids(s)) {
     const a = BL.kidAge(s, k);
+    if (k.held) continue;   // v1.8.23: in someone else's keep
     if (k.ward) { k.eduPts += 0.5; for (const st of ["presence", "cunning"]) k.pot[st] = clamp(k.pot[st] + 0.12, 1, 20); continue; }
     if (!k.edu || a < 6 || a >= C.ADULT) continue;
     const sk = tutorSkill(s, k); if (!sk) { k.tutor = null; continue; }

@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.21";              // keep in step with sw.js
+const APP_VERSION = "v1.8.22";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -884,8 +884,12 @@ function sheetMission(s) {
   if (!M.type) return `<h2>Send on a mission</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, your agent may be caught, and may talk.</p>${Object.keys(C.MISSIONS).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
   const T = BL.missionTargets(s, M.type);
   if (!M.key) return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(C.MISSIONS[M.type].desc)}</p>${T.map(t => `<button class="btn" data-a="misset" data-k="key" data-v="${esc(t.key)}"><b>${esc(t.name)}</b><span>${fmt(BL.missionCost(s, M.type, t.key))} gold${t.house && t.house !== "church" && s.intr.net[t.house] ? " · your network is there" : ""}</span></button>`).join("")}<button class="btn center" data-a="misset" data-k="type" data-v=""><b>Back</b></button>`;
-  const t = T.find(x => x.key === M.key), O = BL.operatives(s, M.type), cost = BL.missionCost(s, M.type, M.key);
-  return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold. Who goes?</p>${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${s.gold < cost ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${esc(o.desc)}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
+  const t = T.find(x => x.key === M.key), cost = BL.missionCost(s, M.type, M.key);
+  // v1.8.22: a Pillar can ride with them as escort
+  const ES = BL.escorts ? BL.escorts(s, M.type, null) : []; if (M.esc && !ES.some(w => w.id === +M.esc)) M.esc = null;
+  const O = BL.operatives(s, M.type).filter(o => !M.esc || o.ref !== "wall:" + M.esc);
+  const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
+  return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${s.gold < cost ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
 }
 function advCard(s) {
   const I = s.intr; if (!I || s.title < 2 || !I.advs.length) return "";
@@ -1861,7 +1865,7 @@ function sheetSend(s) {
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => c.captain && c.men > 0 && !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
   <p class="tiny dim">${O.co ? `${esc(s.companies.find(c => c.id === +O.co).captain.name)} and ${esc(s.companies.find(c => c.id === +O.co).name)} go too: honest reports, a restrained lord, more strength. ${L.traits.includes("proud") ? `${esc(L.name)} is proud and will resent the minder.` : ""}` : "He goes alone with his levies."}</p>
-  ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
+  ${s.court && s.court.wall.length ? `<label class="lab">One of the Pillars at his side</label><div class="seg"><button data-a="sendset" data-k="wall" data-v="" class="${!O.wall ? "on" : ""}">None</button>${s.court.wall.filter(w => !w.away && !w.held && !R.campaigns.some(c => c.wall === w.id)).slice(0, 3).map(w => `<button data-a="sendset" data-k="wall" data-v="${w.id}" class="${+O.wall === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</button>`).join("")}</div><p class="tiny dim">A Wallsworn keeps the lord honest like a captain does, and doesn't take a company away from you.</p>` : ""}
   <button class="btn primary center" data-a="senddo" ${O.target ? "" : "disabled"}><b>Send ${many ? `${O.lords.length} lords` : esc(L.name)}</b></button>${close}`;
 }
 function sheetCaptain(s) {
@@ -2419,8 +2423,8 @@ function handle(a, d, el) {
     case "recall": toast(BL.recallAgent(s, d.h)); changed({ keep: true }); return;
     case "secret": deedRes("A secret used", () => BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
     case "misopen": V.mis = {}; V.sheet = "mission"; rerender(); return;
-    case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") V.mis.key = null; rerender(); return;
-    case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
+    case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
+    case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key, V.mis.esc ? +V.mis.esc : undefined)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;
     case "advhire": deedRes("Adventurers", () => BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
     case "mindopen": V.mindLast = null; V.sheet = "mind"; rerender(); return;

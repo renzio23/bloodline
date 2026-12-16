@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.21"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.22"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -47,10 +47,23 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("06-agents-card");
     await tap('[data-a="misopen"]'); await shot("07-mission-types");
     await tap('[data-a="misset"][data-v="assassinate"]'); await shot("08-mission-targets");
-    if (await need('[data-a="misset"][data-v="heir"]', "the heir as a target")) { await tap('[data-a="misset"][data-v="heir"]'); await shot("09-mission-who"); await tap('[data-a="misgo"]'); }
+    // v1.8.22: a Pillar can ride with them; quiet work suits small men; a Pillar's own blade work is loud
+    await ev(() => { const s = window.__BL_UI.S, K = s.court; if (K && !K.wall.length && K.wallC && K.wallC[0]) window.BL.swear(s, K.wallC[0].id); window.__BL_UI.render(); });
+    { const r = await ev(() => { const s = window.__BL_UI.S, B = window.BL, a = s.intr.agents[0], keep = a && a.build; if (!a) return null;
+        a.build = "slight"; const sl = B.missionOdds(s, "spy", "ag:" + a.id, "h:garrow"); a.build = "huge"; const hu = B.missionOdds(s, "spy", "ag:" + a.id, "h:garrow"); a.build = keep;
+        const w = s.court && s.court.wall[0], loud = w ? B.operatives(s, "assassinate").find(o => o.ref === "wall:" + w.id) : null;
+        return { sl, hu, loud: loud ? loud.desc : "none" }; });
+      if (!r) errors.push(`${tag}: no agent hired`); else { if (!(r.sl > r.hu)) errors.push(`${tag}: a slight spy isn't better than a huge one`); if (!/Loud/.test(r.loud)) errors.push(`${tag}: a Pillar's blade work isn't loud (${r.loud})`); } }
+    if (await need('[data-a="misset"][data-v="heir"]', "the heir as a target")) { await tap('[data-a="misset"][data-v="heir"]'); await shot("09-mission-who");
+      if (await has('[data-a="misset"][data-k="esc"][data-v]:not([data-v=""])')) { const before = await page.locator('[data-a="misgo"]').first().innerText(); await page.locator('[data-a="misset"][data-k="esc"]:not([data-v=""])').first().click(); await page.waitForTimeout(120); await shot("09a-escort");
+        const after = await page.locator('[data-a="misgo"]').first().innerText(), pc = x => +((x.match(/(\d+)%/) || [0, 0])[1]); if (!(pc(after) > pc(before))) errors.push(`${tag}: an escort doesn't help (${pc(before)} -> ${pc(after)})`); }
+      else errors.push(`${tag}: no escort choice`);
+      await tap('[data-a="misgo"]');
+      if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => typeof w.away === "number")))) errors.push(`${tag}: the escort didn't ride out`); }
     await tap('[data-a="misopen"]'); await tap('[data-a="misset"][data-v="plant"]'); await tap('[data-a="misset"][data-v="church"]'); await tap('[data-a="misgo"]');
     // a season passes; the missions come back
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve();
+    if (await ev(() => { const s = window.__BL_UI.S; return !s.intr.missions.length && s.court.wall.some(w => typeof w.away === "number"); })) errors.push(`${tag}: the escort never came home`);
     await ev(() => { const s = window.__BL_UI.S; s.intr.secrets.garrow = 1; s.intr.net.garrow = { ag: null, lvl: 1, since: s.turn, double: 1 }; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("10-network");
     if (await need('[data-a="secret"]', "use a secret")) await tap('[data-a="secret"]');

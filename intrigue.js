@@ -252,16 +252,17 @@ BL.missionOdds = function (s, type, ref, key) {
   if (type === "assassinate") { const t = BL.missionTargets(s, "assassinate").find(x => x.key === key); p -= t ? t.hard || 0 : 0; if (key.startsWith("x:") && s.realm.hold[key.slice(2)].liege === "you") p += 0.15; }
   return clamp(p, 0.05, 0.92);
 };
-BL.sendMission = function (s, type, ref, key) {
+BL.sendMission = function (s, type, ref, key, esc) {
   initIntrigue(s);
   const M = C.MISSIONS[type]; if (!M || s.title < 4) return "";
   const t = BL.missionTargets(s, type).find(x => x.key === key); if (!t) return "No such target.";
   const o = opById(s, ref); if (!o || o.away || !BL.operatives(s, type).some(x => x.ref === ref)) return "They can't go.";
-  const odds = BL.missionOdds(s, type, ref, key), cost = BL.missionCost(s, type, key);
+  if (esc && (!BL.escortOk || !BL.escortOk(s, type, ref, esc))) esc = null;   // v1.8.22: a Pillar riding with them
+  const odds = BL.missionOdds(s, type, ref, key, esc), cost = BL.missionCost(s, type, key);
   if (s.gold < cost) return `It needs ${fmt(cost)} gold for bribes, travel and gifts.`;
   s.gold -= cost;
   const m = { id: nid(s), type, ref, key, who: o.name, tname: t.name, left: M.left, odds, at: s.turn };
-  o.away = m.id; s.intr.missions.push(m);
+  o.away = m.id; s.intr.missions.push(m); if (esc) { m.esc = esc; BL.escortGo(s, m); }
   return `${o.name} leaves on a mission: ${M.name.toLowerCase()} (${t.name}). ${cost ? `${fmt(cost)} gold. ` : ""}About ${Math.round(odds * 100)}% to succeed, back in ${M.left} season${M.left > 1 ? "s" : ""}.`;
 };
 function back(s, m) { const o = opById(s, m.ref); if (o) o.away = null; }
@@ -275,7 +276,7 @@ function lostOp(s, m, how) {
 function loyaltyOf(s, m) { const o = opById(s, m.ref); const [k] = m.ref.split(":"); if (!o) return 50; return k === "ag" ? o.loyal : k === "wall" ? 40 + o.bond * 0.6 : k === "pup" ? 100 : o.op; }
 function resolveMission(s, m) {
   const M = C.MISSIONS[m.type], h = keyHouse(s, m.key), R = s.realm, I = s.intr;
-  const odds = BL.missionOdds(s, m.type, m.ref, m.key) || m.odds;
+  const odds = BL.missionOdds(s, m.type, m.ref, m.key, m.esc) || m.odds;
   const o = opById(s, m.ref), nm = m.who;
   let t = "";
   const still = BL.missionTargets(s, m.type).some(x => x.key === m.key) || (m.type === "plant" && !I.net[h]) || (m.type === "envoy" && h && C.HOUSES[h]);
@@ -303,10 +304,12 @@ function resolveMission(s, m) {
       case "assassinate": t = kill(s, m.key, nm, false); break;
       default: t = BL.missionEffect ? BL.missionEffect(s, m, h, nm) : ""; break;
     }
+    if (BL.missionAfter) t = BL.missionAfter(s, m, h, t, "ok");   // v1.8.22: a Pillar's work is never quiet
   } else {
-    const caught = chance(s, clamp((1 - odds) * 0.7, 0.1, 0.6));
-    if (!caught) t = `${nm} couldn't get it done (${M.name.toLowerCase()}, ${m.tname}) and slipped away.`;
+    const caught = chance(s, clamp((1 - odds) * 0.7, 0.1, 0.6) * (BL.slipMult ? BL.slipMult(s, m) : 1));   // v1.8.22: small men slip away more easily
+    if (!caught) { t = `${nm} couldn't get it done (${M.name.toLowerCase()}, ${m.tname}) and slipped away.`; if (BL.missionAfter) t = BL.missionAfter(s, m, h, t, "slipped"); }
     else {
+      const hc = BL.onCaught ? BL.onCaught(s, m, h, o) : null; if (hc) { ilog(s, hc); return say(s, hc); }   // v1.8.22-23: an escort cuts them out; a Pillar is taken alive
       const talks = chance(s, clamp((70 - loyaltyOf(s, m)) / 80, 0.05, 0.8)) || m.type === "assassinate" && chance(s, 0.3);
       I.st.caught[m.type] = (I.st.caught[m.type] || 0) + 1;
       t = `${nm} was caught (${M.name.toLowerCase()}, ${m.tname}).`;

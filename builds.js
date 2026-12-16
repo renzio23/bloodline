@@ -61,5 +61,5 @@ BL.inheritBuild = function (s, k) {
   const r = hash("kid:" + k.name + ":" + k.born + ":" + k.id) % 100;
   return r < 45 ? mine : r < 85 ? theirs : ORDER[Math.max(0, Math.min(4, ORDER.indexOf(mine) + (r % 2 ? 1 : -1)))];
 };
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLOPS) require("./ops.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

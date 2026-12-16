@@ -307,3 +307,6 @@ Autosave every season, 3 slots, export/import, home-screen install. Old saves mi
 
 ## Body builds (v1.8.21, Renzio's call, 16 Dec)
 Everyone who matters has a build (Slight, Lean, Average, Broad, Huge) and a height in cm. Each is a trade-off, kept to 5-15% so a build never beats a sword rank: slight is hard to hit but frail, huge has more health and heavier blows but is easier to hit and frightens the enemy's front rank; a huge Pillar at your side puts knives off; a slight agent watches the household better. Drawn from the name (no dice); children take after a parent; giant blood makes you Huge. Weight isn't shown: the build word says it.
+
+## Missions by build, loud Pillars, escorts (v1.8.22, Renzio's call, 16 Dec)
+Small men are better at quiet work (spying, theft, knives) and slip away more often; big men are worse. Pillars don't spy (they're famous and armoured); their blade work is done in the open in your colours: surer, but always blamed, and an assassination means war. Instead of spying, a Pillar rides with an agent as escort: better odds, and a chance to cut a caught agent free.

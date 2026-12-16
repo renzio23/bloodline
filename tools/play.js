@@ -170,7 +170,8 @@ function botIntrigue(s, smart) {
       if (smart && o.ref.startsWith("cou:") && Math.random() < 0.7) continue;
       const tk = (smart ? T[0] : pickR(T)).key;
       if (smart && BL.missionCost(s, type, tk) * 4 > s.gold) continue;
-      BL.sendMission(s, type, o.ref, tk);
+      const ES = BL.escorts ? BL.escorts(s, type, o.ref) : [];   // v1.8.22: sometimes a Pillar rides with them
+      BL.sendMission(s, type, o.ref, tk, ES.length && Math.random() < (smart ? 0.3 : 0.4) ? pickR(ES).id : undefined);
     }
     for (const h in I.secrets) if (I.secrets[h] > 0 && (s.realm.houses[h].war || !smart) && Math.random() < 0.5) BL.useSecret(s, h);
     if (!smart && Object.keys(I.net).length && Math.random() < 0.05) BL.recallAgent(s, pickR(Object.keys(I.net)));
