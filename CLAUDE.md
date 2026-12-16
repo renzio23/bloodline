@@ -2,6 +2,8 @@
 
 This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Pages: https://renzio23.github.io/bloodline/). He may work on it from more than one Claude account, so **this repo is the single source of truth**. Chats don't share memory; only what's committed here carries over.
 
+**Visiting from another project (for example a Roblox port)?** This repo is a read-only reference for you: don't push here, and skip the workflow below (it's Renzio's routine for this repo). Read `README.md`, `docs/DESIGN.md` and then `docs/PORTING.md`, which maps every system to its files and explains how modules wrap each other (`node tools/wrapmap.js`).
+
 ## Start of every session
 1. Read `docs/HANDOFF.md` (where we are, what's built, numbers, what's next). It's newer than anything else.
 2. Read `docs/DESIGN.md` for the full plan and every design decision.

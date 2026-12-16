@@ -1,0 +1,99 @@
+# Bloodline: guide for porting and for new readers
+
+This guide is for anyone, human or AI, who wants to understand how Bloodline is built, or to rebuild it somewhere else (for example as a 3D RPG in Roblox). **This repo is a read-only reference for you.** Don't push to it. Build in your own repo and copy what you need.
+
+## Read in this order
+1. **README.md:** what the game is, in a page.
+2. **docs/DESIGN.md:** the full design: every system and why it works that way. The inspirations are at the top.
+3. **This file:** where each system lives in the code, and how to read the code without missing rules.
+4. **docs/HANDOFF.md:** every release in order (newest at the bottom), with the numbers from the simulations and Renzio's decisions. Use it when you need the exact reason behind a rule.
+5. **The code** for exact rules and numbers.
+
+Ignore CLAUDE.md's workflow (tests before a push, version bumps, "push it"). It's Renzio's routine for working on this repo.
+
+## The game in short
+Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make a secret pact for forbidden power, and train the sword (ranks E to S) and the hidden arts (necromancy, then Fire and the Mind). You climb from sellsword to Lord, High Lord and King: armies, great houses, a council, spies, marriages, children and heirs. You raise the dead into a hidden army (the Unburied, kept in a shadow realm called the Hollow), and every generation you hold back the Gloam, a dark force that comes in tides. When you die you carry on as your heir. There is no ending.
+
+## How the code is built
+- **A static web app.** There's no build step and no framework: plain `<script>` files loaded in order (see `index.html`), plus a service worker (`sw.js`) for offline play.
+- **One global object, `BL`,** holds every rule and function. `BL._` holds shared helpers (dice, gain, chronicle, events). `BL._.C` (also `C` inside files) holds every constant table.
+- **One save object, `s`,** holds the whole game: a single JSON object, autosaved every season. Its top-level keys include:
+  - **You:** `hero` (you), `house`.
+  - **Resources and standing:** `gold`, `food`, `renown`, `infamy`, `suspicion`, `title`.
+  - **Your forces:** `companies` (your soldiers), `hollow` (your dead).
+  - **The world:** `realm` (houses, holdings, lords, wars), `crown`.
+  - **Your people:** `court` (council, the Pillars, prisoners), `intr` (spouse, agents, missions), `dyn` (children, heirs, generations), `held` (your people in other houses' cells).
+  - **Systems:** `dark` (the Gloam), `dep` (factions, ledger, trade), `sf` (starfall iron).
+  - **History:** `chronicle`, `battles`.
+
+  Run a bot life and print `Object.keys(s)` to see everything.
+- **Modules wrap each other.** This is the most important thing to know before porting. A later file changes an earlier rule by wrapping it:
+  ```js
+  const _x = BL.missionOdds;
+  BL.missionOdds = function (s, ...a) { let p = _x(s, ...a); /* adjust p */ return p; };
+  ```
+  The real rule for `BL.missionOdds` is therefore spread over five files (intrigue, starfall, legends, forge, ops). **Never port one file's version of a function alone.** To list every function that more than one file changes, with the chain in load order, run:
+  ```
+  node tools/wrapmap.js              # all 90 or so
+  node tools/wrapmap.js missionOdds  # one
+  ```
+  The longest chains are:
+  - **Every season:** `realmSeason` (15 files) and `courtSeason` (6).
+  - **Battles:** `onBattleStart`, `battleRound` and `captainsAfterBattle`.
+  - **Duels and summons:** `swordPow`, `summonPower` and `missionOdds`.
+  - **Succession:** `onDeath`.
+- **Load order matters:** content, events, engine, realm, crown, court, intrigue, dynasty, darkness, depth, tales, trials, household, starfall, lore, unburied, legends, forge, army, fealty, siege, bonds, legion, sovereigns, arms, guards, seats, builds, ops, map, ui. In Node, `engine.js` requires the rest in the same order, so `require("./engine.js")` gives you the whole game with no UI.
+- **Dice:**
+  - **Game rolls** use a seeded random number generator stored in the save (`s.rng`), so a seed replays exactly.
+  - **Generated details** use a hash of the person's name, never the game's dice. This covers a Pillar's weapon, a body build, a height and similar, so they're stable without being stored. Keep this split, or old saves and tests will change.
+- **The season loop:** each season you get a pool of actions (`BL.act(s, id, opt)`: train, contracts, missions and so on). Companies get one job each. Then the season ends (`endSeason` in engine.js calls `BL.realmSeason`, which runs every module's season step), and events queue up. Events (`events.js`, `tales.js`) are objects of the form `{ id, when(s, h), w, title, text, choices: [{ t, req, show, hint, go(s, h) }] }`, where `go` returns the result text.
+
+## Which file holds which system
+| File | System |
+|---|---|
+| content.js | Most constant tables: ranks, stats, traits, backgrounds, origins, units, gear, tactics and matchups, creatures, dungeons, houses, provinces, holdings (the map), names |
+| events.js | About 75 core events (the pact, the Church, contracts, the road to lord) |
+| engine.js | The core: new game, seasons, actions, duels (the fight round is around `move`), battles, the Hollow and summons, contracts, companies, saving and loading |
+| realm.js | The realm: houses, holdings, lords, opinion, wars, sieges, troubles, campaigns, sending lords |
+| crown.js | The throne: acclamation, succession, the Church, laws, buildings |
+| court.js | The council, the Pillars (an elite sworn guard, called the Wall in the code), knights, prisoners, judgement |
+| intrigue.js | Marriage, agents and missions, the spy network, adventurers, the Mind (control over people) |
+| dynasty.js | Children, education, fostering, heirs, succession, generations, death titles |
+| darkness.js | The Wilds, Fire, the Gloam and its tides (it never ends), fossils |
+| depth.js | Agendas, factions, the ledger (debts and favours), rivals, feasts, trade, banks, witches, the cult |
+| tales.js | Story events: long chains with choices |
+| trials.js | Trials by combat and of magic |
+| household.js | Household troops and how many your lands can keep |
+| starfall.js | Starfall iron, blades, thieves |
+| lore.js | Learning about houses and lords |
+| unburied.js | The army of the dead: ranks, the marshal, patrols, the deep Hollow |
+| legends.js | Legendary knights, the King's Pillars, stewards, squires |
+| forge.js | Forging weapons, smiths, what each weapon is worth |
+| army.js | Companies, wages, war bands, captains' perks, wounds |
+| fealty.js | Knighting, castellans, Mind and Fire mastery, releasing puppets |
+| siege.js | Siege detail: stores, spirit, sickness, keep traits, terms |
+| bonds.js | Sparring, bonds, honour, choosing Pillars, the seven legends |
+| legion.js | New kinds of dead (archers, riders, wights, giants, revenants), raising your fallen |
+| sovereigns.js | The eight Hollow sovereigns: boss-level dead with their own minds |
+| arms.js | Named weapons, deeds before the Pillars, why each Pillar was sworn |
+| guards.js | Guard posts: at your side, your family, the yard |
+| seats.js | Your seat, trading keeps, unseating lords |
+| builds.js | Body builds (Slight to Huge) and height, with their effects |
+| ops.js | Missions by build, loud Pillar missions, escorts, your people held and rescues |
+| map.js | Drawing the realm map and the battle replays (UI only) |
+| ui.js | All screens (UI only, no rules) |
+
+## Where the numbers live
+- **content.js:** the big tables (`C.HOUSES`, `C.HOLDINGS`, `C.TACTICS`, `C.MATCHUP`, `C.UNITS`, `C.CREATURES` and so on).
+- **Each module** adds its own tables near the top: `C.MISSIONS` and `C.AGENT_KINDS` (intrigue), `C.SEATS` (court), `C.TIDES` (darkness), `C.SOVS` (sovereigns), `C.WEAPONS` (arms), `C.BUILDS` (builds) and so on. Search for `C.NAME =`.
+- **Inline numbers** (odds, costs, chances) sit in the functions themselves. Each change has a comment with its version and usually Renzio's words. HANDOFF.md explains the same change with its simulation results.
+
+## Checking a port against the original
+- **The bot:** `node tools/play.js fuzz 100` plays random lives. The `tools/*sim.js` files print what normal play looks like (wars won, children raised, tides held back, people taken and rescued, and so on); HANDOFF.md lists them all. If your port's numbers land near these, the balance came across.
+- **Old saves:** `saves/` holds 59 saves from many versions (`.json.gz`), so you can see real game states.
+- **Phone tests:** the `tests/` folder holds the Playwright tests that tap through every screen. Their screenshots are a good picture of what each screen shows.
+
+## What won't carry over to a real-time 3D game
+- **The season loop.** Turns of three months suit text. In a 3D RPG you'll need to decide which things happen live (duels, battles, sieges, exploring, guarding) and which stay as strategy on a slower clock (the realm, the court, the dynasty, the Gloam's tides).
+- **ui.js and map.js.** These are text screens and SVG drawings, nothing more.
+- **Names:** every name and term in the game is original. The only exceptions are the war books, which use real historical battles and generals. Keep it that way.
