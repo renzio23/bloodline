@@ -1,0 +1,14 @@
+#!/bin/sh
+# The full gate before every push (CLAUDE.md): 14 phone tests in two parallel lists, then both fuzzes in parallel, then old saves.
+# usage: sh tools/gate.sh [talecheck]    (~8 minutes on 2 cores; add "talecheck" when events changed)
+cd "$(dirname "$0")/.." || exit 1
+export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NODE_PATH=${NODE_PATH:-$(npm root -g)}
+run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
+run ui crown intrigue darkness tales forge siege > /tmp/gA.log &
+run realm court dynasty depth replay fealty bonds > /tmp/gB.log &
+wait; cat /tmp/gA.log /tmp/gB.log
+node tools/play.js fuzz 120 > /tmp/gf1.log 2>&1 & LORD=1 node tools/play.js fuzz 120 > /tmp/gf2.log 2>&1 & wait
+tail -n1 /tmp/gf1.log; tail -n1 /tmp/gf2.log
+node tools/play.js saves saves 2>&1 | tail -n1
+[ "$1" = "talecheck" ] && node tools/talecheck.js 3 2>&1 | tail -n1
+echo "gate done"

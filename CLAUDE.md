@@ -7,6 +7,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 ## Start of every session
 1. Read `docs/HANDOFF.md` (where we are, what's built, numbers, what's next). It's newer than anything else.
 2. Read `docs/DESIGN.md` for the full plan and every design decision.
+2b. **Bloodline 2.0 is under way: read `docs/V2_PLAN.md`.** Renzio approved it on 17 Dec 2026 and gave Claude complete control and creative freedom over it; no feature he likes is removed without his OK.
 3. Check `git log --oneline -5` to confirm the last version matches the handoff.
 4. Give Renzio a short summary before building anything big.
 
@@ -19,6 +20,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
+- Helpers: `sh tools/bump.sh OLD NEW` bumps every version declaration below; `sh tools/gate.sh` runs the full gate (add `talecheck` when events changed). Run the gate with a long timeout or in the background (it takes ~8-10 minutes).
 - Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js, tests/darkness.js, tests/depth.js, tests/tales.js, tests/fealty.js, tests/siege.js and tests/bonds.js (tests/replay.js and tests/forge.js have none). Bump only those declarations (match `BL.VERSION = `, `APP_VERSION = `, `"bl-`, `text=v`): a blanket `s/1.5.8/1.5.9/` also rewrites old `// v1.5.x` comment tags.
 - Push with `git -c push.negotiate=true push`. Check the deploy with WebFetch on `https://renzio23.github.io/bloodline/sw.js?v=<something new>`.
 - **Every release commit also updates `docs/HANDOFF.md`** (status, what was built, numbers, decisions, what's next), `docs/DESIGN.md` if a design decision changed, and `docs/roadmap.html` (tick shipped items, then republish it as an artifact). If the session has the claude.ai "Games" project, update `claude/bloodline-handoff.md` there too, but the repo copy is the one that counts.
