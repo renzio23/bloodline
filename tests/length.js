@@ -115,6 +115,13 @@ const server = http.createServer((q, r) => {
     const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "chron"; U.V.sec = Object.assign(U.V.sec || {}, { chron: "codex" }); U.render();
       const c = document.querySelector("[data-codex]"); return { n: c ? +c.dataset.codex : 0, folds: c ? c.querySelectorAll("details.fold").length : 0, want: window.BL.codex(U.S).length }; }, txt);
     if (r.want < 5 || r.n !== r.want || r.folds !== r.want) errors.push(`codex: ${JSON.stringify(r)}`); }
+  // v2.2.3: the guide (a new game's notes): shows one note, Got it puts it away until next season; old saves load without it
+  { const f = path.join(ROOT, "saves", "v1.1.0-2.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "home"; U.render();
+      const old = !!document.querySelector("[data-guide]"); U.S.guide = { n: 0, seen: {} }; U.S.turn = 2; U.render();
+      const g = document.querySelector("[data-guide]"); const first = g && g.dataset.guide; if (g) g.querySelector('[data-a="guideok"]').click();
+      return { old, first, after: !!document.querySelector("[data-guide]") }; }, txt);
+    if (r.old || !r.first || r.after) errors.push(`guide: ${JSON.stringify(r)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

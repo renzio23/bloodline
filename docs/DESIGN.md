@@ -368,3 +368,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - Home shows the state meters as tiers (the people, your men, suspicion), and only Health and Mana as bars.
 - **Rumours (v2.2.1).** Hidden content gets a visible lead, never a silent roll: what people say, and how to follow it, with the true odds. A new hidden thing must add its rumour to rumours.js (`RUMOURS`).
 - **The Codex (v2.2.2).** Chronicle > Codex holds one page per rule, shown once you've met it. Pages read their numbers from the game's own tables. New systems add a page to codex.js (`PAGES`); long (i) texts shrink to two lines and point to the Codex.
+- **The guide (v2.2.3).** New games meet one system a season through a short line from someone in the world, with where to look, for up to three years; Skip the guide ends it. Old saves never see it.

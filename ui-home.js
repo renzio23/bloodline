@@ -3,7 +3,7 @@
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
 function tabHome(s) {
-  let h = chapLine(s) + statsBlock(s);
+  let h = chapLine(s) + guideCard(s) + statsBlock(s);
   h += homeAlerts(s);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
@@ -28,6 +28,11 @@ function tabHome(s) {
   return h;
 }
 /* ---------- the season: one action for you, one for your company, then Next season ---------- */
+/* v2.2.3 (2.0 plan: onboarding): a new game's guide, one short note a season from someone in the world (guide.js) */
+function guideCard(s) {
+  const n = BL.guideNote ? BL.guideNote(s) : null; if (!n) return "";
+  return `<div class="card guide" data-keep="1" data-guide="${n.id}"><p class="tiny" style="margin:0;color:var(--gold)">${esc(cap1(n.who))}</p><p class="small" style="margin:4px 0 6px;font-style:italic">${esc(n.text)}</p><div class="hrow"><span class="grow tiny dim">${esc(n.where)}</span><button class="chip" data-a="guideoff">Skip the guide</button><button class="chip ok" data-a="guideok" data-id="${n.id}">Got it</button></div></div>`;
+}
 function seasonBusy(s) { const U = BL.used(s); return !!(U.h || U.co); }
 function nextBar(s, top) {
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
