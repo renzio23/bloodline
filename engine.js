@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.42";
+BL.VERSION = "1.8.43";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -70,7 +70,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 /* ---------- logging ---------- */
 const say = (s, t) => { s.report.push(t); };
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
-const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
+const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 
 /* ---------- applying gains with readable summaries ---------- */
 function gain(s, g) {

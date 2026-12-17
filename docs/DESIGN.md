@@ -198,6 +198,9 @@ Enemies you beat but don't kill come back changed and remember what happened (v0
 
 - **Children's marriages (v1.4.3, Renzio):** grown children get yearly matches; marry out (they join that house and take its name, you pay the dowry, they leave the succession unless no one else is left) or marry in (the spouse joins you, brings a dowry, and rules beside them if they inherit). Houses you marry into become kin and answer your banners.
 
+## Chapters and ambitions (v1.8.43)
+A never-ending life moves in chapters, like seasons of a show, each opened from where you stand: The Climb, Land, The Crown, The Reign, and a tide whenever one comes; a ruler's death closes one too. The chapter is the why; its 2-5 ambitions are the what next. Pin one (it shows at the top of Home); each fulfilled is +5 renown. A closed chapter gets a Chronicle line and a page-turn pop-up; the Chronicle opens on Chapters. No final chapter: the Envoy's vision (the Gloam never ends) is the thread.
+
 ## Events
 A few hundred hand-written event cards with conditions and 2–4 choices; event chains for the bigger stories. About 90 now.
 

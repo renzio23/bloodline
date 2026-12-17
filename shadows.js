@@ -112,5 +112,5 @@ function envoySeason(s) {
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.dead) envoySeason(s); };
 
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLCH) require("./chapters.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

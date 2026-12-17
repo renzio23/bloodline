@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.42";              // keep in step with sw.js
+const APP_VERSION = "v1.8.43";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -262,8 +262,23 @@ function groupLines(lines) {
 }
 // one grouped line as HTML; f(t) draws a single line's text
 const groupHtml = (g, f, cls = "") => g.t != null ? `<p class="${cls}${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}">${f(g.t)}</p>` : `<details class="grp ${cls}" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${f(g.sum)}` : ""}</summary>${g.items.map(t => `<p class="${/^\[SYSTEM\]/.test(t) ? "sys" : ""}">${f(t)}</p>`).join("")}</details>`;
+// v1.8.43 (Renzio: "I barely feel any sense of direction"): the chapter you're in, and the ambition you're chasing
+function chapLine(s) {
+  const c = s.chap && s.chap.cur; if (!c || !BL.chapPinned) return "";
+  const a = BL.chapPinned(s);
+  return `<div class="card chapline" data-chap="${c.n}"><p class="tiny dim" style="margin:0">Chapter ${c.n} · ${esc(c.name)}</p>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${bar(a.now, a.of, "var(--gold)")}` : `<p class="small" style="margin:4px 0 0">Every ambition of this chapter is done.</p>`}<button class="link small" data-a="tab" data-t="chron">${esc(C.CHAPTERS[c.kind].goal)} Chronicle ›</button></div>`;
+}
+function chapCard(s) {
+  const P = s.chap; if (!P || !P.cur) return "";
+  const c = P.cur, A = BL.chapAmbitions(s), pin = BL.chapPinned(s);
+  const amb = A.map(a => `<div class="amb" data-amb="${a.id}"><div class="hrow small" style="margin:8px 0 2px"><span class="grow">${a.done ? "✓ " : ""}${esc(a.name)}</span>${a.done ? `<span class="pill good">Done</span>` : pin && pin.id === a.id ? `<span class="pill">Chasing</span>` : `<button class="chip" data-a="chpin" data-id="${a.id}">Chase</button>`}</div>${a.done ? "" : `${bar(a.now, a.of, "var(--gold)")}<p class="tiny dim" style="margin:0">${fmt(a.now)} / ${fmt(a.of)}</p>`}</div>`).join("");
+  const moments = (x) => { const L = (s.chronicle || []).filter(e => e.big && BL.chapTurnOf(s, e) >= x.start && (x.end == null || BL.chapTurnOf(s, e) <= x.end)); return L.length ? L.slice(-8).map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") : `<p class="small muted">Nothing written down.</p>`; };
+  const past = P.list.slice().reverse().map(x => fold("chap-" + x.n, `<b>${x.n} · ${esc(x.name)}</b> <span class="dim small">${esc(BL.chapYears(s, x))}</span>`, `<p class="small" style="margin:0 0 6px">${esc(x.ruler ? `${x.ruler}: ` : "")}${esc(x.how)}.${x.got ? ` ${x.got} ambition${x.got === 1 ? "" : "s"} fulfilled.` : ""}</p><div class="chron">${moments(x)}</div>`)).join("");
+  return `<div class="card"><p class="tiny dim" style="margin:0">${esc(c.ruler || s.hero.name)} · Chapter ${c.n} · ${esc(BL.chapYears(s, c))}</p><h2 style="margin:2px 0 4px">${esc(c.name)}</h2><p class="small muted" style="margin:0">${esc(C.CHAPTERS[c.kind].goal)} Fulfil an ambition for +5 renown.</p>${amb}</div>
+    ${past ? `<div class="card"><h2>Earlier chapters</h2>${past}</div>` : ""}`;
+}
 function tabHome(s) {
-  let h = statsBlock(s);
+  let h = chapLine(s) + statsBlock(s);
   h += homeAlerts(s);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
@@ -1603,7 +1618,7 @@ function tabChron(s) {
   const P1 = `<div class="card chron"><h2>The great moments of ${who}</h2>${big.slice(0, n).map(line).join("") || '<p class="small muted">Nothing worth a song yet.</p>'}${big.length > n ? `<button class="btn center" data-a="chronmore"><b>Show more</b><span>${fmt(big.length - n)} older</span></button>` : ""}</div>`;
   const P2 = `<div class="card chron"><h2>Everything, newest first</h2>${list.slice(0, n).map(line).join("")}${list.length > n ? `<button class="btn center" data-a="chronmore"><b>Show ${Math.min(30, list.length - n)} more</b><span>${fmt(list.length - n)} older entries</span></button>` : ""}</div>`;
   const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? (b.rounds.length && b.start ? window.BLM.replay(b, s) + (SET.motion ? `<button class="btn center" data-a="replay" data-id="${esc(b.id)}" style="margin:0 0 6px"><b>Replay</b></button>` : "") : window.BLM.battle(b, s)) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}</div>` : ""}`;
-  return sections(s, "chron", [["big", "Great moments", P1], ["all", "Everything", P2], ["battles", "Battles", P3], ["tree", "Family tree", treeCard(s)]]);
+  return sections(s, "chron", [["chap", "Chapters", chapCard(s)], ["big", "Great moments", P1], ["all", "Everything", P2], ["battles", "Battles", P3], ["tree", "Family tree", treeCard(s)]]);
 }
 
 /* ---------- pending interactions (sheets) ---------- */
@@ -2502,6 +2517,7 @@ function handle(a, d, el) {
       SFX.horn(); startGame(BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess" })); return;
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
+    case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;

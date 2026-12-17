@@ -145,6 +145,17 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         if (!(await page.locator('#sheet h2', { hasText: "Deeds" }).count())) errors.push(`${tag}: the board isn't called Deeds for a lord`);
         if (D.name !== "Do a deed") errors.push(`${tag}: the tile says ${D.name}`); }
       await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; window.__BL_UI.render(); }); }
+    // v1.8.43 (Renzio: "no sense of direction"): the chapter on Home, ambitions in the Chronicle, a page-turn when a chapter closes
+    await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; V.tab = "home"; window.__BL_UI.render(); });
+    if (!(await page.locator('.chapline[data-chap]').count())) errors.push(`${tag}: no chapter line on Home`);
+    await tap('.chapline [data-a="tab"][data-t="chron"]'); await page.waitForTimeout(120); await shot("20a-chapters");
+    if (!(await page.locator('[data-amb]').count())) errors.push(`${tag}: no ambitions in the Chronicle`);
+    { const pin = page.locator('[data-a="chpin"]'); if (await pin.count()) { const id = await pin.first().getAttribute("data-id"); await pin.first().click(); await page.waitForTimeout(120);
+        if ((await page.evaluate(() => (window.BL.chapPinned(window.__BL_UI.S) || {}).id)) !== id) errors.push(`${tag}: pinning an ambition didn't take`); } }
+    { const T = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, n0 = s.chap.n, t0 = s.title; s.title = t0 >= 6 ? 5 : t0 + 1; BL.chapCheck(s); const q = s.queue.find(x => /^chapter_end:/.test(x)); s.title = t0; return { n0, n1: s.chap.n, q: !!q }; });
+      if (!(T.n1 === T.n0 + 1 && T.q)) errors.push(`${tag}: a new title didn't turn the chapter (${JSON.stringify(T)})`);
+      await page.evaluate(() => { const s = window.__BL_UI.S; s.queue = s.queue.filter(x => !/^chapter_end:/.test(x)); }); }
+    await page.evaluate(() => { const V = window.__BL_UI.V; V.tab = "home"; window.__BL_UI.render(); window.scrollTo(0, 0); }); await shot("20b-home-chapter");
     // v1.8.41: a board made before the update (or before you became a lord) turns into deeds on load
     { const M = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, keep = s.contracts;
         s.contracts = [Object.assign({}, keep[0] || {}, { id: "old-1", kind: "escort", name: "Guard a salt caravan", pay: 4000, deed: 0 }), Object.assign({}, keep[0] || {}, { id: "old-2", kind: "bandits", name: "Clear out Ulric Two-Knives's band", pay: 3816, deed: 0 })];
