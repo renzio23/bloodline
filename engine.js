@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.38";
+BL.VERSION = "1.8.39";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -322,7 +322,7 @@ function baseActions(s) {
   if (s.origin) add("seek", `Seek lore`, seekDesc(s));
   if (T === 0) add("labour", "Work for coin", "Haul, dig and guard for a few coins.");
   add("pit", "Fight in the pits", `${BL.home(s).town}'s fighting pits: coin and a name, if you win.`);
-  if (T >= 1) add("contracts", "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.` : "Nothing on the board this season.", s.contracts.length > 0 && men > 0, men ? "" : "You have no men yet. Recruit first.");
+  if (T >= 1) add("contracts", T >= 4 ? "Do a deed" : "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.` : "Nothing on the board this season.", s.contracts.length > 0 && men > 0, men ? "" : "You have no men yet. Recruit first.");
   add("delve", "Delve a barrow", "Underground: loot, lore and bodies, with no witnesses.");
   const lairs = Object.keys(s.lairs).filter(k => s.lairs[k] === 1);
   add("hunt", "Hunt a monster", lairs.length ? lairs.map(k => C.CREATURES[k].name).join(", ") : "No lairs known. Rumours come with time.", lairs.length > 0, "No lairs known yet.");
@@ -1003,7 +1003,9 @@ function armyPower(s) { return s.companies.reduce((a, c) => a + c.men * C.UNITS[
 BL.armyPower = armyPower;
 function genContracts(s) {
   const men = Math.max(5, BL.men(s)), out = [], T = s.title;
-  const kinds = [["escort", 3], ["bandits", 4]];
+  // v1.8.39 (Renzio: "who could pay thousands to guard merchants? skip contracts when I'm a lord"): a lord's board holds deeds, not
+  // contracts: outlaws and reavers in his lands, holding the pass, his liege's summons. No caravans to guard.
+  const kinds = T >= 4 ? [["bandits", 4]] : [["escort", 3], ["bandits", 4]];
   if (T >= 2 || men >= 80) kinds.push(["raiders", 3], ["pass", 2]);
   if (T >= 3 || men >= 350) kinds.push(["skirmish", 4]);
   // v1.7.3 (Renzio): a fuller board, from a few stragglers to more than you can handle
@@ -1040,7 +1042,9 @@ function makeContract(s, kind, men, i, n) {
   const pay = Math.round(25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1));
   const ratio = pw / (enemyMen * powPerMan);
   const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
-  return { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
+  const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
+  if (s.title >= 4 && BL.makeDeed) BL.makeDeed(s, c, i);   // v1.8.39: deeds (prosper.js)
+  return c;
 }
 function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
@@ -1389,6 +1393,7 @@ function finishBattle(s, b) {
     if (HH) lines.push(`${b.led ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
     else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
+    if (c && c.deed && BL.deedReward) { const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
     if (b.start.them >= 300) s.flags.bigWin = 1;
     // prisoners
     const pris = HH ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
@@ -1570,7 +1575,7 @@ function endSeason(s) {
   // idle companies hire out for garrison and escort work
   const w = Math.round(wagesDue(s)); for (const c of s.companies) c.fresh = 0;
   const free = BL.freeCos(s).filter(c => !c.house), sellMen = s.companies.filter(c => !c.house).reduce((a, c) => a + c.men, 0), part = sellMen ? free.reduce((a, c) => a + c.men, 0) / sellMen : 0;
-  const hired = s.orders.idlework && w > 0 && part > 0 && !s.siege;
+  const hired = s.orders.idlework && w > 0 && part > 0 && !s.siege && s.title < 4;   // v1.8.39: a lord doesn't hire his men out
   const wSell = Math.round(wagesDue(s, true) * part);   // household companies don't hire out
   if (hired && wSell > 0) { const inc = Math.round(wSell * 0.9 + 4 * s.title * part); s.gold += inc; say(s, `${part < 1 ? "Your free companies" : "Your companies"} hired out for garrison and escort work: +${fmt(inc)} gold, and their employers fed them.`); }
   if (w > 0) {

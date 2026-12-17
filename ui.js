@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.38";              // keep in step with sw.js
+const APP_VERSION = "v1.8.39";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -292,7 +292,7 @@ const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a
 function nextBar(s, top) {
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
   const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s);
-  const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.orders.idlework ? "Your company hires out." : "Your company sits idle.";
+  const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege && s.title < 4 ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.title >= 4 ? "Your companies rest at home." : s.orders.idlework ? "Your company hires out." : "Your company sits idle.";
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
   return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
 }
@@ -1889,7 +1889,7 @@ function renderSheet(name) {
     const o = s.orders, tog = (k, on, label, desc) => `<button class="btn" data-a="order" data-k="${k}" data-v="${on ? 0 : 1}"><b>${label}: ${on ? "On" : "Off"}</b><span>${desc}</span></button>`;
     h = `<h2>Standing orders</h2><p class="muted small">What your captains do without asking you.</p>
     ${tog("pursue", o.pursue, "Pursue the routed", "Ride down a broken enemy: more dead, more bodies, fewer witnesses.")}
-    ${tog("idlework", o.idlework, "Hire out when idle", "In seasons you give your company no work, it guards walls and caravans for coin, and its employers feed it.")}
+    ${s.title >= 4 ? "" : tog("idlework", o.idlework, "Hire out when idle", "In seasons you give your company no work, it guards walls and caravans for coin, and its employers feed it. A lord doesn't hire his men out.")}
     ${tog("autobuy", o.autobuy, "Buy food automatically", "Keep two seasons of food in store.")}
     <label class="lab">Prisoners</label><div class="seg">${[["ransom", "Ransom"], ["release", "Release"], ["execute", "Execute"]].map(([v, n]) => `<button data-a="order" data-k="prisoners" data-v="${v}" class="${o.prisoners === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <p class="tiny dim">Ransom pays. Release earns renown. Execution earns infamy, and leaves more bodies.</p>
@@ -2333,7 +2333,7 @@ function contractBoard(s) {
   const chip = (x, on, act) => `<button class="chip${on ? " on" : ""}" data-a="${act}" data-v="${x.k}">${esc(x.name)}${x.k !== "you" && x.sub && x.sub !== x.name ? ` <span class="dim">${esc(x.sub)}</span>` : ""}${x.skill ? ` <span class="dim">· cmd ${x.skill}</span>` : ""}</button>`;
   const all = boardLeaders(s), more = !!V.boardAll, cut = L => more ? L : L.filter(x => !x.co || x === lead).slice(0, 4).concat(L.filter(x => x.co && x !== lead).slice(0, 5));
   const leaders = cut(all), moreChip = all.length > leaders.length || more ? `<button class="chip" data-a="ball">${more ? "Fewer" : `+${all.length - leaders.length} more`}</button>` : "";
-  let h = `<h2>The contract board</h2>
+  let h = `<h2>${s.title >= 4 ? `Deeds ${ibtn("deedhelp")}` : "The contract board"}</h2>${s.title >= 4 ? itxt("deedhelp", "A lord doesn't hire out for pay. These are your duties: outlaws and reavers in your lands, the pass, your liege's summons. They pay in renown, your people's love, your liege's favour and what you take from the beaten; outlaws and reavers carry the crown's bounty, and clearing them makes your lands richer. Your rents pay your army.") : ""}
     <label class="lab">Who leads <span class="dim">(their men · cmd = command skill)</span></label><div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>
     <p class="tiny dim" style="margin:2px 0 6px">${lead.k === "you" ? "You lead: full renown and generalship, and you can use the dead. A short job takes one action, a long one both." : `${esc(lead.name)} leads: your actions stay free, half the renown, nobody raised. Their traits work for the whole army.`}</p>`;
   if (A.cands.length) h += `<label class="lab">Co-commanders <span class="dim">(their traits at half strength; each fights as a champion)</span></label><div class="row" style="flex-wrap:wrap">${(more ? A.cands.filter(x => !x.lt) : A.cands.filter(x => !x.lt).filter((x, i) => i < 6 || A.on.includes(x.k))).map(x => chip(x, A.on.includes(x.k), "bco2")).join("")}${A.cands.some(x => x.lt) ? (V.boardLts ? A.cands.filter(x => x.lt).map(x => chip(x, A.on.includes(x.k), "bco2")).join("") + `<button class="chip" data-a="blts">Hide lieutenants</button>` : `<button class="chip" data-a="blts">+ lieutenants${A.cands.filter(x => x.lt && A.on.includes(x.k)).length ? ` (${A.cands.filter(x => x.lt && A.on.includes(x.k)).length})` : ""}</button>`) : ""}</div>`;
@@ -2344,7 +2344,7 @@ function contractBoard(s) {
   const G = [], BU = BL.used(s), AWAY = BL.awayCompanies ? BL.awayCompanies(s) : [];
   for (const c of F) { if (!(c.men > 0)) continue; const fr = true; const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [], busy: [] }); (fr ? e.cos : e.busy).push(c); }
   const busyLine = c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}${AWAY.includes(c.id) ? " (away with a lord)" : BU.cos[c.id] ? "" : " (busy)"}`;
-  h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label><p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other contracts this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
+  h += `<label class="lab">Who goes <b id="sndtot">${fmt(men)} men</b></label><p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other work this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}${k.cos.some(c => drilledFree(s, c)) ? ` <span class="dim">· drilled: short jobs only, -10%</span>` : ""}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
@@ -2357,7 +2357,7 @@ function contractBoard(s) {
     const dr = long && dSent.length ? (lead.co && drilledFree(s, lead.co) ? `${lead.name}'s men drilled this season: short jobs only.` : !rest.length || seatCo == null ? "Drilled men can only take a short job this season." : "") : "";
     const why = dr || (lead.k === "you" ? BL.canLead(s, "contracts", { id: c.id }) : ""), n = BL.leadSlots(s, "contracts", { id: c.id });
     const note = long && dSent.length && !dr ? ` Your drilled men stay home: it's a long job.` : "";
-    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 6px">${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. Pays ${fmt(c.pay)} gold plus loot.${note}</p>
+    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 6px">${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. ${c.deed ? esc(BL.deedPays(s, c)) : `Pays ${fmt(c.pay)} gold plus loot.`}${note}</p>
       <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}</b><span>${why ? esc(why) : lead.k === "you" ? (n > 1 ? "Both actions" : "One action") : "Your actions stay free"}</span></button></div>`; }).join("");
   return h;
 }

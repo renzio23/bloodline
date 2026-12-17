@@ -39,7 +39,10 @@ BL.prosWhy = function (s, id) {
 };
 BL.prosTarget = (s, id) => clamp(BL.prosWhy(s, id).reduce((a, w) => a + w[1], 0), 0, 100);
 const _gm = BL.goldMult;
-BL.goldMult = (s, id) => (_gm ? _gm(s, id) : 1) * (s.realm && s.realm.hold[id] ? BL.prosMult(s, id) : 1);
+// v1.8.39: a lord lives on his rents now (no contracts, no hiring out), so his own lands pay more: C.RENT_MULT
+C.RENT_MULT = 1.5;
+const own = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.liege === "you" && !r.lord; };
+BL.goldMult = (s, id) => (_gm ? _gm(s, id) : 1) * (s.realm && s.realm.hold[id] ? BL.prosMult(s, id) * (own(s, id) ? C.RENT_MULT : 1) : 1);
 
 function prosSeason(s) {
   const R = s.realm, mine = BL.direct(s), moved = [];
@@ -58,6 +61,35 @@ function prosSeason(s) {
 }
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.realm && !s.dead) prosSeason(s); };
+
+/* v1.8.39 (Renzio: "who could pay thousands of gold to guard merchants? skip contracts when I become lord and rely on land income,
+   like Game of Thrones lords; then missions for renown, like Arryk's Kingsguard against the Brotherhood"): deeds.
+   A lord's board holds his duties, made from the same jobs: outlaws (bandits), reavers (raiders), the pass, and his liege's summons
+   (skirmish). No wages: outlaws and reavers carry the crown's bounty (a sixth of what a contract paid), the rest pay nothing but loot.
+   A won deed: renown as before, the people's favour +2; outlaws and reavers make one of your holdings richer (+10, the one they
+   preyed on); the pass and the summons please your liege (+4). */
+BL.makeDeed = function (s, c, i) {
+  const R = s.realm, K = BL.start(s), HM = BL.home(s), mine = R ? BL.direct(s) : [], lg = R && R.liege && C.HOUSES[R.liege] ? R.liege : null;
+  const enemy = (c.name.match(/ against (.+)$/) || [])[1] || "a border lord", band = (c.name.match(/^Clear out (.+)'s band$/) || [])[1] || "an outlaw";
+  const near = mine.length ? mine[(s.turn + i) % mine.length] : null;
+  c.deed = 1; c.near = near;
+  if (c.kind === "bandits") { c.name = `Hunt ${band}'s brotherhood`; c.desc = `Outlaws prey on the roads${near ? ` near ${hm(near)}` : ""}. Hunting them is your duty.`; c.pay = Math.round(c.pay / 6); }
+  else if (c.kind === "raiders") { c.name = `Run down the reavers${near ? ` burning ${hm(near)}'s farms` : ""}`; c.desc = "Your people expect their lord to come."; c.pay = Math.round(c.pay / 6); }
+  else if (c.kind === "pass") { c.name = `Hold ${HM.pass} for the realm`; c.desc = lg ? `House ${C.HOUSES[lg].name} asks its lords to keep the door shut.` : "The pass is the realm's door, and yours to keep shut."; c.pay = 0; }
+  else if (c.kind === "skirmish") { c.name = lg ? `Answer House ${C.HOUSES[lg].name}'s summons against ${enemy}` : `Ride against ${enemy}`; c.desc = lg ? "Your liege calls his lords. Forty days' service: no pay, but his favour." : "A lord on your border is testing you. Answer him in the field."; c.pay = 0; }
+  c.name = c.name.charAt(0).toUpperCase() + c.name.slice(1);
+};
+BL.deedPays = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege];
+  return `${c.pay ? `The crown's bounty: ${X.fmt(c.pay)} gold, plus` : "No pay:"} what you take from them, renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
+BL.deedReward = function (s, c) {
+  const out = [], R = s.realm;
+  if (s.pop) s.pop.fav = Math.min(100, s.pop.fav + 2);
+  if ((c.kind === "bandits" || c.kind === "raiders") && c.near && R && R.hold[c.near] && BL.direct(s).includes(c.near)) { const r = R.hold[c.near]; r.pros = Math.min(100, (r.pros != null ? r.pros : 50) + 10); out.push(`The roads around ${hm(c.near)} are safe again: it grows richer`); }
+  else if (R && R.liege && R.houses && R.houses[R.liege]) { R.houses[R.liege].op = Math.min(100, R.houses[R.liege].op + 4); out.push(`House ${C.HOUSES[R.liege].name} will remember it`); }
+  out.push("your people speak well of you");
+  const t = out.join("; ") + ".";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 // the laws say what they do to prosperity
 if (C.LAWS && C.LAWS.tax) {

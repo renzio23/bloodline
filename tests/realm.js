@@ -135,6 +135,16 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         const id = BL.direct(s)[0], f0 = BL.foodMult(s, id), b0 = R.hold[id].build.mill; R.hold[id].build.mill = 1; out.mill = BL.foodMult(s, id) / f0; if (b0 == null) delete R.hold[id].build.mill; else R.hold[id].build.mill = b0;
         return out; });
       if (Math.abs(fx.hire - 0.8) > 0.01 || fx.pool !== 1.5 || fx.q !== 1.06 || fx.gold < 2 || Math.abs(fx.mill - 1.25) > 0.01) errors.push(`${tag}: source effects off (${JSON.stringify(fx)})`); }
+    // v1.8.39 (Renzio): a lord's board holds deeds, not contracts; no caravans, bounties at most; his companies don't hire out
+    { for (let i = 0; i < 4; i++) { await resolve(); const n = await page.evaluate(() => { const s = window.__BL_UI.S; if (s.title < 4) s.title = 4; if (!s.pending && s.flow === "act") window.BL.endTurn(s); return s.contracts.length; }); await resolve(); if (n && i) break; }
+      const D = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL;
+        const V = window.__BL_UI.V; V.sheet = "pick"; V.pick = "contracts"; window.__BL_UI.render();
+        return { n: s.contracts.length, deeds: s.contracts.every(c => c.deed), escort: s.contracts.some(c => c.kind === "escort"), pay: Math.max(0, ...s.contracts.filter(c => c.kind === "pass" || c.kind === "skirmish").map(c => c.pay)), name: (BL.actions(s).find(a => a.id === "contracts") || {}).name }; });
+      if (D.n) { await page.waitForTimeout(150); await shot("19a-deeds");
+        if (!D.deeds || D.escort || D.pay) errors.push(`${tag}: a lord's board isn't all deeds (${JSON.stringify(D)})`);
+        if (!(await page.locator('#sheet h2', { hasText: "Deeds" }).count())) errors.push(`${tag}: the board isn't called Deeds for a lord`);
+        if (D.name !== "Do a deed") errors.push(`${tag}: the tile says ${D.name}`); }
+      await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; window.__BL_UI.render(); }); }
     // cover
     await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");
