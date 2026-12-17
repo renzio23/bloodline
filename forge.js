@@ -15,11 +15,13 @@ const SF = s => BL.sf(s);
 /* ================= what you can forge ================= */
 // m: measures of iron. pow: sword power when you carry it (a plain starfall blade was +8).
 C.FORGE_KINDS = {
-  sword1: { name: "Longsword, one-handed", short: "longsword", m: 2, pow: 8, shield: 1, desc: "+8, and you keep a shield: you take less from every blow." },
-  sword2: { name: "Longsword, two-handed", short: "two-handed longsword", m: 2, pow: 10, headsman: 1, desc: "+10. No shield." },
-  great: { name: "Greatsword", short: "greatsword", m: 3, pow: 11, great: 1, headsman: 1, desc: "+11. Slow to parry. Melts back into three measures." },
-  axe: { name: "Axe", short: "axe", m: 2, pow: 10, axe: 1, desc: "+10. Smashes through a guard; parries worse." },
-  spear: { name: "Spear", short: "spear", m: 1, pow: 7, spear: 1, desc: "+7. Reach: strikes first and hardest, weaker up close. A captain with one holds horse." },
+  // v1.8.44 (Renzio: a shield with any one-handed weapon; a short sword no worse than a longsword, each its own way)
+  short: { name: "Arming sword", short: "arming sword", m: 1, pow: 7, short: 1, desc: "+7, one hand. Quick: feints cut deeper and your agility counts double. Light against a guard." },
+  sword1: { name: "Longsword, one-handed", short: "longsword", m: 2, pow: 9, desc: "+9, one hand. Good at everything. Carry a shield if you like." },
+  sword2: { name: "Longsword, two-handed", short: "two-handed longsword", m: 2, pow: 11, two: 1, headsman: 1, desc: "+11, two hands: no shield. The headsman's cut." },
+  great: { name: "Greatsword", short: "greatsword", m: 3, pow: 12, two: 1, great: 1, headsman: 1, desc: "+12, two hands: no shield. The hardest blows; slow to parry. Melts back into three measures." },
+  axe: { name: "War axe", short: "axe", m: 2, pow: 9, axe: 1, desc: "+9, one hand. Smashes through a guard; parries worse." },
+  spear: { name: "Spear", short: "spear", m: 1, pow: 7, spear: 1, desc: "+7, one hand. Reach: strikes first and hardest, weaker up close. A captain with one holds horse." },
   dagger: { name: "Dagger", short: "dagger", m: 1, pow: 4, dagger: 1, desc: "+4, or +3 worn beside another blade. Your agents use it: +15% to assassinations and thefts." },
   arrows: { name: "Arrowheads", short: "quiver", m: 1, arrows: 1, desc: "A dozen arrows: your first shot at the dead or a great beast hits twice as hard, or your bows ×1.3 in one battle against the Gloam." }
 };
@@ -79,7 +81,7 @@ BL.forgeBlade = function (s, name, from, how, kind) {
   F.n++;
   const taint = how === "taint", nm = String(name || "").trim().slice(0, 28) || `${s.house ? s.house.name : s.hero.name.split(" ")[0]}'s ${K.short === "longsword" ? "Star" : K.short === "quiver" ? "Quiver" : cap2(K.short)}`;
   const key = `forged${F.n}_${s.turn}`;
-  F.forged[key] = { name: nm, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, shield: K.shield || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
+  F.forged[key] = { name: nm, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.short || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
     desc: `A ${K.short} of starfall iron. ${taint ? "Forged raw out of Hollow iron, never burned clean. It cuts like nothing else, and the dead turn toward it." : `Forged in your own hall, the first in an age. ${pick(s, FORGE_LINES)}`}` };
   for (const k in F.forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, F.forged[k]);
   s.crown.blades[key] = { at: "you" };
@@ -99,8 +101,22 @@ BL.swordPow = s => {
   if (b) p += (blade(b).pow != null ? blade(b).pow : 8) - 8;
   if (b && !blade(b).dagger && s.crown && BL.bladesAt(s, "you").some(x => blade(x).dagger)) p += 3;
   if (s.hero.traits.includes("giant")) p += 2.5;
+  if (b && blade(b).short) p += s.hero.stats.agility * 0.25;   // v1.8.44: a short blade lives on quickness
+  if (BL.shieldOn(s)) p -= C.SHIELD.pow;
   return p;
 };
+/* v1.8.44: hands and the shield. Your own gear: s.hero.shield (owned), s.hero.useShield (carried). A shield fits any one-handed
+   weapon, your ordinary steel included; two-handed blades (two-handed longsword, greatsword) leave no hand for it. With it (C.SHIELD):
+   blows ×0.92, a parried heavy blow costs 42% (not half); feints ×0.85, fleeing 8 points harder, sword power −2. */
+C.SHIELD_COST = 30;
+C.SHIELD = { take: 0.92, heavy: 0.42, feint: 0.85, flee: 0.08, pow: 2 };   // tuned with tools/armsim.js: one hand + shield a few points safer than two hands against bosses, no more
+BL.twoHanded = s => { const B = blade(s.hero.blade); return !!(s.hero.blade && (B.two || B.great || (B.kind && C.FORGE_KINDS[B.kind] && C.FORGE_KINDS[B.kind].two))); };
+BL.shieldOn = s => !!(s.hero.shield && s.hero.useShield !== false && !BL.twoHanded(s));
+BL.buyShield = function (s) { if (s.hero.shield) return ""; if (s.gold < C.SHIELD_COST) return `A good shield costs ${C.SHIELD_COST} gold.`; s.gold -= C.SHIELD_COST; s.hero.shield = 1; s.hero.useShield = true; return "A shield, iron-rimmed and painted with your colours."; };
+BL.setShield = function (s, on) { if (!s.hero.shield) return ""; s.hero.useShield = !!on; return on ? (BL.twoHanded(s) ? "Your blade needs both hands: the shield stays on your back until you carry a one-handed weapon." : "You take up your shield.") : "You leave the shield behind: lighter, quicker, and every blow lands on you."; };
+// old saves: a one-handed starfall longsword came with a shield; it still does, now as your own
+const _migSh = BL.migrate;
+BL.migrate = function (s) { if (_migSh) _migSh(s); const h = s.hero; if (h && !h.shieldMig) { h.shieldMig = 1; const B = blade(h.blade); if (B.shield || B.kind === "sword1") { h.shield = 1; h.useShield = true; } } };
 BL.bladeKind = b => blade(b).kind ? C.FORGE_KINDS[blade(b).kind].short : blade(b).spear ? "spear" : blade(b).great ? "greatsword" : "sword";
 
 // a starfall dagger in your armoury goes with your agents

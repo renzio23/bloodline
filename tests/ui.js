@@ -75,6 +75,16 @@ const server = http.createServer((q, r) => {
       if (!D.c) errors.push(`${tag}: no contract after drilling`);
       await shot("11b-drilled");
     } else errors.push(`${tag}: no drill tile`);
+    // v1.8.44 (Renzio): a shield with any one-handed weapon, your choice; two-handed blades leave no hand for it
+    { await page.evaluate(() => { const s = window.__BL_UI.S; s.gold += 100; window.BL.buyShield(s); window.__BL_UI.V.tab = "hero"; window.__BL_UI.render(); });
+      if (!(await page.locator('[data-arms="shield"]').count())) errors.push(`${tag}: the Arms card doesn't show the shield carried`);
+      await tap('[data-a="shield"][data-v="0"]');
+      if (!(await page.locator('[data-arms="free"]').count())) errors.push(`${tag}: leaving the shield didn't take`);
+      await shot("11c-arms");
+      const T = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, C = BL._.C; s.hero.useShield = true; const one = BL.shieldOn(s);
+        C.BLADES.__t2 = Object.assign({ name: "T2", at: "you", kind: "sword2" }, C.FORGE_KINDS.sword2); const b0 = s.hero.blade; s.hero.blade = "__t2"; const two = BL.shieldOn(s), tw = BL.twoHanded(s); s.hero.blade = b0; delete C.BLADES.__t2; return { one, two, tw }; });
+      if (!T.one || T.two || !T.tw) errors.push(`${tag}: shield and hands wrong (${JSON.stringify(T)})`);
+      await page.evaluate(() => { window.__BL_UI.V.tab = "home"; window.__BL_UI.render(); }); }
     // a contract battle
     await page.evaluate(() => { window.__BL_UI.S.contracts = window.__BL_UI.S.contracts.length ? window.__BL_UI.S.contracts : []; window.__BL_UI.render(); });
     const hasC = await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count();

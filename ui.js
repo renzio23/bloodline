@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.43";              // keep in step with sw.js
+const APP_VERSION = "v1.8.44";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -456,9 +456,9 @@ function heroBlades(s) {
   const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
   // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
   const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
-  if (BL.renameBlade) return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head. Tap a blade to carry it, give it, rename it or melt it down.")}
+  if (BL.renameBlade) return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield. Tap a blade to carry it, give it, rename it or melt it down.")}
     ${carried.map(b => rowB(b, "you carry it")).join("")}${rest.map(b => rowB(b, "in your armoury")).join("")}${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return rowB(b, `carried by ${k ? k.name : "a captain who is gone"}`); }).join("")}</div>`;
-  return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: a spear has reach, an axe breaks guards, a one-handed sword keeps a shield, a greatsword or two-handed sword can take a head.")}
+  return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield.")}
     ${carried.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b> ${pills(b)}<span class="pill gold">You carry it</span></div>${body(b)}</div>`).join("")}
     ${rest.map(b => fold("bl-" + b, `<b>${esc(C.BLADES[b].name)}</b> ${pills(b)}`, body(b), "row-fold")).join("")}
     ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}</div>`;
@@ -541,6 +541,17 @@ function loreLine(h) {
   const cur = C.LORE_NEED[h.lore], nxt = C.LORE_NEED[h.lore + 1];
   return nxt ? { text: `level ${h.lore} · ${h.lorePts - cur}/${nxt - cur} to ${h.lore + 1}`, v: h.lorePts - cur, max: nxt - cur } : { text: `level ${h.lore} · complete`, v: 1, max: 1 };
 }
+// v1.8.44 (Renzio): your weapon, how many hands it takes, and the shield if you want it
+function armsCard(s) {
+  if (!BL.shieldOn) return "";
+  const h = s.hero, b = h.blade && C.BLADES[h.blade], two = BL.twoHanded(s), on = BL.shieldOn(s);
+  const wName = b ? `${b.name} (${BL.bladeKind ? BL.bladeKind(h.blade) : "sword"})` : ["Plain steel", "Good steel", "A master-forged blade", "A smith's best"][h.weapon] || "Steel";
+  const shieldRow = !h.shield ? `<p class="small muted" style="margin:6px 0 0">No shield. Buy one at the market (${fmt(C.SHIELD_COST)} gold).</p>`
+    : two ? `<p class="small muted" style="margin:6px 0 0">Your shield is on your back: this blade needs both hands.</p>`
+    : `<div class="seg" role="group" aria-label="Shield" style="margin-top:8px"><button data-a="shield" data-v="1" class="${on ? "on" : ""}">Shield</button><button data-a="shield" data-v="0" class="${on ? "" : "on"}">No shield</button></div>`;
+  return `<div class="card" data-arms="${on ? "shield" : "free"}"><h2>Arms ${ibtn("i-arms")}</h2>${itxt("i-arms", "A shield fits any one-handed weapon. With it you take less from every blow, and much less from a heavy blow you parry; but you're slower: feints hit 15% softer, running is harder, and you hit a little lighter. Two-handed blades leave no hand for it, and hit harder instead.")}
+    <div class="barrow"><span>${esc(wName)}</span><b>${two ? "two hands" : "one hand"}</b></div>${shieldRow}</div>`;
+}
 function tabHero(s) {
   const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
   const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[raw + 1] : null, L = loreLine(h);
@@ -552,7 +563,7 @@ function tabHero(s) {
   <div class="card"><h2>Sword <span class="pill gold">${R[sr]}</span></h2>
     <div class="barrow"><span>${nextSw ? `To ${R[sr + 1]}` : "Mastered"}</span><b>${nextSw ? `${fmt(h.sword - C.SWORD_XP[sr])} / ${fmt(nextSw - C.SWORD_XP[sr])}` : fmt(h.sword)}</b></div>${bar(h.sword - C.SWORD_XP[sr], nextSw ? nextSw - C.SWORD_XP[sr] : 1, "#d8ac3c")}
     ${fold("techs", `Techniques <span class="dim">· ${esc(C.SWORD_TECH[sr].split(":")[0])}</span>`, C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<p class="small" style="margin:4px 0"><b>${R[i]}</b> ${esc(t)}</p>`).join(""))}</div>`;
-  const P1w = wolfCard(s);
+  const P1w = armsCard(s) + wolfCard(s);
   const P2 = `${s.origin ? `<div class="card"><h2>Necromancy <span class="pill hollow">${R[Math.max(0, nr)]}</span></h2>
     <div class="barrow"><span>${nextN ? `To ${R[raw + 1]}` : "Mastered"}</span><b>${nextN ? `${fmt(h.necro - C.ART_XP[raw])} / ${fmt(nextN - C.ART_XP[raw])}` : fmt(h.necro)}</b></div>${bar(h.necro - C.ART_XP[raw], nextN ? nextN - C.ART_XP[raw] : 1, "#8c7cf0")}
     <div class="barrow"><span>Lore</span><b>${L.text}</b></div>${bar(L.v, L.max, "#6f63c4")}
@@ -1906,6 +1917,7 @@ function renderSheet(name) {
       <div class="row">${[1, 2, 4].map(n => `<button class="btn center" data-a="food" data-n="${need * n}"><b>${n} season${n > 1 ? "s" : ""}</b><span>${fmt(Math.ceil(need * n * fp))} gold</span></button>`).join("")}</div></div>
     <div class="card"><h2>Your arms</h2>
       ${s.hero.weapon < 2 ? `<button class="btn" data-a="buyhero" data-k="weapon" ${s.gold >= BL.heroGearCost("weapon", s.hero.weapon + 1, s) ? "" : "disabled"}><b>${["", "Good steel", "A master-forged blade"][s.hero.weapon + 1]}</b><span>${fmt(BL.heroGearCost("weapon", s.hero.weapon + 1, s))} gold. Hits harder.</span></button>` : `<p class="small muted">Your blade is as good as the March can make.</p>`}
+      ${BL.buyShield && !s.hero.shield ? `<button class="btn" data-a="buyshield" ${s.gold >= C.SHIELD_COST ? "" : "disabled"}><b>A shield</b><span>${fmt(C.SHIELD_COST)} gold. Carry it with any one-handed weapon: you take less from every blow, but you're slower.</span></button>` : ""}
       ${s.hero.armour < 3 ? `<button class="btn" data-a="buyhero" data-k="armour" ${s.gold >= BL.heroGearCost("armour", s.hero.armour + 1, s) ? "" : "disabled"}><b>${C.GEAR[s.hero.armour + 1].name} armour</b><span>${fmt(BL.heroGearCost("armour", s.hero.armour + 1, s))} gold. Blunts every blow.</span></button>` : `<p class="small muted">You wear the best plate in the March.</p>`}</div>
     <div class="card"><h2>War books</h2>${s.market.books.length ? s.market.books.map(b => `<button class="btn" data-a="buybook" data-b="${b}" ${s.gold >= C.BOOKS[b].price ? "" : "disabled"}><b>${esc(C.BOOKS[b].name)}</b><span>${fmt(C.BOOKS[b].price)} gold. ${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.</span></button>`).join("") : `<p class="small muted" style="margin:0">No war books for sale this season. Booksellers come and go.</p>`}</div>${close}`;
   } else if (name === "orders") {
@@ -2855,6 +2867,8 @@ function handle(a, d, el) {
       V["n_" + t] = null; SFX.coin(); toast(msg || "Done."); changed({ keep: true }); return;
     }
     case "food": { const n = BL.buyFood(s, +d.n); toast(n ? `Bought ${fmt(n)} food.` : "Not enough gold."); SFX.coin(); changed({ keep: true }); return; }
+    case "buyshield": { const m = BL.buyShield(s); if (m) { SFX.coin(); toast(m); } changed({ keep: true }); return; }   // v1.8.44
+    case "shield": { const m = BL.setShield(s, d.v === "1"); if (m) toast(m); rerender(true); return; }
     case "buyhero": { if (BL.buyHeroGear(s, d.k)) { SFX.coin(); toast("Bought."); } changed({ keep: true }); return; }
     case "buybook": { if (BL.buyBook(s, d.b)) { SFX.coin(); toast("Bought. Study it to learn the tactic."); } changed({ keep: true }); return; }
     case "gear": { if (BL.upgradeGear(s, +d.id)) { SFX.coin(); toast("Re-equipped."); } changed(); return; }

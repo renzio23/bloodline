@@ -74,6 +74,8 @@ Inspirations: AI Dungeon (the "anything goes" feel), BitLife (text life sim, car
 ## Swordsmanship
 Ranks E → S, each unlocking a technique. Your **public** strength while your magic stays hidden.
 
+- **Weapons and the shield (v1.8.44, Renzio):** a shield is your own gear, carried or not, with any one-handed weapon (ordinary steel too); two-handed blades leave no hand for it and hit harder instead. With it you take less, especially from a parried heavy blow, but you're slower (softer feints, harder to run, a little less power). Forged kinds each win their own way: the arming sword is quick (feints, agility), the longsword all-round, the two-handed longsword and greatsword hit hardest, the axe breaks guards, the spear has reach. Tuned so none is simply best.
+
 ## The hidden arts
 - **Necromancy (signature):** E Raise Dead, Grave Touch → D ghouls, small beasts → C death knights, great beasts → B **Night March** (armies move unseen) → A **Wraith Host** (break their nerve), basilisks → S **the Lich's door** (v0.4). Lore caps the rank.
 - **Mind:** Read Thoughts → Memories → Suggestion → Domination → A Iron will → S The forgetting; a strong-willed target may feel it, inquisitors can sense it (v0.3b; A and S in v1.8.3).

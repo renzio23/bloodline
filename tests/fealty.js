@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.43"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.44"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -76,8 +76,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.hero.fire = 3200; s.title = 4; const F = BL.sf(s); F.raw = 4; F.lore = 0; s.gold = 9000; s.hero.mana = BL.maxMana(s); s.pending = null; s.queue = []; s.flow = "act"; window.__BL_UI.render(); });
     if (!(await has('[data-a="forge"][data-how="holy"]'))) errors.push(`${tag}: no holy fire way at Fire S`);
     else { await tap('[data-a="forge"][data-how="holy"]'); await page.locator("#bladename").fill("Whitefire"); await tap('[data-a="forge"][data-ok="1"]'); await page.waitForTimeout(200); await shot("11-holy");
-      const hb = await ev(() => { const s = window.__BL_UI.S; return window.BL.bladesAt(s, "you").map(b => window.BLC.BLADES[b]).find(b => b.name === "Whitefire"); });
-      if (!hb || !hb.holy || hb.pow !== 10) errors.push(`${tag}: holy blade wrong (${JSON.stringify(hb && { pow: hb.pow, holy: hb.holy })})`); }
+      const hb = await ev(() => { const s = window.__BL_UI.S; const b = window.BL.bladesAt(s, "you").map(b => window.BLC.BLADES[b]).find(b => b.name === "Whitefire"); return b && Object.assign({}, b, { want: window.BLC.FORGE_KINDS[b.kind].pow + 2 }); });
+      if (!hb || !hb.holy || hb.pow !== hb.want) errors.push(`${tag}: holy blade wrong (${JSON.stringify(hb && { pow: hb.pow, holy: hb.holy, want: hb.want })})`); }   // holy fire: the kind's power +2
     await back();
     await ev(() => { const s = window.__BL_UI.S; s.hero.mind = 3200; s.hero.lore = 5; s.suspicion = 70; s.hero.mana = window.BL.maxMana(s); window.__BL_UI.render(); });
     await tap('[data-a="mindopen"]'); await tap('#sheet [data-a="forget"]'); await page.waitForTimeout(200); await shot("12-forget");

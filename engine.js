@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.43";
+BL.VERSION = "1.8.44";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -646,26 +646,28 @@ BL.fight = function (s, move, arg) {
   if (s.hero.blade && foe.undead && !(C.BLADES[s.hero.blade] || {}).tainted) pow *= 1.5;
   f.ex = (f.ex || 0) + 1;   // v1.1.1: exchanges so far; a spear has the reach early and is weaker once you close
   const reach = f.ex <= 2 ? 1.25 : 0.9, KB = (s.hero.blade && C.BLADES[s.hero.blade]) || {}, heroSpear = KB.spear;
+  const SH = BL.shieldOn ? BL.shieldOn(s) : !!KB.shield;   // v1.8.44 (Renzio): a shield is your choice with any one-handed weapon
   if (heroSpear) pow *= reach;
   // v1.1.2: starfall arrowheads: the first shot at the dead or a great beast
   if (f.ex === 1 && (foe.undead || foe.beast || foe.boss) && s.sf && s.sf.arrows > 0) { s.sf.arrows--; pow *= 2; f.arrowNote = 1; }
   const fa = foe.spear ? foe.atk * reach : foe.atk;
   const atk = fa * roll(), heavy = fa * 1.8 * roll(), arm = armour(s);
   const hit = x => Math.max(1, x - arm) * (BL.buildTaken ? BL.buildTaken(s) : 1);   // v1.8.21: a slight fighter is harder to hit, a huge one easier
-  const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (KB.shield ? 0.88 : 1);   // v1.1.2: a one-handed sword leaves room for a shield
+  const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (SH ? C.SHIELD.take : 1);   // v1.8.44: a shield takes some off every blow (forge.js C.SHIELD)
   if (move === "strike") {
-    if (i === "guard") { dealt = pow * (KB.axe ? 0.8 : 0.45); line = KB.axe ? "Your axe smashes through their guard." : "Your blow lands on their guard."; }
+    if (i === "guard") { dealt = pow * (KB.axe ? 0.8 : KB.short ? 0.35 : 0.45); line = KB.axe ? "Your axe smashes through their guard." : "Your blow lands on their guard."; }
     else if (i === "attack") { dealt = pow; taken = intentDmg * 0.8; line = "You trade blows."; }
     else { dealt = pow; taken = intentDmg; line = "You strike as they swing their heavy blow; both land."; }
     if (R >= 4 && chance(s, 0.1)) { dealt *= 2; line += " A killing blow!"; }
   } else if (move === "parry") {
     if (i === "attack") { dealt = pow * (R >= 1 ? 0.9 : 0.6) * (KB.axe || KB.great ? 0.8 : 1); line = "You turn their blade and strike back."; }
-    else if (i === "heavy") { taken = intentDmg * 0.5; line = "You catch the heavy blow, but it jars you."; }
+    else if (i === "heavy") { taken = intentDmg * (SH ? C.SHIELD.heavy : 0.5); line = SH ? "You take the heavy blow on your shield." : "You catch the heavy blow, but it jars you."; }
     else { line = "You wait for an attack that never comes."; }
   } else if (move === "feint") {
-    if (i === "guard") { dealt = pow * (R >= 2 ? 1.8 : 1.4); line = "Your feint draws their guard wide. You cut through."; }
-    else if (i === "attack") { dealt = pow * 0.3; taken = intentDmg; line = "You feint into their attack and pay for it."; }
-    else { dealt = pow * 0.5; taken = intentDmg * 0.7; line = "Your feint half-dodges their heavy blow."; }
+    const fs = SH ? C.SHIELD.feint : 1;   // v1.8.44: a shield slows your feints; a short blade quickens them
+    if (i === "guard") { dealt = pow * (KB.short ? 2.0 : R >= 2 ? 1.8 : 1.4) * fs; line = "Your feint draws their guard wide. You cut through."; }
+    else if (i === "attack") { dealt = pow * 0.3 * fs; taken = intentDmg; line = "You feint into their attack and pay for it."; }
+    else { dealt = pow * 0.5 * fs; taken = intentDmg * (KB.short ? 0.6 : 0.7); line = "Your feint half-dodges their heavy blow."; }
   } else if (move === "spell") {
     if (s.hero.mana < 6) return;
     s.hero.mana -= 6; dealt = (4 + s.hero.stats.arcana * 0.5 + BL.artRank(s) * 3) * roll() * (foe.holy ? 0.6 : 1);
@@ -680,7 +682,7 @@ BL.fight = function (s, move, arg) {
     line = `The air tears. ${f.allies.desc} step out of the Hollow beside you.`;
     if (f.ctx.witnesses) line += ` ${gain(s, { suspicion: Math.min(40, 8 + Math.round(BL.summonDom(s, sel) / 5) + sel.creatures.length * 8) })}.`;
   } else if (move === "flee") {
-    if (chance(s, 0.45 + s.hero.stats.agility * 0.02)) { f.log.push("You break away and run."); return endFight(s, f, "fled"); }
+    if (chance(s, 0.45 + s.hero.stats.agility * 0.02 - (SH ? C.SHIELD.flee : 0))) { f.log.push("You break away and run."); return endFight(s, f, "fled"); }
     taken = intentDmg; line = "You turn to run, and they catch you.";
   } else if (move === "yield") { f.log.push("You yield."); return endFight(s, f, "lost"); }
   if (dealt) dealt = Math.max(1, dealt - foe.def * 0.5);
