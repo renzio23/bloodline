@@ -79,6 +79,18 @@ BL.makeDeed = function (s, c, i) {
   else if (c.kind === "skirmish") { c.name = lg ? `Answer House ${C.HOUSES[lg].name}'s summons against ${enemy}` : `Ride against ${enemy}`; c.desc = lg ? "Your liege calls his lords. Forty days' service: no pay, but his favour." : "A lord on your border is testing you. Answer him in the field."; c.pay = 0; }
   c.name = c.name.charAt(0).toUpperCase() + c.name.slice(1);
 };
+// v1.8.41 (Renzio's screenshot: a lord's board still showing big-paying contracts): a board made before v1.8.39, or before you
+// became a lord this season, turns into deeds at once (caravans drop off) instead of waiting for next season's board.
+BL.deedCheck = function (s) {
+  if (s.title < 4 || !Array.isArray(s.contracts) || !s.contracts.some(c => !c.deed)) return;
+  const keep = s.contracts.filter(c => c.deed || c.kind !== "escort");
+  keep.forEach((c, i) => { if (!c.deed) BL.makeDeed(s, c, i); });
+  s.contracts = keep;
+};
+const _mig = BL.migrate;
+BL.migrate = function (s) { if (_mig) _mig(s); BL.deedCheck(s); };
+const _ol = BL.onLord;
+if (_ol) BL.onLord = function (s) { const r = _ol.apply(this, arguments); BL.deedCheck(s); return r; };
 BL.deedPays = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege];
   return `${c.pay ? `The crown's bounty: ${X.fmt(c.pay)} gold, plus` : "No pay:"} what you take from them, renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
 BL.deedReward = function (s, c) {
