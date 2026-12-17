@@ -129,6 +129,12 @@ const server = http.createServer((q, r) => {
       U.V.tab = "court"; U.V.sec = Object.assign(U.V.sec || {}, { court: "shadows" }); U.render();
       const c = document.querySelector("[data-wf]"); return { step: c && c.dataset.wf, text: c ? c.textContent : "" }; }, txt);
     if (r.step !== "2" || !/Sister Maud Harrow/.test(r.text) || !/Osric Penn/.test(r.text) || !/2nd/.test(r.text)) errors.push(`witchfinder card: ${JSON.stringify(r).slice(0, 300)}`); }
+  // v2.3.1: the Envoy's arc after the twist: Court > Yours shows the King Beneath and the door
+  { const f = path.join(ROOT, "saves", "v1.8.2-5.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null;
+      U.S.arc = { b: 4, door: 37.4, side: "shut", envoy: "yours", at: 0 }; U.V.tab = "court"; U.V.sec = Object.assign(U.V.sec || {}, { court: "circle" }); U.render();
+      const c = document.querySelector("[data-arc]"); return { b: c && c.dataset.arc, text: c ? c.textContent : "" }; }, txt);
+    if (r.b !== "4" || !/King Beneath/.test(r.text) || !/37%/.test(r.text) || !/stands with your house/.test(r.text)) errors.push(`arc card: ${JSON.stringify(r).slice(0, 300)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

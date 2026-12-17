@@ -374,3 +374,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - A named witchfinder of the Order of the Grey Candle hunts your house once the whispers start, in three steps as suspicion rises (questions, a close call, your door), each a decision. The door is the warning; the trial at 100 is where the hero can die.
 - Each ends killed, disgraced, paid off with an innocent's life, or recalled; the apprentice (named from the first day) takes over a year later and remembers your house: arrives 5 sooner and steps 10 sooner per remembered feud (capped). Paying them off ends the feud's memory, at a moral cost (infamy, the people's favour).
 - Design calls for Renzio's review: the order's name (the Grey Candle, house at Greyhallow); the three steps' thresholds; that a quiet witchfinder is recalled after three years.
+
+## The Envoy's arc (v2.3.1, Renzio's pick: a king beneath the Gloam)
+- The Envoy never lied: his master, the King Beneath, does want the Gloam broken, because it guards the way between their realms. Your dead are the door. Four beats when the state is ready; the twist asks you to open the door, keep it shut, or wait. A generation later the Envoy chooses a side himself.
+- Design calls for review: the name "the King Beneath"; that starfall iron and the sovereigns come from his realm (fits the existing shadow-ore lore); the door as a slow meter for phase 6.
