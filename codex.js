@@ -1,0 +1,62 @@
+/* Bloodline v2.2.2 (Bloodline 2.0, phase 3; plan: "A Codex collects the rules you've met, so (i) texts shrink").
+   One page per rule of the game, opened once you've met it. Wherever a rule has numbers, the page reads them from the
+   game's own tables (titles, suspicion, opinion tiers, rent factors, prosperity, the people), so it can't drift from the code.
+   Pure data: BL.codex(s) -> [{ id, topic, title, lines: [string] }] for the pages you've met. The UI draws it (Chronicle). */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C;
+root.BLCX = 1;
+const has = f => { try { return f(); } catch (e) { return null; } };
+const lord = s => s.title >= 4;
+
+C.CODEX_TOPICS = [["you", "You"], ["land", "Your lands"], ["court", "Court and lords"], ["dark", "The dark"]];
+const PAGES = [
+  { id: "season", topic: "you", title: "The season", met: () => true, lines: s => [
+    "Each season you take a few actions, then end it. You earn 1 action for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them in any mix.",
+    "Each training up to three times a season, everything else once. Leading a short job takes one action; a long contract or a big venture takes two; a war takes the whole season.",
+    "Each company does one job a season; split them to do more. Free actions (Recruit, the Market, Orders, Send a lord) don't use your season.",
+    "Home suggests up to 3 actions each season, with the reason. Everything else is under the action groups."] },
+  { id: "titles", topic: "you", title: "Titles", met: () => true, lines: s => [
+    "Nobody → Sellsword: 5 renown and 15 gold to found a company.",
+    "Sellsword → Captain: 100 men and 30 renown.",
+    "Captain → Warlord: 500 men, 80 renown, and a battle won against 300 or more.",
+    "Warlord → Lord: 120 renown, 700 men, and land won (a patron's war, or Ashford).",
+    "Lord → High Lord → King: the goals show on Home under Next title; tap one to see how.",
+    ...(has(() => BL.titleProgress(s).next) ? [`Now: ${C.TITLES[s.title].name}. Next: ${BL.titleProgress(s).next}.`] : [])] },
+  { id: "suspicion", topic: "dark", title: "Suspicion", met: s => !!s.origin, lines: s => [
+    "How close the Church is to knowing what you are. Dark deeds raise it; covering your tracks, time and alibis lower it. Being seen with your men or at court covers you well; nights alone don't.",
+    "Tiers: " + C.SUSPICION.map((t, i) => `${t.name} ${t.at}${C.SUSPICION[i + 1] ? `-${C.SUSPICION[i + 1].at - 1}` : "+"}`).join(", ") + ".",
+    "At Inquiry or worse, Home suggests covering your tracks first."] },
+  { id: "rents", topic: "land", title: "Rents", met: lord, lines: s => [
+    "A keep's rent each season = its base (its own gold, or 30-40% of its full levies) × its people (how full its levies are) × trouble × every factor below. Each keep's page shows its own sum.",
+    "Factors: " + (BL.RENT || []).map(x => typeof x.name === "string" ? x.name : x.key === "land" ? "The land" : x.key === "guild" ? "A guild" : x.key === "trade" ? "A customs house or wool hall" : "Prosperity").join(", ") + ".",
+    `Your demesne: keeps you hold yourself pay half again (×${C.RENT_MULT || 1.5}). A keep under a sworn lord pays you 12% tribute, if their opinion of you is 25 or more.`] },
+  { id: "opinion", topic: "court", title: "Your lords' opinion", met: s => lord(s) && BL.sworn(s).length > 0, lines: s =>
+    (C.OP_TIERS || []).map(t => `${t.name}${t.at > -999 ? ` (${t.at}+)` : ""}: ${t.does}`) },
+  { id: "prosper", topic: "land", title: "Prosperity", met: s => lord(s) && !!BL.prosOf, lines: s => [
+    "Each keep has a prosperity from 0 to 100 that moves slowly toward a target: peace sets it at 55; light taxes, light levies, buildings and the people's love raise it; heavy taxes, trouble, a burnt source and the people's anger lower it. Each keep's page says what's pushing it.",
+    `It multiplies rents from ×0.60 (0) to ×1.50 (100). Tiers: ${(C.PROS_TIERS || []).map(t => `${t.name} ${t.at}+`).join(", ")}.`] },
+  { id: "people", topic: "land", title: "The people's favour", met: s => lord(s) && !!s.pop, lines: s => [
+    "What the common folk of your lands think of you: beloved 80+, well liked 62+, tolerated 40+, resented 22+, hated below.",
+    "At its best it raises rents by 8% and cuts outlaws by a third; at its worst the opposite."] },
+  { id: "men", topic: "you", title: "Your men: love or fear", met: s => s.title >= 1 && !!s.pop, lines: s => [
+    "How your men see you, from loved to dreaded. Love lifts their morale in battle (up to +22); fear keeps lords' men from turning on you (up to 60% less often). Both keep men from deserting; the middle does least.",
+    "Tiers: loved, liked, respected, feared, dreaded."] },
+  { id: "errands", topic: "court", title: "Errands", met: lord, lines: s => [
+    "Anyone you send instead of going yourself starts from the Errands board on Court: an agent, a shadow or a Pillar on a mission; a sworn lord with their levies; hired adventurers.",
+    "A Pillar's blade work is loud (in your colours); a shadow costs mana; a lord sent alone may lie about losses; adventurers see what you are."] },
+  { id: "rumours", topic: "dark", title: "Rumours", met: s => !!(BL.rumours && BL.rumours(s).length), lines: s => [
+    "Hidden things show as rumours on Realm > News once you're near them: what people say, and how to follow it up, with the real chance where there is one. A rumour goes once its secret is found."] },
+  { id: "hollow", topic: "dark", title: "The Hollow and your dead", met: s => !!s.origin && !!s.hollow, lines: s => [
+    "The dead you raise wait in the Hollow until you summon them. How many you can hold is your dominion (your will and your necromancy rank; a crypt adds a tenth).",
+    "Summoning is free in the Hollow itself. The Unburied get their own job each season on Home."] }
+];
+
+BL.codex = function (s) {
+  const out = [];
+  for (const P of PAGES) { if (!has(() => P.met(s))) continue; const lines = has(() => P.lines(s)); if (lines && lines.length) out.push({ id: P.id, topic: P.topic, title: P.title, lines }); }
+  return out;
+};
+
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);

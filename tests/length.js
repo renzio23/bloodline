@@ -110,6 +110,11 @@ const server = http.createServer((q, r) => {
     const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "realm"; U.V.sec = Object.assign(U.V.sec || {}, { realm: "news" }); U.render();
       const c = document.querySelector("[data-rumours]"); return { n: c ? +c.dataset.rumours : 0, rows: c ? c.querySelectorAll(".co").length : 0, want: window.BL.rumours(U.S).length }; }, txt);
     if (!r.want || r.n !== r.want || !r.rows) errors.push(`rumours: ${JSON.stringify(r)}`); }
+  // v2.2.2: the Codex (Chronicle > Codex): a page per rule met, each with lines
+  { const f = path.join(ROOT, "saves", "v1.8.2-5.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "chron"; U.V.sec = Object.assign(U.V.sec || {}, { chron: "codex" }); U.render();
+      const c = document.querySelector("[data-codex]"); return { n: c ? +c.dataset.codex : 0, folds: c ? c.querySelectorAll("details.fold").length : 0, want: window.BL.codex(U.S).length }; }, txt);
+    if (r.want < 5 || r.n !== r.want || r.folds !== r.want) errors.push(`codex: ${JSON.stringify(r)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];
