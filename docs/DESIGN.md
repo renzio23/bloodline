@@ -184,6 +184,8 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 ## Intel and secrets
 - Standing spy network, missions and adventuring companies (v0.3b); favours and secrets ledger (v0.5).
 
+- **The Pale Envoy's shadows (v1.8.40, Renzio's OK):** dead things that move in the dark, held from necromancy C (1) to S (4). They spy, scout, burn, steal and kill for mana, not gold; never caught, never talk. They can't talk, bribe, plant, turn a lord or carry an envoy's words, and can't cross holy ground (nothing against the Church), so living spies keep their place. A failure (+3, or +6 if it would have been caught) or any kill (+4) leaves signs of magic: suspicion, not a house's anger. Inquisitor on your trail (60+): a fifth less sure. The Envoy commands them outside the council: on your command, or a free hand (he sends idle shadows himself, pays the mana, you hear after; a third of his errands are his master's, and your own sworn lords and allies aren't safe). The Envoy is not your spymaster: a pale thing at the council table would feed suspicion, and he serves his master.
+
 ## Rivals
 Enemies you beat but don't kill come back changed and remember what happened (v0.5).
 

@@ -175,6 +175,7 @@ function botIntrigue(s, smart) {
       if ((type === "storm" || type === "rescue") && smart && Math.random() < 0.5) continue;
       const ES = BL.escorts ? BL.escorts(s, type, o.ref) : [];   // v1.8.22: sometimes a Pillar rides with them
       BL.sendMission(s, type, o.ref, tk, ES.length && Math.random() < (smart ? 0.3 : 0.4) ? pickR(ES).id : undefined);
+      if (!smart && BL.setShadowMode && Math.random() < 0.1) BL.setShadowMode(s, pickR(["command", "free"]));   // v1.8.40: the Envoy's free hand
     }
     for (const c of (s.held || []).slice()) if (BL.ransomCost && s.gold > BL.ransomCost(s, c) * (smart ? 3 : 1.2) && Math.random() < 0.3) BL.ransom(s, c.id);   // v1.8.23
     for (const h in I.secrets) if (I.secrets[h] > 0 && (s.realm.houses[h].war || !smart) && Math.random() < 0.5) BL.useSecret(s, h);

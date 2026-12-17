@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.39";              // keep in step with sw.js
+const APP_VERSION = "v1.8.40";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -997,10 +997,17 @@ function sheetAgents(s) {
   return `<h2>Hire an agent</h2><p class="muted small">You can keep ${BL.agentCap(s)}. Spies watch, scout, plant and steal; blades sabotage, kill and watch your household for knives; envoys talk. Loyalty is hidden: a disloyal agent who's caught talks.</p>
   ${I.recruits.map(a => `<div class="co"><div class="top"><b>${esc(a.name)}</b><span class="pill">${esc(C.AGENT_KINDS[a.kind].name)} · ${a.skill}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(cap1(a.cover))}. ${esc(C.AGENT_KINDS[a.kind].desc)} ${fmt(BL.agentWage(s, a))} gold a season.</p><button class="btn center" data-a="hireag" data-id="${a.id}" ${I.agents.length >= BL.agentCap(s) ? "disabled" : ""}><b>Hire ${esc(nm1(a.name))}</b></button></div>`).join("") || `<p class="muted">No one this year.</p>`}${close}`;
 }
+// v1.8.40 (Renzio): the Pale Envoy's shadows, and how much rope he gets
+function shadowCard(s) {
+  const n = BL.shadowCount ? BL.shadowCount(s) : 0; if (!n) return "";
+  const free = BL.shadowsFree(s).length, mode = BL.shadowMode(s);
+  return `<div class="co" data-shadows="${n}"><div class="top"><b>The Envoy's shadows ${ibtn("i-shadows")}</b><span class="pill hollow">${free} of ${n} free</span></div>${itxt("i-shadows", "Dead things that move in the dark: one at necromancy C, up to four at S. They spy, scout, burn, steal and kill for mana, not gold, and they're never caught and never talk. They can't talk, bribe, plant or turn a lord, and they can't cross holy ground. A failure, or any kill, leaves signs of magic: suspicion. On a free hand the Envoy sends them himself and pays the mana, and you hear after. A third of his errands are his master's, and your own lords aren't safe from them.")}
+    <div class="seg" role="group" aria-label="The shadows"><button data-a="shmode" data-v="command" class="${mode === "command" ? "on" : ""}">On your command</button><button data-a="shmode" data-v="free" class="${mode === "free" ? "on" : ""}">Free hand</button></div></div>`;
+}
 function sheetMission(s) {
   const M = V.mis || (V.mis = {}), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const whoO = M.who ? BL.missionWho(s, M.who) : null;
-  if (!M.type) return `<h2>${whoO ? `Send ${esc(whoO.name)}` : "Send on a mission"}</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, ${whoO ? "they" : "your agent"} may be caught${whoO ? "" : ", and may talk"}.</p>${Object.keys(C.MISSIONS).filter(k => (C.MISSIONS[k].tgt !== "held" || (s.held || []).length) && (!M.who || BL.operatives(s, k).some(o => o.ref === M.who))).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k).filter(o => !M.who || o.ref === M.who); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
+  if (!M.type) return `<h2>${whoO ? `Send ${esc(whoO.name)}` : "Send on a mission"}</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, ${whoO ? "they" : "your agent"} may be caught${whoO ? "" : ", and may talk"}.</p>${!whoO ? shadowCard(s) : ""}${Object.keys(C.MISSIONS).filter(k => (C.MISSIONS[k].tgt !== "held" || (s.held || []).length) && (!M.who || BL.operatives(s, k).some(o => o.ref === M.who))).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k).filter(o => !M.who || o.ref === M.who); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
   const T = BL.missionTargets(s, M.type);
   if (!M.key) return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(C.MISSIONS[M.type].desc)}</p>${T.map(t => `<button class="btn" data-a="misset" data-k="key" data-v="${esc(t.key)}"><b>${esc(t.name)}</b><span>${fmt(BL.missionCost(s, M.type, t.key))} gold${t.house && t.house !== "church" && s.intr.net[t.house] ? " · your network is there" : ""}</span></button>`).join("")}<button class="btn center" data-a="misset" data-k="type" data-v=""><b>Back</b></button>`;
   const t = T.find(x => x.key === M.key), cost = BL.missionCost(s, M.type, M.key);
@@ -1008,7 +1015,7 @@ function sheetMission(s) {
   const ES = BL.escorts ? BL.escorts(s, M.type, M.who || null) : []; if (M.esc && !ES.some(w => w.id === +M.esc)) M.esc = null;
   const O = BL.operatives(s, M.type).filter(o => (!M.esc || o.ref !== "wall:" + M.esc) && (!M.who || o.ref === M.who));
   const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
-  return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${s.gold < cost ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
+  return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold${O.some(o => o.shadow) ? `, or ${BL.shadowMana(s, M.type, M.key)} mana for a shadow` : ""}. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${(o.shadow ? s.hero.mana < BL.shadowMana(s, M.type, M.key) : s.gold < cost) ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${o.shadow ? `${BL.shadowMana(s, M.type, M.key)} mana (you have ${Math.floor(s.hero.mana)}). ` : ""}${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
 }
 function advCard(s) {
   const I = s.intr; if (!I || s.title < 2 || !I.advs.length) return "";
@@ -2680,6 +2687,7 @@ function handle(a, d, el) {
     case "heldmis": V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;
     case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
+    case "shmode": { const m = BL.setShadowMode(s, d.v); if (m) toast(m); rerender(true); return; }
     case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key, V.mis.esc ? +V.mis.esc : undefined)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;
     case "advhire": deedRes("Adventurers", () => BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;

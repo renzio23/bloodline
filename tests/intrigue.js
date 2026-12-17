@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.39"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.40"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -61,6 +61,21 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await tap('[data-a="misgo"]');
       if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => typeof w.away === "number")))) errors.push(`${tag}: the escort didn't ride out`); }
     await tap('[data-a="misopen"]'); await tap('[data-a="misset"][data-v="plant"]'); await tap('[data-a="misset"][data-v="church"]'); await tap('[data-a="misgo"]');
+    // v1.8.40 (Renzio): the Envoy's shadows: mana not gold, never envoys, his free hand or your command
+    await ev(() => { const s = window.__BL_UI.S; s.hero.necro = Math.max(s.hero.necro, 1e6); s.hero.lore = Math.max(s.hero.lore, 5); s.hero.mana = Math.max(s.hero.mana, 200); window.__BL_UI.render(); });
+    await tap('[data-a="misopen"]');
+    if (!(await has('#sheet [data-shadows]'))) errors.push(`${tag}: no shadows on the missions page`); else {
+      await shot("09b-shadows"); await tap('[data-a="shmode"][data-v="free"]');
+      if ((await ev(() => window.BL.shadowMode(window.__BL_UI.S))) !== "free") errors.push(`${tag}: free hand didn't take`);
+      await tap('[data-a="shmode"][data-v="command"]');
+      if (await ev(() => window.BL.operatives(window.__BL_UI.S, "envoy").some(o => o.shadow))) errors.push(`${tag}: a shadow can carry an envoy's words`);
+      await tap('[data-a="misset"][data-v="spy"]'); await page.locator('#sheet [data-a="misset"][data-k="key"][data-v]:not([data-v=""])').first().click(); await page.waitForTimeout(120);
+      const B = await ev(() => ({ mana: window.__BL_UI.S.hero.mana, gold: window.__BL_UI.S.gold }));
+      if (!(await has('#sheet [data-a="misgo"][data-ref^="sh:"]'))) errors.push(`${tag}: no shadow to send`); else {
+        await shot("09c-shadow-send"); await tap('#sheet [data-a="misgo"][data-ref^="sh:"]');
+        const A = await ev(() => ({ mana: window.__BL_UI.S.hero.mana, gold: window.__BL_UI.S.gold, out: window.__BL_UI.S.intr.missions.some(m => m.shadow) }));
+        if (!A.out || A.gold !== B.gold || !(A.mana < B.mana)) errors.push(`${tag}: the shadow didn't go for mana alone (${JSON.stringify([B, A])})`); } }
+    await ev(() => { const V = window.__BL_UI.V; V.sheet = null; V.mis = null; window.__BL_UI.render(); });
     // a season passes; the missions come back
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve();
     if (await ev(() => { const s = window.__BL_UI.S; return !s.intr.missions.length && s.court.wall.some(w => typeof w.away === "number"); })) errors.push(`${tag}: the escort never came home`);
