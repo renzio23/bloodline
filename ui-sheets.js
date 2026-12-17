@@ -146,6 +146,7 @@ function renderSheet(name) {
   else if (name === "agents") h = sheetAgents(s);
   else if (name === "mission") h = sheetMission(s);
   else if (name === "adv") h = sheetAdv(s);
+  else if (name === "errands") h = sheetErrands(s);
   else if (name === "mind") h = sheetMind(s);
   else if (name === "puppet") h = sheetPuppet(s);
   else if (name === "edu") h = sheetEdu(s);

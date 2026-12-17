@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.1.0";
+BL.VERSION = "2.1.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1397,7 +1397,7 @@ function finishBattle(s, b) {
     s.wins++;
     const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
     const pay = c ? c.pay : 0, loot = HH ? 0 : Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = HH ? 0 : Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
-    if (HH) lines.push(`${b.led ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
+    if (HH) lines.push(`${b.led && !/\byour dead\b/i.test(b.led.name) ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
     else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (c && c.deed && BL.deedReward) { const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39

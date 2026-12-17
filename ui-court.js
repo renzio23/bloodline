@@ -30,7 +30,7 @@ function tabCourt(s) {
   if (s.crown) { const op = BL.churchOp(s); B.crown += `<div class="card"><h2>The Church <span class="pill" style="color:${opColor(op + 50)}">${op}</span></h2><p class="small muted" style="margin:0 0 6px">${esc(C.CHURCH.head)} at ${esc(C.CHURCH.seat)}. ${s.crown.revealed ? "The Church has called a holy war against you." : "The Church crowns kings, hunts witches, and watches you. The common folk think the burnings are for heresy; only an inner circle of priests knows the dead can truly walk. It won't crown anyone it distrusts (below 0), or anyone the realm whispers about. Suspicion, infamy and banning witch trials sour it; gifts sweeten it."}</p>${s.crown.revealed ? "" : `<div class="row"><button class="btn" data-a="tithe" data-n="50" ${s.gold >= 50 ? "" : "disabled"}><b>Give 50 gold</b></button><button class="btn" data-a="tithe" data-n="250" ${s.gold >= 250 ? "" : "disabled"}><b>Give 250 gold</b></button></div>`}</div>`; }
   if (s.title < 4) B.wall += `<div class="card"><h2>The Pillars</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
   if (s.title < 4) B.family += familyCard(s);
-  B.shadows += advCard(s);
+  B.shadows = errandsCard(s) + B.shadows;   // v2.1.1: adventurers are hired from the Errands board
   if (s.house) B.circle += `<div class="card"><h2>House ${esc(s.house.name)}</h2><div class="banner-preview">${bannerSVG(s.house.sigil, 96)}</div><p style="text-align:center;font-family:var(--head);margin:4px 0 0">"${esc(s.house.words)}"</p></div>`;
   else if (s.company) B.circle += `<div class="card"><h2>${esc(s.company.name)}</h2><div class="banner-preview">${bannerSVG(s.company.banner, 96)}</div><p class="small muted" style="text-align:center;margin:0">When you become a lord, this banner can become your house sigil.</p></div>`;
   return sections(s, "court", [["council", "Council", B.council], ["lords", "Lords", B.lords], ["family", "Family", B.family], ["shadows", "Shadows", B.shadows], ["wall", "Pillars", B.wall], ["crown", "Crown", B.crown], ["circle", "Yours", B.circle]]);
@@ -183,6 +183,36 @@ function sheetMission(s) {
   const O = BL.operatives(s, M.type).filter(o => (!M.esc || o.ref !== "wall:" + M.esc) && (!M.who || o.ref === M.who));
   const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
   return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${fmt(cost)} gold${O.some(o => o.shadow) ? `, or ${BL.shadowMana(s, M.type, M.key)} mana for a shadow` : ""}. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${(o.shadow ? s.hero.mana < BL.shadowMana(s, M.type, M.key) : s.gold < cost) ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${o.shadow ? `${BL.shadowMana(s, M.type, M.key)} mana (you have ${Math.floor(s.hero.mana)}). ` : ""}${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
+}
+/* v2.1.1 (2.0 plan: one Errands board): every way to send someone (missions, adventurers, your lords) and everyone who's out, in one pop-up */
+function errandsAway(s) {
+  const I = s.intr, R = s.realm, out = [], sea = n => `back in ${n} season${n === 1 ? "" : "s"}`;
+  if (I) for (const m of I.missions) out.push({ who: m.who, what: `${C.MISSIONS[m.type].name.toLowerCase()}: ${m.tname}`, when: sea(m.left), k: "mission" });
+  if (I) for (const j of I.jobs) { const a = I.advs.find(x => x.id === j.adv); out.push({ who: a ? cap1(a.name) : "Adventurers", what: j.name.replace(/^The /, "the "), when: sea(j.left), k: "adv" }); }
+  if (R && R.campaigns) for (const c of R.campaigns) { const L = R.hold[c.lord] && R.hold[c.lord].lord, t = c.target;
+    const what = t.kind === "trouble" ? `against trouble at ${HNm(t.id)}` : t.kind === "threat" ? `to break the siege of ${HNm(t.id)}` : `to take ${HNm(t.id)}`;
+    out.push({ who: L ? L.name + ((c.with || []).length ? ` and ${c.with.length} more` : "") : "A sworn lord", what, when: c.stage === "siege" ? "at the siege" : "on the march", k: "lord" }); }
+  return out;
+}
+function errandsSend(s) {
+  const I = s.intr, R = s.realm, rows = [];
+  if (I && s.title >= 4) { const free = I.agents.filter(a => !a.away && !a.planted).length, sh = BL.shadowCount ? BL.shadowCount(s) : 0, pil = s.court ? s.court.wall.filter(w => !w.away && !w.held).length : 0;
+    rows.push(`<button class="btn" data-a="misopen"><b>A mission</b><span>Spy, steal, sabotage, kill or talk. ${[`${free} agent${free === 1 ? "" : "s"} free`, sh ? `${BL.shadowsFree(s).length} of ${sh} shadows` : "", pil ? `${pil} Pillar${pil === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}.</span></button>`); }
+  if (R && s.title >= 4) { const lords = BL.sworn(s).filter(id => !BL.inField(s, id) && R.hold[id].lord.op >= 25), T = BL.campaignTargets(s);
+    if (lords.length) rows.push(`<button class="btn" data-a="sendopen"><b>A sworn lord</b><span>With their own levies, against ${T.length ? `${T.length} target${T.length === 1 ? "" : "s"}` : "no target yet"}. ${lords.length} free and willing. Doesn't use your season.</span></button>`); }
+  if (I && s.title >= 2) for (const a of I.advs.filter(a => !a.busy))
+    rows.push(`<button class="btn" data-a="advopen" data-id="${a.id}"><b>${esc(cap1(a.name))}</b><span>Adventurers: ${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${a.friend ? "Your friends." : `${fmt(a.fee)} gold.`}</span></button>`);
+  return rows;
+}
+function errandsCard(s) {
+  const away = errandsAway(s), can = errandsSend(s); if (!away.length && !can.length) return "";
+  return `<div class="card" data-errands="1"><h2>Errands <span class="pill">${away.length} away</span></h2><p class="tiny dim" style="margin:0 0 6px">Missions, adventurers and your lords' campaigns: who you can send, and who's out.</p>${away.slice(0, 3).map(x => `<p class="small" style="margin:3px 0"><b>${esc(x.who)}</b> <span class="muted">${esc(x.what)}, ${esc(x.when)}.</span></p>`).join("")}<button class="btn primary center" data-a="sheet" data-s="errands"><b>The Errands board</b><span>${can.length} way${can.length === 1 ? "" : "s"} to send someone${away.length > 3 ? ` · ${away.length - 3} more away` : ""}</span></button></div>`;
+}
+function sheetErrands(s) {
+  const away = errandsAway(s), can = errandsSend(s), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+  const pAway = away.length ? more("errAway", away.map(x => `<p class="small" style="margin:4px 0"><b>${esc(x.who)}</b> <span class="muted">${esc(x.what)}, ${esc(x.when)}.</span></p>`)) : `<p class="small muted">No one is out.</p>`;
+  return `<h2>Errands</h2><p class="muted small" style="margin:0 0 6px">Who goes: an agent, shadow or Pillar, a sworn lord, or adventurers. Riding with adventurers yourself is a Venture.</p>
+    ${ptabs("errands", [["send", "Send someone", can.length ? can.join("") : `<p class="small muted">No one free to send.</p>`, can.length], ["away", "Away", pAway, away.length]], { first: "send", always: 1 })}${close}`;
 }
 function advCard(s) {
   const I = s.intr; if (!I || s.title < 2 || !I.advs.length) return "";
