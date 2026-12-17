@@ -377,5 +377,5 @@ BL.realmSeason = function (s) {
   WS(s); seatCheck(s); lordsSeason(s); alliancesSeason(s); risingsSeason(s); fallenSeason(s);
 };
 
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLPR) require("./prosper.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

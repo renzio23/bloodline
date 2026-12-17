@@ -102,6 +102,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         await page.waitForTimeout(150); await shot("18c-keep-source");
         const src = await page.evaluate(id => window.BL.srcOf(id), id);
         if (!(await page.locator(`#sheet [data-srcpill="${src}"]`).count()) || !(await page.locator(`#sheet [data-src="${src}"]`).count())) errors.push(`${tag}: the keep page doesn't show its source`);
+        // v1.8.38 (Renzio): prosperity on the keep page; low taxes raise it, and rents follow it
+        { const P = await page.evaluate(id => { const s = window.__BL_UI.S, BL = window.BL, r = s.realm.hold[id]; const t0 = s.realm.laws.tax; r.pros = 50; s.realm.laws.tax = "low"; const T = BL.prosTarget(s, id), g = BL.holdingGold(s, id); r.pros = 90; const g2 = BL.holdingGold(s, id); r.pros = 50; s.realm.laws.tax = "crushing"; const T2 = BL.prosTarget(s, id); s.realm.laws.tax = t0; window.__BL_UI.render(); return { T, T2, g, g2 }; }, id);
+          if (!(await page.locator('#sheet [data-pros]').count())) errors.push(`${tag}: the keep page doesn't show prosperity`);
+          if (!(P.T > P.T2 + 30)) errors.push(`${tag}: low taxes don't raise prosperity's target over crushing (${P.T} vs ${P.T2})`);
+          if (!(P.g2 > P.g)) errors.push(`${tag}: rents don't grow with prosperity (${P.g} → ${P.g2})`); }
         const bb = page.locator('#sheet [data-a="buildopen"][data-from="keep"]');
         if (!(await bb.count())) errors.push(`${tag}: no Build button on your keep's page`); else { await bb.click(); await page.waitForTimeout(150); await shot("18d-build-from-keep");
           const want = await page.evaluate(id => window.BL.srcBuilding(id), id), got = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-a="build"]')].map(b => b.dataset.k));

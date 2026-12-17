@@ -5,6 +5,13 @@
 Renzio's own text-only medieval dynasty RPG for his phone. This file says exactly where we are, what's built, the numbers, and what's next. Read it with `docs/DESIGN.md` (design draft v11, the full plan and every decision). **Where they differ, this file is newer.** Update this file in every release commit (see `CLAUDE.md`).
 
 
+## v1.8.38 (17 Dec, built; pushed with v1.8.37-39): prosperity
+Renzio: "make ways so my lands can be prosperous and give more money if I do well, or increase tax too". Then: "do you think it's too complicated?" Agreed trim: prosperity + the existing tax law + Deeds (v1.8.39); no scutage choice, no court fines; feudal aids later as dynasty events; the liege's summons as a kind of Deed.
+- New module **prosper.js** (after world.js, which requires it in node; flag `root.BLPR`; index.html, sw.js). `r.pros` (0-100, 50 until first counted). `BL.prosOf`, `BL.prosTier` (Ruined <20, Poor, Steady 40+, Prosperous 60+, Thriving 80+), `BL.prosMult` = 0.6 + 0.9 × p/100 (a `BL.goldMult` wrapper, so sworn lords' 12% follows too), `BL.prosWhy` / `BL.prosTarget`, a season step in a `BL.realmSeason` wrapper (a tenth of the gap ± 0.5), report lines when your holdings change tier (3 at most), the chronicle when one thrives. Tax law texts say what they do to your lands.
+- UI: keep page "Prosperity" row (value, tier, rents ×, where it's heading and why, for your own keeps); the treasury lists each holding's tier and the average.
+- Numbers: `LORD=1 FOCUS=1` 20 lives × 240 seasons (bot keeps normal taxes): average prosperity 65 (Steady 25%, Prosperous 70%, Thriving 4%), rents ×1.19, realm gold ~12.4k a season (was ~11.3k).
+- Test: tests/realm.js (the keep page shows prosperity; low taxes' target is 30+ over crushing; rents grow with it).
+
 ## v1.8.37 (17 Dec, built; pushed with v1.8.38-39): drilling leaves room for a short job
 Renzio (screenshot of Home, "Done: Drill your companies"): "I don't like how drilling companies immediately takes away any ability to do contracts." His pick: drilled companies can still take a short job that season, at -10%.
 - `BL.freeCos(s, short)`: with `short`, a company whose only job this season was drill counts as free. `BL.shortJob(s, id, o)`: trouble, and contracts that aren't LONG_JOB (pass, skirmish). `BL.bestCaptain(s, short)` (engine and army.js).

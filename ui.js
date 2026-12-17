@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.37";              // keep in step with sw.js
+const APP_VERSION = "v1.8.38";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1511,7 +1511,7 @@ function sheetKeep(s) {
   if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
   if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
   return `<h2>${esc(HNm(id))}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2><p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
-    <dl class="kv"><dt>Held by</dt><dd>${esc(who)}${r.refusedSeat && !mine && BL.provOwner(s, H.prov) === "you" ? `<div class="small muted" data-refused="1">Refused to swear to you when you took ${esc(HNm(C.PROVINCES[H.prov].seat))}. Easier to turn while you hold it (+20%).</div>` : ""}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Source</dt><dd>${srcPill(id)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}${BL.srcText ? `<div class="small muted" data-src="${esc(BL.srcOf(id))}">${esc(BL.srcText(id))}${srcBuildTxt(s, id)}</div>` : ""}</dd>${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.lordAge && BL.lordAge(s, L) != null ? ` · age ${BL.lordAge(s, L)}` : ""}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}${L.heirOf ? `<div class="small muted">Heir of ${esc(L.heirOf)}</div>` : ""}</dd>` : ""}${BL.risingAt && BL.risingAt(s, id) ? `<dt>Rising</dt><dd style="color:var(--bad)">Risen against House ${esc(C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : r.liege)}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
+    <dl class="kv"><dt>Held by</dt><dd>${esc(who)}${r.refusedSeat && !mine && BL.provOwner(s, H.prov) === "you" ? `<div class="small muted" data-refused="1">Refused to swear to you when you took ${esc(HNm(C.PROVINCES[H.prov].seat))}. Easier to turn while you hold it (+20%).</div>` : ""}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Source</dt><dd>${srcPill(id)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}${BL.srcText ? `<div class="small muted" data-src="${esc(BL.srcOf(id))}">${esc(BL.srcText(id))}${srcBuildTxt(s, id)}</div>` : ""}</dd>${BL.prosOf ? prosRow(s, id, mine && !L) : ""}${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.lordAge && BL.lordAge(s, L) != null ? ` · age ${BL.lordAge(s, L)}` : ""}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}${L.heirOf ? `<div class="small muted">Heir of ${esc(L.heirOf)}</div>` : ""}</dd>` : ""}${BL.risingAt && BL.risingAt(s, id) ? `<dt>Rising</dt><dd style="color:var(--bad)">Risen against House ${esc(C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : r.liege)}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
     <h3 class="sub" style="margin-top:12px">${mine ? "If it were besieged" : "If you besieged it"}</h3><dl class="kv"><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd>${TR ? `<dt>${esc(TR.name)}</dt><dd class="small">${esc(TR.desc)}</dd>` : ""}<dt>Holds out</dt><dd>~${BL.holdout(s, id)} seasons</dd>${D ? `<dt>Defenders</dt><dd>~${fmt(D.field)} in the field, ~${fmt(D.gar)} on the walls</dd>` : L ? `<dt>Defenders</dt><dd>${esc(L.name.replace(/^(Lord|Lady) /, ""))}'s own ~${fmt(Math.round(r.levy * 0.85))} men, ~${fmt(Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * 0.25)))} on the walls</dd>` : `<dt>Garrison</dt><dd>${fmt(r.gar || 0)} men${r.cast ? `, under ${esc(r.cast.name)}` : ""}</dd>`}</dl>
     ${acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
 }
@@ -2189,10 +2189,10 @@ function treasurySheet(s) {
   let landRows = "";
   if (I) {
     const dir = BL.direct(s), sw = BL.sworn(s).filter(id => s.realm.hold[id].lord.op >= 25), swNo = BL.sworn(s).length - sw.length;
-    landRows = dir.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(BL.holdingGold(s, id))} gold · +${fmt(BL.holdingFood(s, id))} food</dd>`).join("")
+    landRows = dir.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(BL.holdingGold(s, id))} gold · +${fmt(BL.holdingFood(s, id))} food${BL.prosOf ? ` <span class="tiny dim">${esc(BL.prosTier(BL.prosOf(s, id)).toLowerCase())}</span>` : ""}</dd>`).join("")
       + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(Math.round(BL.holdingGold(s, id) * 0.12))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
       + (swNo ? `<dt>Unhappy lords</dt><dd class="tiny dim">${swNo} sworn lord${swNo === 1 ? " pays" : "s pay"} nothing until they like you more</dd>` : "");
-    row(inc, "Your lands", I.gold, `${dir.length} held, ${sw.length} paying tribute`);
+    row(inc, "Your lands", I.gold, `${dir.length} held, ${sw.length} paying tribute${BL.prosOf && dir.length ? `; prosperity ${Math.round(dir.reduce((a, id) => a + BL.prosOf(s, id), 0) / dir.length)} on average` : ""}`);
     if (I.wages) row(out, "Garrisons", I.wages);
   }
   const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
@@ -2276,6 +2276,12 @@ const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pil
 const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
 const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };   // v1.7.8: knights keep their Ser
 function boardSend(s) { const out = {}; for (const c of freeC(s)) { const v = V.send && V.send[c.id]; out[c.id] = v == null ? c.men : Math.max(0, Math.min(c.men, Math.round(v))); } return out; }
+// v1.8.38 (Renzio: "lands that prosper and pay more if I do well"): prosperity on a keep's page, and where it's heading
+function prosRow(s, id, mine) {
+  const p = BL.prosOf(s, id), T = BL.prosTarget(s, id), W = BL.prosWhy(s, id).slice(1), dir = T > p + 2 ? "rising" : T < p - 2 ? "falling" : "steady";
+  const why = W.length ? W.map(([n, v]) => `${n} ${v > 0 ? "+" : ""}${v}`).join(", ") : "nothing helping or hurting";
+  return `<dt>Prosperity</dt><dd data-pros="${Math.round(p)}">${Math.round(p)} · ${esc(BL.prosTier(p))} <span class="dim">(rents ×${BL.prosMult(s, id).toFixed(2)})</span>${mine ? `<div class="small muted">${dir === "steady" ? "Steady" : `${cap1(dir)} toward ${Math.round(T)}`}: ${esc(why)}.</div>` : dir !== "steady" ? ` <span class="dim">${dir}</span>` : ""}</dd>`;
+}
 function boardLeaders(s) {
   const L = [{ k: "you", name: "You", sub: s.hero.name }];
   // v1.8.5 (Renzio): one style for every leader chip: the name first, then their post
