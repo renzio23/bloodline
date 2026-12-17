@@ -16,6 +16,11 @@ const PAGES = [
     "Each training up to three times a season, everything else once. Leading a short job takes one action; a long contract or a big venture takes two; a war takes the whole season.",
     "Each company does one job a season; split them to do more. Free actions (Recruit, the Market, Orders, Send a lord) don't use your season.",
     "Home suggests up to 3 actions each season, with the reason. Everything else is under the action groups."] },
+  { id: "fighting", topic: "you", title: "Fighting", met: () => true, lines: s => [
+    "Each exchange, read the tell: parry an attack, feint a guard, take a heavy blow on a parry. Some foes lie with their bodies; cunning sees through more of it.",
+    `Clean reads build momentum (◆, up to ${C.MO_MAX || 3}); a hit for an eighth of your health knocks one away. Spend it on techniques: Read them at D rank (1◆, see their true move), your weapon's own move at C (2◆), a Finishing cut at B (3◆, below 40%).`,
+    "Weapons fight differently: the longsword binds and cuts back, the arming sword chains feints, the axe smashes a guard open, the spear keeps them at its length, the greatsword staggers. With plain steel you choose yours on the Hero tab.",
+    "Bosses, and anyone with 90 health or more, change at half health: harder blows, more heavy swings, and their tells lie more."] },
   { id: "titles", topic: "you", title: "Titles", met: () => true, lines: s => [
     "Nobody → Sellsword: 5 renown and 15 gold to found a company.",
     "Sellsword → Captain: 100 men and 30 renown.",

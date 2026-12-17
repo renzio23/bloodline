@@ -147,5 +147,5 @@ ev({ id: "st_pillar_oath", valid: s => !!cast.pillar(s), title: "The First Pilla
     { t: "Raise them up", hint: "The Pillar's bond.", go(s, h) { done(s); const w = cast.pillar(s); if (w) w.bond = clamp((w.bond || 50) + 12, 0, 100); return "You pull them to their feet and don't let go of their hand for a while."; } },
     { t: "Accept the oath", go(s, h) { done(s); return "You accept it as a lord should. It's what they needed."; } }] });
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDU) require("./duel.js"); }   // v2.4.0
 })(typeof window !== "undefined" ? window : globalThis);

@@ -43,6 +43,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - `LORD=1 FOCUS=1 node tools/starsim.js 30 400` (starfall: Hollow iron finds per generation, forging, the smith, thieves)
 - `LORD=1 FOCUS=1 node tools/legendsim.js 20 400` (legends, the King's Wall, house stewards, squires)
 - `node tools/worldsim.js 20 400` (the living world over 100 years: lords dying, house marriages and alliances, risings, fallen houses' families and claimants)
+- `node tools/duelsim.js` (v2.4.0: one-on-one fights against four foes at C and B sword rank, with momentum techniques; each weapon's move against the Drowned Thane)
 - `node tools/oddsim.js 16 25` (do the odds shown for storming, waiting out a siege and Send a lord match what the game rolls; exits 1 if off by more than 8 points)
 - `node tools/talecheck.js 6` (every tale event, every choice, from ~70 states) and `node tools/talesim.js 20 240` (how often tales fire; `NOTALES=1` on any sim leaves them out)
 - `node tests/length.js` (v2.0.0, a phone test: every page and pop-up in 7 old saves measured at 390x844; over 1.5 screens fails unless listed in `tests/lengths.json` at a height it may not grow past by 10%. Shorten a screen, then take it off the list; `LENGTH_WRITE=1` rewrites the list after a deliberate change)

@@ -54,6 +54,8 @@ function resolvePending(s, smart) {
         if (p.foe.hp < BL.swordPow(s) * 1.1 && shown !== "guard") m = "strike";
         if (s.hero.mana >= 6 && BL.artRank(s) >= 1 && !p.ctx.witnesses && Math.random() < 0.4) m = "spell";
         if (M.find(x => x.id === "summon") && !p.ctx.witnesses) m = "summon";
+        if (/reels/.test(p.tell)) m = "strike";   // v2.4.0: momentum techniques
+        const T = M.filter(x => x.tech && x.ok); if (T.find(x => x.id === "t_finish")) m = "t_finish"; else if (T.find(x => x.id !== "t_read" && x.id !== "t_finish") && Math.random() < 0.7) m = T.find(x => x.id !== "t_read" && x.id !== "t_finish").id;
         if (s.hero.hp < BL.maxHp(s) * 0.2 && p.ctx.flee) m = "flee";
       }
       BL.fight(s, m);

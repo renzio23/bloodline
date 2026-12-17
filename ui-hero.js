@@ -17,6 +17,14 @@ function armsCard(s) {
   return `<div class="card" data-arms="${on ? "shield" : "free"}"><h2>Arms ${ibtn("i-arms")}</h2>${itxt("i-arms", "A shield fits any one-handed weapon. With it you take less from every blow, and much less from a heavy blow you parry; but you're slower: feints hit 15% softer, running is harder, and you hit a little lighter. Two-handed blades leave no hand for it, and hit harder instead.")}
     <div class="barrow"><span>${esc(wName)}</span><b>${two ? "two hands" : "one hand"}</b></div>${shieldRow}</div>`;
 }
+// v2.4.0 (2.0 phase 5): momentum moves by rank and weapon; with plain steel you choose the weapon you fight with
+function styleFold(s) {
+  if (!C.TECH) return "";
+  const sr = BL.swordRank(s), wk = BL.wkind(s), blade = !!s.hero.blade, T = C.TECH;
+  const row = (k, T1) => `<p class="small" style="margin:4px 0"><b>${esc(T1.name)}</b> <span class="dim">· ${T1.cost}◆ · ${R[T1.rank]}${sr >= T1.rank ? "" : " (locked)"}</span><br>${esc(T1.desc)}</p>`;
+  const pick = blade ? `<p class="tiny dim" style="margin:6px 0 0">Your blade decides: you fight with ${esc(C.WK_NAMES[wk])}.</p>` : `<div class="row" style="gap:6px;margin-top:6px">${["sword1", "short", "axe", "spear", "great"].map(k => `<button class="chip ${wk === k ? "on" : ""}" data-a="wkset" data-k="${k}">${esc(cap1(C.WK_NAMES[k]))}</button>`).join("")}</div>`;
+  return fold("style", `In a fight <span class="dim">· ${esc(C.WK_NAMES[wk])}</span>`, `<p class="tiny dim" style="margin:0 0 4px">Clean reads build momentum (◆, up to 3): parry an attack or a heavy blow, feint a guard. A hard hit knocks one away. Spend it on these.</p>${row("read", T.read)}${row(wk, T[wk])}${row("finish", T.finish)}${pick}`);
+}
 function tabHero(s) {
   const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);
   const nextSw = C.SWORD_XP[sr + 1], nextN = nr >= 0 ? C.ART_XP[raw + 1] : null, L = loreLine(h);
@@ -27,7 +35,7 @@ function tabHero(s) {
     ${fold("record", "Renown, gear and record", `<dl class="kv"><dt>Knighthood</dt><dd>${h.knight ? (h.knight.stripped ? "Stripped, for the dark arts" : `Knighted by ${esc(h.knight.by)}, year ${h.knight.year}`) : `Not yet · deeds ${Math.min(h.kd || 0, C.KNIGHT_DEEDS || 4)} / ${C.KNIGHT_DEEDS || 4}`}</dd><dt>Renown</dt><dd>${fmt(s.renown)}</dd><dt>Infamy</dt><dd>${fmt(s.infamy)}</dd><dt>Weapon</dt><dd>${h.blade && C.BLADES[h.blade] ? `<button class="chip" data-a="blade" data-b="${esc(h.blade)}">${esc(C.BLADES[h.blade].name)}</button> <span class="dim small">starfall ${esc(BL.bladeKind ? BL.bladeKind(h.blade) : "sword")}</span>` : ["Plain sword", "Good steel", "Master-forged blade"][h.weapon]}</dd><dt>Armour</dt><dd>${C.GEAR[h.armour].name}</dd><dt>Kills</dt><dd>${fmt(h.kills)}</dd></dl>`)}</div>
   <div class="card"><h2>Sword <span class="pill gold">${R[sr]}</span></h2>
     <div class="barrow"><span>${nextSw ? `To ${R[sr + 1]}` : "Mastered"}</span><b>${nextSw ? `${fmt(h.sword - C.SWORD_XP[sr])} / ${fmt(nextSw - C.SWORD_XP[sr])}` : fmt(h.sword)}</b></div>${bar(h.sword - C.SWORD_XP[sr], nextSw ? nextSw - C.SWORD_XP[sr] : 1, "#d8ac3c")}
-    ${fold("techs", `Techniques <span class="dim">· ${esc(C.SWORD_TECH[sr].split(":")[0])}</span>`, C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<p class="small" style="margin:4px 0"><b>${R[i]}</b> ${esc(t)}</p>`).join(""))}</div>`;
+    ${fold("techs", `Techniques <span class="dim">· ${esc(C.SWORD_TECH[sr].split(":")[0])}</span>`, C.SWORD_TECH.slice(0, sr + 1).map((t, i) => `<p class="small" style="margin:4px 0"><b>${R[i]}</b> ${esc(t)}</p>`).join(""))}${styleFold(s)}</div>`;
   const P1w = armsCard(s) + wolfCard(s);
   const P2 = `${s.origin ? `<div class="card"><h2>Necromancy <span class="pill hollow">${R[Math.max(0, nr)]}</span></h2>
     <div class="barrow"><span>${nextN ? `To ${R[raw + 1]}` : "Mastered"}</span><b>${nextN ? `${fmt(h.necro - C.ART_XP[raw])} / ${fmt(nextN - C.ART_XP[raw])}` : fmt(h.necro)}</b></div>${bar(h.necro - C.ART_XP[raw], nextN ? nextN - C.ART_XP[raw] : 1, "#8c7cf0")}
