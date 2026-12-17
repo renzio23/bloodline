@@ -25,12 +25,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v1.8.41").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v1.8.42").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 60; s.gold = 3000; BL.found(s, "the Grey Lances", null); s.title = 2;
-      BL.recruit(s, "infantry", 80, null, 1); s.hollow.skeleton = 120; s.hollow.ghoul = 30; s.hollow.creatures = [{ key: "direwolves", name: "the Greywood Pack" }, { key: "troll", name: "the Troll of Wolfgap" }]; s.hero.manaMax = s.hero.mana = 90; window.__BL_UI.render(); });
+      BL.recruit(s, "infantry", 80, null, 1); s.hollow.skeleton = 120; s.hollow.ghoul = 30; s.hollow.deathknight = 4; window.BL.syncDK(s); s.hollow.creatures = [{ key: "direwolves", name: "the Greywood Pack" }, { key: "troll", name: "the Troll of Wolfgap" }, { key: "bonearchers", name: "Bone archers I" }]; s.hero.manaMax = s.hero.mana = 90; window.__BL_UI.render(); });
     await tap('[data-a="act"][data-id="hunt"]'); if (await page.locator('[data-a="go"][data-p="0"]').count()) await tap('[data-a="go"][data-p="0"]');
     for (let g = 0; g < 5; g++) { const t = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type); if (t !== "event") break; await ev(() => { const s = window.__BL_UI.S, p = s.pending; if (p.result != null) window.BL.eventContinue(s); else window.BL.choose(s, p.choices.find(c => c.ok).i); window.__BL_UI.render(); }); }
     const inFight = await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight");
@@ -38,7 +38,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await tap('[data-a="move"][data-m="summon"]'); await shot("01-summon-fight");
       await tap('[data-a="sumpreset"][data-k="cheap"]'); await shot("02-summon-cheap");
       await tap('[data-a="sumstep"]'); await tap('[data-a="sumcre"]'); await shot("03-summon-picked");
+      // v1.8.42 (Renzio): a fight with no army: up to 3 big dead, no skeletons or ghouls, no companies; they guard you
+      { const Q = await ev(() => { const s = window.__BL_UI.S, V = window.__BL_UI.V, sel = window.BL.clampSummon(s, V.sum, "fight"); return { sk: sel.skeleton + sel.ghoul, places: window.BL.fightPlaces(s, sel), archers: !!document.querySelector('#sheet [data-a="sumcre"][data-i="2"]'), slider: !!document.querySelector("#sumshare") }; });
+        if (Q.sk || Q.places > 3 || Q.archers || Q.slider) errors.push(`${tag}: a one-on-one summon isn't big dead only (${JSON.stringify(Q)})`); }
       await tap('[data-a="sumgo"]'); await shot("04-summoned");
+      if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.stance === "front"))) errors.push(`${tag}: summoned dead aren't in front`);
+      if (await page.locator('[data-a="move"][data-m="side"]').count()) { await tap('[data-a="move"][data-m="side"]'); if (!(await ev(() => window.__BL_UI.S.pending.stance === "side"))) errors.push(`${tag}: stance didn't change`); }
+      else errors.push(`${tag}: no stance move with the dead out`);
     } else errors.push(`${tag}: no fight with a summon move to test`);
     await resolve();
     if (await page.locator('[data-a="endturn"]').count()) { await tap('[data-a="endturn"]'); await resolve(); }

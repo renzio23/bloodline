@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v1.8.41"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v1.8.42"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -59,8 +59,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.hero.hp = window.BL.maxHp(s); window.BL._.ACT.hollowexplore(s); window.__BL_UI.render(); });
     if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.type === "dungeon" && p.site === "deephollow"); })) {
       await shot("03c-deep-hollow");
-      await ev(() => { const s = window.__BL_UI.S, g = s.pending; g.room = { kind: "fight", foe: "hollowshade", text: "A shade." }; window.BL.dungeon(s, "fight"); window.__BL_UI.render(); });
-      if (await need('[data-a="move"][data-m="summon"]', "summon in the Hollow")) { await tap('[data-a="move"][data-m="summon"]'); await page.evaluate(() => { const el = document.querySelector("#sumshare"); el.value = "50"; el.dispatchEvent(new Event("input", { bubbles: true })); }); await shot("03d-summon-free");
+      await ev(() => { const s = window.__BL_UI.S, g = s.pending; g.room = { kind: "fight", foe: "hollowshade", text: "A shade." }; s.hollow.deathknight = Math.max(2, s.hollow.deathknight || 0); window.BL.syncDK(s); window.BL.dungeon(s, "fight"); window.__BL_UI.render(); });
+      if (await need('[data-a="move"][data-m="summon"]', "summon in the Hollow")) { await tap('[data-a="move"][data-m="summon"]'); await shot("03d-summon-free");
         if (!(await page.locator("text=Summon · free").count())) errors.push(`${tag}: summon in the Hollow not free`); await tap('[data-a="sumgo"]'); }
       await resolve();
     } else errors.push(`${tag}: deep Hollow didn't open`);

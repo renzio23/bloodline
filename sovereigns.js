@@ -241,6 +241,62 @@ ev({ id: "sov_quarrel", valid: s => { const [a, b] = s.evArg || []; return !!(BL
   ]; } });
 // a sulking sovereign can be won back: an offering (the Hollow card has the button)
 BL.sovMend = function (s, id) { const st = SV(s).st[id]; if (!st || !BL.sovHas(s, id)) return ""; if (s.hero.mana < 20) return "Needs 20 mana."; s.hero.mana -= 20; st.loyal = clamp(st.loyal + 20, 0, 100); return `You go down into the Hollow and sit with ${BL.sovName(s, id)} a while. ${st.loyal >= 25 ? "It'll come when you call again." : "It's listening, at least."}`; };
+/* ---------- v1.8.42 (Renzio: "for one-on-ones like beast fights and sovereigns, only a few death knights or beasts; no skeletons or
+   ghouls; and let them take the hit"): in a fight with no army, up to C.FIGHT_PLACES of your big dead come: death knights, wights,
+   revenants, raised beasts, sovereigns. A bone giant fills two places; the bound companies (bone archers, grave riders) and the
+   rank and file stay home. In the Hollow they still come free. If they fall: each death knight, wight or revenant is destroyed
+   (gone for good) on a coin toss (40%); beasts and sovereigns are never destroyed, they limp home hurt and sit out 4 seasons. ---------- */
+C.FIGHT_PLACES = 3;
+const placesOf = c => c.key === "bonegiant" ? 2 : 1;
+BL.creHurt = (s, c) => !!(c && c.hurt && c.hurt > s.turn);
+const fightOk = c => c && C.CREATURES[c.key] && !C.BIND[c.key] || (c && c.key === "bonegiant");
+const _csOne = BL.clampSummon;
+BL.clampSummon = function (s, sel, where) {
+  const out = _csOne(s, sel, where), H = s.hollow;
+  out.creatures = (out.creatures || []).filter(i => !BL.creHurt(s, H.creatures[i]));
+  if (where !== "fight") return out;
+  out.skeleton = 0; out.ghoul = 0;
+  let left = C.FIGHT_PLACES; const keep = [];
+  for (const i of out.creatures) { const c = H.creatures[i]; if (!fightOk(c) || placesOf(c) > left) continue; keep.push(i); left -= placesOf(c); }
+  out.creatures = keep; out.deathknight = Math.min(out.deathknight || 0, left);
+  if (out.deathknight) { out.co = (out.co || []).slice(0, out.deathknight - 1); } else { delete out.lead; delete out.co; }
+  return out;
+};
+BL.fightPlaces = (s, sel) => (sel.deathknight || 0) + (sel.creatures || []).reduce((a, i) => a + (s.hollow.creatures[i] ? placesOf(s.hollow.creatures[i]) : 0), 0);
+const _spOne = BL.summonPreset;
+BL.summonPreset = function (s, kind, where) {
+  if (where !== "fight" || kind === "none") return _spOne.apply(this, arguments);
+  if (kind === "last") return BL.clampSummon(s, s.lastSummon || {}, where);
+  const H = s.hollow, mana = s.hero.mana, cand = [];
+  if (kind !== "beasts") for (let k = 0; k < Math.min(C.FIGHT_PLACES, H.deathknight || 0); k++) cand.push({ dk: 1, pw: C.HOLLOW.deathknight.power, mana: C.SUMMON_MANA.deathknight });
+  H.creatures.forEach((c, i) => { if (fightOk(c) && !BL.creHurt(s, c) && (kind !== "beasts" || !C.CREATURES[c.key].dead || C.CREATURES[c.key].sov)) cand.push({ i, pw: BL.crePow(c), mana: C.SUMMON_MANA[c.key] || 10, pl: placesOf(c) }); });
+  cand.sort(kind === "cheap" ? (a, b) => a.mana - b.mana : (a, b) => b.pw - a.pw);
+  let sel = { skeleton: 0, ghoul: 0, deathknight: 0, creatures: [] }, left = C.FIGHT_PLACES;
+  for (const c of cand) { const pl = c.pl || 1; if (pl > left) continue; const t2 = c.dk ? { ...sel, deathknight: sel.deathknight + 1 } : { ...sel, creatures: sel.creatures.concat(c.i) }; if (BL.summonCost(s, t2, where) > mana) continue; sel = t2; left -= pl; }
+  return BL.clampSummon(s, sel, where);
+};
+BL.loseOne = function (s, a) {
+  const H = s.hollow, lost = [], hurt = [];
+  for (let k = 0; k < (a.used.deathknight || 0); k++) if (chance(s, 0.4)) { H.deathknight = Math.max(0, H.deathknight - 1); lost.push("a death knight"); }
+  if (a.used.skeleton || a.used.ghoul) for (const k of ["skeleton", "ghoul"]) if (a.used[k]) H[k] = Math.max(0, H[k] - Math.ceil(a.used[k] * 0.5));
+  for (const n of a.cres || []) {
+    const c = H.creatures.find(x => x.name === n); if (!c) continue;
+    const D = C.CREATURES[c.key];
+    if (D.dead && !D.sov && chance(s, 0.4)) { H.creatures = H.creatures.filter(x => x !== c); lost.push(n); }
+    else { c.hurt = s.turn + 4; hurt.push(n); }
+  }
+  BL.syncDK(s);
+  if (lost.length) say(s, `Destroyed: ${lost.join(", ")}. Destroyed dead are gone for good.`);
+  if (hurt.length) say(s, `${hurt.join(" and ")} limped back into the Hollow, hurt: ${hurt.length > 1 ? "they" : "it"} won't fight for 4 seasons.`);
+};
+// a sovereign's fight: your dead may come (the rule above), and underground nobody sees; a tide's general is met on the field
+const SOV_UNDER = { firstknight: 1, gravemother: 1, ferrus: 1 };
+const _hfOne = X.H.fight;
+X.H.fight = function (s, key, scale, intro, ev, data) {
+  _hfOne.apply(this, arguments);
+  const f = s.pending;
+  if (data && data.sov && f && f.type === "fight") { f.ctx.summon = true; if (SOV_UNDER[data.sov]) f.ctx.witnesses = false; }
+};
 BL._evmap = null;
 if (typeof module !== "undefined") { module.exports = BL; if (!root.BLARMS) require("./arms.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.41";
+BL.VERSION = "1.8.42";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -629,6 +629,8 @@ BL.fightMoves = function (s) {
     { id: "feint", name: "Feint", desc: "Draw out a guard and punish it. Risky against an attack." }
   ];
   if (r >= 0) M.push({ id: "spell", name: "Grave Touch", desc: `Drain that ignores guards (6 mana).${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 6 });
+  // v1.8.42 (Renzio: "let them take the hit"): your dead in front of you, or at your side. Changing it costs no exchange.
+  if (f.allies && f.allies.hp > 0) M.push(f.stance === "side" ? { id: "front", name: "Dead: step in front", desc: "They take every blow meant for you and hit a little softer. Free." } : { id: "side", name: "Dead: to your side", desc: "They hit harder and only sometimes catch a blow. Free." });
   if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the Unburied", desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.summonPreset(s, "all", "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
   if (f.ctx.flee) M.push({ id: "flee", name: "Flee", desc: "Run for it." });
   if (f.ctx.yield) M.push({ id: "yield", name: "Yield", desc: "Concede the fight." });
@@ -636,6 +638,7 @@ BL.fightMoves = function (s) {
 };
 BL.fight = function (s, move, arg) {
   const f = s.pending; if (!f || f.type !== "fight" || f.over) return;
+  if (move === "front" || move === "side") { if (!f.allies || f.allies.hp <= 0) return; f.stance = move; f.log.push(move === "front" ? "Your dead step in front of you." : "Your dead spread out at your side."); return; }
   const R = BL.swordRank(s), foe = f.foe, i = f.intent;
   const roll = () => rf(s, 0.85, 1.15);
   let pow = BL.swordPow(s) * roll(), dealt = 0, taken = 0, line = "";
@@ -673,7 +676,7 @@ BL.fight = function (s, move, arg) {
     if (f.allies) return;
     const sel = BL.clampSummon(s, arg || BL.summonPreset(s, "all", "fight"), "fight"), cost = BL.summonCost(s, sel, "fight");
     if (!BL.summonCount(sel) || cost > s.hero.mana) return;
-    s.hero.mana -= cost; f.allies = summonBand(s, sel); f.allies.cost = cost; s.lastSummon = sel;
+    s.hero.mana -= cost; f.allies = summonBand(s, sel, true); f.allies.cost = cost; f.stance = "front"; s.lastSummon = sel;
     line = `The air tears. ${f.allies.desc} step out of the Hollow beside you.`;
     if (f.ctx.witnesses) line += ` ${gain(s, { suspicion: Math.min(40, 8 + Math.round(BL.summonDom(s, sel) / 5) + sel.creatures.length * 8) })}.`;
   } else if (move === "flee") {
@@ -682,8 +685,8 @@ BL.fight = function (s, move, arg) {
   } else if (move === "yield") { f.log.push("You yield."); return endFight(s, f, "lost"); }
   if (dealt) dealt = Math.max(1, dealt - foe.def * 0.5);
   if (f.allies && f.allies.hp > 0) {
-    const ad = f.allies.dmg * roll(); dealt += ad; line += ` Your dead hack at them (${Math.round(ad)}).`;
-    if (taken && chance(s, 0.4)) { f.allies.hp -= taken; line += " The blow falls on your dead instead."; taken = 0; if (f.allies.hp <= 0) { line += " Your summoned band falls apart."; loseAllies(s, f.allies); } }
+    const front = f.stance !== "side", ad = f.allies.dmg * roll() * (front ? 0.6 : 1); dealt += ad; line += ` Your dead hack at them (${Math.round(ad)}).`;
+    if (taken && (front || chance(s, 0.4))) { f.allies.hp -= taken; line += " The blow falls on your dead instead."; taken = 0; if (f.allies.hp <= 0) { line += " Your summoned band falls apart."; loseAllies(s, f.allies); } }
   }
   foe.hp = Math.max(0, foe.hp - dealt); s.hero.hp = Math.max(0, s.hero.hp - taken);
   f.turn++;
@@ -730,18 +733,20 @@ BL.summonPreset = function (s, kind, where) {
   }
   return sel;
 };
-function summonBand(s, sel) {
+C.ONE_DMG = 0.3; C.ONE_HP = 1.5;   // v1.8.42: a big dead's blows and body in a fight with no army, per point of power (tools/ferrus check: S sword vs Old Ferrus, 3 death knights in front ~76% won, ~0.6 knights lost a fight; alone ~21%)
+function summonBand(s, sel, one) {   // one: a fight with no army, where death knights count like any one big dead (v1.8.42)
   let dmg = 0, hp = 0; const used = {}, parts = [];
   for (const k of ["deathknight", "ghoul", "skeleton"]) {
     const u = C.HOLLOW[k], n = sel[k] || 0; if (n <= 0) continue;
-    used[k] = n; dmg += n * u.power * 1.3; hp += n * u.power * 8;
+    used[k] = n; dmg += n * u.power * (one ? C.ONE_DMG : 1.3); hp += n * u.power * (one ? C.ONE_HP : 8);
     if (k === "deathknight") { BL.syncDK(s); parts.push(n === 1 ? s.hollow.dkNames[0] : `${n} death knights`); } else parts.push(`${n} ${n === 1 ? u.one : u.name.toLowerCase()}`);
   }
   const cre = sel.creatures.map(i => s.hollow.creatures[i]).filter(Boolean);
-  for (const c of cre) { const k = C.CREATURES[c.key]; dmg += k.power * 0.5; hp += k.power * 4; parts.push(c.name); }
-  return { used, cres: cre.map(c => c.name), dmg, hp, desc: parts.join(", ").replace(/^./, c => c.toUpperCase()) };
+  for (const c of cre) { const k = C.CREATURES[c.key], pw = c.pw || k.power; dmg += pw * (one ? C.ONE_DMG : 0.5); hp += pw * (one ? C.ONE_HP : 4); parts.push(c.name); }
+  return { used, cres: cre.map(c => c.name), one: one ? 1 : 0, dmg, hp, desc: parts.join(", ").replace(/^./, c => c.toUpperCase()) };
 }
 function loseAllies(s, a) {
+  if (a.one && BL.loseOne) return BL.loseOne(s, a);   // v1.8.42 (sovereigns.js): big dead fall one by one; beasts and sovereigns limp home
   for (const k in a.used) s.hollow[k] = Math.max(0, s.hollow[k] - Math.ceil(a.used[k] * 0.5));
   for (const n of a.cres || []) if (chance(s, 0.15)) { s.hollow.creatures = s.hollow.creatures.filter(c => c.name !== n); say(s, `${n} was destroyed. Destroyed dead are gone for good.`); }
   BL.syncDK(s);

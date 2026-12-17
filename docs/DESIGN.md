@@ -86,6 +86,8 @@ Ranks E → S, each unlocking a technique. Your **public** strength while your m
 - Summoning costs mana by who comes; anyone who sees the dead and lives raises suspicion.
 - Bound to your blood: at succession it passes to an heir who can hold it; otherwise some break free.
 
+- **One-on-ones (v1.8.42, Renzio):** in any fight with no army (hunts, delves, the Hollow, sovereigns) up to 3 big dead come (death knights, wights, revenants, beasts, sovereigns; a bone giant takes 2); never skeletons, ghouls or bound companies. Once out they stand in front of you and take your blows, or fight at your side (free to switch). If they fall, knights, wights and revenants can be destroyed for good; beasts and sovereigns limp home and sit out 4 seasons. Sovereign fights allow them; underground nobody sees.
+
 ## The night identity (v0.2a, built)
 - Unlocks by event once you have a company and 12+ dead: choose a name (the Grey Rider, the Night Warden, the Gravelord, or your own).
 - **One night deed a season**, resolved at the end of the season: raid a bandit camp, rob a cruel lord's tax wagon, haunt a rival (three nights and he flees), punish a corrupt official, terrorise an enemy village, burn a besieged holding's supplies, fall on an army camp of a house at war with you.
