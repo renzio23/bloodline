@@ -392,3 +392,8 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## Battles as three decisions, and why (v2.4.1, 2.0 phase 5)
 - Battles already ran as a plan (formation, scouts) then three calls; the rounds are now named the opening, the turning point and the decision (screen, log, replays). When a battle ends, one line says why it went that way: the two biggest reasons among numbers, formations, ground, generalship, morale, the Hollow, a champion, a turncoat, and the call that swung it most (verdict.js). Kept on the battle record as `why`.
 - Design call for Renzio's review: the reasons are an estimate from the battle's own numbers, not a replay of the dice; luck is named only when nothing stands out ("a close day").
+
+## Arise moments (v2.5.0, 2.0 phase 6)
+- A jump in power stops the game for one pop-up: a sword rank (D and up), a necromancy rank (the Hollow first answering, then each rank), Warlord / Lord / High Lord / King, your first death knight, a great beast raised (power 50+, a wyvern not a wolf pack), a sovereign kneeling. Title, before → after, one line, and your strength before → after. At most 3 wait at once; old saves start quiet.
+- Your strength is one number: √(sword power × health) × 2, remembered each season (the last 12), so a later win can say "a year ago this would have killed you" (v2.5.1).
+- Design calls for Renzio's review: which jumps count; the lines; that heirs get their own sword moments as they rise; no moment for ordinary death knights after the first.

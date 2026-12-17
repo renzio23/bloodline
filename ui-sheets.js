@@ -43,6 +43,12 @@ function renderSheet(name) {
   } else if (name === "reqhow") {   // v1.5.9 (Renzio): tap a goal on the way to the next title to see how to reach it
     const tp = BL.titleProgress(s), r = (tp.reqs || [])[V.reqI] || { t: "", v: "" };
     h = `<div class="tiny dim">Next title: ${esc(tp.next || "")}</div><h2>${esc(r.t)}</h2><p class="small"><b>${r.ok ? "Done" : "Now"}: ${esc(r.v)}</b></p>${reqHow(s, r)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Got it</b></button>`;
+  } else if (name === "arise") {   // v2.5.0 (2.0 phase 6): Arise moments, all of a season's on one card
+    const L = s.arise || [], first = L[0], last = L[L.length - 1];
+    if (!first) h = `<button class="btn center" data-a="close"><b>Continue</b></button>`;
+    else { const up = last.str > first.str0 ? `<p class="small" style="margin:12px 0 0">Your strength <b>${fmt(first.str0)} → <span class="gold">${fmt(last.str)}</span></b></p>` : "";
+      h = `<div class="arise"><div class="tiny dim">${esc(BL.date(s))}</div>${L.map(m => `<h1 class="arise-t">${esc(m.title)}</h1><p class="arise-ft"><span class="dim">${esc(m.from)}</span> → <b class="gold">${esc(m.to)}</b></p><p>${esc(m.line)}</p>`).join("")}${up}</div>
+      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Rise</b></button>`; }
   } else if (name === "born") {   // v1.5.9 (Renzio): a birth gets its own announcement, and you choose the name
     const K = (S.newborns || []).map(id => ((s.dyn && s.dyn.kids) || []).find(k => k.id === id)).filter(Boolean), p = BL.spouse ? BL.spouse(s) : null;
     if (!K.length) { S.newborns = null; h = `<button class="btn center" data-a="close"><b>Continue</b></button>`; }

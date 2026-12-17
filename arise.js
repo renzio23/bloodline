@@ -1,0 +1,45 @@
+/* Bloodline v2.5.0 (Bloodline 2.0, phase 6: the Jinwoo feeling, earned). "Arise" moments.
+   When you jump in power (a sword or necromancy rank, a new title, your first death knight, a great beast or a
+   sovereign raised to your side) the game stops for a moment: a full pop-up with what changed, before → after.
+   Also: your strength as one number (sword and body), kept season by season, so a later win can say
+   "a year ago this would have killed you".
+   State: s.ar = { sw, nr, title, dk, cre, sov, str: [strength by season, last 12] }, s.arise = [moments waiting]. */
+(function (root) {
+const BL = root.BL || require("./engine.js");
+const C = BL._.C, X = BL._;
+root.BLRISE = 1;
+// one number for how dangerous you are in a fight: blows × body
+BL.strength = s => Math.round(Math.sqrt(Math.max(1, BL.swordPow(s)) * Math.max(1, BL.maxHp(s))) * 2);
+const great = c => !c.sov && C.CREATURES[c.key] && (c.pw || C.CREATURES[c.key].power) >= 50;   // a great beast (a wyvern, not a wolf pack)
+const snap = s => ({ sw: BL.swordRank(s), nr: BL.artRank(s), title: s.title, dk: (s.hollow && s.hollow.deathknight) || 0,
+  cre: (s.hollow && s.hollow.creatures || []).filter(great).length, sov: (s.hollow && s.hollow.creatures || []).filter(c => c.sov).length });
+const R = () => C.RANKS;
+BL.ariseCheck = function (s) {
+  if (!s || s.dead || !s.hero) return;
+  const now = snap(s), A = s.ar;
+  if (!A) { s.ar = Object.assign(now, { str: [BL.strength(s)] }); s.arise = []; return; }   // old saves and new lives start quiet
+  const Q = s.arise = s.arise || [], str = BL.strength(s), last = A.str[A.str.length - 1] || str;
+  const add = (kind, title, line, from, to) => { Q.push({ kind, title, line, from, to, at: s.turn, str0: last, str }); };
+  if (now.sw > A.sw && now.sw >= 1) add("sword", `Sword: ${R()[now.sw]}`, now.sw >= 5 ? "There is no one left in Thalmere who can teach you anything." : now.sw >= 3 ? "Men who used to frighten you look slow now." : "Your hands know things your head hasn't caught up with.", R()[A.sw], R()[now.sw]);
+  if (now.nr > A.nr && now.nr >= 0) add("necro", now.nr === 0 ? "The Hollow answers" : `Necromancy: ${R()[now.nr]}`, now.nr >= 4 ? "The dead don't obey you any more. They agree with you." : now.nr >= 2 ? "The cold in your hands has a voice now, and it's yours." : "Something below the world turns its head toward you.", A.nr >= 0 ? R()[A.nr] : "none", R()[now.nr]);
+  if (now.title > A.title && now.title >= 3) add("title", C.TITLES[now.title].name, now.title >= 6 ? "Every bell in Kingsreach rings for you." : now.title >= 4 ? "Land under your feet that is yours, and men who kneel on it." : "The companies talk about you now, and they lower their voices.", C.TITLES[A.title].name, C.TITLES[now.title].name);
+  if (now.dk > A.dk && A.dk === 0) add("dk", "Arise", "Your first death knight stands up out of the dark, and waits for your word.", "0", "1");
+  if (now.cre > A.cre) { const c = (s.hollow.creatures || []).filter(great).slice(-1)[0]; add("beast", "Arise", `${c ? c.name : "A great beast"} rises, and kneels.`, String(A.cre), String(now.cre)); }
+  if (now.sov > A.sov) { const c = (s.hollow.creatures || []).filter(x => x.sov).slice(-1)[0]; add("sov", "A sovereign kneels", `${c ? c.name : "A lord of the Hollow"} bends to you. It hasn't bent to anyone in a thousand years.`, String(A.sov), String(now.sov)); }
+  Object.assign(A, now);
+  while (Q.length > 3) Q.shift();   // a flood of moments (an old save catching up) shows only the last few
+};
+// once a season: remember your strength (for "a year ago")
+const _rs = BL.realmSeason;
+BL.realmSeason = function (s) {
+  if (_rs) _rs.apply(this, arguments);
+  if (!s.hero || s.dead) return;
+  BL.ariseCheck(s);
+  s.ar.str = (s.ar.str || []).concat(BL.strength(s)).slice(-12);
+};
+BL.strengthAgo = (s, n) => { const L = (s.ar && s.ar.str) || []; return L.length > n ? L[L.length - 1 - n] : L[0] || BL.strength(s); };
+BL.ariseNext = s => (s.arise && s.arise[0]) || null;
+BL.ariseDone = s => { if (s.arise) s.arise.shift(); };
+
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
+})(typeof window !== "undefined" ? window : globalThis);
