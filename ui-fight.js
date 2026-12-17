@@ -102,18 +102,18 @@ function pBattle(s, b) {
     <div class="side"><h3>Theirs</h3>${sideList(b.them.units, !b.known && b.phase === "setup")}<div>Commander: generalship ${b.them.gen}</div><div style="margin-top:4px;color:var(--ink)">Morale ${Math.max(0, Math.round(b.morale.them))}</div></div></div>`;
   if (b.phase === "setup") {
     const opts = BL.tacticOptions(s);
-    h += liveDiagram(s, b) + armies + `<div class="card"><h2>Formation</h2>${opts.map(o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}</span></button>`).join("")}</div>
+    h += liveDiagram(s, b) + armies + `<div class="card"><h2>The plan <span class="dim small">· formation</span></h2>${opts.map(o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}</span></button>`).join("")}</div>
     <div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Learn their formation and true numbers."}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
     <button class="btn primary center" data-a="bbegin"><b>Sound the advance</b></button>`;
   } else if (b.phase === "done") {
     const won = b.result === "won";
     h += `<div class="tell" style="${won ? "background:#1d2c22;border-color:#3f7a4c" : ""}">${won ? "Victory." : b.result === "declined" ? "No battle." : b.result === "withdrew" ? "Retreat." : "Defeat."}</div>
-    ${(() => { const rec = s.battles.find(x => x.id === b.id); return rec && rec.rounds.length && rec.you.length && rec.start ? window.BLM.replay(rec, s, true) : liveDiagram(s, b); })()}<p>${esc(b.summary || "")}</p><div class="log">${b.log.slice(-4).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
+    ${(() => { const rec = s.battles.find(x => x.id === b.id); return rec && rec.rounds.length && rec.you.length && rec.start ? window.BLM.replay(rec, s, true) : liveDiagram(s, b); })()}<p>${esc(b.summary || "")}</p>${b.why ? `<p class="small" style="margin:0 0 6px"><b>${esc(b.why.split(":")[0])}:</b>${esc(b.why.slice(b.why.indexOf(":") + 1))}</p>` : ""}<div class="log">${b.log.slice(-4).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <button class="btn primary center" data-a="bcont"><b>Continue</b></button>`;
   } else {
     const pos = Math.max(2, Math.min(98, 50 + b.mom * 16));
-    h += armies + `<div class="barrow"><span>They're winning</span><b>${["", "Opening", "The clash", "The decision"][b.round]}</b><span>You're winning</span></div><div class="momentum"><i style="left:calc(${pos}% - 2px)"></i></div>
+    h += armies + `<div class="barrow"><span>They're winning</span><b>${["", "The opening", "The turning point", "The decision"][b.round]}</b><span>You're winning</span></div><div class="momentum"><i style="left:calc(${pos}% - 2px)"></i></div>
     <p class="small muted" style="margin:0">You: ${fmt(menY)} men · They: ${fmt(menT)} men · Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against ${b.known || b.round > 1 ? `their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}` : "an unknown formation"}.</p>
     <div class="log">${b.log.slice(-3).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>
     ${hpBars(s)}

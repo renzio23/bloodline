@@ -153,7 +153,7 @@ function battle(rec, s) {
    and only its damage changes; the sides close in round by round, lean with the momentum, and the loser breaks.
    rec is a saved battle (s.battles); rounds carry each unit's men (uY/uT) from v1.1 on, older battles are estimated. */
 const RP = { done: {}, timers: {} };
-const ROUND = ["The armies form up", "Opening", "The clash", "The decision"];
+const ROUND = ["The armies form up", "The opening", "The turning point", "The decision"];   // v2.4.1: the three calls
 function unitMenAt(units, r, key, startTot, endTot, menNow) {
   if (r && r[key] && r[key].length === units.length) return r[key];
   const p = !r ? 0 : startTot > endTot ? Math.min(1, Math.max(0, (startTot - menNow) / (startTot - endTot))) : 1;
