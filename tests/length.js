@@ -1,0 +1,114 @@
+/* v2.0.0 (Bloodline 2.0, interface rule 9): page and pop-up lengths on a phone.
+   Loads late-game saves, opens every tab and section, then taps every button on each page (and every action in the action
+   lists) that opens a pop-up, and measures how tall each page and pop-up is at 390x844. Budget: 1.5 screens (1,266 px).
+   Screens already known to be long are listed in tests/lengths.json with the height they may not grow past (a ratchet):
+   a new screen over budget, or a listed one that grew by more than 10%, fails the run. As screens are fixed they come off
+   the list. LENGTH_WRITE=1 rewrites the list from this run (only after a deliberate change).
+   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/length.js [outdir] */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
+const ROOT = path.join(__dirname, ".."), LIST = path.join(__dirname, "lengths.json");
+const BUDGET = Math.round(844 * 1.5), GROW = 1.1;
+const SAVES = (process.env.LENGTH_SAVES || "v1.8.32-world-1,v1.8.32-world-2,v1.8.13-lord-1205,v1.8.23-held-1,v1.8.2-5,v1.5.0-3,v1.1.0-2").split(",");
+// buttons never tapped: they leave the game, change settings, or only move between tabs and sections (measured anyway)
+const SKIP = new Set(["tab", "sec", "close", "endturn", "endforce", "new", "continue", "export", "exportauto", "import", "copyerr", "del", "delete", "quit", "title", "info", "sound", "motion", "set", "font", "repeat", "chpin", "nstep", "rtype", "rinto", "bset", "brandom", "habit", "tile"]);
+const PER = 3;   // taps per kind of button on one page (a list of 30 keeps opens the same pop-up 30 times)
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const server = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html";
+  const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+}).listen(8780);
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  require("./phone.js")(page);
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  page.on("dialog", d => d.dismiss());
+  await page.goto("http://localhost:8780/"); await page.waitForSelector("text=New life");
+  await page.evaluate(() => { window.confirm = () => false; window.__V0 = JSON.stringify(window.__BL_UI.V); });   // every tap starts from a fresh view too
+  const seen = {};   // key -> { h, where }
+  const note = (key, h, where) => { if (!seen[key] || h > seen[key].h) seen[key] = { h, where }; };
+  for (const name of SAVES) {
+    const f = ["", ".gz"].map(x => path.join(ROOT, "saves", name + ".json" + x)).find(fs.existsSync); if (!f) { console.log("no save", name); continue; }
+    const txt = f.endsWith(".gz") ? zlib.gunzipSync(fs.readFileSync(f)).toString("utf8") : fs.readFileSync(f, "utf8");
+    // load once, settle anything pending, and keep that as the snapshot every tap starts from
+    const snap = await page.evaluate(t => {
+      const U = window.__BL_UI; U.start(window.BL.load(t)); const s = U.S;
+      s.pending = null; s.stack = []; s.newborns = null; U.V.sheet = null; U.V.cres = null; U.V.wantLedger = 0; U.render(); return window.BL.serialize(s);
+    }, txt);
+    const restore = async (tab, sec) => page.evaluate(([t, tab, sec]) => { const U = window.__BL_UI; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; Object.assign(U.V, { sheet: null, cres: null, wantLedger: 0, pick: null, tab }); U.V.sec = U.V.sec || {}; if (sec) U.V.sec[tab] = sec; try { U.render(); } catch (e) { console.error("render " + tab + "/" + sec + ": " + e.message); } window.scrollTo(0, 0); }, [snap, tab, sec]);
+    const sheetKey = () => page.evaluate(() => { const V = window.__BL_UI.V, sh = document.getElementById("sheet"); if (!sh || sh.hidden) return null; return { k: V.sheet + (V.sheet === "pick" && V.pick ? ":" + V.pick : V.sheet === "acts" && V.grpK ? ":" + V.grpK : ""), h: sh.scrollHeight }; });
+    for (const tab of ["home", "hero", "army", "court", "realm", "chron"]) {
+      await restore(tab, null);
+      const secs = await page.$$eval('[data-a="sec"]', b => b.map(x => x.dataset.v));
+      for (const sec of secs.length ? secs : [null]) {
+        await restore(tab, sec);
+        const ph = await page.evaluate(() => { const m = document.querySelector("main"); return m ? Math.round(m.getBoundingClientRect().height) : 0; });
+        note(`page ${tab}${sec ? "/" + sec : ""}`, ph, name);
+        // every button that may open a pop-up, a few of each kind
+        const btns = await page.$$eval("#app [data-a]", (L, skip) => { const per = {}; return L.map((b, i) => [i, b.dataset.a + (b.dataset.s ? ":" + b.dataset.s : b.dataset.a === "grp" ? ":" + b.dataset.k : ""), b.disabled]).filter(([i, k, dis]) => !dis && !skip.includes(k.split(":")[0]) && (per[k] = (per[k] || 0) + 1) <= 3).map(x => x[0]); }, [...SKIP]);
+        for (const i of btns) {
+          await restore(tab, sec);
+          try { await page.evaluate(i => { const b = document.querySelectorAll("#app [data-a]")[i]; b.closest("details") && (b.closest("details").open = true); b.click(); }, i); } catch (e) { continue; }
+          await page.waitForTimeout(20);
+          const k = await sheetKey(); if (!k) continue;
+          note(`pop ${k.k}`, k.h, name);
+          // an action list: each action that opens its own picker
+          if (/^acts/.test(k.k)) {
+            const tiles = await page.$$eval('#sheet [data-a="tile"]', L => L.map(x => x.dataset.id));
+            for (const id of tiles) {
+              await page.evaluate(([i, id]) => { const b = document.querySelectorAll("#app [data-a]")[i]; b && b.click(); const t = document.querySelector(`#sheet [data-a="tile"][data-id="${id}"]`); t && t.click(); const a = document.querySelector(`#sheet [data-a="act"][data-id="${id}"]:not([disabled])`); a && a.click(); }, [i, id]);
+              await page.waitForTimeout(20);
+              const k2 = await sheetKey(); if (k2 && !/^acts/.test(k2.k)) note(`pop ${k2.k}`, k2.h, name);
+              await restore(tab, sec);
+            }
+          }
+        }
+      }
+    }
+    console.log(`${name}: measured`);
+  }
+  // the season digest (rule 6): a busy season shows the numbers, 3 lines that matter, the rest folded by topic
+  { const f = path.join(ROOT, "saves", "v1.8.23-held-1.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const d = await page.evaluate(t => { const U = window.__BL_UI; U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = "season"; U.render(); const q = x => document.querySelectorAll("#sheet " + x).length; return { strip: q(".dg-c"), top: q(".dg-top > li"), topics: q("details.dg-t"), lines: (U.S.sys || []).length + U.S.report.filter(Boolean).length }; }, txt);
+    if (d.strip < 4 || d.top !== 3 || d.topics < 3) errors.push(`season digest: ${JSON.stringify(d)}`); }
+  // v2.0.1: previews (a tile's detail, each delve in the picker) and the why line on a result
+  { const f = path.join(ROOT, "saves", "v1.8.32-world-1.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.render(); }, txt);
+    await page.click('[data-a="grp"][data-k="venture"]'); await page.click('#sheet [data-a="tile"][data-id="pit"]'); await page.waitForTimeout(400);
+    const pv = await page.$$eval("#sheet .pv .pvc", L => L.map(x => x.textContent));
+    if (!pv.some(x => /^Wins /.test(x)) || !pv.some(x => /^Gold /.test(x))) errors.push(`pit preview: ${JSON.stringify(pv)}`);
+    await page.click('#sheet [data-a="act"][data-id="pit"]'); await page.waitForTimeout(150);
+    for (let i = 0; i < 60; i++) { const st = await page.evaluate(() => { const S = window.__BL_UI.S, p = S.pending; if (!p) return "none"; if (p.type === "fight" && !p.over) { window.BL.fight(S, "parry"); window.__BL_UI.render(); return "f"; } if (p.type === "fight") { window.BL.fightContinue(S); window.__BL_UI.render(); return "o"; } return p.type; }); if (st === "none") break; if (st !== "f" && st !== "o") { errors.push("pit left " + st); break; } }
+    await page.waitForTimeout(200);
+    const why = await page.$$eval("#sheet .whyl", L => L.map(x => x.textContent));
+    if (!why.length || !/sword/.test(why[0])) errors.push(`no why line after the pits: ${JSON.stringify(why)}`);
+    await page.evaluate(() => { const U = window.__BL_UI; U.V.cres = null; U.V.sheet = null; U.render(); });
+    await page.click('[data-a="grp"][data-k="venture"]'); await page.click('#sheet [data-a="tile"][data-id="delve"]'); await page.click('#sheet [data-a="act"][data-id="delve"]'); await page.waitForTimeout(800);
+    const dl = await page.$$eval('#sheet [data-a="go"][data-id="delve"] .pvin', L => L.map(x => x.textContent));
+    if (!dl.length || !dl.every(x => /Wins|Gold/.test(x))) errors.push(`delve picker previews: ${JSON.stringify(dl)}`);
+  }
+  // compare with the list
+  const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
+  const fails = [], long = [];
+  for (const [k, v] of Object.entries(seen).sort((a, b) => b[1].h - a[1].h)) {
+    if (v.h <= BUDGET) continue;
+    long.push(`${k}: ${v.h}px (${(v.h / 844).toFixed(1)} screens, ${v.where})${known[k] ? ` · listed at ${known[k]}` : ""}`);
+    if (!known[k]) fails.push(`${k} is ${v.h}px, over the ${BUDGET}px budget (${v.where})`);
+    else if (v.h > known[k] * GROW) fails.push(`${k} grew to ${v.h}px (listed at ${known[k]}, ${v.where})`);
+  }
+  const fixed = Object.keys(known).filter(k => seen[k] && seen[k].h <= BUDGET);
+  console.log(`\nOver budget (${BUDGET}px), longest first:\n  ` + (long.join("\n  ") || "none"));
+  if (fixed.length) console.log(`\nNow within budget (take off the list): ${fixed.join(", ")}`);
+  if (process.env.LENGTH_WRITE) { const out = {}; for (const [k, v] of Object.entries(seen)) if (v.h > BUDGET) out[k] = v.h; fs.writeFileSync(LIST, JSON.stringify(out, null, 1) + "\n"); console.log(`wrote ${Object.keys(out).length} to tests/lengths.json`); }
+  else for (const f of fails) console.log("TOO LONG:", f);
+  for (const e of errors.slice(0, 5)) console.log("PAGE ERROR:", e);
+  await browser.close(); server.close();
+  const n = Object.keys(seen).length, bad = fails.length && !process.env.LENGTH_WRITE;
+  console.log(bad || errors.length ? `FAIL: ${fails.length} too long, ${errors.length} page errors (${n} screens)` : `OK: ${n} screens, ${long.length} long ones listed, none grew`);
+  process.exit(bad || errors.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -94,3 +94,9 @@ The first two years become a guided arc: one new system per season, each introdu
 | 6 | v2.5.x | Arise moments and the threat ladder | The Jinwoo feeling, earned |
 
 Phase 2 touches saves: write migrations that convert them (the 61 saves in `saves/` must keep loading). Add a few v2 saves to `saves/` whenever the save format changes.
+
+## Renzio's picks for phases 4-6 (17 Dec 2026, decision cards)
+He chose to have all six phases built back to back and to review the design calls at the end. His picks:
+- **The Envoy's master (the mid-game twist): a king beneath the Gloam.** The shadow realm's ruler wants a door into Thalmere, and your dead are his doorway. Ties the tides, starfall ore and the sovereigns into one threat.
+- **The witchfinder nemesis: an order that passes it on.** Each witchfinder trains an apprentice who remembers your house; beating one leaves a vengeful successor, so the feud spans generations.
+- **Hero death: death with a warning.** A chapter's threat can kill your hero, but only after a clear warning and a chance to flee or bargain. Otherwise losing costs men, scars, kin or blades.

@@ -54,6 +54,19 @@ h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;margin:0;l
 .lt-kinds{margin-top:6px;border-top:1px solid var(--line)}
 .lt-kind{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px}.lt-kind+.lt-kind{border-top:1px dashed var(--line)}
 .lt-kn{flex:1;color:var(--soft)}.lt-kind b{font-variant-numeric:tabular-nums}.lt-kind .up{color:var(--ok);font-size:12px;font-weight:700;min-width:44px;text-align:right}.lt-kind .down{color:var(--bad);font-size:12px;font-weight:700;min-width:44px;text-align:right}
+.dg-strip{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}.dg-strip.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dg-c{background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:6px 6px 5px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.dg-k{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}.dg-v{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dg-d{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap}.dg-d.up{color:var(--ok)}.dg-d.down{color:var(--bad)}
+.dg-c.gold .dg-v{color:#f3d98a}.dg-c.dead .dg-v{color:#cfc4ff}.dg-c.warn{border-color:var(--warn)}.dg-c.bad{border-color:var(--bad)}
+details.dg-t{border-top:1px solid var(--line);margin:0;padding:8px 0}details.dg-t>summary{font-size:15px}details.dg-t .lt-log{margin-top:4px}
+.lt-log.dg-top li{font-size:15px}
+.pv{margin:8px 0 0}.pvrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.pvc{font-size:12px;padding:2px 8px;border-radius:999px;background:#ffffff0d;border:1px solid var(--line);color:var(--soft)}.pvc i{font-style:normal;color:var(--dim)}
+.pvc.odds{border-color:var(--gold);color:var(--bone)}.pvc.up{color:var(--ok)}.pvc.down{color:var(--bad)}
+details.pvmore{margin-top:4px}details.pvmore>summary{list-style:none;cursor:pointer}details.pvmore>summary::-webkit-details-marker{display:none}details.pvmore .pvrow{margin-top:4px}
+.btn .pvin{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvin i{font-style:normal}.pvin i.odds{color:var(--bone)}.pvin i.up{color:var(--ok)}.pvin i.down{color:var(--bad)}
+.whyl{text-align:left;font-size:13px;color:var(--soft);margin:6px 0 0;padding:6px 10px;border-left:2px solid var(--gold);background:#ffffff06}
 .lt-log{list-style:none;margin:0;padding:0}.lt-log li{position:relative;padding:6px 0 6px 16px;font-size:14px;line-height:1.4;border-bottom:1px solid var(--line)}.lt-log li:last-child{border-bottom:0}
 .lt-log li::before{content:"";position:absolute;left:2px;top:13px;width:6px;height:6px;border-radius:50%;background:var(--gold)}.lt-log li.sys::before{background:var(--hollow)}
 .lt-log b.pos{color:var(--ok)}.lt-log b.neg{color:var(--bad)}
@@ -262,6 +275,8 @@ body.calm *{animation:none!important}
 <script src="prosper.js"></script>
 <script src="shadows.js"></script>
 <script src="chapters.js"></script>
+<script src="digest.js"></script>
+<script src="preview.js"></script>
 <script src="map.js"></script>
 <script src="ui.js"></script>
 </body>

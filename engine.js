@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.44";
+BL.VERSION = "2.0.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1089,7 +1089,7 @@ function startBattle(s, o) {
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
   const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? named(s, foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06), o) : null };
-  const b = { type: "battle", id: `b${s.turn}-${s.battles.length}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
+  const b = { type: "battle", id: `b${s.turn}-${(s.bSeq = (s.bSeq || 0) + 1)}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
     morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
@@ -1748,6 +1748,8 @@ BL.load = function (json) {
   if (!s || !s.hero || !s.v) throw new Error("Not a Bloodline save.");
   if (s.v > BL.SAVE_V) throw new Error("This save is from a newer version.");
   s.stack = s.stack || []; s.queue = s.queue || []; s.report = s.report || []; s.sys = s.sys || [];
+  // v2.0.0: battle ids repeated once the list was full (two fights in one season); a repeat broke the Chronicle's Battles page
+  if (s.battles) { const seen = {}; for (const b of s.battles) { const n = seen[b.id] || 0; seen[b.id] = n + 1; if (n) b.id = `${b.id}.${n}`; } }
   if (BL.migrate) BL.migrate(s);
   if (s.companies) BL.mergeKinds(s);   // v1.7.4
   return s;

@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v1.8.44";              // keep in step with sw.js
+const APP_VERSION = "v2.0.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -227,39 +227,31 @@ function ledgerHtml(s) {   // v1.6.0 (Renzio: too wordy): one line of changes; t
   const L = s.ledger; if (!L || !L.from) return "";
   const c = (k, a, b) => { const x = (b || 0) - (a || 0); return x ? `<span class="nowrap">${k} <b style="color:${x > 0 ? "var(--ok)" : "var(--bad)"}">${x > 0 ? "+" : "−"}${fmt(Math.abs(x))}</b></span>` : ""; };
   const bits = [c("Gold", L.from.gold, L.to.gold), c("Food", L.from.food, L.to.food), c("Men", L.from.men, L.to.men), c("Renown", L.from.renown, L.to.renown), s.origin ? c("Dead", L.from.dead, L.to.dead) : ""].filter(Boolean);
-  return `<div class="small" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px">${bits.join("") || '<span class="dim">Nothing changed.</span>'}<button class="chip" data-a="ledgeropen" style="margin-left:auto">Full report</button></div>`;
+  return `<div class="small" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px">${bits.join("") || '<span class="dim">Nothing changed.</span>'}</div>`;
 }
-/* v1.8.29 (Renzio, 17 Dec): a busy season folds repeated kinds of line into one, with a count and the totals; tap to see each.
-   groupLines(lines) -> [{ t } | { n, label, sum, items }] in the order each kind first appeared. */
-const GROUPS = [
-  [/^\[SYSTEM\]/, "sys", n => `${n} system notes`],
-  [/^(Victory at |.+ led your companies to victory at |.+ and your dead broke the host|Your dead broke the host)/, "won", n => `${n} victories`],
-  [/^(Defeat at |Retreat at |.+ was beaten at |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
-  [/ approved of the victory\.?$/, "approve", n => `${n} times your people approved`],
-  [/^Dispatch from /, "dispatch", n => `${n} dispatches from your lords`],
-  [/^You raised \d[\d,]* (skeletons|ghouls)/, "raise", n => `${n} raisings`],
-  [/^.+ took .+ on the contract\. /, "contract", n => `${n} contracts`],
-  [/^You turned down .+ at the last moment/, "declined", n => `${n} contracts turned down`]
-];
-const SUMS = [["gold", "gold"], ["food", "food"], ["renown", "renown"], ["suspicion", "suspicion"], ["infamy", "infamy"], ["lore", "lore"]];
-function lineSum(items) {
-  const tot = {}; let lostY = 0, lostT = 0;
-  for (const t of items) {
-    for (const [k] of SUMS) { const re = new RegExp(`([+\\u2212-])(\\d[\\d,]*) ${k}\\b`, "g"); let m; while ((m = re.exec(t))) tot[k] = (tot[k] || 0) + (m[1] === "+" ? 1 : -1) * +m[2].replace(/,/g, ""); }
-    const m1 = /(?:You|They|The company) lost (\d[\d,]*) (?:men|man)[;,] (?:they|the enemy) lost (\d[\d,]*)/.exec(t); if (m1) { lostY += +m1[1].replace(/,/g, ""); lostT += +m1[2].replace(/,/g, ""); }
-  }
-  const out = SUMS.filter(([k]) => tot[k]).map(([k, u]) => `${tot[k] > 0 ? "+" : "−"}${fmt(Math.abs(tot[k]))} ${u}`);
-  if (lostY || lostT) out.unshift(`lost ${fmt(lostY)} men, they lost ${fmt(lostT)}`);
-  return out.join(", ");
+/* v2.0.0 (Bloodline 2.0, interface rule 6): the season report as a digest (digest.js picks the lines).
+   One strip of numbers (gold, food, men, renown, the dead), the 3 lines that matter, then every other line folded by topic. */
+const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\u2212-])(\d[\d,]*)( gold| food| renown| health| men| suspicion| infamy)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "\u2212"}${n}${u || ""}</b>`);
+const shortN = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m" : a >= 1e4 ? (n / 1e3).toFixed(a >= 1e5 ? 0 : 1) + "k" : fmt(n); };
+function digestStrip(s) {
+  const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, fs = BL.foodSeasons ? BL.foodSeasons(s) : 0;
+  const cell = (k, a, b, sub, cls) => { const d = (b || 0) - (a || 0); return `<div class="dg-c ${cls || ""}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></div>`; };
+  const cells = [cell("Gold", F.gold, T.gold, "", "gold"), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : ""), cell("Men", F.men, T.men), cell("Renown", F.renown, T.renown)];
+  if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead"));
+  const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs} season${fs === 1 ? "" : "s"}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
+  return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
-function groupLines(lines) {
-  const out = [], at = {};
-  const keyOf = t => { for (const [re, k] of GROUPS) if (re.test(t)) return k; return "=" + String(t).replace(/\d[\d,.]*/g, "#").split(/\. /)[0]; };
-  for (const t of lines) { if (!t) continue; const k = keyOf(t); if (at[k] != null) out[at[k]].items.push(t); else { at[k] = out.length; out.push({ k, items: [t] }); } }
-  // system notes name what moved instead of summing ("4 system notes: Generalship, Sword xp, Necromancy")
-  const what = items => [...new Set(items.map(t => t.replace(/^\[SYSTEM\] ?/, "").split(/[\d+:→(.]/)[0].trim()).filter(Boolean))].slice(0, 4).join(", ");
-  return out.map(g => { if (g.items.length < 2) return { t: g.items[0] }; const G = GROUPS.find(x => x[1] === g.k); return { n: g.items.length, label: G ? G[2](g.items.length) : `${g.items.length} times: ${g.items[0].replace(/\d[\d,.]*/g, "#").split(/\. /)[0].replace(/#/g, "…")}`, sum: g.k === "sys" ? what(g.items) : lineSum(g.items), items: g.items }; });
+function seasonDigest(s) {
+  const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)));
+  const li = x => x.t != null ? `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}">${paintLine(x.t)}</li>` : `<li class="${x.items.every(y => /^\[SYSTEM\]/.test(y)) ? "sys" : ""}"><details class="grp" data-n="${x.n}"><summary><b>${esc(x.label)}</b>${x.sum ? `: ${paintLine(x.sum)}` : ""}</summary>${x.items.map(y => `<p>${paintLine(y)}</p>`).join("")}</details></li>`;
+  const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
+  return `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
+    ${L.from ? digestStrip(s) : ""}
+    ${D.top.length ? `<div class="lt-sec">What matters</div><ul class="lt-log dg-top">${D.top.map(li).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}
+    ${topics ? `<div class="lt-sec">Everything else</div>${topics}` : ""}`;
 }
+// v2.0.0: groupLines and lineSum moved to digest.js
+const groupLines = BL.groupLines, lineSum = BL.lineSum;
 // one grouped line as HTML; f(t) draws a single line's text
 const groupHtml = (g, f, cls = "") => g.t != null ? `<p class="${cls}${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}">${f(g.t)}</p>` : `<details class="grp ${cls}" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${f(g.sum)}` : ""}</summary>${g.items.map(t => `<p class="${/^\[SYSTEM\]/.test(t) ? "sys" : ""}">${f(t)}</p>`).join("")}</details>`;
 // v1.8.43 (Renzio: "I barely feel any sense of direction"): the chapter you're in, and the ambition you're chasing
@@ -284,9 +276,9 @@ function tabHome(s) {
   if (s.siege) h += siegeCard(s);
   if (BL.nightOpen(s)) h += nightCard(s);
   if (s.report.length || s.sys.length) {
-    const rep = groupLines(s.report.filter(Boolean)), sysl = groupLines(s.sys), keep = 3;   // v1.8.29: repeats folded
-    const shown = rep.slice(-keep), older = rep.slice(0, -keep);
-    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${sysl.slice(-3).map(g => groupHtml(g, esc, "sys fade")).join("")}${sysl.length > 3 ? fold("oldsys", `${sysl.length - 3} more`, sysl.slice(0, -3).map(g => groupHtml(g, esc, "sys")).join("")) : ""}${older.length ? fold("oldrep", `Earlier (${older.length})`, older.map(g => groupHtml(g, esc)).join("")) : ""}${shown.map(g => groupHtml(g, esc, "fade")).join("")}</div>`;
+    // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
+    const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
+    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -328,7 +320,38 @@ function deedRes(title, fn) {
   changed({ keep: true }); return t;
 }
 const cresKind = id => VENTURE.has(id) ? "venture" : COURTLY.has(id) ? "court" : null;
-function cresSnap(s, name, kind) { V.cres = { name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), mana: Math.round(s.hero.mana || 0), blades: s.crown && BL.bladesAt ? BL.bladesAt(s, "you").slice() : [], nb: s.battles.length, lb: s.battles[s.battles.length - 1] || null, rep: s.report.slice(), sys: s.sys.slice() }; }
+function cresSnap(s, name, kind, id, o) { V.cres = { why: BL.whySnap ? BL.whySnap(s) : null, pv: id && typeof PV !== "undefined" ? PV.get(pvKey(s, id, o)) || null : null, name, kind, nf: s.fightN || 0, gold: Math.floor(s.gold), men: BL.men(s), renown: Math.floor(s.renown), hp: Math.round(s.hero.hp), inf: Math.floor(s.infamy || 0), sus: Math.floor(s.suspicion || 0), mana: Math.round(s.hero.mana || 0), blades: s.crown && BL.bladesAt ? BL.bladesAt(s, "you").slice() : [], nb: s.battles.length, lb: s.battles[s.battles.length - 1] || null, rep: s.report.slice(), sys: s.sys.slice() }; }
+/* v2.0.1 (Bloodline 2.0, phase 1): every action previews what it costs, its odds and what changes (preview.js plays it out on
+   copies of your game). The slot is drawn empty and filled just after, one at a time, so a page never waits on the sums. */
+const PV = new Map(), PICKS = new Set(["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"]);
+const pvKey = (s, id, o) => [s.turn, BL.slotsLeft(s), Math.floor(s.gold), Math.round(s.hero.hp), Math.round(s.hero.mana || 0), s.title, id, JSON.stringify(o || {})].join("|");
+function pvSlot(id, o) { return BL.preview ? `<div class="pv" data-pv="${esc(JSON.stringify({ id, o: o || {} }))}"><span class="tiny dim">Working out what usually happens…</span></div>` : ""; }
+function pvHtml(P) {
+  const L = BL.previewLines(P); if (!L.length) return `<p class="tiny dim" style="margin:6px 0 0">Usually: nothing you can count changes.</p>`;
+  const first = L.filter(x => x.k === "odds" || x.k === "death"), rest = L.filter(x => x.k !== "odds" && x.k !== "death" && x.k !== "event"), ev = L.find(x => x.k === "event");
+  const chips = first.concat(rest).slice(0, 3), more = first.concat(rest).slice(3);
+  const chip = x => `<span class="pvc ${x.k === "odds" ? "odds" : x.good === true ? "up" : x.good === false ? "down" : ""}">${esc(x.t)}${x.sub ? ` <i>${esc(x.sub)}</i>` : ""}</span>`;
+  return `<div class="pvrow"><span class="tiny dim">Usually</span>${chips.map(chip).join("")}</div>${more.length ? `<details class="pvmore"><summary class="tiny dim">${more.length} more</summary><div class="pvrow">${more.map(chip).join("")}</div></details>` : ""}${ev ? `<p class="tiny dim" style="margin:4px 0 0">${esc(ev.t)}.</p>` : ""}`;
+}
+// pickers: the simple ones (where to delve, which lair, which land, how to cover your tracks...) get a one-line preview in each button
+const GO_OPT = { delve: d => ({ site: d.o }), hunt: d => ({ lair: d.o, party: +d.p || 0 }), wilds: d => ({ land: d.o }), dig: d => ({ dead: d.o === "dead" }), cover: d => ({ how: d.o }) };   // study and the hunt with a guest cost the same whichever you pick, and say so
+function pvLine(P) { const L = BL.previewLines(P).filter(x => x.k !== "event"); return L.length ? L.slice(0, 2).map(x => `<i class="${x.k === "odds" ? "odds" : x.good === true ? "up" : x.good === false ? "down" : ""}">${esc(x.t)}</i>`).join(" · ") : "Usually nothing you can count changes"; }
+function decoratePicks() {
+  document.querySelectorAll('#sheet [data-a="go"]:not([data-pvd]):not([disabled])').forEach(b => { b.dataset.pvd = "1"; const f = GO_OPT[b.dataset.id]; if (!f) return;
+    b.insertAdjacentHTML("beforeend", `<span class="pv pvin" data-pv="${esc(JSON.stringify({ id: b.dataset.id, o: f(b.dataset) }))}"><i class="dim">…</i></span>`); });
+}
+function fillPreviews() {
+  if (!S || !BL.preview) return;
+  decoratePicks();
+  const el = document.querySelector(".pv:not([data-done])"); if (!el) return;
+  el.dataset.done = "1";
+  let a; try { a = JSON.parse(el.dataset.pv); } catch (e) { return; }
+  const k = pvKey(S, a.id, a.o); let P = PV.get(k);
+  if (P === undefined) { try { P = BL.preview(S, a.id, a.o, 12); } catch (e) { P = null; console.warn(e); } if (PV.size > 80) PV.clear(); PV.set(k, P); }
+  V.pvLast = P ? Object.assign({ id: a.id }, P) : null;
+  el.innerHTML = !P ? "" : el.classList.contains("pvin") ? pvLine(P) : pvHtml(P);
+  setTimeout(fillPreviews, 0);
+}
 function actGroups(list, tile, detail) {
   const known = new Set(ACT_GROUPS.flatMap(g => g[2]).concat(HOLLOW_ACTS)), other = list.filter(a => !known.has(a.id));
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
@@ -342,13 +365,13 @@ function actsSheet(s) {
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.ok && TRAIN_ASK[a.id] ? tileXP(s, a.id) : ""}</button>`;
   const a = acts.find(x => x.id === V.tile);
   return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles">${acts.map(tile).join("")}</div>
-    ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
+    ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
 }
 function seasonCard(s) {
   const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
   const mine = A.filter(a => a.track === "hero"), theirs = A.filter(a => a.track !== "hero");
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.track === "both" ? '<i>you lead</i>' : ""}</button>`;
-  const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>`; };
+  const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>`; };
   const left = BL.slotsLeft(s), F = BL.freeCos(s), FS = BL.freeCos(s, true), nDr = FS.length - F.length, all = s.companies.filter(c => c.men > 0).length;
   const mineDone = (U.ids && U.ids.length ? U.ids : [U.hero, U.hero2].filter(Boolean)).map(actName).join(", ");
   // v1.5.9 (Renzio): actions grow with your options: 1 training action per 2 trainings, 1 venture action per 3 ventures
@@ -1838,7 +1861,7 @@ function renderSheet(name) {
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
-    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}</div>
+    h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}${R.why && BL.whyLine ? (() => { const w = BL.whyLine(s, R.why, R.pv, R.kind); return w ? `<p class="whyl">${esc(w)}</p>` : ""; })() : ""}</div>
       <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
       ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLM.replay(b, s, SET.motion)}` : ""}
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
@@ -1860,22 +1883,8 @@ function renderSheet(name) {
     else h = `<div class="lt-head"><div class="tiny dim">${esc(BL.date(s))}</div><h2 class="cr-won">${K.length > 1 ? "Twins!" : K[0].sex === "f" ? "A daughter" : "A son"}</h2><p class="small muted" style="margin:4px 0 0">${p ? `${esc(p.name)} has given you ${K.length > 1 ? "two children" : `a ${K[0].sex === "f" ? "daughter" : "son"}`}.` : ""} Choose ${K.length > 1 ? "their names" : `${K[0].sex === "f" ? "her" : "his"} name`}, or keep the one the family suggests.</p></div>
       ${K.map(k => `<label class="lab">${k.sex === "f" ? "Daughter" : "Son"}${k.blood ? ` <span class="dim">· something of the dark in ${k.sex === "f" ? "her" : "him"}</span>` : ""}</label><input type="text" id="kidname_${k.id}" value="${esc(k.name)}" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" style="width:100%">`).join("")}
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
-  } else if (name === "season") {   // v1.5.5 (Renzio): clearer structure: Treasury, Army, Standing, then what happened
-    const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, rep = groupLines((s.sys || []).concat((s.report || []).filter(Boolean)));   // v1.8.29: everything, repeats folded
-    const chip = (a, b) => { const d = (b || 0) - (a || 0); return `<span class="lt-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? `▲ ${fmt(d)}` : d < 0 ? `▼ ${fmt(-d)}` : "–"}</span>`; };
-    const big = (k, a, b, cls, sub) => `<div class="lt ${cls}"><div class="lt-k">${k}</div><div class="lt-row"><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>${sub ? `<div class="lt-x">${sub}</div>` : ""}</div>`;
-    const line = (k, a, b, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(b || 0)}</span>${chip(a, b)}</div>`;
-    const fs = BL.foodSeasons ? BL.foodSeasons(s) : 0, wg = BL.wages ? Math.round(BL.wages(s)) : 0;
-    const paint = x => esc(x).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
-    h = `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
-      <div class="lt-sec">Treasury</div>
-      <div class="lt-grid">${big("Gold", F.gold, T.gold, "gold", wg ? `wages ${fmt(wg)} a season` : "")}${big("Food", F.food, T.food, "food", `<span style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "var(--soft)"}">lasts ${fs} season${fs === 1 ? "" : "s"}</span>`)}</div>
-      <div class="lt-sec">Army</div>
-      <div class="lt men">${line("Men", F.men, T.men)}${kindsLine(F.kinds, T.kinds)}${L.trained ? `<div class="lt-x">${fmt(L.trained)} trained in the barracks this season</div>` : ""}</div>
-      <div class="lt-sec">Standing</div>
-      <div class="lt ren">${line("Renown", F.renown, T.renown)}${s.origin && (F.dead || T.dead) ? line("The dead", F.dead, T.dead, "dead") : ""}</div>
-      ${rep.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${rep.map(g => g.t != null ? `<li class="${/^\[SYSTEM\]/.test(g.t) ? "sys" : ""}">${paint(g.t.replace(/^\[SYSTEM\] ?/, ""))}</li>` : `<li class="${g.items.every(x => /^\[SYSTEM\]/.test(x)) ? "sys" : ""}"><details class="grp" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${paint(g.sum)}` : ""}</summary>${g.items.map(x => `<p>${paint(x.replace(/^\[SYSTEM\] ?/, ""))}</p>`).join("")}</details></li>`).join("")}</ul>` : ""}
-      <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Full report on Home · turn this off in Settings</p>`;
+  } else if (name === "season") {   // v2.0.0 (Bloodline 2.0, rule 6): a digest: the numbers in one strip, the 3 lines that matter, the rest folded by topic
+    h = seasonDigest(s) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
@@ -2420,7 +2429,7 @@ function renderDeath(s) {
 }
 
 /* ---------- master render ---------- */
-function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); }
+function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -2590,8 +2599,8 @@ function handle(a, d, el) {
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
-      if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id));   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
-      else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed");   // v1.7.4 (Renzio): training too, so you don't land back at the top
+      if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id), A.id, {});   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
+      else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed", A.id, {});   // v1.7.4 (Renzio): training too, so you don't land back at the top
       if (V.cres) { V.cres.again = { a: "act", d: { id: A.id, ok: "1" } }; if (fromAct) V.cres.back = fromAct; }
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
@@ -2600,7 +2609,7 @@ function handle(a, d, el) {
       V.sheet = null; V.pick = null;
       // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
       if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); cresSnap(s, C0 ? C0.name || C0.title || "" : "", "contract"); }
-      else if (cresKind(d.id)) cresSnap(s, (BL.actions(s).find(x => x.id === d.id) || {}).name || "", cresKind(d.id));
+      else if (cresKind(d.id)) cresSnap(s, (BL.actions(s).find(x => x.id === d.id) || {}).name || "", cresKind(d.id), d.id, o);
       if (V.cres && d.id !== "contracts") V.cres.again = { a: "go", d: Object.assign({}, d) };   // v1.7.4: "Do it again" from the results
       if (d.id === "contracts" || d.id === "hunt" || d.id === "trouble" || d.id === "gloam") SFX.horn();
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
