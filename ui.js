@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.0.1";              // keep in step with sw.js
+const APP_VERSION = "v2.0.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -182,7 +182,29 @@ function renderGame() {
   catch (e) { V.lastErr = `${APP_VERSION} ${V.tab}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); body = errCard(); }
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + nav;
+  fitPage();
 }
+/* v2.0.2 (Bloodline 2.0, interface rule 1: one screen per page). A page taller than 1.5 screens folds its cards, tallest first,
+   into their title rows until it fits; tap a title to open that card (remembered). The season's actions, the chapter line and
+   anything marked data-keep never fold. */
+function cardKey(c) { const h = c.querySelector(":scope > h2"); return `${V.tab}/${(V.sec || {})[V.tab] || ""}/${h ? h.textContent.replace(/\d[\d,]*/g, "#").trim().slice(0, 40) : ""}`; }
+function fitPage() {
+  const main = document.querySelector("main"); if (!main) return;
+  V.cardOpen = V.cardOpen || {};
+  const budget = Math.round((window.innerHeight || 844) * 1.5);
+  const cards = [...main.querySelectorAll(":scope > .card")].filter(c => c.querySelector(":scope > h2") && !c.dataset.keep && !c.classList.contains("chapline") && !c.querySelector('[data-a="endturn"]'));
+  for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0) c.classList.add("shut"); }
+  for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
+    if (cards.filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open
+    const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
+    if (!c) break; c.classList.add("shut");
+  }
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest("main .card[data-fold] > h2"); if (!h || e.target.closest("[data-a]")) return;
+  const c = h.parentElement, k = c.dataset.fold; V.cardOpen = V.cardOpen || {};
+  if (c.classList.contains("shut")) { c.classList.remove("shut"); V.cardOpen[k] = 1; } else { c.classList.add("shut"); V.cardOpen[k] = 0; }
+});
 function errCard() {
   return `<div class="card"><h2>This page hit a bug</h2><p class="small muted">Your game is safe. The other tabs, saving and exporting still work. Send Claude the error so it can be fixed.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="copyerr"><b>Copy the error</b></button><button class="btn center" data-a="export"><b>Export this life</b></button></div></div>`;
 }
@@ -278,7 +300,7 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
-    h += `<div class="card log"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
+    h += `<div class="card log" data-keep="1"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -550,7 +572,8 @@ const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;
 const itxt = (k, t) => OPEN[k] ? `<p class="tiny dim itxt">${t}</p>` : "";
 // v1.8.34: a long list shows its first few, the rest folded under "N more"
-function more(key, rows, n = 8) { if (rows.length <= n + 2) return rows.join(""); return rows.slice(0, n).join("") + `<details class="fold" data-k="more-${key}" ${OPEN["more-" + key] ? "open" : ""}><summary>${rows.length - n} more</summary><div class="fold-body">${rows.slice(n).join("")}</div></details>`; }
+function more(key, rows, n = 6) { if (rows.length <= n + 1) return rows.join("");   // v2.0.2 (rule 4): lists longer than 6 fold
+  return rows.slice(0, n).join("") + `<details class="fold" data-k="more-${key}" ${OPEN["more-" + key] ? "open" : ""}><summary>${rows.length - n} more</summary><div class="fold-body">${rows.slice(n).join("")}</div></details>`; }
 /* v1.8.34 (Renzio, 17 Dec: "make everything neater, pages and separations, not all that content at once"): a long pop-up
    split into pages. groups: [[id, label, html, count]]; empty groups are dropped; one group shows without tabs.
    The page you were on is remembered per pop-up (V.ptab[key]). */
@@ -721,7 +744,7 @@ function coGroups(s, away) {
 /* v1.4 (Renzio): after lordship sellswords come as named free companies on contracts, paid up front */
 function bandOffersHtml(s) {
   const O = BL.bandOffers(s), K = ["infantry", "archers", "cavalry"];
-  return `<h3 class="grp">Free companies</h3><p class="tiny dim" style="margin:0 0 6px">Signed for a season, a year or two years, paid now: no wages while it runs, and the longer the cheaper. You still feed them. New companies come looking each season.</p>${O.map(o => { const k = o.cap, men = K.reduce((a, t) => a + (o.men[t] || 0), 0);
+  return `<p class="tiny dim" style="margin:0 0 6px">Signed for a season, a year or two years, paid now: no wages while it runs, and the longer the cheaper. You still feed them. New companies come looking each season.</p>${O.map(o => { const k = o.cap, men = K.reduce((a, t) => a + (o.men[t] || 0), 0);
     return `<div class="co"><div class="top"><b>${esc(cap1(o.name))}</b><span class="pill">${fmt(men)} men</span></div><p class="small muted" style="margin:2px 0 4px">${K.filter(t => o.men[t]).map(t => `${fmt(o.men[t])} ${esc(C.UNITS[t].plural.toLowerCase())}`).join(" · ")}. ${esc(C.GEAR[o.gear].name)}, ${esc(C.VETERANCY[BL.vet(o)].name.toLowerCase())}. ${esc(o.blurb)}</p>
       <p class="tiny" style="margin:0 0 6px">Commander <b>${esc(k.name)}</b> · command ${k.skill} · sword ${C.RANKS[k.sword || 0]}${(k.known || []).length ? ` · ${esc(k.known.map(t => C.CAPTAIN_TRAITS[t].name).join(", "))}` : ""}${(k.traits || []).length > (k.known || []).length ? " · ?" : ""}</p>
       <div class="row" style="flex-wrap:wrap">${C.BAND_TERMS.map(T => { const c = BL.bandCost(o.price, T.k); return `<button class="btn center" data-a="bandhire" data-id="${esc(o.id)}" data-t="${T.k}" ${s.gold >= c ? "" : "disabled"}><b>${esc(T.name)}</b><span>${fmt(c)} gold${T.mult < 1 ? ` · ${Math.round((1 - T.mult) * 100)}% off` : ""}</span></button>`; }).join("")}</div></div>`; }).join("") || '<p class="small dim">No free companies this season.</p>'}`;
@@ -1056,7 +1079,7 @@ function shadowCard(s) {
 function sheetMission(s) {
   const M = V.mis || (V.mis = {}), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const whoO = M.who ? BL.missionWho(s, M.who) : null;
-  if (!M.type) return `<h2>${whoO ? `Send ${esc(whoO.name)}` : "Send on a mission"}</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, ${whoO ? "they" : "your agent"} may be caught${whoO ? "" : ", and may talk"}.</p>${!whoO ? shadowCard(s) : ""}${Object.keys(C.MISSIONS).filter(k => (C.MISSIONS[k].tgt !== "held" || (s.held || []).length) && (!M.who || BL.operatives(s, k).some(o => o.ref === M.who))).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k).filter(o => !M.who || o.ref === M.who); return `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`; }).join("")}${close}`;
+  if (!M.type) return `<h2>${whoO ? `Send ${esc(whoO.name)}` : "Send on a mission"}</h2><p class="muted small">Missions take one or two seasons and cost gold up front. If it goes wrong, ${whoO ? "they" : "your agent"} may be caught${whoO ? "" : ", and may talk"}.</p>${!whoO ? shadowCard(s) : ""}${more("mis", Object.keys(C.MISSIONS).filter(k => (C.MISSIONS[k].tgt !== "held" || (s.held || []).length) && (!M.who || BL.operatives(s, k).some(o => o.ref === M.who))).map(k => { const T = BL.missionTargets(s, k), O = BL.operatives(s, k).filter(o => !M.who || o.ref === M.who); return [T.length && O.length ? 0 : 1, `<button class="btn" data-a="misset" data-k="type" data-v="${k}" ${T.length && O.length ? "" : "disabled"}><b>${esc(C.MISSIONS[k].name)}</b><span>${esc(C.MISSIONS[k].desc)}${!T.length ? " (No targets.)" : !O.length ? " (No one free to send.)" : ""}</span></button>`]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]))}${close}`;   // v2.0.2: what you can send first; past six fold
   const T = BL.missionTargets(s, M.type);
   if (!M.key) return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(C.MISSIONS[M.type].desc)}</p>${T.map(t => `<button class="btn" data-a="misset" data-k="key" data-v="${esc(t.key)}"><b>${esc(t.name)}</b><span>${fmt(BL.missionCost(s, M.type, t.key))} gold${t.house && t.house !== "church" && s.intr.net[t.house] ? " · your network is there" : ""}</span></button>`).join("")}<button class="btn center" data-a="misset" data-k="type" data-v=""><b>Back</b></button>`;
   const t = T.find(x => x.key === M.key), cost = BL.missionCost(s, M.type, M.key);
@@ -1408,16 +1431,16 @@ function sheetPillar(s) {
   if (!w) return `<h2>The Pillars</h2><p class="muted small">They're no longer among your Pillars.</p>${back}`;
   const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null;   // v1.8.16 (Renzio): deeds live in the Book, not on the page
   return `<h2>${esc(w.name)}</h2><p class="small muted" style="margin:0 0 8px">${w.keeper ? "First Pillar. " : ""}${BL.wallTier(w.bond)}${w.knows ? ". Knows what you are" : ""}.</p>${bar(w.bond, 100, "#d8ac3c")}
-    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd>${BL.buildText ? `<dt>Build</dt><dd>${esc(BL.buildText(w))}${C.BUILDS[BL.buildOf(w)].desc ? ` <span class="dim small">· ${esc(C.BUILDS[BL.buildOf(w)].desc)}</span>` : ""}</dd>` : ""}<dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
+    ${ptabs("pillar", [["who", "Who", `    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd>${BL.buildText ? `<dt>Build</dt><dd>${esc(BL.buildText(w))}${C.BUILDS[BL.buildOf(w)].desc ? ` <span class="dim small">· ${esc(C.BUILDS[BL.buildOf(w)].desc)}</span>` : ""}</dd>` : ""}<dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
     ${BL.postOf ? (() => { const cur = BL.postOf(s, w), kp = BL.keeperOf(s), fam = BL.hasFamily(s);
       return `<h3 class="sub" style="margin-top:16px">Post ${ibtn("i-post")}</h3>${itxt("i-post", "At your side they ride with you in battle and stop knives. With your family they guard your heir and spouse. In the yard they drill (slow sword progress) and your own keep holds out longer under siege. Your First Pillar arranges the posts unless you set one yourself.")}<p class="small muted" style="margin:0 0 6px">${cur === "away" ? "Away on your business." : `${esc(C.POSTS[cur].name)}${w.postSet ? ", where you put them" : `, where ${kp && !w.keeper ? esc(kp.name) : "the Pillars"} put them`}.`}</p>
       ${w.held && BL.heldBy ? `<p class="small" style="color:var(--bad)">${esc(BL.heldBy(s, w))}. See Your people held, under Shadows.</p>` : ""}${cur === "away" ? "" : `<div class="row">${["you", "family", "yard"].map(p => `<button class="btn center${cur === p && w.postSet ? " primary" : ""}" data-a="post" data-id="${w.id}" data-p="${p}" ${p === "family" && !fam ? "disabled" : ""}><b>${esc(C.POSTS[p].short)}</b>${p === "family" && !fam ? "<span>No family yet</span>" : cur === p ? "<span>Here now</span>" : ""}</button>`).join("")}</div>${w.postSet ? `<button class="btn center" data-a="post" data-id="${w.id}" data-p="auto"><b>Let ${kp && !w.keeper ? esc(kp.name.replace(/^(Ser|Dame) /, "")) : "the Pillars"} decide</b></button>` : ""}`}`; })() : ""}
-    <h3 class="sub" style="margin-top:18px">Before the Pillars</h3>${BL.beforeDeeds(w).map(l => `<p class="small" style="margin:3px 0">· ${esc(cap1(l))}</p>`).join("")}
+`], ["story", "Their story", `    <h3 class="sub" style="margin-top:4px">Before the Pillars</h3>${BL.beforeDeeds(w).map(l => `<p class="small" style="margin:3px 0">· ${esc(cap1(l))}</p>`).join("")}
     <h3 class="sub" style="margin-top:16px">In your Pillars</h3><p class="small" style="margin:3px 0">${pg && !pg.old ? `Sworn ${esc(pg.sworn)}, to ${esc(pg.ruler)}.` : "Sworn before the Book was kept."} ${esc(cap1(w.why || (pg && pg.why) || ""))}</p>
     <p class="small muted" style="margin:3px 0">${w.battles ? `Rode in ${w.battles} battle${w.battles === 1 ? "" : "s"} at your side.` : "No battles at your side yet."}</p>
     <button class="btn center" data-a="sheet" data-s="book"><b>Their deeds, in the Book of Pillars</b><span>${pg && pg.deeds.length ? `${pg.deeds.length} written` : "Nothing written yet"}</span></button>
-    <div class="row" style="margin-top:10px"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}</div>${sparBtn(s, "wall:" + w.id)}${pillarMisBtn(s, w)}
-    ${V.relAsk === w.id ? `<div class="co" style="border-color:var(--bad);margin-top:14px"><p class="small" style="margin:0 0 8px">Release ${esc(w.name)} from vows meant for life? ${w.sex === "f" ? "She" : "He"} leaves your service, and the Book keeps ${w.sex === "f" ? "her" : "his"} page.</p><div class="row"><button class="btn center" data-a="wallrelease" data-id="${w.id}" style="border-color:var(--bad)"><b>Yes, release</b></button><button class="btn center" data-a="relno"><b>Keep them</b></button></div></div>` : `<button class="btn center" data-a="relask" data-id="${w.id}" style="margin-top:14px;border-color:var(--bad)"><b>Release from the Pillars</b></button>`}${back}`;
+`], ["orders", "Orders", `    <div class="row" style="margin-top:0"><button class="btn center" data-a="wallgift" data-id="${w.id}" ${w.gift > s.turn - 4 ? "disabled" : ""}><b>A gift</b><span>60 gold</span></button>${!w.conKnown || !w.flawKnown ? `<button class="btn center" data-a="vet" data-id="${w.id}" data-h="spy" ${K.seats.spymaster && !w.spied ? "" : "disabled"}><b>Spymaster</b><span>Look into them</span></button>` : ""}${!w.keeper && K.wall.length > 1 ? `<button class="btn center" data-a="keeper" data-id="${w.id}"><b>Make First Pillar</b></button>` : ""}</div>${sparBtn(s, "wall:" + w.id)}${pillarMisBtn(s, w)}
+    ${V.relAsk === w.id ? `<div class="co" style="border-color:var(--bad);margin-top:14px"><p class="small" style="margin:0 0 8px">Release ${esc(w.name)} from vows meant for life? ${w.sex === "f" ? "She" : "He"} leaves your service, and the Book keeps ${w.sex === "f" ? "her" : "his"} page.</p><div class="row"><button class="btn center" data-a="wallrelease" data-id="${w.id}" style="border-color:var(--bad)"><b>Yes, release</b></button><button class="btn center" data-a="relno"><b>Keep them</b></button></div></div>` : `<button class="btn center" data-a="relask" data-id="${w.id}" style="margin-top:14px;border-color:var(--bad)"><b>Release from the Pillars</b></button>`}`]], { always: 1, first: "who" })}${back}`;
 }
 // 16 Dec (Renzio): send a Pillar on a mission from their own page
 function pillarMisBtn(s, w) {
@@ -1630,28 +1653,28 @@ function loreSheet(s) {
   const spy = s.court && s.court.seats && s.court.seats.spymaster;
   return `<div class="hrow">${bannerSVG(H.banner, 34)}<div class="grow"><h2 style="margin:0">House ${esc(H.name)}</h2><p class="small muted" style="margin:0">"${esc(H.words)}"</p></div></div>
     <p class="small muted" style="margin:8px 0">${esc(H.desc)}</p>
-    <dl class="kv"><dt>Seat</dt><dd>${esc(HNm(H.seat))}${seatHeld && seatHeld !== k ? ` <span class="pill bad">held by ${seatHeld === "you" ? "you" : esc(C.HOUSES[seatHeld] ? C.HOUSES[seatHeld].name : seatHeld)}</span>` : ""}</dd>
+    ${ptabs("lore", [["house", "The house", `    <dl class="kv"><dt>Seat</dt><dd>${esc(HNm(H.seat))}${seatHeld && seatHeld !== k ? ` <span class="pill bad">held by ${seatHeld === "you" ? "you" : esc(C.HOUSES[seatHeld] ? C.HOUSES[seatHeld].name : seatHeld)}</span>` : ""}</dd>
       <dt>Sworn to</dt><dd>${k === "caddoc" ? "The royal house" : s.crown && s.crown.house === "you" ? "You" : W.war ? "At war with you" : "The Crown"}</dd>
       ${s.title >= 4 ? `<dt>Opinion of you</dt><dd>${Math.round(W.op)} · ${W.op >= 60 ? "Close" : W.op >= 25 ? "Friendly" : W.op > -25 ? "Wary" : W.op > -60 ? "Cold" : "Hostile"}${opBar((W.op + 100) / 2)}</dd>` : ""}
       <dt>Swords</dt><dd>${N.men}</dd><dt>Rents a season</dt><dd>${N.gold} gold</dd><dt>Harvest a season</dt><dd>${N.food} food</dd><dt>Lands</dt><dd>${N.lands} holding${N.lands === 1 ? "" : "s"}</dd></dl>
     <p class="tiny dim" style="margin:2px 0 6px">${N.known ? "Exact: you have eyes in their hall." : "A rough guess. Your spymaster, an alliance or a marriage would tell you more."}</p>
     ${spy ? `<button class="btn" data-a="dighouse" data-h="${k}" ${W.dug > s.turn - 4 || s.gold < 80 ? "disabled" : ""}><b>Have your spymaster dig</b><span>80 gold. Exact numbers, and which of their lords lean elsewhere.</span></button>` : ""}
-    <h3 class="sub">The family</h3>${famRows || '<p class="small dim">No one left.</p>'}
     ${blades.length ? `<h3 class="sub">Starfall blades</h3>${blades.map(b => `<p class="small" style="margin:3px 0"><b>${esc(C.BLADES[b].name)}</b>, at ${esc(HNm(s.crown.blades[b].at))}. <span class="muted">${esc(C.BLADES[b].desc)}</span></p>`).join("")}` : ""}
-    ${loreCourt(s, k)}
     ${sworn ? `<h3 class="sub">Sworn houses</h3>${sworn}` : ""}
-    <h3 class="sub">History ${ibtn("lorehist")}</h3>${OPEN.lorehist ? past : `<p class="tiny dim" style="margin:0">Tap the i for their story.</p>`}
+`], ["people", "People", `    <h3 class="sub">The family</h3>${famRows || '<p class="small dim">No one left.</p>'}
+    ${loreCourt(s, k)}
+`], ["past", "History", past || '<p class="small dim">Nothing written.</p>']], { always: 1, first: "house" })}
     <button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
 }
 const R2 = C.RANKS;
 function tabChron(s) {
   const list = s.chronicle.slice().reverse();
-  const bat = s.battles.slice().reverse().slice(0, 12);
+  const bat = s.battles.slice().reverse().slice(0, V.batN || 6);
   const who = esc(s.dyn && s.dyn.gen > 1 && s.house ? "House " + s.house.name : s.hero.name), line = e => `<p class="${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`;
-  const big = list.filter(e => e.big), n = V.chronN || 30;
+  const big = list.filter(e => e.big), n = V.chronN || 12;   // v2.0.2: a screen's worth, then Show more
   const P1 = `<div class="card chron"><h2>The great moments of ${who}</h2>${big.slice(0, n).map(line).join("") || '<p class="small muted">Nothing worth a song yet.</p>'}${big.length > n ? `<button class="btn center" data-a="chronmore"><b>Show more</b><span>${fmt(big.length - n)} older</span></button>` : ""}</div>`;
   const P2 = `<div class="card chron"><h2>Everything, newest first</h2>${list.slice(0, n).map(line).join("")}${list.length > n ? `<button class="btn center" data-a="chronmore"><b>Show ${Math.min(30, list.length - n)} more</b><span>${fmt(list.length - n)} older entries</span></button>` : ""}</div>`;
-  const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? (b.rounds.length && b.start ? window.BLM.replay(b, s) + (SET.motion ? `<button class="btn center" data-a="replay" data-id="${esc(b.id)}" style="margin:0 0 6px"><b>Replay</b></button>` : "") : window.BLM.battle(b, s)) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}</div>` : ""}`;
+  const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${fmt(b.start.you)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? (b.rounds.length && b.start ? window.BLM.replay(b, s) + (SET.motion ? `<button class="btn center" data-a="replay" data-id="${esc(b.id)}" style="margin:0 0 6px"><b>Replay</b></button>` : "") : window.BLM.battle(b, s)) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${fmt(r.menYou)} v ${fmt(r.menThem)})`).join(" · ")}</p>` : ""}`, "row-fold")).join("")}${s.battles.length > bat.length ? `<button class="btn center" data-a="batmore"><b>Show more</b><span>${fmt(s.battles.length - bat.length)} older</span></button>` : ""}</div>` : ""}`;
   return sections(s, "chron", [["chap", "Chapters", chapCard(s)], ["big", "Great moments", P1], ["all", "Everything", P2], ["battles", "Battles", P3], ["tree", "Family tree", treeCard(s)]]);
 }
 
@@ -1894,7 +1917,7 @@ function renderSheet(name) {
   } else if (name === "seat") {
     h = seatDetail(s, V.seatK) + close;
   } else if (name === "recruit") {
-    h = `<h2>Recruit</h2><p class="muted small">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · wages ${fmt(Math.round(BL.wages(s)))} a season. New men are paid from next season.</p>${s.title >= 4 && BL.bandOffers ? bandOffersHtml(s) + `<h3 class="grp">Loose sellswords on wages</h3><p class="tiny dim" style="margin:0 0 6px">Men hired one by one, paid every season. They join your sellswords on wages.</p>` : ""}
+    h = `<h2>Recruit</h2><p class="muted small">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · wages ${fmt(Math.round(BL.wages(s)))} a season. New men are paid from next season.</p>${(() => { const loose = `
     ${(() => { const T = ["infantry", "archers", "cavalry"], cur = T.includes(V.rtype) ? V.rtype : "infantry";   // v1.3.9 (Renzio): switch between kinds
       return `<div class="seg" style="margin-bottom:10px">${T.map(t => `<button data-a="rtype" data-t="${t}" class="${cur === t ? "on" : ""}">${esc(C.UNITS[t].name)}</button>`).join("")}</div>`; })()}
     ${["infantry", "archers", "cavalry"].filter(t => t === (["infantry", "archers", "cavalry"].includes(V.rtype) ? V.rtype : "infantry")).map(t => { const u = C.UNITS[t], pool = s.pool[t], cos = s.companies.filter(c => c.type === t && (s.title < 4 || (!c.house && !c.band && !c.levy)));   // v1.4: new hires only join sellswords on wages
@@ -1906,7 +1929,8 @@ function renderSheet(name) {
         <input type="text" inputmode="numeric" pattern="[0-9]*" id="n_${t}" data-max="${cash}" value="${n}" aria-label="How many ${esc(u.plural)}">
         <button class="btn center" data-a="nstep" data-t="${t}" data-d="1" aria-label="One more">+</button><button class="btn center" data-a="nstep" data-t="${t}" data-d="10" aria-label="10 more">+10</button></div>
         <div id="rprev_${t}">${recruitPreview(s, t, n)}</div>
-        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}${close}`;
+        <div class="row"><button class="btn primary center" data-a="hire" data-t="${t}" data-n="${n}" ${n > 0 ? "" : "disabled"}><b>Hire ${fmt(n)}</b><span>${fmt(Math.ceil(n * u.hire * BL.hireMult(s, t)))} gold</span></button><button class="btn center" data-a="hire" data-t="${t}" data-n="${max}" ${max > 0 ? "" : "disabled"}><b>Max you can keep (${fmt(max)})</b><span>${fmt(Math.ceil(max * u.hire * BL.hireMult(s, t)))} gold</span></button></div>`; })()}</div>`; }).join("")}`;   // v2.0.2: a lord's Recruit in two pages: free companies, loose sellswords
+      return s.title >= 4 && BL.bandOffers ? ptabs("recruit", [["bands", "Free companies", bandOffersHtml(s), (BL.bandOffers(s) || []).length], ["loose", "Sellswords on wages", `<p class="tiny dim" style="margin:0 0 6px">Men hired one by one, paid every season. They join your sellswords on wages.</p>${loose}`]], { first: "loose" }) : loose; })()}${close}`;
   } else if (name === "vetres") {   // v1.3.8: what your spymaster, the gossip or their mind turned up
     const R = V.vetRes || { title: "", text: "" };
     h = `<h2>${esc(R.title)}</h2><p style="font-size:16px">${esc(R.text)}</p><p class="tiny dim">Kept in their file under About them.</p><div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${R.id}"><b>About them</b></button><button class="btn primary center" data-a="vetback"><b>Back</b></button></div>`;
@@ -2018,7 +2042,7 @@ function renderPick(s) {
   if (id === "hunt_guest") return pickHuntGuest(s);
   if (id === "dig") return pickDig(s);
   if (id === "gloam") return pickGloam(s);
-  if (id === "study") return `<h2>Study</h2>${s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]).map(b => `<button class="btn" data-a="go" data-id="study" data-o="${b}"><b>${esc(C.BOOKS[b].name)}</b><span>${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.${s.study && s.study.book === b ? " Half read." : ""}</span></button>`).join("")}${close}`;
+  if (id === "study") return `<h2>Study</h2>${more("study", s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]).map(b => `<button class="btn" data-a="go" data-id="study" data-o="${b}"><b>${esc(C.BOOKS[b].name)}</b><span>${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.${s.study && s.study.book === b ? " Half read." : ""}</span></button>`))}${close}`;
   return close;
 }
 function pickWar(s) {
@@ -2115,7 +2139,7 @@ function sheetSend(s) {
   // v1.8.34: three pages (who rides, against what, how), with the odds and Send always under them
   const tgt = T.find(t => O.target === t.kind + ":" + t.id);
   const pWho = `<p class="tiny dim" style="margin:0 0 6px">Tap more than one to ride together.</p>${lords.map(id => `<button class="btn ${O.lords.includes(id) ? "primary" : ""}" data-a="sendset" data-k="lord" data-v="${id}"><b>${esc(R.hold[id].lord.name)}</b><span>${fmt(R.hold[id].levy)} levies · ${BL.opTier(R.hold[id].lord.op)} · ${esc(R.hold[id].lord.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`).join("")}`;
-  const pAgainst = `${T.length ? T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))} ${sendPill(s, O, t)}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.${t.kind === "holding" ? ` ${esc(keepDist(s, t.id))}` : ""}</span></button>${t.kind === "holding" ? `<button class="chip" data-a="keep" data-id="${t.id}" style="margin:-4px 0 8px">Details: ${esc(HNm(t.id))}</button>` : ""}`).join("") : `<p class="small muted">Nothing to send him against.</p>`}`;
+  const pAgainst = `${T.length ? more("send", T.filter((t, i) => i < 6 || (t.kind === "holding" && isProvSeat(t.id))).map(t => `<button class="btn ${O.target === t.kind + ":" + t.id ? "primary" : ""}" data-a="sendset" data-k="target" data-v="${t.kind}:${t.id}"><b>${esc(label(t))} ${sendPill(s, O, t)}</b><span>About ${fmt(t.men)} ${t.kind === "holding" ? "in the field, then a siege" : "of them"}. ${many ? "They bring" : "He brings"} ~${fmt(brings)}.${t.kind === "holding" ? ` ${esc(keepDist(s, t.id))}` : ""}</span></button>${t.kind === "holding" ? `<button class="chip" data-a="keep" data-id="${t.id}" style="margin:-4px 0 8px">Details: ${esc(HNm(t.id))}</button>` : ""}`), 4) : `<p class="small muted">Nothing to send him against.</p>`}`;   // v2.0.2: past four, the rest fold
   const pHow = `<label class="lab" style="margin-top:0">Orders</label><div class="seg">${Object.keys(C.ORDERS).map(k => `<button data-a="sendset" data-k="orders" data-v="${k}" class="${(O.orders || "careful") === k ? "on" : ""}">${esc(C.ORDERS[k].name)}</button>`).join("")}</div>
   <p class="tiny dim">${esc(C.ORDERS[O.orders || "careful"].desc)}</p>
   <label class="lab">A captain at his side</label><div class="seg"><button data-a="sendset" data-k="co" data-v="" class="${!O.co ? "on" : ""}">None</button>${s.companies.filter(c => c.captain && c.men > 0 && !BL.awayCompanies(s).includes(c.id)).slice(0, 3).map(c => `<button data-a="sendset" data-k="co" data-v="${c.id}" class="${+O.co === c.id ? "on" : ""}">${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>
@@ -2795,7 +2819,8 @@ function handle(a, d, el) {
     case "takegift": if (!window.confirm || window.confirm("Ask for the undying gift? It can't be given back.")) { const t = BL.takeGift(s); s.report = [t]; s.repDate = "The crypt"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "lich": if (!window.confirm || window.confirm("Open the Lich's door? It never closes again.")) { const t = BL.openLichDoor(s); s.report = [t]; s.repDate = "The Lich's door"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "askans": deedRes("Your answer", () => BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
-    case "chronmore": V.chronN = (V.chronN || 30) + 30; rerender(); return;
+    case "chronmore": V.chronN = (V.chronN || 12) + 30; rerender(); return;
+    case "batmore": V.batN = (V.batN || 6) + 12; rerender(); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
     case "watchcmd": toast(BL.watchReplace(s)); changed({ keep: true }); return;
@@ -2930,5 +2955,5 @@ refreshMeta().then(render);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude/.test(location.hostname)) {
   try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 }
-window.__BL_UI = { get S() { return S; }, V, render, start: s => startGame(s) };
+window.__BL_UI = { get S() { return S; }, V, OPEN, render, start: s => startGame(s) };
 })();

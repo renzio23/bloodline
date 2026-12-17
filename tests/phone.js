@@ -8,7 +8,9 @@ const ACT = /^\[data-a="act"\]\[data-id="([^"]+)"\](:not\(\[disabled\]\))?$/;
 // they print last and fail the run (the gate reads the last line)
 let HANDLER = 0;
 process.on("exit", () => { if (HANDLER) { console.log(`HANDLER ERRORS: ${HANDLER} tap(s) threw (see above)`); process.exitCode = 1; } });
-module.exports = function phone(page) {
+module.exports = function phone(page, opt = {}) {
+  // v2.0.2: pages taller than 1.5 screens fold their cards; the tests tap inside them, so they see every card open (the length test, opt.fold, keeps the folding)
+  if (!opt.fold) page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = ".card.shut>:not(h2){display:revert!important}"; document.head.appendChild(st); }));
   const loc = page.locator.bind(page);
   page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|net::|TEST-BOUNDARY/.test(m.text())) { HANDLER++; console.log("HANDLER ERROR:", m.text().slice(0, 300)); } });
   const seed = process.env.SEED === "random" ? null : (+process.env.SEED || 20261209) >>> 0;
@@ -38,7 +40,11 @@ module.exports = function phone(page) {
       if (await loc("#sheet:not([hidden])").count()) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); }
       return false;
     }
-    if (await loc("#sheet:not([hidden])").count()) return false;
+    if (await loc("#sheet:not([hidden])").count()) {   // v2.0.2: a pop-up in pages: look through each page
+      const pt = await loc('#sheet [data-a="ptab"]').count();
+      for (let i = 0; i < pt; i++) { await loc('#sheet [data-a="ptab"]').nth(i).click(); await page.waitForTimeout(60); if (await visible(sel)) return true; }
+      return false;
+    }
     const pills = await loc('[data-a="sec"]').count();
     for (let i = 0; i < pills; i++) { await loc('[data-a="sec"]').nth(i).click(); await page.waitForTimeout(60); if (await visible(sel)) return true; }
     return false;

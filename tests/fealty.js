@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.0.1"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.0.2"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -149,8 +149,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       else { await rc.scrollIntoViewIfNeeded(); await shot("16-rising"); await rc.locator('[data-a="backrise"][data-k="gold"]').click(); await page.waitForTimeout(150); await back();
         if (!(await ev(id => window.BL.risingAt(window.__BL_UI.S, id).gold, r.rid))) errors.push(`${tag}: backing the rising with gold didn't take`); }
       // the house's history and the alliance show
-      await ev(h => { window.__BL_UI.V.loreHouse = h; window.__BL_UI.V.sheet = "lore"; window.__BL_UI.render(); }, r.h); await page.waitForTimeout(150); await shot("17-lore-fallen");
+      await ev(h => { window.__BL_UI.V.loreHouse = h; window.__BL_UI.V.sheet = "lore"; window.__BL_UI.render(); }, r.h); await page.waitForTimeout(150); await page.locator('#sheet [data-a="ptab"][data-v="people"]').click(); await page.waitForTimeout(100); await shot("17-lore-fallen");
       if (!(await page.locator("#sheet", { hasText: "your ward" }).count())) errors.push(`${tag}: the house's family doesn't show the heir as your ward`);
+      await page.locator('#sheet [data-a="ptab"][data-v="past"]').click(); await page.waitForTimeout(100);   // v2.0.2: History is its own page
       { const ib = page.locator('#sheet [data-a="info"][data-k="lorehist"]'); if (await ib.count() && !(await ev(() => document.querySelector("#sheet").textContent.includes("The family was taken")))) { await ib.first().click(); await page.waitForTimeout(150); } }
       if (!(await ev(() => document.querySelector("#sheet").textContent.includes("The family was taken")))) errors.push(`${tag}: the house's history doesn't say the family was taken`);
       await back(); await tap('[data-a="tab"][data-t="realm"]');

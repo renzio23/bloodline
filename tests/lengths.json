@@ -1,22 +1,4 @@
 {
- "page home": 2205,
- "pop send": 2125,
- "pop recruit": 1958,
- "pop pick:study": 1273,
- "pop pick:hunt_guest": 1358,
- "page hero/arts": 2187,
- "page army/forces": 1305,
- "page army/cos": 1365,
- "page court/lords": 2186,
- "page court/family": 2448,
- "page court/shadows": 2478,
- "pop mission": 1819,
- "page court/wall": 1280,
- "pop pillar": 1434,
- "pop lore": 1556,
- "page realm/houses": 2168,
- "page realm/north": 1428,
- "page chron/big": 2301,
- "page chron/all": 2280,
- "page chron/battles": 2341
+ "page home": 2054,
+ "page court/wall": 1280
 }

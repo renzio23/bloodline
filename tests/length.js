@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  require("./phone.js")(page);
+  require("./phone.js")(page, { fold: 1 });
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   page.on("dialog", d => d.dismiss());
   await page.goto("http://localhost:8780/"); await page.waitForSelector("text=New life");
@@ -40,7 +40,7 @@ const server = http.createServer((q, r) => {
       const U = window.__BL_UI; U.start(window.BL.load(t)); const s = U.S;
       s.pending = null; s.stack = []; s.newborns = null; U.V.sheet = null; U.V.cres = null; U.V.wantLedger = 0; U.render(); return window.BL.serialize(s);
     }, txt);
-    const restore = async (tab, sec) => page.evaluate(([t, tab, sec]) => { const U = window.__BL_UI; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; Object.assign(U.V, { sheet: null, cres: null, wantLedger: 0, pick: null, tab }); U.V.sec = U.V.sec || {}; if (sec) U.V.sec[tab] = sec; try { U.render(); } catch (e) { console.error("render " + tab + "/" + sec + ": " + e.message); } window.scrollTo(0, 0); }, [snap, tab, sec]);
+    const restore = async (tab, sec) => page.evaluate(([t, tab, sec]) => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; Object.assign(U.V, { sheet: null, cres: null, wantLedger: 0, pick: null, tab }); U.V.sec = U.V.sec || {}; if (sec) U.V.sec[tab] = sec; try { U.render(); } catch (e) { console.error("render " + tab + "/" + sec + ": " + e.message); } window.scrollTo(0, 0); }, [snap, tab, sec]);
     const sheetKey = () => page.evaluate(() => { const V = window.__BL_UI.V, sh = document.getElementById("sheet"); if (!sh || sh.hidden) return null; return { k: V.sheet + (V.sheet === "pick" && V.pick ? ":" + V.pick : V.sheet === "acts" && V.grpK ? ":" + V.grpK : ""), h: sh.scrollHeight }; });
     for (const tab of ["home", "hero", "army", "court", "realm", "chron"]) {
       await restore(tab, null);
@@ -78,7 +78,7 @@ const server = http.createServer((q, r) => {
     if (d.strip < 4 || d.top !== 3 || d.topics < 3) errors.push(`season digest: ${JSON.stringify(d)}`); }
   // v2.0.1: previews (a tile's detail, each delve in the picker) and the why line on a result
   { const f = path.join(ROOT, "saves", "v1.8.32-world-1.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
-    await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.render(); }, txt);
+    await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.render(); }, txt);
     await page.click('[data-a="grp"][data-k="venture"]'); await page.click('#sheet [data-a="tile"][data-id="pit"]'); await page.waitForTimeout(400);
     const pv = await page.$$eval("#sheet .pv .pvc", L => L.map(x => x.textContent));
     if (!pv.some(x => /^Wins /.test(x)) || !pv.some(x => /^Gold /.test(x))) errors.push(`pit preview: ${JSON.stringify(pv)}`);

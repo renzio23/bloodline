@@ -351,3 +351,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## Previews and why-lines (v2.0.1, 17 Dec)
 - **Previews come from the rules, not from text.** Each action is played out a dozen times on copies of your game with their own luck, and the preview shows what usually happens (odds first, then the biggest changes, as ranges). Fights are played the plain way, so the odds say "playing it plain": reading tells well beats them. Events that ask you something are never answered for you; the preview just says something may come up. This can't drift from the real rules, and it covers every action at once.
 - **Every result says why** in one line: the odds of the hosts and what broke, what your sword did, or the change furthest from usual.
+
+## One screen per page (v2.0.2, 17 Dec)
+- A page never asks you to scroll past 1.5 phone screens to find the thing you came for. Tall pages fold their cards (tallest first) into title rows; you open what you want. The actions of the season, the chapter and last season's digest always stay open.
+- Lists show six, then "N more". Pop-ups about one person or house come in pages (who they are, their story, what you can do).

@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.0.1"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.0.2"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -61,7 +61,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await has('[data-a="pillar"]'))) errors.push(`${tag}: no Details on a Pillar`);
     else { await page.locator('[data-a="pillar"]').last().scrollIntoViewIfNeeded(); await shot("03a-pillar-rows"); await page.locator('[data-a="pillar"]').last().click(); await page.waitForTimeout(150);
       if (await has('#sheet [data-a="info"][data-k="i-post"]')) { await tap('#sheet [data-a="info"][data-k="i-post"]'); if (!(await page.locator('#sheet .itxt', { hasText: "In the yard they drill" }).count())) errors.push(`${tag}: the post's (i) doesn't open`); } else errors.push(`${tag}: no (i) by Post`);
-      for (const x of ["Weapon", "Build", " cm", "Before the Pillars", "In your Pillars"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the Pillar's page has no ${x}`);
+      for (const x of ["Weapon", "Build", " cm", "Before the Pillars", "In your Pillars"]) { if (x === "Before the Pillars" && (await page.locator('#sheet [data-a="ptab"][data-v="story"]').count())) { await page.locator('#sheet [data-a="ptab"][data-v="story"]').click(); await page.waitForTimeout(80); }   // v2.0.2: their story is its own page
+        if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the Pillar's page has no ${x}`); }
       await shot("03b-pillar-page");
       // 16 Dec (Renzio): Send on a mission from the page; Release at the very bottom, with an in-game check
       if (!(await has('#sheet [data-a="wallmis"]'))) errors.push(`${tag}: no Send on a mission on the Pillar page`);
