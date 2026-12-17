@@ -100,6 +100,16 @@ const server = http.createServer((q, r) => {
       const B = window.BL.rentBreak(U.S, U.V.keepId), prod = B.rows.reduce((m, x) => m * x.x, B.base);
       return { total: +b.dataset.rent, prod: Math.round(prod), names: B.rows.map(x => x.name).length, back: !!document.querySelector('#sheet [data-a="keepback"]') }; }, txt);
     if (r.err || r.total !== r.prod || !r.back) errors.push(`rent breakdown: ${JSON.stringify(r)}`); }
+  // v2.2.0: the season's agenda: Home's You slot leads with up to 3 suggestions, each with a reason
+  { const f = path.join(ROOT, "saves", "v1.8.2-5.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "home"; U.render();
+      const B = [...document.querySelectorAll(".sugg .btn.sug")]; return { n: B.length, why: B.map(b => (b.querySelector("span") || {}).textContent || "") }; }, txt);
+    if (r.n < 1 || r.n > 3 || r.why.some(w => !w)) errors.push(`agenda suggestions: ${JSON.stringify(r)}`); }
+  // v2.2.1: Rumours on Realm > News: each lead has what people say and how to follow it
+  { const f = path.join(ROOT, "saves", "v1.8.2-5.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null; U.V.tab = "realm"; U.V.sec = Object.assign(U.V.sec || {}, { realm: "news" }); U.render();
+      const c = document.querySelector("[data-rumours]"); return { n: c ? +c.dataset.rumours : 0, rows: c ? c.querySelectorAll(".co").length : 0, want: window.BL.rumours(U.S).length }; }, txt);
+    if (!r.want || r.n !== r.want || !r.rows) errors.push(`rumours: ${JSON.stringify(r)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

@@ -362,3 +362,8 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - The old rents x1.5 patch is kept as a design: **your demesne**, the lands you hold yourself, pay you in full and half again; lands under a sworn lord pay you 12% tribute.
 - Lord opinion is four tiers (Loyal, Lukewarm, Resentful, Hostile). Rules that depend on a lord's opinion step at those lines, so moving a tier is the change you feel. The tier's line on screen is the rule, written once in `C.OP_TIERS`.
 - **One Errands board (v2.1.1).** Every way to send someone else (a mission by an agent, a shadow or a Pillar; a sworn lord's campaign; hired adventurers) starts from one pop-up, which also lists everyone who's out. The kinds stay distinct underneath (a Pillar is loud, a shadow costs mana, a lord may lie about losses, adventurers see what you are); the board only answers "who can I send, and who's away?" in one place.
+
+## The season's agenda (v2.2.0, 2.0 phase 3)
+- Each season Home suggests up to 3 actions for you and 2 for your companies, each with a one-line reason. Order: what needs you now (suspicion, wounds, trouble), then what your pinned ambition asks, then training. Suggestions never hide anything: every action stays one tap away under "Everything else". The rules are a table in agenda.js (`NEEDS`, `FOR`), easy to retune.
+- Home shows the state meters as tiers (the people, your men, suspicion), and only Health and Mana as bars.
+- **Rumours (v2.2.1).** Hidden content gets a visible lead, never a silent roll: what people say, and how to follow it, with the true odds. A new hidden thing must add its rumour to rumours.js (`RUMOURS`).

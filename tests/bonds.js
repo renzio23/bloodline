@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.1.1"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.2.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // sparring on the train sheet
     { const g = page.locator('[data-a="grp"]'), n = await g.count(); for (let i = 0; i < n; i++) { if (await page.locator('#sheet:not([hidden])').count()) await back(); await g.nth(i).click(); await page.waitForTimeout(80); if (await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').count()) break; }
       await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').first().click(); await page.waitForTimeout(150); }
-    const sp = page.locator('[data-a="spar"][data-r^="cap"]').first();
+    const sp = page.locator('#sheet [data-a="spar"][data-r^="cap"]').first();
     if (!(await sp.count())) errors.push(`${tag}: no sparring partners on the train sheet`); else { await sp.click(); await page.waitForTimeout(120); }
     await shot("01-spar");
     await page.locator('[data-a="act"][data-id="train_sword"][data-ok="1"]').first().click(); await page.waitForTimeout(200);

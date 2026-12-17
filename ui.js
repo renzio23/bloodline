@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.1.1";              // keep in step with sw.js
+const APP_VERSION = "v2.2.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -196,7 +196,7 @@ function fitPage() {
   const cards = [...main.querySelectorAll(":scope > .card")].filter(c => c.querySelector(":scope > h2") && !c.dataset.keep && !c.classList.contains("chapline") && !c.querySelector('[data-a="endturn"]'));
   for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0) c.classList.add("shut"); }
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
-    if (cards.filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open
+    if ([...main.querySelectorAll(":scope > .card")].filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open (v2.2.0: counting cards that can't fold, like the season card)
     const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
     if (!c) break; c.classList.add("shut");
   }
@@ -229,13 +229,21 @@ function statsBlock(s) {
     ${s.origin ? `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div><div class="stat"><div class="k">Infamy</div><div class="v">${fmt(s.infamy)}</div></div>` : ""}
     ${prog}
   </div>
-  <div class="card" style="padding:10px 13px">
-    <div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
-    ${s.title >= 4 && BL.pop(s) ? `<div class="barrow"><span>The people</span><b style="color:${s.pop.fav < 35 ? "var(--warn)" : s.pop.fav >= 62 ? "var(--ok)" : "inherit"}">${esc(BL.favourTier(s.pop.fav))} · ${Math.round(s.pop.fav)}</b></div>${bar(s.pop.fav, 100, s.pop.fav < 22 ? "#ea6767" : s.pop.fav < 40 ? "#e3a44a" : "#74c487")}` : ""}
-    ${s.title >= 1 && BL.pop(s) && BL.men(s) ? `<div class="barrow"><span>Your men</span><b>${esc(BL.bondTier(s.pop.bond))}</b></div>${lfBar(s.pop.bond)}` : ""}
-    ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}
-    ${s.crown && s.crown.revealed ? `<div class="barrow"><span>Suspicion</span><b style="color:#a99cf5">Revealed · the Church wants you dead</b></div>` : `<div class="barrow"><span>Suspicion</span><b style="color:${s.suspicion >= 60 ? "var(--bad)" : s.suspicion >= 40 ? "var(--warn)" : "inherit"}">${esc(tier.name)} · ${Math.round(s.suspicion)}%</b></div>${bar(s.suspicion, 100, s.suspicion >= 60 ? "#ea6767" : s.suspicion >= 40 ? "#e3a44a" : "#7d7381")}`}` : ""}
-  </div>`;
+  <div class="card meters" style="padding:10px 13px">
+    <div class="grid2">
+      <div><div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}</div>
+      ${s.origin ? `<div><div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}</div>` : ""}
+    </div>
+    <div class="tierrow">${meterTiers(s, tier)}</div>
+    </div>`;
+}
+/* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
+function meterTiers(s, tier) {
+  const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
+  if (s.title >= 4 && BL.pop(s)) c.push(chip("The people", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
+  if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Your men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
+  if (s.origin) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
+  return c.join("");
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
 // v1.5.5 (Renzio): men by kind in the season pop-up: spearmen, archers, cavalry...
@@ -655,7 +663,7 @@ function handle(a, d, el) {
       V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
-    case "tile": V.tile = V.tile === d.id ? null : d.id; rerender(); return;
+    case "tile": case "sugt": V.tile = V.tile === d.id ? null : d.id; rerender(); return;   // v2.2.0: sugt = a suggestion on Home
     case "endforce": V.sheet = null; // falls through: end the season anyway
     case "endturn": {
       // v1.5.7 (Renzio): ask first if you still have actions this season

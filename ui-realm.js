@@ -88,6 +88,11 @@ function rentHtml(s, id) {
   return fold("rent-" + id, `<span class="hrow" style="width:100%"><span class="grow">Rents</span><b data-rent="${B.total}">${head}</b></span>`,
     `<dl class="kv"><dt>Base</dt><dd>${fmt(B.base)}</dd>${rows.map(x => `<dt>${esc(x.name)}</dt><dd>${chip(x.x)}</dd>`).join("")}<dt>Each season</dt><dd><b>${fmt(B.total)}</b>${trib != null ? `<br><span class="tiny dim">${trib ? `Its lord keeps it and pays you 12%: ${fmt(trib)}` : "Its lord pays you nothing until their opinion of you reaches 25"}</span>` : ""}</dd></dl>`);
 }
+/* v2.2.1 (2.0 plan: "Rumours instead of hidden chances"): what people say, and how to follow it up (rumours.js) */
+function rumoursCard(s) {
+  const L = BL.rumours ? BL.rumours(s) : []; if (!L.length) return "";
+  return `<div class="card" data-rumours="${L.length}"><h2>Rumours <span class="pill">${L.length}</span></h2>${more("rumours", L.map(r => `<div class="co"><p class="small" style="margin:0;font-style:italic">${esc(r.text)}</p><p class="tiny" style="margin:4px 0 0;color:${r.ready ? "var(--ok)" : "var(--soft)"}">${esc(r.how)}</p></div>`), 4)}</div>`;
+}
 function tabRealm(s) {
   const R = s.realm, sel = V.prov || (s.title >= 4 && BL.mineAll(s).length ? C.HOLDINGS[BL.mineAll(s)[0]].prov : BL.start(s).prov), P = C.PROVINCES[sel], own = BL.provOwner(s, sel);
   const lairName = k => C.CREATURES[k].name;
@@ -105,6 +110,7 @@ function tabRealm(s) {
       ${W.war ? `<div class="row"><button class="btn" data-a="peace" data-h="${k}" ${s.gold >= BL.peaceCost(s, k) ? "" : "disabled"}><b>Sue for peace</b><span>${fmt(BL.peaceCost(s, k))} gold. Each side keeps what it holds.</span></button><button class="btn" data-a="kneel" data-h="${k}"><b>Bend the knee</b><span>Swear to House ${esc(H.name)} and keep your lands.</span></button></div>` : ""}`, "row-fold"); }).join("")}</div>`;
   B.houses = worldCards(s) + B.houses;   // v1.8.32: the fallen, and risings in the realm
   B.houses += legendsCard(s);
+  B.news += rumoursCard(s);   // v2.2.1: leads for hidden things, with how to follow them
   if (R.news.length) B.news += `<div class="card">${fold("news", `<b>News of the realm</b> <span class="pill">${R.news.length}</span>`, R.news.map(t => `<p class="small" style="margin:4px 0">${esc(t)}</p>`).join(""))}</div>`;
   B.news += `<div class="card">${fold("local", `<b>Around ${esc(BL.home(s).town)}</b>: places, delves and beasts`, `${Object.keys(C.PLACES).filter(k => !/^h:/.test(k) && !C.PLACES[k].wild && C.PLACES[k].prov === BL.start(s).prov).map(k => { const p = C.PLACES[k], T = C.TERRAIN[p.terrain]; return fold("pl-" + k, `<b>${esc(p.name.replace(/^the /, "The "))}</b> <span class="pill">${esc(T.name)}</span>`, `<p class="small muted" style="margin:0">${esc(p.desc)} ${esc(T.note)}</p>`, "row-fold"); }).join("")}
     ${Object.keys(C.DUNGEONS).filter(k => !C.DUNGEONS[k].hollow).map(k => fold("dg-" + k, `<b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b> <span class="pill">Tier ${C.DUNGEONS[k].tier}</span>`, `<p class="small muted" style="margin:0">${esc(C.DUNGEONS[k].desc)}</p>`, "row-fold")).join("")}

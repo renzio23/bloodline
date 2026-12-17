@@ -16,11 +16,12 @@ function tabHome(s) {
   // free actions: small tiles, no words beyond the name
   const free = [];
   if (BL.canFound(s)) h += `<button class="btn primary" data-a="sheet" data-s="found"><b>Found your company</b><span>15 gold. Choose a name and a banner.</span></button>`;
-  if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
-  free.push(`<button class="tile" data-a="sheet" data-s="market"><b>Market</b></button>`);
-  if (s.title >= 1) free.push(`<button class="tile" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
-  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="tile" data-a="sendopen"><b>Send a lord</b></button>`);
-  h += `<div class="card"><h2>Free <span class="tiny dim" style="font-weight:400">doesn't use your season</span></h2><div class="tiles t4">${free.join("")}</div></div>`;
+  // v2.2.0: the free actions are one row of buttons, not a card (Home was 2.4 screens)
+  if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
+  free.push(`<button class="btn center" data-a="sheet" data-s="market"><b>Market</b></button>`);
+  if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
+  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="btn center" data-a="sendopen"><b>Send a lord</b></button>`);
+  h += `<div class="freerow" aria-label="Free: doesn't use your season"><span class="tiny dim">Free</span>${free.join("")}</div>`;
   // main action
   h += seasonCard(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
@@ -74,7 +75,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`;
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles t3">');
 }
 function actsSheet(s) {
   const g = ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
@@ -88,7 +89,7 @@ function seasonCard(s) {
   const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
   const mine = A.filter(a => a.track === "hero"), theirs = A.filter(a => a.track !== "hero");
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.track === "both" ? '<i>you lead</i>' : ""}</button>`;
-  const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>`; };
+  const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"${TRAIN_ASK[a.id] ? ' data-ok="1"' : ""}><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>`; };
   const left = BL.slotsLeft(s), F = BL.freeCos(s), FS = BL.freeCos(s, true), nDr = FS.length - F.length, all = s.companies.filter(c => c.men > 0).length;
   const mineDone = (U.ids && U.ids.length ? U.ids : [U.hero, U.hero2].filter(Boolean)).map(actName).join(", ");
   // v1.5.9 (Renzio): actions grow with your options: 1 training action per 2 trainings, 1 venture action per 3 ventures
@@ -99,10 +100,15 @@ function seasonCard(s) {
   let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", co ? "Your actions: you earn 1 for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them on either, in any mix; each training up to three times a season, everything else once; rest and court use the same total. One job for each company (split them up to do more); a company that drilled can still take a short job. Leading a short job yourself takes one action; a long contract or a big venture takes two of your fight-and-explore actions; a war takes the whole season. Tap a tile to see it, then end the season." : "Your actions: 1 for every 2 training options and 1 for every 3 fight-and-explore options (at least 1 each), each option once a season. Big ventures take two. Tap a tile to see it.")}
     <h3 class="sub">You ${youPill}</h3>`;
-  if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${actGroups(mine, tile, detail)}`;
-  else if (left) h += actGroups(mine, tile, detail);
+  const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
+  // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
+  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.pinned && AG.you.some(x => x.amb) ? `<p class="tiny dim" style="margin:0">Toward your ambition: <b>${esc(AG.pinned.name)}</b></p>` : ""}${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div><p class="tiny dim" style="margin:8px 0 4px">Everything else</p>`;
+  if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${sugg}${actGroups(mine, tile, detail)}`;
+  else if (left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {
     h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
+    const cs = AG.cos.map(x => [theirs.find(a => a.id === x.id), x]).filter(z => z[0]);   // v2.2.0: the companies' suggestion, in one line
+    if (FS.length && cs.length) h += `<p class="tiny dim" style="margin:0 0 4px" data-cosugg="1">Suggested: ${cs.map(([a, x]) => `<b>${esc(a.name)}</b> (${esc(x.why)})`).join(", ")}</p>`;
     if (FS.length) h += `<div class="tiles">${theirs.map(tile).join("")}</div>${detail(theirs)}`;
   }
   h += deadSection(s, mine, tile, detail);
