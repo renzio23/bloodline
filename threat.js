@@ -9,7 +9,7 @@
    year ago was well under theirs, the game says so.
    Death with a warning: an ordinary fight lost can no longer kill you (a second wound instead). Only fights you were
    warned about can (the threats), and you can still flee or yield in them.
-   State: s.thr = { cur: { k, id, n (chapter), at, left, nx } | null, beaten: [ids], won: [{ id, at, you, them }] }. */
+   State: s.thr = { cur: { k, id, n (chapter), at, left, nx } | null, beaten: [ids], won: [{ id, at, you, them }], met: [ids introduced] }. */
 (function (root) {
 const BL = root.BL || require("./engine.js");
 const C = BL._.C, X = BL._;
@@ -77,10 +77,12 @@ BL.realmSeason = function (s) {
   if (_rs) _rs.apply(this, arguments);
   if (!s.hero || s.dead) return;
   const T = TH(s), ch = s.chap && s.chap.cur; if (!ch) return;
-  // a new chapter: its threat arrives a season in (the old one, unbeaten, stays until you deal with it)
+  // a new chapter: its threat arrives a season in and takes over from the last one (an unbeaten one comes back with its kind of chapter, without the introduction)
   if (!T.cur || T.cur.n !== ch.n) {
     const id = s.turn - ch.start >= 1 ? rungFor(s, ch.kind) : null;
-    if (id && (!T.cur || T.cur.id !== id)) { T.cur = { k: ch.kind, id, n: ch.n, at: s.turn, left: 0, nx: s.turn + 8 }; if (!s.queue.includes("thr_appear")) s.queue.push("thr_appear"); }
+    if (id && (!T.cur || T.cur.id !== id)) { T.cur = { k: ch.kind, id, n: ch.n, at: s.turn, left: 0, nx: s.turn + 8 }; T.met = T.met || [];
+      if (!T.met.includes(id)) { T.met.push(id); if (!s.queue.includes("thr_appear")) s.queue.push("thr_appear"); }
+      else X.say(s, `${cap(C.THREATS[id].name)} is back.`); }
     else if (T.cur) T.cur.n = ch.n;
     return;
   }
