@@ -21,6 +21,9 @@ function tabHome(s) {
   free.push(`<button class="btn center" data-a="sheet" data-s="market"><b>Market</b></button>`);
   if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
   if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="btn center" data-a="sendopen"><b>Send a lord</b></button>`);
+  // v2.5.1: the chapter's threat, one line: their strength against yours, and a free button to face it
+  const th = BL.threat && BL.threat(s);
+  if (th) h += `<button class="btn thr" data-a="thrface"><b>${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span></b><span>Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""} · face ${th.odds >= 55 ? "them" : "them, if you dare"}</span></button>`;
   h += `<div class="freerow" aria-label="Free: doesn't use your season"><span class="tiny dim">Free</span>${free.join("")}</div>`;
   // main action
   h += seasonCard(s);

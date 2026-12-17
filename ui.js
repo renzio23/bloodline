@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.5.0";              // keep in step with sw.js
+const APP_VERSION = "v2.5.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -664,6 +664,7 @@ function handle(a, d, el) {
       V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
+    case "thrface": if (BL.threatFace(s)) autosave(); rerender(); return;   // v2.5.1
     case "wkset": if (!s.hero.blade && C.TECH && C.TECH[d.k]) s.hero.wk = d.k; autosave(); rerender(); return;   // v2.4.0
     case "guideok": BL.guideOk(s, d.id); autosave(); rerender(); return;   // v2.2.3
     case "guideoff": BL.guideOff(s); autosave(); rerender(); return;

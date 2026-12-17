@@ -21,6 +21,11 @@ const PAGES = [
     `Clean reads build momentum (◆, up to ${C.MO_MAX || 3}); a hit for an eighth of your health knocks one away. Spend it on techniques: Read them at D rank (1◆, see their true move), your weapon's own move at C (2◆), a Finishing cut at B (3◆, below 40%).`,
     "Weapons fight differently: the longsword binds and cuts back, the arming sword chains feints, the axe smashes a guard open, the spear keeps them at its length, the greatsword staggers. With plain steel you choose yours on the Hero tab.",
     "Bosses, and anyone with 90 health or more, change at half health: harder blows, more heavy swings, and their tells lie more."] },
+  { id: "threats", topic: "you", title: "Threats", met: s => !!(s.thr && (s.thr.cur || s.thr.won.length)), lines: s => [
+    "Each kind of chapter brings one threat that should scare you: a bandit king on the climb, a great house's sworn sword once you hold land, the Witchfinder-General (or a pretender's champion) at the crown, the Grey Marshal of the tide, and at the end the Herald of the King Beneath.",
+    "Its strength against yours is on Home. Every two years you leave it be, it costs you something. Face it when you choose (free); you'll get the odds first, and the choice to fight, pay it off for three years, or wait.",
+    "Ordinary fights can't kill you: lose one and you take a second wound. Only a threat you were warned about can, and even then you can run or yield.",
+    "Beat one and it's gone for good, and the next chapter brings a bigger one."] },
   { id: "titles", topic: "you", title: "Titles", met: () => true, lines: s => [
     "Nobody → Sellsword: 5 renown and 15 gold to found a company.",
     "Sellsword → Captain: 100 men and 30 renown.",

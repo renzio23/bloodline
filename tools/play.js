@@ -41,6 +41,7 @@ function resolvePending(s, smart) {
         if (p.id === "witch_meet") c = ok.find(x => /ally/.test(x.t)) || c;
         if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
+        if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
       }
       BL.choose(s, c.i);
@@ -433,6 +434,8 @@ function life(seed, smart, maxTurns = 200, start = null) {
       }
       resolvePending(s, smart);
     }
+    // v2.5.1: the chapter's threat: the smart bot faces it once the odds shown are good (THR=65 by default); fuzz now and then
+    if (!s.dead && s.flow === "act" && !s.pending && BL.threat) { const th = BL.threat(s); if (th && !th.quiet && (smart ? th.odds >= +(process.env.THR || 65) : Math.random() < 0.08)) { BL.threatFace(s); resolvePending(s, smart); } }
     if (!s.dead && s.flow === "act" && !s.pending && BL.deadJobs && Math.random() < 0.5) { const J = BL.deadJobs(s).filter(j => j.ok); if (J.length) { BL.deadJob(s, pickR(J).id); resolvePending(s, smart); } }   // v1.6.8: the Unburied's own job
     if (!s.dead && s.flow === "act") { if (!BL.endTurn(s)) throw new Error("couldn't end the season, turn " + s.turn); }
     resolvePending(s, smart);

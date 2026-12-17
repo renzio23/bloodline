@@ -71,6 +71,7 @@ function summonPanel(s, where) {
 function pFight(s, f) {
   const foe = f.foe;
   return `<h2>${esc(foe.name.replace(/^an? /, "").replace(/^./, c => c.toUpperCase()))}</h2>
+  ${BL.foeStrength && !f.over ? `<p class="tiny dim" style="margin:0 0 4px">Their strength ${fmt(BL.foeStrength(s, foe))} · yours ${fmt(BL.strength(s))}${f.ctx.data && f.ctx.data.warned ? ` · <b style="color:var(--bad)">this fight can kill you</b>` : ""}</p>` : ""}
   <div class="barrow"><span>Enemy</span><b>${Math.round(foe.hp)} / ${foe.max}</b></div>${bar(foe.hp, foe.max, "#a33a4c")}
   ${f.allies && f.allies.hp > 0 ? `<div class="barrow"><span>${esc(f.allies.desc)}</span><b>${f.allies.max ? `${Math.round(f.allies.hp)} / ${Math.round(f.allies.max)}` : "with you"}</b></div>${f.allies.max ? bar(f.allies.hp, f.allies.max, "#6c5fc4") : ""}` : ""}
   ${hpBars(s)}
