@@ -369,3 +369,8 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Rumours (v2.2.1).** Hidden content gets a visible lead, never a silent roll: what people say, and how to follow it, with the true odds. A new hidden thing must add its rumour to rumours.js (`RUMOURS`).
 - **The Codex (v2.2.2).** Chronicle > Codex holds one page per rule, shown once you've met it. Pages read their numbers from the game's own tables. New systems add a page to codex.js (`PAGES`); long (i) texts shrink to two lines and point to the Codex.
 - **The guide (v2.2.3).** New games meet one system a season through a short line from someone in the world, with where to look, for up to three years; Skip the guide ends it. Old saves never see it.
+
+## The witchfinder order (v2.3.0, 2.0 phase 4; Renzio's pick)
+- A named witchfinder of the Order of the Grey Candle hunts your house once the whispers start, in three steps as suspicion rises (questions, a close call, your door), each a decision. The door is the warning; the trial at 100 is where the hero can die.
+- Each ends killed, disgraced, paid off with an innocent's life, or recalled; the apprentice (named from the first day) takes over a year later and remembers your house: arrives 5 sooner and steps 10 sooner per remembered feud (capped). Paying them off ends the feud's memory, at a moral cost (infamy, the people's favour).
+- Design calls for Renzio's review: the order's name (the Grey Candle, house at Greyhallow); the three steps' thresholds; that a quiet witchfinder is recalled after three years.

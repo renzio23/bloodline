@@ -45,6 +45,9 @@ const PAGES = [
   { id: "errands", topic: "court", title: "Errands", met: lord, lines: s => [
     "Anyone you send instead of going yourself starts from the Errands board on Court: an agent, a shadow or a Pillar on a mission; a sworn lord with their levies; hired adventurers.",
     "A Pillar's blade work is loud (in your colours); a shadow costs mana; a lord sent alone may lie about losses; adventurers see what you are."] },
+  { id: "witchfinder", topic: "dark", title: "The witchfinders", met: s => !!(s.wf && (s.wf.on || (s.wf.hist || []).length)), lines: s => [
+    `Once the whispers start (suspicion ${BL.wfArrive ? BL.wfArrive(s) : 20}), a witchfinder of ${C.WF_ORDER} comes for your house. Each takes three steps as suspicion rises: questions (${BL.wfSteps(s)[0]}), a close call (${BL.wfSteps(s)[1]}), then your door (${BL.wfSteps(s)[2]}), where you can kill them, discredit them, give them someone else, or face the hearing. At 100 comes the trial, where you can die.`,
+    "However one ends, their apprentice takes up the hunt a year later and remembers your house: each one after a killing or a disgrace comes 10 sooner (at most 20). Giving them someone else to burn sends them home satisfied, with nothing to avenge. One who finds nothing in three years is recalled."] },
   { id: "rumours", topic: "dark", title: "Rumours", met: s => !!(BL.rumours && BL.rumours(s).length), lines: s => [
     "Hidden things show as rumours on Realm > News once you're near them: what people say, and how to follow it up, with the real chance where there is one. A rumour goes once its secret is found."] },
   { id: "hollow", topic: "dark", title: "The Hollow and your dead", met: s => !!s.origin && !!s.hollow, lines: s => [

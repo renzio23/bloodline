@@ -122,6 +122,13 @@ const server = http.createServer((q, r) => {
       const g = document.querySelector("[data-guide]"); const first = g && g.dataset.guide; if (g) g.querySelector('[data-a="guideok"]').click();
       return { old, first, after: !!document.querySelector("[data-guide]") }; }, txt);
     if (r.old || !r.first || r.after) errors.push(`guide: ${JSON.stringify(r)}`); }
+  // v2.3.0: the witchfinder card on Court > Shadows: who hunts you, their steps, the apprentice, those before
+  { const f = path.join(ROOT, "saves", "v1.8.2-5.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = null;
+      U.S.wf = { on: 1, n: 2, name: "Sister Maud Harrow", sex: "f", step: 2, since: 0, mem: 1, hist: [{ name: "Brother Aldous Venn", sex: "m", end: "killed", year: 3 }], next: { name: "Brother Osric Penn", sex: "m" } };
+      U.V.tab = "court"; U.V.sec = Object.assign(U.V.sec || {}, { court: "shadows" }); U.render();
+      const c = document.querySelector("[data-wf]"); return { step: c && c.dataset.wf, text: c ? c.textContent : "" }; }, txt);
+    if (r.step !== "2" || !/Sister Maud Harrow/.test(r.text) || !/Osric Penn/.test(r.text) || !/2nd/.test(r.text)) errors.push(`witchfinder card: ${JSON.stringify(r).slice(0, 300)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

@@ -147,5 +147,5 @@ E.push({ id: "chapter_end", manual: 1, valid: s => !!past(s), title: s => `Chapt
     return `${c.name} is over: ${c.how}. ${BL.chapYears(s, c).replace(/^./, x => x.toUpperCase())}${c.got ? `, ${c.got} ambition${c.got === 1 ? "" : "s"} fulfilled` : ""}.${nx ? `\n\nChapter ${nx.n}: ${nx.name}. ${C.CHAPTERS[nx.kind].goal}` : ""}`; },
   choices: s => [{ t: "Turn the page", go() { return ""; } }] });
 
-if (typeof module !== "undefined") module.exports = BL;
+if (typeof module !== "undefined") { module.exports = BL; if (!root.BLWF) require("./witch.js"); }   // v2.3.0
 })(typeof window !== "undefined" ? window : globalThis);
