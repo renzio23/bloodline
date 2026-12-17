@@ -60,6 +60,21 @@ const server = http.createServer((q, r) => {
     await tap('[data-a="tab"][data-t="home"]');
     await tap('[data-a="sheet"][data-s="recruit"]'); await shot("10-recruit"); await tap('[data-a="close"]');
     await tap('[data-a="sheet"][data-s="market"]'); await shot("11-market"); await tap('[data-a="close"]');
+    // v1.8.37 (Renzio): drilling takes only the companies that learn the formation, and drilled men can still take a short job
+    await page.evaluate(() => { const s = window.__BL_UI.S; s.tactics.longbow = { uses: 0, m: 0 }; s.companies.forEach(c => { c.drills.longbow = 0; }); window.__BL_UI.render(); });
+    if (await page.locator('[data-a="act"][data-id="drill"]:not([disabled])').count()) {
+      await tap('[data-a="act"][data-id="drill"]');
+      if (!(await page.locator('#sheet', { hasText: "short job" }).count())) errors.push(`${tag}: the drill page doesn't say drilled men can take a short job`);
+      await tap('[data-a="go"][data-id="drill"][data-o="longbow"]'); await resolve(page);
+      const D = await page.evaluate(() => { const s = window.__BL_UI.S, U = window.BL.used(s), BL = window.BL;
+        const arch = s.companies.filter(c => c.men > 0 && BL.drillable(c, "longbow")), rest = s.companies.filter(c => c.men > 0 && !BL.drillable(c, "longbow"));
+        return { drilled: arch.every(c => U.cos[c.id] === "drill"), restFree: rest.every(c => !U.cos[c.id]), short: BL.freeCos(s, true).length, all: s.companies.filter(c => c.men > 0).length, c: !!(BL.actions(s).find(a => a.id === "contracts") || {}).ok }; });
+      if (!D.drilled) errors.push(`${tag}: the archers weren't drilled`);
+      if (!D.restFree) errors.push(`${tag}: drilling the longbow took the infantry's season`);
+      if (D.short !== D.all) errors.push(`${tag}: drilled companies aren't free for a short job`);
+      if (!D.c) errors.push(`${tag}: no contract after drilling`);
+      await shot("11b-drilled");
+    } else errors.push(`${tag}: no drill tile`);
     // a contract battle
     await page.evaluate(() => { window.__BL_UI.S.contracts = window.__BL_UI.S.contracts.length ? window.__BL_UI.S.contracts : []; window.__BL_UI.render(); });
     const hasC = await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count();

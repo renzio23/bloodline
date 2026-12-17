@@ -243,7 +243,7 @@ BL.seatLeader = function (s, by) {
   if (src && BL.hurt(s, src)) return null;
   p.sword = src && src.sword != null ? src.sword : 2; return p;
 };
-BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp)[0] || null;
+BL.bestCaptain = (s, short) => BL.freeCos(s, short).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp)[0] || null;
 
 /* ---------- the contract board: who goes, how many of each ---------- */
 // send = { companyId: men }; the odds by the numbers (your tactics and scouts move them)

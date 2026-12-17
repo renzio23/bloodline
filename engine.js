@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "1.8.36";
+BL.VERSION = "1.8.37";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -257,8 +257,13 @@ const LONG_JOB = { pass: 1, skirmish: 1 };
 BL.leadSlots = (s, id, o) => { if (id === "contracts") { const c = s.contracts.find(x => x.id === (o && o.id)); return c && LONG_JOB[c.kind] ? 2 : 1; } return CAPTAIN_OK[id] ? 1 : BL.slotsFor(id); };
 BL.ledThisSeason = s => { const U = BL.used(s); return [U.hero, U.hero2].some(x => CAPTAIN_OK[x]); };
 BL.canLead = (s, id, o) => BL.ledThisSeason(s) ? "You've already led a job this season." : BL.poolWhy(s, id, o) ? BL.poolWhy(s, id, o) : BL.slotsLeft(s) < Math.min(BL.leadSlots(s, id, o), BL.poolCap(s, "venture")) ? (BL.slotsLeft(s) ? "A long job takes both your actions, and you've already done something." : "You've used your season.") : "";
-BL.did = (s, id) => { const U = BL.used(s); return U.hero === id || U.hero2 === id || (U.ids || []).includes(id) || Object.values(U.cos).includes(id); };
-BL.freeCos = s => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && !U.cos[c.id]); };
+BL.did = (s, id) => { const U = BL.used(s); if (id === "drill" && U.tired && Object.keys(U.tired).length) return true; return U.hero === id || U.hero2 === id || (U.ids || []).includes(id) || Object.values(U.cos).includes(id); };
+/* v1.8.37 (Renzio: "drilling takes away any ability to do contracts"): drilling takes only the companies that learn the
+   formation, and a drilled company can still take a short job that season (an escort, bandits, raiders, trouble), tired: -10%.
+   Long jobs (holding a pass, a lords' border war), wars and sieges still need a company that hasn't worked. */
+BL.freeCos = (s, short) => { const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!U.cos[c.id] || (short && U.cos[c.id] === "drill"))); };
+BL.shortJob = (s, id, o) => { if (id === "trouble") return true; if (id !== "contracts") return false; const c = o && o.id != null ? (s.contracts || []).find(x => x.id === o.id) : null; return c ? !LONG_JOB[c.kind] : (s.contracts || []).some(x => !LONG_JOB[x.kind]); };
+BL.drilledNow = (s, c) => { const U = BL.used(s); return !!(U.tired && U.tired[c.id]); };
 /* v1.3.1 (Renzio): your Marshal (Master-at-arms) or the First Pillar can lead a job in a captain's place, once a
    season each. They take the best free company and command it with their own skill; the replay shows their seat symbol. */
 BL.seatLeader = function (s, by) {
@@ -277,12 +282,12 @@ BL.leaderOf = function (s, co) {   // the company that goes, with whoever really
   (s.ledBy = s.ledBy || {})[by] = s.turn;
   return Object.assign({}, co, { captain: p });
 };
-BL.bestCaptain = s => BL.freeCos(s).filter(c => c.captain).sort(BL.capCmp)[0] || null;
+BL.bestCaptain = (s, short) => BL.freeCos(s, short).filter(c => c.captain).sort(BL.capCmp)[0] || null;
 // v1.8.18 (Renzio: "these captains weren't sent out"): say exactly why no one can lead, company by company
 BL.leadWhy = function (s) {
   const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], all = s.companies.filter(c => c.men > 0);
   const nm = c => (C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name), who = c => c.captain ? c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0] : null;
-  const busy = all.filter(c => U.cos[c.id] || away.includes(c.id)).map(c => `${nm(c)}${who(c) ? ` (${who(c)})` : ""}: ${away.includes(c.id) ? "away" : "already worked this season"}`);
+  const busy = all.filter(c => U.cos[c.id] || away.includes(c.id)).map(c => `${nm(c)}${who(c) ? ` (${who(c)})` : ""}: ${away.includes(c.id) ? "away" : U.cos[c.id] === "drill" ? "drilled (short jobs only)" : "already worked this season"}`);
   const free = all.filter(c => !U.cos[c.id] && !away.includes(c.id)).map(c => `${nm(c)}: ${!c.captain ? "no captain" : BL.hurt && BL.hurt(s, c.captain) ? `${who(c)} is wounded` : "free"}`);
   return `You've used your season, and no free company has a captain who can lead.${free.length ? ` Free: ${free.join("; ")}.` : ""}${busy.length ? ` Busy: ${busy.join("; ")}.` : ""} Name a captain in Army${s.court && s.court.wall.length ? ", or a Pillar can lead once a company is free" : ""}.`;
 };
@@ -295,10 +300,11 @@ BL.actions = function (s) {
   for (const a of A) {
     a.track = CAPTAIN_OK[a.id] ? "co" : BL.trackOf(a.id).length > 1 ? "both" : BL.trackOf(a.id)[0];
     a.big = !!(BIG[a.id] || a.track === "both");
-    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s) || (["contracts", "gloam"].includes(a.id) && BL.freeCos(s).length > 0 && !!(BL.seatLeaders && BL.seatLeaders(s).length)); }   // v1.8.18: a Pillar or your Marshal can lead a company that has no captain
+    const sh = BL.shortJob(s, a.id), freeA = sh ? BL.freeCos(s, true).length : free;
+    if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s, sh) || (["contracts", "gloam"].includes(a.id) && freeA > 0 && !!(BL.seatLeaders && BL.seatLeaders(s).length)); }   // v1.8.18: a Pillar or your Marshal can lead a company that has no captain
     if (!a.ok) continue;
     const needCo = a.track !== "hero" && anyCo;
-    if (needCo && !free) { a.ok = false; a.why = "Every company has had its work this season."; }
+    if (needCo && !freeA) { a.ok = false; a.why = free || !BL.freeCos(s, true).length ? "Every company has had its work this season." : "Your drilled companies can only take a short job this season."; }
     else if (a.track === "both" && U.h > 0) { a.ok = false; a.why = left2 ? "Leading the army takes your whole season, and you've already done something." : "Leading the army takes your season, and you've used it."; }
     else if (a.track === "hero" && !left2) { a.ok = false; a.why = "You've already had your season."; }
     else if (a.track === "hero" && BL.poolFull(s, a.id)) { a.ok = false; a.why = BL.poolWhy(s, a.id); }
@@ -341,7 +347,13 @@ BL.act = function (s, id, opt = {}) {
   if (!A || !A.ok) return false;
   const U = BL.used(s), left = BL.slotsLeft(s);
   if (CAPTAIN_OK[id] && opt.captain && !opt.by && !(s.companies.find(c => c.id === opt.captain) || {}).captain) opt = Object.assign({}, opt, { captain: null });   // v1.5.9: a company whose captain died (trial by combat) can't lead
-  if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s) || {}).id }); if (opt.captain && !BL.freeCos(s).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
+  const sh = BL.shortJob(s, id, opt);
+  if (CAPTAIN_OK[id]) { const cant = BL.canLead(s, id, opt); if (cant) opt = Object.assign({}, opt, { captain: opt.captain || (BL.bestCaptain(s, sh) || {}).id }); if (opt.captain && !BL.freeCos(s, sh).some(c => c.id === opt.captain)) return false; if (!opt.captain && cant) return false; }
+  if (CAPTAIN_OK[id] && !sh && U.cos) {   // v1.8.37: a long job leaves drilled companies (and their captains and lieutenants) at home
+    const ok = id2 => !U.cos[+id2]; if (opt.co2 || opt.lt2 || opt.cos) opt = Object.assign({}, opt, { co2: (opt.co2 || []).filter(ok), lt2: (opt.lt2 || []).filter(x => ok(String(x).split(":")[0])), cos: Array.isArray(opt.cos) ? opt.cos.filter(ok) : opt.cos }); }
+  if (id === "drill") {   // v1.8.37: only the companies that can learn the formation drill; the rest stay free
+    const pool = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? pool.filter(c => opt.cos.includes(c.id)) : pool, learn = pick.filter(c => drillable(c, opt.tactic));
+    if (!learn.length) return false; opt = Object.assign({}, opt, { cos: learn.map(c => c.id) }); }
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
   s._slot2 = 0;
@@ -355,7 +367,7 @@ BL.act = function (s, id, opt = {}) {
   if (tr.includes("co")) {
     // which companies go: the ones picked (or every free one), always with the captain's own
     if (opt.send && !Array.isArray(opt.cos)) opt = Object.assign({}, opt, { cos: Object.keys(opt.send).filter(k => +opt.send[k] > 0).map(Number).concat((opt.co2 || []).map(Number)) });   // v1.4
-    const free = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
+    const free = BL.freeCos(s, sh), pick = Array.isArray(opt.cos) && opt.cos.length ? free.filter(c => opt.cos.includes(c.id)) : free;
     if (opt.captain && !pick.some(c => c.id === opt.captain)) pick.push(free.find(c => c.id === opt.captain));
     const go = (pick.length ? pick : free).filter(Boolean);
     // v1.7.8 (Renzio): lieutenants riding as co-commanders, found before any split; a lieutenant standing in leads only if no captain or seat holder rides
@@ -366,6 +378,7 @@ BL.act = function (s, id, opt = {}) {
     if (opt.send) { const cmd = [opt.captain].concat((opt.co2 || []).map(Number)); for (const c of go) BL.splitSend(s, c, Math.round(+opt.send[c.id] || 0), cmd.includes(c.id)); }   // v1.7.3: the rest stay free this season; v1.7.6: a captain who isn't leading stays with them
     s._ltRide = null; s._lt2 = lt2;
     for (const c of go) U.cos[c.id] = id;
+    if (id === "drill") { U.tired = U.tired || {}; for (const c of go) U.tired[c.id] = 1; }
     U.cur = go.map(c => c.id); U.co = id;
   } else U.cur = null;
   s.flow = "action";
@@ -1048,7 +1061,9 @@ BL.startBattle = startBattle;
 // v0.6.8: the odds of a contract if you send only part of your men (share 0.1-1). Rough: your tactics move it.
 const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
 BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
-  const all = BL.men(s), sub = cos ? s.companies.filter(x => cos.includes(x.id)).reduce((a, x) => a + x.men, 0) : all, part = all ? sub / all : 1;
+  const U = BL.used(s), TI = U.tired || {};
+  if (cos && LONG_JOB[c.kind]) cos = cos.filter(id => !U.cos[id]);   // v1.8.37: drilled men stay home from a long job, and fight tired on a short one
+  const all = BL.men(s), sub = cos ? s.companies.filter(x => cos.includes(x.id)).reduce((a, x) => a + x.men * (TI[x.id] ? 0.9 : 1), 0) : all, part = all ? sub / all : 1;
   const pw = armyPower(s) * part * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
   const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men: Math.round(sub * clamp(share, 0.1, 1)) };
@@ -1058,7 +1073,7 @@ function startBattle(s, o) {
   const U0 = BL.used(s), away = (BL.awayCompanies ? BL.awayCompanies(s) : []).concat(U0.cur ? Object.keys(U0.cos).map(Number).filter(i => !U0.cur.includes(i)) : []);
   // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
   const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
-  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult * (BL.srcUnitQ ? BL.srcUnitQ(s, c) : 1), plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
+  const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult * (BL.srcUnitQ ? BL.srcUnitQ(s, c) : 1) * (U0.tired && U0.tired[c.id] ? 0.9 : 1), plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round(BL.cmdOf(o.led.captain) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
