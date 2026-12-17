@@ -71,7 +71,7 @@ const _bo = BL.buildOptions; BL.buildOptions = function (s, id) { const src = BL
 
 /* ---------- the effects ---------- */
 // rents and food at the keep itself
-const _gm = BL.goldMult; BL.goldMult = function (s, id) { return _gm(s, id) * (BL.hasBuilt(s, id, "customs") || BL.hasBuilt(s, id, "woolhall") ? 1.25 : 1); };
+BL.rentFactor("trade", (s, id) => BL.hasBuilt(s, id, "customs") ? "Customs house" : "Wool hall", (s, id) => BL.hasBuilt(s, id, "customs") || BL.hasBuilt(s, id, "woolhall") ? 1.25 : 1);
 const _fm = BL.foodMult; BL.foodMult = function (s, id) { return _fm(s, id) * (BL.hasBuilt(s, id, "mill") || BL.hasBuilt(s, id, "fleet") ? 1.25 : 1); };
 // steady gold: the mint, the fair, the salt trade
 BL.srcFlatGold = s => 90 * built(s, "mint") + 40 * built(s, "fair") + 50 * built(s, "saltworks");
@@ -130,7 +130,7 @@ const VERB = { grain: ["Reap their fields", "Burn their fields"], market: ["Take
   horses: ["Take their herds", "Burn the pastures"] };
 BL.srcVerb = (id, i) => (VERB[BL.srcOf(id)] || ["Seize their land", "Burn their land"])[i];
 BL.burntMult = (s, id) => { const r = R0(s) && s.realm.hold[id]; return r && r.burnt > s.turn ? 0.5 : 1; };
-const _gm2 = BL.goldMult; BL.goldMult = function (s, id) { return _gm2(s, id) * BL.burntMult(s, id); };
+BL.rentFactor("burnt", "Burnt", (s, id) => BL.burntMult(s, id));
 const _fm2 = BL.foodMult; BL.foodMult = function (s, id) { return _fm2(s, id) * BL.burntMult(s, id); };
 BL.seizeTake = (s, id) => ({ gold: Math.round(BL.holdingGold(s, id) * 0.6), food: Math.round((BL.holdingFood ? BL.holdingFood(s, id) : 0) * 0.6) });
 // their stores: a burnt source drains faster (the outlook reads the same drain, so it stays exact)

@@ -319,10 +319,8 @@ BL.charter = function (s, id, g) {
   return `${hm(id)} has a ${C.GUILDS[g].name.toLowerCase()} now. ${C.GUILDS[g].desc}`;
 };
 const hasGuild = (s, g) => !!(s.dep && Object.values(s.dep.guilds).includes(g));
-const _gm = BL.goldMult;
-BL.goldMult = function (s, id) { const m = _gm ? _gm(s, id) : 1, g = s.dep && s.dep.guilds[id]; if (g && s.dep.strike !== id) return m * (g === "merchants" ? 1.25 : g === "weavers" ? 1.15 : 1); return s.dep && s.dep.strike === id ? 0 : m; };
-const _gm2 = BL.goldMult;
-BL.goldMult = (s, id) => s.dep && s.dep.pledged && s.dep.pledged.id === id && s.dep.pledged.until > s.turn ? 0 : _gm2(s, id);
+BL.rentFactor("guild", (s, id) => s.dep && s.dep.strike === id ? "Guild strike" : "Guild", (s, id) => { const g = s.dep && s.dep.guilds[id]; if (s.dep && s.dep.strike === id) return 0; return g === "merchants" ? 1.25 : g === "weavers" ? 1.15 : 1; });
+BL.rentFactor("pledged", "Pledged to the bank", (s, id) => s.dep && s.dep.pledged && s.dep.pledged.id === id && s.dep.pledged.until > s.turn ? 0 : 1);
 const _gc = BL.gearCost;
 BL.gearCost = (c, tier, s) => Math.ceil(_gc(c, tier, s) * (s && hasGuild(s, "smiths") ? 0.8 : 1));
 const _bc = BL.buildCost;

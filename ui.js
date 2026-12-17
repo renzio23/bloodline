@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.0.3";              // keep in step with sw.js
+const APP_VERSION = "v2.1.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -320,6 +320,8 @@ const legP = l => ({ name: l.name, sex: l.sex, sword: l.sword, legend: l.id });
 const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff} · ~${O.win}%</span>`;
 /* folding sections that remember whether they're open */
 const OPEN = load("bl-open") || {};
+// v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
+const opChip = (op, does) => { const T = BL.opTierOf(op); return `<span class="pill ${T.cls}" data-tier="${T.name}">${T.name}</span> <span class="tiny dim">${Math.round(op)}</span>${does ? `<div class="tiny dim">${esc(T.does)}</div>` : ""}`; };
 const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
 /* v0.6.6: card intros sit behind a small ⓘ */
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;

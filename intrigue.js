@@ -522,12 +522,10 @@ BL.useMind = function (s, key, power) {
 const I0 = s => s.intr;
 
 /* ================= hooks into the rest ================= */
-const _gm = BL.goldMult;
-BL.goldMult = function (s, id) {
-  let m = _gm ? _gm(s, id) : 1; const p = BL.spouse(s);
-  if (p && s.realm.hold[id].liege === "you" && !s.realm.hold[id].lord) m *= 1 + (p.focus === "household" ? BL.spouseSkill(s) * 0.01 : 0) + (p.traits.includes("shrewd") ? 0.04 : 0);
-  return m;
-};
+BL.rentFactor("spouse", "Your spouse", (s, id) => {
+  const p = BL.spouse(s);
+  return p && s.realm.hold[id].liege === "you" && !s.realm.hold[id].lord ? 1 + (p.focus === "household" ? BL.spouseSkill(s) * 0.01 : 0) + (p.traits.includes("shrewd") ? 0.04 : 0) : 1;
+});
 const _obs = BL.onBattleStart;
 BL.onBattleStart = function (s, b) {
   if (_obs) _obs(s, b);

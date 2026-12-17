@@ -38,11 +38,12 @@ BL.prosWhy = function (s, id) {
   return W;
 };
 BL.prosTarget = (s, id) => clamp(BL.prosWhy(s, id).reduce((a, w) => a + w[1], 0), 0, 100);
-const _gm = BL.goldMult;
-// v1.8.39: a lord lives on his rents now (no contracts, no hiring out), so his own lands pay more: C.RENT_MULT
+// v1.8.39: a lord lives on his rents now (no contracts, no hiring out), so his own lands pay more.
+// v2.1.0: that patch is now a named factor, "Your demesne" (lands you hold yourself, no lord under you): x1.5.
 C.RENT_MULT = 1.5;
 const own = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.liege === "you" && !r.lord; };
-BL.goldMult = (s, id) => (_gm ? _gm(s, id) : 1) * (s.realm && s.realm.hold[id] ? BL.prosMult(s, id) * (own(s, id) ? C.RENT_MULT : 1) : 1);
+BL.rentFactor("prosper", (s, id) => "Prosperity (" + BL.prosTier(BL.prosOf(s, id)).toLowerCase() + ")", (s, id) => s.realm && s.realm.hold[id] ? BL.prosMult(s, id) : 1);
+BL.rentFactor("demesne", "Your demesne", (s, id) => own(s, id) ? C.RENT_MULT : 1);
 
 function prosSeason(s) {
   const R = s.realm, mine = BL.direct(s), moved = [];

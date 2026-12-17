@@ -78,7 +78,15 @@ BL.houseHoldings = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold
 BL.atWar = s => Object.keys(s.realm.houses).filter(h => s.realm.houses[h].war);
 BL.lordName = (s, id) => { const r = s.realm.hold[id]; if (r.lord) return r.lord.name; if (r.liege === "you") return BL.heroName(s); const H = C.HOUSES[r.liege]; return H ? H.head : "no one"; };
 BL.ownerName = (s, id) => { const l = s.realm.hold[id].liege; return l === "you" ? `House ${s.house ? s.house.name : BL.heroName(s)}` : `House ${C.HOUSES[l].name}`; };
-BL.opTier = op => op >= 60 ? "Loyal" : op >= 40 ? "Lukewarm" : op >= 25 ? "Resentful" : "Hostile";
+/* v2.1.1 (2.0 plan: tiers you can feel): a sworn lord's opinion is four tiers, and each tier is what it does.
+   The banners (BL.muster), tribute, turning in battle and trading keeps all step at these same lines. */
+C.OP_TIERS = [
+  { at: 60, name: "Loyal", cls: "good", does: "Brings all their men, pays tribute, would sell or trade their keep." },
+  { at: 40, name: "Lukewarm", cls: "", does: "Brings half their men and pays tribute. Rarely turns in battle (1 in 14)." },
+  { at: 25, name: "Resentful", cls: "warn", does: "Comes only for pay, still pays tribute, may turn in battle (1 in 4)." },
+  { at: -999, name: "Hostile", cls: "bad", does: "Refuses your call and pays nothing. Below 15, may rise against you." }];
+BL.opTierOf = op => C.OP_TIERS.find(t => op >= t.at);
+BL.opTier = op => BL.opTierOf(op).name;
 BL.lordTitle = s => {
   const lady = s.hero.sex === "f";
   if (s.title >= 6) return `${lady ? "Queen" : "King"} of ${C.KINGDOM.name}`;
@@ -94,6 +102,11 @@ BL.bondTier = b => { let t = C.BOND_TIERS[0]; for (const x of C.BOND_TIERS) if (
 
 /* ================= income, levies, opinions (each season) ================= */
 BL.holdingGold = (s, id) => { const H = HD(id), r = s.realm.hold[id]; const base = H.gold || Math.round(H.levy * (H.kind === "town" || H.kind === "city" ? 0.4 : 0.3)); return Math.round(base * Math.sqrt(clamp(r.levy / H.levy, 0.2, 1)) * (r.trouble ? 1 - C.TROUBLES[r.trouble.kind].cut : 1) * (BL.goldMult ? BL.goldMult(s, id) : 1)); };
+/* v2.1.0: the same sum as holdingGold, spelled out: base x levies x trouble x every named rent factor */
+BL.rentBreak = (s, id) => { const H = HD(id), r = s.realm.hold[id]; const base = H.gold || Math.round(H.levy * (H.kind === "town" || H.kind === "city" ? 0.4 : 0.3));
+  const rows = [{ key: "levy", name: "Its people (levies " + Math.round(clamp(r.levy / H.levy, 0.2, 1) * 100) + "% of full)", x: Math.sqrt(clamp(r.levy / H.levy, 0.2, 1)) }];
+  if (r.trouble) rows.push({ key: "trouble", name: "Trouble: " + (C.TROUBLES[r.trouble.kind].name || r.trouble.kind), x: 1 - C.TROUBLES[r.trouble.kind].cut });
+  return { base, rows: rows.concat(BL.rentParts ? BL.rentParts(s, id) : []), total: BL.holdingGold(s, id) }; };
 BL.holdingFood = (s, id) => { const H = HD(id); return Math.round((H.food || H.levy * 0.04) * (s.realm.hold[id].trouble ? 0.75 : 1) * (BL.foodMult ? BL.foodMult(s, id) : 1)); };
 BL.garrisonWages = s => BL.direct(s).reduce((a, id) => a + s.realm.hold[id].gar * 0.6 + (s.realm.hold[id].cast && s.realm.hold[id].cast.kind === "knight" ? 10 : 0), 0);
 BL.realmIncome = s => {
@@ -254,7 +267,7 @@ BL.muster = function (s) {
     else if (op >= 40) { men = Math.round(full * 0.5); answer = "half"; }
     else if (op >= 25) { men = 0; answer = "price"; }
     else answer = "refuses";
-    out.push({ from: id, name: `${L.house} men`, lord: L.name, men, full, q: HD(id).q || 1, op: L.op, answer, cost: Math.round(full * 0.8), turn: L.op < 35 ? 0.25 : L.op < 45 ? 0.07 : 0, harvest });
+    out.push({ from: id, name: `${L.house} men`, lord: L.name, men, full, q: HD(id).q || 1, op: L.op, answer, cost: Math.round(full * 0.8), turn: L.op < 40 ? 0.25 : L.op < 60 ? 0.07 : 0, harvest });
   }
   return out;
 };

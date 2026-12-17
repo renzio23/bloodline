@@ -92,6 +92,14 @@ const server = http.createServer((q, r) => {
     const dl = await page.$$eval('#sheet [data-a="go"][data-id="delve"] .pvin', L => L.map(x => x.textContent));
     if (!dl.length || !dl.every(x => /Wins|Gold/.test(x))) errors.push(`delve picker previews: ${JSON.stringify(dl)}`);
   }
+  // v2.1.0: rents as one visible sum: Treasury > a land > its keep page shows the factors, and they multiply to the total
+  { const f = path.join(ROOT, "saves", "v1.8.13-lord-1205.json.gz"), txt = zlib.gunzipSync(fs.readFileSync(f)).toString("utf8");
+    const r = await page.evaluate(t => { const U = window.__BL_UI; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(U.V)) delete U.V[k]; Object.assign(U.V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); U.S.newborns = null; U.V.sheet = "treasury"; U.render();
+      const a = document.querySelector('#sheet [data-a="keep"]'); if (!a) return { err: "no land link in the treasury" }; a.click();
+      const b = document.querySelector("#sheet [data-rent]"); if (!b) return { err: "no rent row on the keep page" };
+      const B = window.BL.rentBreak(U.S, U.V.keepId), prod = B.rows.reduce((m, x) => m * x.x, B.base);
+      return { total: +b.dataset.rent, prod: Math.round(prod), names: B.rows.map(x => x.name).length, back: !!document.querySelector('#sheet [data-a="keepback"]') }; }, txt);
+    if (r.err || r.total !== r.prod || !r.back) errors.push(`rent breakdown: ${JSON.stringify(r)}`); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

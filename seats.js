@@ -30,7 +30,7 @@ BL.swapOk = function (s, id) {
   if (!L || r.liege !== "you") return "Not one of your lords."; if (!mine) return "You have no keep of your own to give him.";
   if (L.head) return "The head of a great house won't trade his seat.";
   if (BL.inField && BL.inField(s, id)) return `${L.name} is away on campaign. Trade keeps when ${he(L)}'s home.`;   // 16 Dec: trading with a lord in the field broke Home
-  if (!L.dominated && L.op < 50) return `${L.name} won't trade ${his(L)} family's keep unless ${he(L)} thinks well of you (opinion 50+).`;
+  if (!L.dominated && L.op < 60) return `${L.name} won't trade ${his(L)} family's keep unless ${he(L)} thinks well of you (Loyal, opinion 60+).`;
   return "";
 };
 BL.swapSeat = function (s, id) {
@@ -59,7 +59,7 @@ BL.unseatOpts = function (s, id) {
   const away = BL.inField && BL.inField(s, id) ? `${L.name} is away on campaign. Wait until ${he(L)}'s home.` : null;
   if (causes.length) out.push({ k: "cause", name: "Unseat him with cause", desc: `${causes[0]}. It's lawful: the others shrug (−2 opinion each), and ${his(L)} heir takes it hard.`, why: L.head ? "A great house's head can't be unseated by law; only by war." : "" });
   out.push({ k: "decree", name: "Unseat him by decree", desc: `No cause but your will. Every sworn lord wonders if ${he(L) === "she" ? "she" : "he"}'s next (−8 opinion each), infamy +6, and ${his(L)} heir swears revenge. ${Math.round(BL.rebelOdds(s, id) * 100)}% ${he(L)} refuses and rises: then you take the keep by force.`, why: L.head ? "A great house's head can't be unseated by decree; only by war." : "" });
-  out.push({ k: "buy", name: "Buy him out", desc: `${fmt(BL.buyCost(s, id))} gold: a pension and a place at your court. No one is angry; only a lord who likes you takes it (opinion 50+).`, why: s.gold < BL.buyCost(s, id) ? `Needs ${fmt(BL.buyCost(s, id))} gold.` : L.op < 50 && !L.dominated ? `${L.name} won't sell (opinion ${Math.round(L.op)}).` : L.head ? "A great house's head won't sell his seat." : "" });
+  out.push({ k: "buy", name: "Buy him out", desc: `${fmt(BL.buyCost(s, id))} gold: a pension and a place at your court. No one is angry; only a lord who likes you takes it (Loyal, opinion 60+).`, why: s.gold < BL.buyCost(s, id) ? `Needs ${fmt(BL.buyCost(s, id))} gold.` : L.op < 60 && !L.dominated ? `${L.name} won't sell (opinion ${Math.round(L.op)}).` : L.head ? "A great house's head won't sell his seat." : "" });
   if (away) for (const o of out) o.why = away;
   return out;
 };

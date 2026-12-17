@@ -33,15 +33,19 @@ BL.hasBuilding = (s, k) => BL.direct(s).some(id => BL.hasBuilt(s, id, k));
 const lawOpt = (s, law) => C.LAWS[law].opts[(s.realm && s.realm.laws && s.realm.laws[law]) || Object.keys(C.LAWS[law].opts)[1]] || {};
 
 /* ================= multipliers used by realm.js ================= */
-BL.goldMult = function (s, id) {
-  const R = s.realm, r = R.hold[id], res = C.RESOURCES[C.HOLDING_RES[id]] || { gold: 1 };
-  const h = C.HARVESTS[R.harvest == null ? 2 : R.harvest].m;
-  let m = res.gold * (0.85 + 0.15 * h) * (1 - (r.scar || 0));
-  if (r.liege === "you" && !r.lord) m *= lawOpt(s, "tax").gold || 1;
-  if (BL.hasBuilt(s, id, "market")) m *= 1.2;
-  if (BL.hasBuilt(s, id, "mine")) m *= 1.4;
-  return m;
-};
+/* v2.1.0: rents are one visible formula. Every module adds a named factor with BL.rentFactor(key, name, f);
+   goldMult is their product and BL.rentParts lists them (name, x) for the treasury breakdown. */
+BL.RENT = [];
+BL.rentFactor = (key, name, f) => { BL.RENT = BL.RENT.filter(x => x.key !== key).concat([{ key, name, f }]); };
+BL.rentParts = (s, id) => BL.RENT.map(x => ({ key: x.key, name: typeof x.name === "function" ? x.name(s, id) : x.name, x: x.f(s, id) }));
+BL.goldMult = function (s, id) { let m = 1; for (const x of BL.RENT) { m *= x.f(s, id); if (!m) return 0; } return m; };
+const youHold = (s, id) => s.realm.hold[id].liege === "you" && !s.realm.hold[id].lord;
+BL.rentFactor("land", (s, id) => "The land (" + (C.HOLDING_RES[id] || "plain") + ")", (s, id) => (C.RESOURCES[C.HOLDING_RES[id]] || { gold: 1 }).gold);
+BL.rentFactor("harvest", "The harvest", s => 0.85 + 0.15 * C.HARVESTS[s.realm.harvest == null ? 2 : s.realm.harvest].m);
+BL.rentFactor("scar", "War scars", (s, id) => 1 - (s.realm.hold[id].scar || 0));
+BL.rentFactor("tax", "Your tax law", (s, id) => youHold(s, id) ? lawOpt(s, "tax").gold || 1 : 1);
+BL.rentFactor("market", "Market", (s, id) => BL.hasBuilt(s, id, "market") ? 1.2 : 1);
+BL.rentFactor("mine", "Mine", (s, id) => BL.hasBuilt(s, id, "mine") ? 1.4 : 1);
 BL.foodMult = function (s, id) {
   const R = s.realm, r = R.hold[id], res = C.RESOURCES[C.HOLDING_RES[id]] || { food: 1 };
   let m = res.food * C.HARVESTS[R.harvest == null ? 2 : R.harvest].m * (1 - (r.scar || 0)) * (lawOpt(s, "levy").food || 1);

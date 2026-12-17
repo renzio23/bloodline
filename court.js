@@ -452,13 +452,10 @@ BL.extActions = function (s, add) {
 };
 
 /* ---------- hooks into the rest ---------- */
-const _gm = BL.goldMult;
-BL.goldMult = function (s, id) {
-  let m = _gm ? _gm(s, id) : 1;
+BL.rentFactor("treasurer", "Your treasurer", s => {
   const c = s.court && s.court.seats.treasurer;
-  if (c) m *= 1 + Math.min(0.25, BL.seatWork(s, "treasurer") * 0.025) - (c.traits.includes("greedy") ? 0.06 : 0);
-  return m;
-};
+  return c ? 1 + Math.min(0.25, BL.seatWork(s, "treasurer") * 0.025) - (c.traits.includes("greedy") ? 0.06 : 0) : 1;
+});
 const _pm = BL.poolMult;
 BL.poolMult = s => (_pm ? _pm(s) : 1) * (s.court && s.court.seats.marshal ? 1 + Math.min(0.3, BL.seatWork(s, "marshal") * 0.03) : 1);
 const _om = BL.outlawMult;

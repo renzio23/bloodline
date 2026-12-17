@@ -355,3 +355,9 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## One screen per page (v2.0.2, 17 Dec)
 - A page never asks you to scroll past 1.5 phone screens to find the thing you came for. Tall pages fold their cards (tallest first) into title rows; you open what you want. The actions of the season, the chapter and last season's digest always stay open.
 - Lists show six, then "N more". Pop-ups about one person or house come in pages (who they are, their story, what you can do).
+
+
+## Rents as one sum, tiers you can feel (v2.1.0, 2.0 phase 2)
+- A keep's rent = base (its own gold, or 30-40% of its full levies) x its people (square root of how full its levies are) x trouble x a list of named factors, each from the system that owns it. Every factor shows on the keep's page; anything that changes rent must be a named factor (`BL.rentFactor`), never a wrapper on goldMult.
+- The old rents x1.5 patch is kept as a design: **your demesne**, the lands you hold yourself, pay you in full and half again; lands under a sworn lord pay you 12% tribute.
+- Lord opinion is four tiers (Loyal, Lukewarm, Resentful, Hostile). Rules that depend on a lord's opinion step at those lines, so moving a tier is the change you feel. The tier's line on screen is the rule, written once in `C.OP_TIERS`.

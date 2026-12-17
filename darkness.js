@@ -388,8 +388,7 @@ BL.pyre = function (s, id) {
 };
 BL.fallenTargets = s => s.dark ? s.dark.fallen.slice() : [];
 // a fallen holding gives nothing
-const _gm = BL.goldMult;
-BL.goldMult = function (s, id) { return BL.isFallen(s, id) ? 0 : (_gm ? _gm(s, id) : 1); };
+BL.rentFactor("fallen", "Fallen to the dark", (s, id) => BL.isFallen(s, id) ? 0 : 1);
 const _fm2 = BL.foodMult;
 if (_fm2) BL.foodMult = function (s, id) { return BL.isFallen(s, id) ? 0 : _fm2(s, id); };
 const _lm = BL.levyMult;

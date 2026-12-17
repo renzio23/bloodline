@@ -161,8 +161,7 @@ BL.desertMult = s => (1 - 0.55 * BL.fearEff(s) - 0.4 * BL.loveEff(s)) * (C.HABIT
 BL.turnMult = s => 1 - 0.6 * BL.fearEff(s);
 BL.setHabit = function (s, k, v) { if (!C.HABITS[k] || !C.HABITS[k].opts[v]) return ""; P(s)[k] = v; return `${C.HABITS[k].name}: ${C.HABITS[k].opts[v].name.toLowerCase()}.`; };
 const favMod = s => (P(s).fav - 50) / 50;
-const _gm = BL.goldMult;
-BL.goldMult = (s, id) => (_gm ? _gm(s, id) : 1) * (s.title >= 4 ? 1 + 0.08 * favMod(s) : 1);
+BL.rentFactor("favour", "The people's favour", s => s.title >= 4 ? 1 + 0.08 * favMod(s) : 1);
 const _om = BL.outlawMult;
 BL.outlawMult = s => (_om ? _om(s) : 1) * (s.title >= 4 ? 1 - 0.35 * favMod(s) : 1);
 const night = s => { const N = s.night; return N && N.unlocked && N.legend >= 35 ? (N.creed >= 30 ? 1 : N.creed <= -30 ? -1 : 0) : 0; };
