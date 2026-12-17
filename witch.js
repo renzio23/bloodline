@@ -15,7 +15,7 @@ const ev = o => { o.manual = 1; E.push(o); };
 
 C.WF_ORDER = "the Order of the Grey Candle";
 C.WF_NAMES = {
-  m: ["Brother Aldous Venn", "Brother Corwin Lisle", "Brother Edric Thale", "Brother Osric Penn", "Brother Hale Marrow", "Brother Tobin Grey", "Brother Anselm Rook", "Brother Wystan Cole"],
+  m: ["Brother Aldous Venn", "Brother Corwin Lisle", "Brother Edric Thale", "Brother Osric Penn", "Brother Hale Marrow", "Brother Tobin Grey", "Brother Garret Rook", "Brother Wystan Cole"],
   f: ["Sister Maud Harrow", "Sister Ilse Varne", "Sister Agnes Wold", "Sister Petra Lusk", "Sister Joan Ferrow", "Sister Bryony Stace", "Sister Wenna Holt", "Sister Clemence Dray"]
 };
 const GS = [1, 2, 5, 14, 25, 70, 180];
