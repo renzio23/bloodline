@@ -16,6 +16,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 - UI: Home, above the free row: the threat in one line (`thrface`). Fight screen: their strength · yours, and "this fight can kill you" on warned fights. Codex: Threats.
 - Bot (tools/play.js): faces a threat once the odds shown are 65%+ (`THR=`), fuzz now and then. tools/threatsim.js calibrates `C.THR_K` / `C.THR_P`.
 - Numbers: threatsim mean miss 6.3 points. Lives (FOCUS, 8 × 300 seasons): normal starts beat Corran 7/8, the Iron Glove 6-8, the Witchfinder-General 3-6, the Grey Marshal 2-5, the reign rung 0-3; deaths by the sword now only from threats (3 in 8 lord lives), none from ordinary fights. Check: every rung's events and choices from 22 saves, fought out: 696 choices clean; every press from all 64 saves clean.
+- Whole 2.0 pacing after v2.5.1: `FOCUS=1 sim 120`: Lord 96% at median season 42 (year 11) (v1.8.43 notes: 78-84% at 38-41), deaths 27 of 120 (15 slain, all by threats now; 12 lost the realm to the Gloam), sword S 83% at y26; `LORD=1 FOCUS=1 crownsim 60`: High Lord 58/60 (s83), King 33/60 (s94). More lives reach Lord because ordinary fights no longer kill (his pick); ask Renzio whether that's too safe.
 - Gate: all 15 phone tests pass (length: 74 screens, 2 listed, none grew); fuzz 120 + LORD fuzz 120: 0 errors in 480 lives; 64 saves; talecheck clean.
 
 ## v2.5.0 built (18 Dec; not pushed): phase 6 begins: Arise moments
