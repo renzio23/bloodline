@@ -92,7 +92,7 @@ const server = http.createServer((q, r) => {
       await tap('[data-a="act"][data-id="contracts"]'); await shot("12-board");
       // v0.6.8: the slider changes the men sent and the odds
       const before = await page.locator('#sndtot').textContent();
-      await page.locator('[data-send]').first().fill("0"); await page.waitForTimeout(100); await shot("12b-board-slider");
+      await page.evaluate(() => document.querySelectorAll("details.bdfold").forEach(d => { d.open = true; })); await page.locator('[data-send]').first().fill("0"); await page.waitForTimeout(100); await shot("12b-board-slider");
       const after = await page.locator('#sndtot').textContent();
       if (before === after) errors.push("the men sent didn't change with the slider");
       await page.evaluate(() => { const U = window.__BL_UI; U.V.send = null; U.render(); });
@@ -108,7 +108,7 @@ const server = http.createServer((q, r) => {
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
     // a captain takes a contract while you train
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve(page);
-    if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) { await tap('[data-a="act"][data-id="contracts"]'); if (await page.locator('[data-a="blead"][data-v^="co:"]').count()) await tap('[data-a="blead"][data-v^="co:"]'); await shot("15c-board-captain"); await tap('[data-a="go"][data-id="contracts"][data-cap]'); await resolve(page); await shot("15d-captain-report"); }
+    if (await page.locator('[data-a="act"][data-id="contracts"]:not([disabled])').count()) { await tap('[data-a="act"][data-id="contracts"]'); await page.evaluate(() => document.querySelectorAll("details.bdfold").forEach(d => { d.open = true; })); if (await page.locator('[data-a="blead"][data-v^="co:"]').count()) await tap('[data-a="blead"][data-v^="co:"]'); await shot("15c-board-captain"); await tap('[data-a="go"][data-id="contracts"][data-cap]'); await resolve(page); await shot("15d-captain-report"); }
     await tap('[data-a="endturn"]'); await resolve(page);
     // a dungeon
     await page.evaluate(() => { const s = window.__BL_UI.S; if (s.pending) return; });

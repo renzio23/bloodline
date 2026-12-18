@@ -60,7 +60,8 @@ function voiceOf(s, id) {
 function voiceHtml(s, a, x) {
   const V2 = voiceOf(s, a.id), sir = s.title >= 4 ? (s.hero.sex === "f" ? "my lady" : "my lord") : s.title >= 1 ? "captain" : "";
   const said = `${a.name}${sir ? `, ${sir}` : ""}. ${cap1(x.why)}.`;
-  return `<div class="voice${V.tile === a.id ? " on" : ""}"><p class="vw">${esc(V2.who)}${V2.role ? ` · ${esc(V2.role)}` : ""}</p><p class="vq">${esc(said)}</p><button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button></div>`;
+  // v2.8.2: the whole voice is the button (it had a button of its own under the quote, repeating the action's name); Home was 1.8 screens
+  return `<button class="voice${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><span class="vw">${esc(V2.who)}${V2.role ? ` · ${esc(V2.role)}` : ""}</span><span class="vq"><b class="vgo">★ ${esc(a.name)}</b>${esc(said.slice(a.name.length))}</span></button>`;
 }
 function nightHome(s) {
   const A = BL.actions(s), mine = A.filter(a => a.track === "hero"), U = BL.used(s), left = BL.slotsLeft(s);

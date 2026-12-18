@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.1";              // keep in step with sw.js
+const APP_VERSION = "v2.8.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -185,8 +185,10 @@ function renderGame() {
   let dock = ""; try { dock = s.dead ? "" : nextBar(s); } catch (e) { console.error(e); }   // v2.7.0: Next season pinned above the tabs
   document.body.classList.toggle("nightmode", !!(V.night && V.tab === "home"));   // v2.7.2: the Night page has its own colours
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
-  fitPage();
+  fitPage(); secFade();
 }
+// v2.8.2: section pills fade at the right edge only while there are more to scroll to
+function secFade() { for (const r of document.querySelectorAll(".secs")) { const f = () => r.classList.toggle("more", r.scrollWidth > r.clientWidth + 4 && r.scrollLeft + r.clientWidth < r.scrollWidth - 4); f(); if (!r._sf) { r._sf = 1; r.addEventListener("scroll", f, { passive: true }); } } }
 /* v2.0.2 (Bloodline 2.0, interface rule 1: one screen per page). A page taller than 1.5 screens folds its cards, tallest first,
    into their title rows until it fits; tap a title to open that card (remembered). The season's actions, the chapter line and
    anything marked data-keep never fold. */
@@ -196,7 +198,7 @@ function fitPage() {
   V.cardOpen = V.cardOpen || {};
   const budget = Math.round((window.innerHeight || 844) * 1.5);
   const cards = [...main.querySelectorAll(":scope > .card")].filter(c => c.querySelector(":scope > h2") && !c.dataset.keep && !c.classList.contains("chapline") && !c.querySelector('[data-a="endturn"]'));
-  for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0) c.classList.add("shut"); }
+  for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0 || (c.dataset.empty && V.cardOpen[c.dataset.fold] !== 1)) c.classList.add("shut"); }   // v2.8.2: a card with nothing to show starts as its heading
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
     if ([...main.querySelectorAll(":scope > .card")].filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open (v2.2.0: counting cards that can't fold, like the season card)
     const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
@@ -265,7 +267,8 @@ function statsBlock(s) {
 function hstrip(s) {
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = BL.wages(s) || 0, hp = Math.min(Math.round(s.hero.hp), BL.maxHp(s)), mh = BL.maxHp(s);
   const cell = (k, v, cls, a) => `<button class="hs ${cls}" ${a} aria-label="${k} ${String(v).replace(/<[^>]+>/g, "")}"><span>${k}</span><b>${v}</b></button>`;
-  return `<div class="wrap hstrip">${cell("Gold", fmt(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"')}${cell("Food", fmt(Math.floor(s.food)) + (men && fs <= 1 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", fmt(men), "", 'data-a="tab" data-t="army"') : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
+  const n5 = (men || s.title >= 1) && s.origin;   // v2.8.2: five cells get the smaller number size so "1,613 ▾" fits
+  return `<div class="wrap hstrip${n5 ? " n5" : ""}">${cell("Gold", fmt(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"')}${cell("Food", fmt(Math.floor(s.food)) + (men && fs <= 1 && !n5 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", fmt(men), "", 'data-a="tab" data-t="army"') : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
 }
 /* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
 function meterTiers(s, tier) {
