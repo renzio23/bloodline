@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.7.6";              // keep in step with sw.js
+const APP_VERSION = "v2.7.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -54,7 +54,7 @@ const DB = {
 };
 const meta = s => ({ name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
 let saveTimer = null;
-function autosave() { if (!S) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
+function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
 
 /* ---------- sound: synthesized with Web Audio, no files ---------- */
 const SFX = {
@@ -599,7 +599,9 @@ function handle(a, d, el) {
   const s = S;
   switch (a) {
     case "continue": if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
-      try { startGame(st); } catch (e) { V.lastErr = `${APP_VERSION} start: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; S = null; V.screen = "title"; toast("Couldn't open the autosave."); rerender(); } } return;
+      // v2.7.7 (Renzio's pick from my list): back after three hours or more, a card says where you left off
+      let away = 0; try { away = Date.now() - (+localStorage.getItem("bl-seen") || Date.now()); } catch (e) {}
+      try { startGame(st); if (away > 3 * 3600e3 && st.turn > 2 && !st.pending) { V.sheet = "recap"; V.awayH = Math.round(away / 3600e3); rerender(); } } catch (e) { V.lastErr = `${APP_VERSION} start: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; S = null; V.screen = "title"; toast("Couldn't open the autosave."); rerender(); } } return;
     case "copyerr": { const t2 = V.lastErr || ""; (navigator.clipboard ? navigator.clipboard.writeText(t2) : Promise.reject()).then(() => toast("Error copied."), () => toast("Couldn't copy.")); return; }
     case "exportauto": { if (!V.auto) return; const blob = new Blob([V.auto.json], { type: "application/json" }), url = URL.createObjectURL(blob), a2 = document.createElement("a");
       a2.href = url; a2.download = "bloodline-autosave.json"; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Autosave downloaded."); return; }

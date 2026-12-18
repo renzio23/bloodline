@@ -163,6 +163,7 @@ function renderSheet(name) {
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
+  else if (name === "recap") h = sheetRecap(s);   // v2.7.7
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);
   else if (name === "blade") h = sheetBlade(s);
@@ -568,4 +569,20 @@ function renderDeath(s) {
     <p class="small muted">${s.dyn && s.dyn.gen > 1 ? `The line of House ${esc(s.house ? s.house.name : "")} ends after ${s.dyn.gen} generations, with no child to carry it on.` : "No child to carry the line on. The bloodline ends here."}</p>
     <button class="btn primary center" data-a="new"><b>Begin a new life</b></button><button class="btn center" data-a="totitle"><b>Title screen</b></button></div></div>`;
   sh.hidden = false; document.body.classList.add("noscroll");
+}
+
+// v2.7.7 (Renzio's pick: "since you were away"): where you left off, when you come back after a while
+function sheetRecap(s) {
+  const h = V.awayH || 0, ago = h >= 48 ? `${Math.round(h / 24)} days` : `${h} hours`, cut = s.turn - 4;
+  const big = (s.chronicle || []).filter(e => e && e.big && typeof e.t === "string" && (e.n == null || e.n >= cut)).slice(-5);
+  const kids = BL.kids ? BL.kids(s).filter(k => s.turn - k.born < 4) : [], th = BL.threat && BL.threat(s), c = s.chap && s.chap.cur, pin = BL.chapPinned && BL.chapPinned(s);
+  const row = (k, v) => `<div class="hrow small" style="margin:5px 0"><span class="dim" style="min-width:86px">${k}</span><span class="grow">${v}</span></div>`;
+  return `<h2>Where you left off</h2><p class="small muted" style="margin:0 0 8px">You've been away ${ago}. It's ${esc(BL.date(s))}: ${esc(BL.heroName(s))}, ${esc(C.TITLES[s.title] ? C.TITLES[s.title].name.toLowerCase() : "")}${s.hero.age ? `, ${s.hero.age}` : ""}.</p>
+    ${c ? row("Chapter", `${esc(c.name)}${pin ? `: <b>${esc(pin.name)}</b> <span class="dim">${fmt(pin.now)} / ${fmt(pin.of)}</span>` : ""}`) : ""}
+    ${th ? row("Threat", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${esc(th.word)}</span>`) : ""}
+    ${s.siege ? row("War", `You're besieging ${esc(HNm(s.siege.target))}.`) : ""}
+    ${kids.length ? row("Family", `New this year: ${kids.map(k => esc(k.name)).join(", ")}.`) : ""}
+    ${row("Gold", `${fmt(s.gold)}${BL.wages && BL.wages(s) ? ` <span class="dim">(−${fmt(Math.round(BL.wages(s)))} a season)</span>` : ""} · food for ${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"}`)}
+    ${big.length ? `<label class="lab" style="margin-top:10px">Lately</label>${big.map(e => `<p class="small" style="margin:3px 0">${esc(e.t)} <span class="dim">${esc(e.d || "")}</span></p>`).join("")}` : ""}
+    <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Carry on</b></button>`;
 }
