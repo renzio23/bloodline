@@ -375,7 +375,7 @@ BL.deadJobs = function (s) {
   if (!s.origin || !s.hollow) return [];
   const H = UB(s), n = BL.deadFree(s), L = BL.deadLeader(s), room = BL.dominion(s) - BL.hollowUsed(s), gathered = H.gatherAt === s.turn ? "They've gathered this season." : "";
   return [
-    { id: "host", name: "Hunt a host", desc: `${L.dk ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real. Those you send are spent for the season; the rest can hunt again.`, ok: n >= 20, why: BL.hollowCount(s) >= 20 ? "Your free dead are all out this season." : "Needs at least 20 dead." },
+    { id: "host", name: "Hunt a host", desc: `${L.dk || L.greater ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real. Those you send are spent for the season; the rest can hunt again.`, ok: n >= 20, why: BL.hollowCount(s) >= 20 ? "Your free dead are all out this season." : "Needs at least 20 dead." },
     { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them. Once a season.", ok: !gathered && room > 0, why: gathered || "The Hollow can hold no more. Raise your necromancy." }];
 };
 BL.deadJob = function (s, id, pick, sel) {

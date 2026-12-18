@@ -29,17 +29,24 @@ function hpBars(s) {
 }
 /* v1.5: pick the death knight who leads the dead, and up to two who ride beside them */
 function dkLeadHtml(s, sel) {
-  const H = s.hollow; if (!sel.deathknight) return `<p class="tiny dim" style="margin:0">No knights chosen.</p>`;
-  const M = BL.marshal(s), cmd = BL.dkCommand(s, sel), chip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.dkNames[i])}${H.dkNames[i] === M ? " ★" : ""}</button>`;
-  const rest = H.dkNames.map((n, i) => i).filter(i => i !== sel.lead);
-  return `<p class="tiny" style="margin:6px 0 2px"><b>Led by</b> <span class="dim">${esc(BL.ubTitle(H.dkXp[sel.lead] || 0))}${cmd.marshal ? ", your marshal: twice the gift" : ""}</span></p>
-    <div class="row">${H.dkNames.map((n, i) => chip(i, "sumlead", i === sel.lead)).join("")}</div>
+  // v2.8.5 (Renzio): the greater dead (fallen legends like Vesk, commanding revenants, warrior sovereigns) lead too, once they're coming
+  const H = s.hollow, G = BL.greaterIdx ? BL.greaterIdx(s).filter(i => (sel.creatures || []).includes(i)) : [];
+  if (!sel.deathknight && !G.length) return `<p class="tiny dim" style="margin:0">No knights chosen.</p>`;
+  const M = BL.marshal(s), cmd = BL.dkCommand(s, sel), gl = cmd.glead != null ? cmd.glead : null;
+  const chip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.dkNames[i])}${H.dkNames[i] === M ? " \u2605" : ""}</button>`;
+  const gchip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.creatures[i].name)}${H.creatures[i].name === M ? " \u2605" : ""}</button>`;
+  const dkOn = sel.deathknight ? H.dkNames.map((n, i) => i) : [], restDk = gl != null ? dkOn : dkOn.filter(i => i !== sel.lead), restG = G.filter(i => i !== gl);
+  const what = gl != null ? (BL.marshalWhat ? BL.marshalWhat(H.creatures[gl]) : "") : BL.ubTitle(H.dkXp[sel.lead] || 0);
+  const coOn = gl != null ? cmd.co : (sel.co || []), gcoOn = gl != null ? (cmd.gco || []) : (sel.gco || []), full = coOn.length + gcoOn.length >= 2;
+  const riding = gl != null ? [H.creatures[gl].name, ...(cmd.gco || []).map(i => H.creatures[i].name), ...BL.summonDKs(s, sel).map(i => H.dkNames[i])] : BL.summonDKs(s, sel).map(i => H.dkNames[i]);
+  return `<p class="tiny" style="margin:6px 0 2px"><b>Led by</b> <span class="dim">${esc(what)}${cmd.marshal ? ", your marshal: twice the gift" : ""}</span></p>
+    <div class="row">${G.map(i => gchip(i, "sumglead", i === gl)).join("")}${dkOn.map(i => chip(i, "sumlead", gl == null && i === sel.lead)).join("")}</div>
     <p class="tiny dim" style="margin:2px 0 0">${esc(C.DK_LEAD[cmd.rank].text)}</p>
-    ${rest.length && sel.deathknight > 1 ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${(sel.co || []).length >= Math.min(2, sel.deathknight - 1) ? " · full" : ""}</span></p><div class="row">${rest.map(i => chip(i, "sumco", (sel.co || []).includes(i))).join("")}</div>` : ""}
-    <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(BL.summonDKs(s, sel).map(i => H.dkNames[i]).join(", "))}.</p>`;
+    ${restDk.length + restG.length && (restG.length || sel.deathknight > (gl != null ? 0 : 1)) ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${full ? " \u00b7 full" : ""}</span></p><div class="row">${restG.map(i => gchip(i, "sumgco", gcoOn.includes(i))).join("")}${restDk.map(i => chip(i, "sumco", coOn.includes(i))).join("")}</div>` : ""}
+    <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(riding.join(", ") || "none")}.</p>`;
 }
 function sumGoInner(s, sel, where) {
-  if (where === "host") { const H = s.hollow, n = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length, ld = sel.deathknight && H.dkNames[sel.lead] ? H.dkNames[sel.lead] : null; return `<b>Send them</b><span>${fmt(n)} dead${nb ? ` + ${nb} beast${nb === 1 ? "" : "s"}` : ""}${ld ? ` · ${esc(ld)} leads` : " · no knight leads"}</span>`; }
+  if (where === "host") { const H = s.hollow, n = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length, gc = BL.dkCommand(s, sel), ld = gc.glead != null ? gc.name : sel.deathknight && H.dkNames[sel.lead] ? H.dkNames[sel.lead] : null; return `<b>Send them</b><span>${fmt(n)} dead${nb ? ` + ${nb} beast${nb === 1 ? "" : "s"}` : ""}${ld ? ` · ${esc(ld)} leads` : " · no knight leads"}</span>`; }
   const free = where === "fight" && BL.inHollow(s), cost = BL.summonCost(s, sel, where), dead = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length;
   return `<b>Summon · ${free ? "free" : `${cost} mana`}</b><span>${dead || !nb ? `${fmt(dead)} dead` : ""}${nb ? `${dead ? " + " : ""}${nb} beast${nb === 1 ? "" : "s"}` : ""}${cost > s.hero.mana ? ". Not enough mana." : ""}</span>`;
 }

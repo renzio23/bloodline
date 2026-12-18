@@ -156,6 +156,40 @@ BL.marshalCands = s => (s.origin && s.hollow && s.hollow.creatures || []).filter
 BL.flMarshal = s => { const n = s.hollow && s.hollow.flMarshal; return n ? BL.marshalCands(s).find(c => c.name === n) || null : null; };
 const _mar = BL.marshal;
 BL.marshal = s => _mar(s) || (BL.flMarshal(s) ? BL.flMarshal(s).name : null);
+/* v2.8.5 (Renzio: "I thought we agreed the humanoid death knights and above can lead?"): the greater dead who could be Marshal
+   (fallen legends, commanding revenants, warrior sovereigns) can also lead a summon or a hunt, or ride beside the leader.
+   sel.glead = their place in s.hollow.creatures, sel.gco = up to 2 beside (with the death knights beside, 2 in all). They bring
+   a full death knight's gift (twice over as Marshal); a death knight then rides beside them. */
+BL.greaterIdx = s => { const C2 = BL.marshalCands(s), cr = (s.hollow && s.hollow.creatures) || []; return cr.map((c, i) => i).filter(i => C2.includes(cr[i])); };
+const gOk = (s, sel, i) => Number.isInteger(i) && BL.greaterIdx(s).includes(i) && (sel.creatures || []).includes(i);
+const _cmd = BL.dkCommand;
+BL.dkCommand = function (s, sel) {
+  if (!sel || !gOk(s, sel, sel.glead)) return _cmd.apply(this, arguments);
+  const H = s.hollow, c = H.creatures[sel.glead], mar = c.name === BL.marshal(s) ? 1 : 0, P = C.DK_LEAD[2];
+  const out = { keep: P.keep * (mar ? 2 : 1), fear: P.fear * (mar ? 2 : 1), pow: P.pow * (mar ? 2 : 1), lead: null, name: c.name, rank: 2, marshal: mar, co: [], glead: sel.glead };
+  const gco = (sel.gco || []).filter(i => i !== sel.glead && gOk(s, sel, i)).slice(0, 2), sent = BL.summonDKs(s, sel), dks = [...new Set((sel.co || []).filter(i => sent.includes(i)).concat(sent))].slice(0, 2 - gco.length);
+  for (const i of gco) { out.keep += P.keep / 2; out.fear += P.fear / 2; out.pow += P.pow / 2; }
+  for (const i of dks) { const Q = C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)]; out.keep += Q.keep / 2; out.fear += Q.fear / 2; out.pow += Q.pow / 2; }
+  out.co = dks; out.gco = gco;
+  out.keep = Math.min(0.7, out.keep); out.fear = Math.min(25, out.fear); out.pow = Math.min(0.25, out.pow);
+  return out;
+};
+// with no death knights sent, the base summon power skips the leader's gift: add it here
+const _spG = BL.summonPower;
+BL.summonPower = function (s, sel) { const p = _spG.apply(this, arguments); return sel && !sel.deathknight && gOk(s, sel, sel.glead) ? p * (1 + BL.dkCommand(s, sel).pow) : p; };
+const _csG = BL.clampSummon;
+BL.clampSummon = function (s, sel, where) {
+  const out = _csG.apply(this, arguments); if (!sel) return out;
+  if (gOk(s, out, sel.glead)) out.glead = sel.glead;
+  else if (sel.glead === undefined && BL.flMarshal(s)) { const m = s.hollow.creatures.indexOf(BL.flMarshal(s)); if (gOk(s, out, m)) out.glead = m; }   // a greater Marshal leads unless you pick someone else
+  const gco = (sel.gco || []).filter(i => i !== out.glead && gOk(s, out, i)).slice(0, 2); if (gco.length) out.gco = gco;
+  return out;
+};
+const _dlG = BL.deadLeader;
+BL.deadLeader = function (s, pick) {
+  const G = BL.greaterIdx(s).map(i => s.hollow.creatures[i]), m = BL.marshal(s), c = G.find(x => x.name === pick) || (!pick && BL.flMarshal(s));
+  return c ? { name: c.name, skill: c.name === m ? 9 : 8, dk: 0, greater: 1, marshal: c.name === m } : _dlG.apply(this, arguments);
+};
 BL.marshalWhat = c => c.fl ? "fallen legend" : c.sov ? "sovereign" : "revenant";
 BL.setFlMarshal = function (s, name) {
   const c = BL.marshalCands(s).find(x => x.name === name); if (!c) return "";

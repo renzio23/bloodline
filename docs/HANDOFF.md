@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.5 built (18 Dec; not pushed): the greater dead lead your dead
+- Renzio: "I thought we agreed the humanoid death knights and above can lead? Why is witchfinder general still a beast" (v2.6.4 only let them be Marshal). threat.js: anyone who could be Marshal (`BL.marshalCands`: fallen legends incl. raised threats, revenants with command 4+, warrior sovereigns) can lead a summon or a host hunt once they're coming (`sel.glead`, a creature index) or ride beside the leader (`sel.gco`; 2 beside in all with the death knights). They bring a full death knight's gift (rank 2), twice as Marshal; death knights ride beside them at half. A greater Marshal leads by default (`clampSummon` fills `glead` when it's undefined; picking a death knight sets it to null). `BL.deadLeader` names them for host hunts (skill 8, 9 as Marshal). UI: ui-fight.js `dkLeadHtml` shows their chips first in Led by / Beside them; ui.js taps `sumglead`, `sumgco`.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.4 built (18 Dec; not pushed): season report tiles, the money gap
 - Renzio: "I cannot press any of the other headings aside from food." The season report's tiles (ui.js `digestStrip`) were plain divs; now buttons: Gold -> Treasury, Food -> Market, Men -> Army/Forces, Renown -> Hero/You, Dead -> Army/The Unburied.
 - "How is it that im supposed to gain money if wages is higher than income?" Design unchanged: rents pay part of an army, contracts/loot/wars/bounties pay the rest (his last season was +1,396 from two victories). Treasury (ui-sheets.js `treasurySheet`) now shows a "How to close the gap" card (first line shown, the rest folded under "Why your wages are high") when steady net < 0: how many paid men your steady income covers, cavalry cost (3/man), what mail and plate add, sellswords vs household (a fifth cheaper), unhappy sworn lords, trade routes, more holdings. "About 0 seasons" now reads "runs out this season".

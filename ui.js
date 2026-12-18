@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.4";              // keep in step with sw.js
+const APP_VERSION = "v2.8.5";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -751,7 +751,9 @@ function handle(a, d, el) {
     case "beastname": { const nb = $("#beastrename"); const r = BL.nameBeast(s, nb ? nb.value : ""); V.beastRen = 0; if (r) toast(r); changed({ keep: true }); return; }
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
     case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1; rerender(true); return; }
-    case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; rerender(true); return; }
+    case "sumglead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { glead: i, gco: ((V.sum && V.sum.gco) || []).filter(x => x !== i) }); V.sumShare = -1; rerender(true); return; }   // v2.8.5
+    case "sumgco": { const i = +d.i, g = (V.sum && V.sum.gco) || [], nx = g.includes(i) ? g.filter(x => x !== i) : g.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { gco: nx, co: ((V.sum && V.sum.co) || []).slice(0, 2 - nx.length) }); V.sumShare = -1; rerender(true); return; }
+    case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { glead: null, lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; rerender(true); return; }
     case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = -1; V.sumPick = { lead: V.sum.lead, co: nx }; rerender(true); return; }
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
     case "rtype": V.rtype = d.t; rerender(true); return;
@@ -771,7 +773,7 @@ function handle(a, d, el) {
     case "sumgo": {
       const sel = V.sum; V.sumOpen = null; V.sum = null;
       if (d.w === "fight") { BL.fight(s, "summon", sel); SFX.spell(); buzz(15); changed({ keep: true }); return; }
-      if (d.w === "host") { V.tile = null; const nm = sel.deathknight ? s.hollow.dkNames[sel.lead] : null; deedRes("Your dead hunt a host", () => BL.deadJob(s, "host", nm, sel)); SFX.spell(); return; }   // v1.7.1
+      if (d.w === "host") { V.tile = null; const gc = BL.dkCommand(s, sel), nm = gc.glead != null ? gc.name : sel.deathknight ? s.hollow.dkNames[sel.lead] : null; deedRes("Your dead hunt a host", () => BL.deadJob(s, "host", nm, sel)); SFX.spell(); return; }   // v1.7.1
       BL.battleRound(s, "summon", sel); SFX.spell(); buzz(18); const b = s.pending; if (b && b.type === "battle" && b.phase === "done") { b.result === "won" ? SFX.win() : SFX.lose(); } changed(); return;
     }
     case "move": {
