@@ -5,7 +5,9 @@
 function tabHome(s) {
   // v2.6.1 (Home was 2.5 screens): two pills. This season: what needs you and what you do. Your house: the chapter, your numbers, last season.
   let house = chapLine(s) + statsBlock(s);
-  let h = homeAlerts(s) + guideCard(s);
+  // v2.7.0 (Renzio, UI redesign): "Needs you" first: one card per thing that wants you, each one line and one button
+  const lands = homeAlerts(s);
+  let h = needsYou(s, lands) + guideCard(s);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
   if (BL.nightOpen(s)) h += nightCard(s);
@@ -22,12 +24,9 @@ function tabHome(s) {
   if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
   free.push(`<button class="btn center" data-a="sheet" data-s="market"><b>Market</b></button>`);
   if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
-  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length) free.push(`<button class="btn center" data-a="sendopen"><b>Send a lord</b></button>`);
-  // v2.5.1: the chapter's threat, one line: their strength against yours, and a free button to face it
-  const th = BL.threat && BL.threat(s);
-  if (th) h += `<button class="btn thr" data-a="thrface"><b>${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span></b><span>Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""} · face ${th.odds >= 55 ? "them" : "them, if you dare"}</span></button>`;
+  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length && !/data-a="sendopen"/.test(lands)) free.push(`<button class="btn center" data-a="sendopen"><b>Send a lord</b></button>`);
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
-  h += metersCard(s);
+  h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
   h += seasonCard(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
@@ -40,12 +39,15 @@ function guideCard(s) {
   return `<div class="card guide" data-keep="1" data-guide="${n.id}"><p class="tiny" style="margin:0;color:var(--gold)">${esc(cap1(n.who))}</p><p class="small" style="margin:4px 0 6px;font-style:italic">${esc(n.text)}</p><div class="hrow"><span class="grow tiny dim">${esc(n.where)}</span><button class="chip" data-a="guideoff">Skip the guide</button><button class="chip ok" data-a="guideok" data-id="${n.id}">Got it</button></div></div>`;
 }
 function seasonBusy(s) { const U = BL.used(s); return !!(U.h || U.co); }
-function nextBar(s, top) {
+function nextBar(s) {
+  // v2.7.0 (Renzio, UI redesign): pinned above the tabs on every page; dots for the actions you have left
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
-  const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s);
+  const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s), all = BL.heroSlots ? BL.heroSlots(s) : left;
   const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege && s.title < 4 ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.title >= 4 ? "Your companies rest at home." : s.orders.idlework ? "Your company hires out." : "Your company sits idle.";
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
-  return `<button class="btn primary next" data-a="endturn" ${top ? 'style="margin:0 0 12px"' : 'style="margin-top:12px"'}><b>Next season →</b><span>${esc(`${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.")}</span></button>`;
+  const dots = all > 0 && all <= 10 ? `<i class="dots" aria-hidden="true">${Array.from({ length: all }, (_, k) => `<i class="${k < left ? "" : "u"}"></i>`).join("")}</i>` : "";
+  const sub = `${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.";
+  return `<div class="nextdock"><div class="wrap"><button class="btn primary next" data-a="endturn"><b>Next season →</b><span>${dots}${esc(sub)}</span></button></div></div>`;
 }
 function deedRes(title, fn) {
   cresSnap(S, title, "deed"); const t = fn();
@@ -86,14 +88,15 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles t3">');
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
 }
 function actsSheet(s) {
-  const g = ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
-  const U = BL.used(s), acts = BL.actions(s).filter(a => a.track === "hero" && g[2].includes(a.id));
-  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.ok && TRAIN_ASK[a.id] ? tileXP(s, a.id) : ""}</button>`;
+  // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
+  const g = V.grpK === "cos" ? ["cos", BL.freeCos(s, true).length > 1 || s.companies.filter(c => c.men > 0).length > 1 ? "Your companies" : "Your company", null] : ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
+  const U = BL.used(s), acts = BL.actions(s).filter(a => g[2] ? a.track === "hero" && g[2].includes(a.id) : a.track !== "hero");
+  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.ok && TRAIN_ASK[a.id] ? tileXP(s, a.id) : a.track === "both" ? "<i>you lead</i>" : ""}</button>`;
   const a = acts.find(x => x.id === V.tile);
-  return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles">${acts.map(tile).join("")}</div>
+  return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles rows">${acts.map(tile).join("")}</div>
     ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
 }
 function seasonCard(s) {
@@ -108,7 +111,7 @@ function seasonCard(s) {
   const youPill = !U.h ? `<span class="pill">${BL.heroSlots ? BL.heroSlots(s) : 2} actions${poolTxt}</span>` : `<span class="pill good" style="white-space:normal">Done: ${esc(mineDone)}</span>${left ? ` <span class="pill">${left} left${poolTxt}</span>` : ""}`;
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
-  let h = `<div class="card"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
+  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", "You earn actions from your options and spend them in any mix; each company does one job. Every rule of the season is in the Codex (Chronicle tab).")}
     <h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
@@ -119,11 +122,12 @@ function seasonCard(s) {
   if (co && theirs.length) {
     h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
     const cs = AG.cos.map(x => [theirs.find(a => a.id === x.id), x]).filter(z => z[0]);   // v2.2.0: the companies' suggestion, in one line
+    // v2.7.0 (UI redesign): one row that opens your companies' jobs, with the suggestion under it (Home was a wall of tiles)
     if (FS.length && cs.length) h += `<p class="tiny dim" style="margin:0 0 4px" data-cosugg="1">Suggested: ${cs.map(([a, x]) => `<b>${esc(a.name)}</b> (${esc(x.why)})`).join(", ")}</p>`;
-    if (FS.length) h += `<div class="tiles">${theirs.map(tile).join("")}</div>${detail(theirs)}`;
+    if (FS.length) { const ok = theirs.filter(a => a.ok).length; h += `<div class="tiles rows"><button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>Choose their job</b><i class="dim">${ok} ready</i></button></div>`; }
   }
   h += deadSection(s, mine, tile, detail);
-  return h + nextBar(s, false) + `</div>`;
+  return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)
 }
 // v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise
 const graves = s => { const G = BL.thrGraves ? BL.thrGraves(s) : []; if (!G.length) return "";
@@ -138,7 +142,7 @@ function deadSection(s, mine, tile, detail) {
   const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
   // v1.6.9 (Renzio): set the dead apart from the living army: their own grey-violet panel
   const body = V.sumOpen === "host" && sel && sel.id === "host" && sel.ok ? summonPanel(s, "host") : det + detail(own);
-  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${body}${graves(s)}</div>`;
+  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles rows">${dt}${own.map(tile).join("")}</div>${body}${graves(s)}</div>`;
 }
 /* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
 function bladeSvg(b) {
@@ -232,6 +236,19 @@ function sheetLegend(s) {
     <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}</dd>` : ""}<dt>House</dt><dd>${esc(C.HOUSES[l.house].name)}${H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
     <label class="lab">Known for</label><p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>${D.slice(1).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}${back}`;
 }
+/* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
+   top of Home, at most a few cards, each a title, one line and one button. Your lands, the chapter's threat, food, wages. */
+function needsYou(s, lands) {
+  const C2 = [], card = (cls, title, line, btn) => C2.push(`<div class="card need ${cls}"><div class="nrow"><div class="ntx"><b>${title}</b><span>${line}</span></div>${btn}</div></div>`);
+  const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
+  if (men > 0 && fs <= 1) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} in store; your men eat ${fmt(BL.foodNeed(s))} a season.`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);
+  if (wages > 0 && s.gold < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
+  const th = BL.threat && BL.threat(s);
+  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""}`, `<button class="go" data-a="thrface">Face</button>`);
+  const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);
+  return (n ? `<h3 class="sect">Needs you · ${n}</h3>` : "") + lands + C2.join("");
+}
+function tierLine(s) { const t = meterTiers(s, BL.suspicionTier(s)); return t ? `<div class="tierrow solo">${t}</div>` : ""; }
 function homeAlerts(s) {
   if (!s.realm) return "";
   const R = s.realm, lines = [];
@@ -246,7 +263,9 @@ function homeAlerts(s) {
   const send = BL.sworn(s).length && open ? `<button class="btn" data-a="sendopen"><b>Send a lord to deal with it</b></button>` : "";
   const nT = R.threats.length + BL.troubles(s).length;
   const sum = [R.threats.length && `${R.threats.length} under siege`, BL.troubles(s).length && `${BL.troubles(s).length} in trouble`, nT && !open && (nT === 1 ? "being dealt with" : "all being dealt with"), nT && open && open < nT && `${nT - open} being dealt with`, R.campaigns.length && `${R.campaigns.length} lord${R.campaigns.length === 1 ? "" : "s"} in the field`].filter(Boolean).join(" · ");
-  return `<div class="card${open ? " alert" : ""}">${fold("lands", `<b>Your lands</b> <span class="small muted">${sum}</span>`, lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join(""))}${send}</div>`;
+  // v2.7.0: a "Needs you" card: the summary and one button in a row, the lines in a fold under it
+  const sendB = send ? `<button class="go" data-a="sendopen">Send a lord</button>` : "";
+  return `<div class="card need${open ? " alert" : " calm"}"><div class="nrow"><div class="ntx"><b>Your lands</b><span>${sum}</span></div>${sendB}</div>${fold("lands", `<span class="tiny dim">Details</span>`, lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join(""))}</div>`;
 }
 function oddsRows(s) {
   const O = BL.stormOdds && BL.stormOdds(s), W = BL.siegeOutlook && BL.siegeOutlook(s); if (!O || !W) return "";

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.6.4";              // keep in step with sw.js
+const APP_VERSION = "v2.7.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -176,13 +176,14 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  let head; try { head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))} · age ${s.hero.age}</div></div><div class="hgold" aria-label="Gold"><b>${fmt(Math.floor(s.gold))}</b><span>gold</span></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div></header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  let head; try { head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
   // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
   // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
   let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }
   catch (e) { V.lastErr = `${APP_VERSION} ${V.tab}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); body = errCard(); }
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
-  $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + nav;
+  let dock = ""; try { dock = s.dead ? "" : nextBar(s); } catch (e) { console.error(e); }   // v2.7.0: Next season pinned above the tabs
+  $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
   fitPage();
 }
 /* v2.0.2 (Bloodline 2.0, interface rule 1: one screen per page). A page taller than 1.5 screens folds its cards, tallest first,
@@ -230,16 +231,12 @@ function statsBlock(s) {
     ${prog}
   </div>`;
 }
-// v2.6.2 (Renzio): health, mana and the tier chips sit on This season, under the free buttons
-function metersCard(s) {
-  const tier = BL.suspicionTier(s);
-  return `<div class="card meters mini">
-    <div class="grid2">
-      <div><div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}</div>
-      ${s.origin ? `<div><div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}</div>` : ""}
-    </div>
-    <div class="tierrow">${meterTiers(s, tier)}</div>
-    </div>`;
+/* v2.7.0 (Renzio, UI redesign; like A Dark Room's stores): gold, food, men, health and mana in the top bar on every page,
+   amber or red when low; each opens where you'd deal with it */
+function hstrip(s) {
+  const men = BL.men(s), fs = BL.foodSeasons(s), wages = BL.wages(s) || 0, hp = Math.min(Math.round(s.hero.hp), BL.maxHp(s)), mh = BL.maxHp(s);
+  const cell = (k, v, cls, a) => `<button class="hs ${cls}" ${a} aria-label="${k} ${String(v).replace(/<[^>]+>/g, "")}"><span>${k}</span><b>${v}</b></button>`;
+  return `<div class="wrap hstrip">${cell("Gold", fmt(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"')}${cell("Food", fmt(Math.floor(s.food)) + (men && fs <= 1 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", fmt(men), "", 'data-a="tab" data-t="army"') : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
 }
 /* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
 function meterTiers(s, tier) {

@@ -423,3 +423,9 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## Who can be Marshal (v2.6.4; Renzio, 18 Dec: "humanoid warrior death knights and greater, sovereigns too")
 - A death knight, a fallen legend, a revenant who could command (4+) or a warrior sovereign (First Knight, Drowned King, the Returned). Not beasts or the sovereigns who aren't warriors. No loyalty test (your dead are bound to you); one Marshal at a time.
 - Mana keeps growing past S (his pick): practising necromancy after S adds about +2 max mana each time, up to +60.
+
+## The UI redesign (v2.7.x; Renzio, 18 Dec: free rein, after the best text-only games; "I like it, go for it")
+- Why: Home said "This season" three times, had three doors to the same trouble, four button shapes on one page, and Next season at the very bottom.
+- Rules: Home answers "what needs me?" (Needs you: at most a few cards, one line and one button each) and "what can I do?" (your season as list rows with a ★ suggestion). The stores (gold, food, men, health, mana) live in the top bar. Next season is pinned above the tabs. One button shape: list rows. Nothing is removed; it moves under a row, a fold or "N more".
+- Order: v2.7.0 top bar, Needs you, pinned Next, list rows. v2.7.1 Home as one page. Then Day and Night: each season as Day (a few story lines, 2-3 council members suggesting one thing each in their own voice, like King of Dragon Pass's advisors; "Everything else" holds the rest) and Night (a dark violet page for the secret life: the Hollow, the dead, shadows, threats, graves; mana and suspicion on top), Dawn = next season and the digest as a chronicle page.
+

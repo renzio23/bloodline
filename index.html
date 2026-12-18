@@ -243,6 +243,35 @@ details.row-fold>summary{color:var(--ink);min-height:46px}
 body.calm *{animation:none!important}
 .secs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none}.secs::-webkit-scrollbar{display:none}.secs button{flex:none;border:1px solid var(--line);background:var(--panel2);color:var(--soft);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600}.secs button.on{background:var(--blood2);border-color:var(--blood2);color:#fff}
 .ctable{width:100%;max-width:380px;display:block;margin:0 auto}.ctable .seat{cursor:pointer}
+
+/* v2.7.0 (UI redesign): the top bar's stores, "Needs you" cards, Next season pinned above the tabs */
+.hstrip{display:flex;gap:5px;margin-top:9px}
+.hs{flex:1 1 0;min-width:0;background:rgba(0,0,0,.22);border:0;border-radius:8px;padding:4px 7px 5px;text-align:left;color:#e9c9cf;font:12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.hs span{display:block;font-size:11px;opacity:.85}.hs b{display:block;font-size:15px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs b small{font-size:11px;font-weight:500;opacity:.75}.hs.gold b{color:#f3d98a}.hs.warn b{color:var(--warn)}.hs.bad b{color:#ff9a9a}.hs.mana b{color:#cfc4ff}
+h3.sect{font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:4px 4px 8px}
+.card.need{background:var(--panel);padding:11px 12px 11px 14px;border-left:3px solid var(--line);margin-bottom:8px}
+.card.need.alert,.card.need.warn{border-left-color:var(--warn)}.card.need.bad{border-left-color:var(--bad)}.card.need.thr{border-left-color:#b03a48}.card.need.calm{border-left-color:var(--ok)}
+.need .nrow{display:flex;align-items:center;gap:10px}.need .ntx{flex:1;min-width:0}.need .ntx b{display:block;font-weight:600}.need .ntx span{display:block;font-size:13px;color:var(--soft)}
+.need .ntx b .pill{margin-left:6px}
+.need .go{flex:none;background:var(--blood2);color:#fff;border:0;border-radius:9px;padding:9px 12px;font:600 14px Inter,system-ui,sans-serif;min-height:40px;cursor:pointer}
+.need .fold{margin:4px 0 0;border:0}.need .fold summary{padding:2px 0;min-height:0}
+.tierrow.solo{margin:2px 2px 10px}
+.nextdock{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom));z-index:6;padding:8px 0 6px;background:linear-gradient(transparent,var(--bg) 35%)}
+.nextdock .btn.next{display:flex;margin:0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;min-height:50px;box-shadow:0 -2px 14px #0008}
+.nextdock .btn.next b{display:flex;align-items:center;gap:8px;white-space:nowrap}.nextdock .btn.next span{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;font-size:12px;margin:0;line-height:1.25;max-width:62%}
+.dots{display:inline-flex;gap:3px;font-style:normal}.dots i{flex:none;width:7px;height:7px;border-radius:50%;background:#fff}.dots i.u{background:#ffffff40}
+body:not(.noscroll){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+/* v2.7.0: one button shape for the season: list rows (name left, state right), no tile grids with lonely tiles */
+.tiles.rows{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2)}
+.tiles.rows .tile{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 14px;min-height:48px;background:transparent}
+.tiles.rows .tile:first-child{border-top:0}.tiles.rows .tile b{flex:1;font-size:15px;font-weight:600}
+.tiles.rows .tile i{margin:0;text-align:right;flex:none;max-width:55%}
+.tiles.rows .tile.on{background:#3a1820;box-shadow:inset 3px 0 0 #b1384d}
+.tiles.rows .tile.grpt::after{content:"›";color:var(--dim);font-size:18px;line-height:1}
+.deadbox .tiles.rows{background:#2a2340;border-color:#4a3f6b}.deadbox .tiles.rows .tile{background:transparent;border-color:#4a3f6b}.deadbox .tiles.rows .tile.on{background:#3a3160;box-shadow:inset 3px 0 0 #a796ff}
+.sugg .btn.sug b::before{content:"★ ";color:var(--gold)}
 </style>
 </head>
 <body>
