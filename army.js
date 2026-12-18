@@ -250,8 +250,11 @@ BL.bestCaptain = (s, short) => BL.freeCos(s, short).filter(c => c.captain && !BL
 BL.sendPower = (s, send) => s.companies.reduce((a, c) => a + Math.min(c.men, Math.max(0, +(send[c.id] || 0))) * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult * BL.capMult(c), 0);
 BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
   const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
+  // v2.6.2 (Renzio's bug: "872 sent, the battle said 187"): a long job leaves drilled men at home, so the odds count only who really goes
+  const U = BL.used(s), TI = U.tired || {}, long = BL.shortJob && !BL.shortJob(s, "contracts", { id: c.id });
+  send = Object.fromEntries(Object.entries(send).filter(([id]) => !(long && U.cos && U.cos[id] === "drill")));
   const men = s.companies.reduce((a, x) => a + Math.min(x.men, Math.max(0, +(send[x.id] || 0))), 0);
-  const pw = BL.sendPower(s, send) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
+  const pw = s.companies.reduce((a, x) => { const o = {}; o[x.id] = send[x.id] || 0; return a + BL.sendPower(s, o) * (TI[x.id] ? 0.9 : 1); }, 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
   const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men };
 };

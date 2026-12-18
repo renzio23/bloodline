@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.6.1";              // keep in step with sw.js
+const APP_VERSION = "v2.6.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -228,8 +228,12 @@ function statsBlock(s) {
     ${s.origin ? `<div class="stat"><div class="k">The Hollow</div><div class="v" style="color:#cfc4ff">${fmt(BL.hollowUsed(s))}<small>/ ${fmt(BL.dominion(s))}</small></div></div>` : `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div>`}
     ${s.origin ? `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div><div class="stat"><div class="k">Infamy</div><div class="v">${fmt(s.infamy)}</div></div>` : ""}
     ${prog}
-  </div>
-  <div class="card meters" style="padding:10px 13px">
+  </div>`;
+}
+// v2.6.2 (Renzio): health, mana and the tier chips sit on This season, under the free buttons
+function metersCard(s) {
+  const tier = BL.suspicionTier(s);
+  return `<div class="card meters mini">
     <div class="grid2">
       <div><div class="barrow"><span>Health</span><b>${Math.min(Math.round(s.hero.hp), BL.maxHp(s))} / ${BL.maxHp(s)}${s.hero.wounds ? ` <span class="pill bad">${s.hero.wounds} wound${s.hero.wounds > 1 ? "s" : ""}</span>` : ""}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}</div>
       ${s.origin ? `<div><div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}</div>` : ""}
@@ -240,8 +244,8 @@ function statsBlock(s) {
 /* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
 function meterTiers(s, tier) {
   const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
-  if (s.title >= 4 && BL.pop(s)) c.push(chip("The people", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
-  if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Your men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
+  if (s.title >= 4 && BL.pop(s)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
+  if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
   if (s.origin) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
   return c.join("");
 }
@@ -664,6 +668,8 @@ function handle(a, d, el) {
       V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
+    case "trykids": if (s.dyn) s.dyn.noKids = s.dyn.noKids ? 0 : 1; autosave(); rerender(); return;   // v2.6.2
+    case "thrgrave": if (BL.thrGrave(s, d.id)) autosave(); rerender(); return;   // v2.6.2
     case "thrface": if (BL.threatFace(s)) autosave(); rerender(); return;   // v2.5.1
     case "wkset": if (!s.hero.blade && C.TECH && C.TECH[d.k]) s.hero.wk = d.k; autosave(); rerender(); return;   // v2.4.0
     case "guideok": BL.guideOk(s, d.id); autosave(); rerender(); return;   // v2.2.3

@@ -109,10 +109,42 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
     if (r === "won") { T.beaten.push(id); T.won.push({ id, at: s.turn, you: d.you, them: d.them }); if (T.cur && T.cur.id === id) T.cur = null;
       const ago = BL.strengthAgo(s, 4), was = 100 / (1 + Math.pow(ago / Math.max(1, d.them || 1), -C.THR_P)) < 40;   // a year ago you'd have had under 40%
       X.chron(s, `${BL.heroName(s)} killed ${D.name}, ${D.who}.`, true);
+      if (s.origin && C.THR_RAISE[id]) s.queue.push("thr_raise:" + id);   // v2.6.2 (Renzio): a necromancer can raise what he kills
       return `${cap(D.name)} is dead.${was ? " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
     if (r === "fled") return `You get away. ${cap(D.name)} lets you go, laughing.`;
     return `You live. ${cap(D.name)} doesn't bother to finish it: you weren't worth it. Yet.`;
   } });
+
+// v2.6.2 (Renzio, 18 Dec: "I should be able to raise witchfinder generals when I kill them"): every threat you kill can be
+// raised as a fallen legend (necromancy C, 40 mana, room in the Hollow), except the Herald, who was never alive. Each keeps
+// something of what it was; raising the Witchfinder-General is the worst insult the Order has ever suffered, and it remembers.
+C.THR_RAISE = {
+  corran: { pw: 55, kind: "plunder", line: "Black Corran sits up in the mud and grins at you with grey teeth. He still knows every road in the Kessmoor, and where the money goes." },
+  ironglove: { pw: 60, kind: "duel", line: "The Iron Glove rises, and flexes the gauntlet that gave him his name. He'll call out their champions for you now." },
+  wfgeneral: { pw: 65, kind: "terror", line: "Odo Vesk opens his eyes, and for the first time in his life he says nothing at all. The living who see him break and run: the Witchfinder-General walks with the dead." },
+  fist: { pw: 60, kind: "duel", line: "Hollin the Fist stands, unbeaten in the lists, beaten once by you, and waits to fight whoever you point at." },
+  marshal: { pw: 75, kind: "command", line: "The Grey Marshal was dead before you met. Now he's dead and yours: he turns his empty helm toward your host and begins to give orders." },
+  crusade: { pw: 70, kind: "duel", line: "Ser Aldane the White rises in his white surcoat, stained now, and kneels to the thing he came to burn." },
+  claimant: { pw: 70, kind: "command", line: "Uthred the Claimant, the last of the old blood, stands and bows to the crown he wanted. He commanded lords; he'll command your dead." }
+};
+const RA = s => (s.evArg || [])[0];
+// v2.6.2 (Renzio: "how do I go back to the bosses I defeated to raise them?"): every threat you killed and haven't raised
+// keeps a grave, listed with your dead; open it any season you have the mana and the room. Old kills count too.
+BL.thrGraves = s => { const T = TH(s); return s.origin ? T.beaten.filter((id, i, a) => C.THR_RAISE[id] && a.indexOf(id) === i && !(T.raised || []).includes(id)) : []; };
+BL.thrGrave = (s, id) => { if (s.pending || !BL.thrGraves(s).includes(id)) return false; X.openEvent(s, "thr_raise:" + id); return !!s.pending; };
+ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).raised || []).includes(RA(s))), title: s => `${cap(C.THREATS[RA(s)].name)}, cold`,
+  text: s => `${cap(C.THREATS[RA(s)].name)} ${(TH(s).won || []).some(w => w.id === RA(s) && w.at === s.turn) ? "lies at your feet. The Hollow is already reaching for what's left." : "lies in the grave where you left them. The Hollow never stopped reaching for what's left."} ${RA(s) === "wfgeneral" ? "The Order's own General, raised by the thing he hunted: there has never been an insult like it, and they will never forget it." : "You could let it."}`,
+  choices: s => { const id = RA(s), R = C.THR_RAISE[id], dom = C.CREATURES.fallenlegend.dom; return [
+    { t: "Raise them", hint: `40 mana and ${dom} room. A fallen legend, strength ${R.pw}: ${C.FL_KINDS ? C.FL_KINDS[R.kind].name : R.kind}.${id === "wfgeneral" ? " Suspicion +15, and the Order's next witchfinder comes sooner." : " Suspicion +9."}`,
+      req: s2 => BL.artRank(s2) < 2 ? "Needs necromancy C." : s2.hero.mana < 40 ? "Needs 40 mana." : BL.dominion && BL.hollowUsed && BL.dominion(s2) - BL.hollowUsed(s2) < dom ? `Needs ${dom} room in the Hollow.` : null,
+      go(s2, h) { s2.hero.mana -= 40; X.addNecro(s2, 90); const T0 = C.THREATS[id], TT = TH(s2); (TT.raised || (TT.raised = [])).push(id);
+        s2.hollow.creatures.push({ key: "fallenlegend", name: cap(T0.name.replace(/^the /, "")), pw: R.pw, sex: "m", sword: 5, cmd: 6, was: T0.who.split(",")[0], fl: { kind: R.kind, xp: 0, loyal: id === "crusade" || id === "wfgeneral" ? 30 : 45, pw0: R.pw, con: null } });
+        X.chron(s2, `Raised ${T0.name} as a fallen legend.`, true);
+        let out = `${R.line} Strength ${R.pw}.`;
+        if (!(s2.crown && s2.crown.revealed)) out += ` ${h.gain(s2, { suspicion: id === "wfgeneral" ? 15 : 9 })}.`;
+        if (id === "wfgeneral") { const W = s2.wf || (s2.wf = { n: 0, hist: [], mem: 0 }); W.mem = Math.min(2, (W.mem || 0) + 1); out += " Somewhere, the Grey Candle writes your house's name in a new book."; }
+        return out; } },
+    { t: "Not now", go() { return "You have them buried where you can find them again. The grave will keep: it's with your dead on Home."; } }]; } });
 
 // death with a warning: an ordinary fight lost can't kill you (costs.js decides what it costs instead)
 const _fi = BL.fight;

@@ -25,7 +25,7 @@ const PAGES = [
     "Each kind of chapter brings one threat that should scare you: a bandit king on the climb, a great house's sworn sword once you hold land, the Witchfinder-General (or a pretender's champion) at the crown, the Grey Marshal of the tide, and at the end the Herald of the King Beneath.",
     "Its strength against yours is on Home. Every two years you leave it be, it costs you something. Face it when you choose (free); you'll get the odds first, and the choice to fight, pay it off for three years, or wait.",
     "Ordinary fights can't kill you, but losing one costs you: a captain who covers your retreat, your blade, a kinsman taken for ransom, or gold and renown. Only a threat you were warned about can kill you, and even then you can run or yield.",
-    "Beat one and it's gone for good, and the next chapter brings a bigger one."] },
+    "Beat one and it's gone for good, and the next chapter brings a bigger one. A necromancer of C rank can raise what he kills as a fallen legend (40 mana); not the Herald, who was never alive. Raising the Witchfinder-General brings the Order back sooner."] },
   { id: "titles", topic: "you", title: "Titles", met: () => true, lines: s => [
     "Nobody → Sellsword: 5 renown and 15 gold to found a company.",
     "Sellsword → Captain: 100 men and 30 renown.",

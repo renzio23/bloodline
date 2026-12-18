@@ -80,8 +80,10 @@ function newChild(s, o = {}) {
 }
 BL.addChild = (s, o) => { initDyn(s); const k = newChild(s, o || {}); s.dyn.kids.push(k); return k; };
 function births(s) {
-  if (!fertile(s)) return;
+  if (!fertile(s) || (s.dyn && s.dyn.noKids)) return;   // v2.6.2 (Renzio): you choose whether you're trying for children
   const p = BL.spouse(s), n = BL.kids(s).length;
+  // v2.6.2 (Renzio: "doesn't it take 9 months for a baby?"): no new child within a year of the last one (a season is 3 months)
+  if (s.dyn.kids.some(k => s.turn - (k.born || 0) < 4 && !k.ward && !k.adopted)) return;
   let ch = 0.09 * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1) * (n >= 7 ? 0 : 1);
   if (!chance(s, ch)) return;
   const twins = chance(s, 0.03), a = newChild(s);

@@ -26,7 +26,8 @@ function tabHome(s) {
   // v2.5.1: the chapter's threat, one line: their strength against yours, and a free button to face it
   const th = BL.threat && BL.threat(s);
   if (th) h += `<button class="btn thr" data-a="thrface"><b>${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span></b><span>Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""} · face ${th.odds >= 55 ? "them" : "them, if you dare"}</span></button>`;
-  h += `<div class="freerow" aria-label="Free: doesn't use your season"><span class="tiny dim">Free</span>${free.join("")}</div>`;
+  h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
+  h += metersCard(s);
   // main action
   h += seasonCard(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
@@ -124,6 +125,9 @@ function seasonCard(s) {
   h += deadSection(s, mine, tile, detail);
   return h + nextBar(s, false) + `</div>`;
 }
+// v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise
+const graves = s => { const G = BL.thrGraves ? BL.thrGraves(s) : []; if (!G.length) return "";
+  return `<label class="lab" style="margin-top:8px">Graves <span class="dim">(threats you killed: raise them when you have 40 mana and room)</span></label><div class="row" style="flex-wrap:wrap">${G.map(id => `<button class="chip" data-a="thrgrave" data-id="${id}">${esc(cap1(C.THREATS[id].name))}</button>`).join("")}</div>`; };
 /* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
 function deadSection(s, mine, tile, detail) {
   const J = BL.deadJobs ? BL.deadJobs(s) : []; if (!J.length) return "";
@@ -134,7 +138,7 @@ function deadSection(s, mine, tile, detail) {
   const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
   // v1.6.9 (Renzio): set the dead apart from the living army: their own grey-violet panel
   const body = V.sumOpen === "host" && sel && sel.id === "host" && sel.ok ? summonPanel(s, "host") : det + detail(own);
-  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${body}</div>`;
+  return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles">${dt}${own.map(tile).join("")}</div>${body}${graves(s)}</div>`;
 }
 /* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
 function bladeSvg(b) {

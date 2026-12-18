@@ -411,3 +411,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 
 ## Home in two pills (v2.6.1; Renzio's OK, 18 Dec)
 - This season (default): alerts, the guide's note, asks, a siege, the night, the threat, the free row, the season card; this season's report lines while the season is under way. Your house: the chapter line, your numbers and meters, last season's report. Suggestions are one-line buttons and the "Everything else" label is gone. Home is no longer on the long-screens list (2,134px → 1,266 or less).
+
+## Raising the threats (v2.6.2; Renzio, 18 Dec: "I should be able to raise witchfinder generals when I kill them")
+- Every threat you kill can be raised as a fallen legend (necromancy C, 40 mana, 30 room), except the Herald (never alive). Strength and gift: Black Corran 55 (the take), the Iron Glove 60 (the challenge), the Witchfinder-General 65 (terror), Hollin the Fist 60 (the challenge), the Grey Marshal 75 (the old command), Ser Aldane 70 (the challenge), Uthred 70 (the old command). Suspicion +9 (+15 for Vesk); Vesk and Aldane start less loyal (30); raising Vesk makes the Order remember (the next witchfinder comes sooner and moves faster). Turn it down and the grave keeps: a Graves row with your dead reopens it any season.
+- Children are a choice (v2.6.2, Renzio): "Trying for children" On/Off on the family card; the cap of 7 living children stays.

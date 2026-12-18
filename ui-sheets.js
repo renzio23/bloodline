@@ -538,8 +538,9 @@ function contractBoard(s) {
     // v1.8.37: a long job can't take drilled men; they stay home
     const dr = long && dSent.length ? (lead.co && drilledFree(s, lead.co) ? `${lead.name}'s men drilled this season: short jobs only.` : !rest.length || seatCo == null ? "Drilled men can only take a short job this season." : "") : "";
     const why = dr || (lead.k === "you" ? BL.canLead(s, "contracts", { id: c.id }) : ""), n = BL.leadSlots(s, "contracts", { id: c.id });
-    const note = long && dSent.length && !dr ? ` Your drilled men stay home: it's a long job.` : "";
-    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 6px">${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. ${c.deed ? esc(BL.deedPays(s, c)) : `Pays ${fmt(c.pay)} gold plus loot.`}${note}</p>
+    const stay = long ? dSent.reduce((a, id) => a + (+A.send[id] || 0), 0) : 0;   // v2.6.2: say how many really go
+    const note = long && stay && !dr ? `<br><b style="color:var(--warn)">Only ${fmt(men - stay)} of ${fmt(men)} go: your drilled men can't take a long job this season.</b>` : "";
+    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 6px">${esc(c.desc)} ${esc(C.PLACES[c.place].name.replace(/^the /, "The "))} (${esc(C.TERRAIN[c.terrain].name.toLowerCase())}). About ${fmt(c.est)} enemies. ${c.deed ? esc(BL.deedPays(s, c)) : `Pays ${fmt(c.pay)} gold plus loot.`}</p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
       <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}</b><span>${why ? esc(why) : lead.k === "you" ? (n > 1 ? "Both actions" : "One action") : "Your actions stay free"}</span></button></div>`; }).join("");
   return h;
 }
