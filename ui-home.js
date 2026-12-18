@@ -3,6 +3,8 @@
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
 function tabHome(s) {
+  if (V.night && (!hasNight(s) || V.nightTurn !== s.turn)) V.night = 0;   // a new season starts at day
+  if (V.night) return nightHome(s);   // v2.7.2 (Renzio's pick): each season has a Day and a Night
   // v2.6.1 (Home was 2.5 screens): two pills. This season: what needs you and what you do. Your house: the chapter, your numbers, last season.
   // v2.7.1 (UI redesign): Home is one page again, short this time: needs you, your season, your ambition, last season, your house (folded)
   let house = "", rep = "";
@@ -11,7 +13,7 @@ function tabHome(s) {
   let h = needsYou(s, lands) + guideCard(s);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
-  if (BL.nightOpen(s)) h += nightCard(s);
+  if (BL.nightOpen(s) && !hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
@@ -41,6 +43,47 @@ function guideCard(s) {
   const n = BL.guideNote ? BL.guideNote(s) : null; if (!n) return "";
   return `<div class="card guide" data-keep="1" data-guide="${n.id}"><p class="tiny" style="margin:0;color:var(--gold)">${esc(cap1(n.who))}</p><p class="small" style="margin:4px 0 6px;font-style:italic">${esc(n.text)}</p><div class="hrow"><span class="grow tiny dim">${esc(n.where)}</span><button class="chip" data-a="guideoff">Skip the guide</button><button class="chip ok" data-a="guideok" data-id="${n.id}">Got it</button></div></div>`;
 }
+/* v2.7.2 (Renzio's pick, 18 Dec: "I like it, go for it"): each season as a Day and a Night. By day: Needs you, your council's
+   advice in their own voices, your season. By night (only once you have the pact): your secret life on a dark page: the night
+   rides, your dead, the Hollow, the Envoy's advice, how close the Church is. Dawn ends the season. */
+const NIGHT_IDS = new Set(["hollowexplore", "hollowiron", "gloam", "train_art", "seek", "cover"]);
+function hasNight(s) { return !!s.origin; }
+// who gives each piece of advice: [council seat, who speaks when the seat is empty or you have no council]
+const VOICE = { train_sword: ["marshal", "your sergeant"], pit: ["marshal", "your sergeant"], contracts: ["marshal", "your sergeant"], war: ["marshal", "your sergeant"], drill: ["marshal", "your sergeant"], tourney: ["marshal", "your sergeant"], trouble: ["marshal", "your sergeant"], delve: ["marshal", "your sergeant"], hunt: ["marshal", "a huntsman"],
+  wilds: ["marshal", "a huntsman"], feast: ["hand", "your steward"], hunt_guest: ["hand", "your steward"], hold_court: ["justice", "your steward"], scheme: ["spymaster", "a man who hears things"], cover: ["spymaster", "the Pale Envoy"], rest: [null, "your physician"],
+  study: ["scholar", "a scholar"], train_mind: [null, "the Pale Envoy"], train_fire: [null, "the Pale Envoy"], train_art: [null, "the Pale Envoy"], seek: [null, "the Pale Envoy"], hollowexplore: [null, "the Pale Envoy"], hollowiron: [null, "the Pale Envoy"], gloam: [null, "the Pale Envoy"] };
+function voiceOf(s, id) {
+  const v = VOICE[id] || [null, "your steward"], K = s.court, c = v[0] && K && K.seats && K.seats[v[0]];
+  if (c && c.name) return { who: c.name, role: BL.seatName ? BL.seatName(s, v[0]) : v[0] };
+  return { who: cap1(v[1]), role: "" };
+}
+function voiceHtml(s, a, x) {
+  const V2 = voiceOf(s, a.id), sir = s.title >= 4 ? (s.hero.sex === "f" ? "my lady" : "my lord") : s.title >= 1 ? "captain" : "";
+  const said = `${a.name}${sir ? `, ${sir}` : ""}. ${cap1(x.why)}.`;
+  return `<div class="voice${V.tile === a.id ? " on" : ""}"><p class="vw">${esc(V2.who)}${V2.role ? ` · ${esc(V2.role)}` : ""}</p><p class="vq">${esc(said)}</p><button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button></div>`;
+}
+function nightHome(s) {
+  const A = BL.actions(s), mine = A.filter(a => a.track === "hero"), U = BL.used(s), left = BL.slotsLeft(s);
+  const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b></button>`;
+  const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"${TRAIN_ASK[a.id] ? ' data-ok="1"' : ""}><b>${esc(a.name)}</b></button>` : ""}</div>`; };
+  const AG = BL.agenda ? BL.agenda(s) : { you: [] }, ng = AG.you.filter(x => NIGHT_IDS.has(x.id));
+  const tier = BL.suspicionTier(s);
+  let h = `<div class="nighthead"><p class="nt">${esc(BL.date(s))} · Night</p><p class="nl">${esc(nightLine(s))}</p>
+    <div class="tierrow solo">${s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill bad">Revealed: the Church wants you dead</span></span>` : `<span class="tchip"><span class="tiny dim">Suspicion</span> <span class="pill ${s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""}">${esc(tier.name)} ${Math.round(s.suspicion)}%</span></span>`}${left ? `<span class="tchip"><span class="tiny dim">Actions</span> <span class="pill">${left} left</span></span>` : ""}</div></div>`;
+  if (ng.length && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
+  if (BL.nightOpen(s)) h += nightCard(s);
+  const dead = deadSection(s, mine, tile, detail);
+  h += dead ? `<div class="card nightbox" data-keep="1">${dead}</div>` : "";
+  h += `<p class="tiny dim" style="text-align:center;margin:14px 0 0">Training, ventures and the court are on the Day page.</p>`;
+  return h;
+}
+function nightLine(s) {
+  const t = BL.threat && BL.threat(s), n = BL.nightOpen(s) && s.night;
+  if (n && n.plan) return `The house sleeps. ${cap1(n.name)} rides tonight.`;
+  if (t) return `The house sleeps. Somewhere out there, ${t.name} is looking for you.`;
+  if (s.suspicion >= 40) return "The house sleeps, but not everyone in it. People have started to talk.";
+  return "The house sleeps. Below the chapel stair, the Hollow breathes.";
+}
 function seasonBusy(s) { const U = BL.used(s); return !!(U.h || U.co); }
 function nextBar(s) {
   // v2.7.0 (Renzio, UI redesign): pinned above the tabs on every page; dots for the actions you have left
@@ -50,7 +93,9 @@ function nextBar(s) {
   const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
   const dots = all > 0 && all <= 10 ? `<i class="dots" aria-hidden="true">${Array.from({ length: all }, (_, k) => `<i class="${k < left ? "" : "u"}"></i>`).join("")}</i>` : "";
   const sub = `${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.";
-  return `<div class="nextdock"><div class="wrap"><button class="btn primary next" data-a="endturn"><b>Next season →</b><span>${dots}${esc(sub)}</span></button></div></div>`;
+  // v2.7.2: with the pact, a Night button sits beside it on Home (and Day on the Night page); Next season becomes Dawn at night
+  const nb = V.tab === "home" && hasNight(s) ? (V.night ? `<button class="btn dn" data-a="dayview" aria-label="Back to the day">☀<span>Day</span></button>` : `<button class="btn dn" data-a="nightview" aria-label="Nightfall">☾<span>Night</span></button>`) : "";
+  return `<div class="nextdock"><div class="wrap">${nb}<button class="btn primary next${V.night && V.tab === "home" ? " dawn" : ""}" data-a="endturn"><b>${V.night && V.tab === "home" ? "Dawn →" : "Next season →"}</b><span>${dots}${esc(sub)}</span></button></div></div>`;
 }
 function deedRes(title, fn) {
   cresSnap(S, title, "deed"); const t = fn();
@@ -119,7 +164,10 @@ function seasonCard(s) {
     <h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
-  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
+  // v2.7.2 (Renzio's pick: Day and Night, after King of Dragon Pass's advisors): each suggestion is spoken by someone at your side,
+  // in a line of their own; the night's suggestions are the Envoy's, on the Night page
+  const dayAg = AG.you.filter(x => !(hasNight(s) && NIGHT_IDS.has(x.id)));
+  const sugg = (U.h && !left) || !dayAg.length ? "" : `<div class="sugg voices" data-sugg="${dayAg.length}">${dayAg.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${sugg}${actGroups(mine, tile, detail)}`;
   else if (left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {
@@ -129,7 +177,7 @@ function seasonCard(s) {
     h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
     if (FS.length) h += `<div class="tiles rows"><button class="tile grpt cos${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>Choose their job${sug}</b><i class="dim">${ok} ready</i></button></div>`;
   }
-  h += deadSection(s, mine, tile, detail);
+  if (!hasNight(s)) h += deadSection(s, mine, tile, detail);   // v2.7.2: with the pact, your dead are on the Night page
   return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)
 }
 // v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise

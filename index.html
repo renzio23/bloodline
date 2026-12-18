@@ -274,6 +274,24 @@ body:not(.noscroll){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 .sugg .btn.sug b::before{content:"★ ";color:var(--gold)}
 .sugg .btn.sug{flex-wrap:nowrap!important;min-height:44px}.sugg .btn.sug b{flex:none}.sugg .btn.sug span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.cos .cosug{display:block;font-size:12px;font-weight:400;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile.cos .cosug b,.tile.cos .cosug span{display:inline;font-size:12px;margin:0}.tile.cos .cosug b{color:var(--ink);font-weight:600}.tile.cos b{min-width:0}
+/* v2.7.2: Day and Night. Voices (advice from someone at your side), the Night page's colours, the dock's Night/Day button */
+.voices{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.voice{border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px;background:#ffffff06}.voice.on{border-color:var(--gold)}
+.voice .vw{margin:0;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.voice .vq{margin:4px 0 8px;font:italic 15px/1.4 Georgia,"Times New Roman",serif;color:var(--bone)}
+.voice .btn.sug{margin:0!important}.voice .btn.sug span{display:none}
+.nextdock .wrap{display:flex;gap:8px}.nextdock .btn.next{flex:1}
+.nextdock .btn.dn{flex:none;width:64px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;min-height:50px;font-size:20px;line-height:1;background:#241d3a;border-color:#4a3f6b;color:#cfc4ff;box-shadow:0 -2px 14px #0008}
+.nextdock .btn.dn span{font-size:11px;margin-top:3px;color:#b8aef0}
+body.nightmode{background:radial-gradient(ellipse at 50% 0,#1d1733 0,#0b0912 60%) fixed,#0b0912}
+body.nightmode .hdr{background:#1a1530}body.nightmode .hs{background:#ffffff0d}
+body.nightmode .nextdock{background:linear-gradient(transparent,#0b0912 35%)}
+body.nightmode .nextdock .btn.dn{background:#3a2b12;border-color:#6d5320;color:#f3d98a}body.nightmode .nextdock .btn.dn span{color:#e9cf88}
+.btn.next.dawn{background:#5b4bb0;border-color:#7d6be0}
+.nighthead{padding:4px 4px 6px}.nighthead .nt{margin:0;font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#a796ff}
+.nighthead .nl{margin:8px 0 10px;font:16px/1.5 Georgia,"Times New Roman",serif;color:#cdc5ea}
+.voices.night .voice{border-color:#3a3260;background:#ffffff05}.voices.night .voice .vq{color:#e3ddff}
+.card.nightbox{background:transparent;border:0;padding:0}.card.nightbox .deadbox{margin-top:0}
 </style>
 </head>
 <body>

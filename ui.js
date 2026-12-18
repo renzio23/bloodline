@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.7.1";              // keep in step with sw.js
+const APP_VERSION = "v2.7.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -183,6 +183,7 @@ function renderGame() {
   catch (e) { V.lastErr = `${APP_VERSION} ${V.tab}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); body = errCard(); }
   const nav = `<nav class="tabs"><div class="wrap">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${V.tab === k ? "on" : ""}" aria-label="${n}">${I[k]}${n}</button>`).join("")}</div></nav>`;
   let dock = ""; try { dock = s.dead ? "" : nextBar(s); } catch (e) { console.error(e); }   // v2.7.0: Next season pinned above the tabs
+  document.body.classList.toggle("nightmode", !!(V.night && V.tab === "home"));   // v2.7.2: the Night page has its own colours
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
   fitPage();
 }
@@ -672,6 +673,8 @@ function handle(a, d, el) {
     case "guideok": BL.guideOk(s, d.id); autosave(); rerender(); return;   // v2.2.3
     case "guideoff": BL.guideOff(s); autosave(); rerender(); return;
     case "tile": case "sugt": V.tile = V.tile === d.id ? null : d.id; rerender(); return;   // v2.2.0: sugt = a suggestion on Home
+    case "nightview": V.night = 1; V.nightTurn = s.turn; V.tile = null; rerender(); window.scrollTo(0, 0); return;   // v2.7.2: Day and Night
+    case "dayview": V.night = 0; V.tile = null; rerender(); window.scrollTo(0, 0); return;
     case "endforce": V.sheet = null; // falls through: end the season anyway
     case "endturn": {
       // v1.5.7 (Renzio): ask first if you still have actions this season

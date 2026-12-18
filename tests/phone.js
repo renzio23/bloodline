@@ -39,7 +39,7 @@ module.exports = function phone(page, opt = {}) {
         await loc('[data-a="grp"]').nth(i).click(); await page.waitForTimeout(60); if (await visible(sel)) return true;
       }
       if (await loc("#sheet:not([hidden])").count()) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); }
-      return false;
+      return night(sel);
     }
     if (await loc("#sheet:not([hidden])").count()) {   // v2.0.2: a pop-up in pages: look through each page
       const pt = await loc('#sheet [data-a="ptab"]').count();
@@ -48,7 +48,13 @@ module.exports = function phone(page, opt = {}) {
     }
     const pills = await loc('[data-a="sec"]').count();
     for (let i = 0; i < pills; i++) { await loc('[data-a="sec"]').nth(i).click(); await page.waitForTimeout(60); if (await visible(sel)) return true; }
-    return false;
+    return night(sel);
+  };
+  // v2.7.2: Home's Night page (with the pact) holds the night, your dead and the Hollow; look there, then come back to the day
+  const night = async sel => {
+    if (!(await loc('[data-a="nightview"]').count())) { if (await loc('[data-a="dayview"]').count()) { await loc('[data-a="dayview"]').first().click(); await page.waitForTimeout(60); return find(sel); } return false; }
+    await loc('[data-a="nightview"]').first().click(); await page.waitForTimeout(60); if (await visible(sel)) return true;
+    await loc('[data-a="dayview"]').first().click(); await page.waitForTimeout(60); return false;
   };
   const tap = async sel => {
     await find(sel);
