@@ -124,5 +124,5 @@ BL.dbSync = function (s) {
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs.apply(this, arguments); if (s.origin && s.hollow) BL.dbSync(s); };
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLHR) require("./heir.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
