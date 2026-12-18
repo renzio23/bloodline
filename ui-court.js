@@ -241,7 +241,7 @@ function sheetAdv(s) {
   if (!a) return close;
   const T = BL.advTargets(s).filter(t => !s.intr.jobs.some(j => j.key === t.key));
   return `<h2>${esc(cap1(a.name))}</h2><p class="muted small">${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(a.fee)} gold up front. Dead adventurers are your problem only if you raise them.</p>
-  ${T.map(t => `<button class="btn" data-a="advhire" data-k="${esc(t.key)}" ${s.gold < a.fee ? "disabled" : ""}><b>${esc(t.name)} · ${Math.round(BL.advOdds(s, a, t.key) * 100)}%</b><span>${esc(t.desc)} ${t.left} season${t.left === 1 ? "" : "s"}.</span></button>`).join("") || `<p class="muted">Nowhere to send them. Rumours of lairs come with time.</p>`}${close}`;
+  ${T.map(t => `<button class="btn" data-a="advhire" data-k="${esc(t.key)}" ${s.gold < a.fee ? "disabled" : ""}><b>${esc(t.name)} · ${chW(BL.advOdds(s, a, t.key) * 100)}</b><span>${esc(t.desc)} ${t.left} season${t.left === 1 ? "" : "s"}.</span></button>`).join("") || `<p class="muted">Nowhere to send them. Rumours of lairs come with time.</p>`}${close}`;
 }
 function pickAdventure(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, I = s.intr;
@@ -251,12 +251,12 @@ function pickAdventure(s) {
   if (!A.length) return intro + `<p class="small muted">Every company is out on a job.</p>${close}`;
   const t = V.advKey && T.find(x => x.key === V.advKey);
   if (t) return `<h2>${esc(t.name)}</h2><p class="muted small">${esc(t.desc || "")} ${t.left > 1 ? "A long road, but you'll be back by the season's end with them." : "One season."}</p><label class="lab">Who rides with you</label>
-    ${A.slice().sort((x, y) => pct(y, t) - pct(x, t)).map(a => `<button class="btn" data-a="go" data-id="adventure" data-adv="${a.id}" data-o="${esc(t.key)}" ${s.gold < Math.round(a.fee / 2) ? "disabled" : ""}><b>${esc(cap1(a.name))} · ${pct(a, t)}%</b><span>${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(Math.round(a.fee / 2))} gold.${a.spec === t.spec ? " Their kind of job." : ""}</span></button>`).join("")}
+    ${A.slice().sort((x, y) => pct(y, t) - pct(x, t)).map(a => `<button class="btn" data-a="go" data-id="adventure" data-adv="${a.id}" data-o="${esc(t.key)}" ${s.gold < Math.round(a.fee / 2) ? "disabled" : ""}><b>${esc(cap1(a.name))} · ${chW(pct(a, t))}</b><span>${a.size} blades, skill ${a.skill}, best at ${esc(C.ADV_SPECS[a.spec])}. ${fmt(Math.round(a.fee / 2))} gold.${a.spec === t.spec ? " Their kind of job." : ""}</span></button>`).join("")}
     <button class="btn center" data-a="advkey" data-k=""><b>Back</b></button>`;
   const areas = ADV_AREAS.map(([k, n, f]) => [k, n, T.filter(f)]).filter(x => x[2].length), cur = areas.find(x => x[0] === V.advArea) || areas[0];
   if (!cur) return intro + `<p class="small muted">Nowhere to go right now. Hunting a beast or finding a ruin opens more.</p>${close}`;
   return intro + `<div class="seg" style="margin:8px 0">${areas.map(([k, n, L]) => `<button data-a="advarea" data-v="${k}" class="${k === cur[0] ? "on" : ""}">${esc(n)} (${L.length})</button>`).join("")}</div>
-    ${cur[2].map(x => { const best = A.slice().sort((p, q) => pct(q, x) - pct(p, x))[0]; return `<button class="btn" data-a="advkey" data-k="${esc(x.key)}"><b>${esc(x.name)} · up to ${pct(best, x)}%</b><span>Best with ${esc(cap1(best.name))}. ${x.left > 1 ? "A long road." : "One season."}</span></button>`; }).join("")}${close}`;
+    ${cur[2].map(x => { const best = A.slice().sort((p, q) => pct(q, x) - pct(p, x))[0]; return `<button class="btn" data-a="advkey" data-k="${esc(x.key)}"><b>${esc(x.name)} · up to ${chW(pct(best, x), 1)}</b><span>Best with ${esc(cap1(best.name))}. ${x.left > 1 ? "A long road." : "One season."}</span></button>`; }).join("")}${close}`;
 }
 function mindCard(s) {
   const r = BL.mindRank(s); if (r < 0) return "";
@@ -397,7 +397,7 @@ function wildsCard(s) {
   const D = s.dark; if (!D || s.title < 1) return "";
   const lands = Object.keys(C.WILDLANDS).map(k => { const W = C.WILDLANDS[k], b = W.beast && s.lairs[W.beast];
     return fold("wl-" + k, `<b>${esc(cap1(W.name.replace(/^the /, "")))}</b> <span class="pill">${["", "Wild", "Deadly", "Legendary"][W.danger]}</span>${D.scouted[k] ? "" : ' <span class="pill">Unexplored</span>'}`,
-      `<p class="small muted" style="margin:0 0 4px">${esc(W.desc)}</p>${W.beast ? `<p class="small" style="margin:0 0 4px">${b === 2 ? `${esc(cap1(C.CREATURES[W.beast].name))}: slain.` : b ? `${esc(cap1(C.CREATURES[W.beast].name))} lairs here. Hunt it from the Home tab.` : "Something big lives here. Nobody has found where."}</p>` : ""}${W.fossil && D.bed ? `<p class="small" style="margin:0 0 4px">Fossil beds: dig them from the Home tab.${D.ring ? " The burnt ring stands in the middle." : ""}</p>` : ""}<p class="tiny dim" style="margin:0">About ${Math.round(BL.wildsOdds(s, k) * 100)}% that a season here goes well for you.</p>`, "row-fold"); }).join("");
+      `<p class="small muted" style="margin:0 0 4px">${esc(W.desc)}</p>${W.beast ? `<p class="small" style="margin:0 0 4px">${b === 2 ? `${esc(cap1(C.CREATURES[W.beast].name))}: slain.` : b ? `${esc(cap1(C.CREATURES[W.beast].name))} lairs here. Hunt it from the Home tab.` : "Something big lives here. Nobody has found where."}</p>` : ""}${W.fossil && D.bed ? `<p class="small" style="margin:0 0 4px">Fossil beds: dig them from the Home tab.${D.ring ? " The burnt ring stands in the middle." : ""}</p>` : ""}<p class="tiny dim" style="margin:0">A good season here: ${chW(BL.wildsOdds(s, k) * 100, 1)}.</p>`, "row-fold"); }).join("");
   const bones = D.bones.map((k, i) => { const F = C.FOSSILS[k]; const room = BL.dominion(s) - BL.hollowUsed(s); const why = !s.origin ? "You have no art." : BL.artRank(s) < F.rank ? `Needs ${R[F.rank]} necromancy.` : room < F.dom ? `Needs ${F.dom} dominion.` : s.hero.mana < F.mana ? `Needs ${F.mana} mana.` : "";
     return `<div class="co"><div class="top"><b>${esc(cap1(F.name))}</b><span class="pill">Power ${F.power}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(F.desc)}</p>${s.origin ? `<button class="btn hollow" data-a="fossil" data-i="${i}" ${why ? "disabled" : ""}><b>Raise ${esc(F.raised)}</b><span>${esc(why || `${F.mana} mana, ${F.dom} dominion. No one will see.`)}</span></button>` : ""}</div>`; }).join("");
   const p = Math.round(D.pressure);
@@ -427,7 +427,7 @@ function gloamCard(s) {
 function pickWilds(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
   return `<h2>Ride into the Wilds</h2><p class="muted small">A season beyond the Teeth, alone or near enough. It's dangerous; you'll come back hurt if it goes badly.</p>
-  ${Object.keys(C.WILDLANDS).map(k => { const W = C.WILDLANDS[k]; return `<button class="btn" data-a="go" data-id="wilds" data-o="${k}"><b>${esc(cap1(W.name))}</b><span>${Math.round(BL.wildsOdds(s, k) * 100)}% it goes well. ${esc(W.desc.split(". ")[0])}.</span></button>`; }).join("")}${close}`;
+  ${Object.keys(C.WILDLANDS).map(k => { const W = C.WILDLANDS[k]; return `<button class="btn" data-a="go" data-id="wilds" data-o="${k}"><b>${esc(cap1(W.name))}</b><span>${chW(BL.wildsOdds(s, k) * 100)} to go well. ${esc(W.desc.split(". ")[0])}.</span></button>`; }).join("")}${close}`;
 }
 function pickDig(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
@@ -594,7 +594,7 @@ function wallMore(s) {
   const legs = BL.legendKnights ? BL.legendKnights(s).filter(l => l.st.status !== "yours" && !K.wallC.some(w => w.legend === l.id)) : [];
   const legH = legs.length ? `<p class="tiny dim" style="margin:0 0 6px">Ask their house (gold, and their goodwill), or beat them in a duel: some swear to whoever beats them.${full ? " Every seat is taken: free one first." : ""}</p>${legs.map(l => { const H = s.realm.houses[l.house], c = BL.legendCost(s, l.id), p = BL.legendAskOdds(s, l.id), pm = rk >= 2 ? BL.legendAskOdds(s, l.id, 1) : 0, wait = l.st.askT != null && s.turn - l.st.askT < 4, dw = l.st.duelT != null && s.turn - l.st.duelT < 4;
     return `<div class="co"><div class="top"><b>${esc(l.name)}</b><span style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill">Sword ${C.RANKS[l.sword]}</span><button class="chip" data-a="legend" data-id="${l.id}">Details</button></span></div><p class="small" style="margin:2px 0 6px"><b>${esc(cap1(l.title))}</b> <span class="muted">· House ${esc(C.HOUSES[l.house].name)}${BL.buildText ? ` · ${esc(C.BUILDS[BL.buildOf(legP(l))].name)}` : ""}</span></p>
-    <div class="row"><button class="btn center" data-a="legask" data-id="${l.id}" data-m="0" ${full || wait || s.gold < c ? "disabled" : ""}><b>Ask House ${esc(C.HOUSES[l.house].name)} · ${Math.round(p * 100)}%</b><span>${wait ? "Asked this year" : `${fmt(c)} gold`}</span></button>${rk >= 2 ? `<button class="btn center hollow" data-a="legask" data-id="${l.id}" data-m="1" ${full || wait || s.gold < c || s.hero.mana < BL.mindCost(s, 2) ? "disabled" : ""}><b>Ask, leaning on minds · ${Math.round(pm * 100)}%</b><span>+${BL.mindCost(s, 2)} mana</span></button>` : ""}</div>
+    <div class="row"><button class="btn center" data-a="legask" data-id="${l.id}" data-m="0" ${full || wait || s.gold < c ? "disabled" : ""}><b>Ask House ${esc(C.HOUSES[l.house].name)} · ${chW(p * 100)}</b><span>${wait ? "Asked this year" : `${fmt(c)} gold`}</span></button>${rk >= 2 ? `<button class="btn center hollow" data-a="legask" data-id="${l.id}" data-m="1" ${full || wait || s.gold < c || s.hero.mana < BL.mindCost(s, 2) ? "disabled" : ""}><b>Ask, leaning on minds · ${chW(pm * 100)}</b><span>+${BL.mindCost(s, 2)} mana</span></button>` : ""}</div>
     <button class="btn" data-a="legduel" data-id="${l.id}" ${dw ? "disabled" : ""}><b>Challenge ${esc(l.name.split(" ")[1])} to a duel</b><span>${dw ? "Not again this year." : `To the yield. ${l.con === "ruthless" ? "Half the time, a ruthless one swears to whoever beats them." : "Win, and they swear to you."}`}</span></button></div>`; }).join("")}` : "";
   return { lordH, legH };
 }

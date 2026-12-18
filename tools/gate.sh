@@ -9,6 +9,8 @@ run realm court dynasty depth replay fealty bonds length > /tmp/gB.log &
 wait; cat /tmp/gA.log /tmp/gB.log
 node tools/play.js fuzz 120 > /tmp/gf1.log 2>&1 & LORD=1 node tools/play.js fuzz 120 > /tmp/gf2.log 2>&1 & wait
 tail -n1 /tmp/gf1.log; tail -n1 /tmp/gf2.log
+# v2.7.10: an error inside an event choice is caught and printed, not counted by fuzz: count those too (must be 0)
+echo "caught errors in fuzz: $(cat /tmp/gf1.log /tmp/gf2.log | grep -c Error)"
 node tools/play.js saves saves 2>&1 | tail -n1
 [ "$1" = "talecheck" ] && node tools/talecheck.js 3 2>&1 | tail -n1
 echo "gate done"

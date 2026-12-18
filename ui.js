@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.7.9";              // keep in step with sw.js
+const APP_VERSION = "v2.7.11";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -203,6 +203,18 @@ function fitPage() {
     if (!c) break; c.classList.add("shut");
   }
 }
+/* v2.7.11 (Renzio's pick from my list): chances as words; the exact number is one tap away (tap any chance word or odds pill
+   to show or hide numbers everywhere; remembered on this phone). */
+const CW = p => p >= 85 ? "Near certain" : p >= 65 ? "Likely" : p >= 45 ? "Even" : p >= 25 ? "Risky" : "Unlikely";
+const chW = (p, low) => { p = Math.round(p); const w = CW(p); return `<span class="cw" data-p="${p}">${low ? w.toLowerCase() : w}</span>`; };
+const pn = p => `<i class="pn" data-p="${Math.round(p)}"></i>`;
+if (SET.exact) document.documentElement.classList.add("exact");
+document.addEventListener("click", e => {
+  const w = e.target.closest(".cw, .pill");
+  if (!w || !(w.classList.contains("cw") || w.querySelector(".pn")) || w.closest("button, [data-a]")) return;   // inside a button the button wins; numbers come from Settings or a free word
+  e.preventDefault(); e.stopPropagation();
+  SET.exact = document.documentElement.classList.toggle("exact"); saveSettings();
+}, true);
 document.addEventListener("click", e => {
   const h = e.target.closest("main .card[data-fold] > h2"); if (!h || e.target.closest("[data-a]")) return;
   const c = h.parentElement, k = c.dataset.fold; V.cardOpen = V.cardOpen || {};
@@ -327,7 +339,7 @@ const opBar = op => `<div class="opbar"><i style="width:${Math.max(3, Math.min(1
 const legP = l => ({ name: l.name, sex: l.sex, sword: l.sword, legend: l.id });
 
 // v1.8.29 (Renzio): the odds of storming, and how long waiting takes
-const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff} · ~${O.win}%</span>`;
+const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff}${pn(O.win)}</span>`;
 /* folding sections that remember whether they're open */
 const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
@@ -479,7 +491,7 @@ function popBar(h) {
 const isProvSeat = id => Object.values(C.PROVINCES).some(p => p.seat === id);
 // v1.8.29 (Renzio): Send a lord shows its odds like the contract board, worked out the way the season rolls it (BL.campaignOdds)
 const sendArgs = (O, t) => ({ lord: O.lord, with: (O.lords || []).slice(1), target: t, orders: O.orders || "careful", co: O.co ? +O.co : null, cos: O.co ? [+O.co] : [], wall: O.wall ? +O.wall : null });
-const sendPill = (s, O, t) => { const A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, t)); return A ? `<span class="pill ${A.diff === "Easy" ? "good" : A.diff === "Even" ? "" : "bad"}" data-sodds="${A.win}">${A.diff} · ~${A.win}%</span>` : ""; };
+const sendPill = (s, O, t) => { const A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, t)); return A ? `<span class="pill ${A.diff === "Easy" ? "good" : A.diff === "Even" ? "" : "bad"}" data-sodds="${A.win}">${A.diff}${pn(A.win)}</span>` : ""; };
 /* v0.7.6: each company does one job a season; pick who goes */
 // v1.8.37: on a short job (the contract board, trouble) drilled companies are free too; a long contract leaves them home
 const freeC = s => BL.freeCos(s, V.pick === "contracts" || V.pick === "trouble");
@@ -501,7 +513,7 @@ let ROWSUB = 0;
    only hard stop is hiring men you'd be unable to pay and feed through next season. */
 // v1.3.4: training asks first: where you stand, what this season gives, and Confirm / Cancel
 const TRAIN_ASK = { train_sword: 1, train_art: 1, train_mind: 1, train_fire: 1, seek: 1 };
-const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
+const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 /* v1.4 (Renzio): the contract board. Pick who leads (you, your Marshal, the First Pillar or any captain), who rides with
    them as co-commanders, and how many of each kind go from your household, each free company and your other sellswords. */
 const grpOf = (s, c) => s.title < 4 ? "you" : c.levy ? "levy" : c.band ? c.band : c.house ? "house" : "wage";
@@ -511,7 +523,7 @@ const kindTwin = (s, c) => { if (s.title < 4) return coLabel(s, c); const tw = s
 const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pillar:") ? "Pillar" : BL.seatName(S, "marshal");
 const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
 const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };
-const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff} · ~${O.win}%</span>`; };
+const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 
 /* ---------- master render ---------- */
 function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
@@ -984,7 +996,7 @@ function handle(a, d, el) {
     case "merge": { if (BL.mergeCompany(s, +d.id, +d.into)) toast("Merged."); changed(); return; }
     case "order": { const k = d.k; let v = d.v; if (k === "retreat") v = +v; else if (k !== "prisoners" && k !== "relieve" && k !== "troubles") v = v === "1"; BL.setOrder(s, k, v); changed({ keep: true }); return; }
     // settings and saves
-    case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
+    case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
     case "slotsave": DB.set("slot" + d.n, { meta: meta(s), json: BL.serialize(s) }).then(() => { toast(`Saved to slot ${d.n}.`); refreshMeta().then(() => rerender(true)); }); return;
     case "slotload": DB.get("slot" + d.n).then(v => { if (!v) return; try { startGame(BL.load(v.json)); toast(`Loaded slot ${d.n}.`); } catch (e) { toast("Couldn't load that slot."); } }); return;
     case "export": {

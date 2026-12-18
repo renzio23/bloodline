@@ -125,13 +125,13 @@ BL.fight = function (s, move, arg) {
       const nm = C.BLADES[s.hero.blade].name;
       if (k === "sword1" || k === "sword2") return exchange(s, f, P * (i === "guard" ? 1.3 : 1.6), 0, `${nm} binds their blade and runs down it like light down water.`);
       if (k === "short") return exchange(s, f, P * (i === "guard" ? 3.0 : 1.3), 0, `${nm} is there, then it isn't, then it's in them.`);
-      if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 2.2 : 1.3), i === "guard" ? 0 : b * 0.2, `${nm} tears their guard away like a door off its hinges.`); }
+      if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 2.4 : 1.4), i === "guard" ? 0 : b * 0.1, `${nm} tears their guard away like a door off its hinges.`); }
       if (k === "spear") { f.ex = -1; return exchange(s, f, P * 1.2, 0, `${nm} comes down from its full length like a falling star. They never get close.`); }
       if (k === "great") { f.reel = 1; return exchange(s, f, P * 2.0, i === "guard" ? 0 : b * 0.4, `${nm} goes through their guard and through what was under it.`); }
     }
     if (k === "sword1" || k === "sword2") return i === "guard" ? exchange(s, f, P * 0.8, 0, "They guard; your blade finds the gap anyway.") : exchange(s, f, P * 1.3, 0, "You bind their blade on yours and cut back down it.");
     if (k === "short") return i === "guard" ? exchange(s, f, P * 2.4, 0, "Feint, feint, and in: their guard is everywhere but where you cut.") : exchange(s, f, P * (i === "heavy" ? 1.1 : 1.0), i === "attack" ? b * 0.3 : 0, "Your feints pull them off line; you're inside before they know it.");
-    if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 1.8 : 1.0), i === "guard" ? 0 : b * 0.4, "Your axe hooks their guard and rips it wide. They won't block the next one."); }
+    if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 2.0 : 1.2), i === "guard" ? 0 : b * 0.25, "Your axe hooks their guard and rips it wide. They won't block the next one."); }
     if (k === "spear") { f.ex = -1; return exchange(s, f, P * 0.8, 0, "You give ground to the spear's length and stab as they come on. They can't reach you."); }
     if (k === "great") { f.reel = 1; return exchange(s, f, P * 1.5, i === "guard" ? 0 : b * 0.8, "A blow like a falling tree. Whatever they meant to do, they stagger."); }
     if (k === "finish") return exchange(s, f, P * 2.5, b * 0.5, "You see the opening you've been making all fight, and take it.");

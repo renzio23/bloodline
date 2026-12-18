@@ -119,10 +119,10 @@ function renderSheet(name) {
   } else if (name === "settings") {
     h = `<h2>Menu</h2>
     <div class="card"><h2>Settings</h2>
-      <button class="btn" data-a="set" data-k="sound"><b>Sound: ${SET.sound ? "On" : "Off"}</b></button>
-      <button class="btn" data-a="set" data-k="haptics"><b>Vibration: ${SET.haptics ? "On" : "Off"}</b><span>On iPhone this only works in some iOS versions.</span></button>
-      <button class="btn" data-a="set" data-k="motion"><b>Motion: ${SET.motion ? "On" : "Off"}</b><span>Fades and pulses.</span></button>
+      <div class="seg">${[["sound", "Sound"], ["haptics", "Vibrate"], ["motion", "Motion"]].map(([k, n]) => `<button data-a="set" data-k="${k}" class="${SET[k] ? "on" : ""}">${n} ${SET[k] ? "on" : "off"}</button>`).join("")}</div>
+      <p class="tiny dim" style="margin:2px 0 6px">Vibrate works only in some iOS versions. Motion is fades and pulses.</p>
       <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b><span>A check when you press Next season but still have actions.</span></button>
+      <button class="btn" data-a="set" data-k="exact"><b>Exact odds: ${SET.exact ? "On" : "Off"}</b><span>Adds the number to Likely, Even and Risky. Tapping a chance word does it too.</span></button>
       <button class="btn" data-a="set" data-k="seasonpop"><b>Season report pop-up: ${SET.seasonpop ? "On" : "Off"}</b><span>When a season turns: gold, food, men, the barracks, renown and the dead, before and after.</span></button>
       <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home (train, feast, hunt with talbrook, end). Everything it does has a button too.</span></button></div>
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
@@ -190,7 +190,7 @@ function renderPick(s) {
     if (pick) return `<h2>Trouble in your lands</h2>${leadNote(s)}${one(pick)}${close}`;
     return `<h2>Trouble in your lands</h2><p class="tiny dim" style="margin:0 0 6px">Pick one to choose who rides.</p>${TR.map(tid => { const t = s.realm.hold[tid].trouble; return `<button class="btn" data-a="trpick" data-id="${tid}"><b>${esc(C.TROUBLES[t.kind].name)} at ${esc(HNm(tid))}</b><span>About ${fmt(t.men)} of them${BL.campaignTargets && s.realm.campaigns.some(c => c.target.kind === "trouble" && c.target.id === tid) ? " · a lord is on it" : ""}.</span></button>`; }).join("") || `<p class="small muted">No trouble right now.</p>`}${close}`;
   }
-  if (id === "cover") { const I2 = BL.coverInfo(s); return `<h2>Cover your tracks</h2><p class="muted small">Suspicion ${Math.round(s.suspicion)}%${BL.nightOpen(s) ? `, the rider's trail ${Math.round(s.night.trail)}%` : ""}. Resting takes off about 10 a season; these take off about 20, at a price.</p>${Object.keys(C.COVER).map(k => { const c = C.COVER[k], i = I2[k], ok = i.ok !== false && s.gold >= i.cost; return `<button class="btn" data-a="go" data-id="cover" data-o="${k}" ${ok ? "" : "disabled"}><b>${esc(c.name)} · ${fmt(i.cost)} gold</b><span>${esc(i.ok === false ? i.why : `${c.desc} ${i.gain}${i.odds < 100 ? ` (${i.odds}% chance)` : ""}. ${i.risk}`)}</span></button>`; }).join("")}${close}`; }
+  if (id === "cover") { const I2 = BL.coverInfo(s); return `<h2>Cover your tracks</h2><p class="muted small">Suspicion ${Math.round(s.suspicion)}%${BL.nightOpen(s) ? `, the rider's trail ${Math.round(s.night.trail)}%` : ""}. Resting takes off about 10 a season; these take off about 20, at a price.</p>${Object.keys(C.COVER).map(k => { const c = C.COVER[k], i = I2[k], ok = i.ok !== false && s.gold >= i.cost; return `<button class="btn" data-a="go" data-id="cover" data-o="${k}" ${ok ? "" : "disabled"}><b>${esc(c.name)} · ${fmt(i.cost)} gold</b><span>${esc(i.ok === false ? i.why : `${c.desc} ${i.gain}${i.odds < 100 ? ` (${chW(i.odds, 1)})` : ""}. ${i.risk}`)}</span></button>`; }).join("")}${close}`; }
   if (id === "adventure") return pickAdventure(s);
   if (id === "wilds") return pickWilds(s);
   if (id === "hunt_guest") return pickHuntGuest(s);
@@ -237,7 +237,7 @@ function pickScheme(s) {
   // v1.8.34: the list first (lords by house, best odds), then one lord's page with the offers
   if (!V.audOnly && T.length > 1) {
     const best = id => { const i = BL.audienceInfo(s, id, "bribe", mind), j = BL.audienceInfo(s, id, "promise", mind); return Math.round(Math.max(i.exact ? i.p : i.hi, j.exact ? j.p : j.hi) * 100); };
-    const row = id => { const r = s.realm.hold[id], L = r.lord; return `<button class="btn" data-a="audpick" data-id="${id}"><b>${esc(L.name)} · up to ${best(id)}%</b><span>${esc(HNm(id))} · ${fmt(r.levy)} levies · ${esc(L.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`; };
+    const row = id => { const r = s.realm.hold[id], L = r.lord; return `<button class="btn" data-a="audpick" data-id="${id}"><b>${esc(L.name)} · up to ${chW(best(id), 1)}</b><span>${esc(HNm(id))} · ${fmt(r.levy)} levies · ${esc(L.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`; };
     const hs = [...new Set(T.map(id => s.realm.hold[id].liege))];
     return `<h2>Request an audience ${ibtn("i-aud")}</h2>${itxt("i-aud", "A private word with another house's lord. If he turns, he brings his holding and every one of his levies. If he refuses, a loyal lord tells his liege; others keep it to themselves. Uses your court action. Reading him first (the Mind) shows the exact odds and whether he'd talk.")}
       ${shut ? `<p class="small" style="color:var(--warn);margin:4px 0 8px">${esc(A ? A.why || "You can't hold an audience this season." : "You can't hold an audience this season.")}</p>` : ""}
@@ -306,7 +306,7 @@ function sheetSend(s) {
 function sendOddsLine(s, O) {
   if (!O.target) return ""; const [kind, id] = O.target.split(":"), A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, { kind, id })); if (!A) return "";
   const many = (O.lords || []).length > 1, he = many ? "they" : "he";
-  const bits = [`About ${A.win}% to win${kind === "holding" ? " the field" : ""}: ${fmt(A.mine)} strength against ${fmt(A.enemy)}.`];
+  const bits = [`Winning${kind === "holding" ? " the field" : ""}: ${chW(A.win, 1)}. ${fmt(A.mine)} strength against ${fmt(A.enemy)}.`];
   if (kind === "holding") bits.push(`Then about ${A.siege} season${A.siege === 1 ? "" : "s"} of siege before it falls.`);
   if (A.wait) bits.push(`Careful orders: ${he}'ll hold back and wait for your word while under 1.3 to 1.`);
   if (A.coward) bits.push(`A coward with no minder: he may hold back anyway.`);
