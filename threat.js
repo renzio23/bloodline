@@ -114,15 +114,15 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
     return `You live. ${cap(D.name)} doesn't bother to finish it: you weren't worth it. Yet.`;
   } });
 
-// death with a warning: an ordinary fight lost leaves a second wound instead of a grave
+// death with a warning: an ordinary fight lost can't kill you (costs.js decides what it costs instead)
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending;
   if (f && f.type === "fight" && !f.over && f.ctx.kind !== "pit" && !(f.ctx.data && f.ctx.data.warned) && f.ctx.risk !== 0) { f.ctx.spared = 1; f.ctx.risk = 0; }
   const r = _fi.apply(this, arguments);
-  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.spareNote && !s.dead) { f.ctx.spareNote = 1; s.hero.wounds = Math.min(3, s.hero.wounds + 1); f.log.push("It was close. A hand's width deeper and you'd be dead."); }
+  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.spareNote && !s.dead) { f.ctx.spareNote = 1; f.log.push("It was close. A hand's width deeper and you'd be dead."); }   // v2.6.0: what it costs instead is in costs.js
   return r;
 };
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLCO) require("./costs.js"); }   // v2.6.0
 })(typeof window !== "undefined" ? window : globalThis);
