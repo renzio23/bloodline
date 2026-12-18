@@ -146,7 +146,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         if (D.name !== "Do a deed") errors.push(`${tag}: the tile says ${D.name}`); }
       await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; window.__BL_UI.render(); }); }
     // v1.8.43 (Renzio: "no sense of direction"): the chapter on Home, ambitions in the Chronicle, a page-turn when a chapter closes
-    await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; V.tab = "home"; window.__BL_UI.render(); });
+    await page.evaluate(() => { const V = window.__BL_UI.V; V.sheet = null; V.pick = null; V.tab = "home"; V.sec = V.sec || {}; V.sec.home = "house"; window.__BL_UI.render(); });   // v2.6.1: the chapter line is under Your house
     if (!(await page.locator('.chapline[data-chap]').count())) errors.push(`${tag}: no chapter line on Home`);
     await tap('.chapline [data-a="tab"][data-t="chron"]'); await page.waitForTimeout(120); await shot("20a-chapters");
     if (!(await page.locator('[data-amb]').count())) errors.push(`${tag}: no ambitions in the Chronicle`);

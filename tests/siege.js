@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8791/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.6.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.6.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 200; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -102,7 +102,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (o.win == null || o.shown !== o.win || o.pills < 2) errors.push(`${tag}: Send a lord doesn't show the odds (${JSON.stringify(o)})`); }
     await ev(() => { const s = window.__BL_UI.S; window.__BL_UI.V.sheet = null; s.repDate = "Spring, year 9";
       s.report = ["Victory at Wolfgap. You lost 10 men; they lost 90. +400 gold, +12 renown.", "Wages: -50 gold.", "Victory at the Barrow Downs. You lost 20 men; they lost 60. +300 gold, +8 renown.", "Victory at Ashford. You lost 5 men; they lost 40. +540 gold, +4 renown."];
-      s.sys = ["[SYSTEM] Generalship 1 → 2.", "[SYSTEM] Sword xp +12."]; window.__BL_UI.render(); });
+      s.sys = ["[SYSTEM] Generalship 1 → 2.", "[SYSTEM] Sword xp +12."]; const V = window.__BL_UI.V; V.sec = V.sec || {}; V.sec.home = "house"; window.__BL_UI.render(); });   // v2.6.1: last season's report is under Your house
     await tap('[data-a="tab"][data-t="home"]'); await page.waitForTimeout(150);
     { const g = page.locator('.card.log details.grp[data-n="3"]').first(); const t = (await g.count()) ? await g.innerText() : "";
       if (!/3 victories/.test(t) || !/\+1,240 gold/.test(t) || !/\+24 renown/.test(t)) errors.push(`${tag}: repeated victories not folded on Home (${t.slice(0, 120)})`);

@@ -32,6 +32,7 @@ module.exports = function phone(page, opt = {}) {
     if (await visible(sel)) return true;
     const m = typeof sel === "string" && sel.match(ACT);
     if (m) { // a season action: try each group's pop-up
+      if (await loc('[data-a="sec"][data-v="now"]:not(.on)').count()) { await loc('[data-a="sec"][data-v="now"]').first().click(); await page.waitForTimeout(60); if (await visible(sel)) return true; }   // v2.6.1: Home's "This season" pill
       const groups = await loc('[data-a="grp"]').count();
       for (let i = 0; i < groups; i++) {
         if (await loc("#sheet:not([hidden])").count()) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); }

@@ -3,15 +3,17 @@
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
 function tabHome(s) {
-  let h = chapLine(s) + guideCard(s) + statsBlock(s);
-  h += homeAlerts(s);
+  // v2.6.1 (Home was 2.5 screens): two pills. This season: what needs you and what you do. Your house: the chapter, your numbers, last season.
+  let house = chapLine(s) + statsBlock(s);
+  let h = homeAlerts(s) + guideCard(s);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
   if (BL.nightOpen(s)) h += nightCard(s);
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
-    h += `<div class="card log" data-keep="1"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
+    const rep = `<div class="card log" data-keep="1"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
+    if (seasonBusy(s)) h += rep; else house += rep;   // this season's lines stay with the season; last season's go with your house
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -28,7 +30,7 @@ function tabHome(s) {
   // main action
   h += seasonCard(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
-  return h;
+  return sections(s, "home", [["now", "This season", h], ["house", "Your house", house]]);
 }
 /* ---------- the season: one action for you, one for your company, then Next season ---------- */
 /* v2.2.3 (2.0 plan: onboarding): a new game's guide, one short note a season from someone in the world (guide.js) */
@@ -110,7 +112,7 @@ function seasonCard(s) {
     <h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
-  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.pinned && AG.you.some(x => x.amb) ? `<p class="tiny dim" style="margin:0">Toward your ambition: <b>${esc(AG.pinned.name)}</b></p>` : ""}${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div><p class="tiny dim" style="margin:8px 0 4px">Everything else</p>`;
+  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.pinned && AG.you.some(x => x.amb) ? `<p class="tiny dim" style="margin:0">Toward your ambition: <b>${esc(AG.pinned.name)}</b></p>` : ""}${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${sugg}${actGroups(mine, tile, detail)}`;
   else if (left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {
