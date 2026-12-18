@@ -15,7 +15,7 @@ function armsCard(s) {
     : two ? `<p class="small muted" style="margin:6px 0 0">Your shield is on your back: this blade needs both hands.</p>`
     : `<div class="seg" role="group" aria-label="Shield" style="margin-top:8px"><button data-a="shield" data-v="1" class="${on ? "on" : ""}">Shield</button><button data-a="shield" data-v="0" class="${on ? "" : "on"}">No shield</button></div>`;
   return `<div class="card" data-arms="${on ? "shield" : "free"}"><h2>Arms ${ibtn("i-arms")}</h2>${itxt("i-arms", "A shield fits any one-handed weapon. With it you take less from every blow, and much less from a heavy blow you parry; but you're slower: feints hit 15% softer, running is harder, and you hit a little lighter. Two-handed blades leave no hand for it, and hit harder instead.")}
-    <div class="barrow"><span>${esc(wName)}</span><b>${two ? "two hands" : "one hand"}</b></div>${shieldRow}</div>`;
+    <div class="barrow"><span>${b ? `<button class="chip" data-a="blade" data-b="${esc(h.blade)}">${esc(wName)} ›</button>` : esc(wName)}</span><b>${two ? "two hands" : "one hand"}</b></div>${shieldRow}</div>`;   // v2.8.3 (Renzio): tap the blade for its page
 }
 // v2.4.0 (2.0 phase 5): momentum moves by rank and weapon; with plain steel you choose the weapon you fight with
 function styleFold(s) {
@@ -23,7 +23,7 @@ function styleFold(s) {
   const sr = BL.swordRank(s), wk = BL.wkind(s), blade = !!s.hero.blade, T = C.TECH;
   const row = (k, T1) => `<p class="small" style="margin:4px 0"><b>${esc(T1.name)}</b> <span class="dim">· ${T1.cost}◆ · ${R[T1.rank]}${sr >= T1.rank ? "" : " (locked)"}</span><br>${esc(T1.desc)}</p>`;
   const pick = blade ? `<p class="tiny dim" style="margin:6px 0 0">Your blade decides: you fight with ${esc(C.WK_NAMES[wk])}.</p>` : `<div class="row" style="gap:6px;margin-top:6px">${["sword1", "short", "axe", "spear", "great"].map(k => `<button class="chip ${wk === k ? "on" : ""}" data-a="wkset" data-k="${k}">${esc(cap1(C.WK_NAMES[k]))}</button>`).join("")}</div>`;
-  return fold("style", `In a fight <span class="dim">· ${esc(C.WK_NAMES[wk])}</span>`, `<p class="tiny dim" style="margin:0 0 4px">Clean reads build momentum (◆, up to 3): parry an attack or a heavy blow, feint a guard. A hard hit knocks one away. Spend it on these.</p>${row("read", T.read)}${row(wk, T[wk])}${row("finish", T.finish)}${pick}`);
+  return fold("style", `In a fight <span class="dim">· ${esc(C.WK_NAMES[wk])}</span>`, `<p class="tiny dim" style="margin:0 0 4px">Clean reads build momentum (◆, up to 3): parry an attack or a heavy blow, feint a guard. A hard hit knocks one away. Spend it on these.</p>${row("read", T.read)}${blade && C.STAR_TECH && C.STAR_TECH[wk] ? row(wk, C.STAR_TECH[wk]).replace("<b>", "<b>★ ") + `<p class="tiny dim" style="margin:0 0 4px">Your starfall blade's form of ${esc(T[wk].name)}.</p>` : row(wk, T[wk])}${row("finish", T.finish)}${pick}`);
 }
 function tabHero(s) {
   const h = s.hero, sr = BL.swordRank(s), nr = BL.artRank(s), raw = BL.artRankRaw(s), bg = C.BACKGROUNDS.find(b => b.id === h.bg);

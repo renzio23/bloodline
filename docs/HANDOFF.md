@@ -11,6 +11,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.3 built (18 Dec; not pushed): starfall fixes from his playtest
+- Renzio: "Pillars or captains who already hold a starfall weapon should not be in the options". ui-home.js `bladeHolders(s)`: names of anyone carrying one (a captain's `blade`, a Pillar's `blade`, or any blade `at` cap:/pil: them; a captain who is also a Pillar counts once). The blade page's captain and Pillar lists and the Arts card's "Give to" chips leave them out (the chips didn't check at all).
+- "I should be able to press the name of the starfall weapon ... in the hero, you, arms section": the blade's name in the Arms card is a chip that opens its page.
+- "I dont see the special move": the Hero tab's "In a fight" fold always showed the plain-steel move. With a starfall blade it now shows the starfall form (★ Starlit bind etc.) and says which move it replaces. Fights already used the starfall form (duel.js since v2.6.3); only the page was wrong.
+- The blade's page shows its special move (name, cost, rank needed, what it does) for whoever fights with it: new `BL.bladeWk(b)` in duel.js gives any blade's fighting kind.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.2 built (18 Dec; not pushed): cleaner screens before his playtest (Renzio: "All" of my six)
 - Contract board (ui-sheets.js `contractBoard`): "Led by X (+ N beside)" and "Who goes: N men" are folds (`bd-lead`, `bd-men`, class `bdfold`, closed by default, remembered); the jobs come straight after. 2,757px -> 1,555px. Tests open the folds before tapping leaders or sliders.
 - Company picker (`coPicker`, Drill and the other pickers): the chips fold under "Who goes: N of M companies". Drill's explanation is behind ⓘ. Drill is off the long list.

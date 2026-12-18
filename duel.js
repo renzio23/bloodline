@@ -36,6 +36,8 @@ C.STAR_TECH = {
 };
 C.WK_NAMES = { sword1: "longsword", sword2: "two-handed longsword", short: "arming sword", axe: "axe", spear: "spear", great: "greatsword" };
 // your weapon's kind: a starfall or forged blade's, else the steel you carry (a longsword unless you chose otherwise)
+// v2.8.3: the fighting kind of any blade (for its page), whoever carries it
+BL.bladeWk = b => { const B = C.BLADES[b]; if (!B) return "sword1"; return B.spear ? "spear" : B.great ? "great" : B.axe ? "axe" : B.short ? "short" : B.two ? "sword2" : (B.kind && C.TECH[B.kind] ? B.kind : "sword1"); };
 BL.wkind = s => {
   const B = s.hero.blade && C.BLADES[s.hero.blade];
   if (B) return B.spear ? "spear" : B.great ? "great" : B.axe ? "axe" : B.short ? "short" : B.two ? "sword2" : (B.kind && C.TECH[B.kind] ? B.kind : "sword1");
