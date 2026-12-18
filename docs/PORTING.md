@@ -42,7 +42,7 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
   - **Battles:** `onBattleStart`, `battleRound` and `captainsAfterBattle`.
   - **Duels and summons:** `swordPow`, `summonPower` and `missionOdds`.
   - **Succession:** `onDeath`.
-- **Load order matters:** content, events, engine, realm, crown, court, intrigue, dynasty, darkness, depth, tales, trials, household, starfall, lore, unburied, legends, forge, army, fealty, siege, bonds, legion, sovereigns, arms, guards, seats, builds, ops, map, ui. In Node, `engine.js` requires the rest in the same order, so `require("./engine.js")` gives you the whole game with no UI.
+- **Load order matters:** content, events, engine, then the rule modules in the order listed in `modules.js` (v2.8.0: one list; it used to be a chain where each file required the next), then the interface helpers and `ui*.js`. In Node, `engine.js` requires every file in `modules.js`, in order, so `require("./engine.js")` gives you the whole game with no UI. `node tools/modcheck.js` checks that index.html, sw.js and modules.js agree.
 - **Dice:**
   - **Game rolls** use a seeded random number generator stored in the save (`s.rng`), so a seed replays exactly.
   - **Generated details** use a hash of the person's name, never the game's dice. This covers a Pillar's weapon, a body build, a height and similar, so they're stable without being stored. Keep this split, or old saves and tests will change.

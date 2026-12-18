@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.7.13";
+BL.VERSION = "2.8.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1776,5 +1776,5 @@ BL._ = { C, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain,
   startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE, BIG, COURTLY }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue, ENEMY, endFight, nextIntent };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;
-if (typeof module !== "undefined" && module.exports && !root.BLR) require("./realm.js");
+if (typeof module !== "undefined" && module.exports && !root.BLR) for (const f of require("./modules.js")) require("./" + f);   // v2.8.0: one list, not a chain
 })(typeof window !== "undefined" ? window : globalThis);

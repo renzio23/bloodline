@@ -93,5 +93,5 @@ function hurt(s, h, t, h2, lead) {
   return `${lead}${p ? p.name : "They"} took the knife in the arm and lived. You'll remember House ${C.HOUSES[h].name}.`;
 }
 BL._evmap = null;
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSEAT) require("./seats.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

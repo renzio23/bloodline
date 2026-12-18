@@ -406,5 +406,5 @@ BL.realmSeason = function (s) {
 };
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLFG) require("./forge.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

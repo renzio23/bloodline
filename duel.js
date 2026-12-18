@@ -157,5 +157,5 @@ BL.fight = function (s, move, arg) {
   return r;
 };
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLVD) require("./verdict.js"); }   // v2.4.1
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.4.1
 })(typeof window !== "undefined" ? window : globalThis);

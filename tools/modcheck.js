@@ -1,0 +1,16 @@
+// v2.8.0: the module lists must agree. index.html loads content, events, engine, then every rule module in modules.js order,
+// then the interface files; sw.js caches every script index.html loads; every listed file exists and ends by exporting BL
+// without requiring the next one (the old chain). Exits 1 on any mismatch. Run by tools/gate.sh.
+const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
+const rd = f => fs.readFileSync(path.join(root, f), "utf8");
+const MODS = require("../modules.js"), errs = [];
+const tags = [...rd("index.html").matchAll(/<script src="([^"]+\.js)"/g)].map(m => m[1]);
+const head = ["content.js", "events.js", "engine.js"].concat(MODS);
+head.forEach((f, i) => { if (tags[i] !== f) errs.push(`index.html script ${i + 1} is ${tags[i] || "missing"}, expected ${f}`); });
+const shell = (rd("sw.js").match(/SHELL\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
+for (const f of tags) if (!shell.includes(`"${f}"`)) errs.push(`sw.js SHELL is missing ${f} (it wouldn't work offline)`);
+for (const f of MODS) { if (!fs.existsSync(path.join(root, f))) { errs.push(`${f} is listed in modules.js but doesn't exist`); continue; }
+  const t = rd(f); if (/require\("\.\/(?!engine|content|events)[a-z]+\.js"\)/.test(t)) errs.push(`${f} still requires another rule module (load order lives in modules.js)`); }
+const dup = MODS.filter((f, i) => MODS.indexOf(f) !== i); if (dup.length) errs.push(`modules.js lists twice: ${dup.join(", ")}`);
+console.log(errs.length ? `modcheck FAILED:\n  ${errs.join("\n  ")}` : `modcheck: ${MODS.length} rule modules, index.html and sw.js agree`);
+process.exit(errs.length ? 1 : 0);

@@ -298,5 +298,5 @@ X.H.fight = function (s, key, scale, intro, ev, data) {
   if (data && data.sov && f && f.type === "fight") { f.ctx.summon = true; if (SOV_UNDER[data.sov]) f.ctx.witnesses = false; }
 };
 BL._evmap = null;
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLARMS) require("./arms.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

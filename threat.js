@@ -187,5 +187,5 @@ BL.fight = function (s, move, arg) {
   return r;
 };
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLCO) require("./costs.js"); }   // v2.6.0
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.6.0
 })(typeof window !== "undefined" ? window : globalThis);

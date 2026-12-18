@@ -70,5 +70,5 @@ ev({ id: "env_choice", valid: s => !!s.origin && A(s).b === 3, title: "The Envoy
     { t: "Stand with us", hint: "Presence and your bond with him.", go(s, h) { beat(s); const R = A(s), b = s.companion && s.companion.alive ? s.companion.bond : 30; if (h.chance(s, clamp(0.25 + b / 150 + s.hero.stats.presence * 0.015, 0.1, 0.9))) { R.envoy = "yours"; chron(s, "The Pale Envoy chose your house over his master.", true); return `He's quiet for a long time. "Yours, then," he says. "He'll know by morning. Be ready."`; } R.envoy = "his"; chron(s, "The Pale Envoy went back to his master.", true); return "\"I'm sorry,\" he says, and means it, and goes."; } },
     { t: "Go back to him", hint: "You let him go. He'll owe you.", go(s, h) { beat(s); A(s).envoy = "his"; A(s).owed = 1; chron(s, "The Pale Envoy went back to his master, owing your house a debt.", true); return "\"I won't forget this,\" he says. \"When it matters, I'll remember.\""; } }] });
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLST) require("./story.js"); }   // v2.3.2
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.3.2
 })(typeof window !== "undefined" ? window : globalThis);

@@ -296,5 +296,5 @@ function tentSeason(s) {
 }
 { const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLFE) require("./fealty.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

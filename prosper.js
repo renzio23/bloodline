@@ -112,5 +112,5 @@ if (C.LAWS && C.LAWS.tax) {
   T.crushing.desc = "Rich now. Rebels soon, and your lands wither.";
 }
 
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSH) require("./shadows.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

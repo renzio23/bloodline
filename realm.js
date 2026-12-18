@@ -946,5 +946,5 @@ BL.maskDone = function (s, name) {
 X.H.mask = s => push(s, { type: "mask" });
 X.H.realm = BL;
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLK) require("./crown.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

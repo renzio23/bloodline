@@ -208,5 +208,5 @@ BL.battleContinue = function (s) {
 };
 BL.flMend = function (s, name) { const c = BL.fallenLegends(s).find(x => x.name === name); if (!c) return ""; if (s.hero.mana < 20) return "Needs 20 mana."; s.hero.mana -= 20; c.fl.loyal = clamp(c.fl.loyal + 20, 0, 100); return `You sit with ${c.name} in the Hollow and talk about who ${c.sex === "f" ? "she" : "he"} was. ${c.fl.loyal >= 25 ? "It's enough, for now." : "It's a start."}`; };
 BL._evmap = null;
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSV) require("./sovereigns.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

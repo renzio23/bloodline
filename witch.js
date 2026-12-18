@@ -104,5 +104,5 @@ ev({ id: "wf_face", valid: s => !!BL.wf(s), title: s => `${nm(s)} at your door`,
 const nxOld = s => { const W2 = s.wf; return W2.on ? W2.next : W2.next || { name: "the apprentice", sex: "m" }; };
 BL.wfOrd = ord;
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLEN) require("./envoy.js"); }   // v2.3.1
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.3.1
 })(typeof window !== "undefined" ? window : globalThis);

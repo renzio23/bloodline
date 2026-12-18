@@ -1,0 +1,16 @@
+/* v2.8.0 (code cleanup): the game's rule modules, in load order, after content.js, events.js and engine.js.
+   index.html loads them in this order (then the interface files), sw.js caches them, and in node engine.js requires them
+   from this list (it used to be a chain: each file required the next at its end). tools/modcheck.js, run by the gate,
+   checks that index.html, sw.js and this list agree. A new rule module: add it here, to index.html and to sw.js. */
+(function (root) {
+const L = [
+  "realm.js", "crown.js", "court.js", "intrigue.js", "dynasty.js", "darkness.js", "depth.js", "tales.js",
+  "trials.js", "household.js", "starfall.js", "lore.js", "unburied.js", "legends.js", "forge.js", "army.js",
+  "fealty.js", "siege.js", "bonds.js", "legion.js", "sovereigns.js", "arms.js", "guards.js", "seats.js",
+  "builds.js", "ops.js", "sources.js", "world.js", "prosper.js", "shadows.js", "chapters.js", "witch.js",
+  "envoy.js", "story.js", "duel.js", "verdict.js", "arise.js", "threat.js", "costs.js", "deadbook.js",
+  "heir.js", "deadvoice.js", "grudges.js"
+];
+root.BL_MODULES = L;
+if (typeof module !== "undefined" && module.exports) module.exports = L;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -44,5 +44,5 @@ const stamp = (s, list) => { for (const b of list) if (b.phase === "done" && b.w
 const open = s => [s.pending].concat(s.stack || []).filter(p => p && p.type === "battle");
 for (const k of ["battleRound", "fightContinue"]) { const _f = BL[k]; if (!_f) continue; BL[k] = function (s) { const L = open(s); const r = _f.apply(this, arguments); stamp(s, L.concat(open(s))); return r; }; }
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLRISE) require("./arise.js"); }   // v2.5.0
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.5.0
 })(typeof window !== "undefined" ? window : globalThis);

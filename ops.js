@@ -236,5 +236,5 @@ BL.courtSeason = function (s) {
 const _od2 = BL.onDeath;
 if (_od2) BL.onDeath = function (s) { const k = BL.heir ? BL.heir(s) : null, c = k && BL.heldOf(s, k); if (c) BL.freeCaptive(s, c, "ransomed by the realm to be crowned"); return _od2.apply(this, arguments); };
 
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLSRC) require("./sources.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

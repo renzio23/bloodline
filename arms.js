@@ -70,5 +70,5 @@ BL.bookSync = function (s) {
   return B;
 };
 BL.bookPageOf = (s, w) => (BL.bookSync(s) || []).find(p => p.id === w.id && !p.end);
-if (typeof module !== "undefined") { module.exports = BL; if (!root.BLGD) require("./guards.js"); }
+if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

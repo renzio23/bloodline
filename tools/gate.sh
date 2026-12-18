@@ -3,6 +3,7 @@
 # usage: sh tools/gate.sh [talecheck]    (~8 minutes on 2 cores; add "talecheck" when events changed)
 cd "$(dirname "$0")/.." || exit 1
 export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NODE_PATH=${NODE_PATH:-$(npm root -g)}
+node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree
 run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
 run ui crown intrigue darkness tales forge siege > /tmp/gA.log &
 run realm court dynasty depth replay fealty bonds length > /tmp/gB.log &

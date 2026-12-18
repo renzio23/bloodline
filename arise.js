@@ -41,5 +41,5 @@ BL.strengthAgo = (s, n) => { const L = (s.ar && s.ar.str) || []; return L.length
 BL.ariseNext = s => (s.arise && s.arise[0]) || null;
 BL.ariseDone = s => { if (s.arise) s.arise.shift(); };
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLTH) require("./threat.js"); }   // v2.5.1
+if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.5.1
 })(typeof window !== "undefined" ? window : globalThis);

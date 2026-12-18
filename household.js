@@ -170,5 +170,5 @@ function trimHousehold(s) {
 }
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLSF) require("./starfall.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

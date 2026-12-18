@@ -536,5 +536,5 @@ ev({ id: "fire_found", valid: s => s.origin && s.hero.fire < 0, title: "A door m
     { t: "Step out of the ring", hint: "The Church burns witches. Fire is their art.", go: () => "You step back out. The heat fades from your hands, slowly." }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDP) require("./depth.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

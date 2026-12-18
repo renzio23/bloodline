@@ -425,5 +425,5 @@ ev({ id: "fe_questions", valid: s => FE(s).ends >= 3 && !(s.crown && s.crown.rev
     { t: "Send him away", go(s) { for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 3, 0, 100); return `He goes, and talks. ${gain(s, { suspicion: 15 })}. Your lords hear about it too.`; } }] });
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLSG) require("./siege.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

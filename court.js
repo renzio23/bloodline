@@ -672,5 +672,5 @@ const _cs = BL.courtSeason;
 BL.courtSeason = function (s) { _cs(s); if (s.court) watchSeason(s); };
 
 BL._evmap = null;   // rebuild the event map with the court's events
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLIN) require("./intrigue.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

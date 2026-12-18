@@ -81,5 +81,5 @@ ev({ id: "dv_tell", valid: s => !!byKey(s, dec(arg(s))) && !!TELL[arg(s, 1)], ti
         X.addNecro(s2, 25); return `You fill half a book with it. Necromancy +25.`; } },
     { t: "Let it lie", go() { return "Some things the dead should keep."; } }]; } });
 
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLGR) require("./grudges.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -247,5 +247,5 @@ const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); theftSeason(s); loreSeason(s); taintSeason(s); callSeason(s); };
 
 BL._evmap = null;
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLLO) require("./lore.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

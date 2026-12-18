@@ -306,5 +306,5 @@ BL.realmSeason = function (s) {
     if (/^pil:/.test(B.at) && !BL.pillarAt(s, B.at)) { B.at = "you"; chron(s, `${BL.bladeName(b)} came home to your armoury: the Pillar who carried it is gone.`); } }
 };
 BL._forge = { headsman, nickRealm };
-if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLAR) require("./army.js"); }
+if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
