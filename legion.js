@@ -172,7 +172,8 @@ function raiseFallen(s, f, h) {
   // v2.8.6 (Renzio: "when they are raised, they get a dark version of it"): the starfall blade they died with goes home (your armoury,
   // or their house: Embertide to Starcrest); the dead rise with its echo, remade from grave-iron in the Hollow
   const dk = BL.darkBladeOf(s, f), me = H(s).creatures[H(s).creatures.length - 1];
-  if (dk && me && me.name === f.name) { me.dark = dk; me.pw += 10; if (me.fl) me.fl.pw0 += 10; chron(s, `${f.name} rose carrying ${BL.darkBladeName(dk)}.`, false);
+  if (dk && me && me.name === f.name && H(s).creatures.some(c => c !== me && c.dark === dk)) out += ` ${cap(P.he)} reaches for a blade that isn't there: ${BL.darkBladeName(dk)} already walks with another of your dead, and a blade casts only one shadow.`;   // v2.8.8 (Renzio): one dark echo of each blade
+  else if (dk && me && me.name === f.name) { me.dark = dk; me.pw += 10; if (me.fl) me.fl.pw0 += 10; chron(s, `${f.name} rose carrying ${BL.darkBladeName(dk)}.`, false);
     out += ` In ${P.his} hand is ${BL.darkBladeName(dk)}: not the blade ${P.he} died with, which went home, but its shadow, grey iron out of the Hollow that remembers the shape. Strength +10.`; }
   s.legion.fallen = s.legion.fallen.filter(x => x !== f);
   if (BL.judgeChoice) BL.judgeChoice(s, "cruel");

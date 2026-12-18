@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.8 built (19 Dec; not pushed): one dark echo of each blade
+- Renzio: "only one unique dark starfall weapon can exist. Like only one embertide dark?" legion.js: a raised one whose blade's echo already walks with another of your dead rises without it (a line says so); once that one is destroyed, the echo is free for the next.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors, talecheck clean.
+
 ## v2.8.7 built (18 Dec; not pushed): seven legends, ruthless ones swear on a second win
 - Renzio: "Make it 7, so my pillars CAN be made up entirely of legends." legends.js `LMAX` 4 -> 7 (also the cap a hero-legend is measured against), and a new legend rises 20% a year (was 10%) while there's room: about every 5 years. legendsim 10 lives x 400 seasons: 5 alive at the end (median), 14.6 risen a life, 11 Starbearers.
 - "I defeated gorm hallas so why didnt he become my pillar?" Gorm is ruthless: half the time a ruthless legend goes home after losing. His pick: beat them twice and they always swear (bonds.js: `wins` per legend; a win from before v2.8.7 counts). The duel button says which.
