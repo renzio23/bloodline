@@ -146,6 +146,37 @@ ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).r
         return out; } },
     { t: "Not now", go() { return "You have them buried where you can find them again. The grave will keep: it's with your dead on Home."; } }]; } });
 
+// v2.6.4 (Renzio: "can't the Witchfinder-General be captain of the Unburied?" and "humanoid warrior death knights and
+// greater should be able to, sovereigns too"): the Marshal can be a death knight, a fallen legend, a revenant who could
+// command (4+), or a warrior sovereign (the First Knight, the Drowned King, the Returned); never a beast or a breeder.
+// Renzio: no loyalty test, your dead are bound to you. One Marshal at a time; a raised one gives the Marshal's edge (+10% when they ride, patrols x1.25) on top of their gift.
+C.MARSHAL_SOVS = ["firstknight", "drownedking", "returned"];
+const loyalOf = (s, c) => c.fl ? c.fl.loyal : c.sov && BL.sovSt ? (BL.sovSt(s, c.sov) || {}).loyal || 0 : 100;
+BL.marshalCands = s => (s.origin && s.hollow && s.hollow.creatures || []).filter(c => c.fl || (c.key === "revenant" && (c.cmd || 0) >= 4) || (c.sov && C.MARSHAL_SOVS.includes(c.sov) && !(BL.sovSt && (BL.sovSt(s, c.sov) || {}).free)));
+BL.flMarshal = s => { const n = s.hollow && s.hollow.flMarshal; return n ? BL.marshalCands(s).find(c => c.name === n) || null : null; };
+const _mar = BL.marshal;
+BL.marshal = s => _mar(s) || (BL.flMarshal(s) ? BL.flMarshal(s).name : null);
+BL.marshalWhat = c => c.fl ? "fallen legend" : c.sov ? "sovereign" : "revenant";
+BL.setFlMarshal = function (s, name) {
+  const c = BL.marshalCands(s).find(x => x.name === name); if (!c) return "";
+  s.hollow.flMarshal = name; s.hollow.marshal = null; X.chron(s, `Named ${name} Marshal of ${C.ARMY_NAME}.`, true);
+  return `${name} takes the head of ${C.ARMY_NAME}. The death knights fall in behind without a sound.`;
+};
+BL.marshalLoyal = loyalOf;
+const _smar = BL.setMarshal;
+BL.setMarshal = function (s) { const r = _smar.apply(this, arguments); if (s.hollow && s.hollow.marshal) s.hollow.flMarshal = null; return r; };
+// v2.6.4 (Renzio's pick, "keep training past S"): once necromancy is S, every practice deepens your reserves:
+// necromancy xp past S counts toward max mana, +2 for about every practice (38 xp), up to +60
+C.DEEP_MAX = 60;
+BL.deepMana = s => s.origin && BL.artRankRaw(s) >= 5 ? Math.min(C.DEEP_MAX, 2 * Math.floor(Math.max(0, s.hero.necro - C.ART_XP[5]) / 38)) : 0;
+const _mm = BL.maxMana;
+BL.maxMana = s => _mm(s) + BL.deepMana(s);
+const _spM = BL.summonPower;
+BL.summonPower = function (s, sel) {
+  const p = _spM.apply(this, arguments), M = BL.flMarshal(s); if (!M || !sel || !sel.creatures) return p;
+  return sel.creatures.some(i => s.hollow.creatures[i] === M) ? p * 1.1 : p;
+};
+
 // death with a warning: an ordinary fight lost can't kill you (costs.js decides what it costs instead)
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {

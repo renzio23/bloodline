@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.6.3";              // keep in step with sw.js
+const APP_VERSION = "v2.6.4";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -883,6 +883,7 @@ function handle(a, d, el) {
     case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
     case "sqride": toast(BL.squireRide(s, +d.id)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
+    case "flmarshal": toast(BL.setFlMarshal(s, d.n)); changed({ keep: true }); return;   // v2.6.4
     case "marshal": toast(BL.setMarshal(s, d.n)); changed({ keep: true }); return;
     case "gloamgo": V.pick = "gloam"; V.sheet = "pick"; rerender(); return;
     case "pyre": { const t = BL.pyre(s, d.o); s.report = [t]; s.repDate = "The pyre"; SFX.spell(); V.tab = "home"; changed(); return; }

@@ -171,10 +171,15 @@ function squiresCard(s) {
     ${Q.map(q => { const t = BL.sqTutor(s, q); return `<div class="co"><div class="top"><b>${esc(q.name)}</b><span class="pill">${BL.sqAge(s, q)} · Sword ${C.RANKS[Math.floor(q.rank)]}</span></div><p class="small muted" style="margin:2px 0 4px">${q.hurt > s.turn ? `<span class="bad">Healing.</span> ` : ""}Bond ${q.bond || 0}.${q.rides ? " Rides with you." : ""} ${q.from.startsWith("house:") ? `Of House ${esc(C.HOUSES[q.from.slice(6)].name)}.` : q.from.startsWith("lord:") ? `A sworn lord's child.` : "A commoner."} ${t ? `Squires for ${t.you ? "you" : esc(t.name)}.` : "No knight yet: they learn slowly."}${q.habits.length ? ` Picking up: ${q.habits.map(h => esc((C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase())).join(", ")}.` : ""}${q.deed ? " Proven in battle." : ""}</p>
       </div>`; }).join("") || '<p class="small dim" style="margin:0">None yet. Offers come in the spring.</p>'}${Q.length ? `<button class="btn center" data-a="sheet" data-s="squires" style="margin-top:6px"><b>Squire actions</b></button>` : ""}</div>`;
 }
+// v2.6.4: the greater dead who can be Marshal, under the death knights
+function greaterDead(s) {
+  const G = BL.marshalCands ? BL.marshalCands(s) : []; if (!G.length) return "";
+  return `<div class="olab" style="margin-top:12px">The greater dead</div><p class="tiny dim" style="margin:0 0 6px">Fallen legends, revenants who could command and warrior sovereigns can be Marshal too.</p>` + G.map(c => `<div class="co"><div class="top"><b>${esc(c.name)}</b><span class="pill hollow">${esc(BL.marshalWhat(c))} · ${Math.round(c.pw || 0)}</span></div>${marshalBtn(s, c)}</div>`).join("");
+}
 function dksSheet(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s), i = V.dkSel;
   if (i != null && H.dkNames[i] != null) return `<h2>${i === H.dkNames.indexOf(M) ? "Marshal" : "Death knight"}</h2>${dkCard(s, H.dkNames[i], i, M)}<button class="btn center" data-a="dksel" data-i="" style="margin-top:6px"><b>← All death knights</b></button>`;
-  return `<h2>Death knights</h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>` + H.dkNames.map((n, k) => `<button class="pcard prow" data-a="dksel" data-i="${k}"><span><b>${esc(n)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[k] || 0))} · ${H.dkXp[k] || 0} battle${H.dkXp[k] === 1 ? "" : "s"}</span>${n === M ? `<br><span class="small" style="color:#b9a8ff">Marshal</span>` : ""}</span><span class="dim">›</span></button>`).join("");
+  return `<h2>Death knights</h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>` + H.dkNames.map((n, k) => `<button class="pcard prow" data-a="dksel" data-i="${k}"><span><b>${esc(n)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[k] || 0))} · ${H.dkXp[k] || 0} battle${H.dkXp[k] === 1 ? "" : "s"}</span>${n === M ? `<br><span class="small" style="color:#b9a8ff">Marshal</span>` : ""}</span><span class="dim">›</span></button>`).join("") + greaterDead(s);
 }
 // v1.8.0 (Renzio): captains and lieutenants in their own pop-up, each on a card; knighting, promoting and relieving cost no action
 function officersSheet(s) {
@@ -202,9 +207,9 @@ function squiresSheet(s) {
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);
-  const ix = H.dkNames.indexOf(M), nk = H.dkNames.length;
+  const ix = H.dkNames.indexOf(M), nk = H.dkNames.length, FM = BL.flMarshal ? BL.flMarshal(s) : null;   // v2.6.4: a fallen legend can be Marshal
   // v1.8.1 (Renzio): same pattern as captains: a Marshal row and a Death knights row, each opens a pop-up
-  const knights = nk ? `<button class="orowbtn omar" data-a="dksopen" data-i="${ix}"><span class="grow"><span class="olab" style="margin:0 0 2px">Marshal</span>${M ? `<b>${esc(M)}</b> <span class="small dim">${esc(BL.ubTitle(H.dkXp[ix] || 0))}</span>` : '<span class="dim">None yet: name one</span>'}</span><span class="dim">›</span></button>
+  const knights = nk || FM || (BL.marshalCands && BL.marshalCands(s).length) ? `<button class="orowbtn omar" data-a="dksopen" data-i="${ix}"><span class="grow"><span class="olab" style="margin:0 0 2px">Marshal</span>${M ? `<b>${esc(M)}</b> <span class="small dim">${esc(FM ? BL.marshalWhat(FM) : BL.ubTitle(H.dkXp[ix] || 0))}</span>` : '<span class="dim">None yet: name one</span>'}</span><span class="dim">›</span></button>
     <button class="orowbtn odk" data-a="dksopen" data-i=""><span class="grow"><span class="olab" style="margin:0 0 2px">Death knights · ${nk}</span>${esc(H.dkNames.map(n => n.replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0]).join(", "))}</span><span class="dim">›</span></button>` : "";
   return `<div class="card" style="border-color:#4b4285"><h2>${esc(cap1(C.ARMY_NAME))} <span class="pill hollow">${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))}</span> ${ibtn("ubhelp")}</h2>${itxt("ubhelp", "Your dead rest in the Hollow until you summon them. Only you know it exists. Anyone with a soul can be raised; dead that are destroyed are gone for good. Death knights earn ranks in battle (Bound Blade at 3, Grave Captain at 8), and each rank makes the host stronger; the marshal adds a tenth more when they come. From a field of dead you can also bind whole companies: bone archers (D rank), grave riders (C), a bone giant (B); a champion as a wight (C), who drives the lesser dead; and your own fallen as revenants (C).")}
     <dl class="kv">${Object.keys(C.HOLLOW).map(k => { const a = k === "skeleton" ? H.armSk : k === "ghoul" ? H.armGh : 0; return `<dt>${C.HOLLOW[k].name}</dt><dd>${fmt(s.hollow[k] || 0)}${a ? ` <span class="dim">(${fmt(Math.min(a, s.hollow[k] || 0))} in mail)</span>` : ""}</dd>`; }).join("")}${s.hollow.creatures.map(c => { const K = C.CREATURES[c.key]; return `<dt>${K.dead ? esc(K.sov ? "Sovereign" : c.key === "fallenlegend" ? "Fallen legend" : c.key === "revenant" ? "Revenant" : c.key === "wight" ? "Wight" : c.key === "bonegiant" ? "Bone giant" : K.name) : "Beast"}</dt><dd>${esc(c.name)}${K.dead ? ` <span class="dim">· ${Math.round(BL.crePow ? BL.crePow(c) : K.power)} strength</span>` : ""}</dd>`; }).join("")}</dl>${knights}${sovBlock(s)}</div>
@@ -213,12 +218,20 @@ function unburiedCard(s) {
 }
 // v1.8.13 (Renzio): the Hollow sovereigns, one card each: rank, loyalty, what they do
 // v1.8.14: fallen legends (your great dead), the same shape as the sovereigns
+// v2.6.4 (Renzio): a fallen legend, a commanding revenant or a warrior sovereign can be Marshal of the Unburied
+function marshalBtn(s, c) {
+  if (!c || !BL.marshalCands || !BL.marshalCands(s).includes(c)) return "";
+  if (BL.flMarshal(s) === c) return `<p class="small" style="margin:3px 0"><b>★ Marshal of ${esc(C.ARMY_NAME)}</b> <span class="muted">Your dead fight a tenth harder with ${c.sex === "f" ? "her" : c.sex === "m" ? "him" : "them"} out, and patrols find more.</span></p>`;
+  const cur = BL.marshal(s);
+  return `<button class="btn" data-a="flmarshal" data-n="${esc(c.name)}"><b>Make ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady|the) /i, "").split(" ")[0])} Marshal</b><span>${cur ? `Instead of ${esc(cur)}. ` : ""}Free.</span></button>`;
+}
 function flBlock(s) {
   const L = BL.fallenLegends ? BL.fallenLegends(s) : []; if (!L.length) return "";
   return `<div class="olab" style="margin-top:10px">Fallen legends · ${L.length}</div>` + L.map((c, i) => { const K = C.FL_KINDS[c.fl.kind], r = BL.flRank(c), nx = C.SOV_RANKS[r + 1];
     return fold("fl-" + i, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(c.name)}</b> <span class="small dim">${esc(BL.flRankName(c))}</span>${bar(c.fl.loyal, 100, c.fl.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(c.pw)}</span></span>`,
       `<dl class="kv"><dt>Was</dt><dd>${esc(c.was || "")}</dd><dt>Rank</dt><dd>${esc(BL.flRankName(c))}${nx ? ` · ${c.fl.xp}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(c.fl.loyal)}${c.fl.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>${esc(K.name)}</b> <span class="muted">${esc(K.text)}</span></p>
+      ${marshalBtn(s, c)}
       ${c.fl.loyal < 60 ? `<button class="btn" data-a="flmend" data-n="${esc(c.name)}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0])}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
 }
 function sovBlock(s) {
@@ -227,5 +240,6 @@ function sovBlock(s) {
     return fold("sov-" + id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(BL.sovName(s, id))}</b> <span class="small dim">${esc(BL.sovRankName(s, id))}</span>${bar(st.loyal, 100, st.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(S.power * (1 + 0.25 * r))}</span></span>`,
       `<dl class="kv"><dt>Rank</dt><dd>${esc(BL.sovRankName(s, id))}${nx ? ` · ${st.xp || 0}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(st.loyal)}${st.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>Always</b> <span class="muted">${esc(S.always)}</span></p><p class="small" style="margin:3px 0"><b>In battle</b> <span class="muted">${esc(S.battle)}</span></p><p class="small" style="margin:3px 0"><b>For you</b> <span class="muted">${esc(S.world)}</span></p><p class="small" style="margin:3px 0"><b>Top rank</b> <span class="muted">${esc(S.top)}</span></p>
+      ${marshalBtn(s, s.hollow.creatures.find(x => x.sov === id))}
       ${st.loyal < 60 ? `<button class="btn" data-a="sovmend" data-id="${id}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.sovName(s, id).replace(/^the /, ""))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("") + flBlock(s);
 }

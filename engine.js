@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.6.3";
+BL.VERSION = "2.6.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -318,7 +318,7 @@ function baseActions(s) {
   const T = s.title, men = BL.men(s);
   const add = (id, name, desc, ok = true, why = "", extra = {}) => A.push({ id, name, desc, ok, why, plan: !!PLANNABLE[id], ...extra });
   add("train_sword", "Train with the sword", `Drill with a master-at-arms (3 gold). Rank ${C.RANKS[BL.swordRank(s)]}.`);
-  if (s.origin) add("train_art", "Practise necromancy", `In secret. Rank ${C.RANKS[Math.max(0, BL.artRank(s))]}. A small risk of being seen.`);
+  if (s.origin) add("train_art", "Practise necromancy", `In secret. Rank ${C.RANKS[Math.max(0, BL.artRank(s))]}.${BL.deepMana && BL.artRankRaw(s) >= 5 ? ` Past S, it deepens your mana: +${BL.deepMana(s)} of ${C.DEEP_MAX}.` : ""} A small risk of being seen.`);
   if (s.origin) add("seek", `Seek lore`, seekDesc(s));
   if (T === 0) add("labour", "Work for coin", "Haul, dig and guard for a few coins.");
   add("pit", "Fight in the pits", `${BL.home(s).town}'s fighting pits: coin and a name, if you win.`);

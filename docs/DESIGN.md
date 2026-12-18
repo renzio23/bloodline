@@ -419,3 +419,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## Starfall in other hands, and in yours (v2.6.3; Renzio, 18 Dec)
 - Pillars can carry starfall (not one who already carries a blade): +5 as a champion, +25 bond; taking it back costs 15 bond; the blade comes home when they're gone.
 - A starfall blade gives your weapon's move a starfall form (same cost, harder; names above). Its kind comes from the blade (a forged greatsword gives Star-cleave).
+
+## Who can be Marshal (v2.6.4; Renzio, 18 Dec: "humanoid warrior death knights and greater, sovereigns too")
+- A death knight, a fallen legend, a revenant who could command (4+) or a warrior sovereign (First Knight, Drowned King, the Returned). Not beasts or the sovereigns who aren't warriors. No loyalty test (your dead are bound to you); one Marshal at a time.
+- Mana keeps growing past S (his pick): practising necromancy after S adds about +2 max mana each time, up to +60.
