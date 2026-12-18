@@ -15,7 +15,7 @@ const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
 C.EPITHETS = ["the Unbroken", "the Red Lance", "Stormhand", "the Lantern", "Greycloak", "the Quiet Blade", "the Long Shadow", "Ironheart", "the Thornknight", "Ashblade", "the Bell of Harrowgate", "Twice-Crowned", "the Patient", "Swiftwater"];
 C.LEGEND_DEEDS = ["won the Harrowgate lists three years running", "held a bridge alone against forty raiders", "has never once been unhorsed", "killed the champion of House Skarde in front of both armies", "walked out of a burning keep carrying their lord", "beat three knights in one afternoon with a broken arm", "won a trial by combat everyone said was lost"];
 C.KC_SEATS = { hand: "the King's Right Hand", treasurer: "Treasurer", marshal: "Marshal", spymaster: "Spymaster", justice: "High Justice" };
-const LMAX = 4;
+const LMAX = 7;   // v2.8.7 (Renzio: "make it 7, so my Pillars CAN be made up entirely of legends"; was 4)
 
 /* ================= state ================= */
 const knightName = (s, sex) => `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex || "m"])} ${pick(s, C.MINOR_SURNAMES)}`;
@@ -81,9 +81,9 @@ function legendSeason(s) {
   if (!s.legends.some(l => l.alive && l.halloran) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest" && chance(s, 0.3)) {
     const l = starbearer(s); s.legends.push(l); BL.news && BL.news(s, `Starcrest has a new Starbearer: ${l.name}, ${l.deed}.`);
   }
-  // a new legend rises about once a decade, while there are fewer than four
+  // a new legend rises about every five years (v2.8.7: was a decade), while there are fewer than seven
   const alive = s.legends.filter(l => l.alive).length;
-  if (alive < LMAX && chance(s, 0.1)) {
+  if (alive < LMAX && chance(s, 0.2)) {
     const hall = !s.legends.some(l => l.alive && l.halloran) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest" && chance(s, 0.2);
     const l = hall ? starbearer(s) : newLegend(s, { at: chance(s, 0.25) && K && K.house !== "you" && !K.vacant ? "king" : `h:${pick(s, Object.keys(C.HOUSES))}` });
     s.legends.push(l);

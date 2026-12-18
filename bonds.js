@@ -218,6 +218,7 @@ BL.legendAsk = function (s, id, mind) {
   s.gold -= cost; H.op = clamp(H.op - (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0 : 8), -100, 100);
   return `House ${HN(l.house)} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold and a debt they'll remember. ` + joinLegend(s, l);
 };
+BL.legendWins = (s, id) => { const x = ((BD(s).leg || {})[id] || {}); return x.wins || (x.won ? 1 : 0); };   // a win before v2.8.7 counts
 BL.legendDuel = function (s, id) {
   const l = LEG(id), F = BD(s), st = F.leg[id] = F.leg[id] || {};
   if (st.status === "yours") return "Already yours."; if (st.duelT != null && s.turn - st.duelT < 4) return `${l.name} won't face you again within the year.`;
@@ -231,9 +232,11 @@ const _ef = X.DONE.eventFight;
 X.DONE.eventFight = function (s, r, d, f) {
   if (!d || !d.leg) return _ef(s, r, d, f);
   const l = LEG(d.leg);
+  const prior = r === "won" && !((BD(s).leg[l.id] || {}).wins) && ((BD(s).leg[l.id] || {}).won) ? 1 : 0;   // v2.8.7: a win from before counts
   if (r === "won") { s.renown += 8; BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { won: 1 }); chron(s, `Beat ${l.name}, ${l.title}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
-    const swears = l.con !== "ruthless" || chance(s, 0.5), K = s.court;
+    const swears = l.con !== "ruthless" || (BD(s).leg[l.id].wins || 0) >= 1 || prior || chance(s, 0.5), K = s.court;   // v2.8.7 (Renzio): beat a ruthless one twice and he always swears
     if (swears && K && K.wall.length < BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
+    BD(s).leg[l.id].wins = Math.max(BD(s).leg[l.id].wins || 0, prior) + 1;
     say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or he'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
   say(s, `${l.name} beats you, and helps you up. ${gain(s, { renown: -1 })}. You can try again next year.`);
 };

@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.7 built (18 Dec; not pushed): seven legends, ruthless ones swear on a second win
+- Renzio: "Make it 7, so my pillars CAN be made up entirely of legends." legends.js `LMAX` 4 -> 7 (also the cap a hero-legend is measured against), and a new legend rises 20% a year (was 10%) while there's room: about every 5 years. legendsim 10 lives x 400 seasons: 5 alive at the end (median), 14.6 risen a life, 11 Starbearers.
+- "I defeated gorm hallas so why didnt he become my pillar?" Gorm is ruthless: half the time a ruthless legend goes home after losing. His pick: beat them twice and they always swear (bonds.js: `wins` per legend; a win from before v2.8.7 counts). The duel button says which.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.6 built (18 Dec; not pushed): fair odds on rough ground, suggestions off, dark blades, the next Starbearer
 - Renzio ("I knew their army was way bigger but why was the odds still even?", Hold Wolfgap, 1,512 mostly cavalry vs 3,585): `BL.contractOdds` counted a rider as 2.2 spearmen everywhere; battles use the terrain's class multipliers (cavalry 0.7 in a pass). Odds now weigh your men by the job's ground, and their spearmen's edge against a charge (first two rounds). Check (contract battles from bot lives, cavalry-heavy armies, 10 tries each): pass 35-65% shown 53 won 47 before, now shown 43 won 56; forest 44/30 -> 48/50; marsh 51/35 -> 60/80 (few). The board now errs low on rough ground, never high.
 - "I dont really like there being the suggested actions thing maybe we can remove it": Home's council voices (and the Night page's) are off; Settings has "Suggested actions on Home" (SET.sugg, default off). Home is off the long list. tests/length.js checks none show by default, then 1-3 with it on. (He asked why "your sergeant" on a new life: the voice before you have a council is your band's sergeant.)
