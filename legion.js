@@ -119,7 +119,7 @@ BL.flRankName = c => (C.SOV_RANKS ? C.SOV_RANKS[BL.flRank(c)][1] : ["Risen", "Bo
 BL.fallenLegends = s => H(s).creatures.filter(c => c.key === "fallenlegend" && c.fl);
 // who's yours right now, by name (Pillars, councillors, captains, lieutenants, sworn lords)
 function roster(s) {
-  const M = new Map(); const add = (p, post, x) => { if (p && p.name && !M.has(p.name)) M.set(p.name, Object.assign({ name: p.name, sex: p.sex, sword: p.sword || 0, cmd: p.skill || 0, post, con: BL.temper ? BL.temper(p) : null, legend: p.legend || null, house: p.house || null, lordOf: p.fromLord || null, bond: Math.round(p.bond || p.op || 0) }, x || {})); };
+  const M = new Map(); const add = (p, post, x) => { if (p && p.name && !M.has(p.name)) M.set(p.name, Object.assign({ name: p.name, sex: p.sex, sword: p.sword || 0, cmd: p.skill || 0, post, con: BL.temper ? BL.temper(p) : null, legend: p.legend || null, house: p.house || null, lordOf: p.fromLord || null, blade: p.blade || null, bond: Math.round(p.bond || p.op || 0) }, x || {})); };
   if (BL.household) for (const h of BL.household(s)) add(h.p, h.ref.startsWith("wall") ? (h.p.keeper ? "First Pillar" : "of the Pillars") : h.post, { kind: h.ref.split(":")[0] });
   if (s.realm && BL.sworn) for (const id of BL.sworn(s)) { const L = s.realm.hold[id].lord; if (L) add(L, `lord of ${C.HOLDINGS[id] ? C.HOLDINGS[id].name : id}`, { kind: "lord", hold: id }); }
   return M;
@@ -143,6 +143,8 @@ function fallen(s, f, present) {
 for (const fn of ["captainsAfterBattle", "onBattleEnd"]) { const _f = BL[fn]; if (!_f) continue; BL[fn] = function (s, b) { snap(s); const r = _f.apply(this, arguments); scan(s, !(b && b.led)); return r; }; }
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { snap(s); const r = _rs ? _rs.apply(this, arguments) : undefined; scan(s, false); return r; };
+BL.darkBladeOf = (s, f) => { if (f.blade) return f.blade; const l = f.legend && (s.legends || []).find(x => x.id === f.legend); return l && l.halloran && C.BLADES.embertide ? "embertide" : null; };
+BL.darkBladeName = b => `${BL.bladeName ? BL.bladeName(b) : C.BLADES[b] ? C.BLADES[b].name : b}, dark`;
 BL.isGreatFallen = f => (f.sword || 0) >= 5 || !!f.legend;
 
 /* ---------- events ---------- */
@@ -167,6 +169,11 @@ function raiseFallen(s, f, h) {
     chron(s, `Raised ${f.name} as a revenant.`, true);
     out = `${f.name} opens eyes that are no colour at all, and stands, and waits for your order. Strength ${BL.revenantPow(f.sword, f.cmd)}.${(f.cmd || 0) >= 4 ? ` ${cap(P.he)} commanded men once: ${P.he}'ll command your dead.` : ""}`;
   }
+  // v2.8.6 (Renzio: "when they are raised, they get a dark version of it"): the starfall blade they died with goes home (your armoury,
+  // or their house: Embertide to Starcrest); the dead rise with its echo, remade from grave-iron in the Hollow
+  const dk = BL.darkBladeOf(s, f), me = H(s).creatures[H(s).creatures.length - 1];
+  if (dk && me && me.name === f.name) { me.dark = dk; me.pw += 10; if (me.fl) me.fl.pw0 += 10; chron(s, `${f.name} rose carrying ${BL.darkBladeName(dk)}.`, false);
+    out += ` In ${P.his} hand is ${BL.darkBladeName(dk)}: not the blade ${P.he} died with, which went home, but its shadow, grey iron out of the Hollow that remembers the shape. Strength +10.`; }
   s.legion.fallen = s.legion.fallen.filter(x => x !== f);
   if (BL.judgeChoice) BL.judgeChoice(s, "cruel");
   if (!(s.crown && s.crown.revealed)) out += ` ${h.gain(s, { suspicion: great ? 9 : 6 })}.`;

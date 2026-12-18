@@ -71,7 +71,7 @@ function nightHome(s) {
   const tier = BL.suspicionTier(s);
   let h = `<div class="nighthead"><p class="nt">${esc(BL.date(s))} · Night</p><p class="nl">${esc(nightLine(s))}</p>
     <div class="tierrow solo">${s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill bad">Revealed: the Church wants you dead</span></span>` : `<span class="tchip"><span class="tiny dim">Suspicion</span> <span class="pill ${s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""}">${esc(tier.name)} ${Math.round(s.suspicion)}%</span></span>`}${left ? `<span class="tchip"><span class="tiny dim">Actions</span> <span class="pill">${left} left</span></span>` : ""}</div></div>`;
-  if (ng.length && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
+  if (ng.length && SET.sugg && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
   if (BL.nightOpen(s)) h += nightCard(s);
   const dead = deadSection(s, mine, tile, detail);
   h += dead ? `<div class="card nightbox" data-keep="1">${dead}</div>` : "";
@@ -168,7 +168,7 @@ function seasonCard(s) {
   // v2.7.2 (Renzio's pick: Day and Night, after King of Dragon Pass's advisors): each suggestion is spoken by someone at your side,
   // in a line of their own; the night's suggestions are the Envoy's, on the Night page
   const dayAg = AG.you.filter(x => !(hasNight(s) && NIGHT_IDS.has(x.id)));
-  const sugg = (U.h && !left) || !dayAg.length ? "" : `<div class="sugg voices" data-sugg="${dayAg.length}">${dayAg.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
+  const sugg = (U.h && !left) || !dayAg.length || !SET.sugg ? "" : `<div class="sugg voices" data-sugg="${dayAg.length}">${dayAg.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${sugg}${actGroups(mine, tile, detail)}`;
   else if (left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {

@@ -100,7 +100,8 @@ BL.dbLife = (s, u) => {
     const T = C.THREATS && Object.values(C.THREATS).find(t => c.name && t.name && cap(t.name.replace(/^the /, "")) === c.name);
     const was = T ? `${cap(T.name)}, ${T.who}.` : c.was ? `In life: ${c.was}.` : "";
     const con = c.con || (c.fl && c.fl.con), tem = con === "ruthless" ? "Cold, and colder now. Obeys you the way a blade obeys a hand." : con === "honourable" ? "Hates what you made of them, and serves anyway, because they swore." : con === "greedy" ? "Still counts coin that no longer matters to them." : con === "pragmatic" ? "Takes death the way they took everything: as a fact to work with." : pk(r, DK_TEMPER);
-    return { life: was, temper: tem, want: u.kind === "fallen legend" && C.FL_KINDS && c.fl ? `${C.FL_KINDS[c.fl.kind].name}: ${C.FL_KINDS[c.fl.kind].text}` : "" };
+    const dkl = c.dark && BL.darkBladeName ? ` Carries ${BL.darkBladeName(c.dark)}: the shadow of the starfall blade they died with, grave-iron that remembers the shape.` : "";
+    return { life: was + dkl, temper: tem, want: u.kind === "fallen legend" && C.FL_KINDS && c.fl ? `${C.FL_KINDS[c.fl.kind].name}: ${C.FL_KINDS[c.fl.kind].text}` : "" };
   }
   if (u.kind === "beast") return { life: BEAST_LIFE[c.key] || `${cap(C.CREATURES[c.key].name)}: the songs about it are older than the roads.`, temper: pk(r, BEAST_NOW), want: "" };
   if (u.kind === "wight") return { life: "A champion bound whole, mind and all. It remembers being alive, and it doesn't talk about it.", temper: pk(r, DK_TEMPER), want: "" };

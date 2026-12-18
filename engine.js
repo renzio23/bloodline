@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.5";
+BL.VERSION = "2.8.6";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1075,7 +1075,15 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const U = BL.used(s), TI = U.tired || {};
   if (cos && LONG_JOB[c.kind]) cos = cos.filter(id => !U.cos[id]);   // v1.8.37: drilled men stay home from a long job, and fight tired on a short one
   const all = BL.men(s), sub = cos ? s.companies.filter(x => cos.includes(x.id)).reduce((a, x) => a + x.men * (TI[x.id] ? 0.9 : 1), 0) : all, part = all ? sub / all : 1;
-  const pw = armyPower(s) * part * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
+  // v2.8.6 (Renzio: "I knew their army was way bigger but why was the odds still even?"): weigh your men by the ground, the way the
+  // battle does (cavalry at 0.7 in a pass), and their spearmen's edge against a charge in the first two rounds
+  const T = C.TERRAIN[(C.PLACES[c.place] || {}).terrain] || {}, list = cos ? s.companies.filter(x => cos.includes(x.id)) : s.companies;
+  const pOf = x => x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * C.VETERANCY[BL.vet(x)].mult * (TI[x.id] && cos ? 0.9 : 1);
+  const raw = list.reduce((a, x) => a + pOf(x), 0), ground = list.reduce((a, x) => a + pOf(x) * (T[C.UNITS[x.type].cls] || 1), 0);
+  const cavShare = sub ? list.filter(x => C.UNITS[x.type].cls === "cav").reduce((a, x) => a + x.men, 0) / Math.max(1, list.reduce((a, x) => a + x.men, 0)) : 0;
+  const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
+  const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
+  const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
   const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men: Math.round(sub * clamp(share, 0.1, 1)) };
 };

@@ -167,8 +167,9 @@ function renderSheet(name) {
       <p class="tiny dim" style="margin:2px 0 6px">Vibrate works only in some iOS versions. Motion is fades and pulses.</p>
       <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="exact"><b>Exact odds: ${SET.exact ? "On" : "Off"}</b><span>Adds the number to Likely, Even and Risky. Tapping a chance word does it too.</span></button>
+      <button class="btn" data-a="set" data-k="sugg"><b>Suggested actions on Home: ${SET.sugg ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="seasonpop"><b>Season report pop-up: ${SET.seasonpop ? "On" : "Off"}</b><span>When a season turns: gold, food, men, the barracks, renown and the dead, before and after.</span></button>
-      <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home.</span></button></div>
+      <button class="btn" data-a="set" data-k="cmdline"><b>Command line on Home: ${SET.cmdline ? "On" : "Off"}</b></button></div>
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
   } else if (name === "saves") {

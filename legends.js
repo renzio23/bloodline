@@ -77,6 +77,10 @@ function legendSeason(s) {
     for (const k in s.kc.council) if (s.year - s.kc.council[k].born > ri(s, 66, 80)) s.kc.council[k] = councillor(s, 38, 55);
   }
   kingBookSync(s);
+  // v2.8.6 (Renzio): when the Starbearer dies, Starcrest names the next worthy Halloran within a few years (outside the four)
+  if (!s.legends.some(l => l.alive && l.halloran) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest" && chance(s, 0.3)) {
+    const l = starbearer(s); s.legends.push(l); BL.news && BL.news(s, `Starcrest has a new Starbearer: ${l.name}, ${l.deed}.`);
+  }
   // a new legend rises about once a decade, while there are fewer than four
   const alive = s.legends.filter(l => l.alive).length;
   if (alive < LMAX && chance(s, 0.1)) {
