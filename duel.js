@@ -24,6 +24,16 @@ C.TECH = {
   great: { name: "Staggering blow", cost: 2, rank: 2, desc: "A huge cut. Whatever they do, they reel and lose their next move." },
   finish: { name: "Finishing cut", cost: 3, rank: 3, desc: "They're below 40%: a blow that ends it. You take half of theirs." }
 };
+// v2.6.3 (Renzio: "starfall weapons should have their own special moves"): carry a starfall blade and your weapon's move
+// becomes its starfall form: same cost, harder, and the blade still cuts the dead at 1.5x
+C.STAR_TECH = {
+  sword1: { name: "Starlit bind", cost: 2, rank: 2, desc: "Bind any blow and cut back down your blade in a line of light. Even into a guard, a full cut." },
+  sword2: { name: "Starlit bind", cost: 2, rank: 2, desc: "Bind any blow and cut back down your blade in a line of light. Even into a guard, a full cut." },
+  short: { name: "Shadowstep", cost: 2, rank: 2, desc: "The blade seems to be in two places. Into a guard, a killing cut; against anything else, in and out untouched." },
+  axe: { name: "Star-hook", cost: 2, rank: 2, desc: "Rip their guard away, hard, and barely take a blow; next exchange they can't guard." },
+  spear: { name: "Falling star", cost: 2, rank: 2, desc: "From the spear's full length, a thrust like a dropped star: hit hard, take nothing, stay out of reach." },
+  great: { name: "Star-cleave", cost: 2, rank: 2, desc: "Through the guard and through what's under it. They reel and lose their next move." }
+};
 C.WK_NAMES = { sword1: "longsword", sword2: "two-handed longsword", short: "arming sword", axe: "axe", spear: "spear", great: "greatsword" };
 // your weapon's kind: a starfall or forged blade's, else the steel you carry (a longsword unless you chose otherwise)
 BL.wkind = s => {
@@ -66,12 +76,13 @@ function blowOf(s, f, i) {   // what their move would do to you, as the engine r
 }
 const gainMo = (s, f, n) => { f.mo = Math.max(0, Math.min(C.MO_MAX, (f.mo || 0) + n)); };
 
+const starOn = s => !!(s.hero.blade && C.BLADES[s.hero.blade]);
 BL.techMoves = function (s) {
   const f = s.pending; if (!f || f.type !== "fight" || f.over) return [];
   const R = BL.swordRank(s), mo = f.mo || 0, out = [], wk = BL.wkind(s);
   const add = (id, T, extra) => out.push({ id: "t_" + id, name: `${T.name} · ${T.cost}◆`, desc: T.desc, ok: mo >= T.cost && (extra == null || extra), tech: 1 });
   if (R >= C.TECH.read.rank && !f.read && f.intent !== "reel") add("read", C.TECH.read);
-  if (R >= C.TECH[wk].rank) add(wk, C.TECH[wk]);
+  if (R >= C.TECH[wk].rank) add(wk, (starOn(s) && C.STAR_TECH[wk]) || C.TECH[wk]);
   if (R >= C.TECH.finish.rank && f.foe.hp <= f.foe.max * 0.4) add("finish", C.TECH.finish);
   return out;
 };
@@ -110,6 +121,14 @@ BL.fight = function (s, move, arg) {
     f.mo -= T.cost;
     if (k === "read") { f.read = 1; f.tell = `You read them: ${i === "attack" ? "an attack is coming" : i === "heavy" ? "a heavy blow is coming" : "they mean to guard"}.`; f.log.push("You stop, and watch their feet and shoulders. You see it."); return; }
     const P = pow(s, f), b = blowOf(s, f, i);
+    if (starOn(s) && C.STAR_TECH[k]) {   // v2.6.3: the starfall forms
+      const nm = C.BLADES[s.hero.blade].name;
+      if (k === "sword1" || k === "sword2") return exchange(s, f, P * (i === "guard" ? 1.3 : 1.6), 0, `${nm} binds their blade and runs down it like light down water.`);
+      if (k === "short") return exchange(s, f, P * (i === "guard" ? 3.0 : 1.3), 0, `${nm} is there, then it isn't, then it's in them.`);
+      if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 2.2 : 1.3), i === "guard" ? 0 : b * 0.2, `${nm} tears their guard away like a door off its hinges.`); }
+      if (k === "spear") { f.ex = -1; return exchange(s, f, P * 1.2, 0, `${nm} comes down from its full length like a falling star. They never get close.`); }
+      if (k === "great") { f.reel = 1; return exchange(s, f, P * 2.0, i === "guard" ? 0 : b * 0.4, `${nm} goes through their guard and through what was under it.`); }
+    }
     if (k === "sword1" || k === "sword2") return i === "guard" ? exchange(s, f, P * 0.8, 0, "They guard; your blade finds the gap anyway.") : exchange(s, f, P * 1.3, 0, "You bind their blade on yours and cut back down it.");
     if (k === "short") return i === "guard" ? exchange(s, f, P * 2.4, 0, "Feint, feint, and in: their guard is everywhere but where you cut.") : exchange(s, f, P * (i === "heavy" ? 1.1 : 1.0), i === "attack" ? b * 0.3 : 0, "Your feints pull them off line; you're inside before they know it.");
     if (k === "axe") { f.noGuard = 1; return exchange(s, f, P * (i === "guard" ? 1.8 : 1.0), i === "guard" ? 0 : b * 0.4, "Your axe hooks their guard and rips it wide. They won't block the next one."); }

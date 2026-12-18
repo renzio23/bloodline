@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.6.2";              // keep in step with sw.js
+const APP_VERSION = "v2.6.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -945,6 +945,7 @@ function handle(a, d, el) {
     case "blade": V.bladeId = d.b; V.meltAsk = null; V.reblade = null; V.bladeBack = V.sheet; V.sheet = "blade"; rerender(); return;   // 16 Dec
     case "meltask": V.meltAsk = d.b; rerender(); return;
     case "meltno": V.meltAsk = null; rerender(); return;
+    case "givepil": toast(BL.givePillar(s, d.b, +d.w)); changed({ keep: true }); return;   // v2.6.3
     case "takeblade": toast(BL.takeBlade(s, d.b)); changed({ keep: true }); return;
     case "renameblade": { const el = document.getElementById("rebladename"); toast(BL.renameBlade(s, d.b, el ? el.value : "")); V.reblade = null; changed({ keep: true }); return; }
     case "giveblade": if (V.sheet === "blade" || !window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;

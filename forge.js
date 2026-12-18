@@ -278,6 +278,33 @@ BL.takeBlade = function (s, b) {
   chron(s, `Took ${BL.bladeName(b)} back${k ? ` from ${k.name}` : ""}.`);
   return k ? `${k.name} hands ${BL.bladeName(b)} back without a word. It stings (-15 bond).` : `${BL.bladeName(b)} is back in your armoury.`;
 };
+// v2.6.3 (Renzio: "I should be able to give starfall weapons to my Pillars too, unless they already use one")
+BL.pillarAt = (s, at) => /^pil:/.test(at || "") && s.court && (s.court.wall || []).find(w => "pil:" + w.id === at) || null;
+BL.givePillar = function (s, b, wid) {
+  const B = s.crown && s.crown.blades[b], w = s.court && (s.court.wall || []).find(x => x.id === +wid);
+  if (!B || B.at !== "you" || !w || w.blade) return "";
+  B.at = "pil:" + w.id; w.blade = b; w.bond = clamp((w.bond || 50) + 25, 0, 100);
+  if (s.hero.blade === b) s.hero.blade = BL.bladesAt(s, "you").find(x => x !== b) || null;
+  chron(s, `Gave ${BL.bladeName(b)} to ${w.name}, of the Pillars.`);
+  return `${w.name} kneels on the stones of the Wall and takes ${BL.bladeName(b)}. The other Pillars watch in silence; then they cheer.`;
+};
+const _tb = BL.takeBlade;
+BL.takeBlade = function (s, b) {
+  const B = s.crown && s.crown.blades[b]; if (!B || !/^pil:/.test(B.at)) return _tb.apply(this, arguments);
+  const w = BL.pillarAt(s, B.at); B.at = "you"; if (!s.hero.blade) s.hero.blade = b;
+  if (w) { w.blade = null; w.bond = clamp((w.bond || 50) - 15, 0, 100); }
+  chron(s, `Took ${BL.bladeName(b)} back${w ? ` from ${w.name}` : ""}.`);
+  return w ? `${w.name} hands ${BL.bladeName(b)} back and says nothing. It stings (-15 bond).` : `${BL.bladeName(b)} is back in your armoury.`;
+};
+const _mb = BL.myBlades;
+BL.myBlades = s => _mb(s).concat(Object.keys(s.crown.blades).filter(b => /^pil:/.test(s.crown.blades[b].at)));
+// a Pillar who falls, retires or leaves: the blade comes home
+const _rsF = BL.realmSeason;
+BL.realmSeason = function (s) {
+  if (_rsF) _rsF.apply(this, arguments);
+  if (s.crown) for (const b of Object.keys(s.crown.blades)) { const B = s.crown.blades[b];
+    if (/^pil:/.test(B.at) && !BL.pillarAt(s, B.at)) { B.at = "you"; chron(s, `${BL.bladeName(b)} came home to your armoury: the Pillar who carried it is gone.`); } }
+};
 BL._forge = { headsman, nickRealm };
 if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLAR) require("./army.js"); }
 })(typeof window !== "undefined" ? window : globalThis);

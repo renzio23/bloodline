@@ -415,3 +415,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 ## Raising the threats (v2.6.2; Renzio, 18 Dec: "I should be able to raise witchfinder generals when I kill them")
 - Every threat you kill can be raised as a fallen legend (necromancy C, 40 mana, 30 room), except the Herald (never alive). Strength and gift: Black Corran 55 (the take), the Iron Glove 60 (the challenge), the Witchfinder-General 65 (terror), Hollin the Fist 60 (the challenge), the Grey Marshal 75 (the old command), Ser Aldane 70 (the challenge), Uthred 70 (the old command). Suspicion +9 (+15 for Vesk); Vesk and Aldane start less loyal (30); raising Vesk makes the Order remember (the next witchfinder comes sooner and moves faster). Turn it down and the grave keeps: a Graves row with your dead reopens it any season.
 - Children are a choice (v2.6.2, Renzio): "Trying for children" On/Off on the family card; the cap of 7 living children stays.
+
+## Starfall in other hands, and in yours (v2.6.3; Renzio, 18 Dec)
+- Pillars can carry starfall (not one who already carries a blade): +5 as a champion, +25 bond; taking it back costs 15 bond; the blade comes home when they're gone.
+- A starfall blade gives your weapon's move a starfall form (same cost, harder; names above). Its kind comes from the blade (a forged greatsword gives Star-cleave).

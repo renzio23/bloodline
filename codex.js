@@ -19,7 +19,7 @@ const PAGES = [
   { id: "fighting", topic: "you", title: "Fighting", met: () => true, lines: s => [
     "Each exchange, read the tell: parry an attack, feint a guard, take a heavy blow on a parry. Some foes lie with their bodies; cunning sees through more of it.",
     `Clean reads build momentum (◆, up to ${C.MO_MAX || 3}); a hit for an eighth of your health knocks one away. Spend it on techniques: Read them at D rank (1◆, see their true move), your weapon's own move at C (2◆), a Finishing cut at B (3◆, below 40%).`,
-    "Weapons fight differently: the longsword binds and cuts back, the arming sword chains feints, the axe smashes a guard open, the spear keeps them at its length, the greatsword staggers. With plain steel you choose yours on the Hero tab.",
+    "Weapons fight differently: the longsword binds and cuts back, the arming sword chains feints, the axe smashes a guard open, the spear keeps them at its length, the greatsword staggers. With plain steel you choose yours on the Hero tab. Carry a starfall blade and the move takes its starfall form, harder: Starlit bind, Shadowstep, Star-hook, Falling star, Star-cleave.",
     "Bosses, and anyone with 90 health or more, change at half health: harder blows, more heavy swings, and their tells lie more."] },
   { id: "threats", topic: "you", title: "Threats", met: s => !!(s.thr && (s.thr.cur || s.thr.won.length)), lines: s => [
     "Each kind of chapter brings one threat that should scare you: a bandit king on the climb, a great house's sworn sword once you hold land, the Witchfinder-General (or a pretender's champion) at the crown, the Grey Marshal of the tide, and at the end the Herald of the King Beneath.",

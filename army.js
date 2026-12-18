@@ -161,7 +161,7 @@ BL.mergeCompany = (s, from, into) => { const a = s.companies.find(c => c.id === 
 /* ---------- commanders ---------- */
 BL.hurt = (s, k) => !!(k && k.hurt && k.hurt > s.turn);
 // a commander on the field fights as a champion: worth ~5 to 15 by sword rank
-BL.champWorth = k => Math.round(5 + 2.5 * clamp(k && k.sword != null ? k.sword : 1, 0, 4));
+BL.champWorth = k => Math.round(5 + 2.5 * clamp(k && k.sword != null ? k.sword : 1, 0, 4) + (k && k.blade ? 5 : 0));   // v2.6.3: a starfall blade, +5
 C.COMMAND_PERKS = {
   steady: "the army holds its nerve (+8 morale)", bold: "the army fights harder (+5%)", cautious: "fewer of your men die (15% of losses come back)",
   drillmaster: "formations work better (+4%)", scout: "often knows their formation before the fight", loyal: "the men fight for them (+4 morale)",
@@ -173,7 +173,7 @@ BL.armySetup = function (s, b, o) {
   if (o.led && o.led.captain) { const k = o.led.captain; cm.push({ w: 1, name: k.name, cap: k.by ? null : k.id, by: k.by || null, co: k.by ? null : o.led.id, traits: (k.traits || []).slice(), sword: k.sword }); }
   for (const id of A.co2 || []) {
     const c = s.companies.find(x => x.id === +id); if (!c || !c.captain || BL.hurt(s, c.captain) || cm.some(m => m.cap === c.captain.id)) continue;
-    cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword });
+    cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword, blade: c.captain.blade || null });
   }
   for (const x of A.lt2 || []) {   // v1.7.8: lieutenants ride as co-commanders
     const l = x && x.l; if (!l || BL.hurt(s, l) || cm.some(m => m.cap && m.cap === l.id)) continue;
@@ -181,7 +181,7 @@ BL.armySetup = function (s, b, o) {
   }
   for (const by of A.seat2 || []) {
     const p = BL.seatLeader(s, by); if (!p || cm.some(m => m.by === by) || BL.hurt(s, p)) continue;
-    (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword });
+    (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword, blade: p.blade || null });
   }
   const P = {};
   for (const m of cm) for (const t of m.traits) P[t] = Math.min(1.5, (P[t] || 0) + m.w);

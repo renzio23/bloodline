@@ -191,13 +191,15 @@ function smithCard(s) {
 function sheetBlade(s) {
   const b = V.bladeId, B = s.crown && s.crown.blades[b], D = C.BLADES[b], back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!B || !D) return `<h2>Gone</h2><p class="small muted">That blade isn't yours any more.</p>${back}`;
-  const mine = B.at === "you", capK = /^cap:/.test(B.at) ? s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === B.at) : null, carried = s.hero.blade === b;
+  const mine = B.at === "you", capK = /^cap:/.test(B.at) ? s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === B.at) : BL.pillarAt ? BL.pillarAt(s, B.at) : null, carried = s.hero.blade === b;
   const where = carried ? "You carry it." : mine ? "In your armoury." : capK ? `Carried by ${capK.name}.` : "Not in your hands.";
   const caps = mine ? s.companies.filter(c => c.captain && !c.captain.blade) : [], melt = mine && BL.canMelt ? BL.canMelt(s, b) : "x";
   let acts = "";
   if (mine && !carried) acts += `<button class="btn center primary" data-a="wield" data-b="${esc(b)}"><b>Carry it</b></button>`;
   if (caps.length) acts += `<label class="lab">Give it to a captain ${ibtn("i-giveb")}</label>${itxt("i-giveb", "Their company fights 8% harder, and it binds them to you (+25 bond). A starfall blade nobody has seen before makes men wonder where it came from.")}<div class="row" style="flex-wrap:wrap;gap:6px">${caps.map(c => `<button class="chip" data-a="giveblade" data-b="${esc(b)}" data-co="${c.id}">${esc(c.captain.name)}</button>`).join("")}</div>`;
-  if (capK) acts += `<button class="btn center" data-a="takeblade" data-b="${esc(b)}"><b>Take it back</b><span>${esc(capK.name.split(" ")[0])} won't like it</span></button>`;
+  const pils = mine && s.court ? (s.court.wall || []).filter(w => !w.blade) : [];   // v2.6.3 (Renzio): Pillars can carry starfall too
+  if (pils.length) acts += `<label class="lab">Give it to a Pillar</label><div class="row" style="flex-wrap:wrap;gap:6px">${pils.map(w => `<button class="chip" data-a="givepil" data-b="${esc(b)}" data-w="${w.id}">${esc(w.name)}${w.keeper ? ' <span class="dim">First Pillar</span>' : ""}</button>`).join("")}</div><p class="tiny dim" style="margin:2px 0 6px">They fight harder as champions in your battles (+5) and love you for it (+25 bond). Pillars who already carry a blade aren't listed.</p>`;
+  if (capK) acts += `<button class="btn center" data-a="takeblade" data-b="${esc(b)}"><b>Take it back</b><span>${esc(capK.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} won't like it</span></button>`;
   if (D.forged && mine) acts += `<label class="lab" for="rebladename">Rename it</label><div class="row"><input type="text" id="rebladename" maxlength="28" value="${esc(V.reblade != null ? V.reblade : D.name)}"><button class="btn center" data-a="renameblade" data-b="${esc(b)}" style="flex:0 0 auto"><b>Save</b></button></div>`;
   if (mine) acts += V.meltAsk === b
     ? `<div class="co" style="border-color:var(--bad);margin-top:12px"><p class="small" style="margin:0 0 8px">Melt ${esc(D.name)} down for good? ${D.forged ? "" : "Its name and story are gone, and every house will hear. "}You get the iron back.</p><div class="row"><button class="btn center" data-a="melt" data-id="${esc(b)}" style="border-color:var(--bad)"><b>Yes, melt it</b></button><button class="btn center" data-a="meltno"><b>Keep it</b></button></div></div>`
@@ -206,7 +208,7 @@ function sheetBlade(s) {
 }
 function heroBlades(s) {
   if (!s.crown) return "";
-  const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^cap:/.test(s.crown.blades[b].at));
+  const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^(cap|pil):/.test(s.crown.blades[b].at));
   if (!mine.length && !given.length) return "";
   // v1.6.0 (Renzio: screens too wordy): the blade you carry stays open; the rest fold to one line
   const pills = b => `<span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}`;
@@ -216,11 +218,11 @@ function heroBlades(s) {
   // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
   const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
   if (BL.renameBlade) return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield. Tap a blade to carry it, give it, rename it or melt it down.")}
-    ${carried.map(b => rowB(b, "you carry it")).join("")}${rest.map(b => rowB(b, "in your armoury")).join("")}${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return rowB(b, `carried by ${k ? k.name : "a captain who is gone"}`); }).join("")}</div>`;
+    ${carried.map(b => rowB(b, "you carry it")).join("")}${rest.map(b => rowB(b, "in your armoury")).join("")}${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at) || BL.pillarAt(s, s.crown.blades[b].at); return rowB(b, `carried by ${k ? k.name : "a captain who is gone"}`); }).join("")}</div>`;
   return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield.")}
     ${carried.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b> ${pills(b)}<span class="pill gold">You carry it</span></div>${body(b)}</div>`).join("")}
     ${rest.map(b => fold("bl-" + b, `<b>${esc(C.BLADES[b].name)}</b> ${pills(b)}`, body(b), "row-fold")).join("")}
-    ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}</div>`;
+    ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at) || BL.pillarAt(s, s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}</div>`;
 }
 function sheetLegend(s) {
   const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => x.id === V.legId), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
