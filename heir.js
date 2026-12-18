@@ -95,5 +95,5 @@ ev({ id: "hr_age", valid: valid(2), title: s => `${first(kidOf(s).name)} comes o
       { t: "Make peace between them", hint: "150 gold for a gift, and your heir's pride.", req: s2 => s2.gold < 150 ? "Not enough gold." : null, go(s2) { done(s2); s2.gold -= 150; k.love = clamp((k.love || 60) - 3, 0, 100); return `You put them in a room with a jug of wine and a horse worth more than either of them, and you don't let them out until morning. They come out not friends. But not enemies.`; } }];
     return [{ t: "Drink to them both", go(s2) { done(s2); pot(k, "presence", 1); k.love = clamp((k.love || 60) + 3, 0, 100); return `You drink to them both. Your heir grew up today, and you saw it.`; } }]; } });
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDV) require("./deadvoice.js"); }
 })(typeof window !== "undefined" ? window : globalThis);
