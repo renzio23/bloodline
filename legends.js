@@ -236,7 +236,7 @@ BL.sqAge = (s, q) => s.year - q.born;
 BL.sqTutor = (s, q) => q.knight === "you" ? { name: BL.heroName(s), sword: BL.swordRank(s), you: 1 } : (s.court && s.court.wall.find(w => w.id === q.knight)) || null;
 function squireOffer(s) {
   const camp = s.title < 4 && BL.isKnight && BL.isKnight(s);   // v1.5.6: a knighted sellsword can take one (a commoner)
-  if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || !chance(s, 0.35)) return;
+  if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || (s.sqOfferT != null && s.turn - s.sqOfferT < 8) || !chance(s, 0.35)) return;   // v2.7.5: two years between offers
   const sex = chance(s, 0.2) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 10, 12), rank: 0, habits: [], knight: null, deed: 0 };
   const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); });
   const sworn = BL.sworn(s);
@@ -246,7 +246,7 @@ function squireOffer(s) {
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, from: "lord:" + id }); }
   else Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, from: "common", rank: 0.3 });
-  s.sqOffer = o; s.queue.push("squire_offer");
+  s.sqOffer = o; s.sqOfferT = s.turn; s.queue.push("squire_offer");
 }
 const sqFrom = (s, q) => q.from.startsWith("house:") ? `of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
 ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire for your house",

@@ -94,11 +94,11 @@ X.ACT.train_sword = function (s, o) {
 
 /* ================= honour at a feast ================= */
 const _fe = X.ACT.feast;
-X.ACT.feast = function (s, o) { const g = s.gold; _fe(s, o); if (s.gold < g && BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4) && !s.queue.includes("bd_honour")) s.queue.unshift("bd_honour"); };
+X.ACT.feast = function (s, o) { const g = s.gold; _fe(s, o); if (s.gold < g && !(BD(s).honT != null && s.turn - BD(s).honT < 4) && BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4) && !s.queue.includes("bd_honour")) s.queue.unshift("bd_honour"); };
 ev({ id: "bd_honour", valid: s => BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4), title: "A toast before your court",
   text: "The hall goes quiet when you stand with your cup. Whoever you name tonight, every lord in the room will remember it.",
   choices: s => BL.household(s).filter(H => !H.p.honT || s.turn - H.p.honT >= 4).sort((a, b) => (a.p[a.key] || 0) - (b.p[b.key] || 0)).slice(0, 5)
-    .map(H => ({ t: `Honour ${H.p.name}`, hint: `${cap(H.post)} · ${H.key === "op" ? "opinion" : "bond"} ${Math.round(H.p[H.key] || 0)}`, go(s2) { bump(H, 8); H.p.honT = s2.turn; return `You name ${H.p.name} before the whole hall: ${pick(s2, ["for courage", "for loyalty", "for a debt you'll never repay", "for being there when it counted"])}. ${cap(he(H.p))} doesn't say much, but ${he(H.p)} won't forget it. ${H.key === "op" ? "Opinion" : "Bond"} +8. ${gain(s2, { renown: 1 })}.`; } }))
+    .map(H => ({ t: `Honour ${H.p.name}`, hint: `${cap(H.post)} · ${H.key === "op" ? "opinion" : "bond"} ${Math.round(H.p[H.key] || 0)}`, go(s2) { bump(H, 8); H.p.honT = s2.turn; BD(s2).honT = s2.turn; return `You name ${H.p.name} before the whole hall: ${pick(s2, ["for courage", "for loyalty", "for a debt you'll never repay", "for being there when it counted"])}. ${cap(he(H.p))} doesn't say much, but ${he(H.p)} won't forget it. ${H.key === "op" ? "Opinion" : "Bond"} +8. ${gain(s2, { renown: 1 })}.`; } }))
     .concat([{ t: "Toast the whole hall instead", go: () => "You toast everyone, and no one in particular. The wine is good." }]) });
 
 /* ================= First Pillar ================= */
@@ -114,10 +114,10 @@ const REQ = {
   cut: { who: p => BL.temper(p) === "greedy" || (p.traits || []).includes("greedy") || p.flaw === "greedy", ask: (s, p) => `${p.name} asks for a share of what the last campaigns brought in.`, cost: s => Math.round(clamp((s.gold || 0) * 0.05, 50, 300)), give: "Give them their cut" },
   first: { who: p => p.flaw === "bitter" && !p.keeper && p.con != null, ask: (s, p) => `${p.name} has stood among your Pillars long enough to think ${he(p)} should lead them. ${cap(he(p))} asks to be named First Pillar.`, cost: () => 0, give: "Name them First Pillar" },
   shrine: { who: p => p.flaw === "zealot" || (p.traits || []).includes("zealous"), ask: (s, p) => `${p.name} asks for a shrine in your keep, to pray where ${he(p)} serves.`, cost: () => 150, give: "Build the shrine" },
-  family: { who: () => true, ask: (s, p) => `${p.name} asks for leave to ride home and see ${his(p)} family, and a good horse for the road.`, cost: () => 40, give: "Grant the leave and the horse" }
+  family: { who: () => true, ask: (s, p) => { const V = [`${p.name} asks for leave to ride home and see ${his(p)} family, and a good horse for the road.`, `${p.name}'s sister is to be married. ${cap(he(p))} asks for leave, and something fit to give the couple.`, `${p.name}'s father is dying. ${cap(he(p))} asks for leave to be there at the end, and for a priest to go with ${him(p)}.`, `${p.name} has debts from before ${he(p)} came to you, and the man who holds them has started writing letters. ${cap(he(p))} asks you to settle them.`, `${p.name} asks for leave to walk the pilgrim road to the old shrine at Ashford, for a vow made long ago.`]; return V[(s.turn + (p.id || 0)) % V.length]; }, cost: () => 40, give: "Grant it" }
 };
 function reqSeason(s) {
-  const F = BD(s); if (s.turn - F.reqT < 4 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
+  const F = BD(s); if (s.turn - F.reqT < 8 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
   const H = BL.household(s).filter(x => x.ref.startsWith("wall") || x.ref.startsWith("cou") || x.ref.startsWith("cap")); if (!H.length) return;
   const cands = []; for (const x of H) for (const k of ["first", "cut", "shrine"]) if (REQ[k].who(x.p)) cands.push([x, k]);
   const [x, k] = cands.length ? pick(s, cands) : [pick(s, H), "family"];

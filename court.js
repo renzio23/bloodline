@@ -440,6 +440,8 @@ BL.afterDay = function (s, dayId) {
 X.ACT.hold_court = function (s) {
   const pool = ["court_land", "court_thief", "court_widow", "court_deserter", "court_tithe", "court_duel", "court_merchant"];
   if (s.origin) pool.push("court_witch", "court_witch");
+  // v2.7.5 (Renzio: fewer repeats): cases you judged in the last year wait their turn while there are others
+  const fresh = pool.filter(x => !(s.evAt && s.evAt[x] != null && s.turn - s.evAt[x] < 4)); if (new Set(fresh).size >= 2) pool.splice(0, pool.length, ...fresh);
   const a = pick(s, pool); let b = pick(s, pool.filter(x => x !== a));
   for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + 1, 0, 100);
   say(s, `You held court at ${s.title >= 6 ? "Kingsreach" : "your hall"}. Lords and commoners came with their troubles.`);

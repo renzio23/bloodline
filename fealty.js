@@ -347,13 +347,15 @@ BL.captainsAfterBattle = function (s, b) {
   for (const c of s.companies) if (cos.has(c.id)) { if (c.captain && !isSer(c.captain)) list.push("cap:" + c.id); (c.lts || []).forEach((l, i) => { if (!isSer(l)) list.push(`lt:${c.id}:${i}`); }); }
   for (const v of (s.realm && s.realm.standouts) || []) if (!before.has(v.id) && !isSer(v)) list.push("vet:" + v.id);
   if (!list.length) return;
-  FE(s).field = { t: s.turn, name: b.name, list: list.slice(0, 8), n: 0 };
+  if (FE(s).fieldT != null && s.turn - FE(s).fieldT < 8) return;   // v2.7.5 (Renzio: fewer repeats): a field knighting at most every two years
+  FE(s).fieldT = s.turn; FE(s).field = { t: s.turn, name: b.name, list: list.slice(0, 8), n: 0 };
   if (!s.queue.includes("fe_field")) s.queue.push("fe_field");
 };
 const fieldWho = (s, ref) => BL.dubTarget ? BL.dubTarget(s, ref) : null;
 ev({ id: "fe_field", valid: s => { const F = FE(s).field; return !!(F && F.n < 2 && BL.isKnight(s) && F.list.some(r => { const p = fieldWho(s, r); return p && !isSer(p); })); },
   title: "Knighted on the field",
-  text: s => { const F = FE(s).field; return `After ${F.name}, with the dead still being counted, your men stand in a ring and wait. A knight may make knights on the field where they earned it.${F.n ? " One has risen already. You may raise one more." : " You may raise up to two."}`; },
+  text: s => { const F = FE(s).field; const O = [`After ${F.name}, with the dead still being counted, your men stand in a ring and wait.`, `The field at ${F.name.replace(/^(The battle of|Battle of) /i, "")} is quiet at last. Someone has stuck a banner in the mud, and your men gather round it.`, `Rain on the dead after ${F.name}. Your men won't go to their fires yet; they're waiting to see if you'll say anything.`, `After ${F.name}, a sergeant you barely know clears his throat and says what the camp is thinking: some of them earned more than pay today.`][F.t % 4];   // v2.7.5: four ways in
+    return `${O} A knight may make knights on the field where they earned it.${F.n ? " One has risen already. You may raise one more." : " You may raise up to two."}`; },
   choices: s => { const F = FE(s).field, L = F.list.map(r => ({ r, p: fieldWho(s, r) })).filter(x => x.p && !isSer(x.p)).slice(0, 4);
     return L.map(x => ({ t: `Knight ${x.p.name}`, hint: `${x.r.startsWith("cap") ? "Captain" : x.r.startsWith("lt") ? "Lieutenant" : "Stood out today"} · command ${x.p.skill || 1} · ${(x.p.battles || 0)} battle${(x.p.battles || 0) === 1 ? "" : "s"}`, go(s2) { const t = BL.dub(s2, x.r, true); F.n++; if (F.n < 2) s2.queue.unshift("fe_field"); return t; } }))
       .concat([{ t: F.n ? "That's enough for one day" : "Not today", go: () => { F.n = 2; return "Your men go back to burying the dead."; } }]); } });

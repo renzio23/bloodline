@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.7.4";
+BL.VERSION = "2.7.5";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1662,7 +1662,9 @@ function rollEvents(s) {
     if (s.cd[e.id] && s.cd[e.id] > s.turn) continue;
     let ok = false; try { ok = !e.when || e.when(s, H); } catch (err) { ok = false; }
     if (!ok) continue;
-    const w = typeof e.w === "function" ? e.w(s, H) : (e.w || 1);
+    let w = typeof e.w === "function" ? e.w(s, H) : (e.w || 1);
+    // v2.7.5 (Renzio: fewer repeats): an event seen in the last two years is a third as likely; the more often, the less
+    const at = s.evAt && s.evAt[e.id]; if (at != null && s.turn - at < 8) w *= 0.3; if (s.seen[e.id] > 2) w /= 1 + 0.15 * (s.seen[e.id] - 2);
     if (w > 0) elig.push([e, w]);
   }
   const forced = elig.filter(([e]) => e.force);
@@ -1676,7 +1678,7 @@ function openEvent(s, full) {
   const e = EVMAP()[id]; if (!e) return;
   s.evArg = arg;
   if (e.valid && !e.valid(s, H)) return;
-  s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd;
+  s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd; (s.evAt || (s.evAt = {}))[id] = s.turn;
   const p = { type: "event", id, arg, title: BL.htext(s, typeof e.title === "function" ? e.title(s, H) : e.title), text: BL.htext(s, typeof e.text === "function" ? e.text(s, H) : e.text), result: null, data: {} };
   p.choices = evChoices(s, e);
   push(s, p);
