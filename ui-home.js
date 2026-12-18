@@ -4,7 +4,8 @@
 "use strict";
 function tabHome(s) {
   // v2.6.1 (Home was 2.5 screens): two pills. This season: what needs you and what you do. Your house: the chapter, your numbers, last season.
-  let house = chapLine(s) + statsBlock(s);
+  // v2.7.1 (UI redesign): Home is one page again, short this time: needs you, your season, your ambition, last season, your house (folded)
+  let house = "", rep = "";
   // v2.7.0 (Renzio, UI redesign): "Needs you" first: one card per thing that wants you, each one line and one button
   const lands = homeAlerts(s);
   let h = needsYou(s, lands) + guideCard(s);
@@ -14,8 +15,8 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
-    const rep = `<div class="card log" data-keep="1"><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
-    if (seasonBusy(s)) h += rep; else house += rep;   // this season's lines stay with the season; last season's go with your house
+    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
+    if (seasonBusy(s)) { h += rep; rep = ""; }   // this season's lines stay with the season; last season's go under it
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
@@ -28,9 +29,11 @@ function tabHome(s) {
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
   h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
-  h += seasonCard(s);
+  h += chapLine(s) + seasonCard(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
-  return sections(s, "home", [["now", "This season", h], ["house", "Your house", house]]);
+  // your numbers, in a card that starts folded (the stores are in the top bar now)
+  V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0;
+  return h + rep + `<div class="card house"><h2>Your house</h2>${statsBlock(s)}</div>`;
 }
 /* ---------- the season: one action for you, one for your company, then Next season ---------- */
 /* v2.2.3 (2.0 plan: onboarding): a new game's guide, one short note a season from someone in the world (guide.js) */
@@ -111,20 +114,20 @@ function seasonCard(s) {
   const youPill = !U.h ? `<span class="pill">${BL.heroSlots ? BL.heroSlots(s) : 2} actions${poolTxt}</span>` : `<span class="pill good" style="white-space:normal">Done: ${esc(mineDone)}</span>${left ? ` <span class="pill">${left} left${poolTxt}</span>` : ""}`;
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
-  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "The siege" : "This season"} ${ibtn("seasonhelp")}</h2>
+  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "The siege" : "Your season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", "You earn actions from your options and spend them in any mix; each company does one job. Every rule of the season is in the Codex (Chronicle tab).")}
     <h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
-  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.pinned && AG.you.some(x => x.amb) ? `<p class="tiny dim" style="margin:0">Toward your ambition: <b>${esc(AG.pinned.name)}</b></p>` : ""}${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
+  const sugg = (U.h && !left) || !AG.you.length ? "" : `<div class="sugg" data-sugg="${AG.you.length}">${AG.you.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? `<button class="btn sug${V.tile === a.id ? " on" : ""}" data-a="sugt" data-id="${a.id}"><b>${esc(a.name)}</b><span>${esc(cap1(x.why))}</span></button>` : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
   if (!U.h) h += `<div class="seg" role="group" aria-label="Repeat">${[[1, "This season"], [4, "A year"], [8, "Two years"]].map(([n, t]) => `<button data-a="repeat" data-n="${n}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>${sugg}${actGroups(mine, tile, detail)}`;
   else if (left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {
+    // v2.7.1 (UI redesign): your companies in one row: what's free, the suggestion, and the list of jobs behind it
+    const cs = AG.cos.map(x => [theirs.find(a => a.id === x.id), x]).filter(z => z[0]);
+    const ok = theirs.filter(a => a.ok).length, sug = FS.length && cs.length ? `<span class="cosug" data-cosugg="1">★ ${cs.map(([a, x]) => `<b>${esc(a.name)}</b> <span class="dim">${esc(x.why)}</span>`).join(", ")}</span>` : "";
     h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
-    const cs = AG.cos.map(x => [theirs.find(a => a.id === x.id), x]).filter(z => z[0]);   // v2.2.0: the companies' suggestion, in one line
-    // v2.7.0 (UI redesign): one row that opens your companies' jobs, with the suggestion under it (Home was a wall of tiles)
-    if (FS.length && cs.length) h += `<p class="tiny dim" style="margin:0 0 4px" data-cosugg="1">Suggested: ${cs.map(([a, x]) => `<b>${esc(a.name)}</b> (${esc(x.why)})`).join(", ")}</p>`;
-    if (FS.length) { const ok = theirs.filter(a => a.ok).length; h += `<div class="tiles rows"><button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>Choose their job</b><i class="dim">${ok} ready</i></button></div>`; }
+    if (FS.length) h += `<div class="tiles rows"><button class="tile grpt cos${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>Choose their job${sug}</b><i class="dim">${ok} ready</i></button></div>`;
   }
   h += deadSection(s, mine, tile, detail);
   return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)

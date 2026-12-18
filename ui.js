@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.7.0";              // keep in step with sw.js
+const APP_VERSION = "v2.7.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -189,7 +189,7 @@ function renderGame() {
 /* v2.0.2 (Bloodline 2.0, interface rule 1: one screen per page). A page taller than 1.5 screens folds its cards, tallest first,
    into their title rows until it fits; tap a title to open that card (remembered). The season's actions, the chapter line and
    anything marked data-keep never fold. */
-function cardKey(c) { const h = c.querySelector(":scope > h2"); return `${V.tab}/${(V.sec || {})[V.tab] || ""}/${h ? h.textContent.replace(/\d[\d,]*/g, "#").trim().slice(0, 40) : ""}`; }
+function cardKey(c) { const h = c.querySelector(":scope > h2"); return `${V.tab}/${V.tab === "home" ? "" : (V.sec || {})[V.tab] || ""}/${h ? h.textContent.replace(/\d[\d,]*/g, "#").trim().slice(0, 40) : ""}`; }
 function fitPage() {
   const main = document.querySelector("main"); if (!main) return;
   V.cardOpen = V.cardOpen || {};
