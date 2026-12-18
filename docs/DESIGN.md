@@ -429,3 +429,6 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - Rules: Home answers "what needs me?" (Needs you: at most a few cards, one line and one button each) and "what can I do?" (your season as list rows with a ★ suggestion). The stores (gold, food, men, health, mana) live in the top bar. Next season is pinned above the tabs. One button shape: list rows. Nothing is removed; it moves under a row, a fold or "N more".
 - Order: v2.7.0 top bar, Needs you, pinned Next, list rows. v2.7.1 Home as one page. Then Day and Night: each season as Day (a few story lines, 2-3 council members suggesting one thing each in their own voice, like King of Dragon Pass's advisors; "Everything else" holds the rest) and Night (a dark violet page for the secret life: the Hollow, the dead, shadows, threats, graves; mana and suspicion on top), Dawn = next season and the digest as a chronicle page.
 
+
+## The Book of the Dead (v2.7.3; Renzio, 18 Dec)
+- Every named one of your dead (death knights and up, and the beasts) has a page like the Book of Pillars: who they were, their temper, when they were raised, what they did. Their past comes from their name, so it never changes.

@@ -98,5 +98,5 @@ BL.fight = function (s, move, arg) {
   return r;
 };
 
-if (typeof module !== "undefined" && module.exports) module.exports = BL;
+if (typeof module !== "undefined" && module.exports) { module.exports = BL; if (!root.BLDB) require("./deadbook.js"); }   // v2.7.3
 })(typeof window !== "undefined" ? window : globalThis);

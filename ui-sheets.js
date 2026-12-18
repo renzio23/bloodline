@@ -160,6 +160,7 @@ function renderSheet(name) {
   else if (name === "ward") h = sheetWard(s);
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
+  else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);
   else if (name === "blade") h = sheetBlade(s);
