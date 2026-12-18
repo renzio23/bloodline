@@ -447,12 +447,33 @@ function treasurySheet(s) {
   if (buy) row(out, "Food to buy", buy, `you eat ${fmt(need)} a season${grow ? `, your lands grow ${fmt(grow)}` : ""}`);
   const tin = inc.reduce((a, r) => a + r.v, 0), tout = out.reduce((a, r) => a + r.v, 0), net = tin - tout;
   const L = r => `<dt>${esc(r.label)}</dt><dd>${fmt(r.v)}${r.sub ? `<br><span class="tiny dim">${esc(r.sub)}</span>` : ""}</dd>`;
-  const lasts = net >= 0 ? "Your steady income covers your costs." : `About ${fmt(Math.max(0, Math.floor(s.gold / -net)))} season${Math.floor(s.gold / -net) === 1 ? "" : "s"} before the gold runs out, without contracts or loot.`;
+  const lasts = net >= 0 ? "Your steady income covers your costs." : s.gold < -net ? "Your gold runs out this season without contracts or loot." : `About ${fmt(Math.max(0, Math.floor(s.gold / -net)))} season${Math.floor(s.gold / -net) === 1 ? "" : "s"} before the gold runs out, without contracts or loot.`;
+  // v2.8.4 (Renzio: "how is it that im supposed to gain money if wages is higher than income?"): lands pay for part of an army; the rest is earned
+  let gap = "";
+  if (net < 0 && army.length) {
+    const wOf = c => c.men * (C.UNITS[c.type] && C.UNITS[c.type].wage ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1);
+    const paid = army.filter(c => wOf(c) > 0), menP = paid.reduce((a, c) => a + c.men, 0), aw = paid.reduce((a, c) => a + wOf(c), 0);
+    const per = menP ? aw / menP : 1, spare = Math.max(0, tin - (tout - aw)), cover = Math.min(menP, Math.floor(spare / per));
+    const cav = paid.filter(c => c.type === "cavalry"), cavMen = cav.reduce((a, c) => a + c.men, 0), cavW = cav.reduce((a, c) => a + wOf(c), 0);
+    const gearW = paid.reduce((a, c) => a + c.men * C.GEAR[c.gear].wage * (c.house ? 0.8 : 1), 0);
+    const sell = paid.filter(c => !c.house), sellMen = sell.reduce((a, c) => a + c.men, 0);
+    const tips = [
+      `Your steady income pays for about <b>${fmt(cover)}</b> of your ${fmt(menP)} paid men. The rest are paid by what they earn: contracts, loot, wars and bounties. `,
+      cavMen ? `Cavalry cost 3 gold a man, three times a spearman. Your ${fmt(cavMen)} riders cost ${fmt(Math.round(cavW))} a season.` : "",
+      gearW >= 20 ? `Mail and plate add ${fmt(Math.round(gearW))} a season to wages.` : "",
+      sellMen && s.title >= 1 ? `${fmt(sellMen)} of your men are sellswords. Your own household men cost a fifth less.` : "",
+      I && BL.sworn(s).some(id => s.realm.hold[id].lord.op < 25) ? "Some sworn lords pay you nothing until they like you more." : "",
+      s.title >= 4 && !R.length ? "Trade routes (Realm, then Trade) bring steady gold." : "",
+      I ? "More holdings, and more prosperous ones, raise your rents." : ""
+    ].filter(Boolean);
+    const [t0, ...rest] = tips;
+    gap = `<div class="card" style="border-color:var(--warn)"><p class="small" style="margin:0"><b>How to close the gap.</b> ${t0}</p>${rest.length ? fold("tr-gap", "<b>Why your wages are high</b>", rest.map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join("")) : ""}</div>`;
+  }
   return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Steady money each season; contracts, loot and spending come on top.</p>
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
-    <div class="card"><dl class="kv"><dt>Each season</dt><dd><b style="color:${net >= 0 ? "var(--ok)" : "var(--bad)"}">${net >= 0 ? "+" : "−"}${fmt(Math.abs(net))}</b></dd>${s.goldLast != null ? `<dt>Last season</dt><dd>${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} <span class="tiny dim">all in</span></dd>` : ""}</dl><p class="tiny dim" style="margin:4px 0 0">${lasts}</p></div>`;
+    <div class="card"><dl class="kv"><dt>Each season</dt><dd><b style="color:${net >= 0 ? "var(--ok)" : "var(--bad)"}">${net >= 0 ? "+" : "−"}${fmt(Math.abs(net))}</b></dd>${s.goldLast != null ? `<dt>Last season</dt><dd>${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} <span class="tiny dim">all in</span></dd>` : ""}</dl><p class="tiny dim" style="margin:4px 0 0">${lasts}</p></div>${gap}`;
 }
 function recruitPreview(s, t, n) {
   const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);

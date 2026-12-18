@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.4 built (18 Dec; not pushed): season report tiles, the money gap
+- Renzio: "I cannot press any of the other headings aside from food." The season report's tiles (ui.js `digestStrip`) were plain divs; now buttons: Gold -> Treasury, Food -> Market, Men -> Army/Forces, Renown -> Hero/You, Dead -> Army/The Unburied.
+- "How is it that im supposed to gain money if wages is higher than income?" Design unchanged: rents pay part of an army, contracts/loot/wars/bounties pay the rest (his last season was +1,396 from two victories). Treasury (ui-sheets.js `treasurySheet`) now shows a "How to close the gap" card (first line shown, the rest folded under "Why your wages are high") when steady net < 0: how many paid men your steady income covers, cavalry cost (3/man), what mail and plate add, sellswords vs household (a fifth cheaper), unhappy sworn lords, trade routes, more holdings. "About 0 seasons" now reads "runs out this season".
+- Gate: modcheck clean, 15 phone tests passed (length after folding the gap card: Treasury back under budget), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.3 built (18 Dec; not pushed): starfall fixes from his playtest
 - Renzio: "Pillars or captains who already hold a starfall weapon should not be in the options". ui-home.js `bladeHolders(s)`: names of anyone carrying one (a captain's `blade`, a Pillar's `blade`, or any blade `at` cap:/pil: them; a captain who is also a Pillar counts once). The blade page's captain and Pillar lists and the Arts card's "Give to" chips leave them out (the chips didn't check at all).
 - "I should be able to press the name of the starfall weapon ... in the hero, you, arms section": the blade's name in the Arms card is a chip that opens its page.

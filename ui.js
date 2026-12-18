@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.3";              // keep in step with sw.js
+const APP_VERSION = "v2.8.4";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -299,9 +299,10 @@ const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\
 const shortN = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m" : a >= 1e4 ? (n / 1e3).toFixed(a >= 1e5 ? 0 : 1) + "k" : fmt(n); };
 function digestStrip(s) {
   const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, fs = BL.foodSeasons ? BL.foodSeasons(s) : 0;
-  const cell = (k, a, b, sub, cls) => { const d = (b || 0) - (a || 0); return `<div class="dg-c ${cls || ""}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></div>`; };
-  const cells = [cell("Gold", F.gold, T.gold, "", "gold"), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : ""), cell("Men", F.men, T.men), cell("Renown", F.renown, T.renown)];
-  if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead"));
+  // v2.8.4 (Renzio: "I cannot press any of the other headings aside from food"): every tile opens where that number lives
+  const cell = (k, a, b, sub, cls, go) => { const d = (b || 0) - (a || 0); return `<button class="dg-c ${cls || ""}" ${go} aria-label="${k}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></button>`; };
+  const cells = [cell("Gold", F.gold, T.gold, "", "gold", 'data-a="sheet" data-s="treasury"'), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : "", 'data-a="sheet" data-s="market"'), cell("Men", F.men, T.men, "", "", 'data-a="goto" data-t="army" data-v="forces"'), cell("Renown", F.renown, T.renown, "", "", 'data-a="goto" data-t="hero" data-v="you"')];
+  if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead", 'data-a="goto" data-t="army" data-v="hollow"'));
   const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs} season${fs === 1 ? "" : "s"}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
   return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
