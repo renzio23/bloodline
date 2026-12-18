@@ -273,15 +273,16 @@ BL.muster = function (s) {
 };
 const r_trouble = (s, id) => !!s.realm.hold[id].trouble;
 BL.musterTotal = s => BL.muster(s).reduce((a, m) => a + m.men, 0);
-function callBanners(s, pay) {
+function callBanners(s, pay, skip) {
   const M = BL.muster(s), lines = [];
   for (const m of M) {
+    if (skip && skip.includes(m.from)) { m.men = 0; m.answer = "home"; continue; }   // v2.8.10 (Renzio: "I should be able to choose which banners i want to call"): left home, no goodwill spent
     if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; lines.push(`${m.lord} came once paid (${fmt(m.cost)} gold).`); }
     const L = m.lord && s.realm.hold[m.from].lord;
     if (m.harvest && m.men > 0) BL.scar(s, m.from, 0.06);
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
     if (m.answer === "refuses") { lines.push(`${m.lord} refused your summons.`); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
-    else if (m.answer === "half") lines.push(`${m.lord} sent half his strength.`);
+    else if (m.answer === "half") lines.push(`${m.lord} sent half ${L && L.sex === "f" ? "her" : /^Lady /.test(m.lord || "") ? "her" : "his"} strength.`);
     else if (m.answer === "busy") lines.push(`${m.lord} is fighting troubles at home.`);
     else if (m.answer === "price" && !pay) lines.push(`${m.lord} wanted paying first. You didn't.`);
   }
@@ -353,7 +354,7 @@ ACT.trouble = function (s, o) {
 ACT.war = function (s, o) {
   const id = o.target; const r = s.realm.hold[id]; if (!r || r.liege === "you") return;
   let txt = declareWar(s, r.liege);
-  const B = callBanners(s, !!o.pay), D = BL.defenders(s, id);
+  const B = callBanners(s, !!o.pay, o.skip || null), D = BL.defenders(s, id);
   if (B.lines.length) txt += " " + B.lines.join(" ");
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
   const mine = X.armyPower(s) + B.units.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.9";              // keep in step with sw.js
+const APP_VERSION = "v2.8.10";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -732,7 +732,7 @@ function handle(a, d, el) {
       const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
-      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") V.warT = null; if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
+      if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") { V.warT = null; V.warSkip = []; } if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
       if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
@@ -762,6 +762,7 @@ function handle(a, d, el) {
     case "sumgco": { const i = +d.i, g = (V.sum && V.sum.gco) || [], nx = g.includes(i) ? g.filter(x => x !== i) : g.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { gco: nx, co: ((V.sum && V.sum.co) || []).slice(0, 2 - nx.length) }); V.sumShare = -1; rerender(true); return; }
     case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { glead: null, lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; rerender(true); return; }
     case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = -1; V.sumPick = { lead: V.sum.lead, co: nx }; rerender(true); return; }
+    case "sumgrp": { const L = (V.creG && V.creG[d.k]) || [], cr = ((V.sum && V.sum.creatures) || []).filter(i => !L.includes(i)), hurt = i => BL.creHurt && BL.creHurt(s, s.hollow.creatures[i]); V.sum = Object.assign({}, V.sum, { creatures: d.v === "1" ? cr.concat(L.filter(i => !hurt(i))) : cr }); rerender(true); return; }   // v2.8.10
     case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
     case "rtype": V.rtype = d.t; rerender(true); return;
     case "leadpick": V.leadCap = +d.id; rerender(true); return;
@@ -823,10 +824,11 @@ function handle(a, d, el) {
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;
     case "warpick": V.warT = d.id || null; rerender(); return;
+    case "warban": { const k = d.id, L = V.warSkip = V.warSkip || []; V.warSkip = L.includes(k) ? L.filter(x => x !== k) : L.concat(k); rerender(true); return; }   // v2.8.10: call or leave home one banner
     case "warsup": V.warSup = d.v; rerender(true); return;
     case "warpay": V.warPay = +d.v; rerender(true); return;
     case "warnight": V.warNight = +d.v; rerender(true); return;
-    case "wargo": { const t = V.warT; V.sheet = null; V.pick = null; SFX.horn(); buzz(20, 2); runAction("war", { target: t, supply: V.warSup, pay: !!V.warPay, night: !!V.warNight }, 1); V.warNight = 0; return; }
+    case "wargo": { const t = V.warT; V.sheet = null; V.pick = null; SFX.horn(); buzz(20, 2); cresSnap(S, "March to war", "deed"); runAction("war", { target: t, supply: V.warSup, pay: !!V.warPay, night: !!V.warNight, skip: (V.warSkip || []).slice() }, 1); V.warSkip = []; V.warNight = 0; if (S.pending) V.cres = null; return; }   // v2.8.10 (Renzio: "Sounding the march doesnt do anything"): when they shut the gates, say so
     case "schemeopen": V.audOnly = d.id || null; V.audBack = d.id ? V.sheet : null; V.pick = "scheme"; V.sheet = "pick"; rerender(); return;   // 16 Dec (Renzio): from a keep, just that lord
     case "fall": BL.fallChoose(s, d.id); SFX.level(); changed(); return;
     case "maskpick": V.mask = d.w; rerender(true); return;

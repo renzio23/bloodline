@@ -45,6 +45,18 @@ function dkLeadHtml(s, sel) {
     ${restDk.length + restG.length && (restG.length || sel.deathknight > (gl != null ? 0 : 1)) ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${full ? " \u00b7 full" : ""}</span></p><div class="row">${restG.map(i => gchip(i, "sumgco", gcoOn.includes(i))).join("")}${restDk.map(i => chip(i, "sumco", coOn.includes(i))).join("")}</div>` : ""}
     <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(riding.join(", ") || "none")}.</p>`;
 }
+/* v2.8.10 (Renzio: "i can have a lot of unique beasts and humanoids at the same time, how can we organize it?"): the named dead and beasts
+   as small chips in three groups (the greater dead who can lead, sovereigns, beasts and the rest), with All / None for each */
+function creGroups(s, sel, free, one) {
+  const H = s.hollow, G = new Set(BL.greaterIdx ? BL.greaterIdx(s) : []), rows = { g: [], v: [], b: [] };
+  H.creatures.forEach((c, i) => { if (one && C.BIND[c.key] && c.key !== "bonegiant") return; (G.has(i) ? rows.g : c.sov ? rows.v : rows.b).push(i); });
+  const chip = i => { const c = H.creatures[i], hurt = BL.creHurt && BL.creHurt(s, c), on = sel.creatures.includes(i);
+    return `<button class="chip${on ? " on" : ""}" data-a="sumcre" data-i="${i}" ${hurt ? "disabled" : ""}>${on ? "\u2713 " : ""}${esc(c.name)}${hurt ? ` \u00b7 hurt, ${c.hurt - s.turn}s` : free ? "" : ` \u00b7 ${C.SUMMON_MANA[c.key] || 10}`}${one && c.key === "bonegiant" ? " \u00b7 2 places" : ""}</button>`; };
+  const grp = (k, name, L) => { if (!L.length) return ""; const n = L.filter(i => sel.creatures.includes(i)).length;
+    return `<p class="tiny" style="margin:10px 0 2px"><b>${name}</b> <span class="dim">${n} of ${L.length} coming${free ? "" : " \u00b7 mana each"}</span> <button class="chip" data-a="sumgrp" data-k="${k}" data-v="${n < L.length ? 1 : 0}" style="padding:2px 10px;font-size:12px">${n < L.length ? "All" : "None"}</button></p><div class="row">${L.map(chip).join("")}</div>`; };
+  V.creG = rows;
+  return grp("g", "The greater dead", rows.g) + grp("v", "Sovereigns", rows.v) + grp("b", "Beasts and the rest", rows.b);
+}
 function sumGoInner(s, sel, where) {
   if (where === "host") { const H = s.hollow, n = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length, gc = BL.dkCommand(s, sel), ld = gc.glead != null ? gc.name : sel.deathknight && H.dkNames[sel.lead] ? H.dkNames[sel.lead] : null; return `<b>Send them</b><span>${fmt(n)} dead${nb ? ` + ${nb} beast${nb === 1 ? "" : "s"}` : ""}${ld ? ` · ${esc(ld)} leads` : " · no knight leads"}</span>`; }
   const free = where === "fight" && BL.inHollow(s), cost = BL.summonCost(s, sel, where), dead = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length;
@@ -71,8 +83,7 @@ function summonPanel(s, where) {
     ${!one && (H.armSk || H.armGh) ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
     ${H.deathknight ? dkLeadHtml(s, sel) : ""}
     ${cap && !one ? `<p class="tiny" style="margin:6px 0 0">Command <b id="sumcmd" style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
-    ${H.creatures.map((c, i) => { const hurt = BL.creHurt && BL.creHurt(s, c), home = one && C.BIND[c.key] && c.key !== "bonegiant"; if (home) return "";
-      return `<button class="btn ${sel.creatures.includes(i) ? "hollow primary" : ""}" data-a="sumcre" data-i="${i}" ${hurt ? "disabled" : ""}><b>${esc(c.name)}${sel.creatures.includes(i) ? " · coming" : ""}</b><span>${hurt ? `Hurt: back in ${c.hurt - s.turn} season${c.hurt - s.turn === 1 ? "" : "s"}.` : free ? "Comes free." : `${C.SUMMON_MANA[c.key] || 10} mana.`}${one && c.key === "bonegiant" ? " Fills two places." : ""}</span></button>`; }).join("")}
+    ${creGroups(s, sel, free, one)}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" id="sumgo" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}>${sumGoInner(s, sel, where)}</button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }
 function pFight(s, f) {

@@ -11,6 +11,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.10 built (19 Dec; not pushed): the march says what happened, pick your banners, tidier summon list
+- Renzio: "Sounding the march doesnt do anything." It did: when the holding shuts its gates the siege starts with no battle, and the pop-up just closed. Now a results pop-up shows the march (who came, the gates shutting). Also "Lady X sent half his strength" -> her.
+- "I should be able to choose which banners i want to call": March to war's banner rows are toggles (●/○); a lord left home costs no goodwill and sends no men (realm.js `callBanners(s, pay, skip)`, `o.skip`; ui `warban`, V.warSkip).
+- "this part of the pre battle of the hunt a host and other hollow fights feel very large": the named dead and beasts are small chips in three groups (the greater dead, sovereigns, beasts and the rest), each with All/None (ui-fight.js `creGroups`, tap `sumgrp`).
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.9 built (19 Dec; not pushed): pop-ups keep your place, duel confirm, tell a Pillar
 - Renzio: after opening a Pillar's Details and closing, the page often won't scroll on his iPhone ("same freeze as when you zoom"); and "when i exit a pop up i land right back where i started". iOS ignores overflow:hidden on the body. ui.js `lockScroll`/`unlockScroll` (used everywhere a pop-up opens or closes): the page is pinned (position:fixed, top -y) while a pop-up is open and put back at exactly y when it closes. The touchmove guard now blocks only two-finger moves (it also blocked one finger whenever iOS reported scale != 1). Closing a Pillar's page or a legend's page opened from another pop-up returns to that pop-up at the same scroll. Not reproducible in Chromium: ask him whether the freeze is gone.
 - "please let there be are you sure pop ups when i challenge a legendary warrior": the legend duel asks first. Threat fights already warn.
