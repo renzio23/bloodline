@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.7.11";              // keep in step with sw.js
+const APP_VERSION = "v2.7.13";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -202,6 +202,22 @@ function fitPage() {
     const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
     if (!c) break; c.classList.add("shut");
   }
+}
+/* v2.7.13 (Renzio's pick from my list): quick Dawn. Hold Next season (or Dawn) for half a second: the season ends at once,
+   with no "actions left?" check, and the season report only shows if something big happened. Events still come up. */
+let qdT = null;
+const qdStop = () => { clearTimeout(qdT); qdT = null; };
+document.addEventListener("pointerdown", e => { if (!e.target.closest('[data-a="endturn"]') || !S) return; qdStop(); qdT = setTimeout(() => { qdT = null; V.quickAt = Date.now(); quickDawn(); }, 550); });
+for (const ev of ["pointerup", "pointercancel", "pointerleave", "scroll"]) document.addEventListener(ev, qdStop, true);
+document.addEventListener("click", e => { if (V.quickAt && Date.now() - V.quickAt < 1500 && e.target.closest('[data-a="endturn"]')) { e.preventDefault(); e.stopPropagation(); V.quickAt = 0; } }, true);
+document.addEventListener("contextmenu", e => { if (e.target.closest('[data-a="endturn"]')) e.preventDefault(); });
+function quickDawn() {
+  const s = S; if (!s || s.pending || s.dead || V.sheet) return;
+  const t0 = s.turn; if (!BL.endTurn(s)) return;
+  SFX.click(); buzz(10, 2);
+  const big = (s.chronicle || []).some(e => e && e.big && e.n != null && e.n >= t0);
+  if (SET.seasonpop && !s.dead && big) V.wantLedger = 1;
+  toast(big ? "Season ended. Something big happened." : "Season ended."); window.scrollTo(0, 0); changed();
 }
 /* v2.7.11 (Renzio's pick from my list): chances as words; the exact number is one tap away (tap any chance word or odds pill
    to show or hide numbers everywhere; remembered on this phone). */
@@ -571,6 +587,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "cname") V.create.name = t.value;
+  if (t.id === "findq") { V.findQ = t.value; const r = $("#findres"); if (r && S) r.innerHTML = findRows(S, V.findQ); return; }   // v2.7.12
   if (t.id === "bladename") V.bladeName = t.value;
   if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
@@ -658,6 +675,7 @@ function handle(a, d, el) {
       if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
+    case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
     case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
     case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;

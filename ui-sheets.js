@@ -2,6 +2,49 @@
    v2.0.3: ui.js split by tab. These files share one scope with ui.js (plain scripts, no wrapper: their top-level names are
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
+/* v2.7.12 (Renzio's pick from my list): find anyone. One search over everyone the game names: your family, council,
+   Pillars, captains and lieutenants, wards and prisoners, your sworn lords and the realm's lords, the great houses' families
+   and staff, and the named dead. Tap a result to go where they live. */
+function findPeople(s) {
+  const out = [], add = (name, role, a) => { if (name) out.push({ name: String(name), role, a }); };
+  const go = (t, v) => `data-a="goto" data-t="${t}" data-v="${v}"`;
+  const HNm2 = h => C.HOUSES[h] ? `House ${C.HOUSES[h].name}` : "";
+  const sp = BL.spouse && BL.spouse(s); if (sp) add(sp.name, "your spouse", go("court", "family"));
+  for (const k of (s.dyn && s.dyn.kids) || []) add(k.name, `your ${k.sex === "f" ? "daughter" : "son"}${k.dead ? " (dead)" : ""}`, go("court", "family"));
+  for (const k of (s.dyn && s.dyn.sibs) || []) add(k.name, `your ${k.sex === "f" ? "sister" : "brother"}`, go("court", "family"));
+  for (const w of (s.dyn && s.dyn.wards) || []) add(w.name, w.hostage ? "a hostage at your court" : "your ward", go("court", "family"));
+  const K = s.court;
+  if (K) {
+    for (const [k, c] of Object.entries(K.seats || {})) if (c && c.name) add(c.name, `your council: ${(C.SEATS && C.SEATS[k] && C.SEATS[k].name) || k}`, `data-a="councilopen" data-k="${k}"`);
+    for (const w of K.wall || []) add(w.name, w.keeper ? "First Pillar" : "one of your Pillars", `data-a="pillar" data-id="${w.id}"`);
+    for (const p of K.prisoners || []) add(p.name, "in your cells", go("court", "council"));
+  }
+  for (const c of s.companies || []) {
+    if (c.captain) add(c.captain.name, `captain of ${c.name || "a company"}`, `data-a="capopen" data-id="${c.id}"`);
+    for (const l of c.lts || []) add(l.name, `lieutenant in ${c.name || "a company"}`, `data-a="capopen" data-id="${c.id}"`);
+  }
+  for (const [id, r] of Object.entries((s.realm && s.realm.hold) || {})) {
+    const L = r.lord; if (!L || !L.name) continue; const where = C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
+    add(L.name, r.liege === "you" ? `your sworn lord, ${where}` : `lord of ${where}${C.HOUSES[r.liege] ? `, sworn to ${HNm2(r.liege)}` : ""}`, r.liege === "you" ? go("court", "lords") : C.HOUSES[r.liege] ? `data-a="lore" data-h="${r.liege}"` : go("realm", "map"));
+  }
+  for (const [h, H] of Object.entries((s.realm && s.realm.houses) || {})) {
+    for (const f of H.fam || []) if (!f.dead) add(f.name, `${f.role || "kin"}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
+    for (const [k, p] of Object.entries(H.staff || {})) if (p && p.name && !p.dead) add(p.name, `${k === "arms" ? "master-at-arms" : k}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
+  }
+  for (const u of (BL.dbUniques ? BL.dbUniques(s) : [])) add(u.name, `${u.kind}, one of your dead`, `data-a="sheet" data-s="deadbook"`);
+  const seen = new Set(); return out.filter(x => { const k = x.name + "|" + x.role; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function findRows(s, q) {
+  q = String(q || "").trim().toLowerCase(); if (q.length < 2) return `<p class="tiny dim">Type two letters or more of a name.</p>`;
+  const L = findPeople(s).filter(x => x.name.toLowerCase().includes(q) || x.role.toLowerCase().includes(q));
+  if (!L.length) return `<p class="small dim">Nobody by that name.</p>`;
+  return L.slice(0, 25).map(x => `<button class="btn" ${x.a}><b>${esc(x.name)}</b><span>${esc(x.role)}</span></button>`).join("") + (L.length > 25 ? `<p class="tiny dim">${L.length - 25} more: type more of the name.</p>` : "");
+}
+function sheetFind(s) {
+  return `<h2>Find anyone</h2><input id="findq" type="search" autocomplete="off" placeholder="A name, or a word like Pillar or captain" value="${esc(V.findQ || "")}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0d;color:inherit">
+  <div id="findres" style="margin-top:8px">${findRows(s, V.findQ)}</div><button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+}
+
 function renderSheet(name) {
   const s = S, sh = $("#sheet"); let h = "";
   const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
@@ -15,7 +58,7 @@ function renderSheet(name) {
     const n = BL.slotsLeft(s);
     h = `<div class="lt-head"><h2>End the season?</h2></div><p style="text-align:center;margin:4px 0 14px">You still have <b class="gold">${n} action${n === 1 ? "" : "s"}</b> left this season.</p>
       <button class="btn primary center" data-a="endforce"><b>End the season</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Go back</b></button>
-      <p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this check off in Settings.</p>`;
+      <p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this check off in Settings, or hold Next season to end it at once.</p>`;
   } else if (name === "cresult") {   // v1.5.7 (Renzio): what came of the contract
     const R = V.cres || {}, lastB = s.battles[s.battles.length - 1] || null, b = lastB && ("lb" in R ? lastB !== R.lb : s.battles.length > (R.nb || 0)) ? lastB : null;   // v1.6.8: the list holds 40, so a full list never grows
     const newLines = (arr, old) => { const o = old || []; let i = 0; while (i < o.length && i < arr.length && o[i] === arr[i]) i++; return arr.slice(i); };
@@ -118,13 +161,14 @@ function renderSheet(name) {
     <label class="lab">Refuse contracts when outnumbered</label><div class="seg">${[[0, "Never"], [2, "2 to 1"], [3, "3 to 1"]].map(([v, n]) => `<button data-a="order" data-k="retreat" data-v="${v}" class="${o.retreat === v ? "on" : ""}">${n}</button>`).join("")}</div>${close}`;
   } else if (name === "settings") {
     h = `<h2>Menu</h2>
+    ${S ? `<button class="btn" data-a="sheet" data-s="find"><b>Find anyone</b></button>` : ""}
     <div class="card"><h2>Settings</h2>
       <div class="seg">${[["sound", "Sound"], ["haptics", "Vibrate"], ["motion", "Motion"]].map(([k, n]) => `<button data-a="set" data-k="${k}" class="${SET[k] ? "on" : ""}">${n} ${SET[k] ? "on" : "off"}</button>`).join("")}</div>
       <p class="tiny dim" style="margin:2px 0 6px">Vibrate works only in some iOS versions. Motion is fades and pulses.</p>
-      <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b><span>A check when you press Next season but still have actions.</span></button>
+      <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="exact"><b>Exact odds: ${SET.exact ? "On" : "Off"}</b><span>Adds the number to Likely, Even and Risky. Tapping a chance word does it too.</span></button>
       <button class="btn" data-a="set" data-k="seasonpop"><b>Season report pop-up: ${SET.seasonpop ? "On" : "Off"}</b><span>When a season turns: gold, food, men, the barracks, renown and the dead, before and after.</span></button>
-      <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home (train, feast, hunt with talbrook, end). Everything it does has a button too.</span></button></div>
+      <button class="btn" data-a="set" data-k="cmdline"><b>Command line: ${SET.cmdline ? "On" : "Off"}</b><span>A typed shortcut box on Home.</span></button></div>
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
   } else if (name === "saves") {
@@ -163,6 +207,7 @@ function renderSheet(name) {
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
+  else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);
