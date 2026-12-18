@@ -292,6 +292,14 @@ body.nightmode .nextdock .btn.dn{background:#3a2b12;border-color:#6d5320;color:#
 .nighthead .nl{margin:8px 0 10px;font:16px/1.5 Georgia,"Times New Roman",serif;color:#cdc5ea}
 .voices.night .voice{border-color:#3a3260;background:#ffffff05}.voices.night .voice .vq{color:#e3ddff}
 .card.nightbox{background:transparent;border:0;padding:0}.card.nightbox .deadbox{margin-top:0}
+/* v2.7.4 (UI redesign, other tabs): fold rows keep their arrow on the same line; section pills fit more and fade at the edge;
+   the army's numbers as tiles; a row's second line (.cosug) anywhere */
+details.fold>summary{flex-wrap:nowrap}details.fold>summary>*{min-width:0}details.fold>summary::after{flex:none}
+.secs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
+.secs button{padding:6px 12px!important;font-size:13.5px!important}
+.fstats .stat .v{font-size:18px}.fstats .stat.warnv .v{color:var(--warn)}
+.tile .cosug{display:block;font-size:12px;font-weight:400;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles.rows .tile b .pill{font-size:11px}.pillrows .tile b .bar{margin-top:5px;height:4px}.pillrows .tile i{color:var(--soft)}
 </style>
 </head>
 <body>

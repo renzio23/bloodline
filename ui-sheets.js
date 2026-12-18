@@ -61,6 +61,8 @@ function renderSheet(name) {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
     h = actsSheet(s) + close;
+  } else if (name === "menrules") {   // v2.7.4: your men's rules, from the row on Army
+    h = menCard(s).replace('<div class="card">', '<div>') + close;
   } else if (name === "squires") {
     h = squiresSheet(s) + close;
   } else if (name === "seat") {

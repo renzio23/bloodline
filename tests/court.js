@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.7.3"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.7.4"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -63,7 +63,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await page.locator('[data-a="close"]').count()) await tap('[data-a="close"]');
     if (await page.locator('[data-a="sheet"][data-s="watch"]').count()) { await tap('[data-a="sheet"][data-s="watch"]'); await shot("04b-watch"); await tap('[data-a="watchmen"][data-d="-1"]'); await tap('[data-a="close"]'); }
     // v0.6.8: your men, and a trial by combat
-    await tap('[data-a="tab"][data-t="army"]'); await tap('[data-a="habit"][data-k="table"][data-v="eat"]'); await shot("04c-men");
+    await tap('[data-a="tab"][data-t="army"]'); await tap('[data-a="sheet"][data-s="menrules"]'); await tap('#sheet [data-a="habit"][data-k="table"][data-v="eat"]'); await shot("04c-men"); await tap('[data-a="close"]');
     // v0.6.8: take a company into your house's service
     await page.evaluate(() => { const s = window.__BL_UI.S; s.gold += 20000; s.flags.lordAt = s.turn; window.__BL_UI.render(); });
     if (await has('[data-a="cosworn"]:not([disabled])')) { await tap('[data-a="cosworn"]:not([disabled])'); await shot("04c2-household"); if (!(await page.evaluate(() => window.__BL_UI.S.companies.some(c => c.house)))) errors.push(`${tag}: company not taken into service`); }

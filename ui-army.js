@@ -134,8 +134,12 @@ function musterCard(s) {
 function tabArmy(s) {
   const men = BL.men(s), away = BL.awayCompanies(s);
   const B = { forces: "", cos: "", gar: "", hollow: "" };
-  let h = `<div class="card"><h2>Your forces</h2><dl class="kv"><dt>Men</dt><dd>${fmt(men)}</dd><dt>Wages</dt><dd>${fmt(Math.round(BL.wages(s)))} gold a season</dd><dt>Food</dt><dd>${fmt(BL.foodNeed(s))} a season (${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"} in store)</dd>${s.title >= 4 ? `<dt>Banners</dt><dd>${fmt(BL.musterTotal(s))} would answer</dd>` : ""}${s.title >= 4 && BL.householdCap ? `<dt>Household</dt><dd>${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))} your lands can keep${BL.holdHousehold ? ` <span class="tiny dim">(title ${fmt(C.HOUSEHOLD_CAP[Math.min(6, s.title)] || 0)}${BL.direct(s).map(id => ` + ${esc(HNm(id))} ${fmt(BL.holdHousehold(id))}`).join("")})</span>` : ""}</dd>` : ""}<dt>Battles</dt><dd>${s.wins} won, ${s.losses} lost</dd></dl>
-    ${s.title >= 1 ? `<div class="row"><button class="btn" data-a="sheet" data-s="recruit"><b>Recruit</b></button><button class="btn" data-a="sheet" data-s="orders"><b>Standing orders</b></button></div>` : `<p class="small muted">You have no company yet. Earn 5 renown and 15 gold, then found one.</p>`}</div>`;
+  // v2.7.4 (UI redesign): your forces as a few numbers you can read at a glance, then what you do with them as rows
+  const fs = BL.foodSeasons(s), hcap = s.title >= 4 && BL.householdCap ? BL.householdCap(s) : 0;
+  const st = (k, v, sub, cls) => `<div class="stat${cls ? " " + cls : ""}"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="tiny dim">${sub}</div>` : ""}</div>`;
+  let h = `<div class="card"><h2>Your forces</h2><div class="grid2 st3 fstats">${st("Men", fmt(men), `${s.companies.filter(c => c.men > 0).length} compan${s.companies.filter(c => c.men > 0).length === 1 ? "y" : "ies"}`)}${st("Wages", fmt(Math.round(BL.wages(s))), "gold a season")}${st("Food", `${fs} season${fs === 1 ? "" : "s"}`, `${fmt(BL.foodNeed(s))} eaten a season`, men && fs <= 1 ? "warnv" : "")}${s.title >= 4 ? st("Banners", fmt(BL.musterTotal(s)), "would answer") : ""}${hcap ? st("Household", `${fmt(BL.householdMen(s))}`, `of ${fmt(hcap)} you can keep`) : ""}${st("Battles", `${s.wins}–${s.losses}`, "won–lost")}</div>
+    ${hcap && BL.holdHousehold ? fold("hcap", `<span class="tiny dim">Where your household cap comes from</span>`, `<p class="tiny dim" style="margin:0">Title ${fmt(C.HOUSEHOLD_CAP[Math.min(6, s.title)] || 0)}${BL.direct(s).map(id => ` + ${esc(HNm(id))} ${fmt(BL.holdHousehold(id))}`).join("")}</p>`) : ""}
+    ${s.title >= 1 ? `<div class="tiles rows" style="margin-top:10px"><button class="tile grpt" data-a="sheet" data-s="recruit"><b>Recruit</b><i class="dim">hire men</i></button><button class="tile grpt" data-a="sheet" data-s="orders"><b>Standing orders</b><i class="dim">what they do unasked</i></button>${s.title >= 1 && BL.pop(s) && men ? menRow(s) : ""}</div>` : `<p class="small muted">You have no company yet. Earn 5 renown and 15 gold, then found one.</p>`}</div>`;
   if (s.companies.length) {
     const mix = ["infantry", "archers", "cavalry"].map(t => [t, s.companies.filter(c => c.type === t).reduce((a, c) => a + c.men, 0)]).filter(x => x[1] > 0);
     B.cos += `<div class="card">${oneCo(s) ? `<h2>${esc(s.company.name)}</h2><p class="small muted" style="margin:0 0 6px">${mix.map(([t, n]) => `${fmt(n)} ${esc(C.UNITS[t].plural.toLowerCase())}`).join(" · ")}. One company, yours; each kind fights as its own block.</p>` : `<h2>Companies and captains ${ibtn("rolehelp")}</h2>${itxt("rolehelp", "Each kind has its job. Spearmen hold a cavalry charge: +25% against horse in the opening and the clash. Archers loose a free volley before the lines meet, but falter with no line in front of them. Cavalry run down the beaten: more of the enemy die in a rout. Free companies come under their own banner and captain; their wages are paid up front for the whole contract.")}`}${coGroups(s, away)}
@@ -152,8 +156,13 @@ function tabArmy(s) {
   if (s.origin) {
     B.hollow += unburiedCard(s);
   }
-  h += barracksCard(s) + tentsCard(s) + menCard(s) + musterCard(s);   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
+  h += barracksCard(s) + tentsCard(s) + musterCard(s);   // v2.7.4: your men's rules moved into a row above (menRow) that opens them   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
   return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Unburied", B.hollow]]);
+}
+// v2.7.4 (UI redesign): how you treat your men, in one row: where they stand, and your three rules; tap to change them
+function menRow(s) {
+  const p = BL.pop(s), rule = k => C.HABITS[k].opts[p[k]].name.toLowerCase();
+  return `<button class="tile grpt" data-a="sheet" data-s="menrules"><b>Your men <span class="pill">${esc(BL.bondTier(p.bond))}</span><span class="cosug">${esc(cap1(rule("table")))} · ${esc(rule("spoils"))} · ${esc(rule("disc"))}</span></b><i class="dim">change</i></button>`;
 }
 /* v0.7.0: the Unburied, your army of the dead: ranks, the marshal, patrols in the deep Hollow */
 function wolfCard(s) {
