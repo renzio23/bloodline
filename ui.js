@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.8";              // keep in step with sw.js
+const APP_VERSION = "v2.8.9";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -14,7 +14,8 @@ const R = C.RANKS;
 (function noZoom() {
   const stop = e => { if (e.cancelable) e.preventDefault(); };
   ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, stop, { passive: false }));
-  document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) stop(e); else if (e.scale != null && e.scale !== 1) stop(e); }, { passive: false });
+  // v2.8.9 (Renzio: the page sometimes won't scroll after closing a pop-up): only block two-finger moves; iOS can report a stale scale on one finger
+  document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) stop(e); }, { passive: false });
   document.addEventListener("wheel", e => { if (e.ctrlKey) stop(e); }, { passive: false });   // trackpad pinch on a Mac or iPad
 })();
 
@@ -550,8 +551,8 @@ function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays)
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
-  if (V.screen === "title") { renderTitle(); if (V.sheet) renderSheet(V.sheet); else { sh.hidden = true; document.body.classList.remove("noscroll"); } return; }
-  if (V.screen === "create") { renderCreate(); sh.hidden = true; document.body.classList.remove("noscroll"); return; }
+  if (V.screen === "title") { renderTitle(); if (V.sheet) renderSheet(V.sheet); else { sh.hidden = true; unlockScroll(); } return; }
+  if (V.screen === "create") { renderCreate(); sh.hidden = true; unlockScroll(); return; }
   renderGame();
   if (S.dead) { renderDeath(S); return; }
   if (S.pending) { V.sheet = null; renderPending(S); topIfNew("p:" + S.pending.type + ":" + (S.pending.id || "")); return; }
@@ -560,8 +561,14 @@ function renderAll() {
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (BL.ariseNext && !V.sheet && BL.ariseNext(S)) V.sheet = "arise";   // v2.5.0: a jump in power stops the game for a moment (found at the season's end, after its report)
   if (V.sheet) { try { renderSheet(V.sheet); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
-  sh.hidden = true; sh.innerHTML = ""; document.body.classList.remove("noscroll"); shownKey = "";
+  sh.hidden = true; sh.innerHTML = ""; unlockScroll(); shownKey = "";
 }
+/* v2.8.9 (Renzio: after closing a pop-up the page sometimes won't scroll, and "when i exit a pop up i land right back where i started"):
+   iOS ignores overflow:hidden on the body and can lose the page's place and its scroll target. Pin the page where it is while a
+   pop-up is open, and put it back exactly there when it closes. */
+let lockY = null;
+function lockScroll() { if (lockY != null) return; lockY = window.scrollY || 0; const b = document.body; b.style.top = `-${lockY}px`; b.classList.add("noscroll"); }
+function unlockScroll() { if (lockY == null) { document.body.classList.remove("noscroll"); return; } const y = lockY; lockY = null; const b = document.body; b.classList.remove("noscroll"); b.style.top = ""; window.scrollTo(0, y); }
 let lastScroll = null;
 // v1.8.33 (Renzio): whatever opens in the pop-up (a contract's results after the board, a battle, an event) starts at its top
 let shownKey = "";
@@ -676,9 +683,9 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
-    case "pillar": V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
+    case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
     case "post": { const r = BL.setPost(s, d.id, d.p); if (r) toast(r); changed({ keep: true }); return; }
     case "cand": V.cand = { kind: d.kind, seat: d.seat, id: d.id }; V.candBack = V.sheet; V.sheet = "cand"; rerender(); return;
@@ -866,7 +873,7 @@ function handle(a, d, el) {
     case "spar": s.sparWith = d.r || null; rerender(true); return;
     case "lordsword": toast(BL.lordSwordAsk(s, d.id)); changed({ keep: true }); return;
     case "legask": deedRes("A legend", () => BL.legendAsk(s, d.id, +d.m)); return;
-    case "legduel": { const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
+    case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield, and can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
     case "terms": { const t = BL.offerTerms(s, d.k); SFX.coin && 0; toast(t); changed({ keep: true }); return; }
     case "siegemind": toast(BL.siegeMind(s, +d.p)); changed({ keep: true }); return;
@@ -879,6 +886,7 @@ function handle(a, d, el) {
     case "eduopen": V.eduKid = +d.id; V.eduKind = d.v; V.sheet = "edu"; rerender(); return;
     case "educate": deedRes("Schooling", () => BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
     case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { deedRes("Your heir", () => BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
+    case "telltell": if (!window.confirm || window.confirm("Tell them what you are? It can't be taken back.")) { deedRes("The truth", () => BL.tellPillar(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;   // v2.8.9
     case "tell": if (!window.confirm || window.confirm("Tell them what you are?")) { deedRes("The truth", () => BL.tellSecret(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;
     case "fosteropen": V.fosterKid = +d.id; V.sheet = "foster"; rerender(); return;
     case "foster": deedRes("Fostered", () => BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;
@@ -956,7 +964,7 @@ function handle(a, d, el) {
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
     case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
-    case "legend": V.legBack = V.sheet; V.legId = d.id; V.sheet = "legend"; rerender(); return;
+    case "legend": V.legBack = V.sheet; V.legBackY = V.sheet ? $("#sheet").scrollTop : null; V.legId = d.id; V.sheet = "legend"; rerender(); return;
     case "keep": { V.keepBack = V.sheet === "build" && V.buildBack ? V.keepBack : V.sheet && V.sheet !== "keep" ? V.sheet : null; V.buildBack = 0; /* v1.8.30: back from Build keeps the keep page's own Back */ V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
     case "keepback": V.sheet = V.keepBack || null; V.keepBack = null; rerender(); return;
     case "ptab": V.ptab = V.ptab || {}; V.ptab[d.k] = d.v; rerender(); return;   // v1.8.34: pages in a pop-up

@@ -16,7 +16,7 @@ function renderPending(s) {
   else if (p.type === "fall") h = pFall(s, p);
   else if (p.type === "mask") h = pMask(s, p);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`;
-  sh.hidden = false; document.body.classList.add("noscroll");
+  sh.hidden = false; lockScroll();
 }
 function pEvent(s, p) {
   return `<h2>${esc(p.title)}</h2><p style="font-size:16px">${esc(p.text)}</p>

@@ -550,6 +550,17 @@ BL.courtSeason = function (s) {
   K.log = K.log.slice(0, 12);
 };
 
+// v2.8.9 (Renzio: "I should also have the option to tell them about my powers in their details page"): the same terms as when they see
+BL.tellPillarOdds = (s, w) => w.bond >= 50 && w.flaw !== "zealot" ? 1 : clamp(0.25 + w.bond / 100 + s.hero.stats.presence * 0.02 + (w.con === "ruthless" ? 0.25 : w.con === "pragmatic" ? 0.1 : -0.05) - (w.flaw === "zealot" ? 0.35 : 0), 0.05, 0.95);
+BL.tellPillar = function (s, id) {
+  const w = BL.wallById(s, id); if (!w || !s.origin || w.knows) return "";
+  const p = BL.tellPillarOdds(s, w); w.knows = 1;
+  if (p >= 1) { w.bond = clamp(w.bond + 8, 0, 100); chron(s, `Told ${w.name} the truth.`); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret. +8 bond.`; }
+  if (chance(s, p)) { w.bond = clamp(w.bond + 10, 0, 100); chron(s, `Told ${w.name} the truth.`); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too." +10 bond.`; }
+  s.court.wall = s.court.wall.filter(x => x !== w); church(s, -10); chron(s, `${w.name} left your Pillars after learning what you are.`, true);
+  return `${w.name} hears you out, then leaves your service before dawn. By the next new moon the Hierarch knows. ${gain(s, { suspicion: 25 })}.`;
+};
+
 /* ================= events ================= */
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
 const ev = o => { o.manual = 1; E.push(o); };
