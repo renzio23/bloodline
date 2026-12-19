@@ -71,7 +71,7 @@ BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.realm && !s.dead) prosSea
    preyed on); the pass and the summons please your liege (+4). */
 BL.makeDeed = function (s, c, i) {
   const R = s.realm, K = BL.start(s), HM = BL.home(s), mine = R ? BL.direct(s) : [], lg = R && R.liege && C.HOUSES[R.liege] ? R.liege : null;
-  const enemy = (c.name.match(/ against (.+)$/) || [])[1] || "a border lord", band = (c.name.match(/^Clear out (.+)'s band$/) || [])[1] || "an outlaw";
+  const enemy = (c.name.match(/ against (.+)$/) || [])[1] || "a border lord", band = (c.name.match(/^Clear out (.+)'s? band$/) || [])[1] || "an outlaw";
   const near = mine.length ? mine[(s.turn + i) % mine.length] : null;
   c.deed = 1; c.near = near;
   if (c.kind === "bandits") { c.name = `Hunt ${band}'s brotherhood`; c.desc = `Outlaws prey on the roads${near ? ` near ${hm(near)}` : ""}. Hunting them is your duty.`; c.pay = Math.round(c.pay / 6); }

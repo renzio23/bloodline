@@ -171,8 +171,18 @@ function startTrouble(s, id, kind) {
   s.stop = s.stop || "trouble";
 }
 BL.startTrouble = startTrouble;
+// v2.8.24 (polish; a King with 40 sworn keeps had 7-20 troubles open at once, each waiting on him): a sworn lord rides against
+// bandits and raiders on his own land. About a third of the time a season he breaks them (sooner with more levies than they have);
+// you can still ride or send a lord to help (his opinion +6). Risings against you stay yours.
+BL.lordOwnFight = (s, id) => { const r = s.realm.hold[id]; return !!(r && r.trouble && r.lord && r.liege === "you" && r.trouble.kind !== "rebel" && !(r.lord.op < 25)); };
+function lordsClear(s) {
+  for (const id of BL.mineAll(s)) { const r = s.realm.hold[id]; if (!BL.lordOwnFight(s, id) || r.trouble.since === s.turn || s.realm.campaigns.some(c => c.target.kind === "trouble" && c.target.id === id)) continue;
+    const p = clamp(0.22 + 0.15 * (r.levy / Math.max(1, r.trouble.men) - 1), 0.12, 0.5);
+    if (chance(s, p)) { const kind = r.trouble.kind; r.trouble = null; news(s, `${r.lord.name} broke the ${C.TROUBLES[kind].name.toLowerCase().replace(/^an? /, "")} at ${hm(id)} with ${r.lord.sex === "f" ? "her" : "his"} own men.`); } }
+}
 function troublesTick(s) {
   if (s.title < 4) return;
+  lordsClear(s);
   const N = s.night, protector = N && N.legend >= 35 && N.creed >= 30;
   for (const id of BL.mineAll(s)) {
     const r = s.realm.hold[id]; if (r.trouble) continue;
@@ -182,6 +192,8 @@ function troublesTick(s) {
 }
 BL.clearTrouble = (s, id, how) => clearTrouble(s, id, how);
 BL.troubles = s => BL.mineAll(s).filter(id => s.realm.hold[id].trouble);
+// v2.8.24: the ones that need you: not a sworn lord fighting on his own land, and no lord sent
+BL.openTroubles = s => BL.troubles(s).filter(id => !(BL.lordOwnFight && BL.lordOwnFight(s, id)) && !s.realm.campaigns.some(c => c.target.kind === "trouble" && c.target.id === id));
 function troubleArmy(s, id) {
   const t = s.realm.hold[id].trouble, k = C.TROUBLES[t.kind].enemy;
   const e = X.enemyArmy(s, k, t.men); if (t.kind === "rebel") { const L = s.realm.hold[id].lord; e.gen = L ? L.gen : 3; e.units = [{ type: "host", men: t.men, q: 1, xp: 0 }]; }

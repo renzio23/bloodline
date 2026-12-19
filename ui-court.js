@@ -313,7 +313,7 @@ function sheetMind(s) {
     const one = V.mindT && T.find(t => t.key === V.mindT);
     if (one) return card(one) + `<button class="btn center" data-a="mindt" data-k=""><b>← Everyone</b></button>`;
     const row = t => `<button class="btn" data-a="mindt" data-k="${esc(t.key)}"><b>${esc(t.name)}</b><span>${Math.round(BL.mindChance(s, t.will) * 100)}% to feel it · ${t.powers.map(p => C.MIND[p].name).join(", ")}${t.dom ? (t.dom.ready ? " · ready to dominate" : ` · groundwork ${t.dom.n}/${t.dom.need}`) : ""}</span></button>`;
-    const pg = (k, n) => { const L = T.filter(t => grp(t) === k); return [k, n, more("mind-" + k, L.map(row), 10), L.length]; };
+    const pg = (k, n) => { const L = T.filter(t => grp(t) === k); return [k, n, more("mind-" + k, L.map(row), 6), L.length]; };   // v2.8.24: six, then "N more" (interface rule 4)
     return ptabs("mind", [P.length ? ["pups", "Puppets", pups, P.length] : null, pg("court", "Court"), pg("lords", "Your lords"), pg("foes", "Their lords"), pg("cells", "Cells")], { empty: `<p class="muted">No one your Mind can reach right now.</p>` }); })()}${close}`;
 }
 // v1.8.3 (Renzio): one puppet: what waking him would do, and the ways to let him go

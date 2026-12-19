@@ -414,7 +414,7 @@ function resolveJob(s, j, withYou) {
   let t;
   if (ok) {
     a.fame++;
-    if (k === "lair") { const c = C.CREATURES[v]; s.lairs[v] = 2; t = `${a.name} killed ${c.name.toLowerCase()}. ${gain(s, { gold: c.reward * 2, renown: Math.round(c.renown / 2) })}.`; }
+    if (k === "lair") { const c = C.CREATURES[v]; s.lairs[v] = 2; t = `${a.name} killed ${X.lcName(c.name)}. ${gain(s, { gold: c.reward * 2, renown: Math.round(c.renown / 2) })}.`; }
     else t = `${a.name} came back from ${C.RUINS[v].name}: ${lootRuin(s, v)}.`;
   } else t = `${a.name} came back from ${j.name.replace(/^The /, "the ")} with nothing${dead ? "" : " but stories"}.`;
   if (dead) t += ` ${dead} of them didn't come back.`;

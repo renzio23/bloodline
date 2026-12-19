@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.23";
+BL.VERSION = "2.8.24";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -19,6 +19,10 @@ function gauss(s) { let u = 0, v = 0; while (!u) u = rnd(s); while (!v) v = rnd(
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sig = x => 1 / (1 + Math.exp(-x));
 const fmt = n => Math.round(n).toLocaleString("en-US");
+// v2.8.23: a name inside a sentence: "The White Stag of the Hoarfells" -> "the White Stag of the Hoarfells" (was "the white stag of
+// the hoarfells"); a plain name with no other capitals ("Dire wolves") is lower-cased as before
+const lcName = n => { n = String(n || ""); return /^(The|A|An) /.test(n) ? n.replace(/^(The|A|An) /, m => m.toLowerCase()) : /\s[A-Z]/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1).toLowerCase(); };
+const theName = n => { const l = lcName(n); return /^(the|a|an) /.test(l) ? l : "the " + l; };
 BL.fmt = fmt;
 
 /* ---------- derived values ---------- */
@@ -487,7 +491,7 @@ function revealLair(s) {
   const home = k => { const P = C.PLACES[C.CREATURES[k].place]; return P && P.prov === BL.start(s).prov ? 0 : 1; };
   unknown.sort((a, b) => home(a) - home(b));
   const k = unknown[0]; s.lairs[k] = 1;
-  return `You also heard of the ${C.CREATURES[k].name.toLowerCase()} near ${C.PLACES[C.CREATURES[k].place].name}. It's now a hunt you can take.`;
+  return `You also heard of ${theName(C.CREATURES[k].name)} near ${C.PLACES[C.CREATURES[k].place].name}. It's now a hunt you can take.`;
 }
 BL.revealLair = revealLair;
 
@@ -609,7 +613,7 @@ BL.freshName = (s, sex) => { const u = BL.namesInUse(s), bys = new Set([...u].ma
   return ok || `${pick(s, C.NAMES[sex] || C.NAMES.m)} ${pick(s, C.NAMES.by)}`; };
 BL.freshBandit = s => { const u = BL.namesInUse(s), free = C.NAMES.bandit.filter(n => !nameClash(u, n)); return free.length ? pick(s, free) : BL.freshName(s, "m"); };
 const metName = (s, n) => { s.met = s.met || []; if (n && !s.met.includes(n)) { s.met.push(n); if (s.met.length > 300) s.met.shift(); } return n; };
-BL.champName = (s, kind, hint) => { if (kind === "banditchief") { const m = /Clear out (.+)'s band/.exec(hint || ""); return metName(s, m ? m[1] : BL.freshBandit(s)); }
+BL.champName = (s, kind, hint) => { if (kind === "banditchief") { const m = /Clear out (.+)'s? band/.exec(hint || ""); return metName(s, m ? m[1] : BL.freshBandit(s)); }
   const f = chance(s, 0.15); return metName(s, `${f ? "Dame" : "Ser"} ${BL.freshName(s, f ? "f" : "m")}`); };
 function named(s, f, o) { if (/^(an?|the) /.test(f.name)) f.name = BL.champName(s, f.key || (/bandit/.test(f.name) ? "banditchief" : "knight"), o.name); return f; }
 function foeFrom(s, key, scale = 1) {
@@ -1052,7 +1056,7 @@ function makeContract(s, kind, men, i, n) {
   const L = LADDER[Math.min(LADDER.length - 1, n === 5 && i >= 4 ? 5 : i)] || [0.55, 1.35], mult = rf(s, L[0], L[1]);
   const K = BL.start(s), HP = BL.hplace, HM = BL.home(s);
   const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: `Guard a ${["salt", "wool", "wine", "grain", "silver", "spice"][i % 6]} caravan`, desc: "Escort a caravan. It may be ambushed, or not." },
-    bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${BL.freshBandit(s)}'s band`, desc: "Attack a bandit camp." },
+    bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: (() => { const b = BL.freshBandit(s); return `Clear out ${b}${/s$/.test(b) ? "'" : "'s"} band`; })(), desc: "Attack a bandit camp." },
     raiders: { place: pick(s, [HP(K.grant), HP(K.battle), HP(K.town)]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
     pass: { place: K.pass, enemy: "clansmen", att: "them", name: `Hold ${HM.pass.replace(/^the /, "the ")} for a season`, desc: K.prov === "dusk" ? "Saltreach raiders want the causeway. Hold it." : "Clansmen want the pass. Hold it." },
     skirmish: { place: pick(s, [HP(K.battle), HP(K.grant), K.hills]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? `House ${HM.house}` : HM.patronShort} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
@@ -1412,7 +1416,7 @@ function finishBattle(s, b) {
   s.companies = s.companies.filter(x => x.men > 0);
   if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
   if (BL.onBattleEnd) BL.onBattleEnd(s, b);
-  if (b.result === "declined") { if (c) say(s, `You turned down ${c.name.toLowerCase()} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
+  if (b.result === "declined") { if (c) say(s, `You turned down ${lcName(c.name)} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
   if (s.tactics[b.tYou]) { s.tactics[b.tYou].uses++; if (s.tactics[b.tYou].uses >= 3 && !s.tactics[b.tYou].m) { s.tactics[b.tYou].m = 1; sys(s, `[SYSTEM] Tactic mastered: ${C.TACTICS[b.tYou].name}.`); } }
   const lines = [];
   if (won) {
@@ -1608,8 +1612,11 @@ function endSeason(s) {
   const hired = s.orders.idlework && w > 0 && part > 0 && !s.siege && s.title < 4;   // v1.8.39: a lord doesn't hire his men out
   const wSell = Math.round(wagesDue(s, true) * part);   // household companies don't hire out
   if (hired && wSell > 0) { const inc = Math.round(wSell * 0.9 + 4 * s.title * part); s.gold += inc; say(s, `${part < 1 ? "Your free companies" : "Your companies"} hired out for garrison and escort work: +${fmt(inc)} gold, and their employers fed them.`); }
+  // v2.8.23 (polish): wages were paid before this season's rents came in, so a lord with the income but not the cash on
+  // hand lost men to desertion anyway (seen: 43,600 gold of rents and 9% deserted the same season). Rents due now count.
+  let due = 0; if (w > 0 && s.gold < w && s.title >= 4 && s.realm && BL.realmIncome) { const I = BL.realmIncome(s); due = Math.max(0, Math.min(w - s.gold, I.gold - I.wages)); }
   if (w > 0) {
-    if (s.gold >= w) { s.gold -= w; say(s, `Wages: -${fmt(w)} gold.`); }
+    if (s.gold + due >= w) { s.gold -= w; s.owedRents = due > 0 ? 1 : 0; say(s, `Wages: -${fmt(w)} gold${due > 0 ? " (part from this season's rents)" : ""}.`); }
     else {
       const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
       const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
@@ -1639,7 +1646,8 @@ function endSeason(s) {
   if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 1, 0, 100);
   // lordship income
   if (BL.realmSeason) BL.realmSeason(s);
-  else if (s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
+  if (s.owedRents) { s.owedRents = 0; if (s.gold < 0) s.gold = 0; }   // v2.8.23: wages drawn on the rents just paid in
+  else if (!BL.realmSeason && s.title >= 4) { const t = gain(s, { gold: 520, food: 60 }); say(s, `Ashford's rents and harvest: ${t}.`); }
   // titles
   checkTitles(s);
   // v1.5.9 (Renzio): a short season ledger: what changed since the last season turned
@@ -1796,7 +1804,7 @@ BL.randomBanner = s => {
   return { field: pick(s, Object.keys(C.FIELDS)), c1, c2, charge: pick(s, Object.keys(C.CHARGES).filter(k => k !== "none")), c3 };
 };
 
-BL._ = { C, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
+BL._ = { C, lcName, theName, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
   startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE, BIG, COURTLY }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue, ENEMY, endFight, nextIntent };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;

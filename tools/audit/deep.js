@@ -24,6 +24,10 @@ const issues = [], seenShot = {};
       const txt = root.innerText;
       const bad = (txt.match(/[^\n]{0,36}(undefined|NaN|\[object|\bnull\b|Infinity|(?<![\d,.])\b0 (gold|mana|men|food)\b|\b1 (seasons|years|holdings|lords|battles)\b|\ba (?=[aeiou][a-z]+\b(?<!\bun\w*|\bus\w*|\bon\w*)))[^\n]{0,36}/gi) || []).slice(0, 4);
       const dbl = (txt.match(/\b([A-Za-z]+) \1\b/g) || []).filter(x => !/^(that that|had had|bye bye|very very)$/i.test(x)).slice(0, 3);
+      // v2.8.23: proper nouns lower-cased ("the white stag of the hoarfells")
+      const C0 = window.BL._.C, PN = window.__PN || (window.__PN = [...new Set([].concat(Object.values(C0.PLACES || {}).map(p => p.name), Object.values(C0.HOLDINGS || {}).map(h => h.name)).filter(n => n && /[A-Z]/.test(n.replace(/^The /, ""))).map(n => n.replace(/^the /i, "")))]);
+      const low = PN.filter(n => n.length > 4 && new RegExp("\\b" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(txt)).slice(0, 3);
+      if (low.length) bad.push("lower-cased: " + low.join(", "));
       const wide = document.documentElement.scrollWidth - innerWidth;
       return { bad, dbl, wide, h: on ? sh.scrollHeight : Math.round((document.querySelector("main") || document.body).getBoundingClientRect().height) }; }, sheet);
     if (r.bad.length) issues.push(`${tag}: TEXT ${r.bad.join(" | ")}`); if (r.dbl.length) issues.push(`${tag}: DOUBLED ${r.dbl.join(" | ")}`); if (r.wide > 1) issues.push(`${tag}: TOO WIDE ${r.wide}px`);

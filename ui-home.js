@@ -300,8 +300,11 @@ function sheetLegend(s) {
 function needsYou(s, lands) {
   const C2 = [], card = (cls, title, line, btn) => C2.push(`<div class="card need ${cls}"><div class="nrow"><div class="ntx"><b>${title}</b><span>${line}</span></div>${btn}</div></div>`);
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
-  if (men > 0 && fs <= 1) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} in store; your men eat ${fmt(BL.foodNeed(s))} a season.`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);
-  if (wages > 0 && s.gold < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
+  // v2.8.23 (polish): with the "buy food" standing order and the gold for it, they won't go hungry: say what happens instead
+  const fNeed = BL.foodNeed(s), fBuy = Math.max(0, fNeed * 2 - s.food), fCost = Math.ceil(fBuy * BL.foodPrice(s)), auto = s.orders && s.orders.autobuy && s.gold >= fCost + Math.max(0, wages);
+  if (men > 0 && fs <= 1) card(auto ? "warn" : fs < 1 ? "bad" : "warn", auto ? "Food runs short" : fs < 1 ? "Your men will go hungry" : "Food for 1 season", auto ? `Your standing order buys about ${fmt(fBuy)} at the season's end (~${fmt(fCost)} gold).` : `${fmt(s.food)} in store; your men eat ${fmt(fNeed)} a season.`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);
+  const rentsDue = s.title >= 4 && s.realm && BL.realmIncome ? Math.max(0, BL.realmIncome(s).gold - BL.realmIncome(s).wages) : 0;   // v2.8.23: wages can draw on this season's rents
+  if (wages > 0 && s.gold + rentsDue < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}${rentsDue ? ` and ${fmt(rentsDue)} in rents coming` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
@@ -315,7 +318,7 @@ function homeAlerts(s) {
   if (!s.realm) return "";
   const R = s.realm, lines = [];
   // 16 Dec (Renzio): something a lord is already riding to deal with says so, and no longer asks for action
-  const onIt = (kind, id) => { const c = R.campaigns.find(c => c.target.kind === kind && c.target.id === id && R.hold[c.lord] && R.hold[c.lord].lord); return c ? R.hold[c.lord].lord : null; };
+  const onIt = (kind, id) => { const c = R.campaigns.find(c => c.target.kind === kind && c.target.id === id && R.hold[c.lord] && R.hold[c.lord].lord); return c ? R.hold[c.lord].lord : kind === "trouble" && BL.lordOwnFight && BL.lordOwnFight(s, id) ? R.hold[id].lord : null; };   // v2.8.24: a sworn lord fights on his own land
   const dealt = L => ` <span style="color:var(--ok)">${esc(L.name)} is on it.</span>`;
   let open = 0;
   for (const t of R.threats) { const L = onIt("threat", t.id); if (!L) open++; lines.push(`<b>${esc(HNm(t.id))}</b> besieged by House ${esc(C.HOUSES[t.house].name)} (${fmt(t.men)}): holds ${t.left} more season${t.left === 1 ? "" : "s"}.${L ? dealt(L) : ""}`); }
@@ -358,7 +361,7 @@ function nightCard(s) {
    battle logs for both day and night, or a button to press for a pop-up"): the Night page's own report (the dark's lines only),
    and a Battles button on each half that opens that half's fights. */
 // a dark line, unless it is a day battle or the books that only mention the dead in passing
-const isNightLine = l => BL.digestTopic(l) === "dark" && !(/^(Victory|Defeat|Retreat|Wages|Rents|Bought|Trade)/.test(String(l)) && !/Hollow|grey|Gloam|Unburied/.test(String(l)));
+const isNightLine = l => BL.digestTopic(l) === "dark" && !(/^(Victory|Defeat|Retreat|Wages|Rents|Bought|Trade|You rested|You trained|You studied)/.test(String(l)) && !/Hollow|grey|Gloam|Unburied/.test(String(l)));
 const isNightBat = b => !!(b.night || b.terrain === "hollow");
 function batsOf(s, half) {
   const d = seasonBusy(s) ? BL.date(s) : s.repDate; if (!d) return [];

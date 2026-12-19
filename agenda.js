@@ -34,7 +34,7 @@ const FOR = {
 const NEEDS = [
   [s => s.suspicion >= 60, "cover", s => `suspicion is ${BL.suspicionTier(s).name.toLowerCase()}`],
   [s => s.hero.hp < BL.maxHp(s) * 0.4, "rest", () => "you're badly hurt"],
-  [s => s.realm && BL.troubles && BL.troubles(s).length > 0, "trouble", s => `${BL.troubles(s).length === 1 ? "one of your keeps needs" : `${BL.troubles(s).length} of your keeps need`} you`],
+  [s => s.realm && BL.openTroubles && BL.openTroubles(s).length > 0, "trouble", s => `${BL.openTroubles(s).length === 1 ? "one of your keeps needs" : `${BL.openTroubles(s).length} of your keeps need`} you`],
   [s => s.suspicion >= 40, "cover", s => `suspicion is ${BL.suspicionTier(s).name.toLowerCase()}`]
 ];
 // with nothing else to say: grow the skill closest to its next rank
