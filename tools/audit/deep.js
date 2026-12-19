@@ -28,6 +28,7 @@ const issues = [], seenShot = {};
       const C0 = window.BL._.C, PN = window.__PN || (window.__PN = [...new Set([].concat(Object.values(C0.PLACES || {}).map(p => p.name), Object.values(C0.HOLDINGS || {}).map(h => h.name)).filter(n => n && /[A-Z]/.test(n.replace(/^The /, ""))).map(n => n.replace(/^the /i, "")))]);
       const low = PN.filter(n => n.length > 4 && new RegExp("\\b" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(txt)).slice(0, 3);
       if (low.length) bad.push("lower-cased: " + low.join(", "));
+      const raw = txt.match(/.{0,30}(<span|<b>|class="|data-[a-z]+=")/); if (raw) bad.push("raw markup: " + raw[0]); const z0 = txt.match(/.{0,30}(\+ 0\b|\b0 from\b|\(0\)|· 0 [a-z]).{0,20}/); if (z0) bad.push("a zero: " + z0[0]);   // v2.8.29: escaped HTML showing as text
       // v2.8.24: anything that runs off the right edge (a chip that wouldn't wrap was cut off inside a pop-up)
       const scrolls = el => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === "auto" || o === "scroll") return true; } return false; };
       const off = [...root.querySelectorAll("button, .chip, .pill, b, p, span")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !scrolls(e); }).slice(0, 2).map(e => "off the edge: " + e.textContent.trim().slice(0, 50));

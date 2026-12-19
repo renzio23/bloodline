@@ -19,6 +19,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.29 built (20 Dec; not pushed): war screens (phase 2b)
+- **Bug: raw markup on screen.** Send a lord's odds line read `Winning: <span class="cw" data-p="99">near certain</span>` (the chance word is HTML and the whole line was escaped); Cover your tracks' choices had the same. Both fixed; tools/audit/deep.js now flags raw markup and zeros like "+ 0" or "(0)".
+- Battle setup: formations you can't use here fold under "N you can't use here", so Sound the advance is nearer.
+- Siege card: "2,252 men + 0 from your banners" now "2,252 men" when no banners came.
+- Court (phase 2c, first pass): Send on a mission lists what you can send now; the ones with no target or no one free fold under "N you can't send now" (a King saw 1 he could send above 12 he couldn't). A child's tutors: you, the Envoy, then best skill first (skill 8 Pillars were listed under skill 6).
+- Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors; court, intrigue and dynasty re-run after the mission and tutor changes.
+- War numbers checked (phase 2b): battlesim on its design targets, oddsim within 8 points for storming, waiting out a siege and Send a lord; nothing retuned.
+
 ## v2.8.28 built (20 Dec; not pushed): a King's gold follows how well the realm is run
 - Renzio: "tighten it", then "make it so I do get a lot of money if I do well (make it reflect how well I manage money and run the kingdom)". Kingsreach alone paid 18-28k a season whatever you did (base 8,800 x market 1.35 x demesne 1.5 x treasurer). prosper.js: a rent factor "How well the realm is run" on Kingsreach while you're King (`BL.crownOrder`, `BL.crownMult`): order = 40% your lands' average prosperity (30 to 80), 35% sworn lords content (opinion 50+), 25% the people's favour (30 to 90); Kingsreach pays x0.5 (disorder) to x1.25 (run well). Treasury says it in a line: "How well the realm is run: 60% (prosperity 53, content lords 20 of 42, the people 92), so Kingsreach pays x0.95".
 - Bot kings (who run their realms badly: prosperity ~50, few content lords): income 22-46k a season (was 32-47k); a realm in disorder with 25k men now runs short. A well-run realm (prosperity 80, every lord content, beloved): about 55-60k.
