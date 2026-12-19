@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.19 built (19 Dec; not pushed): battles count the dead you sent
+- His bug: Hollow hunts showed "0 v 389" (only living men were counted). ui-realm.js batSide: "N dead" or "M + N dead" from b.start.dead, else the record's dead (sk+gh+dk+beasts); rounds with no living men show "N of them left". Chronicle and the Day/Night battles pop-up.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.18 built (19 Dec; not pushed): the Night page's own report, battles by half
 - His ask: a "season so far" on the Night page, separate from the Day one, with the battles of each. ui-home.js: isNightLine (the dark topic, minus day battles and the books), nightLog card on the Night page ("Tonight so far" / "Last night"); the Day report leaves those lines out when you have the pact. batsOf/batBtn: "⚔ N battles: M won ›" on each half opens sheet "battles" (sheetBattles) with that half's fights, folded like the Chronicle (batRow, shared with ui-realm.js).
 - engine.js: each battle records night (Hollow hosts, the grey, the Gloam, threat wars); old saves fall back to terrain "hollow".
