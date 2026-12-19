@@ -234,7 +234,7 @@ function sheetDeadBook(s) {
       ${p.end ? `<p class="small" style="margin:4px 0"><b>${esc(p.end.t)}</b> <span class="dim">${esc(p.end.d)}</span></p>` : ""}`); };
   return `<h2>The Book of the Dead ${ibtn("i-dbook")}</h2>${itxt("i-dbook", "Every one of your dead with a name of their own: who they were, how they died, how they came to you, and what they've done since. Only you can read it.")}
     ${live.length || gone.length ? sections(s, "dbook", [["sov", "Sovereigns", ["sovereign"]], ["leg", "Legends", ["fallen legend"]], ["dk", "Death knights", ["death knight"]], ["rev", "Revenants", ["revenant", "wight"]], ["beast", "Beasts", ["beast", "bone giant"]]]
-      .map(([k, n, kinds]) => { const L = live.filter(p => kinds.includes(p.kind) || (k === "beast" && !ORDER.includes(p.kind))); return [k, `${n} ${L.length}`, L.map(page).join("")]; }).concat([["gone", `Gone ${gone.length}`, gone.map(page).join("")]])) : '<p class="small dim">None yet.</p>'}${close}`;
+      .map(([k, n, kinds]) => { const L = live.filter(p => kinds.includes(p.kind) || (k === "beast" && !ORDER.includes(p.kind))); return [k, `${n} ${L.length}`, more("db-" + k, L.map(page), 10)]; }).concat([["gone", `Gone ${gone.length}`, more("db-gone", gone.map(page), 10)]])) : '<p class="small dim">None yet.</p>'}${close}`;
 }
 function unburiedCard(s) {
   const H = BL.ub(s); BL.syncDK(s); const M = BL.marshal(s);

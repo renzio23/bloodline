@@ -314,7 +314,8 @@ function sheetNight(s) {
   const a = BL.alibi(s, s.siege ? "siege" : "rest");
   return `<h2>Tonight ${ibtn("i-night")}</h2><p class="muted small">${esc(N.name.replace(/^./, c => c.toUpperCase()))} rides after your day.</p>${itxt("i-night", "A good day alibi (contracts, drilling, the pits, the siege camp) keeps the trail cold; resting or practising alone doesn't. Repeating the same deed, or striking close to where you are, leaves a clearer trail.")}
   <button class="btn ${N.plan ? "" : "primary"}" data-a="nightset" data-d=""><b>Stay in</b><span>The trail cools and you rest.</span></button>
-  ${D.map(d => `<button class="btn hollow ${N.plan && N.plan.deed === d.id ? "primary" : ""}" data-a="${d.target ? "nightdeed" : "nightset"}" data-d="${d.id}" ${d.ok ? "" : "disabled"}><b>${esc(d.name)} · ${d.mana} mana</b><span>${esc(d.ok ? d.desc : d.why)}</span></button>`).join("")}${close}`;
+  ${(() => { const nb = d => `<button class="btn hollow ${N.plan && N.plan.deed === d.id ? "primary" : ""}" data-a="${d.target ? "nightdeed" : "nightset"}" data-d="${d.id}" ${d.ok ? "" : "disabled"}><b>${esc(d.name)} · ${d.mana} mana</b><span>${esc(d.ok ? d.desc : d.why)}</span></button>`, no = D.filter(d => !d.ok);   // v2.8.29: deeds you can't do tonight fold away
+    return D.filter(d => d.ok).map(nb).join("") + (no.length ? fold("night-no", `<span class="small dim">${no.length} you can't do tonight</span>`, no.map(nb).join(""), "row-fold") : ""); })()}${close}`;
 }
 function reqHow(s, r) {
   const T = r.t, P = x => `<p class="small">${x}</p>`;
