@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.22";              // keep in step with sw.js
+const APP_VERSION = "v2.8.23";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -366,7 +366,7 @@ const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
 const opChip = (op, does) => { const T = BL.opTierOf(op); return `<span class="pill ${T.cls}" data-tier="${T.name}">${T.name}</span> <span class="tiny dim">${Math.round(op)}</span>${does ? `<div class="tiny dim">${esc(T.does)}</div>` : ""}`; };
 // v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
-const shortNm = n => { const w = String(n || "").replace(/^(Ser|Dame|Lord|Lady|Brother|Sister) /, "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
+const shortNm = n => { const w = String(n || "").replace(/^(Ser|Dame|Lord|Lady|Brother|Sister|Old|Young|Mad|Black|Red) /, "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
 const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
 /* v0.6.6: card intros sit behind a small ⓘ */
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;
@@ -412,7 +412,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
 const barLine = K => K.next ? `Trains ${fmt(K.next)} levies next season · ${fmt(K.cost)} gold` : K.room ? "No levies to spare this season." : "Idle: your household is full.";
 // v1.8.1: death knights pop-up: the list, or one knight's card
-const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${H.dkXp[i] || 0} battle${H.dkXp[i] === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
+const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
 /* v0.6.6: sections inside a tab. One part at a time, picked from a row of pills. */
 function sections(s, tab, list) {
   const L = list.filter(x => x[2] && x[2].trim()); if (L.length <= 1) return L.map(x => x[2]).join("");

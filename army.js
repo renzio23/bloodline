@@ -64,7 +64,7 @@ BL.hireBand = function (s, oid, term) {
   const lead = KINDS.filter(t => o.men[t] > 0).sort((a, b) => o.men[b] - o.men[a])[0];
   for (const t of KINDS) {
     if (!(o.men[t] > 0)) continue;
-    const c = X.newCompany(s, t, o.men[t], t === lead ? o.name : `${o.name}'s ${C.UNITS[t].plural.toLowerCase()}`);
+    const c = X.newCompany(s, t, o.men[t], t === lead ? o.name : `${o.name}${/s$/.test(o.name) ? "'" : "'s"} ${C.UNITS[t].plural.toLowerCase()}`);   // v2.8.22: "the Saltborn Pennants' cavalry", not "Pennants's"
     Object.assign(c, { band: id, gear: o.gear, xp: o.xp, born: s.turn, raise: 0 }); c.captain = BL.newCaptain(s);   // free companies bring their own captains
     if (t === lead) { c.lead = 1; o.cap.since = s.turn; c.captain = o.cap; }
   }
@@ -296,5 +296,7 @@ function tentSeason(s) {
 }
 { const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
 
+// v2.8.22: old saves' free company kinds named "the X Pennants's cavalry"
+{ const _mg = BL.migrate; BL.migrate = function (s) { if (_mg) _mg(s); for (const c of s.companies || []) if (c && typeof c.name === "string") c.name = c.name.replace(/s's /, "s' "); }; }
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

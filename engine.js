@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.22";
+BL.VERSION = "2.8.23";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -68,7 +68,7 @@ BL.heroName = s => s.hero.name + (s.house ? ` ${s.house.name}` : "");
 BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 
 /* ---------- logging ---------- */
-const say = (s, t) => { s.report.push(t); };
+const say = (s, t) => { s.report.push(typeof t === "string" ? t.replace(/\b(the|a|an) \1\b/gi, "$1") : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 

@@ -64,7 +64,7 @@ function cmdPicker(s, sel, free, one) {
     const co = k === "co", coOn = gl != null ? cmd.co : (sel.co || []), gcoOn = sel.gco || [];
     title = co ? "Beside them" : "Who leads"; hint = co ? "Up to two. Each gives half their gift. Tap again to send them back." : "The leader's gift shapes the whole host.";
     const gRows = Gall.filter(i => !hurt(i) && !(co && i === gl)).map(i => row(co ? "sumgco" : "sumglead", i, H.creatures[i].name, crStr(H.creatures[i]), co ? gcoOn.includes(i) && (sel.creatures || []).includes(i) : i === gl));
-    const dRows = H.dkNames.map((n, i) => i).filter(i => !(co && gl == null && i === sel.lead && sel.deathknight)).map(i => row(co ? "sumco" : "sumlead", i, H.dkNames[i], `Death knight \u00b7 ${BL.ubTitle(H.dkXp[i] || 0)} \u00b7 ${H.dkXp[i] || 0} battles`, co ? coOn.includes(i) : gl == null && sel.deathknight && i === sel.lead));
+    const dRows = H.dkNames.map((n, i) => i).filter(i => !(co && gl == null && i === sel.lead && sel.deathknight)).map(i => row(co ? "sumco" : "sumlead", i, H.dkNames[i], `Death knight \u00b7 ${BL.ubTitle(H.dkXp[i] || 0)} \u00b7 ${Math.floor(H.dkXp[i] || 0)} battles`, co ? coOn.includes(i) : gl == null && sel.deathknight && i === sel.lead));
     body = (gRows.length ? `<h3 class="sub">The greater dead</h3>${gRows.join("")}` : "") + (dRows.length ? `<h3 class="sub">Death knights</h3>${dRows.join("")}` : "");
   } else {
     const g = k.slice(4), L = (V.creG && V.creG[g]) || [], n = L.filter(i => sel.creatures.includes(i)).length;

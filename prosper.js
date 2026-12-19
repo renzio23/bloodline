@@ -94,6 +94,8 @@ const _ol = BL.onLord;
 if (_ol) BL.onLord = function (s) { const r = _ol.apply(this, arguments); BL.deedCheck(s); return r; };
 BL.deedPays = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege];
   return `${c.pay ? `The crown's bounty: ${X.fmt(c.pay)} gold, plus` : "No pay:"} what you take from them, renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
+// v2.8.22 (polish): the board's short form: what it pays, and what else comes of it
+BL.deedAlso = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege]; return `Renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
 BL.deedReward = function (s, c) {
   const out = [], R = s.realm;
   if (s.pop) s.pop.fav = Math.min(100, s.pop.fav + 2);
