@@ -1,7 +1,7 @@
 # For Renzio in the morning (20 Dec)
 
 ## Nothing is live yet
-Live is still v2.8.21. Built, gated and backed up on `claude/project-thread-0c35im` (and main locally): v2.8.22 to v2.8.31.
+Live is still v2.8.21. Built, gated and backed up on `claude/project-thread-0c35im` (and main locally): **Bloodline 3.0.0** (the steps v2.8.22 to v2.8.31).
 Say "push it" and they all go live together.
 
 ## Lore holes or removals found overnight
