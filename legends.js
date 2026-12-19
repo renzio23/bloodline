@@ -245,11 +245,11 @@ function squireOffer(s) {
   const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); });
   const sworn = BL.sworn(s);
   const roll = X.rnd(s);
-  if (camp) Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, from: "common", rank: 0.3 });
+  if (camp) Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
   else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered);
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, from: "lord:" + id }); }
-  else Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, from: "common", rank: 0.3 });
+  else Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
   s.sqOffer = o; s.sqOfferT = s.turn; s.queue.push("squire_offer");
 }
 const sqFrom = (s, q) => q.from.startsWith("house:") ? `of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";

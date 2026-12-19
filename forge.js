@@ -225,7 +225,7 @@ C.NICKNAMES = {
   cruel: ["the Butcher", "Blackheart", "the Flail", "Grimjaw"], glory: ["the Bold", "Firstcharge", "the Charger", "Highhelm"], greedy: ["Goldfist", "the Miser", "Tollpenny"],
   coward: ["the Hare", "Backfoot"], honest: ["the Just", "Truehand", "the Plain"], able: ["the Wise", "Steadyhand", "the Fox"], proud: ["the Haughty", "Peacock"],
   loyal: ["the Faithful", "Oathkeeper"], ambitious: ["the Climber", "Longreach"],
-  any: ["Ironjaw", "the Grey", "Longstride", "Oakarm", "the Quiet", "Redbeard", "One-Eye", "Half-Ear", "the Hammer", "Stonefist", "the Old Bear", "Crowfoot", "Saltbeard", "the Tall"]
+  any: ["Ironjaw", "the Grey", "Longstride", "Oakarm", "the Quiet", "Redbeard", "One-Eye", "Half-Ear", "the Hammer", "Stonefist", "the Old Bear", "Flintjaw", "Ashbeard", "the Tall"]
 };
 BL.nickFor = (s, traits, sex) => { const T = (traits || []).filter(t => C.NICKNAMES[t]); const L = T.length && chance(s, 0.6) ? C.NICKNAMES[pick(s, T)] : C.NICKNAMES.any; return pick(s, sex === "f" ? L.filter(n => !/beard|Bear/.test(n)).concat(L.some(n => !/beard|Bear/.test(n)) ? [] : ["the Grey"]) : L); };
 // a "nick" goes in the middle of a name: Lord Osric "Ironjaw" Bale

@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.10";
+BL.VERSION = "2.8.11";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -155,7 +155,7 @@ function captain(s, o = {}) {
   const traits = []; const nt = o.traits != null ? o.traits : (chance(s, 0.55) ? 1 : chance(s, 0.5) ? 2 : 0);
   while (traits.length < nt) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   const skill = clamp(o.skill != null ? o.skill : ri(s, 1, 5) + (traits.includes("veteran") ? 1 : 0), 1, 10);
-  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.NAMES.by)}`, sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
+  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: BL.freshName(s, sex), sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
     traits, known: traits.filter(t => !C.CAPTAIN_TRAITS[t].hidden), bond: o.bond != null ? o.bond : ri(s, 15, 35), battles: 0, kills: 0, since: s.turn || 0 };
 }
 BL.newCaptain = captain;
@@ -595,8 +595,22 @@ BL.runPlan = function (s, max = 12) {
 
 /* ---------- personal combat ---------- */
 /* v1.1.3 (Renzio): an army's champion has a name of their own, so a champion you slay and raise keeps it */
-BL.champName = (s, kind, hint) => { if (kind === "banditchief") { const m = /Clear out (.+)'s band/.exec(hint || ""); return m ? m[1] : pick(s, C.NAMES.bandit); }
-  const f = chance(s, 0.15); return `${f ? "Dame" : "Ser"} ${pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.NAMES.by)}`; };
+// v2.8.11 (Renzio met a second Crowfoot after raising the first, and two Mad Hals): a name or nickname already in use,
+// among your dead, your people, or foes you've faced, isn't handed out again while a fresh one is left
+BL.namesInUse = s => { const u = new Set(s.met || []), add = n => { if (n) u.add(String(n)); };
+  const H = s.hollow || {}; (H.dkNames || []).forEach(add); (H.creatures || []).forEach(c => add(c && c.name)); ((s.legion || {}).fallen || []).forEach(f => add(f && f.name));
+  for (const c of s.companies || []) { if (c.captain) add(c.captain.name); (c.lts || []).forEach(l => add(l && l.name)); }
+  ((s.court || {}).wall || []).forEach(w => add(w && w.name)); return u; };
+const nameClash = (u, n) => { for (const x of u) if (x === n || x.startsWith(n + " ") || x.endsWith(" " + n) || x.includes(" " + n + " ")) return true; return false; };
+const byOf = n => C.NAMES.by.find(b => n.endsWith(" " + b)) || "";
+BL.freshName = (s, sex) => { const u = BL.namesInUse(s), bys = new Set([...u].map(byOf).filter(Boolean)); let ok = null;
+  for (let i = 0; i < 24; i++) { const f = pick(s, C.NAMES[sex] || C.NAMES.m), b = pick(s, C.NAMES.by), n = `${f} ${b}`;
+    if (nameClash(u, n)) continue; if (!bys.has(b) && !nameClash(u, b)) return n; ok = ok || n; }
+  return ok || `${pick(s, C.NAMES[sex] || C.NAMES.m)} ${pick(s, C.NAMES.by)}`; };
+BL.freshBandit = s => { const u = BL.namesInUse(s), free = C.NAMES.bandit.filter(n => !nameClash(u, n)); return free.length ? pick(s, free) : BL.freshName(s, "m"); };
+const metName = (s, n) => { s.met = s.met || []; if (n && !s.met.includes(n)) { s.met.push(n); if (s.met.length > 300) s.met.shift(); } return n; };
+BL.champName = (s, kind, hint) => { if (kind === "banditchief") { const m = /Clear out (.+)'s band/.exec(hint || ""); return metName(s, m ? m[1] : BL.freshBandit(s)); }
+  const f = chance(s, 0.15); return metName(s, `${f ? "Dame" : "Ser"} ${BL.freshName(s, f ? "f" : "m")}`); };
 function named(s, f, o) { if (/^(an?|the) /.test(f.name)) f.name = BL.champName(s, f.key || (/bandit/.test(f.name) ? "banditchief" : "knight"), o.name); return f; }
 function foeFrom(s, key, scale = 1) {
   const f = C.FOES[key] || C.CREATURES[key];
@@ -1038,7 +1052,7 @@ function makeContract(s, kind, men, i, n) {
   const L = LADDER[Math.min(LADDER.length - 1, n === 5 && i >= 4 ? 5 : i)] || [0.55, 1.35], mult = rf(s, L[0], L[1]);
   const K = BL.start(s), HP = BL.hplace, HM = BL.home(s);
   const P = { escort: { place: pick(s, [HP(K.battle), HP(K.town), K.forest]), enemy: "bandits", att: "them", name: `Guard a ${["salt", "wool", "wine", "grain", "silver", "spice"][i % 6]} caravan`, desc: "Escort a caravan. It may be ambushed, or not." },
-    bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${pick(s, C.NAMES.bandit)}'s band`, desc: "Attack a bandit camp." },
+    bandits: { place: pick(s, [K.forest, K.fen, K.hills]), enemy: "bandits", att: "you", name: `Clear out ${BL.freshBandit(s)}'s band`, desc: "Attack a bandit camp." },
     raiders: { place: pick(s, [HP(K.grant), HP(K.battle), HP(K.town)]), enemy: "raiders", att: "them", name: `Defend ${pick(s, C.NAMES.town)} from raiders`, desc: "Raiders are coming over the hills. Meet them." },
     pass: { place: K.pass, enemy: "clansmen", att: "them", name: `Hold ${HM.pass.replace(/^the /, "the ")} for a season`, desc: K.prov === "dusk" ? "Saltreach raiders want the causeway. Hold it." : "Clansmen want the pass. Hold it." },
     skirmish: { place: pick(s, [HP(K.battle), HP(K.grant), K.hills]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? `House ${HM.house}` : HM.patronShort} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];

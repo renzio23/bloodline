@@ -288,11 +288,11 @@ C.NAMES = {
     "Anselm", "Berold", "Caspar", "Everard", "Gervase", "Hamon", "Ingram", "Jasper", "Kenric", "Lambert", "Matthias", "Odo", "Percival", "Quentin", "Ranulf", "Thurstan", "Warin", "Baldric", "Conrad", "Eustace", "Fulk", "Hugh", "Ivo", "Brannoc", "Lucan", "Reynard", "Roderic", "Crispin", "Denholm", "Sewell"],
   f: ["Mara", "Lyra", "Cerys", "Edda", "Gwen", "Hild", "Isolde", "Joan", "Kestra", "Linnet", "Maud", "Nessa", "Odette", "Petra", "Rhosyn", "Sabine", "Tamsin", "Una", "Wren", "Elspeth", "Aveline", "Brisa", "Ilse", "Rowena", "Agnes",
     "Adela", "Beatrix", "Clemence", "Dervla", "Emmeline", "Gisela", "Helewise", "Ida", "Juliana", "Liesel", "Matilde", "Nesta", "Orla", "Philippa", "Rosamund", "Sibyl", "Thea", "Yolande", "Alys", "Avice"],
-  by: ["the Red", "Half-Hand", "the Grey", "Longshanks", "of Redford", "the Quiet", "Ironjaw", "the Younger", "Crowfoot", "of Ashby", "the Tall", "Blackthorn", "Two-Knives", "the Lame", "Saltbeard"],
+  by: ["the Red", "Half-Hand", "the Grey", "Longshanks", "of Redford", "the Quiet", "Ironjaw", "the Younger", "of Ashby", "the Tall", "Blackthorn", "Two-Knives", "the Lame", "Stoneheart", "of Millbrook", "the Bold", "Greycloak", "Hawkeye", "the Patient", "Ashford", "the Bastard", "Thornwood", "the Elder", "of Hollin", "Brightspear", "the Hound", "Wolfsbane", "of Oakhurst", "Fairhand", "the Black", "Oakheart", "the Wanderer", "of Brindle", "Mournwood", "the Fair"],
   adj: ["Grey", "Iron", "Red", "Black", "Ashen", "Broken", "Pale", "Wild", "Silent", "Dusk", "Bitter", "Thorn", "Winter", "Gallows", "Raven"],
   noun: ["Lances", "Blades", "Company", "Hounds", "Shields", "Wolves", "Crows", "Banners", "Spears", "Brothers", "Riders", "Cloaks"],
   enemyLord: ["Lord Harlan Thorne", "Lady Maud Kessler", "Lord Osric Bale", "Lord Piers Dunmere", "Lady Edda Rook"],
-  bandit: ["Black Jory", "Saltbeard", "the Fen Widow", "Crowfoot", "Ulric Two-Knives", "Mad Hal"],
+  bandit: ["Black Jory", "Saltbeard", "the Fen Widow", "Crowfoot", "Ulric Knifehand", "Mad Hal", "Red Annet", "the Gallows Boy", "Old Scab", "Wenna Ratcatcher", "the Hollow Man", "Grim Tobin", "Lame Osk", "the Mire Sisters", "Cutpurse Dunn", "Bonny Kate", "the Charcoal Burner", "Tom o' the Ditch", "Ragged Wyll", "Morrow Blacktooth"],
   town: ["Ashby", "Millbrook", "Hollin", "Kettle Cross", "Oakhurst", "Brindle"]
 };
 

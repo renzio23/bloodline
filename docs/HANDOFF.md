@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.11 built (19 Dec; not pushed): no repeated names, Book of the Dead in tabs
+- Renzio met a second Crowfoot after raising the first, and two Mad Hals. engine.js `BL.namesInUse` (dead, raised, captains, lieutenants, Pillars, fallen, plus `s.met`: every champion you've faced, last 300), `BL.freshName` (skips used names and prefers an unused nickname), `BL.freshBandit`. Champions, bandit contracts, captains, heir yard boys and common legends use them. 28 more nicknames, 14 more bandit chiefs; Crowfoot/Saltbeard are bandit names only now (not nicknames). In 40 bot lives, champions repeating one already met fell from 2,382 of 10,873 (22%) to 36 of 11,060 (0.3%).
+- Book of the Dead (his ask: too long): one tab per rank with counts (Sovereigns, Legends, Death knights, Revenants, Beasts, Gone); empty tabs hidden.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.10 built (19 Dec; not pushed): the march says what happened, pick your banners, tidier summon list
 - Renzio: "Sounding the march doesnt do anything." It did: when the holding shuts its gates the siege starts with no battle, and the pop-up just closed. Now a results pop-up shows the march (who came, the gates shutting). Also "Lady X sent half his strength" -> her.
 - "I should be able to choose which banners i want to call": March to war's banner rows are toggles (●/○); a lord left home costs no goodwill and sends no men (realm.js `callBanners(s, pay, skip)`, `o.skip`; ui `warban`, V.warSkip).
