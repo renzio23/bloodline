@@ -308,6 +308,8 @@ function needsYou(s, lands) {
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
+  // v2.8.25 (polish; 4 in 20 sim lines ended with an old ruler and no heir, unwarned): no heir and getting on says so
+  if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 ? "bad" : "warn", "No heir", `You're ${s.hero.age}. If you die with no child to follow you, the line ends.`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);
   const th = BL.threat && BL.threat(s);
   if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""}`, `<button class="go" data-a="thrface">Face</button>`);
   const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);

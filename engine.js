@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.24";
+BL.VERSION = "2.8.25";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -842,7 +842,7 @@ const DONE = {
   }
 };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*\.\s*$/, "").trim();
+const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*[.,]\s*/, "").replace(/:\s*\./g, ".").trim();   // v2.8.24: a gain of nothing at the start (". The clerk writes...") or after a colon
 BL.clean = clean;
 
 /* ---------- dungeons ---------- */

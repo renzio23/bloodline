@@ -28,6 +28,10 @@ const issues = [], seenShot = {};
       const C0 = window.BL._.C, PN = window.__PN || (window.__PN = [...new Set([].concat(Object.values(C0.PLACES || {}).map(p => p.name), Object.values(C0.HOLDINGS || {}).map(h => h.name)).filter(n => n && /[A-Z]/.test(n.replace(/^The /, ""))).map(n => n.replace(/^the /i, "")))]);
       const low = PN.filter(n => n.length > 4 && new RegExp("\\b" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(txt)).slice(0, 3);
       if (low.length) bad.push("lower-cased: " + low.join(", "));
+      // v2.8.24: anything that runs off the right edge (a chip that wouldn't wrap was cut off inside a pop-up)
+      const scrolls = el => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === "auto" || o === "scroll") return true; } return false; };
+      const off = [...root.querySelectorAll("button, .chip, .pill, b, p, span")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !scrolls(e); }).slice(0, 2).map(e => "off the edge: " + e.textContent.trim().slice(0, 50));
+      bad.push(...off);
       const wide = document.documentElement.scrollWidth - innerWidth;
       return { bad, dbl, wide, h: on ? sh.scrollHeight : Math.round((document.querySelector("main") || document.body).getBoundingClientRect().height) }; }, sheet);
     if (r.bad.length) issues.push(`${tag}: TEXT ${r.bad.join(" | ")}`); if (r.dbl.length) issues.push(`${tag}: DOUBLED ${r.dbl.join(" | ")}`); if (r.wide > 1) issues.push(`${tag}: TOO WIDE ${r.wide}px`);

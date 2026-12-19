@@ -16,6 +16,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.25 built (20 Dec; not pushed): the words, checked everywhere
+- New tools/audit/textscan.js: opens every event (tales and the rest, 1,000+ openings from 13 states), takes every choice and checks all the text you read (doubled words, a/an, space before punctuation, leftover {h} or ${, undefined, "1 seasons", "0 gold", lower-cased place names, "he are"). Clean apart from: a result that began ". The clerk writes..." when a gain was nothing (engine `clean` drops a leading dot and an empty "title: ."; was war tax, letters), and "The King's Pillars kneel" with nobody left to kneel ("throne room: . They swore"; now it doesn't fire).
+- Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew; ui and length re-run after the no-heir card), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors. talecheck flagged "bard#1: bad report" once (a random state's last chronicle lines held "undefined"); 3 re-runs clean and 24 full lives' chronicles had none: rare, still to find.
+- Home warns "No heir" from age 38 (red from 50; not for a Lich): darksim had 4 of 20 lines end with an old ruler and no child, with no warning. Button: Court → Family.
+- A long button chip wraps instead of running off the screen (Ride to hounds' "…and arrange an accident" was cut off at the edge); tools/audit/deep.js now flags anything past the right edge. Deep walk on 12 saves after this: no overflow, no bad text.
+
 ## v2.8.24 built (20 Dec; not pushed): wages draw on this season's rents; honest money cards
 - **Bug: wages were paid before the season's rents came in** (engine.js endSeason): a lord with the income but not the cash on hand lost men to desertion anyway (a King's report: "You couldn't pay full wages (1,577 of 2,411). 9% deserted" in the season he gained 43,600 gold). Now wages can draw on the rents due that season (`BL.realmIncome` less garrisons); gold can dip below 0 between wages and rents and is clamped after (`s.owedRents`). Likely behind his old "how is it that I'm supposed to gain money if wages is higher than income?" and the bot lords who fell to ~50 men.
 - Home's money cards say what will happen: "Wages due" counts rents coming ("you have 120 and 900 in rents coming"); with the buy-food standing order and the gold for it, "Your men will go hungry" becomes "Food runs short: your standing order buys about 2,600 at the season's end (~2,600 gold)".
