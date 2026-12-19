@@ -310,6 +310,34 @@ BL.openRoute = function (s, h) {
   return `Wagons and barges start moving between your lands and House ${HN(h)}'s. About ${fmt(BL.routeIncome(s, h))} gold a season, and they'll like you better.`;
 };
 BL.closeRoute = (s, h) => { delete s.dep.routes[h]; return `The route to House ${HN(h)} is closed.`; };
+/* v2.8.15 (Renzio: "how come none of the great houses want to trade when I hold a province seat? when I'm just a lord I can only
+   trade with houses in my region, and as High Lord with the great houses"): a Lord trades with the lords of the provinces he holds
+   land in; the great houses open up at High Lord, or to whoever holds a province seat, and then only need not to dislike you. */
+const lordKey = id => "l:" + id, isLordKey = k => /^l:/.test(k);
+BL.myProvs = s => [...new Set(Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === "you" && C.HOLDINGS[id]).map(id => C.HOLDINGS[id].prov))];
+BL.holdsProvSeat = s => Object.keys(s.realm.hold).some(id => s.realm.hold[id].liege === "you" && C.HOLDINGS[id] && C.HOLDINGS[id].seat);
+BL.greatTrade = s => s.title >= 5 || BL.holdsProvSeat(s);
+BL.routeNeed = (s, k) => isLordKey(k) ? 0 : BL.greatTrade(s) ? 0 : 10;
+const lordWar = (s, id) => { const r = s.realm.hold[id], h = r && r.liege; return !r || !r.lord || (h && h !== "you" && s.realm.houses[h] && s.realm.houses[h].war); };
+BL.routeOp = (s, k) => isLordKey(k) ? Math.round((s.realm.hold[k.slice(2)].lord || {}).op || 0) : Math.round(s.realm.houses[k].op);
+BL.routeName = (s, k) => isLordKey(k) ? (s.realm.hold[k.slice(2)] && s.realm.hold[k.slice(2)].lord ? `${s.realm.hold[k.slice(2)].lord.name} of ${C.HOLDINGS[k.slice(2)].name}` : C.HOLDINGS[k.slice(2)].name) : `House ${HN(k)}`;
+const _rc = BL.routeCost, _ri = BL.routeIncome;
+BL.routeCost = (s, k) => isLordKey(k) ? Math.round(80 + s.realm.hold[k.slice(2)].levy * 0.08) : _rc(s, k);
+BL.routeIncome = (s, k) => isLordKey(k) ? Math.round(Math.min(160, 25 + s.realm.hold[k.slice(2)].levy * 0.03) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1)) : _ri(s, k);
+BL.routeTargets = s => { const P = BL.myProvs(s), out = [];
+  if (BL.greatTrade(s)) for (const h of Object.keys(C.HOUSES)) if (houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]) out.push(h);
+  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)]) out.push(lordKey(id));
+  return out; };
+BL.openRoute = function (s, h) {
+  initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds a province seat.";
+  if (Object.keys(s.dep.routes).length >= BL.routeCap(s)) return `You can keep ${BL.routeCap(s)} trade routes at your rank.`;
+  if (BL.routeOp(s, h) < BL.routeNeed(s, h)) return `${BL.routeName(s, h)} won't trade with you (opinion ${BL.routeOp(s, h)} of ${BL.routeNeed(s, h)}).`;
+  const c = BL.routeCost(s, h); if (s.gold < c) return `Opening the route costs ${fmt(c)} gold.`;
+  s.gold -= c; s.dep.routes[h] = { since: s.turn };
+  return `Wagons and barges start moving between your lands and ${BL.routeName(s, h)}'s. About ${fmt(BL.routeIncome(s, h))} gold a season, and they'll like you better.`;
+};
+BL.closeRoute = (s, h) => { delete s.dep.routes[h]; return `The route to ${BL.routeName(s, h)} is closed.`; };
+
 BL.guildTowns = s => BL.direct(s).filter(id => ["town", "city"].includes(HD(id).kind));
 BL.guildCost = s => 250;
 BL.charter = function (s, id, g) {
@@ -340,7 +368,10 @@ BL.repay = function (s, lid) {
 };
 function tradeSeason(s) {
   const D = s.dep; let g = 0;
-  for (const h of Object.keys(D.routes)) { if (!houseOk(s, h) || s.realm.houses[h].war) { delete D.routes[h]; say(s, `War closed the trade route to House ${C.HOUSES[h] ? HN(h) : h}.`); continue; } g += BL.routeIncome(s, h); s.realm.houses[h].op = clamp(s.realm.houses[h].op + 0.4, -100, 100); }
+  for (const h of Object.keys(D.routes)) { if (/^l:/.test(h)) { const id = h.slice(2), r = s.realm.hold[id];   // v2.8.15: a route to a lord of your region
+      if (!r || !r.lord || (r.liege !== "you" && s.realm.houses[r.liege] && s.realm.houses[r.liege].war)) { delete D.routes[h]; say(s, `The trade route to ${C.HOLDINGS[id] ? C.HOLDINGS[id].name : id} is closed: ${r && r.lord ? "war" : "its lord is gone"}.`); continue; }
+      g += BL.routeIncome(s, h); r.lord.op = clamp((r.lord.op || 0) + 0.4, 0, 100); continue; }
+    if (!houseOk(s, h) || s.realm.houses[h].war) { delete D.routes[h]; say(s, `War closed the trade route to House ${C.HOUSES[h] ? HN(h) : h}.`); continue; } g += BL.routeIncome(s, h); s.realm.houses[h].op = clamp(s.realm.houses[h].op + 0.4, -100, 100); }
   if (g) { s.gold += g; s.report && s.report.push && null; say(s, `Trade brought in ${fmt(g)} gold.`); }
   for (const id of Object.keys(D.guilds)) if (s.realm.hold[id].liege !== "you") delete D.guilds[id];
   D.strike = null;

@@ -440,7 +440,7 @@ function treasurySheet(s) {
     row(inc, "Your lands", I.gold, `${dir.length} held, ${sw.length} paying tribute${BL.prosOf && dir.length ? `; prosperity ${Math.round(dir.reduce((a, id) => a + BL.prosOf(s, id), 0) / dir.length)} on average` : ""}`);
     if (I.wages) row(out, "Garrisons", I.wages);
   }
-  const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
+  const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => BL.routeName ? BL.routeName(s, h) : "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
   const army = s.companies.filter(c => c.men > 0);
   if (army.length) row(out, "Army wages", BL.wages(s), army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1)))}`).slice(0, 6).join(" · "));
   if (BL.councilWages && BL.councilWages(s)) row(out, "Council", BL.councilWages(s));

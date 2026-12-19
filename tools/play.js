@@ -238,7 +238,7 @@ function botWorld(s, smart) {
 function botDepth(s, smart) {
   botWorld(s, smart);
   const D = s.dep; if (!D || process.env.NODEPTH || s.title < 4) return;
-  if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => s.realm.houses[h].op >= 10); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
+  if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => BL.routeOp(s, h) >= BL.routeNeed(s, h)); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
   if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length && s.gold > 600) BL.charter(s, T[0], smart ? "merchants" : pickR(Object.keys(C.GUILDS))); }
   for (const e of BL.lordSecrets(s)) { const L = s.realm.hold[e.hold].lord; if (L && (L.op < 30 || D.factions.some(F => F.members.includes(e.hold)))) BL.useSecret2(s, e.id, smart ? "silence" : pickR(["silence", "gold"])); }
   { const W = BL.knownWitches(s).filter(w => w.status === "free"); if (W.length && Math.random() < 0.08) BL.seekWitch(s, W[0].id); }
