@@ -5,7 +5,7 @@
 > content, keep sellsword to Lord about year 8, nothing he likes removed without his OK, push only on "push it".
 > Audit tools: `tools/audit/saves.js` (milestone saves), `early.js` (early-game saves), `walk.js` (every page), `deep.js` (every
 > button and picker, text and overflow checks), `textscan.js` (every event's words).
-> **Status (20 Dec): v2.8.22-v2.8.26 built and gated, backed up on `claude/project-thread-0c35im`, NOT live** (live is v2.8.21).
+> **Status (20 Dec, morning): v2.8.22-v2.8.31 built and gated, backed up on `claude/project-thread-0c35im`, NOT live** (live is v2.8.21). Phases 1-5 done (see docs/POLISH_MORNING.md for his summary); next: Renzio playtests, then "push it".
 > Renzio's answers to the brief's questions: the Gloam survivable (done, v2.8.22); King content noted for later; merge screens OK.
 
 **Last updated: 19 Dec 2026 (v2.8.5-v2.8.21 PUSHED LIVE 19 Dec (main 8483c72; roadmap artifact 1797677932-6bc6); Renzio playtesting) and v2.7.4 (the other tabs redesigned) LIVE, pushed 18 Dec at Renzio's "push it all"; next: Renzio playtests the redesign. Earlier: v2.6.4 and v2.7.0-v2.7.2 LIVE, pushed 18 Dec at Renzio's "push it": the UI redesign of Home (thread "Redesign Bloodline UI for clarity"). Next: Renzio playtests the new Home before the other tabs get the same treatment; v2.6.3 LIVE: v2.6.2 + v2.6.3 pushed 18 Dec at Renzio's "push it"; roadmap artifact 1797559988-0221). Bloodline 2.0 under way (`docs/V2_PLAN.md`). Renzio's calls (17 Dec): build all six phases back to back, small releases each through the full gate; he playtests at the end; push live only on "push it"; at the end of each phase back up to the side branch `claude/project-thread-0c35im` (his yes). His picks for phases 4-6 are at the end of V2_PLAN.md (the Envoy's master is a king beneath the Gloam; the witchfinder order passes the feud on; the hero dies only after a warning). Built, not pushed (each gated, backed up on the side branch): phase 1 v2.0.0-v2.0.3, phase 2 v2.1.0-v2.1.1, phase 3 v2.2.0-v2.2.3, phase 4 v2.3.0-v2.3.2 (witchfinder order, the Envoy's arc, chapter story beats), phase 5 v2.4.0-v2.4.1 (momentum, weapon moves, boss phases; battles named as three calls, with why). phase 6 v2.5.0-v2.5.1 (Arise moments, the threat ladder and death only after a warning). All six phases are built; next: Renzio playtests, then "push it" (v2.4.x) and phase 6 (v2.5.x). Live: v2.6.1 (18 Dec).**
@@ -18,6 +18,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v2.8.31 built (20 Dec; not pushed): the final pass (phase 5)
+- Chances as words in the last places that still showed raw percentages (v2.7.11's rule): turning a lord ("Bribe: Risky for 275 gold, threaten: Likely"), courting a legend ("That they come: Even"). The number is one tap away as before. Left as numbers on purpose: the Mind's "22% to feel it" (a risk, like suspicion).
+- Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+- "1 holdings have fallen" in the Gloam's warning (v2.8.22) now "1 holding has fallen".
+- Final numbers (after v2.8.22-v2.8.30): FOCUS sim 100 x2: Captain y3, Warlord y6, Lord y8 (95%, 92%); deaths 14 and 18 in 100 lives, all "slain" in warned threat fights the bot takes at 65%+ shown odds (60 more lives: 5 deaths, Black Corran 3, the Grey Marshal 1, Ser Malric 1; the bot draws its own unseeded luck, so these move run to run). crownsim 24: High Lord 22/24, King 15/24, crown income ~18.7k a season (bot kings run their realms poorly). textscan: clean apart from the plural above.
+- Phase 4 (merges): looked, found nothing worth merging. The Errands board already joins every way of sending someone; Home's Recruit/Market/Orders row and Army's are shortcuts to the same pop-ups; the Night page's "Into the dark" (your dead and the Envoy's shadows) and Court's missions (living agents) do different jobs.
 
 ## v2.8.30 built (20 Dec; not pushed): the dark's lists (phase 2d)
 - Tonight (night deeds): deeds you can't do tonight (burn their supplies with no siege, a camp with no war) fold under "N you can't do tonight".

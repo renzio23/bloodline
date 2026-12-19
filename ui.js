@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.30";              // keep in step with sw.js
+const APP_VERSION = "v2.8.31";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -487,7 +487,7 @@ const srcLine = (s, id) => BL.srcText ? `<div class="small" style="margin-top:2p
 /* v1.8.32 (Renzio): the living world. A fallen house's family, in your hands; the houses' lords rising against their liege. */
 const ROLE2 = { heir: "Heir", spouse: "Lady of the house", child: "Younger child" };
 /* v0.7.5: the King's court, the legends, and each great house's key people */
-const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(l.at === "hero" ? "You" : l.at === "you" ? "Yours" : l.halloran ? "Starbearer" : `Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px">${BL.legendAge(s, l)}. Who ${esc(l.deed)}. ${l.halloran ? "Carries Embertide. " : ""}Serves ${esc(BL.legendServes(s, l))}.</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} over</b><span>${esc(why || `300 gold. About ${Math.round(BL.courtLegendOdds(s, l) * 100)}% they come.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`)}</span></button>`; })() : ""}</div>`;
+const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(l.at === "hero" ? "You" : l.at === "you" ? "Yours" : l.halloran ? "Starbearer" : `Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px">${BL.legendAge(s, l)}. Who ${esc(l.deed)}. ${l.halloran ? "Carries Embertide. " : ""}Serves ${esc(BL.legendServes(s, l))}.</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} over</b><span>${why ? esc(why) : `300 gold. That they come: ${chW(BL.courtLegendOdds(s, l) * 100, 1)}.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`}</span></button>`; })() : ""}</div>`;
 /* v0.6.9: a great house's lore, from the map or the Houses list */
 const ROLE = { head: "Head of the house", spouse: "Spouse", heir: "Heir", child: "Child", widow: "Widowed" };
 const R2 = C.RANKS;
