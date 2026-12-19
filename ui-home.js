@@ -302,7 +302,7 @@ function needsYou(s, lands) {
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
   // v2.8.23 (polish): with the "buy food" standing order and the gold for it, they won't go hungry: say what happens instead
   const fNeed = BL.foodNeed(s), fBuy = Math.max(0, fNeed * 2 - s.food), fCost = Math.ceil(fBuy * BL.foodPrice(s)), auto = s.orders && s.orders.autobuy && s.gold >= fCost + Math.max(0, wages);
-  if (men > 0 && fs <= 1) card(auto ? "warn" : fs < 1 ? "bad" : "warn", auto ? "Food runs short" : fs < 1 ? "Your men will go hungry" : "Food for 1 season", auto ? `Your standing order buys about ${fmt(fBuy)} at the season's end (~${fmt(fCost)} gold).` : `${fmt(s.food)} in store; your men eat ${fmt(fNeed)} a season.`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);
+  if (men > 0 && fs <= 1 && !auto) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} in store; your men eat ${fmt(fNeed)} a season.${s.orders && s.orders.autobuy ? " Your standing order can't pay for it." : ""}`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);   // v2.8.26: handled by the standing order = doesn't need you
   const rentsDue = s.title >= 4 && s.realm && BL.realmIncome ? Math.max(0, BL.realmIncome(s).gold - BL.realmIncome(s).wages) : 0;   // v2.8.23: wages can draw on this season's rents
   if (wages > 0 && s.gold + rentsDue < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}${rentsDue ? ` and ${fmt(rentsDue)} in rents coming` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
   // v2.8.22: the Gloam close to breaking the realm says so on Home
@@ -311,7 +311,9 @@ function needsYou(s, lands) {
   // v2.8.25 (polish; 4 in 20 sim lines ended with an old ruler and no heir, unwarned): no heir and getting on says so
   if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 ? "bad" : "warn", "No heir", `You're ${s.hero.age}. If you die with no child to follow you, the line ends.`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);
   const th = BL.threat && BL.threat(s);
-  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""}`, `<button class="go" data-a="thrface">Face</button>`);
+  // v2.8.26 (polish): a threat you'd likely lose to isn't a red call to action: it says grow stronger first, and the button is quiet
+  const weak = th && th.odds < 30;
+  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : weak ? " · grow stronger first" : ""}`, `<button class="go" data-a="thrface"${weak ? ' style="background:var(--panel2);color:var(--soft)"' : ""}>${weak ? "Look" : "Face"}</button>`);
   const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);
   return (n ? `<h3 class="sect">Needs you · ${n}</h3>` : "") + lands + C2.join("");
 }

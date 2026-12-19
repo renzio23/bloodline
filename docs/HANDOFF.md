@@ -16,6 +16,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.26 built (20 Dec; not pushed): Home asks only for what needs you (from the early-game walk)
+- tools/audit/early.js lives (each start region, years 1-8), walked page by page.
+- The chapter's threat when you'd likely lose (under 30%: Black Corran "Deadly", 47 vs 33, on a year-2 Nobody's Home): the line adds "grow stronger first" and the button is a quiet "Look", not a red "Face". At 30%+ it's as before.
+- Food the "buy food" standing order will cover is no longer a Needs you card at all (v2.8.24 had made it "Food runs short: your standing order buys about 6 (~6 gold)": handled, so it doesn't need you). Without the order, or without the gold, the hungry card stays and says when the order can't pay.
+- Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew; realm and darkness re-run after the map colour), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+- The map: your colour (from your banner) is never one a great house already wears: gold, red, blue or violet banners were within a shade of Aurel, Caddoc, Talbrook or Vael (map.js youColor: RGB distance over 45 from every house, else the banner's other colour, else bone white).
+- "0 seasons" of food when you have some but less than a season reads "under 1 season" (Army forces tile, the season report).
+
 ## v2.8.25 built (20 Dec; not pushed): the words, checked everywhere
 - New tools/audit/textscan.js: opens every event (tales and the rest, 1,000+ openings from 13 states), takes every choice and checks all the text you read (doubled words, a/an, space before punctuation, leftover {h} or ${, undefined, "1 seasons", "0 gold", lower-cased place names, "he are"). Clean apart from: a result that began ". The clerk writes..." when a gain was nothing (engine `clean` drops a leading dot and an empty "title: ."; was war tax, letters), and "The King's Pillars kneel" with nobody left to kneel ("throne room: . They swore"; now it doesn't fire).
 - Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew; ui and length re-run after the no-heir card), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors. talecheck flagged "bard#1: bad report" once (a random state's last chronicle lines held "undefined"); 3 re-runs clean and 24 full lives' chronicles had none: rare, still to find.

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.25";              // keep in step with sw.js
+const APP_VERSION = "v2.8.26";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -304,7 +304,7 @@ function digestStrip(s) {
   const cell = (k, a, b, sub, cls, go) => { const d = (b || 0) - (a || 0); return `<button class="dg-c ${cls || ""}" ${go} aria-label="${k}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></button>`; };
   const cells = [cell("Gold", F.gold, T.gold, "", "gold", 'data-a="sheet" data-s="treasury"'), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : "", 'data-a="sheet" data-s="market"'), cell("Men", F.men, T.men, "", "", 'data-a="goto" data-t="army" data-v="forces"'), cell("Renown", F.renown, T.renown, "", "", 'data-a="goto" data-t="hero" data-v="you"')];
   if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead", 'data-a="goto" data-t="army" data-v="hollow"'));
-  const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs} season${fs === 1 ? "" : "s"}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
+  const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs < 1 && s.food > 0 ? "under 1 season" : `${fs} season${fs === 1 ? "" : "s"}`}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
   return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
 function seasonDigest(s) {

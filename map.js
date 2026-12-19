@@ -8,7 +8,11 @@ function youColor(s) {
   const b = s.house ? s.house.sigil : s.company ? s.company.banner : null;
   const hex = b && C.TINCTURES[b.c1] ? C.TINCTURES[b.c1].hex : YOU_FALLBACK;
   // keep it visible on a dark map
-  return ["#1c1a20", "#24508c", "#2f6b40", "#5c2c78"].includes(hex) ? (b && C.TINCTURES[b.c3] && b.c3 !== b.c1 ? C.TINCTURES[b.c3].hex : YOU_FALLBACK) : hex;
+  const pick = ["#1c1a20", "#24508c", "#2f6b40", "#5c2c78"].includes(hex) ? (b && C.TINCTURES[b.c3] && b.c3 !== b.c1 ? C.TINCTURES[b.c3].hex : YOU_FALLBACK) : hex;
+  // v2.8.26 (polish): never a colour a great house already wears (a violet banner looked like House Vael's lands)
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = h => Object.values(C.HOUSES).every(H => { const a = rgb(h), c = rgb(H.color); return Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) > 45; });
+  const own = b ? [b.c1, b.c3, b.c2].map(k => C.TINCTURES[k] && C.TINCTURES[k].hex).filter(h => h && !["#1c1a20", "#24508c", "#2f6b40", "#5c2c78"].includes(h)) : [];
+  return [pick].concat(own, ["#e8e2d0", "#3fa7b5"]).find(h => /^#[0-9a-f]{6}$/i.test(h) && far(h)) || pick;
 }
 const colorOf = (s, liege) => liege === "you" ? youColor(s) : (C.HOUSES[liege] ? C.HOUSES[liege].color : "#666");
 
