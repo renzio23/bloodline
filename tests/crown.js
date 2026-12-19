@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave");
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8772/"); await page.waitForSelector("text=New life");
-    const ver = await page.locator("text=v2.8.11").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
+    const ver = await page.locator("text=v2.8.12").count(); if (!ver) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a sellsword with a big host of the dead, in a fight
@@ -37,7 +37,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (inFight && await page.locator('[data-a="move"][data-m="summon"]:not([disabled])').count()) {
       await tap('[data-a="move"][data-m="summon"]'); await shot("01-summon-fight");
       await tap('[data-a="sumpreset"][data-k="cheap"]'); await shot("02-summon-cheap");
-      await tap('[data-a="sumstep"]'); await tap('[data-a="sumcre"]'); await shot("03-summon-picked");
+      await tap('[data-a="sumstep"]'); await tap('[data-a="cmdpick"][data-k^="grp:"]'); await tap('.pickbox [data-a="sumcre"]'); await shot("03-summon-picked"); await tap('.pickbox [data-a="cmdpick"][data-k=""]');   // v2.8.12: who comes opens a picker
       // v1.8.42 (Renzio): a fight with no army: up to 3 big dead, no skeletons or ghouls, no companies; they guard you
       { const Q = await ev(() => { const s = window.__BL_UI.S, V = window.__BL_UI.V, sel = window.BL.clampSummon(s, V.sum, "fight"); return { sk: sel.skeleton + sel.ghoul, places: window.BL.fightPlaces(s, sel), archers: !!document.querySelector('#sheet [data-a="sumcre"][data-i="2"]'), slider: !!document.querySelector("#sumshare") }; });
         if (Q.sk || Q.places > 3 || Q.archers || Q.slider) errors.push(`${tag}: a one-on-one summon isn't big dead only (${JSON.stringify(Q)})`); }

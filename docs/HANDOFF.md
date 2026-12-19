@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.12 built (19 Dec; not pushed): the summon screen's command slots
+- Renzio: tapping the greater dead made them pop in and out of "Led by", the screen jumped, and it didn't look good. ui-fight.js `cmdSlots` replaces `dkLeadHtml`: one gold Leader slot and two Beside slots at fixed heights, each a button (`cmdpick`) that opens `cmdPicker`, a bottom sheet listing the greater dead and death knights with rank and strength. Picking the leader closes it; Beside stays open (up to two). Picking a greater one who isn't coming adds them. `creLines` replaces `creGroups`: one line per group ("The greater dead 2 of 2", names below) opening the same picker with All/None. The panel no longer changes height when you pick (only the Send button's text can wrap). tests/crown.js taps through the picker.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.11 built (19 Dec; not pushed): no repeated names, Book of the Dead in tabs
 - Renzio met a second Crowfoot after raising the first, and two Mad Hals. engine.js `BL.namesInUse` (dead, raised, captains, lieutenants, Pillars, fallen, plus `s.met`: every champion you've faced, last 300), `BL.freshName` (skips used names and prefers an unused nickname), `BL.freshBandit`. Champions, bandit contracts, captains, heir yard boys and common legends use them. 28 more nicknames, 14 more bandit chiefs; Crowfoot/Saltbeard are bandit names only now (not nicknames). In 40 bot lives, champions repeating one already met fell from 2,382 of 10,873 (22%) to 36 of 11,060 (0.3%).
 - Book of the Dead (his ask: too long): one tab per rank with counts (Sovereigns, Legends, Death knights, Revenants, Beasts, Gone); empty tabs hidden.

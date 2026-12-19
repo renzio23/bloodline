@@ -27,35 +27,52 @@ function hpBars(s) {
   return `<div class="barrow"><span>${esc(s.hero.name)}</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
   ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}` : ""}`;
 }
-/* v1.5: pick the death knight who leads the dead, and up to two who ride beside them */
-function dkLeadHtml(s, sel) {
-  // v2.8.5 (Renzio): the greater dead (fallen legends like Vesk, commanding revenants, warrior sovereigns) lead too, once they're coming
-  const H = s.hollow, G = BL.greaterIdx ? BL.greaterIdx(s).filter(i => (sel.creatures || []).includes(i)) : [];
-  if (!sel.deathknight && !G.length) return `<p class="tiny dim" style="margin:0">No knights chosen.</p>`;
-  const M = BL.marshal(s), cmd = BL.dkCommand(s, sel), gl = cmd.glead != null ? cmd.glead : null;
-  const chip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.dkNames[i])}${H.dkNames[i] === M ? " \u2605" : ""}</button>`;
-  const gchip = (i, a, on) => `<button class="chip ${on ? "on" : ""}" data-a="${a}" data-i="${i}">${esc(H.creatures[i].name)}${H.creatures[i].name === M ? " \u2605" : ""}</button>`;
-  const dkOn = sel.deathknight ? H.dkNames.map((n, i) => i) : [], restDk = gl != null ? dkOn : dkOn.filter(i => i !== sel.lead), restG = G.filter(i => i !== gl);
-  const what = gl != null ? (BL.marshalWhat ? BL.marshalWhat(H.creatures[gl]) : "") : BL.ubTitle(H.dkXp[sel.lead] || 0);
-  const coOn = gl != null ? cmd.co : (sel.co || []), gcoOn = gl != null ? (cmd.gco || []) : (sel.gco || []), full = coOn.length + gcoOn.length >= 2;
-  const riding = gl != null ? [H.creatures[gl].name, ...(cmd.gco || []).map(i => H.creatures[i].name), ...BL.summonDKs(s, sel).map(i => H.dkNames[i])] : BL.summonDKs(s, sel).map(i => H.dkNames[i]);
-  return `<p class="tiny" style="margin:6px 0 2px"><b>Led by</b> <span class="dim">${esc(what)}${cmd.marshal ? ", your marshal: twice the gift" : ""}</span></p>
-    <div class="row">${G.map(i => gchip(i, "sumglead", i === gl)).join("")}${dkOn.map(i => chip(i, "sumlead", gl == null && i === sel.lead)).join("")}</div>
-    <p class="tiny dim" style="margin:2px 0 0">${esc(C.DK_LEAD[cmd.rank].text)}</p>
-    ${restDk.length + restG.length && (restG.length || sel.deathknight > (gl != null ? 0 : 1)) ? `<p class="tiny" style="margin:6px 0 2px"><b>Beside them</b> <span class="dim">up to 2, half their gift each${full ? " \u00b7 full" : ""}</span></p><div class="row">${restG.map(i => gchip(i, "sumgco", gcoOn.includes(i))).join("")}${restDk.map(i => chip(i, "sumco", coOn.includes(i))).join("")}</div>` : ""}
-    <p class="tiny dim" style="margin:4px 0 0">Riding: ${esc(riding.join(", ") || "none")}.</p>`;
+/* v2.8.12 (Renzio: tapping the greater dead made them pop in and out of "Led by", the screen jumped, and it didn't look good):
+   three fixed slots, one Leader and two Beside them, each opening a picker; who comes is one line per group that opens a picker too.
+   The panel keeps the same height whatever you pick. */
+function cmdSlots(s, sel) {
+  const H = s.hollow, Gall = BL.greaterIdx ? BL.greaterIdx(s) : [];
+  if (!H.deathknight && !Gall.length) return "";
+  const M = BL.marshal(s), cmd = BL.dkCommand(s, sel), gl = cmd.glead != null ? cmd.glead : null, dkLead = gl == null && sel.deathknight && H.dkNames[sel.lead] != null ? sel.lead : null;
+  const sig = c => c && c.sov ? "\u265B" : c && c.fl ? "\u2720" : c ? "\u2625" : "\u2694";   // crown, cross, ankh, swords
+  const lead = gl != null ? { n: H.creatures[gl].name, sub: cap1(BL.marshalWhat ? BL.marshalWhat(H.creatures[gl]) : "greater dead"), g: sig(H.creatures[gl]) } : dkLead != null ? { n: H.dkNames[dkLead], sub: `Death knight \u00b7 ${BL.ubTitle(H.dkXp[dkLead] || 0)}`, g: sig(null) } : null;
+  const coN = (gl != null ? (cmd.gco || []).map(i => ({ n: H.creatures[i].name, g: sig(H.creatures[i]) })) : (sel.gco || []).filter(i => (sel.creatures || []).includes(i)).map(i => ({ n: H.creatures[i].name, g: sig(H.creatures[i]) })))
+    .concat((gl != null ? cmd.co : (sel.co || [])).filter(i => H.dkNames[i] != null).map(i => ({ n: H.dkNames[i], g: sig(null) }))).slice(0, 2);
+  const star = n => n === M ? ' <span class="pill gold" style="font-size:12px;padding:0 8px">Marshal</span>' : "";
+  const slot = (k, p, big) => `<button class="cslot${big ? " lead" : ""}${p ? "" : " empty"}" data-a="cmdpick" data-k="${k}">${p ? `<span class="cg">${p.g}</span><span class="grow" style="min-width:0"><b class="cn">${esc(p.n)}</b>${star(p.n)}${p.sub ? `<span class="tiny dim" style="display:block">${esc(p.sub)}</span>` : ""}</span>` : `<span class="cg">\uFF0B</span><span class="grow dim">${big ? "Choose who leads" : "Beside them"}</span>`}<span class="dim">\u203A</span></button>`;
+  return `<p class="tiny" style="margin:10px 0 4px"><b>Command</b> <span class="dim">the leader's gift, and half from each beside them</span></p>
+    ${slot("lead", lead, 1)}<div class="cslots2">${slot("co", coN[0])}${slot("co", coN[1])}</div>
+    <p class="tiny dim" style="margin:4px 0 0;min-height:36px">${esc(lead ? C.DK_LEAD[cmd.rank].text + (cmd.marshal ? " Your Marshal: twice the gift." : "") : "Nobody leads: the dead fight without a gift.")}</p>`;
 }
-/* v2.8.10 (Renzio: "i can have a lot of unique beasts and humanoids at the same time, how can we organize it?"): the named dead and beasts
-   as small chips in three groups (the greater dead who can lead, sovereigns, beasts and the rest), with All / None for each */
-function creGroups(s, sel, free, one) {
+function creLines(s, sel, free, one) {
   const H = s.hollow, G = new Set(BL.greaterIdx ? BL.greaterIdx(s) : []), rows = { g: [], v: [], b: [] };
   H.creatures.forEach((c, i) => { if (one && C.BIND[c.key] && c.key !== "bonegiant") return; (G.has(i) ? rows.g : c.sov ? rows.v : rows.b).push(i); });
-  const chip = i => { const c = H.creatures[i], hurt = BL.creHurt && BL.creHurt(s, c), on = sel.creatures.includes(i);
-    return `<button class="chip${on ? " on" : ""}" data-a="sumcre" data-i="${i}" ${hurt ? "disabled" : ""}>${on ? "\u2713 " : ""}${esc(c.name)}${hurt ? ` \u00b7 hurt, ${c.hurt - s.turn}s` : free ? "" : ` \u00b7 ${C.SUMMON_MANA[c.key] || 10}`}${one && c.key === "bonegiant" ? " \u00b7 2 places" : ""}</button>`; };
-  const grp = (k, name, L) => { if (!L.length) return ""; const n = L.filter(i => sel.creatures.includes(i)).length;
-    return `<p class="tiny" style="margin:10px 0 2px"><b>${name}</b> <span class="dim">${n} of ${L.length} coming${free ? "" : " \u00b7 mana each"}</span> <button class="chip" data-a="sumgrp" data-k="${k}" data-v="${n < L.length ? 1 : 0}" style="padding:2px 10px;font-size:12px">${n < L.length ? "All" : "None"}</button></p><div class="row">${L.map(chip).join("")}</div>`; };
   V.creG = rows;
-  return grp("g", "The greater dead", rows.g) + grp("v", "Sovereigns", rows.v) + grp("b", "Beasts and the rest", rows.b);
+  const line = (k, name, L) => { if (!L.length) return ""; const on = L.filter(i => sel.creatures.includes(i)), names = on.slice(0, 3).map(i => H.creatures[i].name).join(", ") + (on.length > 3 ? ` +${on.length - 3}` : "");
+    return `<button class="cline" data-a="cmdpick" data-k="grp:${k}"><span class="grow"><b>${name}</b> <span class="dim">${on.length} of ${L.length}</span><span class="tiny dim" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${on.length ? esc(names) : "None coming"}</span></span><span class="dim">\u203A</span></button>`; };
+  return `<p class="tiny" style="margin:10px 0 4px"><b>Who comes</b>${free ? "" : ' <span class="dim">mana each</span>'}</p>` + line("g", "The greater dead", rows.g) + line("v", "Sovereigns", rows.v) + line("b", "Beasts and the rest", rows.b);
+}
+// the picker: a sheet over the panel, so the panel itself never changes size
+function cmdPicker(s, sel, free, one) {
+  const k = V.cmdPick; if (!k) return "";
+  const H = s.hollow, M = BL.marshal(s), Gall = BL.greaterIdx ? BL.greaterIdx(s) : [], cmd = BL.dkCommand(s, sel), gl = cmd.glead != null ? cmd.glead : null;
+  const hurt = i => BL.creHurt && BL.creHurt(s, H.creatures[i]);
+  const crStr = c => c.fl && BL.flRankName ? `${BL.flRankName(c)} \u00b7 strength ${Math.round(c.pw)}` : c.sov && BL.sovRankName ? BL.sovRankName(s, c.sov) : `strength ${Math.round(c.pw || C.CREATURES[c.key].power)}`;
+  const row = (a, i, name, sub, on, dis) => `<button class="prow${on ? " on" : ""}" data-a="${a}" data-i="${i}" ${dis ? "disabled" : ""}><span class="grow"><b>${esc(name)}</b>${name === M ? ' <span class="pill gold" style="font-size:12px;padding:0 8px">Marshal</span>' : ""}<span class="tiny dim" style="display:block">${esc(sub)}</span></span><span class="ck">${on ? "\u2713" : ""}</span></button>`;
+  let title = "", body = "", hint = "";
+  if (k === "lead" || k === "co") {
+    const co = k === "co", coOn = gl != null ? cmd.co : (sel.co || []), gcoOn = sel.gco || [];
+    title = co ? "Beside them" : "Who leads"; hint = co ? "Up to two. Each gives half their gift. Tap again to send them back." : "The leader's gift shapes the whole host.";
+    const gRows = Gall.filter(i => !hurt(i) && !(co && i === gl)).map(i => row(co ? "sumgco" : "sumglead", i, H.creatures[i].name, crStr(H.creatures[i]), co ? gcoOn.includes(i) && (sel.creatures || []).includes(i) : i === gl));
+    const dRows = H.dkNames.map((n, i) => i).filter(i => !(co && gl == null && i === sel.lead && sel.deathknight)).map(i => row(co ? "sumco" : "sumlead", i, H.dkNames[i], `Death knight \u00b7 ${BL.ubTitle(H.dkXp[i] || 0)} \u00b7 ${H.dkXp[i] || 0} battles`, co ? coOn.includes(i) : gl == null && sel.deathknight && i === sel.lead));
+    body = (gRows.length ? `<h3 class="sub">The greater dead</h3>${gRows.join("")}` : "") + (dRows.length ? `<h3 class="sub">Death knights</h3>${dRows.join("")}` : "");
+  } else {
+    const g = k.slice(4), L = (V.creG && V.creG[g]) || [], n = L.filter(i => sel.creatures.includes(i)).length;
+    title = { g: "The greater dead", v: "Sovereigns", b: "Beasts and the rest" }[g] || "Who comes"; hint = `${n} of ${L.length} coming. Tap to send or keep home.`;
+    body = `<button class="chip" data-a="sumgrp" data-k="${g}" data-v="${n < L.length ? 1 : 0}" style="margin:0 0 6px">${n < L.length ? "All of them" : "None"}</button>` + L.map(i => { const c = H.creatures[i], h = hurt(i);
+      return row("sumcre", i, c.name, `${crStr(c)}${h ? ` \u00b7 hurt, ${c.hurt - s.turn} seasons` : free ? "" : ` \u00b7 ${C.SUMMON_MANA[c.key] || 10} mana`}${one && c.key === "bonegiant" ? " \u00b7 2 places" : ""}`, sel.creatures.includes(i), h); }).join("");
+  }
+  return `<div class="pickov" data-a="cmdpick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="cmdpick" data-k="">Done</button></div><p class="tiny dim" style="margin:0 0 8px">${esc(hint)}</p>${body}</div></div>`;
 }
 function sumGoInner(s, sel, where) {
   if (where === "host") { const H = s.hollow, n = (sel.skeleton || 0) + (sel.ghoul || 0) + (sel.deathknight || 0), nb = (sel.creatures || []).length, gc = BL.dkCommand(s, sel), ld = gc.glead != null ? gc.name : sel.deathknight && H.dkNames[sel.lead] ? H.dkNames[sel.lead] : null; return `<b>Send them</b><span>${fmt(n)} dead${nb ? ` + ${nb} beast${nb === 1 ? "" : "s"}` : ""}${ld ? ` · ${esc(ld)} leads` : " · no knight leads"}</span>`; }
@@ -81,9 +98,9 @@ function summonPanel(s, where) {
     <div class="row">${[["all", one ? "The strongest" : cap ? "As many as I can command" : free ? "All of them" : "Everything I can afford"], ["cheap", one ? "The cheapest" : "Only the cheap dead"], ...(H.creatures.length ? [["beasts", "Beasts only"]] : []), ...(s.lastSummon ? [["last", "Same as last time"]] : [])].map(([k, n]) => `<button class="chip" data-a="sumpreset" data-k="${k}" data-w="${where}">${n}</button>`).join("")}</div>
     ${one ? `<p class="tiny" style="margin:6px 0 0" data-places="${BL.fightPlaces(s, sel)}">Places <b>${BL.fightPlaces(s, sel)}/${C.FIGHT_PLACES}</b></p>` : `${step("skeleton", "Skeletons", H.skeleton)}${step("ghoul", "Ghouls", H.ghoul)}`}
     ${!one && (H.armSk || H.armGh) ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
-    ${H.deathknight ? dkLeadHtml(s, sel) : ""}
+    ${cmdSlots(s, sel)}
     ${cap && !one ? `<p class="tiny" style="margin:6px 0 0">Command <b id="sumcmd" style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
-    ${creGroups(s, sel, free, one)}
+    ${creLines(s, sel, free, one)}${cmdPicker(s, sel, free, one)}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" id="sumgo" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}>${sumGoInner(s, sel, where)}</button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }
 function pFight(s, f) {
