@@ -44,6 +44,19 @@ C.RENT_MULT = 1.5;
 const own = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.liege === "you" && !r.lord; };
 BL.rentFactor("prosper", (s, id) => "Prosperity (" + BL.prosTier(BL.prosOf(s, id)).toLowerCase() + ")", (s, id) => s.realm && s.realm.hold[id] ? BL.prosMult(s, id) : 1);
 BL.rentFactor("demesne", "Your demesne", (s, id) => own(s, id) ? C.RENT_MULT : 1);
+// v2.8.28 (Renzio, 20 Dec: "make it so I do get a lot of money if I do well; make it reflect how well I manage money and run the
+// kingdom"): the crown's city pays by how well the realm is run. Order = 40% how prosperous your lands are (average, from 30 up
+// to 80), 35% how many of your sworn lords are content (opinion 50+), 25% the people's favour (from 30 up to 90). Kingsreach's
+// rents run from x0.5 (a realm in disorder) to x1.25 (a realm run well): a badly run crown is poor, a well run one rich.
+BL.crownOrder = s => {
+  const mine = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === "you"), W = BL.sworn(s);
+  const pros = mine.length && BL.prosOf ? mine.reduce((a, id) => a + BL.prosOf(s, id), 0) / mine.length : 50;
+  const content = W.length ? W.filter(id => s.realm.hold[id].lord && s.realm.hold[id].lord.op >= 50).length / W.length : 1, fav = s.pop ? s.pop.fav : 50;
+  const parts = { pros: clamp((pros - 30) / 50, 0, 1), content, fav: clamp((fav - 30) / 60, 0, 1) };
+  return { score: 0.4 * parts.pros + 0.35 * parts.content + 0.25 * parts.fav, pros: Math.round(pros), content: W.length ? `${W.filter(id => s.realm.hold[id].lord && s.realm.hold[id].lord.op >= 50).length} of ${W.length}` : "none", fav: Math.round(fav) };
+};
+BL.crownMult = s => 0.5 + 0.75 * BL.crownOrder(s).score;
+BL.rentFactor("court", "How well the realm is run", (s, id) => id === "kingsreach" && s.title >= 6 && s.crown && s.crown.house === "you" ? BL.crownMult(s) : 1);
 
 function prosSeason(s) {
   const R = s.realm, mine = BL.direct(s), moved = [];

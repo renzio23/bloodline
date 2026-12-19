@@ -19,6 +19,15 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.28 built (20 Dec; not pushed): a King's gold follows how well the realm is run
+- Renzio: "tighten it", then "make it so I do get a lot of money if I do well (make it reflect how well I manage money and run the kingdom)". Kingsreach alone paid 18-28k a season whatever you did (base 8,800 x market 1.35 x demesne 1.5 x treasurer). prosper.js: a rent factor "How well the realm is run" on Kingsreach while you're King (`BL.crownOrder`, `BL.crownMult`): order = 40% your lands' average prosperity (30 to 80), 35% sworn lords content (opinion 50+), 25% the people's favour (30 to 90); Kingsreach pays x0.5 (disorder) to x1.25 (run well). Treasury says it in a line: "How well the realm is run: 60% (prosperity 53, content lords 20 of 42, the people 92), so Kingsreach pays x0.95".
+- Bot kings (who run their realms badly: prosperity ~50, few content lords): income 22-46k a season (was 32-47k); a realm in disorder with 25k men now runs short. A well-run realm (prosperity 80, every lord content, beloved): about 55-60k.
+- Treasury: "1 held, 0 paying tribute" now "1 held".
+- Gate (v2.8.27 + v2.8.28 together): modcheck clean, 15 phone tests passed (length 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors; ui, realm and length re-run and LORD=1 fuzz 120 lives after the last Treasury change.
+
+## v2.8.27 built (20 Dec; not pushed): the realm map looks like a map
+- Renzio: "it looks kinda puzzly"; his pick: same layout, a map look. map.js `realm()` redrawn, same provinces and keeps in the same places, tapping unchanged: ragged coastlines (each edge wobbles the same from both sides, `jitter`; coasts twice as much as borders) with shallows, land in an earth colour with each house's colour as a soft wash, borders as dashed lines (yours solid in your colour, the selected one white), terrain drawn in on a seeded grid (the Greyspine's peaks, Duskmere's reeds, hills in the north and Kessmoor, trees in the Riverholds, fields in the Crownlands and the Sunvale) and around each keep by its ground, roads between each keep and its two nearest, wave marks on the sea, a compass. Icons: a castle (bigger, with a flag, for a seat), a tower for a keep, two roofs for a town, a walled city for Kingsreach; each has a finger-sized tap area. Province names in spaced capitals. The lake between Kessmoor, the Wintermarch and the Riverholds was always a gap between the provinces; it now reads as a lake.
+
 ## v2.8.26 built (20 Dec; not pushed): Home asks only for what needs you (from the early-game walk)
 - tools/audit/early.js lives (each start region, years 1-8), walked page by page.
 - The chapter's threat when you'd likely lose (under 30%: Black Corran "Deadly", 47 vs 33, on a year-2 Nobody's Home): the line adds "grow stronger first" and the button is a quiet "Look", not a red "Face". At 30%+ it's as before.

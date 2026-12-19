@@ -17,46 +17,120 @@ function youColor(s) {
 const colorOf = (s, liege) => liege === "you" ? youColor(s) : (C.HOUSES[liege] ? C.HOUSES[liege].color : "#666");
 
 /* ---------- the realm ---------- */
+/* v2.8.27 (Renzio, 20 Dec: "it looks kinda puzzly"; his pick: same layout, a map look): the same provinces and keeps where they
+   always were, drawn like a map. Ragged coasts with shallows, borders as dashed lines over a soft wash of each house's colour,
+   terrain drawn in (the Greyspine's peaks, Duskmere's fens, the north's hills, forests, the south's fields), roads between the
+   keeps, and icons: a castle for a castle (bigger for a seat), a tower for a keep, roofs for a town, a walled city. Tapping a
+   province or a keep works as before. Everything is seeded from the map's own coordinates, so it never changes between draws. */
+const H32 = (x, y, k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+const PTS = str => str.trim().split(/\s+/).map(p => p.split(",").map(Number));
+const EK = (a, b) => { const A = a.join(","), B = b.join(","); return A < B ? A + "|" + B : B + "|" + A; };
+function jitter(a, b, amp) {   // the same wobble whichever side draws the edge
+  const sw = a.join(",") > b.join(","), p = sw ? b : a, q = sw ? a : b, len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  const n = Math.max(1, Math.round(len / 5)), nx = -(q[1] - p[1]) / len, ny = (q[0] - p[0]) / len, out = [];
+  for (let i = 1; i < n; i++) { const tt = i / n, x = p[0] + (q[0] - p[0]) * tt, y = p[1] + (q[1] - p[1]) * tt;
+    const d = amp * (H32(Math.round(x), Math.round(y), 1) * 0.65 + H32(Math.round(x / 4), Math.round(y / 4), 2) * 0.35) * Math.min(1, Math.sin(Math.PI * tt) * 2.2);
+    out.push([x + nx * d, y + ny * d]); }
+  return sw ? out.reverse() : out;
+}
+let GEO = null;
+function geo() {
+  if (GEO) return GEO;
+  const shapes = [];
+  for (const p of Object.keys(C.PROVINCES)) for (const s of C.PROVINCES[p].pts.split("|")) shapes.push({ p, P: PTS(s) });
+  const wild = { p: null, P: PTS(C.WILDS.pts) }, cnt = {};
+  for (const S of shapes.concat([wild])) S.P.forEach((a, i) => { const k = EK(a, S.P[(i + 1) % S.P.length]); cnt[k] = (cnt[k] || 0) + 1; });
+  const path = S => { let d = ""; S.P.forEach((a, i) => { const b = S.P[(i + 1) % S.P.length], amp = cnt[EK(a, b)] > 1 ? 1.6 : 3.2; for (const [x, y] of [a].concat(jitter(a, b, amp))) d += (d ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }); return d + "Z"; };
+  for (const S of shapes) S.d = path(S); wild.d = path(wild);
+  const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const provAt = (x, y) => { for (const S of shapes) if (inPoly(S.P, x, y)) return S.p; return null; };
+  const H = Object.keys(C.HOLDINGS).map(id => ({ id, h: C.HOLDINGS[id] })), near = (x, y, r) => H.some(o => Math.hypot(o.h.x - x, o.h.y - y) < r);
+  const labs = Object.keys(C.PROVINCES).map(p => C.PROVINCES[p].lab), nearLab = (x, y) => labs.some(([lx, ly]) => Math.abs(lx - x) < 30 && Math.abs(ly - y) < 9);
+  // terrain: each province's own look, scattered on a jittered grid; around each keep, the keep's own ground
+  const LOOK = { spine: "peak", winter: "hill", kess: "hill", dusk: "reed", river: "tree", crown: "field", sun: "field", salt: null };
+  const glyph = (kind, x, y) => kind === "peak" ? `<path d="M${(x - 3.4).toFixed(1)},${(y + 2).toFixed(1)} L${x.toFixed(1)},${(y - 3.6).toFixed(1)} L${(x + 3.4).toFixed(1)},${(y + 2).toFixed(1)}Z" fill="#5d5862" stroke="#1a171d" stroke-width=".4"/><path d="M${(x - 1.2).toFixed(1)},${(y - 1.6).toFixed(1)} L${x.toFixed(1)},${(y - 3.6).toFixed(1)} L${(x + 1.2).toFixed(1)},${(y - 1.6).toFixed(1)}" fill="#cfc8d4" opacity=".55"/>`
+    : kind === "hill" ? `<path d="M${(x - 3.2).toFixed(1)},${(y + 1).toFixed(1)} Q${x.toFixed(1)},${(y - 3).toFixed(1)} ${(x + 3.2).toFixed(1)},${(y + 1).toFixed(1)}" fill="none" stroke="#7a6e55" stroke-width=".7" opacity=".75"/>`
+    : kind === "tree" ? `<circle cx="${(x - 1.1).toFixed(1)}" cy="${y.toFixed(1)}" r="1.7" fill="#22362a"/><circle cx="${(x + 1.2).toFixed(1)}" cy="${(y + .5).toFixed(1)}" r="1.5" fill="#2a4232"/>`
+    : kind === "reed" ? `<path d="M${x.toFixed(1)},${y.toFixed(1)} l0,-3 M${(x + 1.4).toFixed(1)},${y.toFixed(1)} l.7,-2.4 M${(x - 1.4).toFixed(1)},${y.toFixed(1)} l-.7,-2.4" stroke="#557a63" stroke-width=".5"/>`
+    : kind === "field" ? `<path d="M${(x - 2.4).toFixed(1)},${y.toFixed(1)} h4.8 M${(x - 2.4).toFixed(1)},${(y + 1.4).toFixed(1)} h4.8" stroke="#6e6a3e" stroke-width=".45" opacity=".7"/>` : "";
+  let ter = "";
+  for (let gx = 8; gx < 356; gx += 11) for (let gy = 60; gy < 436; gy += 10) {
+    const x = gx + H32(gx, gy, 3) * 4, y = gy + H32(gx, gy, 4) * 4, p = provAt(x, y); if (!p || !LOOK[p]) continue;
+    if (H32(gx, gy, 5) < (LOOK[p] === "peak" ? -0.3 : LOOK[p] === "field" ? 0.15 : 0.05)) continue;
+    if (near(x, y, 8) || nearLab(x, y)) continue;
+    ter += glyph(LOOK[p], x, y);
+  }
+  const KEEP = { forest: "tree", hills: "hill", pass: "peak", marsh: "reed" };
+  for (const o of H) { const k = KEEP[o.h.terrain]; if (!k) continue;
+    for (let i = 0; i < 4; i++) { const an = (H32(o.h.x, o.h.y, 10 + i) + 1) * Math.PI, r = 9 + Math.abs(H32(o.h.x, o.h.y, 20 + i)) * 5, x = o.h.x + Math.cos(an) * r, y = o.h.y + Math.sin(an) * r;
+      if (provAt(x, y) && !near(x, y, 7) && !nearLab(x, y)) ter += glyph(k, x, y); } }
+  // roads: each mainland keep to its two nearest within a day's ride, curved a little
+  const main = H.filter(o => o.h.prov !== "salt"), seen = {}; let roads = "";
+  for (const o of main) {
+    const L = main.filter(q => q !== o).map(q => ({ q, d: Math.hypot(q.h.x - o.h.x, q.h.y - o.h.y) })).filter(z => z.d < 58).sort((a, b) => a.d - b.d).slice(0, 2);
+    for (const { q } of L) { const k = [o.id, q.id].sort().join("|"); if (seen[k]) continue; seen[k] = 1;
+      const mx = (o.h.x + q.h.x) / 2 + H32(o.h.x, q.h.y, 7) * 5, my = (o.h.y + q.h.y) / 2 + H32(q.h.x, o.h.y, 8) * 5;
+      roads += `M${o.h.x},${o.h.y} Q${mx.toFixed(1)},${my.toFixed(1)} ${q.h.x},${q.h.y}`; } }
+  // the sea: a few wave marks
+  let waves = "";
+  for (let i = 0; i < 46; i++) { const x = 6 + Math.abs(H32(i, 1, 30)) * 348, y = 70 + Math.abs(H32(i, 2, 31)) * 366; if (provAt(x, y) || provAt(x + 6, y) || provAt(x - 6, y)) continue; waves += `M${(x - 3).toFixed(1)},${y.toFixed(1)} q1.5,-1.6 3,0 t3,0`; }
+  return (GEO = { shapes, wild, ter, roads, waves });
+}
+const castleD = (x, y, s) => `M${x - s},${y + s} V${y - s * .3} h${s * .45} V${y - s} h${s * .45} V${y - s * .55} h${s * .2} V${y - s} h${s * .45} V${y - s * .3} h${s * .45} V${y + s}Z`;
+const towerD = (x, y, s) => `M${x - s * .6},${y + s} V${y - s * .7} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} V${y + s}Z`;
+const roofD = (x, y, s) => `M${x - s},${y + s * .8} V${y - s * .1} L${x},${y - s} L${x + s},${y - s * .1} V${y + s * .8}Z`;
 function realm(s, sel) {
-  const R = s.realm, you = youColor(s);
+  const R = s.realm, you = youColor(s), G = geo();
   const teeth = [[40, 70], [150, 62], [300, 55], [335, 80]];
   let peaks = "";
   for (let i = 0; i < teeth.length - 1; i++) {
-    const [x1, y1] = teeth[i], [x2, y2] = teeth[i + 1], n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 11);
-    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; peaks += `M${(x - 5).toFixed(1)},${(y + 1).toFixed(1)} L${x.toFixed(1)},${(y - 7).toFixed(1)} L${(x + 5).toFixed(1)},${(y + 1).toFixed(1)}`; }
+    const [x1, y1] = teeth[i], [x2, y2] = teeth[i + 1], n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 9);
+    for (let k = 0; k < n; k++) { const tt = (k + 0.5) / n, x = x1 + (x2 - x1) * tt, y = y1 + (y2 - y1) * tt, h = 7 + (k % 3) * 1.5; peaks += `M${(x - 5).toFixed(1)},${(y + 1.5).toFixed(1)} L${x.toFixed(1)},${(y - h).toFixed(1)} L${(x + 5).toFixed(1)},${(y + 1.5).toFixed(1)}Z`; }
   }
-  const polys = Object.keys(C.PROVINCES).map(p => {
-    const P = C.PROVINCES[p], own = BL.provOwner(s, p), col = colorOf(s, own), on = sel === p, mine = own === "you";
-    return P.pts.split("|").map(pts => `<polygon points="${pts}" fill="${col}" fill-opacity="${on ? 0.62 : 0.4}" stroke="${on ? "#fff" : mine ? you : "#0b0a0d"}" stroke-width="${on ? 2.2 : mine ? 2 : 1.1}" stroke-linejoin="round" data-a="prov" data-id="${p}" style="cursor:pointer"/>`).join("");
-  }).join("");
-  const labels = Object.keys(C.PROVINCES).map(p => { const P = C.PROVINCES[p]; return `<text x="${P.lab[0]}" y="${P.lab[1]}" class="mlab" text-anchor="middle" pointer-events="none">${esc(P.short)}</text>`; }).join("");
+  const all = G.shapes.map(S => S.d).join("");
+  const wash = G.shapes.map(S => { const own = BL.provOwner(s, S.p), col = colorOf(s, own), on = sel === S.p; return `<path d="${S.d}" fill="${col}" fill-opacity="${on ? 0.42 : 0.24}" data-a="prov" data-id="${S.p}" style="cursor:pointer"/>`; }).join("");
+  const borders = G.shapes.map(S => { const own = BL.provOwner(s, S.p), on = sel === S.p, mine = own === "you"; return on || mine ? "" : `<path d="${S.d}" fill="none" stroke="#e9dcbc" stroke-opacity=".32" stroke-width=".8" stroke-dasharray="2.6 1.8" pointer-events="none"/>`; }).join("")
+    + G.shapes.filter(S => BL.provOwner(s, S.p) === "you" && sel !== S.p).map(S => `<path d="${S.d}" fill="none" stroke="${you}" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`).join("")
+    + G.shapes.filter(S => sel === S.p).map(S => `<path d="${S.d}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" pointer-events="none"/>`).join("");
+  const labels = Object.keys(C.PROVINCES).map(p => { const P = C.PROVINCES[p]; return `<text x="${P.lab[0]}" y="${P.lab[1]}" class="mlab" text-anchor="middle" pointer-events="none">${esc(P.short.toUpperCase())}</text>`; }).join("");
   const marks = Object.keys(R.hold).map(id => {
     const H = C.HOLDINGS[id], r = R.hold[id], fallen = BL.isFallen && BL.isFallen(s, id), col = fallen ? "#5c636b" : colorOf(s, r.liege), mine = r.liege === "you";
-    const stroke = mine ? "#fff" : "#0b0a0d", sw = mine ? 1.4 : 0.9;
-    let m = H.kind === "city" ? `<circle cx="${H.x}" cy="${H.y}" r="5.2" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/><circle cx="${H.x}" cy="${H.y}" r="2" fill="#0b0a0d"/>`
-      : H.kind === "town" ? `<circle cx="${H.x}" cy="${H.y}" r="3.6" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>`
-      : `<rect x="${H.x - (H.seat ? 4.5 : 3.4)}" y="${H.y - (H.seat ? 4.5 : 3.4)}" width="${H.seat ? 9 : 6.8}" height="${H.seat ? 9 : 6.8}" fill="${col}" stroke="${stroke}" stroke-width="${sw}"${H.seat ? ' rx="1"' : ""}/>`;
-    if (r.trouble) m += `<text x="${H.x + 5}" y="${H.y - 3}" class="mwarn">!</text>`;
-    if (R.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) m += `<circle cx="${H.x}" cy="${H.y}" r="8" fill="none" stroke="#ea6767" stroke-width="1.3" stroke-dasharray="2 2"/>`;
-    if (fallen) m += `<circle cx="${H.x}" cy="${H.y}" r="7.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
-    if (r.fled) m += `<circle cx="${H.x - 5}" cy="${H.y - 5}" r="1.8" fill="#a796ff"/>`;
-    // v1.8.30: a gold mine always shows a gold diamond; a selected province names each keep's source under it
+    const stroke = mine ? "#fff" : "#0b0a0d", sw = mine ? 1.1 : 0.7, x = H.x, y = H.y;
+    let m = H.kind === "city" ? `<circle cx="${x}" cy="${y}" r="6.4" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>${[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return `<rect x="${(x + Math.cos(a) * 6.4 - 1.7).toFixed(1)}" y="${(y + Math.sin(a) * 6.4 - 1.7).toFixed(1)}" width="3.4" height="3.4" fill="${col}" stroke="${stroke}" stroke-width="${sw * 0.8}"/>`; }).join("")}<path d="${castleD(x, y, 2.6)}" fill="#0b0a0d" opacity=".75"/>`
+      : H.kind === "castle" ? `<path d="${castleD(x, y, H.seat ? 5.4 : 4.2)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>${H.seat ? `<path d="M${x},${y - 5.4} v-4.2 l3.2,1.1 l-3.2,1.1" fill="${col}" stroke="${stroke}" stroke-width=".5"/>` : ""}`
+      : H.kind === "town" ? `<path d="${roofD(x - 1.6, y + .6, 3)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${roofD(x + 2.2, y - .4, 2.6)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`
+      : `<path d="${towerD(x, y, 4)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    m = `<circle cx="${x}" cy="${y}" r="8" fill="transparent"/>` + m;   // a finger-sized target
+    if (r.trouble) m += `<text x="${x + 5.5}" y="${y - 4}" class="mwarn">!</text>`;
+    if (R.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) m += `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#ea6767" stroke-width="1.3" stroke-dasharray="2 2"/>`;
+    if (fallen) m += `<circle cx="${x}" cy="${y}" r="8.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
+    if (r.fled) m += `<circle cx="${x - 6}" cy="${y - 6}" r="1.8" fill="#a796ff"/>`;
     const src = BL.srcOf ? BL.srcOf(id) : C.HOLDING_RES[id];
-    if (src === "gold") m += `<path d="M${H.x + 6},${H.y + 2} l2.6,2.6 l-2.6,2.6 l-2.6,-2.6 z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".6" pointer-events="none"/>`;
-    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${H.x}" y="${H.y + 12}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${H.x}" y="${H.y + 19}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
+    if (src === "gold") m += `<path d="M${x + 6.5},${y + 2} l2.6,2.6 l-2.6,2.6 l-2.6,-2.6 z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".6" pointer-events="none"/>`;
+    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${x}" y="${y + 13}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${x}" y="${y + 20}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
     return `<g data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
   }).join("");
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">
-  <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff14" stroke-width="2"/></pattern>
-  <radialGradient id="sea" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#16222d"/><stop offset="1" stop-color="#0b1117"/></radialGradient></defs>
+  <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff12" stroke-width="2"/></pattern>
+  <radialGradient id="sea" cx="45%" cy="50%" r="75%"><stop offset="0" stop-color="#18283a"/><stop offset="1" stop-color="#0a1219"/></radialGradient>
+  <radialGradient id="land" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3a3628"/><stop offset="1" stop-color="#2a2720"/></radialGradient></defs>
   <rect width="360" height="440" fill="url(#sea)"/>
-  <polygon points="${C.WILDS.pts}" fill="#2a2730"/><polygon points="${C.WILDS.pts}" fill="url(#hatch)"/>
+  <path d="${G.waves}" fill="none" stroke="#5d7f9a" stroke-width=".5" opacity=".45" pointer-events="none"/>
+  <path d="${all}${G.wild.d}" fill="none" stroke="#2f5670" stroke-width="7" stroke-linejoin="round" opacity=".35" pointer-events="none"/>
+  <path d="${all}${G.wild.d}" fill="none" stroke="#4b7d99" stroke-width="2.6" stroke-linejoin="round" opacity=".45" pointer-events="none"/>
+  <path d="${G.wild.d}" fill="#24222a"/><path d="${G.wild.d}" fill="url(#hatch)"/>
+  <path d="${all}" fill="url(#land)"/>
+  ${G.ter ? `<g pointer-events="none">${G.ter}</g>` : ""}
+  ${wash}
+  <path d="${G.roads}" fill="none" stroke="#b29a6c" stroke-width=".8" stroke-dasharray="2.2 1.6" opacity=".55" pointer-events="none"/>
+  <path d="${C.RIVER}" fill="none" stroke="#1d3446" stroke-width="3.6" stroke-linecap="round" pointer-events="none"/>
+  <path d="${C.RIVER}" fill="none" stroke="#6a9cc2" stroke-width="1.8" stroke-linecap="round" opacity=".9" pointer-events="none"/>
+  ${borders}
+  <path d="${peaks}" fill="#6a6370" stroke="#141217" stroke-width=".6" stroke-linejoin="round" pointer-events="none"/>
   <text x="190" y="32" class="mwild" text-anchor="middle">Beyond the Teeth</text>
   ${s.dark && s.dark.come && !s.dark.broken ? `<text x="190" y="48" class="mwild" text-anchor="middle" fill="#b9c2ca">${esc(C.DARK_NAME.replace(/^the /, "The "))} ${s.dark.lost ? "holds the realm" : "comes south"}</text>` : ""}
-  ${polys}
-  <path d="${C.RIVER}" fill="none" stroke="#5f8fb4" stroke-width="2" stroke-linecap="round" opacity=".85" pointer-events="none"/>
-  <path d="${peaks}" fill="#6f6875" stroke="#1a171d" stroke-width=".6" pointer-events="none"/>
   ${labels}${marks}
+  <g transform="translate(336 404)" pointer-events="none" opacity=".75"><path d="M0,-11 L2.4,0 L0,11 L-2.4,0Z" fill="#d8cfb2"/><path d="M-11,0 L0,-2.4 L11,0 L0,2.4Z" fill="#8d8594"/><text x="0" y="-13" class="mwild" text-anchor="middle" style="font-size:7px">N</text></g>
   <text x="352" y="434" class="mwild" text-anchor="end">Thalmere</text>
 </svg>`;
 }
