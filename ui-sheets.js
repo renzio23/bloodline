@@ -182,6 +182,7 @@ function renderSheet(name) {
       <button class="btn" data-a="importtext"><b>Import pasted save</b></button></div>${close}`;
   } else if (name === "pick") h = renderPick(s);
   else if (name === "night") h = sheetNight(s);
+  else if (name === "dark") h = sheetDark(s);
   else if (name === "send") h = sheetSend(s);
   else if (name === "captain") h = sheetCaptain(s);
   else if (name === "officers") h = officersSheet(s) + close;

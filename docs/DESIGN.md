@@ -436,3 +436,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - v2.8.13 (Renzio, 19 Dec): Lord around year 8, not 11. Warlord 350 men + win vs 200+, Lord 500 men; sellsword contracts pay 25% more until Lord.
 - v2.8.14 (Renzio, 19 Dec): squires have one talent (sword/command/statecraft/whispers/letters); legend at sword A on your Pillars, Starbearer at S for a Halloran when none lives; trained legends rise past the cap of 7 (the cap stops random ones only); ask houses/lords for wards.
 - v2.8.15 (Renzio, 19 Dec): trade by rank. Lord: lords of your own provinces. High Lord, or holding a province seat: the great houses too (opinion 0+).
+- v2.8.17 (19 Dec, his idea, my shape): the Unburied are agents too. Thinking dead go by name (rank sets the odds), mindless go 20 at a time on simple jobs; paid in mana, never talk; a failure is usually driven off, sometimes destroyed; out for the season. Beasts and sovereigns are too big to hide.

@@ -11,6 +11,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.17 built (19 Dec; not pushed): the Unburied as agents
+- His ask: send the Unburied on missions; skeletons and ghouls on simple jobs, the thinking dead on clever ones (spy, steal gold or crops). shadows.js: BL.deadAgents. Thinking dead by name (death knights skill 4-6 by rank, wights 5, revenants 5-6, fallen legends 7): spy, scout, sabotage, steal a book, assassinate, and new "Rob a treasury" (C.MISSIONS.rob, gold). Bands of 20 skeletons or ghouls (skill 3): scout, sabotage, new "Carry off grain" (C.MISSIONS.raid, food). Beasts and sovereigns never go.
+- Paid in mana (BL.deadMana: bands 6, rob 8, else 60% of a shadow's). Never caught alive, never talk: a failure is driven off (suspicion +5/+6) or destroyed (15% thinking, 50% bands; removed from the Hollow, the Book of the Dead marks them gone). Out for the season: BL.clampSummon leaves them out of summons and hunts.
+- UI: Night page "Send into the dark" (darkCard) opens sheet "dark" (sheetDark): the Envoy's shadows (moved here from the missions pop-up), "Send a shadow", the thinking dead, the bands; each opens the mission planner for them (data-a darkmis). Dead-only jobs only show when one of the dead is free.
+- tests/intrigue.js opens the shadows from "dark"; it also resets hero.mind before queueing mind_found (the adventure can now find the Mind first under the seed).
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.16 built (19 Dec; not pushed): council desks, puppet lords
 - Puppet lords (turned by the Mind) only take open-lord missions: spy, scout, envoy, turn (C.PUPPET_OK in intrigue.js; his catch "lords are too well known to be plants").
 - Tapping a council seat opens that seat's desk (his ask): its asks (askRow, answerable there), last 3 reports from the court log, "Their work" buttons per seat (Steward: treasury; Master-at-arms: recruit, army; Spymaster: missions, agents; High Justice: the Watch; Scholar: war books; Right Hand: your lords). The old details (skill, traits, authority, audit, reward, dismiss) fold under "About them".

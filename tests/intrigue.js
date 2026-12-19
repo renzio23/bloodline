@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.8.16"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.8.17"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -63,13 +63,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="misopen"]'); await tap('[data-a="misset"][data-v="plant"]'); await tap('[data-a="misset"][data-v="church"]'); await tap('[data-a="misgo"]');
     // v1.8.40 (Renzio): the Envoy's shadows: mana not gold, never envoys, his free hand or your command
     await ev(() => { const s = window.__BL_UI.S; s.hero.necro = Math.max(s.hero.necro, 1e6); s.hero.lore = Math.max(s.hero.lore, 5); s.hero.mana = Math.max(s.hero.mana, 200); window.__BL_UI.render(); });
-    await tap('[data-a="misopen"]');
-    if (!(await has('#sheet [data-shadows]'))) errors.push(`${tag}: no shadows on the missions page`); else {
+    await ev(() => { window.__BL_UI.V.sheet = "dark"; window.__BL_UI.render(); }); await page.waitForTimeout(120);   // v2.8.17: the shadows live on the Night page's "Into the dark"
+    if (!(await has('#sheet [data-shadows]'))) errors.push(`${tag}: no shadows in the dark`); else {
       await shot("09b-shadows"); await tap('[data-a="shmode"][data-v="free"]');
       if ((await ev(() => window.BL.shadowMode(window.__BL_UI.S))) !== "free") errors.push(`${tag}: free hand didn't take`);
       await tap('[data-a="shmode"][data-v="command"]');
       if (await ev(() => window.BL.operatives(window.__BL_UI.S, "envoy").some(o => o.shadow))) errors.push(`${tag}: a shadow can carry an envoy's words`);
-      await tap('[data-a="misset"][data-v="spy"]'); await page.locator('#sheet [data-a="misset"][data-k="key"][data-v]:not([data-v=""])').first().click(); await page.waitForTimeout(120);
+      await tap('#sheet [data-a="darkmis"][data-ref=""]'); await tap('[data-a="misset"][data-v="spy"]'); await page.locator('#sheet [data-a="misset"][data-k="key"][data-v]:not([data-v=""])').first().click(); await page.waitForTimeout(120);
       const B = await ev(() => ({ mana: window.__BL_UI.S.hero.mana, gold: window.__BL_UI.S.gold }));
       if (!(await has('#sheet [data-a="misgo"][data-ref^="sh:"]'))) errors.push(`${tag}: no shadow to send`); else {
         await shot("09c-shadow-send"); await tap('#sheet [data-a="misgo"][data-ref^="sh:"]');
@@ -118,7 +118,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!(await page.locator('#sheet [data-a="advarea"]').count())) errors.push(`${tag}: no area tabs on the adventurers page`);
       await tap('#sheet [data-a="advkey"]'); await shot("16b-adv-place"); await tap('[data-a="go"][data-id="adventure"]'); await shot("17-adv-peril"); if (await has('[data-a="choose"]')) { await tap('[data-a="choose"] >> nth=1'); await shot("18-adv-result"); } await resolve(); }
     // the Mind
-    await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.queue = ["mind_found:companion"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, X = window.BL._; window.__BL_UI.V.sheet = null; s.hero.mind = -1; s.queue = ["mind_found:companion"]; s.flow = "events"; X.nextQueued(s); window.__BL_UI.render(); });
     if (await need('[data-a="choose"]', "mind found")) { await shot("19-mind-found"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.hero.mind = 750; s.hero.mana = window.BL.maxMana(s); window.BL.addPrisoner(s, { name: "Lord Ulric Garrow", kind: "head", house: "garrow", val: 3000 }); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]'); await P.has('[data-a="mindopen"]'); await page.locator('[data-a="mindopen"]').first().scrollIntoViewIfNeeded(); await shot("20-mind-card");

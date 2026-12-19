@@ -112,5 +112,122 @@ function envoySeason(s) {
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.dead) envoySeason(s); };
 
+/* v2.8.17 (Renzio: "skeletons and ghouls can carry out simple tasks while the humanoid intelligent ones can do more advanced tasks
+   like spy and steal money or crops"): your own dead as agents, beside the Envoy's shadows. The thinking dead (death knights, wights,
+   revenants, fallen legends) go by name: spy, scout, burn, steal a book, rob a treasury, kill. Skeletons and ghouls go twenty at a
+   time on simple jobs: scout, burn, carry off grain. Paid in mana, never caught alive and never talk; a failure is usually just driven
+   off (suspicion), now and then destroyed. Out for the season: they can't be summoned or hunt. Beasts and sovereigns don't go. */
+Object.assign(C.MISSIONS, {
+  rob: { cost: 0, name: "Rob a treasury", kind: "spy", base: 0.55, left: 1, tgt: "house", dead: 1, blame: 6, desc: "One of your thinking dead walks into a great house's counting room at night. A purse of gold, and a house that counts twice from now on." },
+  raid: { cost: 0, name: "Carry off grain", kind: "blade", base: 0.6, left: 1, tgt: "house", dead: 1, band: 1, blame: 4, desc: "Twenty of your dead empty a house's outlying barns by night. Food for you; the farmers will talk." }
+});
+C.DEAD_OK = { spy: 1, scout: 1, sabotage: 1, steal: 1, assassinate: 1, rob: 1 };
+C.BAND_OK = { scout: 1, sabotage: 1, raid: 1 };
+C.BAND_N = 20;
+const isUd = ref => String(ref || "").startsWith("ud:");
+const udOut = s => (s.intr ? s.intr.missions : []).filter(m => isUd(m.ref));
+BL.deadAway = s => udOut(s).map(m => m.ref);
+const thinking = c => c && !c.sov && (c.fl || c.key === "revenant" || c.key === "wight");
+BL.deadAgents = function (s) {
+  if (!s.origin || !s.hollow || !s.intr || s.title < 4) return [];
+  const H = s.hollow, away = BL.deadAway(s), out = [];
+  (H.dkNames || []).forEach((n, i) => out.push({ ref: "ud:dk:" + n, name: n, skill: 4 + BL.ubRank((H.dkXp || [])[i] || 0), what: `death knight, ${BL.ubTitle((H.dkXp || [])[i] || 0)}` }));
+  for (const c of H.creatures || []) if (thinking(c) && c.name) out.push({ ref: "ud:cr:" + c.name, name: c.name, skill: c.fl ? 7 : c.key === "revenant" ? 5 + ((c.cmd || 0) >= 4 ? 1 : 0) : 5, what: c.fl ? "fallen legend" : c.key === "revenant" ? "revenant" : "wight" });
+  const bandFree = k => (H[k] || 0) - C.BAND_N * away.filter(r => r === "ud:band:" + k).length >= C.BAND_N;
+  for (const k of ["skeleton", "ghoul"]) if ((H[k] || 0) >= C.BAND_N) out.push({ ref: "ud:band:" + k, name: `${C.BAND_N} ${k === "skeleton" ? "skeletons" : "ghouls"}`, skill: 3, band: 1, what: "a band", free: bandFree(k) });
+  for (const o of out) if (!o.band) o.free = !away.includes(o.ref);
+  return out;
+};
+const udOf = (s, ref) => BL.deadAgents(s).find(o => o.ref === ref) || null;
+BL.deadMana = (s, type, key, ref) => String(ref).startsWith("ud:band:") ? 6 : type === "rob" ? 8 : Math.max(3, Math.round(BL.shadowMana(s, type, key) * 0.6));
+const _ops2 = BL.operatives;
+BL.operatives = function (s, type) {
+  const M = C.MISSIONS[type], out = M && M.dead ? [] : _ops2(s, type);
+  if (!M) return out;
+  for (const o of BL.deadAgents(s)) if (o.free && (o.band ? C.BAND_OK[type] : C.DEAD_OK[type]))
+    out.push({ ref: o.ref, name: `${o.name} (${o.what})`, skill: o.skill, kind: M.kind, dead: 1,
+      desc: o.band ? "Clumsy but cheap. Never talk. A failure leaves bones in a field: more suspicion." : "Never caught alive and never talk. A failure is usually just driven off; now and then destroyed." });
+  return out;
+};
+const _who2 = BL.missionWho;
+BL.missionWho = function (s, ref) { if (!isUd(ref)) return _who2(s, ref); const o = udOf(s, ref); return o ? { name: o.name, skill: o.skill } : null; };
+const _cost2 = BL.missionCost;
+BL.missionCost = function (s, type, key) { return C.MISSIONS[type] && C.MISSIONS[type].dead ? 0 : _cost2.apply(this, arguments); };
+const _odds2 = BL.missionOdds;
+BL.missionOdds = function (s, type, ref, key, esc) {
+  if (!isUd(ref)) return _odds2.apply(this, arguments);
+  const o = udOf(s, ref), M = C.MISSIONS[type]; if (!o || !M || holy(key)) return 0;
+  const h = String(key).startsWith("h:") ? key.slice(2) : key.startsWith("x:") && s.realm.hold[key.slice(2)] ? s.realm.hold[key.slice(2)].liege : null;
+  let p = M.base + (o.skill - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((s.intr.wary || {})[h] || 0) - (o.band && !M.band ? 0.1 : 0);
+  if (type === "assassinate") { const t = BL.missionTargets(s, "assassinate").find(x => x.key === key); p -= t ? t.hard || 0 : 0; }
+  if (s.suspicion >= 60) p -= 0.2;
+  return clamp(p, 0.05, 0.9);
+};
+const _send2 = BL.sendMission;
+BL.sendMission = function (s, type, ref, key, esc) {
+  if (!isUd(ref)) return _send2.apply(this, arguments);
+  const o = udOf(s, ref); if (!o || !o.free) return "They're already out.";
+  if (!(o.band ? C.BAND_OK[type] : C.DEAD_OK[type])) return o.band ? "Mindless dead can't do that." : "The dead can't do that: they have no voice.";
+  if (holy(key)) return "The dead can't cross holy ground.";
+  const t = BL.missionTargets(s, type).find(x => x.key === key); if (!t) return "No such target.";
+  const mana = BL.deadMana(s, type, key, ref); if (s.hero.mana < mana) return `It needs ${mana} mana.`;
+  s.hero.mana -= mana;
+  const odds = BL.missionOdds(s, type, ref, key), I = s.intr;
+  I.missions.push({ id: I.next++, type, ref, key, who: o.name, tname: t.name, left: 1, odds, at: s.turn, dead: 1 });
+  return `${o.name} ${o.band ? "shamble" : "goes"} out into the dark: ${C.MISSIONS[type].name.toLowerCase()} (${t.name}). ${mana} mana. About ${Math.round(odds * 100)}%, back next season.`;
+};
+function destroyDead(s, ref) {
+  const H = s.hollow, [, k, n] = ref.split(":");
+  if (k === "dk") { const i = (H.dkNames || []).indexOf(n); if (i < 0) return false; H.dkNames.splice(i, 1); if (H.dkXp) H.dkXp.splice(i, 1); H.deathknight = Math.max(0, (H.deathknight || 0) - 1); return true; }
+  if (k === "cr") { const i = (H.creatures || []).findIndex(c => c.name === n); if (i < 0) return false; H.creatures.splice(i, 1); return true; }
+  if (k === "band") { H[n] = Math.max(0, (H[n] || 0) - C.BAND_N); return true; }
+  return false;
+}
+const _slip2 = BL.slipMult;
+BL.slipMult = function (s, m) { return isUd(m.ref) ? 1 : (_slip2 ? _slip2.apply(this, arguments) : 1); };
+const _oc2 = BL.onCaught;
+BL.onCaught = function (s, m, h, o) {
+  if (!isUd(m.ref)) return _oc2 ? _oc2.apply(this, arguments) : null;
+  const band = m.ref.startsWith("ud:band:"), what = `${C.MISSIONS[m.type].name.toLowerCase()}, ${m.tname}`;
+  if (chance(s, band ? 0.5 : 0.15) && destroyDead(s, m.ref)) {
+    const t = band ? `${m.who} were caught in the open (${what}) and burned in a field. ${gain(s, { suspicion: 8 })}.` : `${m.who} was cornered (${what}) and destroyed: fire and iron, and a priest saying the words. ${gain(s, { suspicion: 8 })}.`;
+    chron(s, band ? `${m.who} of yours were burned in a field near ${m.tname}.` : `${m.who} was destroyed on a night errand (${m.tname}).`); return t;
+  }
+  return `${m.who} ${band ? "were" : "was"} seen (${what}) and driven off into the dark. People are talking about the walking dead. ${gain(s, { suspicion: band ? 6 : 5 })}.`;
+};
+const _ma2 = BL.missionAfter;
+BL.missionAfter = function (s, m, h, t, how) {
+  if (!isUd(m.ref)) return _ma2 ? _ma2.apply(this, arguments) : t;
+  const band = m.ref.startsWith("ud:band:");
+  if (how === "ok" && m.type === "assassinate") t += ` They found the body with its throat crushed and frost on the sheets. ${gain(s, { suspicion: 4 })}.`;
+  else if (how === "ok" && band) t += ` ${gain(s, { suspicion: 2 })}.`;
+  else if (how !== "ok") t += ` ${gain(s, { suspicion: band ? 4 : 3 })}.`;
+  if (how === "ok" && !band && s.hollow) { const i = (s.hollow.dkNames || []).indexOf(m.who); if (i >= 0 && s.hollow.dkXp) s.hollow.dkXp[i] = (s.hollow.dkXp[i] || 0) + 1; }
+  return t;
+};
+const _me2 = BL.missionEffect;
+BL.missionEffect = function (s, m, h, nm) {
+  if (m.type === "rob") { const g = 60 + Math.round(Math.min(120, BL.houseStrength(s, h) / 200)) + (chance(s, 0.5) ? 20 : 0); s.realm.houses[h].op -= 2;
+    return `${nm} came back from House ${HN(h)}'s counting room with a purse: ${gain(s, { gold: g })}. They'll count twice from now on.`; }
+  if (m.type === "raid") { const f = 30 + (chance(s, 0.5) ? 20 : 0);
+    return `${nm} came back from House ${HN(h)}'s barns dragging sacks: ${gain(s, { food: f })}. By morning the farmers were talking of ghosts.`; }
+  return _me2 ? _me2(s, m, h, nm) : "";
+};
+// out for the season: not in any summon or hunt
+const _cl2 = BL.clampSummon;
+BL.clampSummon = function (s, sel, where) {
+  const out = _cl2.apply(this, arguments), away = BL.deadAway(s); if (!away.length) return out;
+  const H = s.hollow, dkOut = away.filter(r => r.startsWith("ud:dk:")).length;
+  out.deathknight = Math.min(out.deathknight, Math.max(0, (H.deathknight || 0) - dkOut));
+  for (const k of ["skeleton", "ghoul"]) out[k] = Math.min(out[k], Math.max(0, (H[k] || 0) - C.BAND_N * away.filter(r => r === "ud:band:" + k).length));
+  out.creatures = out.creatures.filter(i => !(H.creatures[i] && away.includes("ud:cr:" + H.creatures[i].name)));
+  const gone = i => away.includes("ud:dk:" + (H.dkNames || [])[i]);
+  if (Number.isInteger(out.lead) && gone(out.lead)) { const j = (H.dkNames || []).findIndex((n, i) => !gone(i)); out.lead = j >= 0 && out.deathknight ? j : null; }
+  if (out.co) out.co = out.co.filter(i => !gone(i));
+  if (Number.isInteger(out.glead) && !out.creatures.includes(out.glead)) out.glead = null;
+  if (out.gco) out.gco = out.gco.filter(i => out.creatures.includes(i));
+  return out;
+};
+
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
