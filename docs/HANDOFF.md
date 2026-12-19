@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.14 built (19 Dec; not pushed): wards and squire talents
+- Renzio's asks: ask a house or lord for a ward ("a Halloran to squire for me and be the legend"); talents decide what a squire becomes; legend at sword A, Starbearer at S for a Halloran; a squire you raise rises a legend even past the 7 cap (the cap only stops random legends).
+- legends.js: `C.SQ_TALENTS` (sword, command, statecraft, whispers, letters; Hallorans lean sword). Rolled lazily (`BL.sqTalent`, old squires too), seen after about a year or when trained. Talent learns x2, the rest x0.6; skills 0-10 (`q.sk`) grow a little each season. New actions on the Squires page: Sit at council (statecraft), Carry my letters (whispers + letters), 1 action each, once a season; Ride with me trains command. `BL.askWard`/`BL.canAskWard` on any holding page with a lord (great house seat = their child 9-13, opinion 40, 200 gold; a lord = opinion 30, 100 gold; once a year each; needs a free squire place). Knighting: a Pillars seat at sword A makes a legend (`squireLegend`, `mine: 1`); a Halloran at S when no Starbearer lives (and Embertide is at Starcrest) is the Starbearer. New choice "a seat at your council" for statecraft/whispers/letters (empty seat: appointed; taken: waits as a candidate), skill from their talent. Company captains get command from their command skill. "Two Hallorans stand among your Pillars" noted once.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors, talecheck clean.
+
 ## v2.8.13 built (19 Dec; not pushed): Lord sooner (his card pick: about year 8)
 - Warlord needs 350 men (was 500) and a win against 200+ (was 300); Lord needs 500 men (was 700; Vane's war comes at 500); contracts pay 25% more while Sellsword to Warlord (engine.js contract pay). The real brake was gold for wages, not the thresholds alone.
 - FOCUS=1 sim 100: Captain y3, Warlord y6 (was y9), Lord y8 (was y11), 97% reach Lord (was 94%); deaths 13 (was 24 in 120). Sword ranks unchanged.

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.13";              // keep in step with sw.js
+const APP_VERSION = "v2.8.14";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -931,6 +931,9 @@ function handle(a, d, el) {
     case "sqmovepick": V.sqMove = d.id ? { id: +d.id, k: d.k } : null; rerender(true); return;
     case "sqmove": V.sqMove = null; toast(BL.assignSquire(s, +d.id, d.k)); changed({ keep: true }); return;
     case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
+    case "sqcouncil": deedRes("At your council", () => BL.sqCouncil(s, +d.id)); return;   // v2.8.14
+    case "sqletters": deedRes("Your letters", () => BL.sqLetters(s, +d.id)); return;
+    case "askward": if (!confirm(`Ask for a ward? The gift that goes with it costs ${BL.wardCost(s, d.id)} gold.`)) return; deedRes("A ward for your hall", () => BL.askWard(s, d.id)); return;
     case "sqride": toast(BL.squireRide(s, +d.id)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
     case "flmarshal": toast(BL.setFlMarshal(s, d.n)); changed({ keep: true }); return;   // v2.6.4

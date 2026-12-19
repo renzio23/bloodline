@@ -434,3 +434,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - Every named one of your dead (death knights and up, and the beasts) has a page like the Book of Pillars: who they were, their temper, when they were raised, what they did. Their past comes from their name, so it never changes.
 
 - v2.8.13 (Renzio, 19 Dec): Lord around year 8, not 11. Warlord 350 men + win vs 200+, Lord 500 men; sellsword contracts pay 25% more until Lord.
+- v2.8.14 (Renzio, 19 Dec): squires have one talent (sword/command/statecraft/whispers/letters); legend at sword A on your Pillars, Starbearer at S for a Halloran when none lives; trained legends rise past the cap of 7 (the cap stops random ones only); ask houses/lords for wards.

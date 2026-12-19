@@ -250,6 +250,7 @@ function squireOffer(s) {
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, from: "lord:" + id }); }
   else Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
+  if (o.from.startsWith("lord:") && /Halloran$/.test(o.name)) o.halloran = 1; BL.sqTalent(s, o);
   s.sqOffer = o; s.sqOfferT = s.turn; s.queue.push("squire_offer");
 }
 const sqFrom = (s, q) => q.from.startsWith("house:") ? `of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
@@ -278,7 +279,9 @@ function squireSeason(s) {
     const t = BL.sqTutor(s, q); if (!t) { q.knight = null; }
     const a = BL.sqAge(s, q);
     // they learn the sword from their knight, faster from a better one
-    q.rank = Math.min(5, q.rank + (t ? 0.06 + (t.sword || 0) * 0.035 : 0.025));
+    q.rank = Math.min(5, q.rank + (t ? 0.06 + (t.sword || 0) * 0.035 : 0.025) * tMul(s, q, "sword"));
+    for (const k of SQ_SK) skGrow(s, q, k, 0.06);   // v2.8.14: the rest grows slowly on its own; their talent twice as fast
+    if (!q.talSeen && s.turn - q.since >= 4 && chance(s, 0.3)) seeTalent(s, q);
     // and their habits: a knight's conscience and flaw rub off, a little each year
     if (t && !t.you && s.season === 2) { if (t.con && !q.habits.includes(t.con) && chance(s, 0.35)) q.habits = q.habits.filter(h => !["honourable", "pragmatic", "ruthless"].includes(h)).concat(t.con); if (t.flaw && t.flaw !== "none" && !q.habits.includes(t.flaw) && chance(s, 0.2)) q.habits.push(t.flaw); }
     if (t && t.you && s.season === 2 && !q.habits.length) q.habits.push(s.hero.traits && s.hero.traits.includes("cruel") ? "ruthless" : "honourable");
@@ -293,18 +296,77 @@ function squireSeason(s) {
 BL.canSpar = (s, q) => !q || q.done ? "No squire." : q.hurt > s.turn ? "Can't spar: still healing." : q.spar === s.turn ? "Already sparred with them this season." : BL.slotsLeft(s) < 1 ? "No actions left this season." : "";
 BL.sparSquire = function (s, id) {
   const q = SQ(s).find(x => x.id === id), why = BL.canSpar(s, q); if (why) return why;
-  BL.used(s).h += 1; q.spar = s.turn; q.rank = Math.min(5, q.rank + 0.2 + BL.swordRank(s) * 0.02); q.bond = Math.min(100, (q.bond || 0) + 8);
+  BL.used(s).h += 1; q.spar = s.turn; q.rank = Math.min(5, q.rank + (0.2 + BL.swordRank(s) * 0.02) * tMul(s, q, "sword")); if (BL.sqTalent(s, q) === "sword" && !q.talSeen && chance(s, 0.5)) seeTalent(s, q); q.bond = Math.min(100, (q.bond || 0) + 8);
   const g = gain(s, { sword: ri(s, 6, 10) });
   return `You spar with ${q.name} in the yard until both of you are bruised. They're better for it, and fonder of you. ${g}.`;
 };
 BL.squireRide = function (s, id) { const q = SQ(s).find(x => x.id === id); if (!q) return ""; if (!q.rides && BL.sqAge(s, q) < 12) return "Too young to ride to war: 12 at least."; q.rides = q.rides ? 0 : 1;
   return q.rides ? `${q.name} will ride with you to battle.` : `${q.name} stays behind when you ride out.`; };
+/* v2.8.14 (Renzio: "based on the talents of the squire they should train sword very quickly or slowly. Maybe sword isn't their
+   talent and it could be diplomacy and they can have a seat at my council"): every squire is born with one talent, hidden at first.
+   They learn twice as fast in it and a little slower in the rest, and it decides what they're offered when they come of age. */
+C.SQ_TALENTS = {
+  sword: { name: "Sword", note: "takes to the sword like nothing you've seen", grows: "a blade: a legend, if you teach them well" },
+  command: { name: "Command", note: "has the older squires doing what they say", grows: "a captain men follow" },
+  state: { name: "Statecraft", note: "reads your letters faster than your steward, and has opinions", grows: "a Right Hand or a Steward" },
+  whisper: { name: "Whispers", note: "always knows who quarrelled in the kitchens before you do", grows: "a Spymaster" },
+  letters: { name: "Letters", note: "spends every free hour in the books and corrects the chaplain", grows: "a Scholar or a High Justice" }
+};
+const SQ_SK = ["command", "state", "whisper", "letters"];
+BL.sqTalent = (s, q) => { if (!q.tal) { const w = q.halloran ? [["sword", 55], ["command", 20], ["state", 10], ["whisper", 5], ["letters", 10]] : [["sword", 30], ["command", 25], ["state", 15], ["whisper", 15], ["letters", 15]];
+    let r = X.rnd(s) * w.reduce((a, x) => a + x[1], 0); q.tal = w.find(x => (r -= x[1]) < 0)[0] || "sword"; } q.sk = q.sk || { command: 0, state: 0, whisper: 0, letters: 0 }; if (q.since == null) q.since = s.turn; return q.tal; };
+BL.sqTalentKnown = (s, q) => { BL.sqTalent(s, q); return !!q.talSeen; };
+const tMul = (s, q, k) => BL.sqTalent(s, q) === k ? 2 : 0.6;
+const skGrow = (s, q, k, d) => { BL.sqTalent(s, q); q.sk[k] = Math.min(10, (q.sk[k] || 0) + d * tMul(s, q, k)); };
+BL.sqSkill = (s, q, k) => { BL.sqTalent(s, q); return Math.round(q.sk[k] || 0); };
+// one training action each, like sparring
+BL.canSqTrain = (s, q) => !q || q.done ? "No squire." : q.train === s.turn ? "Already trained them this season." : BL.slotsLeft(s) < 1 ? "No actions left this season." : "";
+BL.sqCouncil = function (s, id) { const q = SQ(s).find(x => x.id === id), why = BL.canSqTrain(s, q); if (why) return why;
+  BL.used(s).h += 1; q.train = s.turn; skGrow(s, q, "state", 0.7); q.bond = Math.min(100, (q.bond || 0) + 4); if (BL.sqTalent(s, q) === "state" && !q.talSeen && chance(s, 0.5)) seeTalent(s, q);
+  return `${q.name} stands behind your chair through a long council, and asks sharp questions after. Statecraft ${BL.sqSkill(s, q, "state")}.`; };
+BL.sqLetters = function (s, id) { const q = SQ(s).find(x => x.id === id), why = BL.canSqTrain(s, q); if (why) return why;
+  BL.used(s).h += 1; q.train = s.turn; skGrow(s, q, "whisper", 0.45); skGrow(s, q, "letters", 0.45); q.bond = Math.min(100, (q.bond || 0) + 4); if (["whisper", "letters"].includes(BL.sqTalent(s, q)) && !q.talSeen && chance(s, 0.5)) seeTalent(s, q);
+  return `${q.name} carries your letters for a season: who gets what, and who reads it first. Whispers ${BL.sqSkill(s, q, "whisper")}, letters ${BL.sqSkill(s, q, "letters")}.`; };
+function seeTalent(s, q) { if (q.talSeen) return; q.talSeen = 1; const T = C.SQ_TALENTS[BL.sqTalent(s, q)]; say(s, `You notice it at last: ${q.name} ${T.note}. Their talent is ${T.name.toLowerCase()}.`); chron(s, `${q.name}'s gift showed itself: ${T.name.toLowerCase()}.`); }
+// asking a house or a lord for a ward (Renzio: "could I get a Halloran to squire for me?")
+BL.wardSource = (s, id) => { const H = s.realm && s.realm.hold[id], L = H && H.lord; if (!L) return null;
+  const k = Object.keys(C.HOUSES).find(h => BL.houseHoldings && BL.houseHoldings(s, h)[0] === id && s.realm.houses[h] && s.realm.houses[h].fam); return k ? { from: "house:" + k, k, L } : { from: "lord:" + id, id, L }; };
+BL.wardCost = (s, id) => { const W = BL.wardSource(s, id); return W && W.k ? 200 : 100; };
+BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) return "No lord there."; if (s.title < 4 || !s.court) return "Only a lord can foster a ward.";
+  if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
+  s.wardAsk = s.wardAsk || {}; if (s.wardAsk[W.from] != null && s.turn - s.wardAsk[W.from] < 4) return "You asked them this year.";
+  if (W.k) { const Wh = s.realm.houses[W.k]; if (Wh.war) return "You're at war with them."; if (Wh.op < 40) return `House ${HN(W.k)} would need to like you more (opinion ${Math.round(Wh.op)} of 40).`;
+    if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered)) return "They have no child of the right age (9 to 13)."; }
+  else if ((W.L.op || 0) < 30) return `${W.L.name} would need to like you more (opinion ${Math.round(W.L.op || 0)} of 30).`;
+  if (s.gold < BL.wardCost(s, id)) return `The gift that goes with the asking costs ${BL.wardCost(s, id)} gold.`;
+  return ""; };
+BL.askWard = function (s, id) { const why = BL.canAskWard(s, id); if (why) return why; const W = BL.wardSource(s, id); s.wardAsk[W.from] = s.turn; s.gold -= BL.wardCost(s, id);
+  const sex = chance(s, 0.25) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 9, 13), rank: 0, habits: [], knight: null, deed: 0, ward: 1 };
+  if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); p.fostered = 1;
+    Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + W.k, heir: p.role === "heir" }); s.realm.houses[W.k].op = clamp(s.realm.houses[W.k].op + 8, -100, 100); }
+  else { const sur = W.L.house || W.L.name.split(" ").slice(-1)[0]; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${sur}`, from: "lord:" + id }); if (/^Halloran$/.test(sur)) o.halloran = 1; W.L.op = clamp((W.L.op || 0) + 6, 0, 100); }
+  BL.sqTalent(s, o); SQ(s).push(o); chron(s, `${o.name} came to your hall as a ward.`);
+  return `${o.name}${sqFrom(s, o)}, ${BL.sqAge(s, o)}, arrives with a small chest and a letter from home. Put them with a knight on the Squires page.${o.halloran ? " A Halloran: Starcrest will watch how you raise them." : ""}`; };
+// v2.8.14: a squire raised to sword A rises a legend in your Pillars; a Halloran at S, when Starcrest has no Starbearer, is judged worthy of Embertide
+function squireLegend(s, q, w) {
+  if (!s.legends || Math.floor(q.rank) < 4) return "";
+  const star = q.halloran && Math.floor(q.rank) >= 5 && !s.legends.some(l => l.alive && l.halloran && l.epithet === "the Starbearer") && s.crown && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest";
+  const used = s.legends.map(l => l.epithet), ep = star ? "the Starbearer" : pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
+  const l = { id: (s.legendN = (s.legendN || 0) + 1), name: w.name, sex: q.sex, born: q.born, sword: Math.min(5, Math.floor(q.rank)), epithet: ep, at: "you", deed: star ? "was raised in your hall and judged worthy of Embertide by the elders of Starcrest" : "was raised in your hall, and outgrew every knight who taught them", alive: 1, halloran: q.halloran ? 1 : 0, mine: 1 };
+  s.legends.push(l); w.legend = l.id; w.name = `${w.name}, ${ep}`; w.sword = 5; w.skill = Math.max(w.skill, 5); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
+  chron(s, `${w.name.replace(/,.*$/, "")}, your own squire, became a legend of the realm: ${ep}.`, true);
+  const twin = s.court.wall.filter(x => /Halloran/.test(x.name)).length >= 2 && !s.flags.twoHall; if (twin) { s.flags.twoHall = 1; chron(s, "Two Hallorans stand among your Pillars.", true); }
+  return star ? ` The elders of Starcrest ride in to watch them fight, and kneel: ${w.name}. A Starbearer raised in your hall.` : ` The realm has a new legend: ${w.name}. You raised them.`;
+}
+BL.squireLegend = squireLegend;
+// what a squire's talent fits them for at court
+BL.sqSeat = (s, q) => { const t = BL.sqTalent(s, q), S = BL.seatsFor(s); const want = t === "state" ? ["hand", "treasurer"] : t === "whisper" ? ["spymaster"] : t === "letters" ? ["scholar", "justice", "treasurer"] : []; return want.find(k => S.includes(k)) || null; };
 // a proven deed in battle: a squire old enough to ride with you may be noticed
 const _bc = BL.battleContinue;
 if (_bc) BL.battleContinue = function (s) { const b = s.pending, won = b && b.type === "battle" && b.result === "won", lost = b && b.type === "battle" && b.result === "lost", you = b && b.type === "battle" && !b.led; const r = _bc.apply(this, arguments);
   // squires riding at your side: they learn fast and may win a name, but battle is battle
   if (you && (won || lost) && s.squires) { const where = b.name || (C.PLACES[b.place] || {}).name || "the fight"; for (const q of BL.squires(s).filter(x => x.rides && !x.done && !(x.hurt > s.turn))) {
-    q.rank = Math.min(5, q.rank + 0.1); q.bond = Math.min(100, (q.bond || 0) + 3);
+    q.rank = Math.min(5, q.rank + 0.1 * tMul(s, q, "sword")); skGrow(s, q, "command", 0.25); q.bond = Math.min(100, (q.bond || 0) + 3); if (BL.sqTalent(s, q) === "command" && !q.talSeen && chance(s, 0.4)) seeTalent(s, q);
     if (lost && chance(s, 0.03)) { q.done = 1; q.dead = 1; chron(s, `${q.name}, your squire, fell at ${where}, aged ${BL.sqAge(s, q)}.`, true); say(s, `${q.name}, your squire, did not come back from ${where}.`); continue; }
     if (chance(s, lost ? 0.15 : 0.06)) { q.hurt = s.turn + 2; say(s, `${q.name}, your squire, was hurt at ${where}. Half a year to heal.`); continue; }
     if (won && !q.deed && BL.sqAge(s, q) >= 13 && chance(s, 0.25)) { q.deed = 1; chron(s, `${q.name}, a squire of ${BL.sqAge(s, q)}, fought at your side at ${where} and held when grown men broke.`, true); say(s, `${q.name}, your squire, fought beside you and saved a man's life. Everyone saw it.`); }
@@ -318,9 +380,14 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
         const K = s2.court; q.done = 1; const con = q.habits.find(h => C.CONSCIENCE[h]) || "honourable", flaw = q.habits.find(h => C.FLAWS[h] && h !== "none") || "none";
         K.wall.push({ id: K.next++, name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.max(2, Math.floor(q.rank)), skill: ri(s2, 2, 5), con, flaw, conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s2.turn, src: "your own squire, raised in your hall", capId: null, battles: 0 });
         if (a < 18) for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; L.op = clamp(L.op - 2, 0, 100); }
-        chron(s2, `Knighted ${q.name} and gave them a seat among the Pillars, at ${a}.`, true); return `${q.name} rises a knight, and takes the white oath. They'd die for you; you raised them.${a < 18 ? " Some of the old lords mutter about children in white cloaks." : ""}`; } },
+        chron(s2, `Knighted ${q.name} and gave them a seat among the Pillars, at ${a}.`, true); const lg = squireLegend(s2, q, K.wall[K.wall.length - 1]); return `${q.name} rises a knight, and takes the white oath. They'd die for you; you raised them.${a < 18 ? " Some of the old lords mutter about children in white cloaks." : ""}${lg}`; } },
+      { t: "Knight them, and give them a seat at your council", hint: (() => { const k = BL.sqSeat(s, q); return k ? `${BL.seatName(s, k)}: their talent. ${s.court.seats[k] ? "The seat is taken: they'll wait at court as a candidate." : "The seat is empty."}` : ""; })(), show: () => !!(s.court && BL.sqSeat(s, q)), go(s2) { q.done = 1; const k = BL.sqSeat(s2, q), K = s2.court;
+        const c = { id: K.next++, name: q.name, sex: q.sex, age: a, skill: clamp(Math.round(3 + BL.sqSkill(s2, q, BL.sqTalent(s2, q)) * 0.6), 2, 10), traits: ["loyal"], known: ["loyal"], op: Math.max(70, q.bond || 0), src: `your own ward, raised in your hall`, auth: "ask", since: s2.turn, stolen: 0, audited: -99, seat: k, ward: 1 };
+        if (q.from.startsWith("house:")) { const W = s2.realm.houses[q.from.slice(6)]; if (W) W.op = clamp(W.op + 6, -100, 100); }
+        if (!K.seats[k]) { K.seats[k] = c; chron(s2, `Knighted ${q.name} and made them ${BL.seatName(s2, k)}.`, true); return `${q.name} rises a knight and takes the ${BL.seatName(s2, k)}'s chair. Skill ${c.skill}, and loyal to you: you raised them.`; }
+        K.cands[k] = [c].concat(K.cands[k] || []); chron(s2, `Knighted ${q.name}; they wait at court for the ${BL.seatName(s2, k)}'s seat.`); return `${q.name} rises a knight. The ${BL.seatName(s2, k)}'s chair is taken, so they wait at court: appoint them from the seat when you're ready. Skill ${c.skill}.`; } },
       { t: "Knight them, and give them a company", hint: "They captain one of your companies.", show: () => s.companies.length > 0, go(s2) { q.done = 1; const co = s2.companies.slice().sort((x, y) => (x.captain ? x.captain.skill : 0) - (y.captain ? y.captain.skill : 0))[0];
-        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: q.name, sex: q.sex, age: a, sword: Math.min(4, Math.floor(q.rank)), skill: ri(s2, 2, 5) }); chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}.`; } },
+        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: q.name, sex: q.sex, age: a, sword: Math.min(4, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10) }); chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}.`; } },
       { t: "Knight them, and send them home", hint: q && q.from !== "common" ? "Their family owes you for it." : "", go(s2) { q.done = 1;
         if (q.from.startsWith("lord:")) { const L = s2.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op + 15, 0, 100); }
         if (q.from.startsWith("house:")) { const W = s2.realm.houses[q.from.slice(6)]; if (W) W.op = clamp(W.op + 12, -100, 100); }
