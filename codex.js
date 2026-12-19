@@ -29,8 +29,8 @@ const PAGES = [
   { id: "titles", topic: "you", title: "Titles", met: () => true, lines: s => [
     "Nobody → Sellsword: 5 renown and 15 gold to found a company.",
     "Sellsword → Captain: 100 men and 30 renown.",
-    "Captain → Warlord: 500 men, 80 renown, and a battle won against 300 or more.",
-    "Warlord → Lord: 120 renown, 700 men, and land won (a patron's war, or Ashford).",
+    "Captain → Warlord: 350 men, 80 renown, and a battle won against 200 or more.",
+    "Warlord → Lord: 120 renown, 500 men, and land won (a patron's war, or Ashford).",
     "Lord → High Lord → King: the goals show on Home under Next title; tap one to see how.",
     ...(has(() => BL.titleProgress(s).next) ? [`Now: ${C.TITLES[s.title].name}. Next: ${BL.titleProgress(s).next}.`] : [])] },
   { id: "suspicion", topic: "dark", title: "Suspicion", met: s => !!s.origin, lines: s => [

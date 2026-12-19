@@ -315,8 +315,8 @@ function reqHow(s, r) {
   if (/renown$/.test(T)) return P("Renown comes from fighting and from being seen: contracts and battles you lead yourself (half if a captain leads), pit fights, hunts, tourneys, beasts slain, feasts and holding court. Every action after your first in a season gives half.");
   if (/gold to found/.test(T)) return P("Earn gold with labour, pit fights and small jobs, then found your company from the Home tab.");
   if (/ men$/.test(T)) return P(s.title >= 4 ? "Hire sellswords on the Army tab, sign free companies, raise household men in your barracks, or muster your levies." : "Recruit on the Army tab (Recruit). Watch the wages and food: you need to pay them through next season. Winning contracts brings in the gold.");
-  if (/Win a battle/.test(T)) return P("Take a contract with 300 or more enemies and win it. The contract board shows each job's size and odds; lead it yourself or send a captain.");
-  if (/Win land/.test(T)) return P("Around 120 renown and 700 men, a summons comes: Lord Vane's war, or the defence of Ashford. Answer it and win the battle to be granted land. If you lose, another chance comes later.");
+  if (/Win a battle/.test(T)) return P("Take a contract with 200 or more enemies and win it. The contract board shows each job's size and odds; lead it yourself or send a captain.");
+  if (/Win land/.test(T)) return P("Around 120 renown and 500 men, a summons comes: Lord Vane's war, or the defence of Ashford. Answer it and win the battle to be granted land. If you lose, another chance comes later.");
   if (/province seat/.test(T)) {
     const seats = (BL.warTargets ? BL.warTargets(s) : []).filter(id => isProvSeat(id)), D = id => BL.defenders(s, id);
     return P("Each of the 8 provinces has one seat, the great house's castle (Highgate for Kessmoor, Greyhelm for the Wintermarch and so on). Take one and you hold that province.") +

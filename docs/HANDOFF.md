@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.13 built (19 Dec; not pushed): Lord sooner (his card pick: about year 8)
+- Warlord needs 350 men (was 500) and a win against 200+ (was 300); Lord needs 500 men (was 700; Vane's war comes at 500); contracts pay 25% more while Sellsword to Warlord (engine.js contract pay). The real brake was gold for wages, not the thresholds alone.
+- FOCUS=1 sim 100: Captain y3, Warlord y6 (was y9), Lord y8 (was y11), 97% reach Lord (was 94%); deaths 13 (was 24 in 120). Sword ranks unchanged.
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.12 built (19 Dec; not pushed): the summon screen's command slots
 - Renzio: tapping the greater dead made them pop in and out of "Led by", the screen jumped, and it didn't look good. ui-fight.js `cmdSlots` replaces `dkLeadHtml`: one gold Leader slot and two Beside slots at fixed heights, each a button (`cmdpick`) that opens `cmdPicker`, a bottom sheet listing the greater dead and death knights with rank and strength. Picking the leader closes it; Beside stays open (up to two). Picking a greater one who isn't coming adds them. `creLines` replaces `creGroups`: one line per group ("The greater dead 2 of 2", names below) opening the same picker with All/None. The panel no longer changes height when you pick (only the Send button's text can wrap). tests/crown.js taps through the picker.
 - Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.

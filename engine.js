@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "2.8.12";
+BL.VERSION = "2.8.13";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1060,7 +1060,7 @@ function makeContract(s, kind, men, i, n) {
   const enemyMen = Math.min(4000, Math.max(8, Math.round(pw * mult / powPerMan)));
   const e = enemyArmy(s, P.enemy, enemyMen);
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
-  const pay = Math.round(25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1));
+  const pay = Math.round((25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1)) * (s.title >= 1 && s.title <= 3 ? 1.25 : 1));   // v2.8.13 (Renzio: Lord sooner): sellsword years pay a quarter more
   const ratio = pw / (enemyMen * powPerMan);
   const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
   const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
@@ -1423,7 +1423,7 @@ function finishBattle(s, b) {
     else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (c && c.deed && BL.deedReward) { const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
-    if (b.start.them >= 300) s.flags.bigWin = 1;
+    if (b.start.them >= 200) s.flags.bigWin = 1;   // v2.8.13: 300 -> 200
     // prisoners
     const pris = HH ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
     if (pris > 0) {
@@ -1662,15 +1662,16 @@ BL.titleProgress = function (s) {
   const T = s.title, men = BL.men(s);
   if (T === 0) return { next: "Sellsword", reqs: [{ t: "5 renown", ok: s.renown >= 5, v: `${fmt(s.renown)}/5` }, { t: "15 gold to found a company", ok: s.gold >= 15, v: `${fmt(s.gold)}/15` }], ready: BL.canFound(s) };
   if (T === 1) return { next: "Captain", reqs: [{ t: "100 men", ok: men >= 100, v: `${fmt(men)}/100` }, { t: "30 renown", ok: s.renown >= 30, v: `${fmt(s.renown)}/30` }] };
-  if (T === 2) return { next: "Warlord", reqs: [{ t: "500 men", ok: men >= 500, v: `${fmt(men)}/500` }, { t: "80 renown", ok: s.renown >= 80, v: `${fmt(s.renown)}/80` }, { t: "Win a battle against 300+", ok: !!s.flags.bigWin, v: s.flags.bigWin ? "done" : "not yet" }] };
-  if (T === 3) return { next: "Lord", reqs: [{ t: "120 renown", ok: s.renown >= 120, v: `${fmt(s.renown)}/120` }, { t: "700 men", ok: men >= 700, v: `${fmt(men)}/700` }, { t: "Win land: Lord Vane's war or Ashford", ok: !!s.flags.landWon, v: s.flags.vaneWar ? "under way" : "waiting for a summons" }] };
+  if (T === 2) return { next: "Warlord", reqs: [{ t: "350 men", ok: men >= 350, v: `${fmt(men)}/350` }, { t: "80 renown", ok: s.renown >= 80, v: `${fmt(s.renown)}/80` }, { t: "Win a battle against 200+", ok: !!s.flags.bigWin, v: s.flags.bigWin ? "done" : "not yet" }] };
+  if (T === 3) return { next: "Lord", reqs: [{ t: "120 renown", ok: s.renown >= 120, v: `${fmt(s.renown)}/120` }, { t: "500 men", ok: men >= 500, v: `${fmt(men)}/500` }, { t: "Win land: Lord Vane's war or Ashford", ok: !!s.flags.landWon, v: s.flags.vaneWar ? "under way" : "waiting for a summons" }] };
   if (T === 4 && BL.highLordProgress) return BL.highLordProgress(s);
   return { next: null, reqs: [] };
 };
 function checkTitles(s) {
   const men = BL.men(s), up = (t, txt) => { s.title = t; sys(s, `[SYSTEM] Title gained: ${C.TITLES[t].name}.`); chron(s, txt, true); s.stop = s.stop || "title"; };
   if (s.title === 1 && men >= 100 && s.renown >= 30) up(2, `Became a captain: ${s.company.name} now ${fmt(men)} strong.`);
-  else if (s.title === 2 && men >= 500 && s.renown >= 80 && s.flags.bigWin) up(3, `Became a warlord at the head of ${fmt(men)} men.`);
+  else if (s.title === 2 && men >= 350 && s.renown >= 80 && s.flags.bigWin)   // v2.8.13 (Renzio: Lord sooner): 500 -> 350 men
+  up(3, `Became a warlord at the head of ${fmt(men)} men.`);
   if (BL.checkHighLord) BL.checkHighLord(s, up);
 }
 

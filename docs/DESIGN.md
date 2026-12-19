@@ -432,3 +432,5 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 
 ## The Book of the Dead (v2.7.3; Renzio, 18 Dec)
 - Every named one of your dead (death knights and up, and the beasts) has a page like the Book of Pillars: who they were, their temper, when they were raised, what they did. Their past comes from their name, so it never changes.
+
+- v2.8.13 (Renzio, 19 Dec): Lord around year 8, not 11. Warlord 350 men + win vs 200+, Lord 500 men; sellsword contracts pay 25% more until Lord.

@@ -381,7 +381,7 @@ ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitati
     { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `{patronShort} laughs at your stories and remembers your name. ${h.gain(s, { renown: 5 })}.`; } return "You spill wine on {his} steward. {He} forgets you by morning."; } },
     { t: "Decline politely", go: () => "Lords can wait." }
   ] });
-ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 700 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "{patronShort}'s war",
+ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 500 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "{patronShort}'s war",
   text: "A rider from {patronHold}. {enemy} has crossed {river} with an army, and {patronShort} needs every sword in {region}. \"Win this for me,\" the letter says, \"and {grant} is yours.\" {grant}: a keep with no lord. You could also just take it.",
   choices: [
     { t: "Fight for {patronShort} at {battle}", hint: "Your army beside {patronShort}'s levies, against {enemyShort}'s host. A hard fight, but a fair one.", go(s, h) {
