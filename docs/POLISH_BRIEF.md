@@ -143,3 +143,10 @@ wards and squire talents, trade by rank), v2.8.16 (council seat desks; puppet lo
 (the Unburied as agents, "Send into the dark"; `shadows.js`), v2.8.18 (the Night page's own season report; a Battles
 pop-up for day and night), v2.8.19 (battle lists count the dead you sent), v2.8.20-v2.8.21 (the dead's and shadows' jobs
 priced in mana with the likely haul). Full details per release are in `docs/HANDOFF.md`.
+
+## 8. Renzio's calls, 20 Dec (before he slept)
+- Ideas he liked for AFTER the polish pass (in roadmap Later): royal crises and tourneys as King; your dead in open war after the reveal; a rival dynasty; raising your heir by hand; deeds of the house; forged dark arms for your dead. He did NOT want "Same as last season".
+- The realm map: redraw it to look like a real realm, same layout (same provinces and keeps where they are): coastlines, terrain, borders as lines, castle/town icons.
+- Overnight: hold every release, he pushes in the morning. Retune numbers freely in phase 2 (keep Lord about year 8; list every change before/after). Lore holes and anything worth removing: list them in docs/POLISH_MORNING.md with a proposed fix; don't apply. King gold: tighten it (a full royal army should use most of it; gold still matters).
+- Workflow: phase 1 (automated sweep) done as v2.8.22-26; phase 2 system by system (2a money, 2b war, 2c court, 2d the dark, 2e late game); phase 3 tap-through flows; phase 4 merges; phase 5 final pass; phase 6 push on his word.
+
