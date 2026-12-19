@@ -103,7 +103,7 @@ BL.canSeekIron = s => !s.origin ? "Only someone who can walk the Hollow can look
 const _ext = BL.extActions;
 BL.extActions = function (s, add) {
   if (_ext) _ext(s, add);
-  if (s.origin && s.title >= 4 && s.crown && SF(s).stars > 0) { const why = BL.canSeekIron(s); add("hollowiron", "Walk the deep Hollow", "Look for black iron where the old smiths found it. 30 mana. Rare, and things live down there.", !why, why); }
+  if (s.origin && s.title >= 4 && s.crown && SF(s).stars > 0) { const why = BL.canSeekIron(s); add("hollowiron", "Seek star iron below", "Walk the deep Hollow looking for black iron where the old smiths found it. 30 mana. Rare, and things live down there.", !why, why); }
 };
 X.ACT.hollowiron = function (s) {
   const why = BL.canSeekIron(s); if (why) { say(s, why); return; }

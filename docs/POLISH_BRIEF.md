@@ -107,7 +107,10 @@ Run with `tools/audit/saves.js` (6 smart bot lives, seeds 1-6, 400 seasons) plus
 
 Nothing else was checked yet. The screen walk had just started (about 300 screenshots of 8 saves).
 
-## 5. Open questions to ask Renzio (asked 19 Dec, not answered yet)
+## 5. Open questions (asked 19 Dec; ANSWERED 19 Dec on his main account)
+
+His answers: **1. Survivable** (a lost realm costs land, men, holdings and the crown, with warnings and a road back; no game over). **2. Note it for later** (polish the King years now; new King content after this pass). **3. Yes, merge** screens that do the same job, as long as nothing he uses disappears; say what was merged in each release.
+
 
 1. **Late-game danger:** should the Gloam and the late threats be able to truly end the house if ignored, or stay hard
    but survivable? (Recommendation: survivable. Instead of ending the game, a lost realm should cost land, men,

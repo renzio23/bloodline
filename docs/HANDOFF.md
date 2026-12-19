@@ -16,6 +16,17 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.22 built (19 Dec; not pushed): the polish pass begins (docs/POLISH_BRIEF.md)
+- **The Gloam can't end the game** (Renzio's pick: survivable). darkness.js: when Kingsreach or 14 holdings fall, `gloam_overrun` is now "The realm breaks" (`BL.realmBreaks`, `BL.breakCost`): the fallen keeps come back at 15% levies and prosperity 15, a third of your men and a quarter of your skeletons, ghouls and gold go, renown −10% (max 60), sworn lords −10; as King the great houses that knelt go their own way (you stay crowned; win them back). Then the tide ebbs as usual (`D.overruns`, `D.brokeRealm`). A warning first, once a tide (`gloam_brink`: Kingsreach in its path or 9 fallen; the cost spelled out; march now or hold), and a Home card "The realm is breaking" from 6 fallen. `BL.onDeath` no longer ends the line for a lost realm. The Realm's North card says what breaking costs. Before: realm lost in ~20% of bot lives, two of them around year 22.
+- **Arise**: beasts raised in a season make one card, and only the first great beast, legendary beasts, ancient bones and fallen legends get one (not every bone giant or wyvern). Names are capitalised.
+- **Into the dark** (late game 3,358px): the thinking dead as one "Send <best free>" button plus a "Choose who" fold of chips (free first, best first); one screen with 33 named dead.
+- Small fixes from the screen walk: the top bar's five numbers get weighted widths (mana "109/..." was cut off); the threat's odds pill no longer stretches across the card; council seats show a short name ("the Pale Envoy" showed as "the"; `shortNm` in ui.js); laws read "Normal taxes · Fair justice · Witch trials allowed…"; the throne card counts houses that hold out; the Church intro behind (i); patrol buttons both labelled; Graves show your mana and room; "Walk the deep Hollow" (star iron) renamed "Seek star iron below" (it was next to "Explore the deep Hollow"); the Unburied card groups creatures by kind (top 3 names, "N more").
+- tools/darksim.js: "years to break it" measured from when the tide came (was negative); counts realm breaks and ended lines by cause.
+- tests/darkness.js: the overrun now checks the house lives on.
+- Gate: modcheck clean, 15 phone tests passed (length: 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors, talecheck clean.
+- Audit tools: tools/audit/saves.js (milestone saves), walk.js (every tab/section/sheet, text checks), deep.js (taps every button and action picker like tests/length.js, with text checks and one screenshot per pop-up kind).
+- Found, for the audit (not changed yet): as King, lands bring ~37-47k gold a season against ~2-7k costs with a small army (gold piles up); Renzio to choose.
+
 ## v2.8.21 built (19 Dec; not pushed): mission prices by who goes
 - His question: "How come the others have cost then?" (Assassinate listed 150 gold, the living agent's price). ui-court.js misPrice: when the planner was opened for one of your dead (darkmis) or a shadow, each target shows its mana (dead: BL.deadMana, plus the haul for rob/raid; shadow: BL.shadowMana); living agents still show gold. "Send a shadow" now opens the planner for a free shadow (data-ref sh:N).
 - Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.

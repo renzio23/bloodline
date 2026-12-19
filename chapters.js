@@ -88,7 +88,7 @@ function close(s, how, quiet) {
 }
 const HOW = { climb: "won land of your own", land: "became High Lord", crown: "took the crown", reign: "the reign ended", tide: "the tide passed" };
 function howTo(s, from, to) {
-  if (from === "tide") return s.dark && s.dark.lost ? "the tide broke the realm" : "the tide broke";
+  if (from === "tide") return s.dark && (s.dark.lost || (s.dark.brokeRealm != null && s.turn - s.dark.brokeRealm < 4)) ? "the tide broke the realm" : "the tide broke";
   if (to === "tide") return "the Gloam came";
   if (C.CHAPTERS[to] && ["climb", "land", "crown", "reign"].indexOf(to) > ["climb", "land", "crown", "reign"].indexOf(from)) return HOW[from];
   return "the house lost ground";

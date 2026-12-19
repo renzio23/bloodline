@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.21";              // keep in step with sw.js
+const APP_VERSION = "v2.8.22";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -365,6 +365,8 @@ const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff 
 const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
 const opChip = (op, does) => { const T = BL.opTierOf(op); return `<span class="pill ${T.cls}" data-tier="${T.name}">${T.name}</span> <span class="tiny dim">${Math.round(op)}</span>${does ? `<div class="tiny dim">${esc(T.does)}</div>` : ""}`; };
+// v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
+const shortNm = n => { const w = String(n || "").replace(/^(Ser|Dame|Lord|Lady|Brother|Sister) /, "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
 const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
 /* v0.6.6: card intros sit behind a small ⓘ */
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;

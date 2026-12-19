@@ -3,7 +3,7 @@
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
 function throneCard(s) {
-  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. Every great house is sworn to you now, and every one of them is counting your mistakes.</p></div>` : "";
+  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. ${(() => { const n = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).length; return n ? `${n} great house${n === 1 ? " still holds" : "s still hold"} out against the crown: win ${n === 1 ? "it" : "them"} by war or terms.` : "Every great house is sworn to you now, and every one of them is counting your mistakes."; })()}</p></div>` : "";
   let t;
   if (K.succ) t = `War of succession. Claimants: ${Object.keys(K.succ.claims).map(c => `<b>${esc(K.succ.claims[c].name)}</b>${K.backing === c ? " (your side)" : ""}`).join(", ")}. About ${K.succ.left} season${K.succ.left === 1 ? "" : "s"} before it's decided.${K.backing === "you" ? ` To win: hold Kingsreach with at least two great houses on your side (now ${BL.acclaimers(s).length}).` : ""}`;
   else if (K.vacant) t = `The throne stands empty. ${s.title >= 5 ? `Take Kingsreach, or win four great houses (now ${BL.acclaimers(s).length}) and they'll offer it to you.` : "A High Lord could take it."}`;
@@ -12,7 +12,7 @@ function throneCard(s) {
 }
 function lawsCard(s) {
   const L = s.realm.laws;
-  return `<div class="card">${fold("laws", `<b>Your laws</b> <span class="small muted">${Object.keys(C.LAWS).map(k => C.LAWS[k].opts[L[k]].name).join(" · ")}</span>`, Object.keys(C.LAWS).map(k => { const law = C.LAWS[k], lock = BL.lawLocked(s, k);
+  return `<div class="card">${fold("laws", `<b>Your laws</b> <span class="small muted">${Object.keys(C.LAWS).map(k => { const o = C.LAWS[k].opts[L[k]].name; return k === "tax" ? `${o} taxes` : k === "levy" ? `${o} levies` : k === "justice" ? `${o} justice` : k === "witch" ? `Witch trials ${o.toLowerCase()}` : o; }).join(" · ")}</span>`, Object.keys(C.LAWS).map(k => { const law = C.LAWS[k], lock = BL.lawLocked(s, k);
     return `<label class="lab">${esc(law.name)}${lock ? " · changed this year" : ""}</label><div class="seg">${Object.keys(law.opts).map(o => `<button data-a="law" data-k="${k}" data-v="${o}" class="${L[k] === o ? "on" : ""}" ${lock && L[k] !== o ? "disabled" : ""}>${esc(law.opts[o].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(law.opts[L[k]].desc || "")}</p>`; }).join("") + `<p class="tiny dim">Taxes and levies apply to holdings you rule directly. Each law can change once a year.</p>`)}</div>`;
 }
 function holdingRow(s, id) {

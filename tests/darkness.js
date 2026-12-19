@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8776/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.8.21"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.8.22"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord of Ashford with a Hollow and some art
@@ -168,11 +168,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     else { const m = page.locator('[data-a="sovmend"][data-id="greyherald"]'); if (!(await m.count()) || !(await m.first().isVisible())) { await page.locator('details[data-k="sov-greyherald"] > summary').click(); await page.waitForTimeout(150); }
       await page.locator('details[data-k="sov-greyherald"]').scrollIntoViewIfNeeded(); await shot("23k-sovereigns");
       if (await m.count()) { await m.first().click(); await page.waitForTimeout(100); if ((await ev(() => window.__BL_UI.S.sov.st.greyherald.loyal)) !== 30) errors.push(`${tag}: sitting with a sulking sovereign didn't help`); } else errors.push(`${tag}: no way to mend a sulk`); }
-    // another life where the realm is lost
+    // v2.8.22: the realm breaks, and the house lives on (Renzio's pick: survivable)
     await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
     await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);
     if (await has('[data-a="evcont"]')) await tap('[data-a="evcont"]');
-    await page.waitForTimeout(300); if (!(await has("text=Here lies"))) errors.push(`${tag}: no end screen after the realm is lost`); await shot("25-realm-lost");
+    await page.waitForTimeout(300); if (await has("text=Here lies")) errors.push(`${tag}: the game ended when the realm broke`);
+    { const D = await ev(() => { const s = window.__BL_UI.S; return { dead: !!s.dead, lost: s.dark.lost, over: s.dark.overruns, fallen: s.dark.fallen.length, come: s.dark.come }; });
+      if (D.dead || D.lost || D.over !== 1 || D.fallen || D.come) errors.push(`${tag}: after the realm broke: ${JSON.stringify(D)}`); }
+    await shot("25-realm-broke");
     await ctx.close();
   }
   await browser.close(); server.close();

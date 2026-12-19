@@ -11,7 +11,7 @@ for (let i = 0; i < N; i++) {
   A.tides.push(D.tide || 0); A.bands = (A.bands || 0) + (D.st.bands || 0); for (const k of D.seen || []) A.kinds[k] = (A.kinds[k] || 0) + 1; if (D.firstAt != null) A.first.push(Math.round(D.firstAt / 4));
   if (D.come) { A.came++; A.cameYear.push(Math.round(D.at / 4)); A.cameGen.push(D.gen); A.host0.push(D.host0); }
   if (D.broken) A.broken++; if (D.lost) A.lost++; if (D.warden) A.warden++; if (D.saviour) A.saviour++;
-  if (D.brokeAt) A.brokeYears.push(Math.round((D.brokeAt - D.at) / 4));
+  if (D.brokeAt && D.comeAt != null && D.brokeAt >= D.comeAt) A.brokeYears.push(Math.round((D.brokeAt - D.comeAt) / 4)); A.overruns = (A.overruns || 0) + (D.overruns || 0); if (D.overruns) A.overLives = (A.overLives || 0) + 1; if (s.dead) (A.causes = A.causes || {})[s.dead.cause] = (A.causes[s.dead.cause] || 0) + 1;
   A.maxFallen.push(D.maxFallen || D.fallen.length);
   A.fire.push(D.fireFound ? Math.max(0, BL.fireRank(s)) : -1); A.fossils += s.hollow.creatures.filter(c => C.CREATURES[c.key].fossil).length; A.legends += s.hollow.creatures.filter(c => C.CREATURES[c.key].legend).length + Object.keys(s.lairs).filter(k => C.CREATURES[k].legend && s.lairs[k] === 2).length;
   if (s.title >= 6) A.kings++; if (s.dead) A.ended++; if (s.crown && s.crown.revealed) A.revealed++;
@@ -20,5 +20,6 @@ for (let i = 0; i < N; i++) {
 console.log(`v1.8.11 tides: broken per life median ${median(A.tides)} (max ${Math.max(0, ...A.tides)}); first tide in year median ${median(A.first)} (${A.first.length}/${N} lives); kinds ${JSON.stringify(A.kinds)}; grey bands ${A.bands}`);
 console.log(`lives ${N} x ${T / 4} years: a tide active at the end in ${A.came} (median year ${median(A.cameYear)}, generation ${median(A.cameGen)}, host ${median(A.host0)}); broken ${A.broken}, realm lost ${A.lost}; years to break it median ${median(A.brokeYears)}`);
 console.log(`most holdings fallen at once (median) ${median(A.maxFallen)}; Warden ${A.warden}; crowned as saviour ${A.saviour}; kings at the end ${A.kings}; revealed ${A.revealed}; lines ended ${A.ended}`);
+console.log(`v2.8.22: the realm broke ${A.overruns || 0} times in ${A.overLives || 0} lives; ended lines by cause ${JSON.stringify(A.causes || {})}`);
 console.log(`Gloam battles ${A.battles} (won ${A.won}); holdings retaken ${A.retaken}; your dead turned ${A.turned}; beast raids ${A.raids}`);
 console.log(`Fire found in ${A.fire.filter(x => x >= 0).length}/${N} (ranks ${JSON.stringify(A.fire.filter(x => x >= 0).reduce((o, r) => (o[C.RANKS[r]] = (o[C.RANKS[r]] || 0) + 1, o), {}))}); fossils raised ${A.fossils}; legendary beasts slain or raised ${A.legends}; signs seen median ${median(A.signs)}`);

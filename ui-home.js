@@ -185,7 +185,7 @@ function seasonCard(s) {
 }
 // v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise
 const graves = s => { const G = BL.thrGraves ? BL.thrGraves(s) : []; if (!G.length) return "";
-  return `<label class="lab" style="margin-top:8px">Graves <span class="dim">(threats you killed: raise them when you have 40 mana and room)</span></label><div class="row" style="flex-wrap:wrap">${G.map(id => `<button class="chip" data-a="thrgrave" data-id="${id}">${esc(cap1(C.THREATS[id].name))}</button>`).join("")}</div>`; };
+  return `<label class="lab" style="margin-top:8px">Graves <span class="dim">(threats you killed: 40 mana and 30 room each · you have ${Math.round(s.hero.mana)} mana, ${fmt(Math.max(0, BL.dominion(s) - BL.hollowUsed(s)))} room)</span></label><div class="row" style="flex-wrap:wrap">${G.map(id => `<button class="chip" data-a="thrgrave" data-id="${id}">${esc(cap1(C.THREATS[id].name))}</button>`).join("")}</div>`; };
 /* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
 function deadSection(s, mine, tile, detail) {
   const J = BL.deadJobs ? BL.deadJobs(s) : []; if (!J.length) return "";
@@ -212,7 +212,7 @@ function forgeCard(s) {
     const st = (ok, t, d) => `<div class="small" style="margin:6px 0"><b>${ok ? "✓" : "·"} ${t}</b> <span class="muted">${d}</span></div>`, held = BL.bladesAt(s, "you").length;
     const smith = BL.starSmith(s), clean = (BL.fireRank && BL.fireRank(s) >= 1);
     return `<div class="card"><h2>Forging starfall</h2><p class="small muted" style="margin:0 0 4px">You can't forge yet: you have no star iron. The road:</p>
-      ${st(false, "1. Find star iron.", s.origin ? `Your dead will call you down into the deep Hollow (an event that comes as a lord; it needs 30 mana, and something guards the iron). Win and you bring up 2 measures. After that, <b>Walk the deep Hollow</b> in Fight and explore finds more, rarely.${F.calls ? " You've turned it down or failed before; it comes back about every two years." : ""}${held ? " Or melt down a blade you hold." : ""}` : `Only those with the dark art can find more, deep in the Hollow.${held ? " You can melt down a blade you hold." : " You could win or buy a blade, then melt it down."}`)}
+      ${st(false, "1. Find star iron.", s.origin ? `Your dead will call you down into the deep Hollow (an event that comes as a lord; it needs 30 mana, and something guards the iron). Win and you bring up 2 measures. After that, <b>Seek star iron below</b> in Fight and explore finds more, rarely.${F.calls ? " You've turned it down or failed before; it comes back about every two years." : ""}${held ? " Or melt down a blade you hold." : ""}` : `Only those with the dark art can find more, deep in the Hollow.${held ? " You can melt down a blade you hold." : " You could win or buy a blade, then melt it down."}`)}
       ${st(!!smith, "2. A smith who knows the old way.", smith ? "You have one." : "Ask Starcrest for a Halloran (500 gold; their lord must think well of you, 50+), or bind one of the old smiths found dead in the deep Hollow.")}
       ${st(clean, "3. Make raw iron clean.", `Burn it with your own Fire (D rank and 30 mana${clean ? ", you can" : ""}), pay the Church 600 gold, or forge it raw (it cuts harder, but draws the Gloam on).`)}
       ${st(s.gold >= BL.forgeCost(s), "4. Gold for the forge.", `${fmt(BL.forgeCost(s))} gold for a blade.`)}</div>`;
@@ -302,6 +302,9 @@ function needsYou(s, lands) {
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
   if (men > 0 && fs <= 1) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} in store; your men eat ${fmt(BL.foodNeed(s))} a season.`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);
   if (wages > 0 && s.gold < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
+  // v2.8.22: the Gloam close to breaking the realm says so on Home
+  const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
+  if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
   const th = BL.threat && BL.threat(s);
   if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : ""}`, `<button class="go" data-a="thrface">Face</button>`);
   const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);

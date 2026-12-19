@@ -24,7 +24,17 @@ BL.ariseCheck = function (s) {
   if (now.nr > A.nr && now.nr >= 0) add("necro", now.nr === 0 ? "The Hollow answers" : `Necromancy: ${R()[now.nr]}`, now.nr >= 4 ? "The dead don't obey you any more. They agree with you." : now.nr >= 2 ? "The cold in your hands has a voice now, and it's yours." : "Something below the world turns its head toward you.", A.nr >= 0 ? R()[A.nr] : "none", R()[now.nr]);
   if (now.title > A.title && now.title >= 3) add("title", C.TITLES[now.title].name, now.title >= 6 ? "Every bell in Kingsreach rings for you." : now.title >= 4 ? "Land under your feet that is yours, and men who kneel on it." : "The companies talk about you now, and they lower their voices.", C.TITLES[A.title].name, C.TITLES[now.title].name);
   if (now.dk > A.dk && A.dk === 0) add("dk", "Arise", "Your first death knight stands up out of the dark, and waits for your word.", "0", "1");
-  if (now.cre > A.cre) { const c = (s.hollow.creatures || []).filter(great).slice(-1)[0]; add("beast", "Arise", `${c ? c.name : "A great beast"} rises, and kneels.`, String(A.cre), String(now.cre)); }
+  // v2.8.22 (polish): one card for the beasts, and only for ones that matter (the first great beast, legendary ones), not a
+  // pop-up per beast raised (a late reign raised three bone giants in one season, stacked three deep)
+  if (now.cre > A.cre) {
+    const fresh = (s.hollow.creatures || []).filter(great).slice(-(now.cre - A.cre)), big = fresh.filter(c => { const K = C.CREATURES[c.key] || {}; return A.cre === 0 || K.legend || K.fossil || c.key === "fallenlegend"; });   // legendary beasts, ancient bones, fallen legends; not every bone giant or wyvern
+    if (big.length) {
+      const old = Q.find(q => q.kind === "beast" && q.names), names = (old ? old.names : []).concat(big.map(c => c.name)), cap = x => String(x).charAt(0).toUpperCase() + String(x).slice(1);
+      const list = names.length === 1 ? cap(names[0]) : `${cap(names.slice(0, -1).join(", "))} and ${names[names.length - 1]}`;
+      const line = `${list} ${names.length === 1 ? "rises, and kneels" : "rise, and kneel"}.`;
+      if (old) { old.names = names; old.line = line; old.to = String(now.cre); } else { add("beast", "Arise", line, String(A.cre), String(now.cre)); Q[Q.length - 1].names = names; }
+    }
+  }
   if (now.sov > A.sov) { const c = (s.hollow.creatures || []).filter(x => x.sov).slice(-1)[0]; add("sov", "A sovereign kneels", `${c ? c.name : "A lord of the Hollow"} bends to you. It hasn't bent to anyone in a thousand years.`, String(A.sov), String(now.sov)); }
   Object.assign(A, now);
   while (Q.length > 3) Q.shift();   // a flood of moments (an old save catching up) shows only the last few

@@ -14,7 +14,7 @@ const issues = [];
   await page.goto(`http://localhost:${PORT}/`); await page.waitForSelector("text=New life");
   const check = async tag => {
     const r = await page.evaluate(() => { const sh = document.getElementById("sheet"), on = sh && !sh.hidden, root = on ? sh : document.getElementById("app") || document.body;
-      const txt = root.innerText; const bad = (txt.match(/[^\n]{0,40}(undefined|NaN|\[object|null\b|Infinity)[^\n]{0,40}/g) || []).slice(0, 3);
+      const txt = root.innerText; const bad = (txt.match(/[^\n]{0,40}(undefined|NaN|\[object|null\b|Infinity|(?<![\d,.])0 (gold|mana|men|food)\b|\b1 (seasons|years|men|holdings|lords)\b|\b(a) (?=[aeiou]\w)|\bthe the\b|\.\.(?!\.)|\s[,.](?!\d))[^\n]{0,40}/gi) || []).slice(0, 4);
       const wide = document.documentElement.scrollWidth - innerWidth; const h = on ? sh.scrollHeight : document.documentElement.scrollHeight;
       const dbl = (txt.match(/\b(\w+) \1\b/g) || []).filter(x => !/^(\d+) \1$/.test(x) && !/^(that that|had had|bye bye)$/i.test(x)).slice(0, 3);
       return { bad, wide, h, dbl }; });

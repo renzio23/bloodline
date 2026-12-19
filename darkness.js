@@ -97,7 +97,7 @@ function initDark(s) {
 function ebb(s, old) {
   const D = s.dark; D.tide = (D.tide || 0) + 1; D.last = D.kind || "grey"; D.kind = null;
   D.broken = 0; D.come = 0; D.host = 0; D.host0 = 0; D.council = 0; D.turnWarned = 0; D.credit = Math.round((D.credit || 0) * 0.3);
-  D.quiet = s.turn; D.at = s.turn + (old ? ri(s, 16, 60) : ri(s, 40, 88)); D.risen = 0; D.grumble = 0;
+  D.quiet = s.turn; D.at = s.turn + (old ? ri(s, 16, 60) : ri(s, 40, 88)); D.risen = 0; D.grumble = 0; D.brink = 0; D.lost = 0;
 }
 BL.gloamEbb = ebb;
 BL.initDark = initDark;
@@ -279,7 +279,7 @@ function signsSeason(s) {
   if (D.tide && D.at && !D.come && !D.risen && s.turn >= D.at - 4) { D.risen = 1; D.kind = nextKind(s); s.queue.push("tide_rising"); }
   if (D.at && !D.come && s.turn >= D.at) { D.come = 1; D.kind = D.kind || nextKind(s); const T = BL.tideOf(s);
     const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0);
-    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); }
+    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.comeAt = s.turn; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); }
 }
 // where it strikes next: the northernmost holdings that still stand
 function frontTargets(s) {
@@ -334,8 +334,10 @@ function gloamSeason(s) {
       if (att > def) fall(s, id); else { D.host -= Math.round(att * 0.25); BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.`); }
     }
   }
-  // overrun
-  if (D.fallen.includes("kingsreach") || D.fallen.length >= 14) { D.lost = 1; s.queue.unshift("gloam_overrun"); }
+  // overrun (v2.8.22, Renzio's pick: survivable; the realm breaks, the house goes on)
+  if (D.fallen.includes("kingsreach") || D.fallen.length >= 14) { D.lost = 1; s.queue.unshift("gloam_overrun"); return; }
+  // v2.8.22: a clear warning first, once a tide: Kingsreach is in its path, or 9 of 14 have fallen
+  if (!D.brink && (D.fallen.length >= 9 || frontTargets(s).slice(0, 3).includes("kingsreach"))) { D.brink = 1; s.queue.push("gloam_brink"); }
 }
 // your battles against it
 BL.gloamArmy = function (s, share) {
@@ -386,6 +388,30 @@ BL.pyre = function (s, id) {
   BL.retake(s, id, "in fire");
   return `You walk into ${hm(id)} alone at night and set it burning from the inside. In the morning the Gloamed are ash, and the people who hid in the cellars come out.${fireSeen(s, 14)}`;
 };
+/* v2.8.22 (Renzio, 19 Dec: "survivable"): the realm breaks instead of the game ending. The tide has fed; it goes back
+   north with what it took. The fallen keeps come back nearly empty, a third of your men and a quarter of your lesser dead and
+   your gold are gone, and a King's great houses go their own way (win them back as before). Then it ebbs like a broken tide. */
+BL.breakCost = function (s) {
+  const king = s.title >= 6 && !!(s.crown && s.crown.house === "you");
+  const houses = king ? [...new Set(Object.keys(s.realm.hold).map(id => s.realm.hold[id]).filter(r => r.liege === "you" && r.lord && r.lord.kneeled && C.HOUSES[r.lord.kneeled]).map(r => r.lord.kneeled))] : [];
+  return { men: Math.round(BL.men(s) * 0.3), dead: Math.round(((s.hollow && s.hollow.skeleton) || 0) * 0.25 + ((s.hollow && s.hollow.ghoul) || 0) * 0.25), gold: Math.round(Math.max(0, s.gold) * 0.25), king, houses };
+};
+BL.realmBreaks = function (s) {
+  const D = s.dark, R = s.realm, K = BL.breakCost(s), kr = D.fallen.includes("kingsreach"), n = D.fallen.length;
+  for (const id of D.fallen.slice()) { const r = R.hold[id]; r.levy = Math.round((r.gloamLevy || HD(id).levy) * 0.15); r.pros = Math.min(r.pros != null ? r.pros : 50, 15); }
+  D.fallen = [];
+  for (const c of s.companies) if (c.men > 0) c.men -= Math.round(c.men * 0.3);
+  if (s.hollow) for (const k of ["skeleton", "ghoul"]) s.hollow[k] = Math.max(0, Math.round((s.hollow[k] || 0) * 0.75));
+  s.gold -= K.gold;
+  const ren = Math.min(60, Math.round(Math.max(0, s.renown) * 0.1)); s.renown -= ren;
+  for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L) L.op = clamp(L.op - 10, 0, 100); }
+  for (const id in R.hold) { const r = R.hold[id]; if (K.houses.length && r.liege === "you" && r.lord && r.lord.kneeled && K.houses.includes(r.lord.kneeled)) { r.liege = r.lord.kneeled; delete r.lord.kneeled; } }
+  for (const h of K.houses) if (R.houses[h]) R.houses[h].op = clamp(R.houses[h].op - 15, -100, 100);
+  D.overruns = (D.overruns || 0) + 1; D.brokeRealm = s.turn; D.st.overrun = (D.st.overrun || 0) + 1;
+  chron(s, `The realm broke under ${C.DARK_NAME}: ${kr ? "Kingsreach fell" : `${n} holdings fell`}. The house survived it.`, true);
+  dlog(s, "The realm broke."); D.lost = 0; ebb(s);
+  return `${fmt(K.men)} of your men, ${K.dead ? `${fmt(K.dead)} of your lesser dead, ` : ""}${fmt(K.gold)} gold and ${ren} renown are gone. The fallen keeps come back nearly empty, and your sworn lords blame you (−10).${K.houses.length ? ` ${K.houses.length === 1 ? `House ${HN(K.houses[0])} no longer kneels` : `${K.houses.length} great houses no longer kneel`} to the crown: you are still crowned, but you'll have to win ${K.houses.length === 1 ? "it" : "them"} back.` : ""} It will rise again, as it always does.`;
+};
 BL.fallenTargets = s => s.dark ? s.dark.fallen.slice() : [];
 // a fallen holding gives nothing
 BL.rentFactor("fallen", "Fallen to the dark", (s, id) => BL.isFallen(s, id) ? 0 : 1);
@@ -423,10 +449,9 @@ function darkSeason(s) {
 BL.darkSeason = darkSeason;
 const _cs = BL.courtSeason;
 BL.courtSeason = function (s) { if (_cs) _cs(s); darkSeason(s); };
-// the dead lands die with you: a line ends if the realm is overrun
+// an heir taught the art keeps the fire (v2.8.22: an overrun realm no longer ends the line)
 const _od = BL.onDeath;
 BL.onDeath = function (s, cause) {
-  if (s.dark && s.dark.lost) return false;
   const fire = s.hero.fire, r = _od ? _od(s, cause) : false;
   if (r && fire >= 0 && s.origin && s.hero.necro > 0) s.hero.fire = 0;   // an heir taught the art keeps the fire, from the start
   return r;
@@ -526,9 +551,13 @@ ev({ id: "saviour_crown", valid: s => s.title >= 4 && s.title < 6 && !!s.crown, 
   text: s => `The great houses come to you, one after another, and then the Hierarch himself. The Caddocs hid behind Kingsreach's walls while you held the north. "The realm needs a ${s.hero.sex === "f" ? "queen" : "king"} who fought for it," they say. "Take the crown."`,
   choices: [{ t: "Take the crown", hint: "Crowned by the Hierarch, with the great houses kneeling.", go(s) { BL.becomeKing(s, false); s.dark.saviour = 1; chron(s, `Crowned for saving the realm from ${C.DARK_NAME}.`, true); return `You are crowned in Kingsreach, and for once nobody argues.`; } },
     { t: "Kneel to the King", hint: "Refuse it. Renown, and the Caddocs' gratitude.", go(s, h) { const W = s.realm.houses.caddoc; if (W) W.op = clamp(W.op + 40, -100, 100); return `You kneel. The Caddocs will never forget it. ${h.gain(s, { renown: 25 })}.`; } }] });
-ev({ id: "gloam_overrun", valid: s => !!(s.dark && s.dark.lost), title: `${cap(C.DARK_NAME)} takes Thalmere`,
-  text: s => `${s.dark.fallen.includes("kingsreach") ? "Kingsreach falls" : "Too much of the realm has fallen"}. The grey host walks south through empty towns, and the living go with it, or under it. There is no house left to rule.`,
-  choices: [{ t: "The end", go(s) { X.die(s, `Lost the realm to ${C.DARK_NAME}`); return ""; } }] });
+ev({ id: "gloam_brink", valid: s => BL.gloamActive(s), title: "The realm is close to breaking",
+  text: s => { const D = s.dark, K = BL.breakCost(s), kr = BL.gloamFront(s).slice(0, 3).includes("kingsreach"); return `${kr ? "Kingsreach is in its path." : `${D.fallen.length} holdings have fallen.`} If Kingsreach falls, or fourteen holdings (${D.fallen.length} now), the realm breaks. Your house would live, but it would cost about ${fmt(K.men)} men${K.dead ? `, ${fmt(K.dead)} lesser dead` : ""} and ${fmt(K.gold)} gold, the fallen keeps would come back nearly empty${K.houses.length ? `, and the great houses that knelt to you would go their own way` : ""}.`; },
+  choices: s => [{ t: "March against it", hint: "A battle at the front now, with your banners.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { const f = BL.gloamFront(s2), id = f.includes("kingsreach") ? "kingsreach" : f[0]; s2.dark.credit += 2; gloamBattle(s2, id, "field"); return "You ride for the front."; } },
+    { t: "Hold where you are", hint: "Fight it later from the Realm tab (The North).", go: () => "You send word to every keep to hold, and keep your men close." }] });
+ev({ id: "gloam_overrun", valid: s => !!(s.dark && s.dark.lost), title: "The realm breaks",
+  text: s => `${s.dark.fallen.includes("kingsreach") ? "Kingsreach falls" : "Too much of the realm has fallen"}. The grey host walks south through empty towns, and the living go with it, or under it. Then, fed, it stops, and turns back north with what it took. Your house is still standing. Not much else is.`,
+  choices: [{ t: "Gather what's left", go(s) { return BL.realmBreaks(s); } }] });
 ev({ id: "fire_found", valid: s => s.origin && s.hero.fire < 0, title: "A door made of fire",
   text: s => arg(s) === "tower" ? "At the top of the Glass Watchtower, where the stones ran like wax, the heat is still in the walls. You put your hand on them and it goes into you, and stays." :
     "Inside the ring of burnt stones the ash is warm, though there's been no fire here for a thousand years. You step in. The heat comes up through your boots and into your hands, and when you open them, they're burning, and it doesn't hurt.",
