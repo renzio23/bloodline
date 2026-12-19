@@ -205,9 +205,12 @@ BL.missionAfter = function (s, m, h, t, how) {
   if (how === "ok" && !band && s.hollow) { const i = (s.hollow.dkNames || []).indexOf(m.who); if (i >= 0 && s.hollow.dkXp) s.hollow.dkXp[i] = (s.hollow.dkXp[i] || 0) + 1; }
   return t;
 };
+// v2.8.20: what a robbery brings (60-180 gold by the house's size; half the time 20 more) and a raid (30-50 food)
+BL.robHaul = (s, h) => 60 + Math.round(Math.min(120, BL.houseStrength(s, h) / 200));
+BL.deadHaul = (s, type, key) => { const h = String(key).startsWith("h:") ? key.slice(2) : null; return type === "rob" && h ? `about ${fmt(BL.robHaul(s, h) + 10)} gold` : type === "raid" ? "30-50 food" : ""; };
 const _me2 = BL.missionEffect;
 BL.missionEffect = function (s, m, h, nm) {
-  if (m.type === "rob") { const g = 60 + Math.round(Math.min(120, BL.houseStrength(s, h) / 200)) + (chance(s, 0.5) ? 20 : 0); s.realm.houses[h].op -= 2;
+  if (m.type === "rob") { const g = BL.robHaul(s, h) + (chance(s, 0.5) ? 20 : 0); s.realm.houses[h].op -= 2;
     return `${nm} came back from House ${HN(h)}'s counting room with a purse: ${gain(s, { gold: g })}. They'll count twice from now on.`; }
   if (m.type === "raid") { const f = 30 + (chance(s, 0.5) ? 20 : 0);
     return `${nm} came back from House ${HN(h)}'s barns dragging sacks: ${gain(s, { food: f })}. By morning the farmers were talking of ghosts.`; }

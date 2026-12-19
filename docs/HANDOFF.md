@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.20 built (19 Dec; not pushed): the dead's jobs show mana and haul
+- His question: "Is that 0 gold the cost or the reward?" (Rob a treasury listed "0 gold", the gold cost). Dead-only jobs' targets now read "8 mana · brings about 190 gold" (BL.robHaul / BL.deadHaul in shadows.js; raid "30-50 food").
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.19 built (19 Dec; not pushed): battles count the dead you sent
 - His bug: Hollow hunts showed "0 v 389" (only living men were counted). ui-realm.js batSide: "N dead" or "M + N dead" from b.start.dead, else the record's dead (sk+gh+dk+beasts); rounds with no living men show "N of them left". Chronicle and the Day/Night battles pop-up.
 - Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
