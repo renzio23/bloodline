@@ -16,8 +16,8 @@ function tabHome(s) {
   if (BL.nightOpen(s) && !hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
-    const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean))), rest = D.topics.reduce((a, g) => a + g.n, 0);
-    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}</div>`;
+    const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
+    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "day")}</div>`;
     if (seasonBusy(s)) { h += rep; rep = ""; }   // this season's lines stay with the season; last season's go under it
   }
   // free actions: small tiles, no words beyond the name
@@ -72,6 +72,7 @@ function nightHome(s) {
   let h = `<div class="nighthead"><p class="nt">${esc(BL.date(s))} · Night</p><p class="nl">${esc(nightLine(s))}</p>
     <div class="tierrow solo">${s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill bad">Revealed: the Church wants you dead</span></span>` : `<span class="tchip"><span class="tiny dim">Suspicion</span> <span class="pill ${s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""}">${esc(tier.name)} ${Math.round(s.suspicion)}%</span></span>`}${left ? `<span class="tchip"><span class="tiny dim">Actions</span> <span class="pill">${left} left</span></span>` : ""}</div></div>`;
   if (ng.length && SET.sugg && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
+  h += nightLog(s);   // v2.8.18
   if (BL.nightOpen(s)) h += nightCard(s);
   h += darkCard(s);   // v2.8.17
   const dead = deadSection(s, mine, tile, detail);
@@ -348,4 +349,26 @@ function nightCard(s) {
     <div class="barrow"><span>Trail to you</span><b style="color:${N.trail >= 60 ? "var(--bad)" : N.trail >= 30 ? "var(--warn)" : "inherit"}">${esc(BL.trailTier(N.trail))} · ${Math.round(N.trail)}%</b></div>${bar(N.trail, 100, N.trail >= 60 ? "#ea6767" : N.trail >= 30 ? "#e3a44a" : "#7d7381")}
     ${N.fatigue >= 2 ? `<p class="small" style="color:var(--warn);margin:6px 0 0">${N.fatigue >= 3 ? "Exhausted: your days are much weaker." : "Tired: your days are weaker."} A night in will help.</p>` : ""}
     <button class="btn hollow" data-a="sheet" data-s="night" style="margin-top:8px"><b>Tonight: ${plan ? esc(plan.name) : "stay in"}</b><span>${plan ? `${N.plan.target ? esc(HNm(N.plan.target)) + ". " : ""}Rides out when you end the season. Change it.` : "Choose a night deed. It happens when you end the season."}</span></button></div>`;
+}
+
+/* v2.8.18 (Renzio: "there should also be a season so far in the night home section, separate from the day one, and show the
+   battle logs for both day and night, or a button to press for a pop-up"): the Night page's own report (the dark's lines only),
+   and a Battles button on each half that opens that half's fights. */
+// a dark line, unless it is a day battle or the books that only mention the dead in passing
+const isNightLine = l => BL.digestTopic(l) === "dark" && !(/^(Victory|Defeat|Retreat|Wages|Rents|Bought|Trade)/.test(String(l)) && !/Hollow|grey|Gloam|Unburied/.test(String(l)));
+const isNightBat = b => !!(b.night || b.terrain === "hollow");
+function batsOf(s, half) {
+  const d = seasonBusy(s) ? BL.date(s) : s.repDate; if (!d) return [];
+  return (s.battles || []).filter(b => b.date === d && (!hasNight(s) || (half === "night") === isNightBat(b)));
+}
+function batBtn(s, half) { const B = batsOf(s, half); return B.length ? `<button class="link small" data-a="batopen" data-v="${half}" style="display:block;margin-top:4px">⚔ ${B.length} battle${B.length > 1 ? "s" : ""}: ${B.filter(b => b.result === "won").length} won ›</button>` : ""; }
+function nightLog(s) {
+  const L = (s.sys || []).concat((s.report || []).filter(Boolean)).filter(isNightLine), B = batsOf(s, "night");
+  if (!L.length && !B.length) return "";
+  const D = BL.digest(L), rest = D.topics.reduce((a, g) => a + g.n, 0);
+  return `<div class="card log nightbox"><h2>${seasonBusy(s) ? "Tonight so far" : s.repDate ? `Last night <span class="pill">${esc(s.repDate)}</span>` : "The night"}</h2>${D.top.map(g => groupHtml(g, esc, "fade")).join("") || `<p class="small dim" style="margin:0">Only fighting tonight.</p>`}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "night")}</div>`;
+}
+function sheetBattles(s) {
+  const half = V.batHalf || "day", B = batsOf(s, half).slice().reverse();
+  return `<h2>${half === "night" ? "Battles of the night" : hasNight(s) ? "Battles of the day" : "Battles"} <span class="pill">${esc(seasonBusy(s) ? BL.date(s) : s.repDate || "")}</span></h2>${B.map(b => batRow(s, b)).join("") || `<p class="small dim">No battles.</p>`}<p class="tiny dim" style="margin:8px 0 0">Every battle is kept in the Chronicle, under Battles.</p><button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
 }

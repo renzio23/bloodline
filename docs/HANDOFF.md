@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.18 built (19 Dec; not pushed): the Night page's own report, battles by half
+- His ask: a "season so far" on the Night page, separate from the Day one, with the battles of each. ui-home.js: isNightLine (the dark topic, minus day battles and the books), nightLog card on the Night page ("Tonight so far" / "Last night"); the Day report leaves those lines out when you have the pact. batsOf/batBtn: "⚔ N battles: M won ›" on each half opens sheet "battles" (sheetBattles) with that half's fights, folded like the Chronicle (batRow, shared with ui-realm.js).
+- engine.js: each battle records night (Hollow hosts, the grey, the Gloam, threat wars); old saves fall back to terrain "hollow".
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.17 built (19 Dec; not pushed): the Unburied as agents
 - His ask: send the Unburied on missions; skeletons and ghouls on simple jobs, the thinking dead on clever ones (spy, steal gold or crops). shadows.js: BL.deadAgents. Thinking dead by name (death knights skill 4-6 by rank, wights 5, revenants 5-6, fallen legends 7): spy, scout, sabotage, steal a book, assassinate, and new "Rob a treasury" (C.MISSIONS.rob, gold). Bands of 20 skeletons or ghouls (skill 3): scout, sabotage, new "Carry off grain" (C.MISSIONS.raid, food). Beasts and sovereigns never go.
 - Paid in mana (BL.deadMana: bands 6, rob 8, else 60% of a shadow's). Never caught alive, never talk: a failure is driven off (suspicion +5/+6) or destroyed (15% thinking, 50% bands; removed from the Hollow, the Book of the Dead marks them gone). Out for the season: BL.clampSummon leaves them out of summons and hunts.

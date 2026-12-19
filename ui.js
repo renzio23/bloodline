@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v2.8.17";              // keep in step with sw.js
+const APP_VERSION = "v2.8.18";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -965,6 +965,7 @@ function handle(a, d, el) {
     case "relask": V.relAsk = +d.id; rerender(); return;   // 16 Dec (Renzio): an in-game "are you sure", at the bottom of the page
     case "relno": V.relAsk = null; rerender(); return;
     case "wallrelease": V.relAsk = null; if (V.sheet === "pillar") V.sheet = null; deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); return;
+    case "batopen": V.batHalf = d.v || "day"; V.sheet = "battles"; rerender(); return;   // v2.8.18
     case "darkmis": V.mis = d.ref ? { who: d.ref } : {}; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;   // v2.8.17
     case "wallmis": V.mis = { who: "wall:" + d.id }; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;
     case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
