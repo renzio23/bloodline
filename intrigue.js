@@ -45,6 +45,7 @@ C.MISSIONS = {
   steal: { cost: 80, name: "Steal a war book", kind: "spy", base: 0.45, left: 2, desc: "A copy out of a great house's library.", tgt: "book", blame: 10 },
   assassinate: { cost: 150, name: "Assassinate", kind: "blade", base: 0.32, left: 2, desc: "A lord, a prince, a king. If your agent is caught and talks, it's war, and worse.", tgt: "kill", blame: 40 }
 };
+C.PUPPET_OK = { spy: 1, scout: 1, envoy: 1, turn: 1 };   // v2.8.16: a guest at their hall, a ride past their walls, your words, a word between lords
 C.HOUSE_WATCH = { talbrook: 0.06, garrow: 0.05, caddoc: 0.1, orrin: 0.06, vael: 0.15, aurel: 0.04, skarde: 0.03, church: 0.14 };
 C.ADV_NAMES = ["the Lantern Company", "the Gravewardens", "Hollis's Diggers", "the Free Lances of Pell", "the Copper Crows", "the Lost Road Company", "the Ninefold", "the Salt Hounds", "the Brothers Fenn", "the Ashen Lamp", "the Long Walkers", "the Thornbacks"];
 C.ADV_SPECS = { barrows: "tombs and barrows", beasts: "beasts", ruins: "ruins", wilds: "the Wilds" };
@@ -199,8 +200,9 @@ BL.operatives = function (s, type) {
   for (const a of I.agents) if (!a.away && !a.planted && I.watch !== "ag:" + a.id) out.push({ ref: "ag:" + a.id, name: a.name, skill: a.skill, kind: a.kind, desc: `${C.AGENT_KINDS[a.kind].name}, skill ${a.skill}` });
   if (s.court) {
     if (M.kind === "blade") for (const w of s.court.wall) if (!w.away) out.push({ ref: "wall:" + w.id, name: w.name, skill: clamp(w.sword * 2, 1, 10), kind: "blade", desc: `The Pillars, sword ${C.RANKS[w.sword]}. Away from your side while gone.` });
-    // v1.8.3 (Renzio): the Mind at A (Iron will): your puppets go on any mission, and never talk
-    if (BL.mindRank && BL.mindRank(s) >= 4 && BL.puppets) for (const id of BL.puppets(s)) { const L = s.realm.hold[id].lord; if (!L.away) out.push({ ref: "pup:" + id, name: L.name, skill: clamp(4 + Math.round((L.gen || 3) / 2), 1, 10), kind: M.kind, desc: `Your puppet, of ${hm(id)}. Never talks.` }); }
+    // v1.8.3 (Renzio): the Mind at A (Iron will): your puppets go on missions, and never talk
+    // v2.8.16 (Renzio: "how come lords can be plants? surely they are too well known"): only what a lord can do in the open
+    if (BL.mindRank && BL.mindRank(s) >= 4 && BL.puppets && C.PUPPET_OK[type]) for (const id of BL.puppets(s)) { const L = s.realm.hold[id].lord; if (!L.away) out.push({ ref: "pup:" + id, name: L.name, skill: clamp(4 + Math.round((L.gen || 3) / 2), 1, 10), kind: M.kind, desc: `Your puppet, of ${hm(id)}. Never talks.` }); }
     if (M.kind === "envoy") for (const k in s.court.seats) { const c = s.court.seats[k]; if (c && !c.away && !c.companion) out.push({ ref: "cou:" + k, name: c.name, skill: c.skill, kind: "envoy", desc: `Your ${BL.seatName(s, k)}. The seat goes unworked while away.` }); }
   }
   return out;

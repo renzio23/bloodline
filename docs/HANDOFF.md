@@ -11,6 +11,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.16 built (19 Dec; not pushed): council desks, puppet lords
+- Puppet lords (turned by the Mind) only take open-lord missions: spy, scout, envoy, turn (C.PUPPET_OK in intrigue.js; his catch "lords are too well known to be plants").
+- Tapping a council seat opens that seat's desk (his ask): its asks (askRow, answerable there), last 3 reports from the court log, "Their work" buttons per seat (Steward: treasury; Master-at-arms: recruit, army; Spymaster: missions, agents; High Justice: the Watch; Scholar: war books; Right Hand: your lords). The old details (skill, traits, authority, audit, reward, dismiss) fold under "About them".
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.15 built (19 Dec; not pushed): trade by rank
 - Renzio: no great house would trade though he held a province seat (they needed opinion 10, and the card didn't say why). His idea, kept: a Lord trades with the lords of the provinces he holds land in (route key `l:<holding>`, cost 80 + 8% of their levies, pays 25 + 3% of levies, max 160, only closed by war or the lord dying). The great houses open at High Lord or while you hold a province seat, and then only need opinion 0 or more. Old routes to great houses stay. depth.js `BL.myProvs`, `BL.holdsProvSeat`, `BL.greatTrade`, `BL.routeNeed`, `BL.routeOp`, `BL.routeName`. The trade card lists "The great houses" and "Lords of your region" with each one's opinion and what's needed.
 - Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.

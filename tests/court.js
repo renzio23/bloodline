@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.8.15"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.8.16"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -59,7 +59,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="councilopen"][data-k="spymaster"]'); if (await need('[data-a="appoint"][data-id="companion"]', "companion option")) await tap('[data-a="appoint"][data-id="companion"]');
     await tap('[data-a="councilopen"][data-k="marshal"]'); await tap('[data-a="appoint"][data-k="marshal"]');
     await shot("03a-council-table"); await tap('[data-a="seatopen"][data-k="treasurer"]'); await shot("03-councillor");
-    await tap('[data-a="auth"][data-k="treasurer"][data-v="limits"]'); await tap('[data-a="audit"][data-k="treasurer"]'); await shot("04-audit");
+    await tap('#sheet details[data-k="seatabout-treasurer"] summary'); await tap('[data-a="auth"][data-k="treasurer"][data-v="limits"]'); await tap('[data-a="audit"][data-k="treasurer"]'); await shot("04-audit");
     if (await page.locator('[data-a="close"]').count()) await tap('[data-a="close"]');
     if (await page.locator('[data-a="sheet"][data-s="watch"]').count()) { await tap('[data-a="sheet"][data-s="watch"]'); await shot("04b-watch"); await tap('[data-a="watchmen"][data-d="-1"]'); await tap('[data-a="close"]'); }
     // v0.6.8: your men, and a trial by combat
