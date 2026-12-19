@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v2.8.20"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v2.8.21"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -69,7 +69,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if ((await ev(() => window.BL.shadowMode(window.__BL_UI.S))) !== "free") errors.push(`${tag}: free hand didn't take`);
       await tap('[data-a="shmode"][data-v="command"]');
       if (await ev(() => window.BL.operatives(window.__BL_UI.S, "envoy").some(o => o.shadow))) errors.push(`${tag}: a shadow can carry an envoy's words`);
-      await tap('#sheet [data-a="darkmis"][data-ref=""]'); await tap('[data-a="misset"][data-v="spy"]'); await page.locator('#sheet [data-a="misset"][data-k="key"][data-v]:not([data-v=""])').first().click(); await page.waitForTimeout(120);
+      await tap('#sheet [data-a="darkmis"][data-ref^="sh:"]'); await tap('[data-a="misset"][data-v="spy"]'); await page.locator('#sheet [data-a="misset"][data-k="key"][data-v]:not([data-v=""])').first().click(); await page.waitForTimeout(120);
       const B = await ev(() => ({ mana: window.__BL_UI.S.hero.mana, gold: window.__BL_UI.S.gold }));
       if (!(await has('#sheet [data-a="misgo"][data-ref^="sh:"]'))) errors.push(`${tag}: no shadow to send`); else {
         await shot("09c-shadow-send"); await tap('#sheet [data-a="misgo"][data-ref^="sh:"]');

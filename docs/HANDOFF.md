@@ -11,6 +11,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v2.8.21 built (19 Dec; not pushed): mission prices by who goes
+- His question: "How come the others have cost then?" (Assassinate listed 150 gold, the living agent's price). ui-court.js misPrice: when the planner was opened for one of your dead (darkmis) or a shadow, each target shows its mana (dead: BL.deadMana, plus the haul for rob/raid; shadow: BL.shadowMana); living agents still show gold. "Send a shadow" now opens the planner for a free shadow (data-ref sh:N).
+- Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
+
 ## v2.8.20 built (19 Dec; not pushed): the dead's jobs show mana and haul
 - His question: "Is that 0 gold the cost or the reward?" (Rob a treasury listed "0 gold", the gold cost). Dead-only jobs' targets now read "8 mana · brings about 190 gold" (BL.robHaul / BL.deadHaul in shadows.js; raid "30-50 food").
 - Gate: modcheck clean, 15 phone tests passed, fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
