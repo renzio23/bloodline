@@ -347,7 +347,7 @@ BL.bookSync = function (s) {
     const last = lines[lines.length - 1] || "";
     p.black = /vows or no vows|leaves your service|throws the purse|leaves angry/.test(last) ? 1 : 0;
     const died = /fell|died|dead|killed|slain/i.test(last);
-    p.end = { d: BL.date(s), t: p.black ? "Broke the oath and left the Pillars." : died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : "Left the Pillars.", died: died ? 1 : 0 };
+    p.end = { d: BL.date(s), t: p.black ? "Broke the oath and left the Pillars." : died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : /learning what you are|what you've been doing|leaves your service|goes with your leave|something has gone/i.test(last) ? (/learning what you are|leaves your service/.test(last) ? "Learned what you are, and left the Pillars." : /goes with your leave/.test(last) ? "Couldn't stomach what you'd done; you let them go." : "Couldn't stomach what you'd done, and left the Pillars.") : last ? `Left the Pillars: ${last.replace(/\s*[+-]\d.*$/, "").slice(0, 140)}` : "Left the Pillars.", died: died ? 1 : 0 };
   }
   return B;
 };

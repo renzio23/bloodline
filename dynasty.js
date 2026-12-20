@@ -79,12 +79,24 @@ function newChild(s, o = {}) {
   return kid;
 }
 BL.addChild = (s, o) => { initDyn(s); const k = newChild(s, o || {}); s.dyn.kids.push(k); return k; };
+/* v3.0.4 (Renzio: "it's taking very long to have a child even with the toggle on, could it be a bug?"): one place for the odds,
+   and the reason when there are none, so the family card can say it */
+C.CHILD_P = 0.18;   // v3.0.4 (Renzio: "All A-D"): twice as likely; with the year between births, about one child every 2½ years (was 4)
+BL.childOdds = function (s) {
+  const p = BL.spouse && BL.spouse(s); if (!p || p.dead) return { p: 0, why: "" };
+  const fn = p.name.split(" ")[0], mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25), father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age, n = BL.kids(s).length;
+  const why = s.hero.lich ? "the dead don't father children" : p.held ? `${fn} is held captive` : mother > 44 ? `${s.hero.sex === "f" ? "you're" : fn + " is"} past having children` : mother < 16 ? "too young yet" : father > 65 ? "too old now" : n >= 7 ? "seven is the most a family has" : "";
+  if (why) return { p: 0, why };
+  const soon = s.dyn && s.dyn.kids.some(k => s.turn - (k.born || 0) < 4 && !k.ward && !k.adopted);
+  const q = C.CHILD_P * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1);
+  return { p: q, soon, low: p.bond < 20 };
+};
 function births(s) {
   if (!fertile(s) || (s.dyn && s.dyn.noKids)) return;   // v2.6.2 (Renzio): you choose whether you're trying for children
   const p = BL.spouse(s), n = BL.kids(s).length;
   // v2.6.2 (Renzio: "doesn't it take 9 months for a baby?"): no new child within a year of the last one (a season is 3 months)
   if (s.dyn.kids.some(k => s.turn - (k.born || 0) < 4 && !k.ward && !k.adopted)) return;
-  let ch = 0.09 * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1) * (n >= 7 ? 0 : 1);
+  const ch = BL.childOdds(s).p;
   if (!chance(s, ch)) return;
   const twins = chance(s, 0.03), a = newChild(s);
   s.dyn.kids.push(a); let t = `${p.name} gave you a ${a.sex === "f" ? "daughter" : "son"}: ${a.name}.`;

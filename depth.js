@@ -251,7 +251,7 @@ C.FOES.lists = { name: "a champion in the lists", hp: 44, atk: 9, def: 3, deceit
 BL.feastCost = s => s.title >= 6 ? 500 : s.title >= 5 ? 280 : 160;
 BL.tourneyCost = s => s.title >= 6 ? 700 : s.title >= 5 ? 420 : 300;
 BL.huntCost = s => 60;
-BL.huntGuests = s => { const out = BL.sworn(s).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
+BL.huntGuests = s => { const out = BL.sworn(s).filter(id => !(BL.inField && BL.inField(s, id)) && !s.realm.threats.some(t => t.id === id)).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
 const plotHeat = s => { const D = s.dep; return clamp(0.08 + D.factions.length * 0.08 + BL.atWar(s).length * 0.05 + (s.intr ? s.intr.moles.length * 0.06 : 0) + D.rivals.filter(r => !r.done && r.grudge >= 55).length * 0.04, 0, 0.5); };
 BL.plotHeat = plotHeat;
 X.ACT.feast = function (s) {

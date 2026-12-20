@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.0.3";
+BL.VERSION = "3.0.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1438,7 +1438,7 @@ function finishBattle(s, b) {
     }
   } else {
     s.losses++;
-    if (b.hollowHost) { lines.push(`${b.led ? `${b.led.name} and your dead were` : "Your dead were"} ${b.result === "withdrew" ? "pulled back from" : "thrown back by"} the host. It lost ${fmt(dT)}.`); if (!b.led) lines.push(gain(s, { gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }   // v1.6.8: nobody living saw
+    if (b.hollowHost) { lines.push(`${b.led && !/dead/i.test(b.led.name) ? `${b.led.name} and your dead were` : "Your dead were"} ${b.result === "withdrew" ? "pulled back from" : "thrown back by"} the host. It lost ${fmt(dT)}.`); if (!b.led) lines.push(gain(s, { gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }   // v1.6.8: nobody living saw
     else {
     lines.push(`${b.led ? `${b.led.name} was beaten` : b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. ${b.led ? "The company" : "You"} lost ${fmt(dY)} men; they lost ${fmt(dT)}.`);
     lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }

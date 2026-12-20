@@ -431,8 +431,8 @@ ev({ id: "besieged", manual: 1, valid: s => R(s).threats.some(t => t.id === arg(
   text: s => { const t = R(s).threats.find(x => x.id === arg(s)), r = R(s).hold[t.id], c = r.cast;
     return `House ${HO(t.house).name} has come to ${HN(t.id)} with ${RB().fmt(t.men)} men. Behind the walls: ${RB().fmt(r.gar)} of your men${c ? `, held by ${c.name}` : ", and no castellan"}. They can hold about ${t.left} season${t.left === 1 ? "" : "s"}.${c && c.greedy && (c.bond || 0) < 45 ? ` Word reaches you that ${c.name} has been seen talking with their envoy.` : ""}`; },
   choices: [
-    { t: "Ride to relieve it", hint: "Your companies and your banners against the besiegers.", req: s => RB().men(s) ? null : "You have no men.", go(s, h) {
-      const t = R(s).threats.find(x => x.id === arg(s)); const B = RB().callBanners(s, false);
+    { t: "Ride to relieve it", hint: "Your companies and your banners against the besiegers.", req: s => { const t = R(s).threats.find(x => x.id === arg(s)); return s.siege ? `Your army is at the siege of ${HN(s.siege.target)}.` : t && t.rode === s.turn ? "You rode for it this season already." : RB().men(s) ? null : "You have no men."; }, go(s, h) {
+      const t = R(s).threats.find(x => x.id === arg(s)); t.rode = s.turn; const B = RB().callBanners(s, false);
       const e = h.enemy(s, "host", t.men); e.q = HO(t.house).q; e.gen = h.ri(s, 3, 6);
       h.battle(s, { name: `The relief of ${HN(t.id)}`, place: "h:" + t.id, att: "you", enemy: e, enemyName: `House ${HO(t.house).name}'s besiegers`, allies: B.units, chain: "relieve", big: t.men >= 3000 ? 1 : 0, war: { kind: "relieve", id: t.id, house: t.house },
         intro: `You ride hard for ${HN(t.id)}. ${B.lines.join(" ")}`.trim() });

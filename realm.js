@@ -271,12 +271,12 @@ BL.loseHolding = loseHolding;
 BL.muster = function (s) {
   const out = [], R = s.realm, harvest = s.season === 2;
   // v3.0.2 (Renzio: "the march should exclude those who are busy besieging"): levies already at your siege or on a lord's campaign stay where they are
-  const atSiege = id => !!(s.siege && (s.siege.levies || []).some(u => u.from === id));
-  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push(atSiege(id) ? { from: id, name: `${hm(id)} levies`, men: 0, q: 1, op: 100, answer: "away" } : { from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
+  const atSiege = id => !!(s.siege && (s.siege.levies || []).some(u => u.from === id)) || R.threats.some(t => t.id === id);   // v3.0.4: or shut in, besieged themselves
+  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push(atSiege(id) ? { from: id, name: `${hm(id)} levies`, men: 0, q: 1, op: 100, answer: R.threats.some(t => t.id === id) ? "shut" : "away" } : { from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
   for (const id of BL.sworn(s)) {
     const L = R.hold[id].lord, full = Math.round(R.hold[id].levy * BL.levyMult(s, id)), op = L.op + (L.traits.includes("loyal") ? 15 : 0);
     let men = 0, answer;
-    if (BL.inField(s, id)) { answer = "away"; }
+    if (BL.inField(s, id) || R.threats.some(t => t.id === id)) { answer = R.threats.some(t => t.id === id) ? "shut" : "away"; }
     else if (r_trouble(s, id)) { answer = "busy"; }
     else if (op >= 60) { men = full; answer = "comes"; }
     else if (op >= 40) { men = Math.round(full * 0.5); answer = "half"; }
@@ -299,6 +299,7 @@ function callBanners(s, pay, skip) {
     if (m.answer === "refuses") { lines.push(`${m.lord} refused your summons.`); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
     else if (m.answer === "half") lines.push(`${m.lord} sent half ${L && L.sex === "f" ? "her" : /^Lady /.test(m.lord || "") ? "her" : "his"} strength.`);
     else if (m.answer === "away") { if (m.lord) lines.push(`${m.lord} is already in the field.`); }
+    else if (m.answer === "shut") lines.push(m.lord ? `${m.lord} is shut in ${hm(m.from)}, besieged.` : `${hm(m.from)}'s levies are shut in behind its walls, besieged.`);
     else if (m.answer === "busy") lines.push(`${m.lord} is fighting troubles at home.`);
     else if (m.answer === "price" && !pay) lines.push(`${m.lord} wanted paying first. You didn't.`);
   }

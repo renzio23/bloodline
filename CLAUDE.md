@@ -8,6 +8,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 1. Read `docs/HANDOFF.md` (where we are, what's built, numbers, what's next). It's newer than anything else.
 2. Read `docs/DESIGN.md` for the full plan and every design decision.
 2b. **Bloodline 2.0 is under way: read `docs/V2_PLAN.md`.** Renzio approved it on 17 Dec 2026 and gave Claude complete control and creative freedom over it; no feature he likes is removed without his OK.
+2c. Read `docs/TASTE.md`: what Renzio wants, drawn from his playtest notes. Judge every screen and idea against it.
 3. Check `git log --oneline -5` to confirm the last version matches the handoff.
 4. Give Renzio a short summary before building anything big.
 
