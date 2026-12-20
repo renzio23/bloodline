@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.2.3";
+BL.VERSION = "3.2.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -570,6 +570,7 @@ BL.mergeCompany = (s, from, into) => {
   if (!a || !b || a === b || a.type !== b.type) return false;
   const tot = a.men + b.men; b.xp = (a.xp * a.men + b.xp * b.men) / tot; b.gear = Math.min(a.gear, b.gear);
   for (const t in b.drills) if (!a.drills[t]) delete b.drills[t];
+  { const L = (b.lts || []).concat([a.captain].concat(a.lts || []).filter(Boolean)).sort(BL.rankCmp); b.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, b); }   // v3.2.4: the merged company's officers stay
   b.men = tot; s.companies = s.companies.filter(c => c !== a); return true;
 };
 BL.gearCost = (c, tier, s) => { const g = C.GEAR[tier]; return Math.ceil(c.men * (c.type === "cavalry" ? g.cavCost : g.cost) * (s && s.realm && BL.direct(s).some(id => C.HOLDING_RES[id] === "iron") ? 0.85 : 1)); };
@@ -1561,7 +1562,7 @@ BL.mergeKinds = function (s, all) {
     G.sort((a, b) => cap(b) - cap(a) || b.men - a.men); const m = G[0], tot = G.reduce((a, c) => a + c.men, 0);
     m.xp = G.reduce((a, c) => a + (c.xp || 0) * c.men, 0) / tot; m.gear = Math.round(G.reduce((a, c) => a + (c.gear || 1) * c.men, 0) / tot);
     m.fresh = G.reduce((a, c) => a + (c.fresh || 0), 0) || m.fresh; m.drills = Object.assign({}, ...G.map(c => c.drills || {}));
-    m.lts = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort(BL.rankCmp).slice(0, 4);
+    { const L = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort(BL.rankCmp); m.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, m); }   // v3.2.4: past four, they go to the veterans who stood out, not nowhere
     m.born = Math.min(...G.map(c => c.born || 0)); m.men = tot;
     for (const c of G.slice(1)) gone.add(c.id);
   }

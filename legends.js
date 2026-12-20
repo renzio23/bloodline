@@ -390,8 +390,15 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
         if (q.from.startsWith("house:")) { const W = s2.realm.houses[q.from.slice(6)]; if (W) W.op = clamp(W.op + 6, -100, 100); }
         if (!K.seats[k]) { K.seats[k] = c; chron(s2, `Knighted ${q.name} and made them ${BL.seatName(s2, k)}.`, true); return `${q.name} rises a knight and takes the ${BL.seatName(s2, k)}'s chair. Skill ${c.skill}, and loyal to you: you raised them.`; }
         K.cands[k] = [c].concat(K.cands[k] || []); chron(s2, `Knighted ${q.name}; they wait at court for the ${BL.seatName(s2, k)}'s seat.`); return `${q.name} rises a knight. The ${BL.seatName(s2, k)}'s chair is taken, so they wait at court: appoint them from the seat when you're ready. Skill ${c.skill}.`; } },
-      { t: "Knight them, and give them a company", hint: "They captain one of your companies.", show: () => s.companies.length > 0, go(s2) { q.done = 1; const co = s2.companies.slice().sort((x, y) => (x.captain ? x.captain.skill : 0) - (y.captain ? y.captain.skill : 0))[0];
-        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: q.name, sex: q.sex, age: a, sword: Math.min(4, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10) }); chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}.`; } },
+      // v3.2.4 (Renzio: "I knighted my squire and gave them a company, and now I can't find them"): they could be given a hired
+      // band or levies that later went home, they weren't named Ser (so a merge put them below others and could drop them),
+      // and the captain they replaced vanished. Now: one of your own standing companies, captainless first; Ser or Dame; the old
+      // captain stays as a lieutenant.
+      { t: "Knight them, and give them a company", hint: "They captain one of your own companies.", show: () => s.companies.some(c => BL.ownCo(c) && c.men > 0), go(s2) { q.done = 1; q.went = "company";
+        const own = s2.companies.filter(c => BL.ownCo(c) && c.men > 0), co = own.find(c => !c.captain) || own.slice().sort((x, y) => (x.captain ? x.captain.skill : 0) - (y.captain ? y.captain.skill : 0))[0];
+        const old = co.captain; if (old) co.lts = [old].concat(co.lts || []).sort(BL.rankCmp).slice(0, 4);
+        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.min(4, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10), sqId: q.id }); co.vacant = 0;
+        chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}${old ? `; ${old.name} serves on as a lieutenant` : ""}. Army tab, ${co.name}.`; } },
       { t: "Knight them, and send them home", hint: q && q.from !== "common" ? "Their family owes you for it." : "", go(s2) { q.done = 1;
         if (q.from.startsWith("lord:")) { const L = s2.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op + 15, 0, 100); }
         if (q.from.startsWith("house:")) { const W = s2.realm.houses[q.from.slice(6)]; if (W) W.op = clamp(W.op + 12, -100, 100); }
@@ -402,7 +409,29 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initLegends(s); initStaff(s); if (s.kc && s.kc.house == null && s.crown) s.kc.house = s.crown.house; };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } };
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } try { sqLost(s); } catch (e) { /* never breaks a load */ } };
+// v3.2.4: a squire you knighted and gave a company, who since vanished (their company went home, or a merge dropped them), comes back
+function sqLost(s) {
+  if (!s.squires || !s.companies || (s.flags && s.flags.sqLost324)) return; s.flags = s.flags || {}; s.flags.sqLost324 = 1;
+  const ch = (s.chron || s.chronicle || []).map(x => typeof x === "string" ? x : (x.t || x.text || "")), bare = n => String(n || "").replace(/^(Ser|Dame) /, "");
+  const here = new Set();
+  for (const c of s.companies) { if (c.captain) here.add(bare(c.captain.name)); for (const l of c.lts || []) here.add(bare(l.name)); }
+  const K = s.court; if (K) { for (const w of K.wall || []) here.add(bare(w.name)); for (const c of Object.values(K.seats || {})) if (c) here.add(bare(c.name)); for (const L of Object.values(K.cands || {})) for (const c of L || []) here.add(bare(c.name)); }
+  for (const x of (s.realm && s.realm.standouts) || []) here.add(bare(x.name));
+  for (const q of s.squires) {
+    if (!q.done || here.has(q.name)) continue;
+    if (!ch.some(l => l.includes(`Knighted ${q.name}, and gave them`))) continue;
+    if (ch.some(l => l.includes(q.name) && /fell|died|killed|slain/.test(l))) continue;
+    const own = s.companies.filter(c => BL.ownCo(c) && c.men > 0); if (!own.length) continue;
+    const k = Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(4, Math.floor(q.rank || 2)), skill: clamp(Math.round(2 + BL.sqSkill(s, q, "command") * 0.6), 2, 10), sqId: q.id });
+    const empty = own.find(c => !c.captain);
+    if (empty) { empty.captain = k; empty.vacant = 0; }
+    else { const big = own.slice().sort((a, b) => b.men - a.men)[0]; const L = [k].concat(big.lts || []); big.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, big); }
+    const where = empty ? `captain of ${empty.name}` : `a lieutenant in ${own.slice().sort((a, b) => b.men - a.men)[0].name}`;
+    chron(s, `${k.name}, the squire you knighted, found their way back to your banner: ${where}.`, true);
+    say(s, `${k.name}, the squire you knighted, has found their way back to your banner: ${where}.`);
+  }
+}
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs(s); if (!s.crown) return; initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; changeSeason(s); legendSeason(s); staffSeason(s); squireSeason(s); };
 

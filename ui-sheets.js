@@ -18,7 +18,10 @@ function findPeople(s) {
     for (const [k, c] of Object.entries(K.seats || {})) if (c && c.name) add(c.name, `your council: ${(C.SEATS && C.SEATS[k] && C.SEATS[k].name) || k}`, `data-a="councilopen" data-k="${k}"`);
     for (const w of K.wall || []) add(w.name, w.keeper ? "First Pillar" : "one of your Pillars", `data-a="pillar" data-id="${w.id}"`);
     for (const p of K.prisoners || []) add(p.name, "in your cells", go("court", "council"));
+    // v3.2.4: those waiting at court for a council seat, and the veterans who stood out
+    for (const [k, L] of Object.entries(K.cands || {})) for (const c of L || []) if (c && c.name) add(c.name, `waiting at court for the ${(C.SEATS && C.SEATS[k] && C.SEATS[k].name) || k}'s seat`, `data-a="councilopen" data-k="${k}"`);
   }
+  for (const x of (s.realm && s.realm.standouts) || []) if (x && x.name) add(x.name, "a veteran who stood out (Army, officers)", go("army", ""));
   for (const c of s.companies || []) {
     if (c.captain) add(c.captain.name, `captain of ${c.name || "a company"}`, `data-a="capopen" data-id="${c.id}"`);
     for (const l of c.lts || []) add(l.name, `lieutenant in ${c.name || "a company"}`, `data-a="capopen" data-id="${c.id}"`);
