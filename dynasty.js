@@ -288,7 +288,7 @@ BL.kidMatches = function (s, k) {
   return L;
 };
 BL.kidWay = (s, k) => (BL.heir(s) === k) ? "in" : (k.way || (k.sex === "f" ? "out" : "in"));
-BL.setKidWay = (s, id, w) => { const k = BL.kidById(s, id); if (k && BL.heir(s) !== k && (w === "in" || w === "out")) k.way = w; return ""; };
+BL.setKidWay = (s, id, w) => { const k = BL.kidById(s, id) || (BL.sibById && BL.sibById(s, id)); if (k && BL.heir(s) !== k && (w === "in" || w === "out")) k.way = w; return ""; };
 BL.kidMatchInfo = function (s, k, m) {
   const way = BL.kidWay(s, k), cost = way === "out" ? m.dowry : 0, gain2 = way === "in" ? m.dowry : 0;
   if (m.house) { const W = s.realm.houses[m.house]; if (!W || W.war) return { ok: false, why: "At war with you.", way, cost, gain: gain2 };
@@ -298,7 +298,7 @@ BL.kidMatchInfo = function (s, k, m) {
   return { ok: true, way, cost, gain: gain2 };
 };
 BL.wedKid = function (s, id, mid) {
-  const k = BL.kidById(s, id); if (!k || !k.alive) return "";
+  const k = BL.kidById(s, id) || (BL.sibById && BL.sibById(s, id)); if (!k || !k.alive) return "";   // v3.0.6: brothers and sisters marry too
   const m = BL.kidMatches(s, k).find(x => x.id === +mid); if (!m) return "That match is off the table.";
   const I = BL.kidMatchInfo(s, k, m); if (!I.ok) return I.why;
   if (I.cost > s.gold) return `The dowry is ${fmt(I.cost)} gold.`;
@@ -315,6 +315,7 @@ BL.wedKid = function (s, id, mid) {
   }
   if (m.house) { const W = s.realm.houses[m.house]; W.op = clamp(W.op + 20, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8); if (!D.ties.includes(m.house)) D.ties.push(m.house); t += ` House ${C.HOUSES[m.house].name} is your kin now.`; }
   if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 20, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); t += ` ${L.name} is family now.`; }
+  if (k.sib) { k.resent = Math.max(0, (k.resent || 0) - 25); t += ` Your ${k.sex === "f" ? "sister" : "brother"} thanks you for it.`; }
   chron(s, `${k.name} married ${m.name}${m.house ? ` of House ${C.HOUSES[m.house].name}` : ""}.`, true);
   if (BL.news) BL.news(s, `${k.name} of House ${s.house ? s.house.name : BL.heroName(s)} weds ${m.name}.`);
   return t;
@@ -578,5 +579,22 @@ ev({ id: "lich_hunt", valid: s => !!s.hero.lich, title: "They know you don't age
     { t: "Wear a little grey in your hair", hint: "Cunning.", go: (s, h) => h.chance(s, 0.3 + s.hero.stats.cunning * 0.03) ? "Powder and a stoop. It helps, for a while." : `It fools no one. ${h.gain(s, { suspicion: 8 })}.` }] });
 
 BL._evmap = null;
+/* ================= v3.0.6 (Renzio OK'd, 20 Dec): brothers and sisters do something =================
+   They used to sit "at court". Now: marry them into a great house (the same matches and kin as your children), grant them a
+   keep (a cadet branch, as before, now from their own row), or knight them as a candidate for your Pillars (kin swear at once). */
+const sibRank = x => { const xp = x.sword || 0; let r = 0; while (r < 5 && xp >= C.SWORD_XP[r + 1]) r++; return r; };
+BL.sibKnight = function (s, id) {
+  const x = BL.sibById(s, id), K = s.court; if (!x || !x.alive || x.out || x.landed) return "";
+  if (!K || s.title < 4) return "Only a lord keeps Pillars.";
+  if (x.knighted) return `${x.name.split(" ")[0]} is already among your Pillars' candidates.`;
+  if (BL.kidAge(s, x) < 16) return "Too young to be knighted.";
+  const first = x.name.split(" ")[0], house = s.house ? s.house.name : BL.heroName(s).split(" ").slice(-1)[0];
+  K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: `${x.sex === "f" ? "Dame" : "Ser"} ${first} ${house}`, sex: x.sex, age: BL.kidAge(s, x), sword: Math.max(2, sibRank(x)), skill: Math.max(2, Math.round(((x.pot && x.pot.presence) || 9) / 3)),
+    con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 70, knows: x.knows || 0, since: s.turn, src: `your ${x.sex === "f" ? "sister" : "brother"}`, kin: 1, sibId: x.id, battles: 0 });
+  x.knighted = 1; x.resent = Math.max(0, (x.resent || 0) - 15);
+  chron(s, `Knighted ${x.sex === "f" ? "your sister" : "your brother"} ${first}.`);
+  return `You knight ${first} in front of the hall. ${x.sex === "f" ? "She" : "He"} can swear to your Pillars whenever a seat is open.`;
+};
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

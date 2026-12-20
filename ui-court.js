@@ -333,6 +333,16 @@ function sheetPuppet(s) {
   <div class="seg"><button data-a="pupg" data-v="0" class="${g ? "" : "on"}">Let go</button><button data-a="pupg" data-v="1" class="${g ? "on" : ""}">Wake gently (+12 mana)</button></div>
   ${ord("keep", "Step down", `${HNm(id)} becomes yours to rule or grant. ${L.sex === "f" ? "Her" : "His"} child becomes a claimant.`)}${ord("ward", "Send me your heir", "A ward at your table keeps the family honest.")}${ord("rent", "A year's rents", `About ${fmt(Math.round((BL.holdingGold ? BL.holdingGold(s, id) : 40) * 4))} gold.`)}${back}`;
 }
+// v3.0.6 (Renzio OK'd): a brother or sister folds open to marry them off, grant them a keep or knight them
+function sibRow(s, x) {
+  const K = s.court, pil = K && K.wall.some(w => w.sibId === x.id), cand = K && (K.wallC || []).some(w => w.sibId === x.id);
+  const st = x.landed ? `lord of ${esc(HNm(x.landed))}` : x.out && x.married ? `married into ${x.married.house && C.HOUSES[x.married.house] ? `House ${esc(C.HOUSES[x.married.house].name)}` : esc(x.married.name)}` : pil ? "of your Pillars" : x.spouse ? `married to ${esc(x.spouse.name)}` : x.resent >= 40 ? "resentful" : "at court";
+  if (x.landed || x.out || pil || s.title < 4) return `<p class="small" style="margin:3px 0"><b>${esc(x.name)}</b> <span class="muted">${st}</span></p>`;
+  const G = BL.grantables ? BL.grantables(s).slice(0, 4) : [];
+  const grant = G.length ? `<label class="lab">Grant ${x.sex === "f" ? "her" : "him"} a keep</label><p class="tiny dim" style="margin:0 0 4px">A cadet branch of your house: loyal, and grateful.</p>${G.map(id => `<button class="chip" data-a="sibgrant" data-id="${id}" data-who="sib:${x.id}" style="margin:0 6px 6px 0">${esc(HNm(id))}</button>`).join("")}` : "";
+  const kn = K && !x.knighted && !cand ? `<button class="btn" data-a="sibknight" data-id="${x.id}"><b>Knight ${x.sex === "f" ? "her" : "him"}</b><span>A candidate for your Pillars: kin swear at once.</span></button>` : cand ? `<p class="tiny dim" style="margin:4px 0">Knighted: among your Pillars' candidates.</p>` : "";
+  return fold("sib-" + x.id, `<span class="small"><b>${esc(x.name)}</b> <span class="muted">${st}</span></span>`, `${wedBlock(s, x, false)}${grant}${kn}`);
+}
 /* v1.4.3 (Renzio): marrying off your children */
 function wedBlock(s, k, isH) {
   if (!BL.kidMatches) return "";
@@ -375,7 +385,7 @@ function familyCard(s) {
     ${D.regent ? `<p class="small" style="color:var(--warn);margin:0 0 6px">${esc(D.regent.who)} rules as regent until you come of age.</p>` : ""}
     <p class="tiny dim" style="margin:0 0 6px">When you die, or step down once they are grown, you go on as your heir: the one you name, or by your law (${esc(law)}) ${lawH ? `: now ${esc(lawH.name)}` : ""}. A passed-over child may resent it. ${s.origin ? "Only an heir who knows the secret keeps the Hollow." : ""}</p>
     ${D.elder && !D.elder.dead ? `<p class="small" style="margin:0 0 6px"><b>${esc(D.elder.name)} ${esc(D.elder.title || "")}</b> <span class="muted">${D.elder.lich ? `waits in the crypt beneath the hall, undying (${D.elder.age} years), holding the gift and teaching the art.` : `ruled before you and lives on in the hall, ${D.elder.age}.`}</span></p>${D.elder.lich ? (() => { const why = BL.canTakeGift(s); return `<button class="btn hollow" data-a="takegift" ${why ? "disabled" : ""}><b>Ask for the undying gift</b><span>${why ? esc(why) : D.elder.age >= C.LICH_DUST_AGE ? `You stop ageing. At ${D.elder.age}, ${esc(D.elder.name)} turns to dust the moment it leaves them, and the teaching ends.` : `You stop ageing. ${esc(D.elder.name)} lives on as a mortal ${D.elder.age}-year-old until age takes them.`}</span></button>`; })() : ""}` : ""}
-    ${rows}${stepDownRow(s)}${sibs.length ? `<label class="lab">Brothers and sisters</label>${sibs.map(x => `<p class="small" style="margin:3px 0"><b>${esc(x.name)}</b> <span class="muted">${x.landed ? `lord of ${esc(HNm(x.landed))}` : x.resent >= 40 ? "resentful" : "at court"}</span></p>`).join("")}` : ""}
+    ${rows}${stepDownRow(s)}${sibs.length ? `<label class="lab">Brothers and sisters</label>${sibs.map(x => sibRow(s, x)).join("")}` : ""}
     ${s.title >= 4 ? `<label class="lab">Wards in your hall</label>${D.wards.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="muted">of ${esc(HNm(w.from))}${w.hostage ? ", a hostage in all but name" : ""}</span></span><button class="btn" style="width:auto;padding:4px 10px;margin:0" data-a="returnward" data-id="${w.id}"><b>Send home</b></button></div>`).join("") || `<p class="tiny dim" style="margin:0">None. A lord whose child grows up at your table doesn't rise against you.</p>`}${BL.wardTargets(s).length ? `<button class="btn center" data-a="wardopen"><b>Take a lord's child as a ward</b></button>` : ""}` : ""}</div>`;
 }
 function sheetEdu(s) {

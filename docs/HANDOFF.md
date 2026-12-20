@@ -19,6 +19,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.0.6 built (20 Dec; not pushed): brothers and sisters
+- Renzio OK'd: siblings do something. On Court > Family each brother or sister who's free folds open (`sibRow`, ui-court.js) to: marry them (the same matches, dowries and kin as your children: `BL.wedKid`/`BL.setKidWay` now take a sibling; marrying a resentful sibling eases it, -25), grant them a keep (one tap per keep you hold directly; a cadet branch, as before), or knight them (`BL.sibKnight`, dynasty.js: a Pillar candidate of your house, willing at once, sword from their training). Their status shows truly: married into a house, married to someone in your hall, lord of a keep, of your Pillars.
+- Tests (feature tier): dynasty, court, length (83 screens, none grew), fuzz 240+240 lives 0 errors, 64 saves 0 errors, dynastysim 10x100y: generations median 3, lines that ended 2.
+
 ## v3.0.5 built (20 Dec; not pushed): Pillars earned
 - Renzio: "it shouldn't be easy as pie to swear anyone into my Pillars when I'm not even King". Seats: Lord 1, High Lord 3, King 7 (`BL.wallSeats`, was 3/3/7); Pillars sworn before keep their seats. Swearing is a ceremony: 100 gold of arms (`C.SWEAR_COST`) and one oath a season (`K.sworeAt`). They must be willing (`BL.wallWilling`, bonds.js): your own captains, lieutenants and veterans at live bond 40+, a lord's child when that lord's opinion is 50+, legends as before, squires and kin at once, strangers (tourney champions, younger sons) only to 150 renown.
 - Screens: the swear button says "100 gold" or "Not yet" with the reason as one line under the candidate; the shared reasons (seats full, an oath this season, no gold) once at the top. The Pillars card always opens the candidates ("Candidates · no seat open: a High Lord keeps three"); with every seat taken each candidate folds to one line.
