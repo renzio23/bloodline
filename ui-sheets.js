@@ -117,6 +117,8 @@ function renderSheet(name) {
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
   } else if (name === "season") {   // v2.0.0 (Bloodline 2.0, rule 6): a digest: the numbers in one strip, the 3 lines that matter, the rest folded by topic
     h = seasonDigest(s) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`;
+  } else if (name === "year") {   // v3.1.3 (Renzio): once a year, what went on without you
+    h = yearSheet(s);
   } else if (name === "watch") {
     h = watchSheet(s) + close;
   } else if (name === "acts") {
@@ -690,4 +692,17 @@ function sheetRecap(s) {
     ${row("Gold", `${fmt(s.gold)}${BL.wages && BL.wages(s) ? ` <span class="dim">(−${fmt(Math.round(BL.wages(s)))} a season)</span>` : ""} · food for ${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"}`)}
     ${big.length ? `<label class="lab" style="margin-top:10px">Lately</label>${big.map(e => `<p class="small" style="margin:3px 0">${esc(e.t)} <span class="dim">${esc(e.d || "")}</span></p>`).join("")}` : ""}
     <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Carry on</b></button>`;
+}
+
+/* v3.1.3 (Renzio): the year past. What your Wardens, betrothals and the children you raised did this year, in one card. */
+function yearSheet(s) {
+  const Y = s.yearCard; if (!Y) return `<button class="btn primary center" data-a="yeardone"><b>Continue</b></button>`;
+  const HK = { yard: "the yard", council: "your council", lands: "riding your lands", dark: "the dark" };
+  const sec = (title, rows) => rows.length ? `<h3 class="sub" style="margin-top:12px">${title}</h3>${rows.map(r => `<p class="small" style="margin:0 0 6px">${r}</p>`).join("")}` : "";
+  const notes = k => Y.notes.filter(n => n.k === k).map(n => esc(n.t));
+  const wRows = (Y.w || []).map(w => `<b>${esc(w.n)}</b>, Warden of ${esc(w.q)}: ${[w.clr ? `put down ${w.clr} trouble${w.clr > 1 ? "s" : ""}` : "", w.rode ? `rode out ${w.rode === 1 ? "once" : w.rode + " times"} to break a siege` : ""].filter(Boolean).join(", ")}.`);
+  const hRows = (Y.hand || []).map(k => `<b>${esc(k.n)}</b>: ${Object.entries(k.c).map(([kind, n]) => `${HK[kind] || kind} ${n === 1 ? "once" : n + " times"}`).join(", ")}.`).concat(notes("hand"));
+  const body = sec("Your Wardens", wRows) + sec("Raised by your hand", hRows) + sec("Promises", notes("betroth")) + sec("The realm", notes("fear").concat(notes("dead")));
+  return `<h2>The year past</h2><p class="small muted" style="margin:0 0 4px">Year ${Y.year}: what went on while you ruled.</p>${body}
+    <button class="btn primary center" data-a="yeardone" style="margin-top:14px"><b>Continue</b></button>`;
 }

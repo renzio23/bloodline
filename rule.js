@@ -176,7 +176,7 @@ function crusadeSeason(s) {
   say(s, `From the steps of the cathedral in Kingsreach the Hierarch names you an abomination and calls the faithful to war. ${join.map(h => `House ${HN(h)}`).join(", ")} answer${join.length === 1 ? "s" : ""}. ${fmt(men)} men march on ${hm(seat)} under the sun.`);
   s.queue.unshift("besieged:" + seat);
 }
-function deadGarLost(s) { const R = s.realm; for (const id in R.hold) { const r = R.hold[id]; if (r.dg && r.liege !== "you") { say(s, `The ${r.dg} dead on the walls of ${hm(id)} fell with it.`); r.dg = 0; } } }
+function deadGarLost(s) { const R = s.realm; for (const id in R.hold) { const r = R.hold[id]; if (r.dg && r.liege !== "you") { { const tx = `The ${r.dg} dead on the walls of ${hm(id)} fell with it.`; say(s, tx); BL.yearNote(s, "dead", tx); }; r.dg = 0; } } }
 function crusadeCheck(s) {
   const U = s.rule; if (!U || !U.crusade || !s.realm) return; const C2 = U.crusade;
   if (s.realm.threats.some(t => t.crusade)) return;
@@ -187,5 +187,23 @@ const _rs2 = BL.realmSeason;
 BL.realmSeason = function (s) { _rs2.apply(this, arguments); try { deadGarLost(s); crusadeSeason(s); crusadeCheck(s); } catch (e) { /* never breaks a season */ } };
 
 BL._evmap = null;
+/* ---------- v3.1.3 (Renzio): the year past. Once a year, a card of what went on without you: your Wardens' work, betrothals
+   kept or broken, the children you raised by hand, fear fading, the dead on your walls. State: s.rule.yr (this year),
+   s.yearCard (shown once, cleared by the card's Continue). ---------- */
+const YR = s => { const R = RU(s); return R.yr || (R.yr = { notes: [], w: {}, hand: {} }); };
+BL.yearNote = (s, k, t) => { try { const Y = YR(s); if (Y.notes.length < 30) Y.notes.push({ k, t }); } catch (e) { /* never breaks a season */ } };
+BL.yearWarden = (s, id, what, name, q) => { try { const W = YR(s).w, o = W[id] || (W[id] = { n: name, q, clr: 0, rode: 0 }); o[what]++; o.n = name; } catch (e) { } };
+BL.yearHand = (s, k, kind) => { try { const H = YR(s).hand, o = H[k.id] || (H[k.id] = { n: k.name, c: {} }); o.c[kind] = (o.c[kind] || 0) + 1; o.n = k.name; } catch (e) { } };
+function yearSeason(s) {
+  const R = RU(s);
+  if (R.fear && R.fear === s.turn + 1) BL.yearNote(s, "fear", "The fear of your name is fading. Lords who kept their heads down begin to lift them.");
+  if (s.season !== 3 || s.dead) return;   // the year's last season
+  const Y = R.yr; R.yr = null;
+  if (!Y || (!Y.notes.length && !Object.keys(Y.w).length && !Object.keys(Y.hand).length)) return;
+  s.yearCard = { year: s.year, notes: Y.notes, w: Object.values(Y.w), hand: Object.values(Y.hand) };
+}
+BL.yearCardDone = s => { s.yearCard = null; };
+const _rs3 = BL.realmSeason;
+BL.realmSeason = function (s) { _rs3.apply(this, arguments); try { yearSeason(s); } catch (e) { /* never breaks a season */ } };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

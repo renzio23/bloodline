@@ -745,10 +745,10 @@ function greatSeason(s) {
   for (const q of Object.keys(K.great)) {
     const id = K.great[q], r = R.hold[id], Q = C.REALM_QUARTERS[q];
     if (!r || r.liege !== "you" || !r.lord || !isKing(s)) { delete K.great[q]; continue; }
-    for (const t of BL.troubles(s)) if (Q.provs.includes(HD(t).prov) && R.hold[t].lord && chance(s, 0.4)) BL.clearTrouble(s, t, `by ${r.lord.name}, Warden of ${Q.name}`);
+    for (const t of BL.troubles(s)) if (Q.provs.includes(HD(t).prov) && R.hold[t].lord && chance(s, 0.4)) { BL.clearTrouble(s, t, `by ${r.lord.name}, Warden of ${Q.name}`); if (BL.yearWarden) BL.yearWarden(s, id, "clr", r.lord.name, Q.name); }
     if (BL.inField && BL.inField(s, id)) continue;
     const th = R.threats.find(t => Q.provs.includes(HD(t.id).prov) && t.id !== id && !R.campaigns.some(c => c.target.kind === "threat" && c.target.id === t.id));
-    if (th && BL.sendCampaign) { const m = BL.sendCampaign(s, { lord: id, target: { kind: "threat", id: th.id }, orders: "careful" }); if (R.campaigns.some(c => c.lord === id)) say(s, `${r.lord.name}, Warden of ${Q.name}, rides to break the siege of ${C.HOLDINGS[th.id].name}.`); }
+    if (th && BL.sendCampaign) { const m = BL.sendCampaign(s, { lord: id, target: { kind: "threat", id: th.id }, orders: "careful" }); if (R.campaigns.some(c => c.lord === id)) { say(s, `${r.lord.name}, Warden of ${Q.name}, rides to break the siege of ${C.HOLDINGS[th.id].name}.`); if (BL.yearWarden) BL.yearWarden(s, id, "rode", r.lord.name, Q.name); } }
   }
 }
 const _rsG = BL.realmSeason;

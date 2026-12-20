@@ -19,6 +19,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.1.3 (20 Dec 2026): errands cost, the beast market, the year past
+- Your thinking dead rest a full season after an errand (`s.intr.udRest`, `BL.deadResting` in shadows.js; bands come straight back). Into the dark names who's resting and when they're free; the summon pickers grey out dead who are away or resting and say why.
+- The beast market (unburied.js): while you have no beast, now and then a trader brings a young beast from another land (`beast_market`; wolf 90, cat 70, bear 140, drake 160 gold). Short of gold, ask him to hold it a season (`s.flags.beastHold`, `beast_market_back` once).
+- The year past (rule.js `BL.yearNote` / `yearWarden` / `yearHand`, `s.yearCard`; ui-sheets.js `yearSheet`): at the year's end, a card of your Wardens' work, children raised by hand (and traits gained), betrothals kept or broken by war, fear fading, dead garrisons lost. Only when there's something; any close clears it.
+- Played as Renzio: screenshots of the market (poor, held, back, bought), Into the dark with a resting legend, and the year card. Fixed from that: the hold now says how much gold to bring; "All of them are out" became who's resting and when.
+- Full gate: 15 phone tests passed (length 85 screens, none grew), fuzz 240+240 lives 0 errors, 64 saves 0 errors, talecheck 3 clean.
+- Checks: beast market hold over 14 lives (all came back; rich bought, poor didn't; never left hanging); a legend sent to spy is away that season, resting the next, free after; the year card on 15 King saves with Wardens and a child raised by hand (15 cards).
+
 ## v3.1.2 (20 Dec 2026): from Renzio's play
 - The summon pickers (Who leads, Beside them, Who comes) opened halfway down the screen and cut off inside a pop-up: the pop-up's backdrop blur pins position:fixed children to its scrolled box. `portalPickers()` in ui.js lifts any `.pickov` to the body after each render.
 - Black iron in the deep Hollow: "Not yet" no longer means waiting two years for the call. The call comes once; after that "Follow your dead down" (`hollowcall`, with your night's work) takes you down whenever you have 30 mana (`goDown` in starfall.js, shared with the event). The bot uses it too.

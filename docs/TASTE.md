@@ -31,3 +31,4 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 ## 6. How to work
 - Play it as him, not only with bots: at every screen ask what he'd try, whether it works, whether it makes sense.
 - Suggest small depth ideas up front too (not only big content).
+- Every new thing (Renzio, 20 Dec): before it ships, open its screens in a real save as him: screenshots on a phone-sized screen, tap the buttons, read the words. Ask what he'd want to know next (how much gold to bring back; who's resting and when they're free) and put it on the screen.

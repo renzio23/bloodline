@@ -126,7 +126,11 @@ C.BAND_OK = { scout: 1, sabotage: 1, raid: 1 };
 C.BAND_N = 20;
 const isUd = ref => String(ref || "").startsWith("ud:");
 const udOut = s => (s.intr ? s.intr.missions : []).filter(m => isUd(m.ref));
-BL.deadAway = s => udOut(s).map(m => m.ref);
+// v3.1.3 (Renzio: an errand should cost you): the thinking dead rest a full season after they come back
+const udRest = s => (s.intr.udRest = s.intr.udRest || {});
+const resting = (s, ref) => !!(s.intr && s.intr.udRest && s.intr.udRest[ref] > s.turn) && !udOut(s).some(m => m.ref === ref);
+BL.deadResting = resting;
+BL.deadAway = s => udOut(s).map(m => m.ref).concat(s.intr && s.intr.udRest ? Object.keys(s.intr.udRest).filter(r => resting(s, r)) : []);
 const thinking = c => c && !c.sov && (c.fl || c.key === "revenant" || c.key === "wight");
 BL.deadAgents = function (s) {
   if (!s.origin || !s.hollow || !s.intr || s.title < 4) return [];
@@ -135,7 +139,7 @@ BL.deadAgents = function (s) {
   for (const c of H.creatures || []) if (thinking(c) && c.name) out.push({ ref: "ud:cr:" + c.name, name: c.name, skill: c.fl ? 7 : c.key === "revenant" ? 5 + ((c.cmd || 0) >= 4 ? 1 : 0) : 5, what: c.fl ? "fallen legend" : c.key === "revenant" ? "revenant" : "wight" });
   const bandFree = k => (H[k] || 0) - C.BAND_N * away.filter(r => r === "ud:band:" + k).length >= C.BAND_N;
   for (const k of ["skeleton", "ghoul"]) if ((H[k] || 0) >= C.BAND_N) out.push({ ref: "ud:band:" + k, name: `${C.BAND_N} ${k === "skeleton" ? "skeletons" : "ghouls"}`, skill: 3, band: 1, what: "a band", free: bandFree(k) });
-  for (const o of out) if (!o.band) o.free = !away.includes(o.ref);
+  for (const o of out) if (!o.band) { o.free = !away.includes(o.ref); o.rest = resting(s, o.ref); }
   return out;
 };
 const udOf = (s, ref) => BL.deadAgents(s).find(o => o.ref === ref) || null;
@@ -174,7 +178,8 @@ BL.sendMission = function (s, type, ref, key, esc) {
   s.hero.mana -= mana;
   const odds = BL.missionOdds(s, type, ref, key), I = s.intr;
   I.missions.push({ id: I.next++, type, ref, key, who: o.name, tname: t.name, left: 1, odds, at: s.turn, dead: 1 });
-  return `${o.name} ${o.band ? "shamble" : "goes"} out into the dark: ${C.MISSIONS[type].name.toLowerCase()} (${t.name}). ${mana} mana. About ${Math.round(odds * 100)}%, back next season.`;
+  if (!o.band) udRest(s)[ref] = s.turn + 2;   // v3.1.3: out this season, then a season's rest
+  return `${o.name} ${o.band ? "shamble" : "goes"} out into the dark: ${C.MISSIONS[type].name.toLowerCase()} (${t.name}). ${mana} mana. About ${Math.round(odds * 100)}%. ${o.band ? "Back next season." : "Back at the season's end, then a season's rest before you can call on them again."}`;
 };
 function destroyDead(s, ref) {
   const H = s.hollow, [, k, n] = ref.split(":");

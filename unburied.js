@@ -229,7 +229,7 @@ ev({ id: "tame_cage", cd: 24, w: 2, when: land("dunecats"), title: "A kitten in 
     { t: "Buy it", hint: "60 gold. A dune cat is grown in a year and a half, and hunts at your side.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s, h) { s.gold -= 60; takeBeast(s, "dunecats"); return "It rides home inside your shirt, growling. By next summer it will outrun your horse." + NAMEIT; } },
     { t: "Buy it and let it go", hint: "60 gold. Back to the hills where it belongs.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s) { s.gold -= 60; s.flags.tameGate = s.turn + ri(s, 3, 5); if (BL.judgeChoice) BL.judgeChoice(s, "mercy"); return "In {hills} it's gone before the cage door is fully open."; } },
     // v3.1.1 (Renzio): short of gold, ask him to hold it one season
-    { t: "Ask him to hold it a season", show: s => s.gold < 60, hint: "Bring 60 gold next season, or he sells it on.", go(s) { s.flags.cageHold = s.turn; return "He spits and shakes your hand. One season. After that it goes to whoever's buying, if it's still alive."; } },
+    { t: "Ask him to hold it a season", show: s => s.gold < 60, hint: "Bring 60 gold next season, or he sells it on.", go(s) { s.flags.cageHold = s.turn; return "He spits and shakes your hand. Bring 60 gold by the end of next season. After that it goes to whoever's buying, if it's still alive."; } },
     { t: "Walk on", go: () => "The market is full of small cruelties. You can't buy them all." }
   ] });
 // v3.1.1: back at the market a season later
@@ -245,6 +245,30 @@ ev({ id: "tame_egg", cd: 24, w: 2, when: s => land("bogdrakes")(s) && s.renown >
   choices: [
     { t: "Accept it", hint: "Hatch it yourself. A bog drake grows for years and only ever knows one master.", go(s) { takeBeast(s, "bogdrakes"); return "You keep it by the fire. Three nights later it hatches and bites the dog." + NAMEIT; } },
     { t: "Send it back with thanks", go: () => "They carry it back into the reeds, disappointed. Something will hatch out there, one day." }
+  ] });
+/* v3.1.3 (Renzio): the beast market. A travelling beast-seller now and then brings a young beast from another land: buy it,
+   ask him to hold it a season while you find the gold, or walk on. Only while you have no beast of your own. */
+const BM = { direwolves: { price: 90, from: "the northern pines", how: "a dire wolf pup on a chain, all paws and teeth" },
+  snowbears: { price: 140, from: "the Wintermarch", how: "a white bear cub in a crate lined with snow that's long since melted" },
+  dunecats: { price: 70, from: "the southern dunes", how: "a dune cat kitten in a wicker cage, ears flat" },
+  bogdrakes: { price: 160, from: "the Dusk fens", how: "a bog drake's egg in a tub of black mud, warm to the touch" } };
+const bmKind = s => { const home = BL.start(s).tame || "direwolves", ks = Object.keys(BM).filter(k => k !== home && C.TAMES[k]); return ks[(s.turn * 7 + 3) % ks.length]; };
+const bmBuy = (s, k) => { const B = BM[k], T = C.TAMES[k]; s.gold -= B.price; takeBeast(s, k);
+  return `You count out ${B.price} gold. ${T.young === "egg" ? "The egg rides home wrapped in your cloak, and hatches in a week." : `It rides home ${k === "snowbears" ? "in its crate, roaring at every rut" : "at your feet, growling at everything"}.`} Grown, it will be ${T.size}.` + NAMEIT; };
+const bmHint = k => { const T = C.TAMES[k]; return `${BM[k].price} gold. A ${T.one} from ${BM[k].from}: grown in ${Math.round(T.grow / 4 * 10) / 10 > 2 ? Math.round(T.grow / 4) + " years" : "about two years"}, ${T.size}.`; };
+ev({ id: "beast_market", cd: 20, w: 1.5, when: s => !s.wolf && s.turn >= 8 && !s.flags.tameGate && s.flags.beastHold == null && s.flags.cageHold == null,
+  title: "A beast-seller from far off",
+  text: s => { const k = bmKind(s); return `A trader has come to {town} with a cart of cages, and in the last one, ${BM[k].how}. He swears it came from ${BM[k].from}, and wants ${BM[k].price} gold for it. "Nobody here's seen one," he says. "Nobody here will again."`; },
+  choices: [
+    { t: s => `Buy the ${C.TAMES[bmKind(s)].one}`, hint: s => bmHint(bmKind(s)), req: s => s.gold < BM[bmKind(s)].price ? `Needs ${BM[bmKind(s)].price} gold.` : null, go(s) { return bmBuy(s, bmKind(s)); } },
+    { t: "Ask him to hold it a season", show: s => s.gold < BM[bmKind(s)].price, hint: s => `Bring ${BM[bmKind(s)].price} gold next season, or he moves on with it.`, go(s) { s.flags.beastHold = { k: bmKind(s), at: s.turn }; return `He looks you up and down, and decides your name is good for it. Bring ${BM[s.flags.beastHold.k].price} gold by the end of next season; after that his cart moves on.`; } },
+    { t: "Walk on", go: () => "Beasts from far off cost more than gold. You leave it to someone with a bigger hall." }
+  ] });
+ev({ id: "beast_market_back", manual: 1, valid: s => !s.wolf && s.flags.beastHold && BM[s.flags.beastHold.k], title: "The beast-seller's back",
+  text: s => { const k = s.flags.beastHold.k; return `The trader's cart is back in {town}, and he's kept his word: ${BM[k].how}, a little bigger than last time. "${BM[k].price} gold, my lord. Today, or I'm off down the road."`; },
+  choices: [
+    { t: s => `Buy the ${C.TAMES[s.flags.beastHold.k].one}`, hint: s => bmHint(s.flags.beastHold.k), req: s => s.gold < BM[s.flags.beastHold.k].price ? `Needs ${BM[s.flags.beastHold.k].price} gold.` : null, go(s) { const k = s.flags.beastHold.k; s.flags.beastHold = null; return bmBuy(s, k); } },
+    { t: "Let him go", go(s) { s.flags.beastHold = null; return "His cart rolls off down the road with it. Some other lord's hall will have it."; } }
   ] });
 // the one you set free comes back, a year older, and won't leave
 ev({ id: "tame_gate", w: 50, when: s => !s.wolf && s.flags.tameGate && s.turn >= s.flags.tameGate,
@@ -305,11 +329,17 @@ BL.extActions = function (s, add) {
   if (s.origin) { const why = BL.canExplore(s); add("hollowexplore", "Explore the deep Hollow", `Down past where your dead rest. 20 mana to open the way; once a year. Your dead come free there. ${C.DUNGEONS.deephollow.floors.join(" to ")} floors.`, !why, why); }
 };
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); cageSeason(s); };
+BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); cageSeason(s); beastHoldSeason(s); };
 // v3.1.1: the held kitten comes back to you a season later
 function cageSeason(s) {
   const f = s.flags; if (f.cageHold == null || s.turn < f.cageHold) return;   // held during the events after season T (turn T+1): back at the end of the next season
   f.cageHold = null; if (!s.wolf && !s.dead) s.queue.push("tame_cage_back");
+}
+function beastHoldSeason(s) {
+  const f = s.flags, h = f.beastHold; if (!h || s.turn < h.at) return;
+  if (s.wolf || s.dead) { f.beastHold = null; return; }
+  if (h.sent) { f.beastHold = null; return; }   // one try: never left hanging
+  h.sent = 1; s.queue.push("beast_market_back");
 }
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };

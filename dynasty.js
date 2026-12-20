@@ -639,10 +639,10 @@ BL.breakBetrothal = function (s, id) {
 };
 function betrothWed(s, k) {
   const B = k.betrothed, h = B.h, W = s.realm.houses[h]; k.betrothed = null;
-  if (!W || !BL.houseHoldings(s, h).length || W.war) { say(s, `${k.name}'s betrothal to House ${C.HOUSES[h] ? C.HOUSES[h].name : "?"} dies with the war between you.`); return; }
+  if (!W || !BL.houseHoldings(s, h).length || W.war) { { const tx = `${k.name}'s betrothal to House ${C.HOUSES[h] ? C.HOUSES[h].name : "?"} died with the war between you.`; say(s, tx); if (BL.yearNote) BL.yearNote(s, "betroth", tx); } return; }
   const m = kidMatch(s, k, { house: h, name: B.name, rel: `promised since ${k.name.split(" ")[0]} was small`, dowry: 0 });
   k.mx = { y: Math.floor(s.turn / 4), list: [m] }; const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);
-  say(s, `The promise kept: ${BL.wedKid(s, k.id, m.id)}`);
+  { const tx = BL.wedKid(s, k.id, m.id); say(s, `The promise kept: ${tx}`); if (BL.yearNote) BL.yearNote(s, "betroth", `The promise kept: ${tx}`); }
 }
 
 /* ================= v3.1.0 (Renzio: "Raise your heir by hand") =================
@@ -673,7 +673,8 @@ BL.kidHand = function (s, id, kind) {
   let t = `${H.line} ${k.name.split(" ")[0]} ${k.love >= 80 ? "would follow you anywhere" : "is closer to you for it"}.`;
   if (H.lords && s.realm) for (const id2 of BL.sworn(s)) if (chance(s, 0.3)) BL.sworn && (s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op + 1, 0, 100));
   if (H.secret) { k.knows = 1; if (chance(s, 0.08)) { t += ` ${gain(s, { suspicion: 6 })}: a maid saw the light under the door.`; } }
-  if (k.hand[kind] === 4 && !k.traits.includes(H.trait) && k.traits.length < 2 && C.TRAITS[H.trait]) { k.traits.push(H.trait); t += ` It's in them now: ${C.TRAITS[H.trait].name.toLowerCase()}.`; chron(s, `${k.name} became ${C.TRAITS[H.trait].name.toLowerCase()}, raised by your hand.`); }
+  if (BL.yearHand) BL.yearHand(s, k, kind);
+  if (k.hand[kind] === 4 && !k.traits.includes(H.trait) && k.traits.length < 2 && C.TRAITS[H.trait]) { k.traits.push(H.trait); if (BL.yearNote) BL.yearNote(s, "hand", `${k.name} has it in them now: ${C.TRAITS[H.trait].name.toLowerCase()}.`); t += ` It's in them now: ${C.TRAITS[H.trait].name.toLowerCase()}.`; chron(s, `${k.name} became ${C.TRAITS[H.trait].name.toLowerCase()}, raised by your hand.`); }
   return t;
 };
 
