@@ -270,11 +270,14 @@ BL.loseHolding = loseHolding;
 /* ================= calling the banners ================= */
 BL.muster = function (s) {
   const out = [], R = s.realm, harvest = s.season === 2;
-  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push({ from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
+  // v3.0.2 (Renzio: "the march should exclude those who are busy besieging"): levies already at your siege or on a lord's campaign stay where they are
+  const atSiege = id => !!(s.siege && (s.siege.levies || []).some(u => u.from === id));
+  for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push(atSiege(id) ? { from: id, name: `${hm(id)} levies`, men: 0, q: 1, op: 100, answer: "away" } : { from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
   for (const id of BL.sworn(s)) {
     const L = R.hold[id].lord, full = Math.round(R.hold[id].levy * BL.levyMult(s, id)), op = L.op + (L.traits.includes("loyal") ? 15 : 0);
     let men = 0, answer;
-    if (r_trouble(s, id)) { answer = "busy"; }
+    if (BL.inField(s, id)) { answer = "away"; }
+    else if (r_trouble(s, id)) { answer = "busy"; }
     else if (op >= 60) { men = full; answer = "comes"; }
     else if (op >= 40) { men = Math.round(full * 0.5); answer = "half"; }
     else if (op >= 25) { men = 0; answer = "price"; }
@@ -295,6 +298,7 @@ function callBanners(s, pay, skip) {
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
     if (m.answer === "refuses") { lines.push(`${m.lord} refused your summons.`); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
     else if (m.answer === "half") lines.push(`${m.lord} sent half ${L && L.sex === "f" ? "her" : /^Lady /.test(m.lord || "") ? "her" : "his"} strength.`);
+    else if (m.answer === "away") { if (m.lord) lines.push(`${m.lord} is already in the field.`); }
     else if (m.answer === "busy") lines.push(`${m.lord} is fighting troubles at home.`);
     else if (m.answer === "price" && !pay) lines.push(`${m.lord} wanted paying first. You didn't.`);
   }
@@ -672,7 +676,7 @@ BL.gift = function (s, id) {
 /* ================= sending lords on campaign ================= */
 BL.awayCompanies = s => s.realm ? [].concat(...s.realm.campaigns.map(c => c.cos || [])) : [];
 // v1.5.9 (Renzio): several lords can ride together; a target already being fought leaves the list
-BL.inField = (s, id) => s.realm.campaigns.some(c => c.lord === id || (c.with || []).includes(id));
+BL.inField = (s, id) => s.realm.campaigns.some(c => c.lord === id || (c.with || []).includes(id)) || !!(s.siege && (s.siege.levies || []).some(u => u.from === id));   // v3.0.2: or at your siege
 BL.campaignTargets = s => _campT(s).filter(t => !s.realm.campaigns.some(c => c.target.kind === t.kind && c.target.id === t.id));
 const _campT = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, men: t.men })), ...BL.troubles(s).map(id => ({ kind: "trouble", id, men: s.realm.hold[id].trouble.men })),
   ...BL.warTargets(s).filter(id => !BL.crownHouse(s, s.realm.hold[id].liege)).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];

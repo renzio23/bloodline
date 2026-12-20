@@ -115,7 +115,7 @@ Object.assign(C.PLACES, {
   whitepines: { prov: "winter", name: "the Whitepines", kind: "Forest", terrain: "forest", desc: "Snow-heavy pines under the Teeth. Bears den here." },
   frostbarrows: { prov: "winter", name: "the Frost Barrows", kind: "Hills", terrain: "hills", desc: "Old grave-mounds that never lose their frost, even in summer." },
   rimewater: { prov: "winter", name: "the Rimewater", kind: "Frozen mere", terrain: "marsh", desc: "A black mere that freezes from the bottom up." },
-  rimeford: { prov: "winter", name: "the Rime Ford", kind: "River ford", terrain: "ford", desc: "The one crossing of the Rime between Frostford and the Kess. Every raid comes this way." },
+  rimeford: { prov: "winter", name: "the Rime Ford", kind: "River ford", terrain: "ford", desc: "The one crossing of the Rime on the road south to the river country. Every raid comes this way." },
   icesteps: { prov: "winter", name: "the Ice Steps", kind: "Mountain pass", terrain: "pass", desc: "A stair of frozen rock up into the Teeth." },
   hoarfells: { prov: "winter", name: "the Hoarfells", kind: "Crags", terrain: "hills", desc: "White crags where something pale grazes above the snowline." },
   amberwood: { prov: "sun", name: "the Amberwood", kind: "Forest", terrain: "forest", desc: "Sweet chestnut and old olive groves gone wild. Outlaws like the shade." },
@@ -132,10 +132,10 @@ Object.assign(C.PLACES, {
   eelstones: { prov: "dusk", name: "the Eelstones", kind: "Standing stones", terrain: "marsh", desc: "Stones standing in deep water. Fishermen row wide around them." }
 });
 C.STARTS = {
-  kess: { name: "the Kessmoor March", short: "Kessmoor", prov: "kess", house: "talbrook", desc: "A small march on the Kess: bandits, barrows and dire wolves. Lord Vane of Highgate needs swords.", beast: "Dire wolves", perk: "Barrow country: delves pay 20% more, and your necromancy grows 10% faster.",
-    town: "harrowgate", patron: "highgate", grant: "ashford", enemy: "thornwatch", battle: "redford", river: "the Kess", forest: "greywood", hills: "barrowdowns", fen: "kessfen", pass: "wolfgap", crags: "ravencrags", tame: "direwolves" },
+  kess: { name: "the Kessmoor March", short: "Kessmoor", prov: "kess", house: "garrow", desc: "A small march on the Kess: bandits, barrows and dire wolves. Lord Vane of Highgate needs swords.", beast: "Dire wolves", perk: "Barrow country: delves pay 20% more, and your necromancy grows 10% faster.",
+    town: "harrowgate", patron: "highgate", grant: "ashford", enemy: "millbrook", battle: "redford", river: "the Kess", forest: "greywood", hills: "barrowdowns", fen: "kessfen", pass: "wolfgap", crags: "ravencrags", tame: "direwolves" },
   winter: { name: "the Wintermarch", short: "Wintermarch", prov: "winter", house: "garrow", desc: "Cold hills under the Teeth. Snow bears in the pines, and Lord Thorne of Thornwatch wants a war band.", beast: "Snow bears", perk: "Hard folk: +1 Might, +10% health, and winter food at normal prices.",
-    town: "frostford", patron: "thornwatch", grant: "fellbrook", enemy: "highgate", battle: "rimeford", river: "the Rime", forest: "whitepines", hills: "frostbarrows", fen: "rimewater", pass: "icesteps", crags: "hoarfells", tame: "snowbears" },
+    town: "frostford", patron: "thornwatch", grant: "fellbrook", enemy: "kettlecross", battle: "rimeford", river: "the Rime", forest: "whitepines", hills: "frostbarrows", fen: "rimewater", pass: "icesteps", crags: "hoarfells", tame: "snowbears" },
   sun: { name: "the Sunvale", short: "Sunvale", prov: "sun", house: "aurel", desc: "Vineyards, red hills and old money. Dune cats in the rocks, and the Hallorans of Starcrest are hiring.", beast: "Dune cats", perk: "Old money: +40 gold to start, food 20% cheaper, cavalry 10% cheaper to hire.",
     town: "amberfold", patron: "starcrest", grant: "dustford", enemy: "hawkcliff", battle: "cinderford", river: "the Amber", forest: "amberwood", hills: "ochrehills", fen: "reedpans", pass: "cindergorge", crags: "lionrocks", tame: "dunecats" },
   dusk: { name: "Duskmere", short: "Duskmere", prov: "dusk", house: "vael", desc: "Black meres and drowned barrows. Bog drakes in the reeds, and raiders from the Saltreach every spring.", beast: "Bog drakes", perk: "Mist and meres: +1 Cunning, and suspicion builds 15% slower.",
@@ -349,9 +349,9 @@ C.KINGDOM = { name: "Thalmere", long: "the Kingdom of Thalmere" };
 // Great houses. Strength comes from the holdings sworn to them (see C.HOLDINGS); q is troop quality.
 C.HOUSES = {
   talbrook: { name: "Talbrook", prov: "river", seat: "brightwater", head: "Lady Isolde Talbrook", words: "The river remembers.", color: "#3f6f95", q: 1,
-    banner: { field: "fess", c1: "azure", c2: "argent", charge: "tower", c3: "or" }, desc: "River lords at the crossroads of every war. Lord Vane holds the Kessmoor March for them." },
+    banner: { field: "fess", c1: "azure", c2: "argent", charge: "tower", c3: "or" }, desc: "River lords at the crossroads of every war. They held the Kessmoor March once, and want it back." },
   garrow: { name: "Garrow", prov: "winter", seat: "greyhelm", head: "Lord Ulric Garrow", words: "Winter takes the weak.", color: "#7f93a6", q: 1.15,
-    banner: { field: "plain", c1: "argent", c2: "sable", charge: "mountain", c3: "sable" }, desc: "A hard northern house under the Teeth. Fewer men, tougher ones." },
+    banner: { field: "plain", c1: "argent", c2: "sable", charge: "mountain", c3: "sable" }, desc: "The one great house of the north, from the Teeth to the Kess. Fewer men, tougher ones. Lord Vane holds the Kessmoor March for them." },
   caddoc: { name: "Caddoc", prov: "crown", seat: "kingsreach", head: "King Osmund Caddoc", words: "By right and by blood.", color: "#8e2a3c", q: 1.05, crown: 1,
     banner: { field: "plain", c1: "purpure", c2: "or", charge: "crown", c3: "or" }, desc: "The royal house. The king coughs blood, and every house is counting." },
   orrin: { name: "Orrin", prov: "spine", seat: "skyreach", head: "Lord Dain Orrin", words: "None pass.", color: "#8a7556", q: 1.1,
@@ -366,7 +366,7 @@ C.HOUSES = {
 
 // Provinces: map shape (viewBox 360x440), seat, neighbours. The Wilds beyond the Teeth are not a province.
 C.PROVINCES = {
-  kess: { name: "the Kessmoor March", short: "Kessmoor", house: "talbrook", seat: "highgate", adj: ["winter", "river"], lab: [92, 84],
+  kess: { name: "the Kessmoor March", short: "Kessmoor", house: "garrow", seat: "highgate", adj: ["winter", "river"], lab: [92, 84],
     pts: "40,70 150,62 165,110 150,165 95,175 45,150 30,110" },
   winter: { name: "the Wintermarch", short: "Wintermarch", house: "garrow", seat: "greyhelm", adj: ["kess", "river", "crown", "spine"], lab: [252, 74],
     pts: "150,62 300,55 335,80 330,140 250,150 190,160 165,110" },
@@ -388,12 +388,12 @@ C.RIVER = "M105,64 C122,92 140,112 140,128 C140,150 152,172 142,200 C132,226 96,
 
 // Holdings. kind: castle, keep, town, city. walls 1-3. levy = the men it can field. lord: fixed name, or generated.
 C.HOLDINGS = {
-  highgate: { name: "Highgate", prov: "kess", kind: "castle", terrain: "hills", x: 110, y: 95, levy: 1800, walls: 3, gold: 650, lord: "Lord Corwin Vane", minor: "Vane", liege: "talbrook",
+  highgate: { name: "Highgate", prov: "kess", kind: "castle", terrain: "hills", x: 110, y: 95, levy: 1800, walls: 3, gold: 650, lord: "Lord Corwin Vane", minor: "Vane", liege: "garrow",
     banner: { field: "pale", c1: "vert", c2: "sable", charge: "tree", c3: "or" }, traits: ["proud", "able"] },
-  harrowgate: { name: "Harrowgate", prov: "kess", kind: "town", terrain: "plains", x: 118, y: 146, levy: 900, walls: 2, gold: 700, lord: "Lord Osric Bale", minor: "Bale", liege: "talbrook", traits: ["greedy"] },
-  redford: { name: "Redford", prov: "kess", kind: "keep", terrain: "ford", x: 143, y: 124, levy: 600, walls: 2, gold: 380, lord: "Lady Edda Rook", minor: "Rook", liege: "talbrook", traits: ["honest", "able"] },
-  greywood: { name: "Greywood Lodge", prov: "kess", kind: "keep", terrain: "forest", x: 62, y: 104, levy: 500, walls: 1, gold: 300, lord: "Lord Piers Dunmere", minor: "Dunmere", liege: "talbrook", traits: ["coward"] },
-  ashford: { name: "Ashford", prov: "kess", kind: "keep", terrain: "plains", x: 74, y: 140, levy: 400, walls: 1, gold: 520, food: 60, lord: null, liege: "talbrook" },
+  harrowgate: { name: "Harrowgate", prov: "kess", kind: "town", terrain: "plains", x: 118, y: 146, levy: 900, walls: 2, gold: 700, lord: "Lord Osric Bale", minor: "Bale", liege: "garrow", traits: ["greedy"] },
+  redford: { name: "Redford", prov: "kess", kind: "keep", terrain: "ford", x: 143, y: 124, levy: 600, walls: 2, gold: 380, lord: "Lady Edda Rook", minor: "Rook", liege: "garrow", traits: ["honest", "able"] },
+  greywood: { name: "Greywood Lodge", prov: "kess", kind: "keep", terrain: "forest", x: 62, y: 104, levy: 500, walls: 1, gold: 300, lord: "Lord Piers Dunmere", minor: "Dunmere", liege: "garrow", traits: ["coward"] },
+  ashford: { name: "Ashford", prov: "kess", kind: "keep", terrain: "plains", x: 74, y: 140, levy: 400, walls: 1, gold: 520, food: 60, lord: null, liege: "garrow" },
   greyhelm: { name: "Greyhelm", prov: "winter", kind: "castle", terrain: "hills", x: 250, y: 98, levy: 9000, walls: 3, seat: 1, liege: "garrow" },
   thornwatch: { name: "Thornwatch", prov: "winter", kind: "castle", terrain: "forest", x: 186, y: 122, levy: 5000, walls: 3, lord: "Lord Harlan Thorne", minor: "Thorne", liege: "garrow", traits: ["glory", "cruel"] },
   frostford: { name: "Frostford", prov: "winter", kind: "town", terrain: "ford", x: 300, y: 115, levy: 3500, walls: 2, liege: "garrow" },

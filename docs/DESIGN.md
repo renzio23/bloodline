@@ -108,7 +108,7 @@ Generated runs of rooms (fight, trap, shrine, treasure, door, rest, ossuary, ins
 
 ## The realm: Thalmere (names Claude's, Renzio can rename)
 - **The Kingdom of Thalmere:** 8 provinces, about 30 holdings, roughly 230,000 swords, and the Wilds beyond the Teeth to the north.
-- **Great houses:** Talbrook (Riverholds), Garrow (Wintermarch), Caddoc (Crownlands, the royal house), Orrin (Greyspine), Vael (Duskmere), Aurel (Sunvale, richest), Skarde (Saltreach). **House Halloran of Starcrest** is sworn to Aurel.
+- **Great houses:** Talbrook (Riverholds), Garrow (Wintermarch and the Kessmoor March: the whole north, v3.0.2), Caddoc (Crownlands, the royal house), Orrin (Greyspine), Vael (Duskmere), Aurel (Sunvale, richest), Skarde (Saltreach). **House Halloran of Starcrest** is sworn to Aurel.
 - Each holding has a lord, levies, walls, rents, a resource (grain, wool, iron, silver…), and scars from war.
 - **Ladder:** Nobody → Sellsword → Captain → Warlord → Lord (Ashford) → **High Lord** (a province seat and 3 sworn lords) → **King** (usurp, war of succession, acclamation; marriage in v0.3b; saving the realm in v0.5).
 - **The Church:** Hierarch Anselm; crowns kings, hunts witches, holy war after the reveal.
@@ -441,3 +441,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - v2.8.24 (polish, 20 Dec): a sworn lord defends his own land: bandits, raiders and beasts on it are his to break (about a third of the time a season); you can help for goodwill; risings stay yours. Wages can draw on the season's rents.
 - v2.8.28 (Renzio, 20 Dec): a King's gold reflects how well the realm is run. Kingsreach's rents scale x0.5-x1.25 with your lands' prosperity, how many sworn lords are content and the people's favour, shown in the Treasury.
 - v2.8.27 (Renzio, 20 Dec): the realm map is drawn like a map (coasts, terrain, roads, castle and town icons), same layout.
+- v3.0.2 (Renzio, 20 Dec: "a more clear north", Garrow rules it all): the Kessmoor March is Garrow's, Talbrook keeps the Riverholds. Both northern starts now fight the river lords (Kessmoor: Millbrook across the Kess; Wintermarch: Kettle Cross). Old saves move Talbrook's Kessmoor keeps to Garrow in a quiet season. A house's page lists the ways to win it over, each going to the real deed.

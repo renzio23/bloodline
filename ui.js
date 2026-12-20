@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.0.1";              // keep in step with sw.js
+const APP_VERSION = "v3.0.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -737,7 +737,7 @@ function handle(a, d, el) {
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest"].includes(A.id)) { if (A.id === "war") { V.warT = null; V.warSkip = []; } if (A.id === "trouble") V.trBan = 0; if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
-      if (V.sheet === "acts" || V.sheet === "trainok") V.sheet = null;
+      if (V.sheet === "acts" || V.sheet === "trainok" || V.sheet === "keep" || V.sheet === "lore") V.sheet = null;   // v3.0.2: siege deeds from a keep's page, a tourney from a house's
       if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id), A.id, {});   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
       else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed", A.id, {});   // v1.7.4 (Renzio): training too, so you don't land back at the top
       if (V.cres) { V.cres.again = { a: "act", d: { id: A.id, ok: "1" } }; if (fromAct) V.cres.back = fromAct; }
@@ -867,6 +867,7 @@ function handle(a, d, el) {
     case "guard": toast(BL.setGuard(s, d.ref || null)); changed({ keep: true }); return;
     case "recall": toast(BL.recallAgent(s, d.h)); changed({ keep: true }); return;
     case "secret": deedRes("A secret used", () => BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
+    case "ldenvoy": V.mis = { type: "envoy", key: "h:" + d.h }; V.sheet = "mission"; rerender(); return;   // v3.0.2: from a house's page
     case "misopen": V.mis = {}; V.sheet = "mission"; rerender(); return;
     case "heldmis": V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;

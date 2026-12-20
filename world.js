@@ -377,5 +377,24 @@ BL.realmSeason = function (s) {
   WS(s); seatCheck(s); lordsSeason(s); alliancesSeason(s); risingsSeason(s); fallenSeason(s);
 };
 
+/* ================= 7. v3.0.2 (Renzio's call, 20 Dec: "a more clear north", Garrow rules the whole north) =================
+   The Kessmoor March was House Talbrook's; now it's Garrow's (content.js). Old saves: whatever keeps Talbrook still holds in
+   Kessmoor pass to Garrow, with a line in the news. Never in the middle of a war with either house, or a siege there: it
+   waits for a quiet season. Your own keeps never move. */
+function northFix(s) {
+  const R = s.realm; if (!R || R.north302) return;
+  if (!R.houses.talbrook || !R.houses.garrow || !BL.houseHoldings(s, "garrow").length) { R.north302 = 1; return; }
+  if (R.houses.talbrook.war || R.houses.garrow.war || (s.siege && C.HOLDINGS[s.siege.target] && C.HOLDINGS[s.siege.target].prov === "kess")) return;
+  const moved = Object.keys(C.HOLDINGS).filter(id => C.HOLDINGS[id].prov === "kess" && R.hold[id] && R.hold[id].liege === "talbrook");
+  for (const id of moved) { R.hold[id].liege = "garrow"; if (R.lean && R.lean[id] === "garrow") delete R.lean[id]; }
+  if (moved.length) { news(s, "House Talbrook gives up the Kessmoor March to House Garrow. The whole north answers to Greyhelm now."); hist(s, "garrow", "Took the Kessmoor March from House Talbrook."); hist(s, "talbrook", "Gave up the Kessmoor March to House Garrow."); }
+  R.north302 = 1;
+}
+BL.northFix = northFix;
+const _mig3 = BL.migrate;
+BL.migrate = function (s) { if (_mig3) _mig3(s); northFix(s); };
+const _rs3 = BL.realmSeason;
+BL.realmSeason = function (s) { _rs3(s); if (s.realm && !s.realm.north302) northFix(s); };
+
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
