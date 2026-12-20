@@ -728,12 +728,14 @@ function yardRow(f, act, on, extra) {
   return `<button class="prow${on ? " on" : ""}" data-a="${act}" data-r="${esc(f.ref)}" ${dis && !extra ? "disabled" : ""}><span class="grow"><b>${esc(f.name)}</b><span class="tiny dim" style="display:block">${esc(sub)}${f.why ? ` · ${esc(f.why)}` : f.fought ? " · fought this season" : ""}</span></span>${on ? '<span class="ck">✓</span>' : ""}</button>`;
 }
 function yardGroups(F) {
-  return [["pillar", "Pillars"], ["captain", "Captains and lieutenants"], ["dead", "Your dead"]].map(([g, n]) => [n, F.filter(f => f.grp === g).sort((a, b) => b.r - a.r)]).filter(g => g[1].length);
+  return [["you", "You"], ["pillar", "Pillars"], ["captain", "Captains and lieutenants"], ["dead", "Your dead"]].map(([g, n]) => [n, F.filter(f => f.grp === g).sort((a, b) => b.r - a.r)]).filter(g => g[1].length);
 }
 function yardPicker(s, F) {
   const k = V.yPick; if (!k) return "";
   const sel = k === "t" ? (V.yT || []) : [V.yA, V.yB].filter(Boolean), act = k === "t" ? "ytsel" : "yset";
-  const body = yardGroups(F).map(([n, L]) => { const top = L.slice(0, 8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join(""), rest = L.slice(8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join("");
+  const other = k === "a" ? V.yB : k === "b" ? V.yA : null, youIn = other === "you";
+  const G2 = yardGroups(k === "t" ? F.filter(f => !f.you) : youIn ? F.filter(f => !f.dead) : F);
+  const body = G2.map(([n, L]) => { const top = L.slice(0, 8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join(""), rest = L.slice(8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join("");
     return `<h3 class="sub">${esc(n)} <span class="dim">${L.length}</span></h3>${top}${rest ? fold("yp-" + n, `<span class="small">${L.length - 8} more</span>`, rest) : ""}`; }).join("");
   const title = k === "t" ? `Who enters · ${sel.length}` : k === "a" ? "First fighter" : "Second fighter";
   return `<div class="pickov" data-a="ypick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="ypick" data-k="">Done</button></div>${body}</div></div>`;
@@ -746,33 +748,40 @@ function yardBoutTab(s, F) {
   const A = V.yA && F.find(f => f.ref === V.yA), B = V.yB && F.find(f => f.ref === V.yB);
   let odds = "", why = "";
   if (A && B) {
-    why = BL.yardCan(s, A.ref) || BL.yardCan(s, B.ref);
+    why = BL.yardCan(s, A.ref) || BL.yardCan(s, B.ref) || ((A.you && B.dead) || (B.you && A.dead) ? "Your dead never face you in the yard." : "");
     const o = BL.yardOdds(s, A.ref, B.ref), edge = [];
     if (!A.dead && !B.dead && A.rank !== B.rank) edge.push(`sword ${A.rank} against ${B.rank}`);
     for (const f of [A, B]) { if (/starfall/i.test(f.arms)) edge.push(`${yardShort(f.name)}'s starfall blade`); if (f.build === "huge") edge.push(`${yardShort(f.name)}'s size`); }
     if (A.dead !== B.dead) edge.push("the living flinch from the dead");
     odds = `<div class="barrow" style="margin-top:10px"><span>${esc(yardShort(A.name))} ${o}%</span><b>${100 - o}% ${esc(yardShort(B.name))}</b></div>${bar(o, 100, "var(--gold)")}${edge.length ? `<p class="tiny dim" style="margin:4px 0 0">${esc(cap1(edge.slice(0, 3).join(", ")))}.</p>` : ""}`;
   }
-  return `${yardSlot(s, F, "a", V.yA)}<p class="tiny dim" style="text-align:center;margin:4px 0 -2px">against</p>${yardSlot(s, F, "b", V.yB)}${odds}
-    <button class="btn primary center" data-a="yfight" style="margin-top:10px" ${A && B && !why ? "" : "disabled"}><b>To the yard</b><span>${esc(why || (A && B ? "Blunted steel. Wounds happen; nobody dies." : "Choose two."))}</span></button>
+  // v3.2.1: what's at stake: practice, or a seat both could hold
+  const seats = A && B ? BL.yardSeatsFor(s, [A.ref, B.ref]) : [], seat = seats.find(x => x.key === V.ySeat) || null;
+  if (!seat) V.ySeat = null;
+  const stakes = seats.length ? `<label class="lab" style="margin-top:10px">What's at stake</label><div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip${seat ? "" : " on"}" data-a="yseat" data-k="">Practice</button>${seats.map(x => `<button class="chip${seat === x ? " on" : ""}" data-a="yseat" data-k="${esc(x.key)}">For ${esc(x.name)}</button>`).join("")}</div>${seat ? `<p class="tiny dim" style="margin:4px 0 0">${esc(seat.holder ? `Held by ${yardShort((F.find(f => f.ref === seat.holder) || {}).name)}. ` : "Nobody holds it. ")}The winner takes the seat.</p>` : ""}` : "";
+  return `${yardSlot(s, F, "a", V.yA)}<p class="tiny dim" style="text-align:center;margin:4px 0 -2px">against</p>${yardSlot(s, F, "b", V.yB)}${odds}${stakes}
+    <button class="btn primary center" data-a="yfight" style="margin-top:10px" ${A && B && !why ? "" : "disabled"}><b>${seat ? `Fight for ${esc(seat.name)}` : "To the yard"}</b><span>${esc(why || (A && B ? "Blunted steel. Wounds happen; nobody dies." : "Choose two."))}</span></button>
     <p class="tiny dim" style="margin:6px 0 0">Once a season each. The loser learns the most; rivals push each other.</p>`;
 }
 function yardResult(s, b) {
   const W = b.win === "a" ? b.a : b.b, L = b.win === "a" ? b.b : b.a, row = f => `<div class="barrow" style="margin-top:6px"><span>${esc(f.name)}</span><b>${f.hp}%</b></div>${bar(f.hp, 100, f === W ? "#6fbf73" : "var(--bad)")}`;
   const sec = (t, L2) => L2 && L2.length ? `<label class="lab" style="margin-top:10px">${t}</label>${L2.map(x => `<p class="small" style="margin:3px 0">${esc(x)}</p>`).join("")}` : "";
   return `<h2 style="margin-bottom:2px">${esc(yardShort(W.name))} wins</h2><p class="small muted" style="margin:0 0 4px">${esc(W.name)} beat ${esc(L.name)} in ${b.ex} exchange${b.ex === 1 ? "" : "s"}.${b.odds != null ? ` The yard had ${esc(yardShort(W.name))} at ${b.win === "a" ? b.odds : 100 - b.odds}%.` : ""}</p>
-    ${row(b.a)}${row(b.b)}${sec("The bout", b.lines)}${sec("What it showed", b.char)}${sec("After", b.after)}`;
+    ${b.seat ? `<p class="small" style="margin:0 0 4px"><span class="pill gold">For ${esc(b.seat)}</span></p>` : ""}${row(b.a)}${row(b.b)}${sec("The bout", b.lines)}${sec("What it showed", b.char)}${sec("After", b.after)}`;
 }
 function yardTourTab(s, F) {
   const Y = s.yard || {}, cur = Y.tour && Y.tour.year === s.year ? Y.tour : null;
   if (cur) return yardTourShow(s, cur);
   const sel = (V.yT || []).filter(r => F.some(f => f.ref === r)), why = BL.yardTourneyWhy(s, sel);
-  const quick = yardGroups(F).map(([n, L]) => { const ok = L.filter(f => !f.why).slice(0, 16); return ok.length >= 2 ? `<button class="chip" data-a="ytgrp" data-v="${esc(ok.map(f => f.ref).join(","))}">${esc(n)}${L.length > 16 ? " (best 16)" : ""}</button>` : ""; }).join("");
-  const all = F.filter(f => !f.why).sort((a, b) => b.r - a.r).slice(0, 16);
+  const tSeats = BL.yardSeats(s).filter(x => x.cands.length >= 3), tSeat = tSeats.find(x => x.key === V.yTSeat) || null; if (!tSeat) V.yTSeat = null;
+  const seatChips = tSeats.length ? `<label class="lab" style="margin-top:8px">Or for a seat <span class="dim">(the champion takes it)</span></label><div class="row" style="flex-wrap:wrap;gap:6px">${tSeats.map(x => `<button class="chip${tSeat === x ? " on" : ""}" data-a="ytseat" data-k="${esc(x.key)}">${esc(cap1(x.name))}</button>`).join("")}</div>` : "";
+  const quick = yardGroups(F.filter(f => !f.you)).map(([n, L]) => { const ok = L.filter(f => !f.why).slice(0, 16); return ok.length >= 2 ? `<button class="chip" data-a="ytgrp" data-v="${esc(ok.map(f => f.ref).join(","))}">${esc(n)}${L.length > 16 ? " (best 16)" : ""}</button>` : ""; }).join("");
+  const all = F.filter(f => !f.why && !f.you).sort((a, b) => b.r - a.r).slice(0, 16);
   return `<p class="small muted" style="margin:0 0 6px">A bracket of your own, once a year: 3 to 16 of yours, seeded by their record. The champion's name goes on the ladder.</p>
     <div class="row" style="flex-wrap:wrap;gap:6px">${quick}${all.length >= 3 ? `<button class="chip" data-a="ytgrp" data-v="${esc(all.map(f => f.ref).join(","))}">Everyone (best 16)</button>` : ""}</div>
     <button class="btn" data-a="ypick" data-k="t" style="margin-top:8px"><b>Who enters · ${sel.length}</b><span>${sel.length ? esc(sel.slice(0, 4).map(r => yardShort((F.find(f => f.ref === r) || {}).name)).join(", ") + (sel.length > 4 ? ` +${sel.length - 4}` : "")) : "Tap to choose, or pick a group above"}</span></button>
-    <button class="btn primary center" data-a="ytgo" style="margin-top:8px" ${why ? "disabled" : ""}><b>Hold the tourney</b><span>${esc(why || `${sel.length} in the field. Blunted steel.`)}</span></button>
+    ${seatChips}
+    <button class="btn primary center" data-a="ytgo" style="margin-top:8px" ${why ? "disabled" : ""}><b>${tSeat ? `Hold a tourney for ${esc(tSeat.name)}` : "Hold the tourney"}</b><span>${esc(why || `${sel.length} in the field. Blunted steel.${tSeat ? " The champion takes the seat." : ""}`)}</span></button>
     ${Y.tour ? `<p class="tiny dim" style="margin:8px 0 0">Last tourney (year ${Y.tour.year}): ${esc(Y.tour.champ || "?")} won.</p>` : ""}`;
 }
 function yardTourShow(s, T) {
@@ -781,7 +790,7 @@ function yardTourShow(s, T) {
     const W = m.win === "a" ? m.a : m.b, L = m.win === "a" ? m.b : m.a;
     return fold(key, `<span class="small"><b>${esc(W)}</b> beat ${esc(L)} <span class="dim">· ${m.ex} exchanges</span></span>`, `${m.bt.lines.map(x => `<p class="small" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.char || []).map(x => `<p class="small muted" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.after || []).map(x => `<p class="tiny dim" style="margin:3px 0">${esc(x)}</p>`).join("")}`); };
   const [fn, fm] = rounds[0], rest = rounds.slice(1);
-  return `<div class="card" style="border-color:var(--gold);margin:0 0 8px"><h2 style="margin:0">${esc(T.champ || "?")}</h2><p class="small muted" style="margin:2px 0 0">Champion of your yard, year ${T.year}: ${T.n} entered.</p></div>
+  return `<div class="card" style="border-color:var(--gold);margin:0 0 8px"><h2 style="margin:0">${esc(T.champ || "?")}</h2><p class="small muted" style="margin:2px 0 0">Champion of your yard, year ${T.year}: ${T.n} entered.${T.seatT ? ` ${esc(T.seatT)}` : ""}</p></div>
     <label class="lab">${esc(fn)}</label>${fm.map((m, j) => mrow(m, `yt-f-${j}`)).join("")}
     ${rest.length ? fold("yt-rounds", `<span class="small">Earlier rounds · ${rest.reduce((a, r) => a + r[1].length, 0)} bouts</span>`, rest.map(([n, ms], i) => `<label class="lab" style="margin-top:8px">${esc(n)}</label>${ms.map((m, j) => mrow(m, `yt-${i}-${j}`)).join("")}`).join("")) : ""}
     <p class="tiny dim" style="margin:8px 0 0">The next tourney: next year.</p>`;

@@ -50,10 +50,14 @@ BL.yardFighters = function (s) {
       else if (c.key === "wight") out.push(deadOne(s, "ud:cr:" + c.name, c.name, "wight", "Wight", 36, { cr: c }));
     }
   }
+  // v3.2.2: you, against any of your living (the dead never test you)
+  if (s.hero && !s.dead) { const h = s.hero, sr = BL.swordRank(s), B = C.BUILDS ? C.BUILDS[(BL.heroBuildOf && BL.heroBuildOf(s)) || "average"] : { hp: 1, hit: 1, taken: 1 }, Bl = h.blade && C.BLADES[h.blade];
+    out.unshift({ ref: "you", name: h.name, p: h, you: 1, grp: "you", dead: 0, r: 10 + 12 * sr + (Bl ? 8 : 0) + ((h.traits || []).includes("strong") ? 3 : 0), hpM: B.hp || 1, hitM: B.hit || 1, takenM: B.taken || 1,
+      wc: Bl ? (Bl.great ? "heavy" : Bl.axe ? "axe" : Bl.spear ? "spear" : "sword") : "sword", arms: Bl ? `${Bl.name} (starfall)` : "your own sword", build: (BL.heroBuildOf && BL.heroBuildOf(s)) || "", rank: C.RANKS[sr], post: "you" }); }
   const R = YD(s).rec, away = BL.deadAway ? BL.deadAway(s) : [];
   for (const f of out) {
     const rc = R[f.name]; f.rec = rc || { w: 0, l: 0, elo: 1000 };
-    f.why = f.dead ? (away.includes(f.ref) ? "Out on an errand" : f.cr && BL.creHurt && BL.creHurt(s, f.cr) ? "Hurt" : "")
+    f.why = f.you ? "" : f.dead ? (away.includes(f.ref) ? "Out on an errand" : f.cr && BL.creHurt && BL.creHurt(s, f.cr) ? "Hurt" : "")
       : BL.hurt && BL.hurt(s, f.p) ? `Wounded (${Math.max(1, f.p.hurt - s.turn)} season${f.p.hurt - s.turn > 1 ? "s" : ""})` : f.grp === "pillar" && BL.postOf && BL.postOf(s, f.p) === "away" ? "Away" : "";
     f.fought = !!(rc && rc.t === s.turn);
   }
@@ -174,7 +178,8 @@ function settle(s, A, B, R, o) {
   // learning: the living learn from a better sword; rivals push each other past their own rank
   for (const k of ["a", "b"]) {
     const f = N[k], o2 = N[k === "a" ? "b" : "a"]; if (f.dead || !f.p) continue;
-    const mine = f.p.sword != null ? f.p.sword : 1, theirs = o2.dead ? Math.round((o2.r - 10) / 12) : (o2.p.sword != null ? o2.p.sword : 1);
+    if (f.you) { const x = Math.round((k === l ? 30 : 15) * (1 + Math.max(0, (o2.p && !o2.you && o2.p.sword || 0) - BL.swordRank(s)) * 0.5)); if (X.addSword) X.addSword(s, x); else s.hero.sword += x; continue; }
+    const mine = f.p.sword != null ? f.p.sword : 1, theirs = o2.dead ? Math.round((o2.r - 10) / 12) : o2.you ? BL.swordRank(s) : (o2.p.sword != null ? o2.p.sword : 1);
     let pts = (k === l ? 8 : 4) + 6 * Math.max(0, theirs - mine); if (rivals) pts = Math.round(pts * 1.5);
     const capR = Math.min(5, Math.max(theirs, rivals ? mine + 1 : mine));
     if (mine >= capR) continue;
@@ -183,11 +188,16 @@ function settle(s, A, B, R, o) {
   }
   // wounds: the living only, and rarely; more if struck after yielding
   for (const k of ["a", "b"]) {
-    const f = N[k]; if (f.dead || !f.p) continue;
+    const f = N[k]; if (f.dead || !f.p || f.you) continue;
     const p = (k === l ? 0.05 : 0.02) + (k === l && R.foul ? 0.12 : 0) + (N[k === "a" ? "b" : "a"].wc === "heavy" ? 0.02 : 0) + (o.seat ? 0.05 : 0);
     if (chance(s, p)) { const n2 = ri(s, 1, 2); f.p.hurt = Math.max(f.p.hurt || 0, s.turn + n2); after.push(`${first(f.name)} took ${pick(s, ["a cracked rib", "a split brow that needs stitching", "a wrenched knee", "a broken finger", "a bad knock to the head"])}: out ${n2 === 1 ? "a season" : "two seasons"}.`); }
   }
-  if (!o.tourney && W.p && !W.dead) after.push(`${first(W.name)}: ${rw.w}–${rw.l} in the yard.`);
+  // you in the yard: the men watch their lord fight one of their own
+  if ((A.you || B.you) && !o.heir) { const Pp = s.pop || (s.pop = { fav: 50, bond: 0, table: "some", spoils: "fair", disc: "flog", ls: 0 }), other = A.you ? B : A, H = (BL.household(s) || []).find(h => h.ref === other.ref);
+    if (W.you) { Pp.bond = clamp((Pp.bond || 0) + 2, -100, 100); after.push("The men saw their lord win, and they'll talk of it round the fires. Their love grows."); }
+    else { Pp.bond = clamp((Pp.bond || 0) + 1, -100, 100); after.push(`The men saw you beaten fair by one of their own, and laughed with you. They like you better for it.`); }
+    if (H) { H.p[H.key] = clamp((H.p[H.key] || 0) + 4, 0, 100); after.push(`${first(other.name)}'s bond with you +4.`); } }
+  if (!o.tourney && W.p && !W.dead && !W.you) after.push(`${first(W.name)}: ${rw.w}–${rw.l} in the yard.`);
   return after;
 }
 
@@ -196,16 +206,132 @@ BL.yardBout = function (s, refA, refB, o) {
   if (refA === refB) return { err: "Pick two different fighters." };
   const F = BL.yardFighters(s), A = F.find(f => f.ref === refA), B = F.find(f => f.ref === refB);
   if (!A || !B) return { err: "Not here." };
-  for (const f of [A, B]) { if (f.why) return { err: `${f.name}: ${f.why}.` }; if (f.fought && !o.tourney) return { err: `${f.name} has fought this season already.` }; }
+  if ((A.you && B.dead) || (B.you && A.dead)) return { err: "Your dead never face you in the yard." };
+  for (const f of [A, B]) { if (f.why) return { err: `${f.name}: ${f.why}.` }; if (f.fought && !o.tourney && !o.seat && !o.heir) return { err: `${f.name} has fought this season already.` }; }
+  if (o.seat) { const S2 = BL.yardSeat(s, o.seat); if (!S2 || !S2.cands.includes(A.ref) || !S2.cands.includes(B.ref)) return { err: "They can't fight for that seat." }; }
   const odds = o.tourney ? null : BL.yardOdds(s, refA, refB);
   const R = core(A, B, () => X.rnd(s), true), lines = tell(s, A, B, R), ch = character(s, A, B, R);
-  const after = settle(s, A, B, R, { tourney: o.tourney, tags: ch.tags, seat: o.seat });
+  const after = settle(s, A, B, R, { tourney: o.tourney, tags: ch.tags, seat: o.seat, heir: o.heir });
   const W = R.win === "a" ? A : B, L = R.win === "a" ? B : A;
+  if (o.seat && !o.tourney) after.unshift(...seatAfter(s, o.seat, W, L, o.claim));
   const b = { a: { name: A.name, ref: A.ref, grp: A.grp, dead: A.dead, rank: A.rank, arms: A.arms, hp: R.hp.a }, b: { name: B.name, ref: B.ref, grp: B.grp, dead: B.dead, rank: B.rank, arms: B.arms, hp: R.hp.b },
-    win: R.win, ex: R.ex, odds, lines, char: ch.lines, after, turn: s.turn };
+    win: R.win, ex: R.ex, odds, lines, char: ch.lines, after, turn: s.turn, seat: o.seat ? seatName(s, o.seat) : null };
   if (!o.tourney) { YD(s).last = b; if (odds != null && ((R.win === "a" && odds <= 30) || (R.win === "b" && odds >= 70))) chron(s, `In the yard, ${W.name} beat ${L.name} against the odds.`); }
   return b;
 };
+
+/* ---------- v3.2.1: seats. A seat is fought for only if you allow it, and the winner takes it. ----------
+   First Pillar (any two Pillars), captain of a company (its captain and lieutenants), Grand Marshal of your dead (death knights,
+   fallen legends, commanding revenants, warrior sovereigns). A beaten claimant is humbled and won't ask again, unless proud,
+   bitter or ambitious (then not for three years). */
+const stubborn = p => !!p && (p.flaw === "bitter" || (p.traits || []).some(x => x === "proud" || x === "ambitious" || x === "bold"));
+function seatName(s, key) {
+  if (key === "keeper") return "First Pillar";
+  if (key === "marshal") return `Marshal of ${C.ARMY_NAME || "your dead"}`;
+  const c = s.companies.find(x => "cap:" + x.id === key); return c ? `captain of ${c.name}` : "a captaincy";
+}
+BL.yardSeatName = seatName;
+BL.yardSeats = function (s) {
+  const F = BL.yardFighters(s), out = [], K = s.court;
+  if (K && K.wall && K.wall.length >= 2) { const kp = K.wall.find(w => w.keeper); out.push({ key: "keeper", name: "First Pillar", holder: kp ? "wall:" + kp.id : null, cands: F.filter(f => f.grp === "pillar" && f.ref.startsWith("wall")).map(f => f.ref) }); }
+  for (const c of s.companies) { if (!BL.ownCo(c) || !c.men || !(c.lts || []).length) continue;
+    const cands = [c.captain ? "cap:" + c.id : null].concat(c.lts.map((l, i) => `lt:${c.id}:${i}`)).filter(r => r && F.some(f => f.ref === r));
+    if (cands.length >= 2) out.push({ key: "cap:" + c.id, name: seatName(s, "cap:" + c.id), holder: c.captain ? "cap:" + c.id : null, cands }); }
+  if (s.origin && s.hollow) { const Hh = s.hollow, mc = BL.marshalCands ? BL.marshalCands(s) : [], m = BL.marshal ? BL.marshal(s) : null;
+    const cands = F.filter(f => f.dead && (f.ref.startsWith("ud:dk:") || mc.some(c => "ud:cr:" + c.name === f.ref))).map(f => f.ref);
+    if (cands.length >= 2) out.push({ key: "marshal", name: seatName(s, "marshal"), holder: m ? ((Hh.dkNames || []).includes(m) ? "ud:dk:" + m : "ud:cr:" + m) : null, cands }); }
+  return out.filter(x => x.cands.length >= 2);
+};
+BL.yardSeat = (s, key) => BL.yardSeats(s).find(x => x.key === key);
+BL.yardSeatsFor = (s, refs) => BL.yardSeats(s).filter(x => refs.every(r => x.cands.includes(r)));
+function giveSeat(s, key, ref) {
+  if (key === "keeper") { const id = +ref.split(":")[1]; return BL.makeKeeper ? BL.makeKeeper(s, id) : ""; }
+  if (key === "marshal") { const [, k, n] = ref.split(":"); return k === "dk" ? BL.setMarshal(s, n) : BL.setFlMarshal ? BL.setFlMarshal(s, n) : ""; }
+  const c = s.companies.find(x => "cap:" + x.id === key); if (!c) return "";
+  if (ref.startsWith("lt:")) { const i = +ref.split(":")[2]; return BL.promoteLt(s, c.id, i); }
+  return "";
+}
+function seatAfter(s, key, W, L, claim) {
+  const S2 = { holder: null }, out = [], nm = seatName(s, key);
+  // who held it before the bout: the holder is whoever the seat says now
+  const cur = BL.yardSeat(s, key); const holder = cur ? cur.holder : null;
+  if (holder === W.ref) out.push(`${W.name} keeps the seat: still ${nm}.`);
+  else { giveSeat(s, key, W.ref); out.push(`${W.name} is ${nm} now.`); chron(s, `${W.name} won the seat of ${nm} in the yard${L ? `, over ${L.name}` : ""}.`, true); }
+  // the loser: humbled, or not
+  if (!L.dead && L.p) {
+    const wasHolder = holder === L.ref, T = (L.p.traits || []);
+    if (wasHolder) { if (stubborn(L.p)) { L.p.bond = clamp((L.p.bond || 0) - 10, 0, 100); out.push(`${first(L.name)} lost the seat and won't forgive it soon (bond −10).`); L.p.claimT = s.turn + 12; }
+      else out.push(`${first(L.name)} gives up the seat with good grace, and serves under ${first(W.name)}.`); }
+    else if (stubborn(L.p)) { L.p.claimT = s.turn + 12; out.push(`${first(L.name)} is beaten, not humbled: ${heS(L.p)}'ll want another try, in a few years.`); }
+    else { L.p.humbled = 1; out.push(`${first(L.name)} is humbled, and won't ask for the seat again.`); }
+  } else if (L.dead && L.cr) { L.cr.claimT = s.turn + 12; }
+  else if (L.dead) { YD(s).dclaim = YD(s).dclaim || {}; YD(s).dclaim[L.name] = s.turn + 12; }
+  return out;
+}
+
+/* claimants: now and then someone wants a seat and asks you for the right to fight for it (Beru and Bellion). */
+function claimant(s) {
+  const F = BL.yardFighters(s).filter(f => !f.why && !f.you), Y = YD(s), out = [];
+  for (const S2 of BL.yardSeats(s)) {
+    if (!S2.holder) continue; const H = F.find(f => f.ref === S2.holder); if (!H) continue;
+    for (const ref of S2.cands) { if (ref === S2.holder) continue; const f = F.find(x => x.ref === ref); if (!f) continue;
+      if (f.dead) { const cd = (f.cr && f.cr.claimT) || ((Y.dclaim || {})[f.name]) || 0; if (cd > s.turn) continue; if (f.r >= H.r + 4) out.push([S2, f, H]); continue; }
+      const p = f.p; if (p.humbled || (p.claimT || 0) > s.turn) continue;
+      if ((stubborn(p) || (p.legend && f.r > H.r)) && f.r >= H.r - 4) out.push([S2, f, H]); }
+  }
+  return out.length ? pick(s, out) : null;
+}
+function claimSeason(s) {
+  const Y = YD(s); if (s.dead || s.turn - (Y.claimAt || -99) < 6 || !chance(s, 0.18)) return;
+  if (s.queue.some(q => /^yard_/.test(q))) return;
+  const c = claimant(s); if (!c) return;
+  Y.claimAt = s.turn; s.queue.push(`yard_claim:${c[0].key.replace(/:/g, "~")}:${c[1].ref.replace(/:/g, "~")}`);
+}
+const Ev = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
+const ev = o => { o.manual = 1; Ev.push(o); };
+const argS = s => ((s.evArg || [])[0] || "").replace(/~/g, ":"), argR = s => ((s.evArg || [])[1] || "").replace(/~/g, ":");
+const cl = s => { const S2 = BL.yardSeat(s, argS(s)), F = BL.yardFighters(s); if (!S2 || !S2.holder) return null; const a = F.find(f => f.ref === argR(s)), h = F.find(f => f.ref === S2.holder); return a && h && !a.why && !h.why && a !== h ? { S2, a, h } : null; };
+const outcome = b => b.err ? b.err : `${b.lines[b.lines.length - 1]} ${b.after.slice(0, 3).join(" ")}${b.char.length ? " " + b.char[0] : ""}`;
+ev({ id: "yard_claim", valid: s => !!cl(s),
+  title: s => { const c = cl(s); return c && c.a.dead ? "Something stirs in the ranks" : "A claim to a seat"; },
+  text: s => { const c = cl(s); if (!c) return ""; const { S2, a, h } = c;
+    return a.dead ? `${a.name} has stood a long time in the grey behind ${h.name}, and tonight it doesn't stand behind. It turns its empty face to you and waits. It wants to be ${S2.name}, and it means to take it from ${h.name}, if you let it. (The yard has ${first(a.name)} at ${BL.yardOdds(s, a.ref, h.ref)}%.)`
+      : `${a.name} comes to you in private. ${cap1(heS(a.p))} thinks ${heS(a.p)} should be ${S2.name}, and asks the right to fight ${h.name} for it in the yard, blunted steel, before witnesses. (The yard has ${first(a.name)} at ${BL.yardOdds(s, a.ref, h.ref)}%.)`; },
+  choices: [
+    { t: "Let them fight for it", hint: "The winner takes the seat. Wounds happen; nobody dies.", go(s) { const c = cl(s); if (!c) return ""; const b = BL.yardBout(s, c.a.ref, c.h.ref, { seat: c.S2.key, claim: 1 }); if (!b.err) YD(s).last = b; return outcome(b); } },
+    { t: "Refuse", hint: s => { const c = cl(s); return c && !c.a.dead && stubborn(c.a.p) ? "Proud ones take it badly." : "The seat stays where it is."; },
+      go(s) { const c = cl(s); if (!c) return ""; const a = c.a;
+        if (a.dead) { if (a.cr) a.cr.claimT = s.turn + 8; else { const Y = YD(s); Y.dclaim = Y.dclaim || {}; Y.dclaim[a.name] = s.turn + 8; } return `${first(a.name)} bows its head and goes back into the grey. It will wait. The dead are good at waiting.`; }
+        a.p.claimT = s.turn + 8; if (stubborn(a.p)) { a.p.bond = clamp((a.p.bond || 0) - 6, 0, 100); return `${a.name} says nothing, and that says enough. Bond −6.`; }
+        return `${a.name} nods. ${cap1(heS(a.p))} asked, and you answered.`; } }
+  ] });
+
+/* ---------- v3.2.2: your heir asks to cross swords with you ---------- */
+const him2 = k => k && k.sex === "f" ? "her" : "him";
+const heirOk = s => { const k = BL.heir && BL.heir(s); if (!k || !k.alive || k.out || k.ward || !BL.kidAge) return null; const a = BL.kidAge(s, k); return a >= 15 && a <= 32 ? k : null; };
+const kidRank = k => { let r = 0; C.SWORD_XP.forEach((x, i) => { if ((k.sword || 0) >= x) r = i; }); return r; };
+function heirFighter(s, k) { return { ref: "heir", name: k.name, p: k, grp: "heir", dead: 0, r: 10 + 12 * kidRank(k) + ((k.traits || []).includes("strong") ? 3 : 0) + ((k.pot && k.pot.might || 10) - 10) * 0.6, hpM: 1, hitM: 1, takenM: 1, wc: "sword", arms: "a practice sword", build: k.build || "", rank: C.RANKS[kidRank(k)], post: "your heir", rec: { w: 0, l: 0, elo: 1000 } }; }
+function heirSeason(s) {
+  const Y = YD(s), k = heirOk(s); if (!k || s.dead || s.turn - (Y.heirAt || -99) < 12 || !chance(s, 0.08)) return;
+  if (!((k.traits || []).some(x => x === "brave" || x === "strong" || x === "ambitious") || (k.hand && k.hand.yard >= 2) || kidRank(k) >= 2)) return;
+  Y.heirAt = s.turn; s.queue.push("yard_heir");
+}
+ev({ id: "yard_heir", valid: s => !!heirOk(s) && !!s.hero, title: "Your heir in the yard",
+  text: s => { const k = heirOk(s); return `${k.name} is waiting for you in the yard with two practice swords, and half the household has found a reason to be there. "${pick(s, ["Teach me something I don't know,", "I've been practising,", "They say you were the best of your day,"])}" ${heS(k)} says, and tosses you one.`; },
+  choices: [
+    { t: "Take up the sword", hint: "A bout, before the household. Win or lose, they'll talk of it.", go(s) { const k = heirOk(s); if (!k) return "";
+      const F = BL.yardFighters(s), me = F.find(f => f.you), kid = heirFighter(s, k), R = core(me, kid, () => X.rnd(s), true), won = R.win === "a", fk = first(k.name), he2 = heS(k), dk = R.downs.b, dm = R.downs.a;
+      k.love = clamp((k.love || 0) + 5, 0, 100); k.sword = (k.sword || 0) + (won ? 40 : 25);
+      // told to you, about you (v3.2.2: the yard's narrator spoke of you by name)
+      let t = won ? `${fk} comes at you hard and fast${R.ev.some(e => e.k === "first" && e.w === "b") ? `, and draws first blood` : ""}. ${dk ? `You put ${him2(k)} down${dk > 1 ? " twice" : ""}; ${he2} gets up${dk > 1 ? " both times" : ""}.` : `You give ground, then take it back.`} In the end ${he2} yields, breathing hard.`
+        : `${fk} is faster than you remember. ${dm ? `You go down${dm > 1 ? " twice" : ""}${R.ev.some(e => e.k === "turn") ? ", come back," : ""} and` : "You"} hold on as long as you can, and then you can't. You yield.`;
+      if (won) t += ` ${k.name} hands back the sword, grinning through a split lip, and asks for another lesson tomorrow.`;
+      else { t += ` The household goes quiet, then roars. You laugh, and clasp ${k.name}'s arm: the lords will hear of this, and they'll take your heir seriously now.`; s.renown += 2; chron(s, `${k.name} beat you in the yard, before the household.`, true); }
+      return t + ` ${k.name}'s love +5.`; } },
+    { t: "Not today", hint: "They wanted this. It stings a little.", go(s) { const k = heirOk(s); if (!k) return ""; k.love = clamp((k.love || 0) - 3, 0, 100); return `${k.name} shrugs, and practises alone. Love −3.`; } }
+  ] });
+const _rsY = BL.realmSeason;
+BL.realmSeason = function (s) { if (_rsY) _rsY.apply(this, arguments); try { claimSeason(s); heirSeason(s); } catch (e) { /* never breaks a season */ } };
 
 /* ---------- a tourney of your own ---------- */
 BL.yardTourneyWhy = (s, refs) => {
@@ -213,8 +339,10 @@ BL.yardTourneyWhy = (s, refs) => {
   const ok = (refs || []).filter(r => { const f = byRef(s, r); return f && !f.why; });
   return ok.length < 3 ? "Pick at least three who can fight." : ok.length > 16 ? "Sixteen at most." : "";
 };
-BL.yardTourney = function (s, refs) {
-  const why = BL.yardTourneyWhy(s, refs); if (why) return { err: why };
+BL.yardTourney = function (s, refs, o) {
+  o = o || {}; const why = BL.yardTourneyWhy(s, refs); if (why) return { err: why };
+  if (o.seat) { const S2 = BL.yardSeat(s, o.seat); if (!S2 || !refs.every(r => S2.cands.includes(r))) return { err: "Only those who could hold that seat can enter." }; }
+  if (refs.includes("you")) return { err: "You preside over your tourney; you don't ride in it." };
   const Y = YD(s), F = BL.yardFighters(s);
   let field = refs.map(r => F.find(f => f.ref === r)).filter(f => f && !f.why);
   field.sort((a, b) => (b.rec.elo - a.rec.elo) || (b.r - a.r));
@@ -246,7 +374,10 @@ BL.yardTourney = function (s, refs) {
   if (champ) { const r = Y.rec[champ.name] || (Y.rec[champ.name] = { w: 0, l: 0, elo: 1000, champ: 0, tags: {} }); r.champ = (r.champ || 0) + 1;
     s.renown += 2; chron(s, `${champ.name} won your yard tourney, against ${field.length - 1} others.`);
     const H = (BL.household(s) || []).find(h => h.ref === champ.ref); if (H) H.p[H.key] = clamp((H.p[H.key] || 0) + 3, 0, 100); }
-  Y.tour = { year: s.year, n: field.length, rounds, champ: champ ? champ.name : null, champRef: champ ? champ.ref : null };
+  let seatT = null;
+  if (o.seat && champ) { const cur = BL.yardSeat(s, o.seat), holder = cur && cur.holder; seatT = holder === champ.ref ? `${champ.name} keeps the seat: still ${seatName(s, o.seat)}.` : (giveSeat(s, o.seat, champ.ref), `${champ.name} is ${seatName(s, o.seat)} now.`);
+    if (holder !== champ.ref) chron(s, `${champ.name} won the seat of ${seatName(s, o.seat)} in a tourney.`, true); }
+  Y.tour = { year: s.year, n: field.length, rounds, champ: champ ? champ.name : null, champRef: champ ? champ.ref : null, seat: o.seat ? seatName(s, o.seat) : null, seatT };
   return Y.tour;
 };
 const ROUND_NAMES = n => n === 1 ? "The final" : n === 2 ? "Semi-finals" : n === 4 ? "Quarter-finals" : `Round of ${n * 2}`;
@@ -255,7 +386,7 @@ BL.yardRoundName = (T, i) => ROUND_NAMES(T.rounds[i].length || 1);
 /* ---------- the ladder ---------- */
 BL.yardLadder = function (s) {
   const F = BL.yardFighters(s), G = { pillar: [], captain: [], dead: [] };
-  for (const f of F) G[f.grp].push(f);
+  for (const f of F) if (G[f.grp]) G[f.grp].push(f);
   for (const k in G) G[k].sort((a, b) => ((b.rec.w + b.rec.l ? 1 : 0) - (a.rec.w + a.rec.l ? 1 : 0)) || (b.rec.elo - a.rec.elo) || (b.r - a.r));
   return G;
 };

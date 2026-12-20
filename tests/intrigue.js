@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.2.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.2.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -94,6 +94,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await page.locator('[data-a="ransom"]').first().click(); await page.waitForTimeout(150); await ev(() => { window.__BL_UI.render(); });
       if (await ev(() => (window.__BL_UI.S.held || []).length !== 1)) errors.push(`${tag}: ransom didn't free them`);
       if (await has('#sheet [data-a="close"]')) await tap('#sheet [data-a="close"]');
+      await ev(() => { const S = window.__BL_UI.S; for (const a of (S.intr && S.intr.agents) || []) { a.away = 0; a.planted = 0; } window.__BL_UI.render(); });   // v3.2.1: the seeded game drifts; an agent must be home for this check
       if (await has('[data-a="heldmis"][data-t="rescue"]:not([disabled])')) { await tap('[data-a="heldmis"][data-t="rescue"]'); if (!(await has('#sheet [data-a="misgo"]'))) errors.push(`${tag}: no one to send on a rescue`); else { await shot("10b-rescue-who"); await tap('#sheet [data-a="misgo"]'); } }
       else errors.push(`${tag}: no quiet rescue button`); }
     // arranged match for a lord

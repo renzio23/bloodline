@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.2.0";              // keep in step with sw.js
+const APP_VERSION = "v3.2.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -753,10 +753,12 @@ function handle(a, d, el) {
     case "ypick": V.yPick = d.k || null; rerender(true); return;
     case "yset": { const r = d.r; if (V.yPick === "a") { V.yA = r; if (V.yB === r) V.yB = null; } else { V.yB = r; if (V.yA === r) V.yA = null; } V.yPick = null; rerender(true); return; }
     case "ytsel": { const L = V.yT = (V.yT || []).slice(), i = L.indexOf(d.r); if (i >= 0) L.splice(i, 1); else if (L.length < 16) L.push(d.r); rerender(true); return; }
-    case "ytgrp": V.yT = String(d.v || "").split(",").filter(Boolean); rerender(true); return;
-    case "yfight": { const b = BL.yardBout(S, V.yA, V.yB); if (b.err) { toast(b.err); return; } V.yShow = 1; changed(); return; }
+    case "ytgrp": V.yT = String(d.v || "").split(",").filter(Boolean); V.yTSeat = null; rerender(true); return;
+    case "yfight": { const b = BL.yardBout(S, V.yA, V.yB, V.ySeat ? { seat: V.ySeat } : {}); if (b.err) { toast(b.err); return; } V.yShow = 1; V.ySeat = null; changed(); return; }
+    case "yseat": V.ySeat = d.k || null; rerender(true); return;
+    case "ytseat": { const S2 = BL.yardSeat(S, d.k); if (V.yTSeat === d.k || !S2) { V.yTSeat = null; } else { V.yTSeat = d.k; V.yT = S2.cands.slice(0, 16); } rerender(true); return; }
     case "yagain": V.yShow = 0; V.yA = null; V.yB = null; rerender(); return;
-    case "ytgo": { const T = BL.yardTourney(S, V.yT || []); if (T.err) { toast(T.err); return; } V.yT = []; changed(); return; }
+    case "ytgo": { const T = BL.yardTourney(S, V.yT || [], V.yTSeat ? { seat: V.yTSeat } : {}); if (T.err) { toast(T.err); return; } V.yT = []; V.yTSeat = null; changed(); return; }
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;
     case "nameborn": { const out = []; for (const id of S.newborns || []) { const el = document.getElementById("kidname_" + id); const t = BL.nameChild(S, id, el ? el.value : ""); if (t) out.push(t); } S.newborns = null; V.sheet = null; if (out.length) toast(out.join(" ")); changed({ keep: true }); return; }
     case "capraise": V.raiseCo = +d.id; V.raiseLt = d.lt ? 1 : 0; V.sheet = "raisecap"; rerender(); return;
