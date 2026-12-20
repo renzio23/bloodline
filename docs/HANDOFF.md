@@ -19,6 +19,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.1.1 (20 Dec 2026): hold the kitten a season
+- Renzio, playing: the dune cat kitten in a cage needs 60 gold; short of it, he could only walk on. Now "Ask him to hold it a season" shows when you have under 60 gold. At the end of the next season the beast-seller comes back (`tame_cage_back`, queued by `cageSeason` in unburied.js, `s.flags.cageHold`): buy it, buy it and let it go, or let him sell it.
+- Tests (event change tier): a targeted check over 19 lives (all came back; with 60+ gold bought, without it left), fuzz 40 + LORD=1 fuzz 40 0 errors, talecheck 3 clean, 64 saves 0 errors.
+
 ## v3.1.0 built (20 Dec; not pushed): ruling, family, the dead at war, weapon art
 Renzio picked these from my list (20 Dec evening) and asked for them all in one push. New module rule.js (modules.js, index.html, sw.js).
 - F. Summon a house to kneel (crown.js `BL.summonKneel`, `BL.kneelOdds`, `BL.canSummonKneel`): as King, from a house's Favour tab. Odds from their opinion (50+ likely), your strength over theirs, kinship; once a year a house. Refused: -10, and a proud strong house may march. The throne card points there ("win them by war, or summon them to kneel").

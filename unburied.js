@@ -228,7 +228,17 @@ ev({ id: "tame_cage", cd: 24, w: 2, when: land("dunecats"), title: "A kitten in 
   choices: [
     { t: "Buy it", hint: "60 gold. A dune cat is grown in a year and a half, and hunts at your side.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s, h) { s.gold -= 60; takeBeast(s, "dunecats"); return "It rides home inside your shirt, growling. By next summer it will outrun your horse." + NAMEIT; } },
     { t: "Buy it and let it go", hint: "60 gold. Back to the hills where it belongs.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s) { s.gold -= 60; s.flags.tameGate = s.turn + ri(s, 3, 5); if (BL.judgeChoice) BL.judgeChoice(s, "mercy"); return "In {hills} it's gone before the cage door is fully open."; } },
+    // v3.1.1 (Renzio): short of gold, ask him to hold it one season
+    { t: "Ask him to hold it a season", show: s => s.gold < 60, hint: "Bring 60 gold next season, or he sells it on.", go(s) { s.flags.cageHold = s.turn; return "He spits and shakes your hand. One season. After that it goes to whoever's buying, if it's still alive."; } },
     { t: "Walk on", go: () => "The market is full of small cruelties. You can't buy them all." }
+  ] });
+// v3.1.1: back at the market a season later
+ev({ id: "tame_cage_back", manual: 1, valid: s => !s.wolf, title: "The kitten in the cage",
+  text: "The beast-seller in {town}'s market sees you coming and lifts the cage. The dune cat kitten is thinner, but alive, and it hisses at you. \"Sixty gold, like I said.\"",
+  choices: [
+    { t: "Buy it", hint: "60 gold. A dune cat is grown in a year and a half, and hunts at your side.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s) { s.gold -= 60; takeBeast(s, "dunecats"); return "It rides home inside your shirt, growling. By next summer it will outrun your horse." + NAMEIT; } },
+    { t: "Buy it and let it go", hint: "60 gold. Back to the hills where it belongs.", req: s => s.gold < 60 ? "Needs 60 gold." : null, go(s) { s.gold -= 60; s.flags.tameGate = s.turn + ri(s, 3, 5); if (BL.judgeChoice) BL.judgeChoice(s, "mercy"); return "In {hills} it's gone before the cage door is fully open."; } },
+    { t: "Let him sell it", go: () => "A spice merchant from the south buys it that afternoon. You don't see it again." }
   ] });
 ev({ id: "tame_egg", cd: 24, w: 2, when: s => land("bogdrakes")(s) && s.renown >= 10, title: "A gift from the fen",
   text: "Fen-folk from {fen} come to your door with something wrapped in wet moss: a drake's egg, warm and leathery. The water is rising in the nesting reeds and this one would have drowned. A drake raised by a lord, they say, is a drake that won't take their children.",
@@ -295,7 +305,12 @@ BL.extActions = function (s, add) {
   if (s.origin) { const why = BL.canExplore(s); add("hollowexplore", "Explore the deep Hollow", `Down past where your dead rest. 20 mana to open the way; once a year. Your dead come free there. ${C.DUNGEONS.deephollow.floors.join(" to ")} floors.`, !why, why); }
 };
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); };
+BL.realmSeason = function (s) { if (_rs) _rs(s); patrolSeason(s); wolfSeason(s); cageSeason(s); };
+// v3.1.1: the held kitten comes back to you a season later
+function cageSeason(s) {
+  const f = s.flags; if (f.cageHold == null || s.turn < f.cageHold) return;   // held during the events after season T (turn T+1): back at the end of the next season
+  f.cageHold = null; if (!s.wolf && !s.dead) s.queue.push("tame_cage_back");
+}
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hollow) { UB(s); fixNames(s); } };
 /* v1.1.3 (Renzio): risen champions have real names, and you can rename them */
