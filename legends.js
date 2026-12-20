@@ -380,7 +380,7 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
   text: s => { const q = SQ(s).find(x => x.id === s.sqKnight), a = BL.sqAge(s, q); return `${q.name} is ${a}${q.deed ? ", and has already proven themselves in battle" : ""}. Sword ${C.RANKS[Math.floor(q.rank)]} rank, taught by ${BL.sqTutor(s, q) ? (BL.sqTutor(s, q).you ? "you" : BL.sqTutor(s, q).name) : "no one in particular"}. ${q.habits.length ? `They've picked up their teacher's ways: ${q.habits.map(h => (C.CONSCIENCE[h] || C.FLAWS[h] || { name: h }).name.toLowerCase()).join(", ")}.` : ""} It's time to knight them, or send them home.`; },
   choices: s => { const q = SQ(s).find(x => x.id === s.sqKnight), a = q ? BL.sqAge(s, q) : 0, wallOk = s.court && BL.wallSeats(s) > s.court.wall.length && a >= 15 && (a >= 18 || q.deed);
     return [
-      { t: "Knight them, and give them a seat among the Pillars", hint: a < 15 ? "Too young: 15 at least." : a < 18 && !q.deed ? "Under 18 only with a proven deed." : a < 18 ? "The old lords will grumble at one so young." : "", req: () => wallOk ? null : !(s.court && BL.wallSeats(s) > s.court.wall.length) ? "No open seat." : "Not yet.", go(s2) {
+      { t: "Knight them, and give them a seat among the Pillars", hint: a < 15 ? "Too young: 15 at least." : a < 18 && !q.deed ? "Under 18 only with a proven deed." : a < 18 ? "The old lords will grumble at one so young." : "", req: () => wallOk ? null : !s.court || !BL.wallSeats(s) ? "The Pillars come when you're a lord." : BL.wallSeats(s) <= s.court.wall.length ? `Every seat is taken (${BL.wallSeats(s)}): a Lord keeps 1, a High Lord 3, a King 7.` : a < 15 ? "Too young: 15 at least." : "Under 18 only with a proven deed.", go(s2) {
         const K = s2.court; q.done = 1; const con = q.habits.find(h => C.CONSCIENCE[h]) || "honourable", flaw = q.habits.find(h => C.FLAWS[h] && h !== "none") || "none";
         K.wall.push({ id: K.next++, name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.max(2, Math.floor(q.rank)), skill: ri(s2, 2, 5), con, flaw, conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s2.turn, src: "your own squire, raised in your hall", capId: null, battles: 0 });
         if (a < 18) for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; L.op = clamp(L.op - 2, 0, 100); }
@@ -397,7 +397,7 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
       { t: "Knight them, and give them a company", hint: "They captain one of your own companies.", show: () => s.companies.some(c => BL.ownCo(c) && c.men > 0), go(s2) { q.done = 1; q.went = "company";
         const own = s2.companies.filter(c => BL.ownCo(c) && c.men > 0), co = own.find(c => !c.captain) || own.slice().sort((x, y) => (x.captain ? x.captain.skill : 0) - (y.captain ? y.captain.skill : 0))[0];
         const old = co.captain; if (old) co.lts = [old].concat(co.lts || []).sort(BL.rankCmp).slice(0, 4);
-        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.min(4, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10), sqId: q.id }); co.vacant = 0;
+        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.min(5, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10), sqId: q.id }); co.vacant = 0;
         chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}${old ? `; ${old.name} serves on as a lieutenant` : ""}. Army tab, ${co.name}.`; } },
       { t: "Knight them, and send them home", hint: q && q.from !== "common" ? "Their family owes you for it." : "", go(s2) { q.done = 1;
         if (q.from.startsWith("lord:")) { const L = s2.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op + 15, 0, 100); }
@@ -409,8 +409,21 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initLegends(s); initStaff(s); if (s.kc && s.kc.house == null && s.crown) s.kc.house = s.crown.house; };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } try { sqLost(s); } catch (e) { /* never breaks a load */ } };
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } try { sqLost(s); } catch (e) { /* never breaks a load */ } try { sqRank(s); } catch (e) { /* never breaks a load */ } };
 // v3.2.4: a squire you knighted and gave a company, who since vanished (their company went home, or a merge dropped them), comes back
+// v3.2.5 (Renzio: "why is his sword A instead of S?"): a squire knighted into a company was capped at A (and so was one
+// brought back by v3.2.4). Once, on load: their captain, candidate or Pillar gets the squire's real rank back.
+function sqRank(s) {
+  if (!s.squires || (s.flags && s.flags.sqRank325)) return; s.flags = s.flags || {}; s.flags.sqRank325 = 1;
+  const bare = n => String(n || "").replace(/^(Ser|Dame) /, ""), K = s.court;
+  for (const q of s.squires) {
+    if (!q.done) continue; const r = Math.min(5, Math.floor(q.rank || 0));
+    const fix = p => { if (p && bare(p.name) === q.name && (p.sword || 0) < r) p.sword = r; };
+    for (const c of s.companies || []) { fix(c.captain); for (const l of c.lts || []) fix(l); }
+    if (K) for (const w of (K.wall || []).concat(K.wallC || [])) fix(w);
+    for (const x of (s.realm && s.realm.standouts) || []) fix(x);
+  }
+}
 function sqLost(s) {
   if (!s.squires || !s.companies || (s.flags && s.flags.sqLost324)) return; s.flags = s.flags || {}; s.flags.sqLost324 = 1;
   const ch = (s.chron || s.chronicle || []).map(x => typeof x === "string" ? x : (x.t || x.text || "")), bare = n => String(n || "").replace(/^(Ser|Dame) /, "");
@@ -423,7 +436,7 @@ function sqLost(s) {
     if (!ch.some(l => l.includes(`Knighted ${q.name}, and gave them`))) continue;
     if (ch.some(l => l.includes(q.name) && /fell|died|killed|slain/.test(l))) continue;
     const own = s.companies.filter(c => BL.ownCo(c) && c.men > 0); if (!own.length) continue;
-    const k = Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(4, Math.floor(q.rank || 2)), skill: clamp(Math.round(2 + BL.sqSkill(s, q, "command") * 0.6), 2, 10), sqId: q.id });
+    const k = Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.round(2 + BL.sqSkill(s, q, "command") * 0.6), 2, 10), sqId: q.id });
     const empty = own.find(c => !c.captain);
     if (empty) { empty.captain = k; empty.vacant = 0; }
     else { const big = own.slice().sort((a, b) => b.men - a.men)[0]; const L = [k].concat(big.lts || []); big.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, big); }

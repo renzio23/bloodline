@@ -24,10 +24,16 @@ C.LEGEND_ARMS = {
   gilded: { name: "Goldtongue", kind: "one-handed longsword, gilded", q: "master" },
   pale: { name: "Pale Mercy", kind: "bastard sword", q: "starfall", note: "Grey steel that never takes a shine. House Vael won't say where it came from." }
 };
+// v3.2.5 (Renzio: "Hallorans who fight just use swords"): the house of Lastlight carries swords and nothing else.
+// Old saves: a Halloran's axe, hammer or spear becomes a sword, the same name and quality.
+C.SWORDS = C.WEAPONS.filter(k => /sword|falchion/.test(k));
+const isHalloran = p => /\bHalloran\b/.test(p.name || "") || /\bHalloran\b/.test(p.src || "") || p.banner === "Halloran";
+BL.isHalloran = isHalloran;
 BL.armsOf = function (p) {
-  if (!p) return null; if (p.arms) return p.arms;
+  if (!p) return null;
+  if (p.arms) { if (isHalloran(p) && p.arms.q !== "starfall" && !/sword|falchion/.test(p.arms.kind || "")) p.arms.kind = pk(rng("hsword:" + p.name), C.SWORDS); return p.arms; }
   if (p.legend && C.LEGEND_ARMS[p.legend]) return (p.arms = Object.assign({}, C.LEGEND_ARMS[p.legend]));
-  const r = rng("arms:" + p.name), sw = p.sword || 0, kind = pk(r, C.WEAPONS), master = r() < [0, 0.03, 0.12, 0.3, 0.6, 0.9][Math.min(5, sw)];
+  const r = rng("arms:" + p.name), sw = p.sword || 0, kind = pk(r, isHalloran(p) ? C.SWORDS : C.WEAPONS), master = r() < [0, 0.03, 0.12, 0.3, 0.6, 0.9][Math.min(5, sw)];
   return (p.arms = master ? { name: pk(r, W1) + pk(r, W2), kind, q: "master" } : { kind, q: "common" });
 };
 BL.armsText = a => !a ? "" : a.q === "common" ? cap(a.kind) : `${a.name} (${a.q === "starfall" ? "starfall " : ""}${a.kind})`;

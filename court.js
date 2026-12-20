@@ -100,7 +100,10 @@ function refreshCands(s, force) {
 }
 BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
 // v1.3.8: a captain who reaches B with the sword shows up among the candidates straight away, not next spring
-BL.wallCapSync = s => { const K = s.court; if (!K || !BL.wallSeats(s)) return;
+// v3.2.5: a candidate who is your captain is read from the captain (sword, command, age), never a stale copy
+const capLive = (s, w) => { if (!w || !w.capId) return; const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (!co) return; const k = co.captain; if (k.sword != null) w.sword = k.sword; if (k.skill != null) w.skill = k.skill; if (k.age) w.age = k.age; if (k.name) w.name = k.name; };
+BL.capLive = capLive;
+BL.wallCapSync = s => { const K = s.court; if (!K || !BL.wallSeats(s)) return; for (const w of K.wallC) capLive(s, w);
   for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id) && !K.wallC.some(w => w.capId === co.captain.id))
     K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); };
 /* v1.3.8 (Renzio): your own captains can take a council seat. Command makes a marshal; other seats get less from a soldier
@@ -271,7 +274,7 @@ BL.judge = function (s, id, how) {
 BL.swear = function (s, cid) {
   const K = s.court; if (K.wall.length >= BL.wallSeats(s)) return "Every seat among the Pillars is taken.";
   const w = K.wallC.find(x => x.id === +cid); if (!w) return "They're gone.";
-  K.wallC = K.wallC.filter(x => x !== w);
+  capLive(s, w); K.wallC = K.wallC.filter(x => x !== w);
   if (w.capId) { const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (co) co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
   w.since = s.turn; K.wall.push(w); K.roll.push(w.name); BL.bookSync(s);
   if (s.title >= 6 && !K.wall.some(x => x.keeper)) w.keeper = 1;

@@ -359,9 +359,13 @@ function reqHow(s, r) {
     const seats = (BL.warTargets ? BL.warTargets(s) : []).filter(id => isProvSeat(id)), D = id => BL.defenders(s, id);
     return P("Each of the 8 provinces has one seat, the great house's castle (Highgate for Kessmoor, Greyhelm for the Wintermarch and so on). Take one and you hold that province.") +
       P("How: <b>Fight and explore → March to war</b> and pick the seat, or <b>Realm → Send a lord</b> against it (several lords can ride together). You win the field battle, then hold the siege until they starve or you storm it. Seats are strong, so bring your banners, the Hollow, and a full purse for wages.") +
-      (seats.length ? P(`In reach now: ${seats.map(id => `<b>${esc(C.HOLDINGS[id].name)}</b> (${esc(C.PROVINCES[C.HOLDINGS[id].prov].short)}, ~${fmt(D(id).field)} in the field)`).join(", ")}.`) : P("No seat is in reach yet. You can march on holdings in your own provinces and the ones next to them, so take holdings toward a seat first. The crown's seat can't be taken until you're High Lord."));
+      // v3.2.6 (Renzio, from Sunvale: "every other house has way more levies than me"): weakest first, your own strength beside
+      // them, why a seat is so strong, and the kneel that makes you High Lord in one stroke
+      (seats.length ? P(`In reach now, weakest first: ${seats.slice().sort((a, b) => D(a).field - D(b).field).map(id => `<b>${esc(C.HOLDINGS[id].name)}</b> (${esc(C.PROVINCES[C.HOLDINGS[id].prov].short)}, ~${fmt(D(id).field)} in the field)`).join(", ")}. You: about ${fmt(Math.round(BL.yourStrength(s) / 100) * 100)} with your banners.`) +
+        P("A great house defends its seat with half of everything else it holds, so the richest house's seat is the hardest, even next door. Its war with another house, or keeps of its taken first, thin the host.") +
+        P("When a great house's seat falls, choose <b>Make the house kneel</b>: its head and every lord still sworn to it swear to you. That is the seat and your sworn lords in one stroke.") : P("No seat is in reach yet. You can march on holdings in your own provinces and the ones next to them, so take holdings toward a seat first. The crown's seat can't be taken until you're High Lord."));
   }
-  if (/sworn lords/.test(T)) return P("A lord is sworn to you when their holding's liege is you. Take a holding that has a lord (war or a lord you send) and keep them, or turn a lord with <b>Court → Scheme</b> (bribes, threats, a marriage). Keep their opinion above 25 or they may rebel.");
+  if (/sworn lords/.test(T)) return P("A lord is sworn to you when their holding's liege is you. Take a holding that has a lord (war or a lord you send) and keep them, or turn a lord with <b>Request an audience</b> in your season (gold, an offer or a threat; lords in your provinces and the ones next to them). A great house that kneels brings all its lords at once. Keep their opinion above 25 or they may rebel.");
   return P("Keep playing toward it; the number fills as you go.");
 }
 function sheetSend(s) {
