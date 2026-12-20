@@ -19,6 +19,11 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.2.3 (20 Dec 2026): unique 2D weapons
+- Renzio: "unique, realistic and cool 2D pommels, hilts, markings, handles ... 2D versions of Game of Thrones' unique weapons, but don't copy them." `weaponSvg` in ui.js redrawn: each named or starfall weapon gets a style from its name (`wpnStyle`: an exact table `WPN_NAMED` for the great blades, else keyword motifs `WPN_MOTIFS`, else a hash). Fifteen styles (flame, wave, frost, sun, raven, thorn, wolf, bone, star, hawk, knight, nameless, crown, salt, moon) set the metal of the fittings, the pommel (wheel, disc, teardrop with a jewel, shell, sun, raven head, wolf head, hawk head, crescent, star, rosebud, crown), the guard (cross, down- or up-swept, wings, flames, waves, frost spikes, sunburst, thorned vine, crescent), the grip (leather, gold wire, rings, bone, thorned) and the marks etched near the guard (runes, flames, waves, frost, feathers, vines, stars). Starfall steel shows a rippled, folded pattern and a soft glow in its tint; tainted steel near-black with violet. Hilts drawn larger than life so the work shows on a phone (max width 340px).
+- Every great blade has its own look: Embertide flame, Riverglass wave, Greyveil frost, Crownfire crown, Highwatch hawk, Mourncall raven, Zenith star, Saltgrief salt, Redthorn thorn, the Nameless Blade plain, Lastlight star, Pale Mercy moon.
+- Tests (one-screen tier): forge, ui, bonds, length phone tests passed (none grew); fuzz 40 + LORD=1 fuzz 40 0 errors; 64 saves 0 errors; galleries of every starfall blade and 14 named weapons checked by eye.
+
 ## v3.2.2 (20 Dec 2026): order and the wounded
 - Every list of kinds goes spearmen (levies after them), archers, cavalry (`kindRank` / `KIND_ORDER` in ui-army.js; `kindGroups` sorts, and the who-goes sliders on the board sort the same way).
 - Renzio's master-at-arms was missing from the leaders and the spar list. The likely cause: wounded (the spar list hid the wounded; the leaders list didn't check). Now a council member's page says why they're out (wounded and for how long, held, away, or already led this season), the spar list shows the wounded greyed with their seasons, and the wounded no longer lead (`BL.seatLeaders` checks `BL.hurt`).

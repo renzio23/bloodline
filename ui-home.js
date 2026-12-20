@@ -202,7 +202,7 @@ function deadSection(s, mine, tile, detail) {
 function bladeSvg(b) {
   const nm = C.BLADES[b] ? C.BLADES[b].name : b; let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const T = C.BLADES[b] && C.BLADES[b].tainted, steel = T ? "#2a2633" : `hsl(${h},18%,${C.BLADES[b] && C.BLADES[b].forged ? 82 : 74}%)`, glow = T ? "#6d5fb0" : `hsl(${h},70%,70%)`;
-  return weaponSvg(BL.bladeKind ? BL.bladeKind(b) : "sword", { starfall: 1, tainted: T, hue: h, label: nm, gold: T ? "#6c6078" : null, grip: T ? "#1e1a24" : null });   // v3.1.0
+  return weaponSvg(BL.bladeKind ? BL.bladeKind(b) : "sword", { starfall: 1, tainted: T, label: nm, gold: T ? "#6c6078" : null, grip: T ? "#1e1a24" : null });   // v3.2.3: the look comes from the name (ui.js wpnStyle)
 }
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
 function forgeCard(s) {

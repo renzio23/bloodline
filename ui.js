@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.2.2";              // keep in step with sw.js
+const APP_VERSION = "v3.2.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -121,58 +121,172 @@ let bid = 0;
    one code-drawn weapon, flat 2D, hilt left and point right: a shaded blade with a fuller and a bright edge, a real guard,
    a wrapped grip and a pommel; axes, hammers, maces and spears on hafts. Starfall steel takes a tint and a faint glow with
    motes of light; tainted steel is dark with a violet edge. */
+/* v3.2.3 (Renzio: "unique, realistic and cool 2D pommels, hilts, markings, handles ... 2D versions of what Game of Thrones'
+   unique weapons look like, but don't copy them"). Every named or starfall weapon is drawn from its own name: a motif (flame,
+   wave, frost, sun, raven, thorn, wolf, bone, star, hawk, knight, nameless) picks the metal of its fittings, the pommel, the
+   guard, the grip and the marks on the blade. Starfall steel shows a rippled, folded pattern and a faint glow in its own tint;
+   tainted steel is near-black with a violet sheen. Same name, same weapon, always. */
 let WPN_N = 0;
-function armsSvg(a) { if (!a || a.q === "common") return ""; let h = 0; for (const ch of a.name || "") h = (h * 31 + ch.charCodeAt(0)) % 360; return weaponSvg(a.kind, { starfall: a.q === "starfall", hue: h, label: a.name }); }
+function armsSvg(a) { if (!a || a.q === "common") return ""; return weaponSvg(a.kind, { starfall: a.q === "starfall", label: a.name }); }
 function wpnShape(kind) {
   const k = String(kind || "").toLowerCase();
-  return /dagger/.test(k) ? "dagger" : /spear/.test(k) ? "spear" : /morningstar|mace/.test(k) ? "star" : /hammer/.test(k) ? "hammer" : /two-handed axe|great ?axe/.test(k) ? "greataxe" : /axe/.test(k) ? "axe"
+  return /dagger/.test(k) ? "dagger" : /spear|lance/.test(k) ? "spear" : /morningstar|mace/.test(k) ? "star" : /hammer/.test(k) ? "hammer" : /two-handed axe|great ?axe/.test(k) ? "greataxe" : /axe/.test(k) ? "axe"
     : /falchion/.test(k) ? "falchion" : /greatsword|two-handed greatsword/.test(k) ? "great" : /arming/.test(k) ? "arming" : /bastard|two-handed longsword/.test(k) ? "bastard" : "long";
 }
+const WPN_MOTIFS = [
+  ["nameless", /nameless/], ["flame", /ember|fire|blaze|red|ash|heart|crown/], ["wave", /river|salt|storm|sea|tide|wind|glass/], ["frost", /frost|grey|gray|pale|ice|winter|veil|mercy/],
+  ["sun", /gold|gild|sun|dawn|light|zenith|high/], ["raven", /raven|crow|night|black|dusk|mourn|sorrow|widow|grief/], ["thorn", /thorn|rose|bramble/],
+  ["wolf", /wolf|fang|bite|tooth|thirst/], ["bone", /bone|skull|kin|maker/], ["star", /star|last/], ["hawk", /hawk|watch|vigil|wake/], ["knight", /oath|iron|keeper|brand|bane/]
+];
+// fittings: m = metal light / mid / dark; pommel, guard, grip; hue = a starfall blade's tint; mark = what's etched on the blade
+const WPN_STYLE = {
+  flame: { m: ["#ffd98a", "#d4892f", "#7a3a14"], pom: "drop", guard: "flame", grip: "wire", hue: 18, mark: "flame", gem: "#c8323a" },
+  wave: { m: ["#e6f1f6", "#8fb0c0", "#3d5a69"], pom: "shell", guard: "wave", grip: "ring", hue: 196, mark: "wave", gem: "#2c8fb0" },
+  frost: { m: ["#f4f7fa", "#b9c6d2", "#5c6b79"], pom: "disc", guard: "frost", grip: "wire", hue: 205, mark: "frost", gem: "#9fd0ef" },
+  sun: { m: ["#fff0b8", "#d6aa3a", "#7d5c16"], pom: "sun", guard: "sun", grip: "wire", hue: 44, mark: "rune", gem: "#e6b422" },
+  raven: { m: ["#b4b8c3", "#646874", "#26272e"], pom: "raven", guard: "wings", grip: "leather", hue: 262, mark: "feather", gem: "#6c4fc4" },
+  thorn: { m: ["#d9c79a", "#8f7a45", "#463818"], pom: "bud", guard: "thorn", grip: "thorn", hue: 352, mark: "vine", gem: "#9b2433" },
+  wolf: { m: ["#eef1f4", "#a7b0b9", "#4e5761"], pom: "wolf", guard: "down", grip: "leather", hue: 214, mark: "rune", gem: "#cfd8e2" },
+  bone: { m: ["#f2ead6", "#c9b88f", "#6e5f3c"], pom: "crescent", guard: "up", grip: "bone", hue: 40, mark: "rune", gem: "#c9b88f" },
+  star: { m: ["#fff7dc", "#d9b860", "#7a5f1f"], pom: "star", guard: "crescent", grip: "wire", hue: 260, mark: "stars", gem: "#b9a3ff" },
+  hawk: { m: ["#f6e2c4", "#b58a52", "#5a3e1e"], pom: "hawk", guard: "swept", grip: "leather", hue: 30, mark: "rune", gem: "#c97a2a" },
+  knight: { m: ["#f0d68a", "#c9a24a", "#7d5f22"], pom: "wheel", guard: "cross", grip: "leather", hue: 210, mark: "rune", gem: "#b8323a" },
+  nameless: { m: ["#5a5a60", "#2c2c31", "#111114"], pom: "disc", guard: "cross", grip: "leather", hue: 250, mark: "none", gem: "#2c2c31" },
+  crown: { m: ["#fff0b8", "#d6aa3a", "#7d5c16"], pom: "crown", guard: "flame", grip: "wire", hue: 8, mark: "flame", gem: "#c8323a" },
+  salt: { m: ["#dfe8ec", "#7d97a3", "#2e4450"], pom: "shell", guard: "crescent", grip: "ring", hue: 186, mark: "wave", gem: "#1f6f80" },
+  moon: { m: ["#f8fafc", "#c3ccd6", "#5d6875"], pom: "crescent", guard: "crescent", grip: "wire", hue: 228, mark: "frost", gem: "#dfe7ff" }
+};
+// the great blades each have their own look, whatever their names share with others
+const WPN_NAMED = { embertide: "flame", riverglass: "wave", greyveil: "frost", crownfire: "crown", highwatch: "hawk", mourncall: "raven", zenith: "star", saltgrief: "salt", redthorn: "thorn", lastlight: "star", "pale mercy": "moon", goldtongue: "sun", vigil: "hawk", widowmaker: "raven", saltwife: "wave", riverwind: "wave" };
+function wpnHash(str) { let h = 2166136261; for (const ch of String(str || "")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+function wpnStyle(label) {
+  const L = String(label || "").toLowerCase(), nk = Object.keys(WPN_NAMED).find(k => L.replace(/^the /, "").startsWith(k)); if (nk) return WPN_STYLE[WPN_NAMED[nk]];
+  const hit = WPN_MOTIFS.find(([, re]) => re.test(L)), keys = Object.keys(WPN_STYLE).filter(k => k !== "nameless");
+  return WPN_STYLE[hit ? hit[0] : keys[wpnHash(L) % keys.length]];
+}
 function weaponSvg(kind, o = {}) {
-  const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, hue = o.hue == null ? 210 : o.hue;
-  const hi = T ? "#6a5f80" : sf ? `hsl(${hue},45%,93%)` : "#f1f4f7", mid = T ? "#3a3347" : sf ? `hsl(${hue},28%,72%)` : "#b8c2cc", lo = T ? "#221d2b" : sf ? `hsl(${hue},25%,48%)` : "#77828e";
-  const glow = T ? "#8d74e0" : `hsl(${hue},85%,72%)`, gold = o.gold || "#c9a24a", goldD = "#7d5f22", leather = o.grip || "#4b2f1d", wood = "#6b4a2c", woodD = "#46301c";
-  const defs = `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".48" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
-    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d68a"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="${goldD}"/></linearGradient>
-    <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6540"/><stop offset=".5" stop-color="${wood}"/><stop offset="1" stop-color="${woodD}"/></linearGradient>
-    <filter id="${id}f" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>`;
-  const cy = 20, S = `url(#${id}s)`, G = `url(#${id}g)`, Wd = `url(#${id}w)`;
-  const pommel = (x, r) => `<circle cx="${x}" cy="${cy}" r="${r}" fill="${G}" stroke="${goldD}" stroke-width=".6"/><circle cx="${x - r * .3}" cy="${cy - r * .35}" r="${r * .35}" fill="#fff3c4" opacity=".55"/>`;
-  const grip = (x0, x1, h) => { let w = ""; for (let x = x0 + 2; x < x1 - 1; x += 3.2) w += `<path d="M${x} ${cy - h} l2.4 ${h * 2}" stroke="#2a190e" stroke-width=".8" opacity=".75"/>`;
-    return `<rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * 2}" rx="${h * .6}" fill="${leather}"/><rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * .7}" rx="${h * .3}" fill="#fff" opacity=".08"/>${w}`; };
-  // a crossguard: a bar across the blade, bowed a little toward the point, with round finials and a centre block
-  const guard = (x, h) => `<path d="M${x} ${cy - h} Q${x + 3} ${cy} ${x} ${cy + h} L${x + 3.2} ${cy + h} Q${x + 6.2} ${cy} ${x + 3.2} ${cy - h} Z" fill="${G}" stroke="${goldD}" stroke-width=".5"/><circle cx="${x + 1.6}" cy="${cy - h - .6}" r="1.9" fill="${G}" stroke="${goldD}" stroke-width=".4"/><circle cx="${x + 1.6}" cy="${cy + h + .6}" r="1.9" fill="${G}" stroke="${goldD}" stroke-width=".4"/><rect x="${x + 1}" y="${cy - 3.4}" width="5.4" height="6.8" rx="1.2" fill="${G}" stroke="${goldD}" stroke-width=".4"/>`;
-  const motes = (x0, x1) => sf && !T ? [0.25, 0.5, 0.72, 0.9].map((f, i) => { const x = x0 + (x1 - x0) * f, y = cy + (i % 2 ? 6.5 : -7), r = i % 2 ? 1.1 : 1.5; return `<path d="M${x} ${y - r * 2} L${x + r * .5} ${y - r * .5} L${x + r * 2} ${y} L${x + r * .5} ${y + r * .5} L${x} ${y + r * 2} L${x - r * .5} ${y + r * .5} L${x - r * 2} ${y} L${x - r * .5} ${y - r * .5} Z" fill="${glow}" opacity=".85"/>`; }).join("") : "";
-  // a straight double-edged blade: base x0, length L, half-width w, fuller to f of the length
-  const blade = (x0, L, w, f = 0.62, tipL = 14) => { const x1 = x0 + L, xt = x1 - tipL;
-    const P = `M${x0} ${cy - w} L${xt} ${cy - w * .72} L${x1} ${cy} L${xt} ${cy + w * .72} L${x0} ${cy + w} Z`;
-    return `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/>
-      <path d="M${x0 + 3} ${cy - w * .18} L${x0 + L * f} ${cy - w * .12} L${x0 + L * f + 6} ${cy} L${x0 + L * f} ${cy + w * .12} L${x0 + 3} ${cy + w * .18} Z" fill="${lo}" opacity=".55"/>
-      <path d="M${x0 + 1} ${cy - w + .6} L${xt} ${cy - w * .72 + .5} L${x1 - 1.5} ${cy - .2}" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/>${motes(x0, x1)}`; };
+  const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, st = wpnStyle(o.label || kind), R = wpnHash((o.label || "") + "|" + kind);
+  const rnd = n => ((R >>> (n % 24)) & 1023) / 1023;
+  const hue = o.hue != null ? o.hue : st.hue, cy = 24;
+  // steel: plain bright steel, starfall in its tint, tainted near-black
+  const hi = T ? "#6e6386" : sf ? `hsl(${hue},38%,92%)` : "#f3f6f8", mid = T ? "#3a3347" : sf ? `hsl(${hue},20%,70%)` : "#b9c3cc", lo = T ? "#1d1925" : sf ? `hsl(${hue},24%,42%)` : "#6f7a85";
+  const glow = T ? "#8d74e0" : `hsl(${hue},80%,70%)`, M = o.gold ? [o.gold, o.gold, "#3c3446"] : st.m, gem = T ? "#7a5cd6" : st.gem;
+  const defs = `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
+    <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M[0]}"/><stop offset=".55" stop-color="${M[1]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient>
+    <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6540"/><stop offset=".5" stop-color="#6b4a2c"/><stop offset="1" stop-color="#46301c"/></linearGradient>
+    <radialGradient id="${id}j" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="${gem}"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+    <filter id="${id}f" x="-10%" y="-80%" width="120%" height="260%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>`;
+  const S = `url(#${id}s)`, Mt = `url(#${id}m)`, Wd = `url(#${id}w)`, J = `url(#${id}j)`, ln = M[2];
+  const jewel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${J}" stroke="${ln}" stroke-width=".4"/>`;
+
+  /* ---------- pommels (centred at x, facing left) ---------- */
+  const pommel = (x, r) => {
+    const p = o.pommel || st.pom, y = cy;
+    if (p === "wheel") return `<circle cx="${x}" cy="${y}" r="${r}" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="${r * .6}" fill="none" stroke="${ln}" stroke-width=".7" opacity=".7"/>${jewel(x, y, r * .32)}`;
+    if (p === "disc") return `<ellipse cx="${x}" cy="${y}" rx="${r * .75}" ry="${r}" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><ellipse cx="${x - r * .15}" cy="${y - r * .3}" rx="${r * .3}" ry="${r * .35}" fill="#fff" opacity=".35"/>`;
+    if (p === "drop") return `<path d="M${x + r} ${y} Q${x + r * .2} ${y - r * 1.05} ${x - r * 1.2} ${y} Q${x + r * .2} ${y + r * 1.05} ${x + r} ${y} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${jewel(x - r * .1, y, r * .45)}`;
+    if (p === "shell") { let f = ""; for (let i = -2; i <= 2; i++) f += `<path d="M${x + r * .7} ${y} L${x - r} ${y + i * r * .42}" stroke="${ln}" stroke-width=".5" opacity=".7"/>`;
+      return `<path d="M${x + r * .8} ${y} Q${x - r * 1.4} ${y - r * 1.5} ${x - r * 1.1} ${y} Q${x - r * 1.4} ${y + r * 1.5} ${x + r * .8} ${y} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${f}`; }
+    if (p === "sun") { let rays = ""; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x1 = x + Math.cos(a) * r * .9, y1 = y + Math.sin(a) * r * .9, x2 = x + Math.cos(a) * r * 1.45, y2 = y + Math.sin(a) * r * 1.45; rays += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${Mt}" stroke-width="1.2" stroke-linecap="round"/>`; }
+      return `${rays}<circle cx="${x}" cy="${y}" r="${r * .95}" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${jewel(x, y, r * .45)}`; }
+    if (p === "raven") return `<path d="M${x + r} ${y - r * .55} Q${x - r * .2} ${y - r * 1.25} ${x - r * 1.1} ${y - r * .35} L${x - r * 2.3} ${y + r * .05} L${x - r * 1.05} ${y + r * .45} Q${x - r * .1} ${y + r * 1.1} ${x + r} ${y + r * .55} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><circle cx="${x - r * .55}" cy="${y - r * .3}" r="${r * .2}" fill="${gem}"/>`;
+    if (p === "wolf") return `<path d="M${x + r} ${y - r * .6} L${x + r * .2} ${y - r * 1.5} L${x - r * .15} ${y - r * .75} Q${x - r * 1.1} ${y - r * .8} ${x - r * 2} ${y - r * .1} L${x - r * 1.9} ${y + r * .35} Q${x - r * 1.1} ${y + r * .45} ${x - r * .7} ${y + r * .8} Q${x + r * .2} ${y + r * 1.1} ${x + r} ${y + r * .6} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><circle cx="${x - r * .7}" cy="${y - r * .3}" r="${r * .17}" fill="${gem}"/><path d="M${x - r * 1.9} ${y + r * .1} L${x - r * 1.2} ${y + r * .2}" stroke="${ln}" stroke-width=".5"/>`;
+    if (p === "hawk") return `<path d="M${x + r} ${y - r * .6} Q${x - r * .5} ${y - r * 1.3} ${x - r * 1.5} ${y - r * .2} Q${x - r * 1.9} ${y + r * .15} ${x - r * 1.4} ${y + r * .6} L${x - r * 1.25} ${y + r * .1} Q${x - r * .6} ${y + r} ${x + r} ${y + r * .6} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><circle cx="${x - r * .8}" cy="${y - r * .3}" r="${r * .18}" fill="${gem}"/>`;
+    if (p === "crescent") return `<path d="M${x + r * .6} ${y - r * 1.2} Q${x - r * 1.6} ${y} ${x + r * .6} ${y + r * 1.2} Q${x - r * .6} ${y} ${x + r * .6} ${y - r * 1.2} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${jewel(x + r * .15, y, r * .3)}`;
+    if (p === "star") { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .55 : r * 1.35; d += `${i ? "L" : "M"}${x + Math.cos(a) * rr} ${y + Math.sin(a) * rr} `; }
+      return `<path d="${d}Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${jewel(x, y, r * .35)}`; }
+    if (p === "crown") return `<path d="M${x + r} ${y - r * .8} L${x - r * .6} ${y - r * .8} L${x - r * 1.5} ${y - r * 1.5} L${x - r * 1.1} ${y - r * .4} L${x - r * 1.7} ${y} L${x - r * 1.1} ${y + r * .4} L${x - r * 1.5} ${y + r * 1.5} L${x - r * .6} ${y + r * .8} L${x + r} ${y + r * .8} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>${jewel(x - r * .1, y, r * .45)}<circle cx="${x - r * 1.5}" cy="${y - r * 1.5}" r="${r * .2}" fill="${gem}"/><circle cx="${x - r * 1.5}" cy="${y + r * 1.5}" r="${r * .2}" fill="${gem}"/>`;
+    if (p === "bud") return `<path d="M${x + r} ${y} Q${x} ${y - r * 1.3} ${x - r * 1.3} ${y} Q${x} ${y + r * 1.3} ${x + r} ${y} Z" fill="${Mt}" stroke="${ln}" stroke-width=".6"/><path d="M${x + r * .6} ${y} Q${x - r * .4} ${y - r * .6} ${x - r} ${y} Q${x - r * .4} ${y + r * .6} ${x + r * .6} ${y}" fill="${gem}" opacity=".85"/>`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${Mt}" stroke="${ln}" stroke-width=".6"/>`;
+  };
+  /* ---------- grips (x0..x1, half-height h) ---------- */
+  const grip = (x0, x1, h) => {
+    const g = o.grip ? "leather" : st.grip, base = o.grip || (g === "bone" ? "#e8dcc0" : g === "thorn" ? "#3b2a1a" : st === WPN_STYLE.raven ? "#1f1c22" : "#4b2f1d");
+    let d = `<rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * 2}" rx="${h * .5}" fill="${base}"/>`;
+    if (g === "wire") for (let x = x0 + 1.2; x < x1 - .5; x += 1.6) d += `<path d="M${x} ${cy - h} l1.1 ${h * 2}" stroke="${M[0]}" stroke-width=".55" opacity=".85"/><path d="M${x + .55} ${cy - h} l1.1 ${h * 2}" stroke="${M[2]}" stroke-width=".35" opacity=".8"/>`;
+    else if (g === "ring") for (let x = x0 + 2; x < x1 - 1; x += 3) d += `<rect x="${x}" y="${cy - h - .3}" width="1.1" height="${h * 2 + .6}" rx=".5" fill="${Mt}"/>`;
+    else if (g === "bone") for (let x = x0 + 3.5; x < x1 - 2; x += 4.5) d += `<path d="M${x} ${cy - h} q-.8 ${h} 0 ${h * 2}" stroke="#a8946a" stroke-width=".6" fill="none"/>`;
+    else if (g === "thorn") { for (let x = x0 + 1; x < x1 - 1; x += 3.4) d += `<path d="M${x} ${cy - h} l2.6 ${h * 2}" stroke="#7a5a2a" stroke-width="1" opacity=".8"/>`; for (let x = x0 + 3; x < x1 - 2; x += 5) d += `<path d="M${x} ${cy - h} l.8 -1.6 l.8 1.6 Z M${x + 2.5} ${cy + h} l.8 1.6 l.8 -1.6 Z" fill="${Mt}"/>`; }
+    else for (let x = x0 + 1.5; x < x1 - 1; x += 3) d += `<path d="M${x} ${cy - h} l2.4 ${h * 2}" stroke="#1b1009" stroke-width=".8" opacity=".7"/>`;
+    // ferrules at each end, and the light along the top
+    return d + `<rect x="${x0 - 1}" y="${cy - h - .6}" width="2.2" height="${h * 2 + 1.2}" rx=".6" fill="${Mt}"/><rect x="${x1 - 1.2}" y="${cy - h - .6}" width="2.2" height="${h * 2 + 1.2}" rx=".6" fill="${Mt}"/><rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * .55}" rx="${h * .25}" fill="#fff" opacity=".08"/>`;
+  };
+  /* ---------- guards (at x, reaching h above and below) ---------- */
+  const guard = (x, h) => {
+    const g = o.guard || st.guard, w = 3.4, c = `<rect x="${x - .6}" y="${cy - 4.2}" width="${w + 1.2}" height="8.4" rx="1.2" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>`;
+    const bar = (bend, tip) => `<path d="M${x} ${cy - h} Q${x + bend} ${cy} ${x} ${cy + h} L${x + w} ${cy + h} Q${x + w + bend} ${cy} ${x + w} ${cy - h} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>${tip}`;
+    const ball = (y) => `<circle cx="${x + w / 2}" cy="${y}" r="1.9" fill="${Mt}" stroke="${ln}" stroke-width=".4"/>`;
+    if (g === "cross") return bar(2.5, ball(cy - h - .6) + ball(cy + h + .6)) + c + jewel(x + w / 2 + .2, cy, 1.5);
+    if (g === "down") return `<path d="M${x} ${cy - 2} L${x + w + 6} ${cy - h - 2} L${x + w + 3} ${cy - h + 1.5} L${x + w} ${cy - 2} Z M${x} ${cy + 2} L${x + w + 6} ${cy + h + 2} L${x + w + 3} ${cy + h - 1.5} L${x + w} ${cy + 2} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c;
+    if (g === "up") return `<path d="M${x + w} ${cy - 2} L${x - 5} ${cy - h - 1} L${x - 2} ${cy - h + 2} L${x} ${cy - 2} Z M${x + w} ${cy + 2} L${x - 5} ${cy + h + 1} L${x - 2} ${cy + h - 2} L${x} ${cy + 2} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c;
+    if (g === "swept") return `<path d="M${x} ${cy - 3} Q${x + 2} ${cy - h} ${x + 10} ${cy - h - 2} Q${x + 5} ${cy - h + 3} ${x + w} ${cy - 3} Z M${x} ${cy + 3} Q${x + 2} ${cy + h} ${x + 10} ${cy + h + 2} Q${x + 5} ${cy + h - 3} ${x + w} ${cy + 3} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c;
+    if (g === "crescent") return `<path d="M${x} ${cy - h - 1} Q${x + 12} ${cy} ${x} ${cy + h + 1} Q${x + 6} ${cy} ${x} ${cy - h - 1} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c + jewel(x + 2, cy, 1.6);
+    if (g === "wings") { let f = ""; for (let i = 0; i < 4; i++) f += `<path d="M${x + 1} ${cy - 3 - i * 2.6} L${x - 7 - i * 2.2} ${cy - 4 - i * 3}" stroke="${ln}" stroke-width=".5"/><path d="M${x + 1} ${cy + 3 + i * 2.6} L${x - 7 - i * 2.2} ${cy + 4 + i * 3}" stroke="${ln}" stroke-width=".5"/>`;
+      return `<path d="M${x + w} ${cy - 2.5} Q${x - 4} ${cy - h * .6} ${x - 14} ${cy - h - 3} Q${x - 4} ${cy - h * .25} ${x} ${cy - 1} Z M${x + w} ${cy + 2.5} Q${x - 4} ${cy + h * .6} ${x - 14} ${cy + h + 3} Q${x - 4} ${cy + h * .25} ${x} ${cy + 1} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>${f}` + c; }
+    if (g === "flame") return `<path d="M${x} ${cy - 2} C${x - 3} ${cy - 6} ${x + 5} ${cy - 8} ${x + 1} ${cy - h + 2} C${x + 7} ${cy - h + 4} ${x + 3} ${cy - h - 3} ${x + 8} ${cy - h - 4} C${x + 6} ${cy - h + 2} ${x + 9} ${cy - 6} ${x + w} ${cy - 2} Z M${x} ${cy + 2} C${x - 3} ${cy + 6} ${x + 5} ${cy + 8} ${x + 1} ${cy + h - 2} C${x + 7} ${cy + h - 4} ${x + 3} ${cy + h + 3} ${x + 8} ${cy + h + 4} C${x + 6} ${cy + h - 2} ${x + 9} ${cy + 6} ${x + w} ${cy + 2} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c + jewel(x + w / 2, cy, 1.7);
+    if (g === "wave") return `<path d="M${x} ${cy - 2} Q${x - 2} ${cy - h + 2} ${x + 4} ${cy - h} Q${x + 8} ${cy - h + 1} ${x + 6} ${cy - h + 4} Q${x + 4} ${cy - h + 5} ${x + 4} ${cy - h + 3} Q${x + 3} ${cy - 6} ${x + w} ${cy - 2} Z M${x} ${cy + 2} Q${x - 2} ${cy + h - 2} ${x + 4} ${cy + h} Q${x + 8} ${cy + h - 1} ${x + 6} ${cy + h - 4} Q${x + 4} ${cy + h - 5} ${x + 4} ${cy + h - 3} Q${x + 3} ${cy + 6} ${x + w} ${cy + 2} Z" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + c;
+    if (g === "frost") { let sp = ""; for (const s2 of [-1, 1]) sp += `<path d="M${x + w / 2} ${cy + s2 * 3} L${x + w / 2} ${cy + s2 * (h + 2)} M${x + w / 2} ${cy + s2 * (h - 2)} L${x + w / 2 - 2.5} ${cy + s2 * (h + .5)} M${x + w / 2} ${cy + s2 * (h - 2)} L${x + w / 2 + 2.5} ${cy + s2 * (h + .5)} M${x + w / 2} ${cy + s2 * (h - 6)} L${x + w / 2 - 2} ${cy + s2 * (h - 4)} M${x + w / 2} ${cy + s2 * (h - 6)} L${x + w / 2 + 2} ${cy + s2 * (h - 4)}" stroke="${Mt}" stroke-width="2" stroke-linecap="round"/>`;
+      return sp + c + jewel(x + w / 2, cy, 1.6); }
+    if (g === "sun") { let r = ""; for (let i = 0; i < 9; i++) { const a = Math.PI / 2 + (i - 4) * .32; r += `<path d="M${x + w / 2} ${cy} L${x + w / 2 - Math.cos(a) * (h + 2)} ${cy - Math.sin(a) * (h + 2)}" stroke="${Mt}" stroke-width="${i % 2 ? 1 : 1.8}" stroke-linecap="round"/><path d="M${x + w / 2} ${cy} L${x + w / 2 - Math.cos(a) * (h + 2)} ${cy + Math.sin(a) * (h + 2)}" stroke="${Mt}" stroke-width="${i % 2 ? 1 : 1.8}" stroke-linecap="round"/>`; }
+      return r + `<circle cx="${x + w / 2}" cy="${cy}" r="5" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>` + jewel(x + w / 2, cy, 2.3); }
+    if (g === "thorn") { let t = ""; for (let i = 1; i < 4; i++) t += `<path d="M${x + w / 2} ${cy - 2 - i * h / 4} l-2.6 -.6 l2.6 -1.4 Z M${x + w / 2} ${cy + 2 + i * h / 4} l2.6 .6 l-2.6 1.4 Z" fill="${Mt}"/>`;
+      return `<path d="M${x + w / 2} ${cy} Q${x - 3} ${cy - h / 2} ${x + w / 2} ${cy - h} Q${x + 8} ${cy - h / 2} ${x + w / 2} ${cy} Q${x - 3} ${cy + h / 2} ${x + w / 2} ${cy + h} Q${x + 8} ${cy + h / 2} ${x + w / 2} ${cy}" stroke="${Mt}" stroke-width="1.8" fill="none"/>${t}` + c + jewel(x + w / 2, cy, 1.6); }
+    return bar(2.5, ball(cy - h - .6) + ball(cy + h + .6)) + c;
+  };
+  /* ---------- the blade: shape, starfall ripples, marks ---------- */
+  const blade = (x0, L, w, tipL, f = 0.62) => {
+    const x1 = x0 + L, xt = x1 - tipL, ric = 7;
+    const P = `M${x0} ${cy - w * .82} L${x0 + ric} ${cy - w} L${xt} ${cy - w * .68} Q${x1 - tipL * .35} ${cy - w * .45} ${x1} ${cy} Q${x1 - tipL * .35} ${cy + w * .45} ${xt} ${cy + w * .68} L${x0 + ric} ${cy + w} L${x0} ${cy + w * .82} Z`;
+    let d = `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity="${T ? .75 : .55}"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/>`;
+    // starfall: the folded, rippling pattern of the steel
+    if (sf) { let rp = ""; for (let i = 0; i < 9; i++) { const yy = cy - w * .78 + i * w * .195, ph = rnd(i) * 10; let p = `M${x0 + ric} ${yy}`;
+        for (let x = x0 + ric; x < xt; x += 10) p += ` Q${x + 5} ${yy + (Math.sin((x + ph) / 7) > 0 ? 1.1 : -1.1)} ${x + 10} ${yy}`; rp += `<path d="${p}" stroke="${i % 2 ? lo : hi}" stroke-width=".45" fill="none" opacity="${T ? .45 : .5}"/>`; }
+      d += `<clipPath id="${id}k"><path d="${P}"/></clipPath><g clip-path="url(#${id}k)">${rp}</g>`; }
+    // the fuller, and the light on the edge
+    d += `<path d="M${x0 + ric + 1} ${cy - w * .16} L${x0 + L * f} ${cy - w * .1} L${x0 + L * f + 7} ${cy} L${x0 + L * f} ${cy + w * .1} L${x0 + ric + 1} ${cy + w * .16} Z" fill="${lo}" opacity="${sf ? .45 : .55}"/>`
+      + `<path d="M${x0 + ric} ${cy - w + .6} L${xt} ${cy - w * .68 + .5} Q${x1 - tipL * .35} ${cy - w * .45 + .4} ${x1 - 1.5} ${cy - .2}" stroke="#fff" stroke-width=".7" fill="none" opacity="${T ? .35 : .75}"/>`;
+    // marks near the guard: runes, flames, waves, frost, feathers, vines, stars
+    const mk = o.mark || st.mark, mx = x0 + ric + 3, ink = T ? "#b49cff" : sf ? `hsl(${hue},40%,32%)` : "#4d5761";
+    if (mk === "rune") { let r = ""; for (let i = 0; i < 4; i++) { const xx = mx + 4 + i * 5.5, v = (R >>> (i * 3)) & 7; r += `<path d="M${xx} ${cy - 2.4} L${xx} ${cy + 2.4}${v & 1 ? ` M${xx} ${cy - 2.4} L${xx + 2.2} ${cy - .8}` : ""}${v & 2 ? ` M${xx} ${cy} L${xx + 2.2} ${cy + 1.6}` : ""}${v & 4 ? ` M${xx} ${cy - .6} L${xx - 1.8} ${cy - 2}` : ""}" stroke="${ink}" stroke-width=".6" fill="none" stroke-linecap="round"/>`; } d += r; }
+    else if (mk === "flame") d += `<path d="M${mx} ${cy} C${mx + 6} ${cy - 3} ${mx + 9} ${cy + 3} ${mx + 15} ${cy - 1} C${mx + 19} ${cy - 3} ${mx + 22} ${cy + 2} ${mx + 28} ${cy}" stroke="${ink}" stroke-width=".7" fill="none"/><path d="M${mx + 4} ${cy + 1.6} C${mx + 9} ${cy - 1} ${mx + 13} ${cy + 3} ${mx + 19} ${cy + 1}" stroke="${ink}" stroke-width=".5" fill="none"/>`;
+    else if (mk === "wave") { let p = `M${mx} ${cy}`; for (let i = 0; i < 5; i++) p += ` q2.5 -2.4 5 0 q2.5 2.4 5 0`; d += `<path d="${p}" stroke="${ink}" stroke-width=".6" fill="none"/>`; }
+    else if (mk === "frost") { let p = ""; for (let i = 0; i < 3; i++) { const xx = mx + 5 + i * 9; p += `M${xx} ${cy - 2.6} L${xx} ${cy + 2.6} M${xx - 2.2} ${cy - 1.3} L${xx + 2.2} ${cy + 1.3} M${xx - 2.2} ${cy + 1.3} L${xx + 2.2} ${cy - 1.3} `; } d += `<path d="${p}" stroke="${ink}" stroke-width=".55" fill="none" stroke-linecap="round"/>`; }
+    else if (mk === "feather") { let p = `M${mx} ${cy} L${mx + 30} ${cy}`; for (let i = 0; i < 7; i++) { const xx = mx + 4 + i * 3.8; p += ` M${xx} ${cy} l3 -2.2 M${xx} ${cy} l3 2.2`; } d += `<path d="${p}" stroke="${ink}" stroke-width=".5" fill="none"/>`; }
+    else if (mk === "vine") { let p = `M${mx} ${cy}`; for (let i = 0; i < 4; i++) p += ` q3.5 -3 7 0 q3.5 3 7 0`; d += `<path d="${p}" stroke="${ink}" stroke-width=".55" fill="none"/>`; for (let i = 0; i < 4; i++) d += `<path d="M${mx + 3 + i * 7} ${cy + (i % 2 ? 1.8 : -1.8)} l1.4 ${i % 2 ? .9 : -.9} l-.4 ${i % 2 ? -1.3 : 1.3} Z" fill="${ink}"/>`; }
+    else if (mk === "stars") for (let i = 0; i < 4; i++) { const xx = mx + 4 + i * 8, yy = cy + (i % 2 ? 1.2 : -1.2), r = i % 2 ? .9 : 1.3; d += `<path d="M${xx} ${yy - r * 2} L${xx + r * .5} ${yy - r * .5} L${xx + r * 2} ${yy} L${xx + r * .5} ${yy + r * .5} L${xx} ${yy + r * 2} L${xx - r * .5} ${yy + r * .5} L${xx - r * 2} ${yy} L${xx - r * .5} ${yy - r * .5} Z" fill="${T ? "#c9b6ff" : sf ? `hsl(${hue},90%,85%)` : "#fff"}" opacity=".9"/>`; }
+    return d;
+  };
   let g = "";
   if (sh === "long" || sh === "bastard" || sh === "great" || sh === "arming") {
-    const P = { arming: [8, 16, 28, 118, 4.6], long: [8, 16, 31, 140, 5], bastard: [8, 16, 38, 138, 5.2], great: [7, 16, 44, 146, 6] }[sh];
-    const [px, g0, g1, L, w] = P, pr = sh === "great" ? 5.2 : 4.4; g = pommel(g0 - 4 - pr + 1, pr) + grip(g0 - 4, g1, 2.6) + blade(g1 + 5, L, w) + guard(g1, sh === "great" ? 11.5 : sh === "arming" ? 8 : 9.5) + (sh === "great" ? `<path d="M${g1 + 18} ${cy - w} l2.6 -2.4 l1.2 2.4 z M${g1 + 18} ${cy + w} l2.6 2.4 l1.2 -2.4 z" fill="${G}" stroke="${goldD}" stroke-width=".4"/>` : "");
+    // [grip start, grip end, blade length, half-width, guard reach, pommel size]
+    // v3.2.3: the hilt drawn larger than life so its work shows on a phone
+    const P = { arming: [21, 36, 112, 5.2, 11, 5.4], long: [21, 39, 128, 5.6, 12.5, 5.8], bastard: [20, 46, 124, 5.8, 13, 6], great: [20, 53, 128, 6.6, 15, 6.6] }[sh];
+    const [g0, g1, L, w, gh, pr] = P;
+    g = pommel(g0 - pr + .8, pr) + grip(g0, g1, sh === "arming" ? 3 : 3.3) + blade(g1 + 4.6, L, w, sh === "great" ? 18 : 15) + guard(g1, gh);
+    if (sh === "great") g += `<path d="M${g1 + 18} ${cy - w - .2} l3 -3.2 l2 3.2 Z M${g1 + 18} ${cy + w + .2} l3 3.2 l2 -3.2 Z" fill="${Mt}" stroke="${ln}" stroke-width=".4"/>`;   // parrying lugs
   } else if (sh === "falchion") {
-    const x0 = 30, x1 = 168, P = `M${x0} ${cy - 3.6} L${x1 - 26} ${cy - 5.6} Q${x1 - 6} ${cy - 6.5} ${x1} ${cy - 3} L${x1 - 14} ${cy + 1} Q${x1 - 50} ${cy + 9.5} ${x0} ${cy + 4.2} Z`;
-    g = pommel(10, 4.2) + grip(14, 28, 2.6) + guard(28, 8) + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy - 3} L${x1 - 26} ${cy - 5} Q${x1 - 7} ${cy - 5.8} ${x1 - 1.5} ${cy - 3}" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/><path d="M${x0 + 4} ${cy - .6} L${x0 + 80} ${cy - 1.6}" stroke="${lo}" stroke-width="1.2" opacity=".5"/>${motes(x0, x1)}`;
+    const x0 = 32, x1 = 176, P = `M${x0} ${cy - 3.8} L${x1 - 26} ${cy - 5.8} Q${x1 - 6} ${cy - 6.6} ${x1} ${cy - 3} L${x1 - 14} ${cy + 1} Q${x1 - 50} ${cy + 9.6} ${x0} ${cy + 4.4} Z`;
+    g = pommel(12, 4.3) + grip(16, 29, 2.6) + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".55"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy - 3.2} L${x1 - 26} ${cy - 5.2} Q${x1 - 7} ${cy - 6} ${x1 - 2} ${cy - 3.2}" stroke="#fff" stroke-width=".7" fill="none" opacity=".7"/>` + guard(29, 9);
   } else if (sh === "dagger") {
-    g = pommel(47, 3.6) + grip(50, 66, 2.3) + blade(70, 80, 4, 0.55, 18) + guard(66, 6.5);
+    g = pommel(50, 3.8) + grip(54, 70, 2.4) + blade(74, 82, 4.2, 20, 0.5) + guard(70, 7.5);
   } else if (sh === "spear") {
-    const x0 = 112, P = `M${x0} ${cy - 1.8} Q${x0 + 18} ${cy - 8} ${x0 + 36} ${cy - 5} L${x0 + 58} ${cy} L${x0 + 36} ${cy + 5} Q${x0 + 18} ${cy + 8} ${x0} ${cy + 1.8} Z`;
-    g = `<rect x="4" y="${cy - 2.2}" width="110" height="4.4" rx="2" fill="${Wd}"/><rect x="40" y="${cy - 2.6}" width="10" height="5.2" rx="1" fill="${leather}"/><rect x="${x0 - 8}" y="${cy - 3}" width="10" height="6" rx="1.5" fill="${S}" stroke="${lo}" stroke-width=".4"/><rect x="${x0 - 10}" y="${cy - 3.3}" width="2" height="6.6" fill="${G}"/>`
-      + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy} L${x0 + 54} ${cy}" stroke="${lo}" stroke-width="1.1" opacity=".6"/><path d="M${x0 + 2} ${cy - 2} Q${x0 + 18} ${cy - 7.4} ${x0 + 36} ${cy - 4.4} L${x0 + 56} ${cy - .3}" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>${motes(x0, x0 + 58)}`;
+    const x0 = 120, P = `M${x0} ${cy - 1.9} Q${x0 + 18} ${cy - 8.5} ${x0 + 36} ${cy - 5.2} L${x0 + 60} ${cy} L${x0 + 36} ${cy + 5.2} Q${x0 + 18} ${cy + 8.5} ${x0} ${cy + 1.9} Z`;
+    g = `<rect x="8" y="${cy - 2.3}" width="114" height="4.6" rx="2" fill="${Wd}"/>${grip(44, 60, 2.7)}${pommel(8, 3.2)}<rect x="${x0 - 9}" y="${cy - 3.1}" width="11" height="6.2" rx="1.5" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>`
+      + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".55"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy} L${x0 + 56} ${cy}" stroke="${lo}" stroke-width="1.1" opacity=".6"/><path d="M${x0 + 4} ${cy - 2} Q${x0 + 20} ${cy - 7.2} ${x0 + 36} ${cy - 4.4} L${x0 + 57} ${cy - .3}" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>`;
   } else {   // hafted: axe, greataxe, hammer, morningstar
-    const big = sh === "greataxe", hx = big ? 150 : 140;
-    g = `<rect x="${big ? 6 : 26}" y="${cy - 2.4}" width="${hx - (big ? 6 : 26) + 8}" height="4.8" rx="2" fill="${Wd}"/><rect x="${big ? 14 : 30}" y="${cy - 2.8}" width="${big ? 26 : 18}" height="5.6" rx="1.5" fill="${leather}"/>${pommel(big ? 6 : 26, 3)}`;
+    const big = sh === "greataxe", hx = big ? 150 : 142, h0 = big ? 8 : 28;
+    g = `<rect x="${h0}" y="${cy - 2.5}" width="${hx - h0 + 8}" height="5" rx="2" fill="${Wd}"/>${grip(big ? 16 : 32, big ? 44 : 52, 2.9)}${pommel(h0, 3.2)}<rect x="${hx - 6}" y="${cy - 3.2}" width="8" height="6.4" rx="1" fill="${Mt}" stroke="${ln}" stroke-width=".5"/>`;
     if (sh === "axe" || sh === "greataxe") { const s2 = big ? 1.35 : 1, P = big ? `M${hx} ${cy - 4} L${hx + 6 * s2} ${cy - 5} Q${hx + 12 * s2} ${cy - 13 * s2} ${hx + 24 * s2} ${cy - 15 * s2} Q${hx + 17 * s2} ${cy} ${hx + 24 * s2} ${cy + 15 * s2} Q${hx + 12 * s2} ${cy + 13 * s2} ${hx + 6 * s2} ${cy + 5} L${hx} ${cy + 4} Z`
         : `M${hx} ${cy - 4} L${hx + 9} ${cy - 5.5} Q${hx + 15} ${cy - 9} ${hx + 21} ${cy - 11} Q${hx + 18} ${cy + 1} ${hx + 25} ${cy + 15} Q${hx + 15} ${cy + 13} ${hx + 9} ${cy + 5} L${hx} ${cy + 4} Z`;
-      g += `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="${big ? `M${hx + 24 * s2} ${cy - 15 * s2} Q${hx + 17 * s2} ${cy} ${hx + 24 * s2} ${cy + 15 * s2}` : `M${hx + 21} ${cy - 11} Q${hx + 18} ${cy + 1} ${hx + 25} ${cy + 15}`}" stroke="#fff" stroke-width=".9" fill="none" opacity=".8"/><rect x="${hx - 2}" y="${cy - 5}" width="8" height="10" rx="1.5" fill="${S}" stroke="${lo}" stroke-width=".4"/>${big ? `<path d="M${hx - 2} ${cy - 3} L${hx - 12} ${cy - 9} Q${hx - 9} ${cy} ${hx - 12} ${cy + 9} L${hx - 2} ${cy + 3} Z" fill="${S}" stroke="${lo}" stroke-width=".5"/>` : ""}${motes(hx, hx + 26 * s2)}`; }
-    else if (sh === "hammer") g += `${sf ? `<rect x="${hx - 3}" y="${cy - 9}" width="14" height="18" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<rect x="${hx - 3}" y="${cy - 9}" width="14" height="18" rx="2" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="M${hx - 3} ${cy - 9} L${hx - 14} ${cy} L${hx - 3} ${cy + 9}" fill="${S}" stroke="${lo}" stroke-width=".5"/><rect x="${hx + 11}" y="${cy - 7}" width="4" height="14" rx="1" fill="${mid}"/><path d="M${hx - 1} ${cy - 8} H${hx + 9}" stroke="#fff" stroke-width=".8" opacity=".7"/>${motes(hx - 10, hx + 16)}`;
+      const edge = big ? `M${hx + 24 * s2} ${cy - 15 * s2} Q${hx + 17 * s2} ${cy} ${hx + 24 * s2} ${cy + 15 * s2}` : `M${hx + 21} ${cy - 11} Q${hx + 18} ${cy + 1} ${hx + 25} ${cy + 15}`;
+      g += `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".55"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="${edge}" stroke="#fff" stroke-width=".9" fill="none" opacity=".75"/>`
+        + `<path d="M${hx + 5} ${cy - 2} Q${hx + 9} ${cy} ${hx + 5} ${cy + 2}" stroke="${T ? "#b49cff" : M[1]}" stroke-width=".8" fill="none"/><circle cx="${hx + 7}" cy="${cy}" r="1.2" fill="${J}"/>`;
+      if (big) g += `<path d="M${hx - 1} ${cy - 4} L${hx - 9} ${cy - 9} L${hx - 7} ${cy - 3} Z" fill="${S}" stroke="${lo}" stroke-width=".5"/>`;   // a back spike
+    } else if (sh === "hammer") g += `${sf ? `<rect x="${hx - 3}" y="${cy - 10}" width="15" height="20" fill="${glow}" filter="url(#${id}f)" opacity=".55"/>` : ""}<rect x="${hx - 3}" y="${cy - 10}" width="15" height="20" rx="2" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="M${hx - 3} ${cy - 6} h15 M${hx - 3} ${cy + 6} h15" stroke="${lo}" stroke-width=".6"/><path d="M${hx + 12} ${cy - 8} l6 8 l-6 8" fill="${S}" stroke="${lo}" stroke-width=".5"/>${jewel(hx + 4.5, cy, 1.6)}`;
     else { const cx2 = hx + 10; let sp = ""; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = cx2 + Math.cos(a) * 9, y = cy + Math.sin(a) * 9, x2 = cx2 + Math.cos(a) * 14, y2 = cy + Math.sin(a) * 14; sp += `<path d="M${x - Math.sin(a) * 2} ${y + Math.cos(a) * 2} L${x2} ${y2} L${x + Math.sin(a) * 2} ${y - Math.cos(a) * 2} Z" fill="${S}" stroke="${lo}" stroke-width=".4"/>`; }
-      g += `${sf ? `<circle cx="${cx2}" cy="${cy}" r="12" fill="${glow}" filter="url(#${id}f)" opacity=".6"/>` : ""}${sp}<circle cx="${cx2}" cy="${cy}" r="9" fill="${S}" stroke="${lo}" stroke-width=".6"/><circle cx="${cx2 - 3}" cy="${cy - 3}" r="2.6" fill="#fff" opacity=".45"/>${motes(cx2 - 14, cx2 + 14)}`; }
+      g += `${sf ? `<circle cx="${cx2}" cy="${cy}" r="12" fill="${glow}" filter="url(#${id}f)" opacity=".5"/>` : ""}${sp}<circle cx="${cx2}" cy="${cy}" r="9" fill="${S}" stroke="${lo}" stroke-width=".6"/><circle cx="${cx2 - 3}" cy="${cy - 3}" r="2.6" fill="#fff" opacity=".45"/>${jewel(cx2, cy, 1.8)}`; }
   }
-  return `<svg viewBox="0 0 200 40" class="wpnsvg" role="img" aria-label="${esc(o.label || kind || "a weapon")}">${defs}${g}</svg>`;
+  return `<svg viewBox="0 0 200 48" class="wpnsvg" role="img" aria-label="${esc(o.label || kind || "a weapon")}">${defs}${g}</svg>`;
 }
 function bannerSVG(b, size = 44) {
   if (!b) b = { field: "plain", c1: "sable", c2: "argent", charge: "skull", c3: "bone" };
