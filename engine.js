@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.2.1";
+BL.VERSION = "3.2.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -285,7 +285,7 @@ BL.seatLeader = function (s, by) {
   return null;
 };
 BL.seatSrc = (s, by) => { const K = s.court; if (!K) return null; if (by === "marshal") return K.seats && K.seats.marshal; if (by === "keeper") return (K.wall || []).find(x => x.keeper); if (String(by).startsWith("pillar:")) return (K.wall || []).find(x => x.id === +by.slice(7)); return null; };
-BL.seatLeaders = s => ["marshal", "keeper"].concat(((s.court && s.court.wall) || []).filter(w => !w.keeper).map(w => "pillar:" + w.id)).map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn));
+BL.seatLeaders = s => ["marshal", "keeper"].concat(((s.court && s.court.wall) || []).filter(w => !w.keeper).map(w => "pillar:" + w.id)).map(by => BL.seatLeader(s, by)).filter(p => p && !((s.ledBy || {})[p.by] === s.turn) && !(BL.hurt && BL.hurt(s, BL.seatSrc(s, p.by))));   // v3.2.2: the wounded don't lead
 BL.leaderOf = function (s, co) {   // the company that goes, with whoever really commands it
   const by = s._ledBy, p = co && by && BL.seatLeader(s, by);
   if (!p) return co;

@@ -67,7 +67,10 @@ function officers(s, L) {
 function coRows(s, L, away) {
   OFFSEC = 1; try { return coRowsIn(s, L, away); } finally { OFFSEC = 0; }   // v1.7.7 (Renzio): officers folded into each kind's line, no separate box
 }
-function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G; }
+// v3.2.2 (Renzio: "always spearmen first, then archers, then cavalry"): one order for every list of kinds
+const KIND_ORDER = { inf: 0, arch: 1, cav: 2 };
+const kindRank = c => { const U = C.UNITS[c.type]; return U ? (c.type === "levy" ? 0.5 : KIND_ORDER[U.cls] != null ? KIND_ORDER[U.cls] : 3) : 3; };
+function kindGroups(L) { const G = []; for (const c of L) { if (!(c.men > 0) && L.length > 1) continue; const k = kindKey(c); let g = G.find(x => x.k === k); if (!g) G.push(g = { k, cos: [] }); g.cos.push(c); } return G.sort((a, b) => kindRank(a.cos[0]) - kindRank(b.cos[0])); }
 function coRowsIn(s, L, away) {
   return kindGroups(L).map(g => { const A = g.cos.slice().sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)), m = A[0], men = A.reduce((a, c) => a + c.men, 0);
     const caps = A.map(c => c.captain).filter(Boolean), own = BL.ownCo && BL.ownCo(m), lead = caps.length ? `${esc(shortK(caps[0].name))}, ${caps[0].acting ? "lieutenant" : "captain"} · cmd ${BL.cmdOf(caps[0])}${BL.hurt && BL.hurt(s, caps[0]) ? ' <span style="color:var(--bad)">wounded</span>' : ""}` : BL.beastCo && BL.beastCo(m) ? (S.wolf && S.wolf.alive ? `led by ${esc(S.wolf.name)}` : "") : (own ? '<span style="color:#d8ac3c">no captain</span>' : "");

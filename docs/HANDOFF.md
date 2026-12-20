@@ -19,6 +19,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.2.2 (20 Dec 2026): order and the wounded
+- Every list of kinds goes spearmen (levies after them), archers, cavalry (`kindRank` / `KIND_ORDER` in ui-army.js; `kindGroups` sorts, and the who-goes sliders on the board sort the same way).
+- Renzio's master-at-arms was missing from the leaders and the spar list. The likely cause: wounded (the spar list hid the wounded; the leaders list didn't check). Now a council member's page says why they're out (wounded and for how long, held, away, or already led this season), the spar list shows the wounded greyed with their seasons, and the wounded no longer lead (`BL.seatLeaders` checks `BL.hurt`).
+- Tests (one-screen tier): ui, court, bonds, length phone tests passed; fuzz 40 + LORD=1 fuzz 40 0 errors; 64 saves 0 errors; screenshot of a wounded master-at-arms page.
+- Next, after Renzio says push: redraw the starfall and named weapons as unique, realistic 2D blades (pommels, hilts, guards, grips, markings), in the spirit of the famous blades of Westeros, never copying them.
+
 ## v3.2.1 (20 Dec 2026): seat fights, and challenges to you
 - **Seats** (yard.js `BL.yardSeats` / `yardSeat` / `yardSeatsFor`): First Pillar (any two Pillars), captain of a company (its captain and lieutenants), Marshal of your dead (death knights, fallen legends, commanding revenants, warrior sovereigns). A seat is fought for only if you allow it, and the winner takes it (`giveSeat`: `BL.makeKeeper`, `BL.promoteLt`, `BL.setMarshal` / `BL.setFlMarshal`).
   - In the proving ground: "What's at stake" chips under a bout (Practice, or each seat both could hold), and "Or for a seat" chips on the Tourney tab (fills the field with that seat's candidates; the champion takes it).
