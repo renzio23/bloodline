@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.1.1";              // keep in step with sw.js
+const APP_VERSION = "v3.1.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -397,7 +397,7 @@ const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 // v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
-const HOLLOW_ACTS = ["hollowexplore", "hollowiron"];   // v1.6.8 (Renzio): your own trips down are shown with your dead
+const HOLLOW_ACTS = ["hollowexplore", "hollowiron", "hollowcall"];   // v1.6.8 (Renzio): your own trips down are shown with your dead
 const VENTURE = new Set(ACT_GROUPS.find(g => g[0] === "venture")[2].concat(HOLLOW_ACTS));
 const COURTLY = new Set(ACT_GROUPS.find(g => g[0] === "court")[2]);   // v1.5.9 (Renzio): court and intrigue get a results pop-up too
 // v1.6.1 (Renzio: "the results pop-up should show everywhere I do something"): a deed's result gets the same pop-up
@@ -607,7 +607,13 @@ const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m 
 const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 
 /* ---------- master render ---------- */
-function render() { renderAll(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
+/* v3.1.2 (Renzio: tapping "Beside them" in a summon glitched): the pop-up has a backdrop blur, which pins position:fixed children to the
+   pop-up's scrolled box instead of the screen. Lift any picker out to the body so it covers the screen. */
+function portalPickers() {
+  document.querySelectorAll("body > .pickov.portal").forEach(e => e.remove());
+  document.querySelectorAll("#sheet .pickov").forEach(e => { e.classList.add("portal"); document.body.appendChild(e); });
+}
+function render() { renderAll(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");

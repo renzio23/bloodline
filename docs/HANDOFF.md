@@ -19,6 +19,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.1.2 (20 Dec 2026): from Renzio's play
+- The summon pickers (Who leads, Beside them, Who comes) opened halfway down the screen and cut off inside a pop-up: the pop-up's backdrop blur pins position:fixed children to its scrolled box. `portalPickers()` in ui.js lifts any `.pickov` to the body after each render.
+- Black iron in the deep Hollow: "Not yet" no longer means waiting two years for the call. The call comes once; after that "Follow your dead down" (`hollowcall`, with your night's work) takes you down whenever you have 30 mana (`goDown` in starfall.js, shared with the event). The bot uses it too.
+- Checked, no change: a dead agent sent on an errand is out of every summon until the season ends (clampSummon in shadows.js; tested with a fallen legend sent to spy). Errands are one season: back at that season's end.
+- Tests (new feature tier): crown, forge and darkness phone tests passed; fuzz 120 + LORD=1 fuzz 120 0 errors; 64 saves 0 errors; starsim 30x400 (48 raw finds); the new action on 53 lord saves (shown on 42, iron won on 33).
+
 ## v3.1.1 (20 Dec 2026): hold the kitten a season
 - Renzio, playing: the dune cat kitten in a cage needs 60 gold; short of it, he could only walk on. Now "Ask him to hold it a season" shows when you have under 60 gold. At the end of the next season the beast-seller comes back (`tame_cage_back`, queued by `cageSeason` in unburied.js, `s.flags.cageHold`): buy it, buy it and let it go, or let him sell it.
 - Tests (event change tier): a targeted check over 19 lives (all came back; with 60+ gold bought, without it left), fuzz 40 + LORD=1 fuzz 40 0 errors, talecheck 3 clean, 64 saves 0 errors.

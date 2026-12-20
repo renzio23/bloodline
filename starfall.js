@@ -103,7 +103,13 @@ BL.canSeekIron = s => !s.origin ? "Only someone who can walk the Hollow can look
 const _ext = BL.extActions;
 BL.extActions = function (s, add) {
   if (_ext) _ext(s, add);
+  // v3.1.2: once your dead have shown you the way, go down after the first iron whenever you like
+  if (s.origin && s.title >= 4 && s.crown && !SF(s).stars && SF(s).calledAt != null) add("hollowcall", "Follow your dead down", "They know where the old smiths found black iron, past the grey where they rest. 30 mana and a season's walk. Something will be waiting.", s.hero.mana >= 30, s.hero.mana < 30 ? "Needs 30 mana." : "");
   if (s.origin && s.title >= 4 && s.crown && SF(s).stars > 0) { const why = BL.canSeekIron(s); add("hollowiron", "Seek star iron below", "Walk the deep Hollow looking for black iron where the old smiths found it. 30 mana. Rare, and things live down there.", !why, why); }
+};
+X.ACT.hollowcall = function (s) {
+  if (SF(s).stars || s.hero.mana < 30) { say(s, s.hero.mana < 30 ? "Needs 30 mana." : "You've found the way already."); return; }
+  goDown(s, BL.H);
 };
 X.ACT.hollowiron = function (s) {
   const why = BL.canSeekIron(s); if (why) { say(s, why); return; }
@@ -117,19 +123,22 @@ X.ACT.hollowiron = function (s) {
   if (chance(s, 0.25)) { BL.startFight(s, X.foeFrom(s, "hollowthing", 1), { kind: "hollow", hollow: 1, witnesses: false, flee: true, yield: false, summon: true, risk: 0.06, done: "hollowThing", data: {} }, "Something that was never alive comes up out of the grey and puts itself between you and the way out."); return; }
   say(s, pick(s, ["Grey, and more grey. The deep Hollow goes on further than you can walk in a season.", "You find the marks of tools in the black stone, older than any house. Someone dug here once, and took it all.", "You walk until your mana runs thin. Nothing but the dead, and the cold."]) + first);
 };
+function goDown(s, h) { const F = SF(s); s.hero.mana -= 30; F.calls = (F.calls || 0) + 1; F.walks = (F.walks || 0) + 1; X.addNecro(s, 10);
+      h.fight(s, "hollowthing", 0.9, "Far below where your dead rest, the grey turns black. Something that was never alive is curled around a lump of dark iron, and it uncurls as you come.", "hollow_call", { risk: 0.05 }); if (s.pending && s.pending.type === "fight") Object.assign(s.pending.ctx, { hollow: 1, summon: true, witnesses: false });
+}
 // your first iron: once you're a Lord, your dead show you the way down, as a mission of its own (Renzio's call)
 function callSeason(s) {
   const F = SF(s); if (!s.origin || s.title < 4 || !s.crown || F.stars || s.dead) return;
-  if (F.calledAt != null && s.turn - F.calledAt < 8) return;
+  if (F.calledAt != null) return;   // v3.1.2: shown once; after that you go down when you choose (Follow your dead down)
   if (s.queue.includes("hollow_call") || (s.pending && s.pending.id === "hollow_call")) return;
   F.calledAt = s.turn; s.queue.push("hollow_call");
 }
 ev({ id: "hollow_call", manual: 1, valid: s => s.origin && !SF(s).stars, title: "Black iron in the deep Hollow",
   text: s => `${SF(s).calls ? "Your dead are at it again." : "Since you took your seat, your dead have been restless."} At night they turn their empty faces downward, past the grey where they rest, toward something deep and cold. In the nursery tales, when the fallen star's iron ran out, the first smiths went down into a land under the world for more. Your dead seem to know the way.`,
   choices: [
-    { t: "Go down after it", hint: "30 mana and a season's walk through the deep Hollow. Something will be waiting.", req: s => s.hero.mana < 30 ? "Needs 30 mana." : null, go(s, h) { const F = SF(s); s.hero.mana -= 30; F.calls = (F.calls || 0) + 1; F.walks = (F.walks || 0) + 1; X.addNecro(s, 10);
-      h.fight(s, "hollowthing", 0.9, "Far below where your dead rest, the grey turns black. Something that was never alive is curled around a lump of dark iron, and it uncurls as you come.", "hollow_call", { risk: 0.05 }); if (s.pending && s.pending.type === "fight") Object.assign(s.pending.ctx, { hollow: 1, summon: true, witnesses: false }); return ""; } },
-    { t: "Not yet", hint: "They'll show you again in a couple of years.", go(s) { SF(s).calls = (SF(s).calls || 0) + 1; return "You hold your dead still. The pull downward fades, for now."; } }
+    { t: "Go down after it", hint: "30 mana and a season's walk through the deep Hollow. Something will be waiting.", req: s => s.hero.mana < 30 ? "Needs 30 mana." : null, go(s, h) { goDown(s, h); return ""; } },
+    // v3.1.2 (Renzio): go down when you choose, not when they next nag: a night action waits for you
+    { t: "Not yet", hint: "Go down whenever you're ready: Follow your dead down, with your night's work. 30 mana.", go(s) { SF(s).calls = (SF(s).calls || 0) + 1; return "You hold your dead still. They'll take you down whenever you ask: Follow your dead down, with your night's work."; } }
   ],
   after(s, h, r) {
     if (r !== "won") return "You climb back out with nothing but cold hands. The iron is still down there; your dead will show you the way again.";

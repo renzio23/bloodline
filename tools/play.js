@@ -222,6 +222,7 @@ function botDarkAction(s, has) {
   const D = s.dark; if (!D || process.env.NODARK) return null;
   if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", {}]; }
   if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
+  if (has("hollowcall") && s.hero.mana >= 30 && Math.random() < 0.3) return ["hollowcall"];   // v3.1.2: the first iron, when the bot chooses
   if (has("hollowiron") && BL.canSeekIron(s) === "" && Math.random() < 0.08) return ["hollowiron"];
   if (has("hollowexplore") && Math.random() < 0.05) return ["hollowexplore"];
   if (has("raisesmith") && BL.canRaiseSmith(s) === "" && Math.random() < 0.3) return ["raisesmith"];
