@@ -163,7 +163,7 @@ function liveDiagram(s, b) {
 }
 function pFall(s, p) {
   return `<h2>${esc(HNm(p.id))} is yours</h2><p>${p.how === "night" ? "The gates stand open. Nobody inside is left to argue." : p.how === "starved" ? "The garrison marches out, thin and silent." : p.how === "terms" ? (s.pendingTerms && s.pendingTerms.kind !== "yield" ? "The gates open on the terms you agreed. Everyone inside walked out alive. You gave your word." : "The gates open, and they trust to your mercy. You promised nothing.") : "Your men are over the walls."} What becomes of ${p.seat && !s.realm.hold[p.id].lord ? esc(C.HOUSES[p.from].head) : s.realm.hold[p.id].lord ? esc(s.realm.hold[p.id].lord.name) : "the place"}?</p>
-  ${BL.fallChoices(s).map(c => `<button class="btn" data-a="fall" data-id="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
+  ${BL.fallChoices(s).map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
 }
 function pMask(s) {
   if (V.mask == null) V.mask = "";

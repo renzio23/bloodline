@@ -190,11 +190,12 @@ function surrender(s, kind, by) {
 }
 // which choices keep the word you gave
 const keeps = (kind, c) => kind === "yield" ? true : kind === "generous" ? (c === "oath" || c === "kneel") : (c === "hold" || c === "oath" || c === "kneel");
+const keepsS = (s, T, c) => keeps(T.kind, c) || (T.kind === "generous" && c === "hold" && BL.oathNature && BL.oathNature(s, T.id) === "refuse");   // v3.0.3: he wouldn't kneel; letting him walk keeps your word
 const _fc = BL.fallChoices;
 BL.fallChoices = function (s) {
   const out = _fc(s), T = s.pendingTerms, p = s.pending; if (!T || !p || p.id !== T.id || T.kind === "yield") return out;
-  for (const o of out) if (!keeps(T.kind, o.id)) o.desc = `Breaks your word. ${o.desc}`; else o.desc = `Keeps your word. ${o.desc}`;
-  return out.sort((a, b) => keeps(T.kind, b.id) - keeps(T.kind, a.id));
+  for (const o of out) if (!keepsS(s, T, o.id)) o.desc = `Breaks your word. ${o.desc}`; else o.desc = `Keeps your word. ${o.desc}`;
+  return out.sort((a, b) => keepsS(s, T, b.id) - keepsS(s, T, a.id));
 };
 const _fch = BL.fallChoose;
 BL.fallChoose = function (s, choice) {
@@ -203,7 +204,7 @@ BL.fallChoose = function (s, choice) {
   _fch(s, choice);
   if (!T || id !== T.id) return; s.pendingTerms = null;
   const N = NAME(s);
-  if (T.kind !== "yield" && !keeps(T.kind, choice)) {
+  if (T.kind !== "yield" && !keepsS(s, T, choice)) {
     N.broke++; s.infamy += 8; for (const x of BL.sworn(s)) s.realm.hold[x].lord.op = clamp(s.realm.hold[x].lord.op - 5, 0, 100);
     say(s, `You broke the terms you gave at ${hm(id)}. Every castle in Thalmere will hear of it, and the next one will fight to the last man. +8 infamy.`); chron(s, `Broke the terms given at ${hm(id)}.`, true);
   } else if (T.kind !== "yield") {
@@ -303,9 +304,67 @@ ev({ id: "kp_petition", valid: s => { const [a, b] = s.evArg || []; return !!(s.
 ev({ id: "sg_terms", valid: s => !!(s.siege && s.siege.mor != null && s.siege.mor < 35), title: "A herald from the walls",
   text: s => `A herald comes out of ${hm(s.siege.target)} under a white cloth. They're ready to open the gates, on terms: ${BL.termsText(s, "generous")}`,
   choices: s => [
-    { t: "Accept their terms", hint: "Everyone lives; the levies stay. Keep your word, and the next castle will trust you.", go(s2) { return surrender(s2, "generous", "them"); } },
+    { t: "Accept their terms", hint: "Everyone lives; the levies stay. Keep your word, and the next castle will trust you." + (s.realm.hold[s.siege.target].lord && BL.oathKnown(s, s.siege.target) ? " " + BL.oathWord(s, s.siege.target) : ""), go(s2) { return surrender(s2, "generous", "them"); } },
     { t: "Demand they yield without terms", hint: "They may refuse, and fight harder.", go(s2) { if (chance(s2, s2.siege.mor < 20 ? 0.55 : 0.25)) return surrender(s2, "yield", "them"); s2.siege.mor = Math.min(100, s2.siege.mor + 10); return "The herald goes back. The answer comes in arrows."; } },
     { t: "Refuse", go(s2) { s2.siege.mor = Math.min(100, s2.siege.mor + 5); return "You send the herald back. The siege goes on."; } }] });
+
+/* ================= v3.0.3 (Renzio): oaths at the gates =================
+   "Swear fealty to me, and I read his mind to see if he's lying." Oaths are sacred in Thalmere, so a false one is rare: about
+   1 in 25, up to 1 in 6 for an ambitious, cruel man still loyal to his old house. "Proud lords can refuse to bend the knee,
+   and I'll have to kill them or replace them": a proud lord often won't swear at all (half the time; more if loyal).
+   Decided once per lord; the Mind at a parley (Read thoughts) sees it, and so does a network in his house. A false oath shows
+   later: he goes back to his old house when he can (more likely while you're at war with it); a spymaster may catch him first. */
+BL.oathNature = function (s, id) {
+  const r = s.realm.hold[id], L = r && r.lord; if (!L) return null;
+  if (!L.oathN) { const T = L.traits || [];
+    const lie = clamp(0.04 + (T.includes("ambitious") ? 0.06 : 0) + (T.includes("cruel") ? 0.03 : 0) + (T.includes("loyal") ? 0.04 : 0) - (T.includes("honest") ? 0.03 : 0), 0.01, 0.17);
+    const proud = T.includes("proud") ? 0.5 + (T.includes("loyal") ? 0.2 : 0) : 0;
+    L.oathN = chance(s, proud) ? "refuse" : chance(s, lie) ? "lie" : "true"; }
+  return L.oathN;
+};
+BL.oathKnown = function (s, id) { const r = s.realm.hold[id], L = r && r.lord; if (!L) return false;
+  return !!(L.oathK || (s.intr && s.intr.net && r.liege !== "you" && s.intr.net[r.liege])); };
+BL.oathWord = (s, id) => { const n = BL.oathNature(s, id); return n === "refuse" ? "He'd die before he knelt to you." : n === "lie" ? "If he swore to you, he'd be lying." : "If he swore to you, he'd mean it."; };
+const _sm3 = BL.siegeMind;
+BL.siegeMind = function (s, power) {
+  const S2 = s.siege, before = S2 && S2.mindT, out = _sm3(s, power);
+  if (S2 && s.siege === S2 && S2.mindT === s.turn && before !== s.turn) { const r = s.realm.hold[S2.target]; if (r && r.lord) { r.lord.oathK = 1; return out + " " + BL.oathWord(s, S2.target); } }
+  return out;
+};
+const _fc3 = BL.fallChoices;
+BL.fallChoices = function (s) {
+  const out = _fc3(s), p = s.pending; if (!p || p.type !== "fall") return out;
+  const r = s.realm.hold[p.id], L = r && r.lord; if (!L || !out.some(o => o.id === "oath")) return out;
+  const n = BL.oathNature(s, p.id), who = L.sex === "f" ? "She" : "He";
+  for (const o of out) if (o.id === "oath" || o.id === "oathblade") {
+    if (n === "refuse") { o.no = 1; o.desc = `${who} won't kneel: too proud to swear to you. Hold it yourself, take ${L.sex === "f" ? "her" : "him"} prisoner, or the block.`; }
+    else if (BL.oathKnown(s, p.id)) o.desc += n === "lie" ? ` ${who}'s lying: ${L.sex === "f" ? "she" : "he"}'ll go back to House ${C.HOUSES[p.from] ? C.HOUSES[p.from].name : "their old house"} when ${L.sex === "f" ? "she" : "he"} can.` : ` ${who} means it.`;
+  }
+  return out;
+};
+const _fch3 = BL.fallChoose;
+BL.fallChoose = function (s, choice) {
+  const p = s.pending, id = p && p.type === "fall" ? p.id : null, r = id && s.realm.hold[id], L = r && r.lord;
+  if (L && (choice === "oath" || choice === "oathblade") && BL.oathNature(s, id) === "refuse") { say(s, `${L.name} won't kneel to you.`); choice = "hold"; }   // a greyed button; anything that still asks gets "hold it yourself"
+  const lie = L && (choice === "oath" || choice === "oathblade") && BL.oathNature(s, id) === "lie", from = p && p.from;
+  _fch3(s, choice);
+  if (lie && r.lord === L && r.liege === "you" && from && C.HOUSES[from]) L.falseOath = { h: from, at: s.turn };
+};
+const _rs3 = BL.realmSeason;
+BL.realmSeason = function (s) {
+  _rs3(s); const R = s.realm; if (!R) return;
+  for (const id of BL.sworn(s)) {
+    const L = R.hold[id].lord, F = L && L.falseOath; if (!F) continue;
+    if (!BL.houseHoldings(s, F.h).length) { delete L.falseOath; continue; }
+    const spy = s.court && s.court.seats && s.court.seats.spymaster;
+    if (spy && !L.falseK && chance(s, 0.07)) { L.falseK = 1; say(s, `Your spymaster brings you letters: ${L.name} of ${hm(id)} writes to House ${HN(F.h)} in secret. ${L.sex === "f" ? "Her" : "His"} oath was a lie. You have cause to unseat ${L.sex === "f" ? "her" : "him"}.`); }
+    if (s.turn - F.at < 4 || !chance(s, R.houses[F.h] && R.houses[F.h].war ? 0.15 : 0.03)) continue;
+    R.hold[id].liege = F.h; L.op = 0; delete L.falseOath; delete L.falseK;
+    say(s, `${L.name} of ${hm(id)} never meant the oath ${L.sex === "f" ? "she" : "he"} swore you. ${hm(id)} is House ${HN(F.h)}'s again.`);
+    chron(s, `${L.name} broke a false oath and took ${hm(id)} back to House ${HN(F.h)}.`, true);
+    if (BL.news) BL.news(s, `${L.name} goes back to House ${HN(F.h)} with ${hm(id)}.`);
+  }
+};
 
 BL._evmap = null;
 if (typeof module !== "undefined" && module.exports) module.exports = BL;

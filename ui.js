@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.0.2";              // keep in step with sw.js
+const APP_VERSION = "v3.0.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -883,6 +883,10 @@ function handle(a, d, el) {
     case "legask": deedRes("A legend", () => BL.legendAsk(s, d.id, +d.m)); return;
     case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield, and can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
+    case "sgscout": toast(BL.siegeScouts(s)); changed({ keep: true }); return;   // v3.0.3: the siege
+    case "sgplan": BL.siegePlan(s, d.v); changed({ keep: true }); return;
+    case "sgsend": toast(BL.siegeSendHome(s, d.id)); changed({ keep: true }); return;
+    case "sgcall": toast(BL.siegeCall(s, d.id)); changed({ keep: true }); return;
     case "terms": { const t = BL.offerTerms(s, d.k); SFX.coin && 0; toast(t); changed({ keep: true }); return; }
     case "siegemind": toast(BL.siegeMind(s, +d.p)); changed({ keep: true }); return;
     case "pupopen": V.pupId = d.id; V.pupGentle = 0; V.sheet = "puppet"; rerender(); return;

@@ -102,7 +102,7 @@ function resolvePending(s, smart) {
     } else if (p.type === "house") {
       BL.houseDone(s, "Bot", "We hold.", null);
     } else if (p.type === "fall") {
-      const ch = BL.fallChoices(s), r0 = Math.random();   // SEATFALL=1 (worldsim): a great seat is often held or its head executed, so the family is taken
+      const ch = BL.fallChoices(s).filter(c => !c.no), r0 = Math.random();   // v3.0.3: not a greyed oath   // SEATFALL=1 (worldsim): a great seat is often held or its head executed, so the family is taken
       const sf = process.env.SEATFALL && ch.some(c => c.id === "kneel") ? (r0 < 0.5 ? "hold" : r0 < 0.65 ? "execute" : "kneel") : null;
       BL.fallChoose(s, smart ? (sf || (ch.find(c => c.id === "oath" || c.id === "kneel") || ch[0]).id) : pickR(ch).id);
     } else if (p.type === "mask") {

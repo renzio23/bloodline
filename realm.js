@@ -433,17 +433,19 @@ ACT.siege_night = function (s) {
 };
 function siegeSeason(s) {
   const S2 = s.siege; if (!S2) return;
+  if (S2.scouts) { if (s.gold >= 20) s.gold -= 20; else { S2.scouts = 0; say(s, "You can't pay your scouts. They ride home."); } }
   S2.seasons++; S2.food -= (BL.siegeDrain ? BL.siegeDrain(s, S2) : 1) + (S2.burned || 0); S2.burned = 0;
   if (S2.food <= 0) { say(s, `${hm(S2.target)} has eaten its last horse. The gates open.`); return fall(s, S2.target, "starved"); }
   if (BL.onSiegeSeason && BL.onSiegeSeason(s)) return;   // v1.8.4: spirit, sickness, sallies and terms
   // relief army? (not while a Night March keeps them guessing)
+  if (S2.relief) { const Rf = S2.relief; S2.relief = null; return reliefBattle(s, S2, Rf); }   // v3.0.3: the army your scouts saw
   if (S2.night > 0) { S2.night--; return; }
   const h = s.realm.hold[S2.target].liege, W = s.realm.houses[h];
   if (W && W.war && chance(s, 0.4 * (1 - Math.min(0.85, W.weary / 14)))) {
     const men = Math.round(BL.houseStrength(s, h) * rf(s, 0.14, 0.28)); if (men < 100) return;
-    const e = X.enemyArmy(s, "host", men); e.q = C.HOUSES[h].q; e.gen = ri(s, 3, 6);
-    X.startBattle(s, { name: `The relief of ${hm(S2.target)}`, place: placeOf(S2.target), terrainOverride: HD(S2.target).terrain, att: "them", enemy: e, enemyName: `House ${C.HOUSES[h].name}'s relief army`, allies: S2.levies, chain: "relief", big: men >= 3000 ? 1 : 0, war: { kind: "relief", id: S2.target },
-      intro: `House ${C.HOUSES[h].name} sends ${fmt(men)} men to break your siege.` });
+    const Rf = { h, men, gen: ri(s, 3, 6) };
+    if (S2.scouts) { Rf.plan = "hold"; S2.relief = Rf; say(s, `Your scouts ride in hard: House ${C.HOUSES[h].name} is sending ${fmt(men)} men to break your siege of ${hm(S2.target)}. They'll be here next season. Meet them in the field, hold your lines, or lift the siege.`); return; }
+    reliefBattle(s, S2, Rf);
   }
 }
 function siegeSupply(s) {
@@ -463,8 +465,45 @@ function siegeSupply(s) {
 }
 function endSiege(s, won) {
   const S2 = s.siege; if (!S2) return;
-  for (const u of S2.levies) { const r = s.realm.hold[u.from]; if (r) { r.levy = Math.min(HD(u.from).levy, r.levy - Math.max(0, (u.m0 || u.men) - u.men)); if (r.lord) r.lord.op = clamp(r.lord.op + (won ? 5 : -4) - Math.max(0, S2.seasons - 2) * 2, 0, 100); } }
+  for (const u of S2.levies) { const r = s.realm.hold[u.from]; if (r) { r.levy = Math.min(HD(u.from).levy, r.levy - Math.max(0, (u.m0 || u.men) - u.men)); if (r.lord) r.lord.op = clamp(r.lord.op + (won ? 5 : -4) - Math.max(0, S2.seasons - (u.since || 0) - 4) * 2, 0, 100); } }
   s.siege = null;
+}
+/* v3.0.3 (Renzio: "switch or reassign lords who are sieging, like swapping shifts"): send a lord's men home, call a fresh one in.
+   A lord only minds a siege past its first year (-2 a season after four, counted from when HE came, not the siege). */
+BL.siegeServed = (s, u) => s.siege ? s.siege.seasons - (u.since || 0) : 0;
+BL.siegeSendHome = function (s, from) {
+  const S2 = s.siege; if (!S2) return "No siege."; const u = S2.levies.find(x => x.from === from); if (!u) return "";
+  const r = s.realm.hold[from], L = r && r.lord;
+  if (r) { r.levy = Math.min(HD(from).levy, r.levy - Math.max(0, (u.m0 || u.men) - u.men)); if (L) L.op = clamp(L.op + 3 - Math.max(0, BL.siegeServed(s, u) - 4) * 2, 0, 100); }
+  S2.levies = S2.levies.filter(x => x !== u);
+  return `${L ? L.name : u.name} march${L ? "es" : ""} home${L ? ", glad of it" : ""}. ${fmt(u.men)} fewer in your camp before ${hm(S2.target)}.`;
+};
+BL.siegeCallable = s => s.siege ? BL.muster(s).filter(m => ["comes", "half", "price"].includes(m.answer) && !s.siege.levies.some(u => u.from === m.from)) : [];
+BL.siegeCall = function (s, from) {
+  const S2 = s.siege; if (!S2) return "No siege."; const m = BL.siegeCallable(s).find(x => x.from === from); if (!m) return "They can't come now.";
+  if (m.answer === "price") { if (s.gold < m.cost) return `${m.lord} wants ${fmt(m.cost)} gold first.`; s.gold -= m.cost; m.men = m.full; }
+  if (!m.men) return "";
+  const L = m.lord && s.realm.hold[from].lord; if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
+  if (m.harvest) BL.scar(s, from, 0.06);
+  S2.levies.push({ name: m.name, type: "host", men: m.men, m0: m.men, q: m.q, from, turn: m.op >= 100 ? 0 : m.turn, since: S2.seasons });
+  return `${m.lord || m.name} ${m.answer === "half" ? `sends half ${L && L.sex === "f" ? "her" : "his"} strength` : m.answer === "price" ? "comes, paid" : m.lord ? "comes" : "come"}: ${fmt(m.men)} men join the siege of ${hm(S2.target)}.`;
+};
+/* v3.0.3 (Renzio: "set up scouts to see if anyone tries to help them, and send more bannermen to meet them in the field"):
+   scouts on the roads (20 gold a season) give a season's warning of a relief army; then meet them in the field with fresh
+   banners, or hold your siege lines (they fight at 80%). Without scouts, relief comes blind, as before. */
+BL.siegeScouts = function (s) { const S2 = s.siege; if (!S2) return ""; S2.scouts = S2.scouts ? 0 : 1; if (!S2.scouts && S2.relief) S2.relief.plan = "hold";
+  return S2.scouts ? "Riders watch every road into " + hm(S2.target) + ": 20 gold a season." : "You call your scouts in."; };
+BL.siegePlan = function (s, plan) { const S2 = s.siege; if (!S2 || !S2.relief || !["field", "hold"].includes(plan)) return ""; S2.relief.plan = plan;
+  return plan === "field" ? "When they come, you'll ride out to meet them with every free banner." : "When they come, they'll find ditches and stakes."; };
+function reliefBattle(s, S2, Rf) {
+  const h = Rf.h, W = s.realm.houses[h]; if (!W || !W.war || s.realm.hold[S2.target].liege !== h) return;
+  const e = X.enemyArmy(s, "host", Rf.men); e.q = C.HOUSES[h].q * (Rf.plan === "hold" ? 0.8 : 1); e.gen = Rf.gen;
+  let allies = S2.levies, intro = `House ${C.HOUSES[h].name} sends ${fmt(Rf.men)} men to break your siege.`;
+  if (Rf.plan === "field") { const B = callBanners(s, false); allies = S2.levies.concat(B.units); if (B.lines.length) say(s, B.lines.join(" "));
+    const fresh = B.units.reduce((a, u) => a + u.men, 0); intro = `You ride out to meet House ${C.HOUSES[h].name}'s ${fmt(Rf.men)} on ground you chose${fresh ? `, with ${fmt(fresh)} fresh men from your banners` : ""}.`; }
+  else if (Rf.plan === "hold") intro = `House ${C.HOUSES[h].name}'s ${fmt(Rf.men)} come at your siege lines. Your scouts saw them coming: the ditches are dug and the stakes are set.`;
+  X.startBattle(s, { name: `The relief of ${hm(S2.target)}`, place: placeOf(S2.target), terrainOverride: HD(S2.target).terrain, att: "them", enemy: e, enemyName: `House ${C.HOUSES[h].name}'s relief army`, allies, chain: "relief", big: Rf.men >= 3000 ? 1 : 0, war: { kind: "relief", id: S2.target }, intro });
+  if (Rf.plan && s.pending && s.pending.type === "battle") { s.pending.known = 1; s.pending.scouted = 1; }
 }
 function fall(s, id, how) {
   const S2 = s.siege, r = s.realm.hold[id], H = HD(id), old = r.liege;
@@ -619,6 +658,7 @@ CHAIN.storm = function (s, res, b) {
 CHAIN.relief = function (s, res, b) {
   const S2 = s.siege; if (!S2) return;
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
+  for (const bu of b.you.units) if (bu.ally && bu.from && s.realm.hold[bu.from] && !S2.levies.some(u => u.from === bu.from)) { const r = s.realm.hold[bu.from]; r.levy = Math.max(0, r.levy - Math.max(0, (bu.m0 || bu.men) - bu.men)); }   // v3.0.3
   const h = s.realm.hold[S2.target].liege;
   if (res === "won") { s.realm.houses[h].weary += 2; S2.mor = Math.max(0, (S2.mor || 60) - 12); say(s, "The relief army is broken. The siege goes on, and the walls saw it."); }
   else { say(s, `The relief army broke your siege of ${hm(S2.target)}.`); endSiege(s, false); }
@@ -677,7 +717,7 @@ BL.gift = function (s, id) {
 BL.awayCompanies = s => s.realm ? [].concat(...s.realm.campaigns.map(c => c.cos || [])) : [];
 // v1.5.9 (Renzio): several lords can ride together; a target already being fought leaves the list
 BL.inField = (s, id) => s.realm.campaigns.some(c => c.lord === id || (c.with || []).includes(id)) || !!(s.siege && (s.siege.levies || []).some(u => u.from === id));   // v3.0.2: or at your siege
-BL.campaignTargets = s => _campT(s).filter(t => !s.realm.campaigns.some(c => c.target.kind === t.kind && c.target.id === t.id));
+BL.campaignTargets = s => _campT(s).filter(t => !s.realm.campaigns.some(c => c.target.kind === t.kind && c.target.id === t.id) && !(t.kind === "holding" && s.siege && s.siege.target === t.id));   // v3.0.3: not the keep your own army sits before
 const _campT = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, men: t.men })), ...BL.troubles(s).map(id => ({ kind: "trouble", id, men: s.realm.hold[id].trouble.men })),
   ...BL.warTargets(s).filter(id => !BL.crownHouse(s, s.realm.hold[id].liege)).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];
 BL.sendCampaign = function (s, o) {

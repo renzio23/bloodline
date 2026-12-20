@@ -47,6 +47,7 @@ BL.unseatCauses = function (s, id) {
   const r = s.realm.hold[id], L = r && r.lord; if (!L) return []; const out = [];
   if (L.refused && s.turn - L.refused <= 16) out.push(`${he(L) === "she" ? "She" : "He"} refused your summons`);
   if (L.rebelled) out.push(`${he(L) === "she" ? "She" : "He"} rose against you`);
+  if (L.falseK && L.falseOath) out.push(`${he(L) === "she" ? "Her" : "His"} oath to you was a lie`);   // v3.0.3
   if (s.dep && s.dep.factions.some(F => F.leader === id)) out.push(`${he(L) === "she" ? "She" : "He"} leads a faction against you`);
   const sec = s.dep && s.dep.ledger.find(e => e.kind === "secret" && e.hold === id && !e.used); if (sec) out.push(`You know ${sec.desc.replace(/\.$/, "")}`);
   return out;
