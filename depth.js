@@ -271,7 +271,11 @@ X.ACT.tourney = function (s) {
   for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 4, -100, 100);
   for (const id of BL.sworn(s)) if (LORD(s, id).traits.includes("glory")) LORD(s, id).op = clamp(LORD(s, id).op + 6, 0, 100);
   const K = s.court; if (K && BL.wallSeats(s)) { K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", age: ri(s, 20, 30), sword: 5, skill: ri(s, 4, 7), con: pick(s, ["honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: 15, knows: 0, since: s.turn, src: "champion of your tourney", battles: 0 }); }
-  say(s, `Knights come from every house for your tourney (${fmt(c)} gold). Every great house thinks better of you (+4). ${gain(s, { renown: 5 })}.${K && BL.wallSeats(s) ? " The champion would take a seat among the Pillars." : ""}`);
+  if (K && K.wallC && K.wallC[0] && /champion/.test(K.wallC[0].src || "") ) K.wallC[0].champ = 1;   // v3.1.0: the champion came to serve: willing
+  // v3.1.0 (Renzio: "G. A royal tourney"): a King's tourney at Kingsreach: every house comes, the ones holding out too
+  const royal = s.title >= 6 && s.crown && s.crown.house === "you";
+  if (royal) { for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 4, -100, 100); if (s.pop) s.pop.fav = Math.min(100, s.pop.fav + 5); }
+  say(s, royal ? `The royal tourney at Kingsreach (${fmt(c)} gold): banners from every house in Thalmere, even the ones that won't kneel, and the smallfolk crowd the lists. Every great house thinks better of you (+8), and the people cheer their ${s.hero.sex === "f" ? "Queen" : "King"}. ${gain(s, { renown: 12 })}.${K && BL.wallSeats(s) ? " The champion is offered a seat among your Pillars." : ""}` : `Knights come from every house for your tourney (${fmt(c)} gold). Every great house thinks better of you (+4). ${gain(s, { renown: 5 })}.${K && BL.wallSeats(s) ? " The champion would take a seat among the Pillars." : ""}`);
   s.queue.unshift("tourney_lists:" + (chance(s, plotHeat(s)) ? "plot" : "clean"));
 };
 X.ACT.hunt_guest = function (s, o) {
@@ -536,7 +540,7 @@ BL.extActions = function (s, add) {
   if (_ext2) _ext2(s, add); initDepth(s);
   if (s.title >= 4) {
     add("feast", "Hold a feast", `${fmt(BL.feastCost(s))} gold. Every sworn lord +5; they'll tell you what they want. Plots like a crowded hall.`, s.gold >= BL.feastCost(s), `Needs ${fmt(BL.feastCost(s))} gold.`);
-    add("tourney", "Hold a tourney", `${fmt(BL.tourneyCost(s))} gold, and your company's season too. Every house +4, a champion for the Pillars, and the lists if you dare.`, s.gold >= BL.tourneyCost(s), `Needs ${fmt(BL.tourneyCost(s))} gold.`);
+    { const royal = s.title >= 6 && s.crown && s.crown.house === "you"; add("tourney", royal ? "Hold a royal tourney" : "Hold a tourney", royal ? `${fmt(BL.tourneyCost(s))} gold, and your company's season too. At Kingsreach: every house +8, the people cheer, a champion for the Pillars, and the lists if you dare.` : `${fmt(BL.tourneyCost(s))} gold, and your company's season too. Every house +4, a champion for the Pillars, and the lists if you dare.`, s.gold >= BL.tourneyCost(s), `Needs ${fmt(BL.tourneyCost(s))} gold.`); }
     add("hunt_guest", "Ride to hounds", "Invite a lord or the head of a house: their opinion rises. Hunts are where accidents happen.", s.gold >= BL.huntCost(s) && BL.huntGuests(s).length > 0, "No one to invite, or no gold.");
   }
   if (s.dep.cult && s.dep.cult.known && !s.dep.cult.gone) add("root_cult", `Root out ${C.CULT.name}`, `A season of raids and questions. About ${Math.round(BL.rootCultOdds(s) * 100)}%. Its strength: ${Math.round(s.dep.cult.str)}.`);

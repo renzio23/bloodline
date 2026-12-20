@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.0.9";              // keep in step with sw.js
+const APP_VERSION = "v3.1.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -117,6 +117,63 @@ const I = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
 let bid = 0;
+/* v3.1.0 (Renzio: "redo the weapon arts, more realistic and cool, still 2D: the starfall weapons and named weapons"):
+   one code-drawn weapon, flat 2D, hilt left and point right: a shaded blade with a fuller and a bright edge, a real guard,
+   a wrapped grip and a pommel; axes, hammers, maces and spears on hafts. Starfall steel takes a tint and a faint glow with
+   motes of light; tainted steel is dark with a violet edge. */
+let WPN_N = 0;
+function armsSvg(a) { if (!a || a.q === "common") return ""; let h = 0; for (const ch of a.name || "") h = (h * 31 + ch.charCodeAt(0)) % 360; return weaponSvg(a.kind, { starfall: a.q === "starfall", hue: h, label: a.name }); }
+function wpnShape(kind) {
+  const k = String(kind || "").toLowerCase();
+  return /dagger/.test(k) ? "dagger" : /spear/.test(k) ? "spear" : /morningstar|mace/.test(k) ? "star" : /hammer/.test(k) ? "hammer" : /two-handed axe|great ?axe/.test(k) ? "greataxe" : /axe/.test(k) ? "axe"
+    : /falchion/.test(k) ? "falchion" : /greatsword|two-handed greatsword/.test(k) ? "great" : /arming/.test(k) ? "arming" : /bastard|two-handed longsword/.test(k) ? "bastard" : "long";
+}
+function weaponSvg(kind, o = {}) {
+  const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, hue = o.hue == null ? 210 : o.hue;
+  const hi = T ? "#6a5f80" : sf ? `hsl(${hue},45%,93%)` : "#f1f4f7", mid = T ? "#3a3347" : sf ? `hsl(${hue},28%,72%)` : "#b8c2cc", lo = T ? "#221d2b" : sf ? `hsl(${hue},25%,48%)` : "#77828e";
+  const glow = T ? "#8d74e0" : `hsl(${hue},85%,72%)`, gold = o.gold || "#c9a24a", goldD = "#7d5f22", leather = o.grip || "#4b2f1d", wood = "#6b4a2c", woodD = "#46301c";
+  const defs = `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".48" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d68a"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="${goldD}"/></linearGradient>
+    <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6540"/><stop offset=".5" stop-color="${wood}"/><stop offset="1" stop-color="${woodD}"/></linearGradient>
+    <filter id="${id}f" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>`;
+  const cy = 20, S = `url(#${id}s)`, G = `url(#${id}g)`, Wd = `url(#${id}w)`;
+  const pommel = (x, r) => `<circle cx="${x}" cy="${cy}" r="${r}" fill="${G}" stroke="${goldD}" stroke-width=".6"/><circle cx="${x - r * .3}" cy="${cy - r * .35}" r="${r * .35}" fill="#fff3c4" opacity=".55"/>`;
+  const grip = (x0, x1, h) => { let w = ""; for (let x = x0 + 2; x < x1 - 1; x += 3.2) w += `<path d="M${x} ${cy - h} l2.4 ${h * 2}" stroke="#2a190e" stroke-width=".8" opacity=".75"/>`;
+    return `<rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * 2}" rx="${h * .6}" fill="${leather}"/><rect x="${x0}" y="${cy - h}" width="${x1 - x0}" height="${h * .7}" rx="${h * .3}" fill="#fff" opacity=".08"/>${w}`; };
+  // a crossguard: a bar across the blade, bowed a little toward the point, with round finials and a centre block
+  const guard = (x, h) => `<path d="M${x} ${cy - h} Q${x + 3} ${cy} ${x} ${cy + h} L${x + 3.2} ${cy + h} Q${x + 6.2} ${cy} ${x + 3.2} ${cy - h} Z" fill="${G}" stroke="${goldD}" stroke-width=".5"/><circle cx="${x + 1.6}" cy="${cy - h - .6}" r="1.9" fill="${G}" stroke="${goldD}" stroke-width=".4"/><circle cx="${x + 1.6}" cy="${cy + h + .6}" r="1.9" fill="${G}" stroke="${goldD}" stroke-width=".4"/><rect x="${x + 1}" y="${cy - 3.4}" width="5.4" height="6.8" rx="1.2" fill="${G}" stroke="${goldD}" stroke-width=".4"/>`;
+  const motes = (x0, x1) => sf && !T ? [0.25, 0.5, 0.72, 0.9].map((f, i) => { const x = x0 + (x1 - x0) * f, y = cy + (i % 2 ? 6.5 : -7), r = i % 2 ? 1.1 : 1.5; return `<path d="M${x} ${y - r * 2} L${x + r * .5} ${y - r * .5} L${x + r * 2} ${y} L${x + r * .5} ${y + r * .5} L${x} ${y + r * 2} L${x - r * .5} ${y + r * .5} L${x - r * 2} ${y} L${x - r * .5} ${y - r * .5} Z" fill="${glow}" opacity=".85"/>`; }).join("") : "";
+  // a straight double-edged blade: base x0, length L, half-width w, fuller to f of the length
+  const blade = (x0, L, w, f = 0.62, tipL = 14) => { const x1 = x0 + L, xt = x1 - tipL;
+    const P = `M${x0} ${cy - w} L${xt} ${cy - w * .72} L${x1} ${cy} L${xt} ${cy + w * .72} L${x0} ${cy + w} Z`;
+    return `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/>
+      <path d="M${x0 + 3} ${cy - w * .18} L${x0 + L * f} ${cy - w * .12} L${x0 + L * f + 6} ${cy} L${x0 + L * f} ${cy + w * .12} L${x0 + 3} ${cy + w * .18} Z" fill="${lo}" opacity=".55"/>
+      <path d="M${x0 + 1} ${cy - w + .6} L${xt} ${cy - w * .72 + .5} L${x1 - 1.5} ${cy - .2}" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/>${motes(x0, x1)}`; };
+  let g = "";
+  if (sh === "long" || sh === "bastard" || sh === "great" || sh === "arming") {
+    const P = { arming: [8, 16, 28, 118, 4.6], long: [8, 16, 31, 140, 5], bastard: [8, 16, 38, 138, 5.2], great: [7, 16, 44, 146, 6] }[sh];
+    const [px, g0, g1, L, w] = P, pr = sh === "great" ? 5.2 : 4.4; g = pommel(g0 - 4 - pr + 1, pr) + grip(g0 - 4, g1, 2.6) + blade(g1 + 5, L, w) + guard(g1, sh === "great" ? 11.5 : sh === "arming" ? 8 : 9.5) + (sh === "great" ? `<path d="M${g1 + 18} ${cy - w} l2.6 -2.4 l1.2 2.4 z M${g1 + 18} ${cy + w} l2.6 2.4 l1.2 -2.4 z" fill="${G}" stroke="${goldD}" stroke-width=".4"/>` : "");
+  } else if (sh === "falchion") {
+    const x0 = 30, x1 = 168, P = `M${x0} ${cy - 3.6} L${x1 - 26} ${cy - 5.6} Q${x1 - 6} ${cy - 6.5} ${x1} ${cy - 3} L${x1 - 14} ${cy + 1} Q${x1 - 50} ${cy + 9.5} ${x0} ${cy + 4.2} Z`;
+    g = pommel(10, 4.2) + grip(14, 28, 2.6) + guard(28, 8) + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy - 3} L${x1 - 26} ${cy - 5} Q${x1 - 7} ${cy - 5.8} ${x1 - 1.5} ${cy - 3}" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/><path d="M${x0 + 4} ${cy - .6} L${x0 + 80} ${cy - 1.6}" stroke="${lo}" stroke-width="1.2" opacity=".5"/>${motes(x0, x1)}`;
+  } else if (sh === "dagger") {
+    g = pommel(47, 3.6) + grip(50, 66, 2.3) + blade(70, 80, 4, 0.55, 18) + guard(66, 6.5);
+  } else if (sh === "spear") {
+    const x0 = 112, P = `M${x0} ${cy - 1.8} Q${x0 + 18} ${cy - 8} ${x0 + 36} ${cy - 5} L${x0 + 58} ${cy} L${x0 + 36} ${cy + 5} Q${x0 + 18} ${cy + 8} ${x0} ${cy + 1.8} Z`;
+    g = `<rect x="4" y="${cy - 2.2}" width="110" height="4.4" rx="2" fill="${Wd}"/><rect x="40" y="${cy - 2.6}" width="10" height="5.2" rx="1" fill="${leather}"/><rect x="${x0 - 8}" y="${cy - 3}" width="10" height="6" rx="1.5" fill="${S}" stroke="${lo}" stroke-width=".4"/><rect x="${x0 - 10}" y="${cy - 3.3}" width="2" height="6.6" fill="${G}"/>`
+      + `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".5"/><path d="M${x0 + 2} ${cy} L${x0 + 54} ${cy}" stroke="${lo}" stroke-width="1.1" opacity=".6"/><path d="M${x0 + 2} ${cy - 2} Q${x0 + 18} ${cy - 7.4} ${x0 + 36} ${cy - 4.4} L${x0 + 56} ${cy - .3}" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>${motes(x0, x0 + 58)}`;
+  } else {   // hafted: axe, greataxe, hammer, morningstar
+    const big = sh === "greataxe", hx = big ? 150 : 140;
+    g = `<rect x="${big ? 6 : 26}" y="${cy - 2.4}" width="${hx - (big ? 6 : 26) + 8}" height="4.8" rx="2" fill="${Wd}"/><rect x="${big ? 14 : 30}" y="${cy - 2.8}" width="${big ? 26 : 18}" height="5.6" rx="1.5" fill="${leather}"/>${pommel(big ? 6 : 26, 3)}`;
+    if (sh === "axe" || sh === "greataxe") { const s2 = big ? 1.35 : 1, P = big ? `M${hx} ${cy - 4} L${hx + 6 * s2} ${cy - 5} Q${hx + 12 * s2} ${cy - 13 * s2} ${hx + 24 * s2} ${cy - 15 * s2} Q${hx + 17 * s2} ${cy} ${hx + 24 * s2} ${cy + 15 * s2} Q${hx + 12 * s2} ${cy + 13 * s2} ${hx + 6 * s2} ${cy + 5} L${hx} ${cy + 4} Z`
+        : `M${hx} ${cy - 4} L${hx + 9} ${cy - 5.5} Q${hx + 15} ${cy - 9} ${hx + 21} ${cy - 11} Q${hx + 18} ${cy + 1} ${hx + 25} ${cy + 15} Q${hx + 15} ${cy + 13} ${hx + 9} ${cy + 5} L${hx} ${cy + 4} Z`;
+      g += `${sf ? `<path d="${P}" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<path d="${P}" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="${big ? `M${hx + 24 * s2} ${cy - 15 * s2} Q${hx + 17 * s2} ${cy} ${hx + 24 * s2} ${cy + 15 * s2}` : `M${hx + 21} ${cy - 11} Q${hx + 18} ${cy + 1} ${hx + 25} ${cy + 15}`}" stroke="#fff" stroke-width=".9" fill="none" opacity=".8"/><rect x="${hx - 2}" y="${cy - 5}" width="8" height="10" rx="1.5" fill="${S}" stroke="${lo}" stroke-width=".4"/>${big ? `<path d="M${hx - 2} ${cy - 3} L${hx - 12} ${cy - 9} Q${hx - 9} ${cy} ${hx - 12} ${cy + 9} L${hx - 2} ${cy + 3} Z" fill="${S}" stroke="${lo}" stroke-width=".5"/>` : ""}${motes(hx, hx + 26 * s2)}`; }
+    else if (sh === "hammer") g += `${sf ? `<rect x="${hx - 3}" y="${cy - 9}" width="14" height="18" fill="${glow}" filter="url(#${id}f)" opacity=".7"/>` : ""}<rect x="${hx - 3}" y="${cy - 9}" width="14" height="18" rx="2" fill="${S}" stroke="${lo}" stroke-width=".6"/><path d="M${hx - 3} ${cy - 9} L${hx - 14} ${cy} L${hx - 3} ${cy + 9}" fill="${S}" stroke="${lo}" stroke-width=".5"/><rect x="${hx + 11}" y="${cy - 7}" width="4" height="14" rx="1" fill="${mid}"/><path d="M${hx - 1} ${cy - 8} H${hx + 9}" stroke="#fff" stroke-width=".8" opacity=".7"/>${motes(hx - 10, hx + 16)}`;
+    else { const cx2 = hx + 10; let sp = ""; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = cx2 + Math.cos(a) * 9, y = cy + Math.sin(a) * 9, x2 = cx2 + Math.cos(a) * 14, y2 = cy + Math.sin(a) * 14; sp += `<path d="M${x - Math.sin(a) * 2} ${y + Math.cos(a) * 2} L${x2} ${y2} L${x + Math.sin(a) * 2} ${y - Math.cos(a) * 2} Z" fill="${S}" stroke="${lo}" stroke-width=".4"/>`; }
+      g += `${sf ? `<circle cx="${cx2}" cy="${cy}" r="12" fill="${glow}" filter="url(#${id}f)" opacity=".6"/>` : ""}${sp}<circle cx="${cx2}" cy="${cy}" r="9" fill="${S}" stroke="${lo}" stroke-width=".6"/><circle cx="${cx2 - 3}" cy="${cy - 3}" r="2.6" fill="#fff" opacity=".45"/>${motes(cx2 - 14, cx2 + 14)}`; }
+  }
+  return `<svg viewBox="0 0 200 40" class="wpnsvg" role="img" aria-label="${esc(o.label || kind || "a weapon")}">${defs}${g}</svg>`;
+}
 function bannerSVG(b, size = 44) {
   if (!b) b = { field: "plain", c1: "sable", c2: "argent", charge: "skull", c3: "bone" };
   const T = k => (C.TINCTURES[k] || C.TINCTURES.sable).hex, id = "sh" + (++bid);
@@ -886,6 +943,14 @@ function handle(a, d, el) {
     case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield, and can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
     case "relieve": if (!s.realm.threats.some(t => t.id === d.id)) return; V.sheet = null; BL._.openEvent(s, "besieged:" + d.id); changed(); return;   // v3.0.4: the besieged pop-up again, from Home or the keep
+    case "deadgar": toast(BL.deadGarrison(s, d.id, +d.n)); changed({ keep: true }); return;   // v3.1.0
+    case "kidhand": deedRes("With your child", () => BL.kidHand(s, +d.id, d.k)); changed({ keep: true }); return;   // v3.1.0
+    case "betroth": if (!window.confirm || window.confirm("Make the promise?")) { deedRes("A betrothal", () => BL.betroth(s, +d.id, d.h)); changed({ keep: true }); } return;   // v3.1.0
+    case "betbreak": if (!window.confirm || window.confirm("Break the betrothal? They'll take it as an insult.")) { deedRes("A broken promise", () => BL.breakBetrothal(s, +d.id)); changed({ keep: true }); } return;
+    case "gwopen": V.gq = d.q; V.sheet = "greatw"; rerender(); return;   // v3.1.0
+    case "gwname": toast(BL.makeGreatWarden(s, d.q, d.id)); V.sheet = null; changed({ keep: true }); return;
+    case "gwrevoke": if (!window.confirm || window.confirm("Strip them of the wardenship?")) { toast(BL.revokeGreatWarden(s, d.q)); V.sheet = null; changed({ keep: true }); } return;
+    case "kneelsum": if (!window.confirm || window.confirm("Summon them to kneel? If they refuse, they'll remember it.")) { deedRes("A summons", () => BL.summonKneel(s, d.h)); changed({ keep: true }); } return;   // v3.1.0
     case "pilseek": deedRes("A Pillar sought", () => BL.pillarSeek(s, +d.id)); changed({ keep: true }); return;   // v3.0.8
     case "sibknight": deedRes("A knighting", () => BL.sibKnight(s, +d.id)); changed({ keep: true }); return;   // v3.0.6
     case "sibgrant": if (!window.confirm || window.confirm("Grant this keep to them?")) { deedRes("Land granted", () => BL.grantLand(s, d.id, d.who)); changed({ keep: true }); } return;

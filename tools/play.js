@@ -440,7 +440,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!s.dead && s.flow === "act" && !s.pending && BL.deadJobs && Math.random() < 0.5) { const J = BL.deadJobs(s).filter(j => j.ok); if (J.length) { BL.deadJob(s, pickR(J).id); resolvePending(s, smart); } }   // v1.6.8: the Unburied's own job
     if (!s.dead && s.flow === "act") { if (!BL.endTurn(s)) throw new Error("couldn't end the season, turn " + s.turn); }
     resolvePending(s, smart);
-    if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn);
+    if (s.flow !== "act" && !s.dead) throw new Error("flow stuck at " + s.flow + " turn " + s.turn + " queue " + JSON.stringify((s.queue || []).slice(0, 4)) + " stack " + (s.stack || []).length + " pending " + (s.pending ? s.pending.type + ":" + (s.pending.id || "") : "-"));
     for (let t = 1; t <= 6; t++) if (s.title >= t && T.title[t] == null) T.title[t] = s.turn;
     for (let r = 1; r < C.RANKS.length; r++) { T.sw = T.sw || []; if (BL.swordRank(s) >= r && T.sw[r] == null) T.sw[r] = s.turn; }
     JSON.parse(BL.serialize(s));   // must stay serialisable

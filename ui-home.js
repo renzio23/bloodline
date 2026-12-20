@@ -202,7 +202,7 @@ function deadSection(s, mine, tile, detail) {
 function bladeSvg(b) {
   const nm = C.BLADES[b] ? C.BLADES[b].name : b; let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const T = C.BLADES[b] && C.BLADES[b].tainted, steel = T ? "#2a2633" : `hsl(${h},18%,${C.BLADES[b] && C.BLADES[b].forged ? 82 : 74}%)`, glow = T ? "#6d5fb0" : `hsl(${h},70%,70%)`;
-  return `<svg viewBox="0 0 120 22" class="bladesvg" aria-hidden="true"><path d="M30 11 L108 8.5 L117 11 L108 13.5 Z" fill="${steel}" stroke="${glow}" stroke-width=".6"/><path d="M34 11 H106" stroke="${glow}" stroke-width=".7" opacity=".7"/><rect x="25" y="2" width="5" height="18" rx="1.5" fill="#b08a3c"/><rect x="6" y="9" width="19" height="4" rx="1.5" fill="#5a3d26"/><circle cx="5" cy="11" r="3.2" fill="#b08a3c"/></svg>`;
+  return weaponSvg(BL.bladeKind ? BL.bladeKind(b) : "sword", { starfall: 1, tainted: T, hue: h, label: nm, gold: T ? "#6c6078" : null, grip: T ? "#1e1a24" : null });   // v3.1.0
 }
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
 function forgeCard(s) {
@@ -292,7 +292,7 @@ function sheetLegend(s) {
   if (!l) return `<h2>Gone</h2><p class="small muted">They're no longer to be found.</p>${back}`;
   const H = s.realm && s.realm.houses[l.house], p = legP(l), B = BL.buildOf ? C.BUILDS[BL.buildOf(p)] : null, A = BL.armsOf ? BL.armsOf(p) : null, D = BL.beforeDeeds ? BL.beforeDeeds(p) : [];
   return `<h2>${esc(l.name)}</h2><p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>
-    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}</dd>` : ""}<dt>House</dt><dd>${esc(C.HOUSES[l.house].name)}${H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
+    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}${armsSvg(A)}</dd>` : ""}<dt>House</dt><dd>${esc(C.HOUSES[l.house].name)}${H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
     <label class="lab">Known for</label><p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>${D.slice(1).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}${back}`;
 }
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the

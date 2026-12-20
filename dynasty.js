@@ -274,7 +274,7 @@ function kidMatch(s, k, o) {
   return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${sur}`, sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
 }
 BL.kidMatches = function (s, k) {
-  if (!k || !k.alive || k.out || k.spouse || k.ward || BL.kidAge(s, k) < C.ADULT) return [];
+  if (!k || !k.alive || k.out || k.spouse || k.ward || k.betrothed || BL.kidAge(s, k) < C.ADULT) return [];
   const yr = Math.floor(s.turn / 4);
   if (k.mx && k.mx.y === yr) return k.mx.list;
   const L = [], H = Object.keys(C.HOUSES).filter(h => houseOk(s, h));
@@ -503,6 +503,8 @@ function dynSeason(s) {
     const a = BL.kidAge(s, k);
     if (a < 5 && chance(s, 0.006)) s.queue.push("child_sick:" + k.id);
     if (s.season === 0 && (s.turn - k.born) / 4 === C.ADULT) s.queue.push("coming_of_age:" + k.id);
+    if (k.betrothed && s.realm && (!s.realm.houses[k.betrothed.h] || s.realm.houses[k.betrothed.h].war)) { say(s, `${k.name}'s betrothal to House ${C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?"} dies with the war between you.`); k.betrothed = null; }
+    if (k.betrothed && a >= C.ADULT && !k.ward) betrothWed(s, k);   // v3.1.0: the promise kept
     if (k.ward) { const W = s.realm.houses[k.ward]; if (!W || !BL.houseHoldings(s, k.ward).length) { k.ward = null; continue; } if (W.war && !k.warned) { k.warned = 1; s.queue.push("ward_hostage:" + k.id); } if (a >= C.ADULT) { say(s, `${k.name} comes home from House ${C.HOUSES[k.ward].name}, grown.`); k.wardOf = k.ward; k.ward = null; } }
     if (a >= C.ADULT && D.heir && D.heir !== k.id && k.resent > 0 && k.resent < 100) k.resent = clamp(k.resent + 0.5, 0, 100);
   }
@@ -602,6 +604,77 @@ BL.peaceMarry = function (s, k, h) {
   k.mx = { y: Math.floor(s.turn / 4), list: [m] }; if (BL.heir(s) !== k) k.way = k.sex === "f" ? "out" : (k.way || "in");
   const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);   // the match is the peace: nothing extra to smooth
   return BL.wedKid(s, k.id, m.id);
+};
+
+/* ================= v3.1.0 (Renzio: "Betrothals") =================
+   Promise a child of 3 to 15 to a great house: the house thinks better of you at once (+12), counts as kin (they may send men
+   when you call the banners), and won't easily march on you. When the child comes of age the wedding happens (your heir marries
+   in; another child goes by their way, in or out). Breaking it is an insult (-35, infamy +3; a proud house may march). If the house
+   falls or goes to war with you, the promise dies with it. One betrothal to a house at a time. */
+BL.betrothHouses = (s, k) => Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && !C.HOUSES[h].crown && !BL.kids(s).some(x => x !== k && x.betrothed && x.betrothed.h === h));
+BL.canBetroth = function (s, k) {
+  if (!k || !k.alive || k.out || k.spouse || k.ward) return "Not free to promise.";
+  if (k.betrothed) return `Already promised to House ${C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?"}.`;
+  const a = BL.kidAge(s, k); if (a < 3) return "Too young even to promise."; if (a >= C.ADULT) return "Grown: find them a match instead.";
+  if (s.title < 4) return "Great houses only promise their children to lords.";
+  return "";
+};
+BL.betroth = function (s, id, h) {
+  const k = BL.kidById(s, id), why = BL.canBetroth(s, k); if (why) return why;
+  if (!BL.betrothHouses(s, k).includes(h)) return "That house won't make the promise now.";
+  const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 20 : 0; if (W.op < need - 30) return `House ${C.HOUSES[h].name} thinks too little of you (${Math.round(W.op)}).`;
+  const sex = k.sex === "f" ? "m" : "f", nm = `${pick(s, C.NAMES[sex])} ${C.HOUSES[h].name}`;
+  k.betrothed = { h, name: nm, at: s.turn }; W.op = clamp(W.op + 12, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 4);
+  const D = s.dyn; D.ties = D.ties || []; if (!D.ties.includes(h)) D.ties.push(h);
+  chron(s, `${k.name} was promised to ${nm} of House ${C.HOUSES[h].name}.`, true);
+  return `Before witnesses, ${k.name} is promised to ${nm} of House ${C.HOUSES[h].name}. They'll marry when ${k.name.split(" ")[0]} comes of age. House ${C.HOUSES[h].name} is kin now (+12).`;
+};
+BL.breakBetrothal = function (s, id) {
+  const k = BL.kidById(s, id); if (!k || !k.betrothed) return ""; const h = k.betrothed.h, W = s.realm.houses[h]; k.betrothed = null;
+  if (s.dyn.ties) s.dyn.ties = s.dyn.ties.filter(x => x !== h || BL.kids(s).some(y => y.married && y.married.house === h) || BL.kids(s).some(y => y.spouse && y.spouse.house === h));
+  if (!W) return "The promise is broken."; W.op = clamp(W.op - 35, -100, 100); s.infamy += 3;
+  chron(s, `Broke ${k.name}'s betrothal to House ${C.HOUSES[h].name}.`, true);
+  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.4 && chance(s, 0.3) && BL.declareWar) { BL.declareWar(s, h); return `You break the promise. House ${C.HOUSES[h].name} calls it what it is, an insult, and calls its banners.`; }
+  return `You break the promise. House ${C.HOUSES[h].name} won't forget it (-35). +3 infamy.`;
+};
+function betrothWed(s, k) {
+  const B = k.betrothed, h = B.h, W = s.realm.houses[h]; k.betrothed = null;
+  if (!W || !BL.houseHoldings(s, h).length || W.war) { say(s, `${k.name}'s betrothal to House ${C.HOUSES[h] ? C.HOUSES[h].name : "?"} dies with the war between you.`); return; }
+  const m = kidMatch(s, k, { house: h, name: B.name, rel: `promised since ${k.name.split(" ")[0]} was small`, dowry: 0 });
+  k.mx = { y: Math.floor(s.turn / 4), list: [m] }; const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);
+  say(s, `The promise kept: ${BL.wedKid(s, k.id, m.id)}`);
+}
+
+/* ================= v3.1.0 (Renzio: "Raise your heir by hand") =================
+   A child of 6 to 15 can be raised by you, not only a tutor: one of your actions a season, once a child a season. Four ways:
+   the yard (sword, might, agility), your council (presence, cunning), riding your lands with you (presence, will, and the lords
+   see them), and, if you have the pact, the dark (arcana, will; they may let it slip). Every lesson draws them closer (+4 love).
+   Four lessons of one kind and they take on its mark: brave, shrewd, strategist or gifted (if they have room for a trait). */
+C.HAND = {
+  yard: { name: "The yard", desc: "Sword in hand, with you.", stats: { might: 0.35, agility: 0.35 }, sword: 25, trait: "brave", line: "You put a practice sword in their hand and don't let them stop until the light goes." },
+  council: { name: "Your council", desc: "At your side, listening.", stats: { presence: 0.35, cunning: 0.35 }, trait: "shrewd", line: "They sit at your elbow through a whole council, and ask the right question after." },
+  lands: { name: "Ride your lands", desc: "The lords see them.", stats: { presence: 0.3, will: 0.3 }, trait: "strategist", lords: 1, line: "You ride the bounds together, keep to keep. The lords meet the child who'll rule them one day." },
+  dark: { name: "The dark", desc: "In secret: what you are.", stats: { arcana: 0.45, will: 0.25 }, trait: "gifted", secret: 1, line: "Below the chapel stair, by one candle, you show them what the dead will do for you." }
+};
+BL.canKidHand = function (s, k) {
+  if (!k || !k.alive || k.ward || k.out) return "Not here to teach."; const a = BL.kidAge(s, k);
+  if (a < 6) return "Too young yet."; if (a >= C.ADULT) return "Grown.";
+  if (k.handT === s.turn) return "You spent time with them this season.";
+  if (BL.slotsLeft && BL.slotsLeft(s) < 1) return "No actions left this season.";
+  return "";
+};
+BL.kidHand = function (s, id, kind) {
+  const k = BL.kidById(s, id), H = C.HAND[kind], why = BL.canKidHand(s, k); if (why) return why; if (!H) return "";
+  if (H.secret && !s.origin) return "";
+  BL.used(s).h += 1; k.handT = s.turn; k.hand = k.hand || {}; k.hand[kind] = (k.hand[kind] || 0) + 1;
+  for (const st in H.stats) k.pot[st] = clamp(k.pot[st] + H.stats[st], 1, 20);
+  if (H.sword) k.sword = Math.min(C.SWORD_XP[3], (k.sword || 0) + H.sword + Math.round((s.hero.sword || 0) * 0.01));
+  k.love = clamp((k.love || 60) + 4, 0, 100);
+  let t = `${H.line} ${k.name.split(" ")[0]} ${k.love >= 80 ? "would follow you anywhere" : "is closer to you for it"}.`;
+  if (H.lords && s.realm) for (const id2 of BL.sworn(s)) if (chance(s, 0.3)) BL.sworn && (s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op + 1, 0, 100));
+  if (H.secret) { k.knows = 1; if (chance(s, 0.08)) { t += ` ${gain(s, { suspicion: 6 })}: a maid saw the light under the door.`; } }
+  if (k.hand[kind] === 4 && !k.traits.includes(H.trait) && k.traits.length < 2 && C.TRAITS[H.trait]) { k.traits.push(H.trait); t += ` It's in them now: ${C.TRAITS[H.trait].name.toLowerCase()}.`; chron(s, `${k.name} became ${C.TRAITS[H.trait].name.toLowerCase()}, raised by your hand.`); }
+  return t;
 };
 
 if (typeof module !== "undefined" && module.exports) module.exports = BL;

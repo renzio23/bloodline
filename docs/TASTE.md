@@ -18,6 +18,9 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 - Honours are earned: the Pillars (his Kingsguard) shouldn't be "easy as pie" before you're King. A King's gold reflects how well he runs the realm.
 - Geography reads clearly: the north is one house (Garrow).
 
+- Ruthlessness is a real option with a real price: "like how Tywin obliterated House Reyne" (make an example: fear, a song, infamy).
+- The pact is his alone: no rival dynasty with the same power.
+
 ## 4. Control, with choices that matter
 - He wants to steer: swap lords at a siege ("swap shifts"), call banners against trouble, choose how to meet a relief army.
 - Offer options; he picks. Big core-loop or lore changes go to him first.

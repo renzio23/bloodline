@@ -280,5 +280,34 @@ BL.autoSend = function (s, target) {
   const t = BL.sendCampaign(s, { lord: id, target, orders: "careful" }); say(s, `Standing orders: ${t}`); return true;
 };
 
+/* ================= v3.1.0 (Renzio: "F. Summon a house to kneel") =================
+   The throne card says the houses that hold out can be won "by war or terms". Terms: as King, summon a house to bend the knee.
+   They kneel if they think well of you (opinion 50+ is likely) or if you're far stronger; otherwise they refuse, think less of you
+   (-10), and a proud house (their opinion under -20 and strong enough) may take it as a declaration. Once a year a house. */
+BL.kneelOdds = function (s, h) {
+  const W = s.realm.houses[h], ratio = BL.yourStrength(s) / Math.max(1, BL.houseStrength(s, h));
+  return clamp(0.05 + Math.max(0, W.op) / 80 + Math.max(0, ratio - 1) * 0.12 + (BL.isAlly && BL.isAlly(s, h) ? 0.15 : 0), 0.03, 0.95);
+};
+BL.canSummonKneel = function (s, h) {
+  const K = s.crown, W = s.realm && s.realm.houses[h];
+  if (!(s.title >= 6 && K && K.house === "you")) return "Only a King can summon a house to kneel.";
+  if (!W || !BL.houseHoldings(s, h).length) return "They hold nothing.";
+  if (W.war) return "You're at war with them: win it, or make peace first.";
+  if (W.kneelAsk && s.turn - W.kneelAsk < 4) return "You summoned them this year. They're still deciding how to refuse.";
+  return "";
+};
+BL.summonKneel = function (s, h) {
+  const why = BL.canSummonKneel(s, h); if (why) return why;
+  const W = s.realm.houses[h], H = C.HOUSES[h]; W.kneelAsk = s.turn; const p = BL.kneelOdds(s, h);
+  if (chance(s, p)) {
+    for (const id of BL.houseHoldings(s, h)) { const r = s.realm.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: H.head, sex: /^Lady /.test(H.head) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: H.name, banner: H.banner, head: h }; r.lord.op = clamp(35 + W.op / 4, 15, 70); r.lord.kneeled = h; }
+    chron(s, `House ${H.name} bent the knee to your summons.`, true); if (BL.news) BL.news(s, `House ${H.name} kneels to the crown.`); if (BL.checkHighLord) BL.checkHighLord(s);
+    return `${H.head} comes to Kingsreach and kneels before the throne. House ${H.name} and every lord sworn to it are yours.`;
+  }
+  W.op = clamp(W.op - 10, -100, 100);
+  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.5 && chance(s, 0.35)) { const t = BL.declareWar ? BL.declareWar(s, h) : ""; W.war = 1; return `${H.head} sends your herald back with an answer in iron: House ${H.name} will not kneel, and calls its banners. ${t}`.trim(); }
+  return `${H.head} sends regrets, and a gift too small to be anything but an answer. House ${H.name} won't kneel yet (-10).`;
+};
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

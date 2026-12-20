@@ -229,6 +229,7 @@ function renderSheet(name) {
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
+  else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);

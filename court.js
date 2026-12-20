@@ -714,5 +714,45 @@ BL.pillarSeek = function (s, id) {
   return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. A candidate for your Pillars again.` : `${p.name} hears you out, and takes your hand. A candidate for your Pillars again, when a seat is open.`;
 };
 
+/* ================= v3.1.0 (Renzio: "Wardens of the realm") =================
+   As King, name a Warden for each quarter of the realm: the North (Kessmoor, the Wintermarch), the West (the Riverholds, the
+   Saltreach), the South (Sunvale, Duskmere), the East (the Greyspine). A sworn lord with land there. The honour: +25 opinion;
+   the other lords of that quarter feel passed over (-8). The duty: each season he puts down trouble anywhere in his quarter
+   (like a province warden) and rides himself to break a siege of your keeps there. Stripping him of it: -35, and the realm notes it. */
+C.REALM_QUARTERS = { north: { name: "the North", provs: ["kess", "winter"] }, west: { name: "the West", provs: ["river", "salt"] }, south: { name: "the South", provs: ["sun", "dusk"] }, east: { name: "the East", provs: ["spine"] } };
+const isKing = s => s.title >= 6 && s.crown && s.crown.house === "you";
+BL.greatWarden = (s, q) => s.court && s.court.great && s.court.great[q];
+BL.greatCands = (s, q) => BL.sworn(s).filter(id => C.REALM_QUARTERS[q].provs.includes(HD(id).prov)).sort((a, b) => (s.realm.hold[b].levy || 0) - (s.realm.hold[a].levy || 0));
+BL.makeGreatWarden = function (s, q, hid) {
+  if (!isKing(s)) return "Only a King names the Wardens of the realm.";
+  const Q = C.REALM_QUARTERS[q], r = s.realm.hold[hid]; if (!Q || !r || r.liege !== "you" || !r.lord || !Q.provs.includes(HD(hid).prov)) return "";
+  const K = s.court; K.great = K.great || {}; const old = K.great[q];
+  if (old === hid) return "";
+  if (old && s.realm.hold[old] && s.realm.hold[old].lord) s.realm.hold[old].lord.op = clamp(s.realm.hold[old].lord.op - 30, 0, 100);
+  K.great[q] = hid; r.lord.op = clamp(r.lord.op + 25, 0, 100);
+  for (const id of BL.greatCands(s, q)) if (id !== hid && id !== old) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 8, 0, 100);
+  chron(s, `Named ${r.lord.name} Warden of ${Q.name}.`, true);
+  return `${r.lord.name} kneels and rises Warden of ${Q.name}. ${Q.name.replace(/^the /, "The ")}'s trouble and its sieges are ${r.lord.sex === "f" ? "hers" : "his"} to answer now. The other lords there feel passed over (-8)${old ? `, and ${s.realm.hold[old] && s.realm.hold[old].lord ? s.realm.hold[old].lord.name : "the old Warden"} won't forget it` : ""}.`;
+};
+BL.revokeGreatWarden = function (s, q) {
+  const K = s.court, id = K && K.great && K.great[q]; if (!id) return ""; delete K.great[q];
+  const L = s.realm.hold[id] && s.realm.hold[id].lord; if (L) L.op = clamp(L.op - 35, 0, 100);
+  for (const k of BL.sworn(s)) s.realm.hold[k].lord.op = clamp(s.realm.hold[k].lord.op - 2, 0, 100);
+  return `${L ? L.name : "The Warden"} is stripped of ${C.REALM_QUARTERS[q].name}. Every lord takes note.`;
+};
+function greatSeason(s) {
+  const K = s.court, R = s.realm; if (!K || !K.great || !R) return;
+  for (const q of Object.keys(K.great)) {
+    const id = K.great[q], r = R.hold[id], Q = C.REALM_QUARTERS[q];
+    if (!r || r.liege !== "you" || !r.lord || !isKing(s)) { delete K.great[q]; continue; }
+    for (const t of BL.troubles(s)) if (Q.provs.includes(HD(t).prov) && R.hold[t].lord && chance(s, 0.4)) BL.clearTrouble(s, t, `by ${r.lord.name}, Warden of ${Q.name}`);
+    if (BL.inField && BL.inField(s, id)) continue;
+    const th = R.threats.find(t => Q.provs.includes(HD(t.id).prov) && t.id !== id && !R.campaigns.some(c => c.target.kind === "threat" && c.target.id === t.id));
+    if (th && BL.sendCampaign) { const m = BL.sendCampaign(s, { lord: id, target: { kind: "threat", id: th.id }, orders: "careful" }); if (R.campaigns.some(c => c.lord === id)) say(s, `${r.lord.name}, Warden of ${Q.name}, rides to break the siege of ${C.HOLDINGS[th.id].name}.`); }
+  }
+}
+const _rsG = BL.realmSeason;
+BL.realmSeason = function (s) { _rsG(s); greatSeason(s); };
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
