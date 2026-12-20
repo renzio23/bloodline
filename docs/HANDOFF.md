@@ -19,7 +19,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
-## v3.0.0 (20 Dec; not pushed): Bloodline 3.0, the ultimate polish
+## v3.0.1 built (20 Dec; not pushed): more trade routes; banners against trouble
+- Renzio (playtest, High Lord with 3 routes): "Only 3?" depth.js: routes by rank Lord 3, High Lord 4, King 6 (were 2/3/4), plus one for each town or city you hold yourself, up to 2 (`BL.routeBase`, `BL.routeTowns`, `BL.routeCap`). The card says it in a line: "Routes: 3 of 4 (High Lord 4; each town you hold adds one, up to 2)"; the war and merchants' guild notes moved behind (i).
+- Renzio: "when I deal with trouble myself I should be able to call my banners; it isn't a solo deed". The trouble picker has a "Call your banners · about N men" toggle (`V.trBan`, tap `trban`); realm.js ACT.trouble calls them (`callBanners`, the same answers as war: half, a price, refusals, a lord with trouble of his own stays home; each lord -3 opinion) and they fight as allies; their losses come off their keeps' levies (realm.js already does this for any battle outside a war). Deeds stay your own men, as he asked before.
+- Gate: modcheck clean, 15 phone tests passed (length 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors (the saves step re-run after the cloud box restarted mid-gate).
+
+## v3.0.0 (20 Dec; LIVE): Bloodline 3.0, the ultimate polish
 - Renzio: "This update should be 3.0". The version is v3.0.0; the steps below (v2.8.22-v2.8.31) are what's in it. Only the version declarations changed (`sh tools/bump.sh 2.8.31 3.0.0`); saves keep their own format number (`BL.SAVE_V`), so every old save loads as before.
 - Gate on 3.0.0: modcheck clean, 15 phone tests passed (length 81 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught errors, 64 saves 0 errors.
 

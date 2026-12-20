@@ -297,7 +297,11 @@ C.GUILDS = {
   masons: { name: "Masons' guild", desc: "Every building costs a fifth less." },
   weavers: { name: "Weavers' guild", desc: "Rents from the town +15%; the town's lord and people love you." }
 };
-BL.routeCap = s => s.title >= 6 ? 4 : s.title >= 5 ? 3 : s.title >= 4 ? 2 : 0;
+// v3.0.1 (Renzio: "Only 3?"): more routes, and the count explains itself: by rank (Lord 3, High Lord 4, King 6) and one more
+// for each town or city you hold yourself, their markets (up to 2 more)
+BL.routeBase = s => s.title >= 6 ? 6 : s.title >= 5 ? 4 : s.title >= 4 ? 3 : 0;
+BL.routeTowns = s => Math.min(2, BL.direct(s).filter(id => ["town", "city"].includes(C.HOLDINGS[id].kind)).length);
+BL.routeCap = s => BL.routeBase(s) ? BL.routeBase(s) + BL.routeTowns(s) : 0;
 BL.routeCost = (s, h) => Math.round(200 + BL.houseStrength(s, h) * 0.006);
 BL.routeIncome = (s, h) => Math.round(Math.min(420, 50 + BL.houseStrength(s, h) * 0.004) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1));
 BL.routeTargets = s => Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]);
