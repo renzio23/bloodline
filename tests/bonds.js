@@ -18,13 +18,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.0.4"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.0.5"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
       BL.foundHouse(s, "Ashborne", "We hold.", s.company.banner); s.pool.infantry = 900; BL.recruit(s, "infantry", 600, null, 1); s.hero.sword = 1600; s.queue = []; s.pending = null;
       for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0);
-      for (const h in window.BLC.HOUSES) if (s.realm.houses[h]) s.realm.houses[h].op = 70; for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = 70; BL.refreshCourt(s); window.__BL_UI.render(); });
+      for (const h in window.BLC.HOUSES) if (s.realm.houses[h]) s.realm.houses[h].op = 70; for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = 70; BL.refreshCourt(s); s.title = Math.max(s.title, 5); s.renown = Math.max(s.renown, 200); s.gold = Math.max(s.gold, 3000); window.__BL_UI.render(); });   // v3.0.5: three seats (High Lord) and the renown and gold a ceremony needs
     // sparring on the train sheet
     { const g = page.locator('[data-a="grp"]'), n = await g.count(); for (let i = 0; i < n; i++) { if (await page.locator('#sheet:not([hidden])').count()) await back(); await g.nth(i).click(); await page.waitForTimeout(80); if (await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').count()) break; }
       await page.locator('#sheet [data-a="tile"][data-id="train_sword"]').first().click(); await page.waitForTimeout(150); }
@@ -56,7 +56,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend === "lance")))) errors.push(`${tag}: asking for the River Lance never worked`);
     await back(); await shot("03-pillars");
     // First Pillar at Lord: needs two Pillars
-    await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; if (w) window.BL.swear(s, w.id); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; s.court.sworeAt = -1; if (w) { const r = window.BL.swear(s, w.id); if (!s.court.wall.includes(w)) { s.court.sworeAt = -1; window.BL.swear(s, (s.court.wallC.find(x => !window.BL.wallWilling(s, x)) || w).id); } } window.__BL_UI.render(); });
     // v1.8.15: a Details button opens the Pillar's page: weapon, before the Pillars, in your Pillars, and the actions
     if (!(await has('[data-a="pillar"]'))) errors.push(`${tag}: no Details on a Pillar`);
     else { await page.locator('[data-a="pillar"]').last().scrollIntoViewIfNeeded(); await shot("03a-pillar-rows"); await page.locator('[data-a="pillar"]').last().click(); await page.waitForTimeout(150);

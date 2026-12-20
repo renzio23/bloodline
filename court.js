@@ -61,7 +61,7 @@ function kinFix(s) {
 }
 BL.seatsFor = s => s.title < 4 ? [] : Object.keys(C.SEATS).filter(k => s.title >= C.SEATS[k].from);
 BL.seatName = (s, k) => (s.title < 6 && C.SEATS[k].lordName) || C.SEATS[k].name;
-BL.wallSeats = s => s.title >= 6 ? 7 : s.title >= 4 ? 3 : 0;
+BL.wallSeats = s => s.title >= 6 ? 7 : s.title >= 5 ? 3 : s.title >= 4 ? 1 : 0;   // v3.0.5 (Renzio: "not easy as pie before I'm King"): Lord 1, High Lord 3, King 7 (was 3/3/7)
 BL.wallTier = b => C.WALL_TIERS.filter(t => b >= t[0]).pop()[1];
 BL.wallById = (s, id) => s.court && s.court.wall.find(w => w.id === id);
 const nid = s => s.court.next++;

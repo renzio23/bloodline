@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.0.4"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.0.5"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -92,7 +92,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await openWall(); await shot("05-wall-sheet");
     // v1.3.8: vetting opens a proper pop-up; Back returns to the candidates
     await tap('#sheet [data-a="vet"][data-h="spy"]'); await shot("06-wall-vetted"); await tap('[data-a="vetback"]'); await tap('#sheet [data-a="vet"][data-h="ask"]'); await tap('[data-a="vetback"]');
-    await tap('[data-a="swear"]'); await openWall(); await tap('#sheet [data-a="swear"]');
+    await tap('[data-a="swear"]'); await page.evaluate(() => { const s = window.__BL_UI.S; s.court.sworeAt = -1; s.court.wallSeatsTest = 1; window.BL._wallSeats0 = window.BL._wallSeats0 || window.BL.wallSeats; window.BL.wallSeats = st => Math.max(3, window.BL._wallSeats0(st)); for (const w of s.court.wallC) w.bond = Math.max(w.bond || 0, 50); window.__BL_UI.render(); });   // v3.0.5: a Lord keeps one Pillar now; this test checks two oaths
+    await openWall(); await tap('#sheet [data-a="swear"]');
     await resolve(); if (await page.locator('#sheet [data-a="close"]').count() && await page.locator("#sheet:not([hidden])").count()) await page.locator('#sheet [data-a="close"]').first().click(); { const pill = page.locator('[data-a="sec"][data-t="court"][data-v="wall"]'); if (await pill.count()) await pill.first().click(); await page.waitForTimeout(80); } if (await page.locator('[data-a="wallopen"]').count()) await page.locator('[data-a="wallopen"]').first().scrollIntoViewIfNeeded(); await shot("07-wall-card");
     // prisoners and the approval list
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.addPrisoner(s, { name: "Lord Corwin Vane", kind: "lord", house: "talbrook", val: 700 }); BL.addPrisoner(s, { name: "Lady Isolde Talbrook", sex: "f", kind: "head", house: "talbrook", val: 3000 });

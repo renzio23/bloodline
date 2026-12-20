@@ -250,5 +250,32 @@ function legendSeason(s) {   // a legend who joined from another house talks to 
 }
 
 BL._evmap = null;
+/* ================= v3.0.5 (Renzio: "it shouldn't be easy as pie to swear anyone into my Pillars when I'm not even King") =================
+   Seats: a Lord keeps 1 Pillar, a High Lord 3, a King 7 (Pillars sworn before keep their seats). Swearing is a ceremony: arms
+   and armour (100 gold) and one oath a season. And they must be willing: your own captains, lieutenants and veterans once
+   their bond is 40+, a lord's son or daughter once that lord's opinion of you is 50+, knights you raised or kin at once,
+   a legend as before (their vow, or beaten), and a stranger (a tourney champion, a younger son) only to a name with 150 renown. */
+C.SWEAR_COST = 100;
+const liveBond = (s, w) => { if (w.capId) { const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (co) return co.captain.bond || 0; }
+  if (w.ownKind === "lt") { const c = s.companies.find(x => x.id === w.ownCo), l = c && (c.lts || []).find(x => x.id === w.ownId); if (l) return l.bond || 0; }
+  if (w.ownKind === "vet") { const v = ((s.realm && s.realm.standouts) || []).find(x => x.id === w.ownId); if (v) return v.bond || 0; }
+  return w.bond || 0; };
+BL.wallWilling = function (s, w) {
+  const K = s.court; if (!w) return "They're gone.";
+  if (K.wall.length >= BL.wallSeats(s)) return `Every seat is taken (${BL.wallSeats(s)}). ${s.title < 5 ? "A High Lord keeps three Pillars, a King seven." : s.title < 6 ? "A King keeps seven." : ""}`.trim();
+  if (K.sworeAt === s.turn) return "One oath a season: the vigil takes the night, the oath the morning.";
+  if (s.gold < C.SWEAR_COST) return `The arms and armour for the oath cost ${C.SWEAR_COST} gold.`;
+  if (w.legend || w.kin || w.squire) return "";
+  if (w.capId || w.ownId) { const b = Math.round(liveBond(s, w)); return b >= 40 ? "" : `Not ready to give you their life (bond ${b} of 40).`; }
+  if (w.fromLord) { const r = s.realm && s.realm.hold[w.fromLord], L = r && r.lord; if (!L || r.liege !== "you") return "Their father is no longer sworn to you."; const o = Math.round(L.op); return o >= 50 ? "" : `${L.name} won't give a child to your service yet (opinion ${o} of 50).`; }
+  if (/squire|your heir|your (son|daughter)|your kin/i.test(w.src || "")) return "";
+  return s.renown >= 150 ? "" : `They'll swear only to a name with more renown (${Math.floor(s.renown)} of 150).`;
+};
+const _sw5 = BL.swear;
+BL.swear = function (s, cid) {
+  const K = s.court, w = K.wallC.find(x => x.id === +cid), why = BL.wallWilling(s, w); if (why) return why;
+  const t = _sw5(s, cid); if (K.wall.includes(w)) { s.gold -= C.SWEAR_COST; K.sworeAt = s.turn; return `${t} (${C.SWEAR_COST} gold for arms and armour.)`; } return t;
+};
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
