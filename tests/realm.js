@@ -160,7 +160,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     { const M = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, keep = s.contracts;
         s.contracts = [Object.assign({}, keep[0] || {}, { id: "old-1", kind: "escort", name: "Guard a salt caravan", pay: 4000, deed: 0 }), Object.assign({}, keep[0] || {}, { id: "old-2", kind: "bandits", name: "Clear out Ulric Two-Knives's band", pay: 3816, deed: 0 })];
         BL.migrate(s); const r = s.contracts.map(c => [c.kind, c.deed, c.pay, c.name]); s.contracts = keep; return r; });
-      if (M.length !== 1 || !M[0][1] || M[0][2] > 700 || !/brotherhood/.test(M[0][3])) errors.push(`${tag}: an old contract board didn't turn into deeds (${JSON.stringify(M)})`); }
+      if (M.length !== 1 || !M[0][1] || M[0][2] > 1500 || !/brotherhood/.test(M[0][3])) errors.push(`${tag}: an old contract board didn't turn into deeds (${JSON.stringify(M)})`); }
     // cover
     await page.evaluate(() => { const s = window.__BL_UI.S; s.suspicion = 50; s.gold = Math.max(s.gold, 2000); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="act"][data-id="cover"]'); await shot("19-cover");

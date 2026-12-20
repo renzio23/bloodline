@@ -20,7 +20,7 @@ module.exports = function phone(page, opt = {}) {
     // v1.6.1: a results pop-up (after a deed) sits over everything; close it unless the target is in it (Back may reopen the sheet it came from)
     for (let i = 0; i < 3 && (await loc("#sheet:not([hidden]) .lt-head").count()) && !(await loc("#sheet").locator(sel).count()); i++) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(80); }
     if (!(await loc("#sheet:not([hidden])").count())) return;
-    const t = loc(sel).first(); if (!(await t.count()) || (await t.evaluate(el => !!el.closest("#sheet")))) return;
+    const t = loc(sel).first(); if (!(await t.count()) || (await t.evaluate(el => !!(el.closest("#sheet") || el.closest(".pickov"))))) return;
     for (let i = 0; i < 4 && (await loc("#sheet:not([hidden])").count()); i++) {   // v1.5.9: one pop-up can follow another (a birth, then the season report)
       const c = loc('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); }
   };

@@ -44,6 +44,17 @@ C.RENT_MULT = 1.5;
 const own = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.liege === "you" && !r.lord; };
 BL.rentFactor("prosper", (s, id) => "Prosperity (" + BL.prosTier(BL.prosOf(s, id)).toLowerCase() + ")", (s, id) => s.realm && s.realm.hold[id] ? BL.prosMult(s, id) : 1);
 BL.rentFactor("demesne", "Your demesne", (s, id) => own(s, id) ? C.RENT_MULT : 1);
+// v3.2.0 (Renzio: a new lord with one keep took 242 a season and paid 617): your seat is where the mill, the market dues and the
+// road tolls come in. A Lord's or High Lord's seat pays three-quarters more (a King's Kingsreach has the crown's own sums).
+C.SEAT_MULT = 1.75;
+// The mill and the tolls are worth about the same anywhere (~180 a season), so a rich seat gains less: up to x1.75.
+C.SEAT_GOLD = 180;
+let seatNest = 0;
+BL.rentFactor("seat", "Your seat (mill, market dues, tolls)", (s, id) => {
+  if (seatNest || !(s.title >= 4 && s.title < 6 && own(s, id) && BL.seatOf && BL.seatOf(s) === id)) return 1;
+  seatNest = 1; let g = 0; try { g = BL.holdingGold(s, id); } finally { seatNest = 0; }
+  return Math.round(Math.min(C.SEAT_MULT, 1 + C.SEAT_GOLD / Math.max(60, g)) * 100) / 100;
+});
 // v2.8.28 (Renzio, 20 Dec: "make it so I do get a lot of money if I do well; make it reflect how well I manage money and run the
 // kingdom"): the crown's city pays by how well the realm is run. Order = 40% how prosperous your lands are (average, from 30 up
 // to 80), 35% how many of your sworn lords are content (opinion 50+), 25% the people's favour (from 30 up to 90). Kingsreach's
@@ -79,7 +90,7 @@ BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.realm && !s.dead) prosSea
 /* v1.8.39 (Renzio: "who could pay thousands of gold to guard merchants? skip contracts when I become lord and rely on land income,
    like Game of Thrones lords; then missions for renown, like Arryk's Kingsguard against the Brotherhood"): deeds.
    A lord's board holds his duties, made from the same jobs: outlaws (bandits), reavers (raiders), the pass, and his liege's summons
-   (skirmish). No wages: outlaws and reavers carry the crown's bounty (a sixth of what a contract paid), the rest pay nothing but loot.
+   (skirmish). No wages: outlaws and reavers carry the crown's bounty (a third of what a contract paid; a sixth before v3.2.0), the rest pay nothing but loot.
    A won deed: renown as before, the people's favour +2; outlaws and reavers make one of your holdings richer (+10, the one they
    preyed on); the pass and the summons please your liege (+4). */
 BL.makeDeed = function (s, c, i) {
@@ -87,8 +98,8 @@ BL.makeDeed = function (s, c, i) {
   const enemy = (c.name.match(/ against (.+)$/) || [])[1] || "a border lord", band = (c.name.match(/^Clear out (.+)'s? band$/) || [])[1] || "an outlaw";
   const near = mine.length ? mine[(s.turn + i) % mine.length] : null;
   c.deed = 1; c.near = near;
-  if (c.kind === "bandits") { c.name = `Hunt ${band}'s brotherhood`; c.desc = `Outlaws prey on the roads${near ? ` near ${hm(near)}` : ""}. Hunting them is your duty.`; c.pay = Math.round(c.pay / 6); }
-  else if (c.kind === "raiders") { c.name = `Run down the reavers${near ? ` burning ${hm(near)}'s farms` : ""}`; c.desc = "Your people expect their lord to come."; c.pay = Math.round(c.pay / 6); }
+  if (c.kind === "bandits") { c.name = `Hunt ${band}'s brotherhood`; c.desc = `Outlaws prey on the roads${near ? ` near ${hm(near)}` : ""}. Hunting them is your duty.`; c.pay = Math.round(c.pay / 3); }
+  else if (c.kind === "raiders") { c.name = `Run down the reavers${near ? ` burning ${hm(near)}'s farms` : ""}`; c.desc = "Your people expect their lord to come."; c.pay = Math.round(c.pay / 3); }
   else if (c.kind === "pass") { c.name = `Hold ${HM.pass} for the realm`; c.desc = lg ? `House ${C.HOUSES[lg].name} asks its lords to keep the door shut.` : "The pass is the realm's door, and yours to keep shut."; c.pay = 0; }
   else if (c.kind === "skirmish") { c.name = lg ? `Answer House ${C.HOUSES[lg].name}'s summons against ${enemy}` : `Ride against ${enemy}`; c.desc = lg ? "Your liege calls his lords. Forty days' service: no pay, but his favour." : "A lord on your border is testing you. Answer him in the field."; c.pay = 0; }
   c.name = c.name.charAt(0).toUpperCase() + c.name.slice(1);
@@ -127,5 +138,16 @@ if (C.LAWS && C.LAWS.tax) {
   T.crushing.desc = "Rich now. Rebels soon, and your lands wither.";
 }
 
+/* v3.2.0: ransoms. Beat a lord's host and some of its knights are taken; their houses buy them back. A medieval lord's windfall. */
+const _obeR = BL.onBattleEnd;
+BL.onBattleEnd = function (s, b) {
+  if (_obeR) _obeR(s, b);
+  try {
+    if (!b || b.result !== "won" || s.title < 4 || b.hollowHost || b.ekind !== "host") return;
+    const them = (b.start && b.start.them) || 0; if (them < 150 || !X.chance(s, 0.6)) return;
+    const n = Math.min(4, X.ri(s, 1, 1 + Math.floor(them / 400))), each = X.ri(s, 90, 220) + 30 * Math.max(0, s.title - 4), g = n * each;
+    s.gold += g; X.say(s, `Ransoms: ${n} of their knights were taken on the field, and their houses paid ${X.fmt(g)} gold to have them back.`);
+  } catch (e) { /* never breaks a battle */ }
+};
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.1.3";
+BL.VERSION = "3.2.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -42,8 +42,14 @@ BL.hollowPower = s => { let p = Math.min(s.hollow.armSk || 0, s.hollow.skeleton 
 BL.men = s => s.companies.reduce((a, c) => a + c.men, 0);
 BL.menOf = (s, cls) => s.companies.filter(c => C.UNITS[c.type].cls === cls).reduce((a, c) => a + c.men, 0);
 const houseWage = c => c.band || c.levy ? 0 : c.house ? 0.8 : 1;   // v0.6.8: household men are paid less than sellswords; v1.4: contracted companies are paid up front
-BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
-const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c)), 0);
+// v3.2.0 (Renzio: "very very hard to earn money as a lord"): a lord's household eats from his own kitchens: in a season they
+// didn't fight (and no siege), household men cost 60%. Sellswords on wages cost full.
+C.HOME_WAGE = 0.6;
+const homeWage = (s, c) => s.title >= 4 && c.house && !s.siege && c.fT !== s.turn ? C.HOME_WAGE : 1;
+BL.homeWage = homeWage;
+BL.wages = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c) * homeWage(s, c), 0);
+BL.wagesFull = s => s.companies.reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c), 0);
+const wagesDue = (s, sellOnly) => s.companies.reduce((a, c) => a + (sellOnly && c.house ? 0 : Math.max(0, c.men - (c.fresh || 0)) * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage) * houseWage(c) * homeWage(s, c)), 0);
 BL.foodNeed = s => Math.ceil((BL.men(s) + 1) / 10);
 BL.foodPrice = s => (s.season === 3 && s.start !== "winter" ? 1.5 : 1) * (s.hero.bg === "farmhand" ? 0.8 : 1) * (s.start === "sun" ? 0.8 : 1);
 BL.foodSeasons = s => Math.floor(s.food / BL.foodNeed(s));
@@ -1066,7 +1072,7 @@ function makeContract(s, kind, men, i, n) {
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
   const pay = Math.round((25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1)) * (s.title >= 1 && s.title <= 3 ? 1.25 : 1));   // v2.8.13 (Renzio: Lord sooner): sellsword years pay a quarter more
   const ratio = pw / (enemyMen * powPerMan);
-  const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  const diff = BL.oddsLabel(Math.round(100 / (1 + Math.pow(ratio, -2.2))));
   const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
   if (s.title >= 4 && BL.makeDeed) BL.makeDeed(s, c, i);   // v1.8.39: deeds (prosper.js)
   return c;
@@ -1089,6 +1095,9 @@ function runContract(s, c, led, share) {
 BL.startBattle = startBattle;
 // v0.6.8: the odds of a contract if you send only part of your men (share 0.1-1). Rough: your tactics move it.
 const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
+/* v3.2.0 (Renzio: "I find myself losing easy battles too often"): the shown odds were honest, but "Easy" covered fights won only
+   ~68-88% of the time. The words now follow the chance: Easy is 78%+, and a new "Likely" covers 60-77%. */
+BL.oddsLabel = w => w >= 90 ? "Very easy" : w >= 78 ? "Easy" : w >= 60 ? "Likely" : w >= 45 ? "Even" : w >= 25 ? "Hard" : "Deadly";
 BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const U = BL.used(s), TI = U.tired || {};
   if (cos && LONG_JOB[c.kind]) cos = cos.filter(id => !U.cos[id]);   // v1.8.37: drilled men stay home from a long job, and fight tired on a short one
@@ -1102,8 +1111,8 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
   const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
   const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
-  const diff = ratio > 2.5 ? "Very easy" : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
-  return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men: Math.round(sub * clamp(share, 0.1, 1)) };
+  const win = Math.round(100 / (1 + Math.pow(ratio, -2.2))), diff = BL.oddsLabel(win);
+  return { diff, ratio, win, men: Math.round(sub * clamp(share, 0.1, 1)) };
 };
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
@@ -1115,7 +1124,7 @@ function startBattle(s, o) {
   else you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
   if (o.allies) for (const a of o.allies) if (a.men > 0) you.units.push({ ally: 1, name: a.name, type: a.type, men: a.men, m0: a.men, q: a.q || 1, vet: 1, from: a.from || null, turn: a.turn || 0 });
   const them = { name: o.enemyName || o.enemy.kind, units: o.enemy.units.map(u => ({ ...u, m0: u.men, q: (u.q || 1) * (o.enemy.q || 1), vet: 1 })), gen: o.enemy.gen, tactics: o.enemy.tactics, champion: o.enemy.champion ? named(s, foeFrom(s, o.enemy.champion, 1 + o.enemy.gen * 0.06), o) : null };
-  const b = { type: "battle", id: `b${s.turn}-${(s.bSeq = (s.bSeq || 0) + 1)}`, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
+  const b = { type: "battle", id: `b${s.turn}-${(s.bSeq = (s.bSeq || 0) + 1)}`, ekind: o.enemy.kind, name: o.name, place: o.place, terrain: T, att: o.att, you, them, phase: "setup", round: 0, mom: 0,
     morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
@@ -1187,6 +1196,8 @@ function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; re
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
 BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
+// v3.2.0: what they might use, without the dice (for the warning before you lock in a formation)
+BL.theirLikely = function (s, b) { try { const seen = new Set(); const r0 = s.rng; for (let i = 0; i < 12; i++) seen.add(aiTactic(s, b)); s.rng = r0; return [...seen]; } catch (e) { return []; } };
 function aiTactic(s, b) {
   const T = C.TERRAIN[b.terrain], them = b.them, opts = [["line", 1]];
   const def = b.att === "you";
@@ -1410,7 +1421,7 @@ function finishBattle(s, b) {
     let lost = Math.max(0, (u.m0 || co.men) - u.men);
     const cz = Math.max(ctr(co, "cautious") ? 0.25 : 0, 0.15 * ((b.perks && b.perks.cautious) || 0));   // v1.4: a cautious commander keeps the whole army alive
     if (cz) { const back = Math.round(lost * cz); u.men += back; }
-    co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += (won ? 1 : 0.5) * (1 + 0.1 * Math.min(3, (co.lts || []).length + (co.captain && co.captain.acting ? 1 : 0)));   // v1.7.8: lieutenants drill the men: +10% each, up to +30%   // v0.6.8: only the men who went can fall
+    co.fT = s.turn; co.men = Math.max(0, co.men - Math.max(0, (u.m0 || u.men) - u.men)); co.xp += (won ? 1 : 0.5) * (1 + 0.1 * Math.min(3, (co.lts || []).length + (co.captain && co.captain.acting ? 1 : 0)));   // v1.7.8: lieutenants drill the men: +10% each, up to +30%   // v0.6.8: only the men who went can fall
     if (BL.woundMen && !co.levy) { const w = BL.woundMen(s, co, Math.max(0, (u.m0 || u.men) - u.men)); b.wHeld = (b.wHeld || 0) + w.held; b.wDied = (b.wDied || 0) + w.died; }   // v1.7.3: healers' tents
   }
   s.companies = s.companies.filter(x => x.men > 0);

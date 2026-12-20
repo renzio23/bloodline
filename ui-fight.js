@@ -141,7 +141,7 @@ function pBattle(s, b) {
     <div class="side"><h3>Theirs</h3>${sideList(b.them.units, !b.known && b.phase === "setup")}<div>Commander: generalship ${b.them.gen}</div><div style="margin-top:4px;color:var(--ink)">Morale ${Math.max(0, Math.round(b.morale.them))}</div></div></div>`;
   if (b.phase === "setup") {
     const opts = BL.tacticOptions(s);
-    h += liveDiagram(s, b) + armies + `<div class="card"><h2>The plan <span class="dim small">· formation</span></h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}</span></button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
+    h += liveDiagram(s, b) + armies + `<div class="card"><h2>The plan <span class="dim small">· formation</span></h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}${o.ok && !b.known ? riskHint(s, b, o.id) : ""}</span></button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
       return ok.map(tb).join("") + (no.length ? fold("btac-no", `<span class="small dim">${no.length} you can't use here</span>`, no.map(tb).join(""), "row-fold") : ""); })()}</div>
     <div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Learn their formation and true numbers."}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
@@ -175,6 +175,12 @@ function pMask(s) {
   <div class="row" style="margin-top:6px">${C.MASK_NAMES.map(n => `<button class="chip" data-a="maskpick" data-w="${esc(n)}">${esc(n)}</button>`).join("")}</div>
   <p class="tiny dim">Each season you can choose one night deed, on top of your day. Your day action is your alibi. Too many nights in a row and you'll be exhausted.</p>
   <button class="btn primary center" data-a="maskdone"><b>Ride as ${esc(V.mask || C.MASK_NAMES[0])}</b></button>`;
+}
+// v3.2.0 (Renzio lost a shield wall to a feigned retreat): unscouted, warn when something they could do would break this formation
+function riskHint(s, b, mine) {
+  if (!BL.theirLikely || !C.MATCHUP[mine]) return ""; const L = BL.theirLikely(s, b).filter(t => C.MATCHUP[t] && C.MATCHUP[mine][t] != null);
+  const bad = L.filter(t => C.MATCHUP[mine][t] <= 0.8).sort((x, y) => C.MATCHUP[mine][x] - C.MATCHUP[mine][y]);
+  return bad.length ? ` <b style="color:var(--warn)">Risky: they could ${bad[0] === "feigned" ? "fake a rout" : "use a " + C.TACTICS[bad[0]].name.toLowerCase()}, which breaks it. Scout first.</b>` : "";
 }
 function matchHint(mine, theirs) {
   const v = C.MATCHUP[mine][theirs];

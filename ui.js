@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.1.3";              // keep in step with sw.js
+const APP_VERSION = "v3.2.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -594,7 +594,7 @@ let ROWSUB = 0;
    only hard stop is hiring men you'd be unable to pay and feed through next season. */
 // v1.3.4: training asks first: where you stand, what this season gives, and Confirm / Cancel
 const TRAIN_ASK = { train_sword: 1, train_art: 1, train_mind: 1, train_fire: 1, seek: 1 };
-const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
+const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy|likely/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 /* v1.4 (Renzio): the contract board. Pick who leads (you, your Marshal, the First Pillar or any captain), who rides with
    them as co-commanders, and how many of each kind go from your household, each free company and your other sellswords. */
 const grpOf = (s, c) => s.title < 4 ? "you" : c.levy ? "levy" : c.band ? c.band : c.house ? "house" : "wage";
@@ -604,7 +604,7 @@ const kindTwin = (s, c) => { if (s.title < 4) return coLabel(s, c); const tw = s
 const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pillar:") ? "Pillar" : BL.seatName(S, "marshal");
 const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
 const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };
-const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
+const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy|likely/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 
 /* ---------- master render ---------- */
 /* v3.1.2 (Renzio: tapping "Beside them" in a summon glitched): the pop-up has a backdrop blur, which pins position:fixed children to the
@@ -702,6 +702,17 @@ function startGame(s) { S = s; V.screen = "game"; V.tab = "home"; V.sheet = null
 function importSave(txt) {
   try { const s = BL.load(txt.trim()); startGame(s); toast("Save imported."); } catch (err) { toast("That isn't a Bloodline save."); }
 }
+/* v3.2.0 (Renzio: "in the deep Hollow I tried to change from Black Corran to anyone else, and no matter who I pressed the screen
+   just pulsed"): a fight with no army has 3 places, and they were full, so a new pick was quietly dropped. Now the one you tap
+   comes first, and whoever it pushes out is named. */
+function sumPrefer(s, i) {
+  const cr = (V.sum && V.sum.creatures) || [], H = s.hollow, nm = j => (H.creatures[j] || {}).name || "?";
+  const next = Object.assign({}, V.sum, { creatures: [i].concat(cr.filter(x => x !== i)) }), out = BL.clampSummon(s, next, V.sumOpen || "fight");
+  const dropped = cr.filter(x => !out.creatures.includes(x));
+  if (!out.creatures.includes(i)) { toast(`${nm(i)} can't come: ${C.FIGHT_PLACES} places, and it needs more room.`); return null; }
+  if (dropped.length) toast(`${nm(i)} comes; ${dropped.map(nm).join(" and ")} stays home (${C.FIGHT_PLACES} places).`);
+  return Object.assign(next, { creatures: out.creatures });
+}
 function handle(a, d, el) {
   const s = S;
   switch (a) {
@@ -737,6 +748,15 @@ function handle(a, d, el) {
     case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "yeardone": BL.yearCardDone(S); V.sheet = null; changed(); return;
+    // v3.2.0: the proving ground
+    case "yardopen": V.sheet = "yard"; V.yShow = 0; V.yPick = null; if (d.r) { V.yA = d.r; V.yB = null; } rerender(); return;
+    case "ypick": V.yPick = d.k || null; rerender(true); return;
+    case "yset": { const r = d.r; if (V.yPick === "a") { V.yA = r; if (V.yB === r) V.yB = null; } else { V.yB = r; if (V.yA === r) V.yA = null; } V.yPick = null; rerender(true); return; }
+    case "ytsel": { const L = V.yT = (V.yT || []).slice(), i = L.indexOf(d.r); if (i >= 0) L.splice(i, 1); else if (L.length < 16) L.push(d.r); rerender(true); return; }
+    case "ytgrp": V.yT = String(d.v || "").split(",").filter(Boolean); rerender(true); return;
+    case "yfight": { const b = BL.yardBout(S, V.yA, V.yB); if (b.err) { toast(b.err); return; } V.yShow = 1; changed(); return; }
+    case "yagain": V.yShow = 0; V.yA = null; V.yB = null; rerender(); return;
+    case "ytgo": { const T = BL.yardTourney(S, V.yT || []); if (T.err) { toast(T.err); return; } V.yT = []; changed(); return; }
     case "reqhow": V.reqI = +d.i; V.sheet = "reqhow"; rerender(); return;
     case "nameborn": { const out = []; for (const id of S.newborns || []) { const el = document.getElementById("kidname_" + id); const t = BL.nameChild(S, id, el ? el.value : ""); if (t) out.push(t); } S.newborns = null; V.sheet = null; if (out.length) toast(out.join(" ")); changed({ keep: true }); return; }
     case "capraise": V.raiseCo = +d.id; V.raiseLt = d.lt ? 1 : 0; V.sheet = "raisecap"; rerender(); return;
@@ -749,7 +769,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
+    case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
@@ -825,15 +845,17 @@ function handle(a, d, el) {
     case "beastren": V.beastRen = !V.beastRen; rerender(); return;
     case "beastname": { const nb = $("#beastrename"); const r = BL.nameBeast(s, nb ? nb.value : ""); V.beastRen = 0; if (r) toast(r); changed({ keep: true }); return; }
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
-    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1; rerender(true); return; }
+    case "sumstep": { const k = d.k, cur = (V.sum && V.sum[k]) || 0, big = (s.hollow[k] || 0) > 40 ? Math.ceil(s.hollow[k] / 20) : 1; V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, cur + +d.d * big) }); V.sumShare = -1;
+      if (+d.d > 0 && V.sumOpen === "fight") { const out = BL.clampSummon(s, V.sum, "fight"); if ((out[k] || 0) <= cur) toast(k === "deathknight" && (s.hollow.deathknight || 0) > cur ? `All ${C.FIGHT_PLACES} places are taken: send one of the big dead home first.` : "No more to send."); }
+      rerender(true); return; }
     case "cmdpick": V.cmdPick = d.k || null; rerender(true); return;   // v2.8.12: the summon command slots open a picker
     case "nop": return;
-    case "sumglead": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { glead: i, creatures: cr.includes(i) ? cr : cr.concat(i), gco: ((V.sum && V.sum.gco) || []).filter(x => x !== i) }); V.sumShare = -1; if (V.cmdPick === "lead") V.cmdPick = null; rerender(true); return; }   // v2.8.5
-    case "sumgco": { const i = +d.i, g = ((V.sum && V.sum.gco) || []).filter(x => ((V.sum && V.sum.creatures) || []).includes(x)), cr0 = (V.sum && V.sum.creatures) || []; if (!g.includes(i) && !cr0.includes(i)) V.sum = Object.assign({}, V.sum, { creatures: cr0.concat(i) }); const nx = g.includes(i) ? g.filter(x => x !== i) : g.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { gco: nx, co: ((V.sum && V.sum.co) || []).slice(0, 2 - nx.length) }); V.sumShare = -1; rerender(true); return; }
+    case "sumglead": { const i = +d.i, cr0 = (V.sum && V.sum.creatures) || [], pre = cr0.includes(i) ? null : sumPrefer(s, i); if (!cr0.includes(i) && !pre) { rerender(true); return; } const cr = pre ? pre.creatures : cr0; V.sum = Object.assign({}, V.sum, { glead: i, creatures: cr, gco: ((V.sum && V.sum.gco) || []).filter(x => x !== i) }); V.sumShare = -1; if (V.cmdPick === "lead") V.cmdPick = null; rerender(true); return; }   // v2.8.5
+    case "sumgco": { const i = +d.i, g = ((V.sum && V.sum.gco) || []).filter(x => ((V.sum && V.sum.creatures) || []).includes(x)), cr0 = (V.sum && V.sum.creatures) || []; if (!g.includes(i) && !cr0.includes(i)) { const pre = sumPrefer(s, i); if (!pre) { rerender(true); return; } V.sum = Object.assign({}, V.sum, { creatures: pre.creatures }); } const nx = g.includes(i) ? g.filter(x => x !== i) : g.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { gco: nx, co: ((V.sum && V.sum.co) || []).slice(0, 2 - nx.length) }); V.sumShare = -1; rerender(true); return; }
     case "sumlead": { const i = +d.i; V.sum = Object.assign({}, V.sum, { glead: null, lead: i, co: ((V.sum && V.sum.co) || []).filter(x => x !== i), deathknight: Math.max(1, (V.sum && V.sum.deathknight) || 0) }); V.sumShare = -1; V.sumPick = { lead: i, co: V.sum.co }; if (V.cmdPick === "lead") V.cmdPick = null; rerender(true); return; }
     case "sumco": { const i = +d.i, co = (V.sum && V.sum.co) || [], nx = co.includes(i) ? co.filter(x => x !== i) : co.concat(i).slice(-2); V.sum = Object.assign({}, V.sum, { co: nx, deathknight: Math.max((V.sum && V.sum.deathknight) || 0, 1 + nx.length) }); V.sumShare = -1; V.sumPick = { lead: V.sum.lead, co: nx }; rerender(true); return; }
     case "sumgrp": { const L = (V.creG && V.creG[d.k]) || [], cr = ((V.sum && V.sum.creatures) || []).filter(i => !L.includes(i)), hurt = i => BL.creHurt && BL.creHurt(s, s.hollow.creatures[i]); V.sum = Object.assign({}, V.sum, { creatures: d.v === "1" ? cr.concat(L.filter(i => !hurt(i))) : cr }); rerender(true); return; }   // v2.8.10
-    case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; V.sum = Object.assign({}, V.sum, { creatures: cr.includes(i) ? cr.filter(x => x !== i) : cr.concat(i) }); rerender(true); return; }
+    case "sumcre": { const i = +d.i, cr = (V.sum && V.sum.creatures) || []; if (cr.includes(i)) V.sum = Object.assign({}, V.sum, { creatures: cr.filter(x => x !== i) }); else { const nx = sumPrefer(s, i); if (nx) V.sum = nx; } rerender(true); return; }
     case "rtype": V.rtype = d.t; rerender(true); return;
     case "leadpick": V.leadCap = +d.id; rerender(true); return;
     case "muster": { const m = BL.musterLevies(s, V.musterN == null ? Math.round(BL.musterRoom(s) / 2) : V.musterN); if (m) toast(m); SFX.horn(); changed(); return; }

@@ -192,7 +192,7 @@ function dksSheet(s) {
   const row = k => { const n = H.dkNames[k]; return `<button class="pcard prow" data-a="dksel" data-i="${k}"><span><b>${esc(n)}</b> <span class="small dim">${Math.floor(H.dkXp[k] || 0)} battle${Math.floor(H.dkXp[k] || 0) === 1 ? "" : "s"}</span>${n === M ? ` <span class="small" style="color:#b9a8ff">· Marshal</span>` : ""}</span><span class="dim">›</span></button>`; };
   const ix = H.dkNames.map((n, k) => k).sort((a, b) => (H.dkXp[b] || 0) - (H.dkXp[a] || 0)), ranks = [...new Set(ix.map(k => BL.ubTitle(H.dkXp[k] || 0)))];
   const gd = greaterDead(s);
-  return `<h2>Death knights</h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>` + ptabs("dks", ranks.map(r => { const L = ix.filter(k => BL.ubTitle(H.dkXp[k] || 0) === r); return [r, ({ "Grave Captain": "Captains", "Bound Blade": "Blades" })[r] || r, L.slice(0, 8).map(row).join("") + (L.length > 8 ? fold("dks-more-" + r, `<span class="small">${L.length - 8} more</span>`, L.slice(8).map(row).join(""), "row-fold") : ""), L.length]; }).concat(gd ? [["greater", "Greater", gd, null]] : []), { first: ranks[0] });
+  return `<h2>Death knights</h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free: nothing here uses an action.</p>` + ptabs("dks", ranks.map(r => { const L = ix.filter(k => BL.ubTitle(H.dkXp[k] || 0) === r); return [r, ({ "Grave Captain": "Captains", "Bound Blade": "Blades" })[r] || r, L.slice(0, 8).map(row).join("") + (L.length > 8 ? fold("dks-more-" + r, `<span class="small">${L.length - 8} more</span>`, L.slice(8).map(row).join(""), "row-fold") : ""), L.length]; }).concat(gd ? [["greater", "Greater", gd, null]] : []), { first: ranks[0] }) + yardBtn(s, "Set your dead against each other, or against the living. See who should lead them.");
 }
 // v1.8.0 (Renzio): captains and lieutenants in their own pop-up, each on a card; knighting, promoting and relieving cost no action
 function officersSheet(s) {
@@ -201,7 +201,7 @@ function officersSheet(s) {
     return `<div class="lt-sec">${esc(kindName(m))} <span class="dim">${fmt(A.reduce((a, c) => a + c.men, 0))}</span></div>` + (A.some(c => c.captain) ? A.filter(c => c.captain).map(c => capDetails(s, c, c.captain)).join("") : capCtl(s, A.find(c => !c.splitOff) || m)); };
   // v1.8.34: one kind at a time (tabs), unless you opened it from a kind
   return `<h2>Officers</h2><p class="small muted" style="margin:0 0 6px">Free: none of this uses an action.</p>` + ((V.offK ? G.map(one).join("") : ptabs("off", G.map(g => [g.k, cap1(kindName(g.cos[0]).replace(/^(Household|Sellsword|Levy) /, "")), one(g), null]))) || '<p class="small dim">No companies of your own yet.</p>')
-    + (V.offK ? `<button class="btn center" data-a="offopen" data-k="" style="margin-top:10px"><b>All officers</b></button>` : "");
+    + (V.offK ? `<button class="btn center" data-a="offopen" data-k="" style="margin-top:10px"><b>All officers</b></button>` : "") + yardBtn(s, "Spar two of your officers, or anyone of yours. See who's best.");
 }
 function offTile(s) { return s.companies.some(c => BL.ownCo && BL.ownCo(c) && c.men > 0) ? `<button class="tile" data-a="offopen" data-k=""><b>Officers</b></button>` : ""; }
 // v1.7.9 (Renzio): squire actions live in their own pop-up, like Train and Fight and explore

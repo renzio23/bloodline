@@ -255,8 +255,8 @@ BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
   send = Object.fromEntries(Object.entries(send).filter(([id]) => !(long && U.cos && U.cos[id] === "drill")));
   const men = s.companies.reduce((a, x) => a + Math.min(x.men, Math.max(0, +(send[x.id] || 0))), 0);
   const pw = s.companies.reduce((a, x) => { const o = {}; o[x.id] = send[x.id] || 0; return a + BL.sendPower(s, o) * (TI[x.id] ? 0.9 : 1); }, 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
-  const diff = ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
-  return { diff, ratio, win: Math.round(100 / (1 + Math.pow(ratio, -2.2))), men };
+  const win = Math.round(100 / (1 + Math.pow(ratio, -2.2))), diff = BL.oddsLabel ? BL.oddsLabel(win) : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
+  return { diff, ratio, win, men };
 };
 
 /* v1.7.3 (Renzio's pick, "like Rise of Kingdoms"): healers' tents. Four in ten of your fallen are only wounded.

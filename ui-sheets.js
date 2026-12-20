@@ -117,6 +117,8 @@ function renderSheet(name) {
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
   } else if (name === "season") {   // v2.0.0 (Bloodline 2.0, rule 6): a digest: the numbers in one strip, the 3 lines that matter, the rest folded by topic
     h = seasonDigest(s) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`;
+  } else if (name === "yard") {   // v3.2.0: the proving ground
+    h = yardSheet(s);
   } else if (name === "year") {   // v3.1.3 (Renzio): once a year, what went on without you
     h = yearSheet(s);
   } else if (name === "watch") {
@@ -475,7 +477,9 @@ function treasurySheet(s) {
   }
   const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => BL.routeName ? BL.routeName(s, h) : "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
   const army = s.companies.filter(c => c.men > 0);
-  if (army.length) row(out, "Army wages", BL.wages(s), army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1)))}`).slice(0, 6).join(" · "));
+  // v3.2.0: household men at home cost 60%; the line says what a fighting season costs
+  const hw = c => BL.homeWage ? BL.homeWage(s, c) : 1, full = BL.wagesFull ? BL.wagesFull(s) : BL.wages(s), atHome = BL.wages(s);
+  if (army.length) row(out, "Army wages", atHome, army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).slice(0, 6).join(" · ") + (full - atHome > 1 ? ` · household at home, fed from your kitchens; a season they fight costs ${fmt(Math.round(full))}` : ""));
   if (BL.councilWages && BL.councilWages(s)) row(out, "Council", BL.councilWages(s));
   if (BL.watchWages && BL.watchWages(s)) row(out, "The Lantern Watch", BL.watchWages(s));
   const need = BL.foodNeed(s), grow = I ? I.food : 0, buy = Math.max(0, need - grow) * BL.foodPrice(s);

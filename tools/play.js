@@ -147,6 +147,10 @@ function botCourt(s, smart) {
   const sw = BL.sworn(s); if (sw.length && Math.random() < 0.05) { const id = pickR(sw); if (!K.wardens[C.HOLDINGS[id].prov]) BL.makeWarden(s, id); }
 }
 function botIntrigue(s, smart) {
+  // v3.2.0: the proving ground now and then (a bout, a tourney once a year)
+  if (BL.yardFighters && !process.env.NOYARD && Math.random() < 0.15) { const F = BL.yardFighters(s).filter(f => !f.why && !f.fought);
+    if (F.length >= 2) { const a = pickR(F), b = pickR(F.filter(f => f !== a)); const r = BL.yardBout(s, a.ref, b.ref); if (r && !r.err && /undefined|NaN/.test(JSON.stringify(r))) throw new Error("yard text " + JSON.stringify(r).slice(0, 200)); }
+    if (F.length >= 3 && Math.random() < 0.3 && !BL.yardTourneyWhy(s, F.map(f => f.ref))) { const T = BL.yardTourney(s, F.slice(0, 8).map(f => f.ref)); if (T.err) throw new Error("tourney " + T.err); } }
   const I = s.intr; if (!I || process.env.NOINTR) return;
   if (s.title >= 4) {
     if (!I.spouse && I.matches.length && (Math.random() < (smart ? 0.25 : 0.5))) {
@@ -354,7 +358,7 @@ function botChoose(s) {
   if (s.title >= 1) {
     const wages = BL.wages(s);
     if (has("contracts")) {
-      const pick = s.contracts.filter(c => /easy|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
+      const pick = s.contracts.filter(c => /easy|likely|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0] || (men > 20 ? s.contracts.find(c => c.diff === "Hard") : null);
       if (pick && !process.env.TRAIN && Math.random() < 0.5 + focus * 0.45) return ["contracts", { id: pick.id }];
     }
   }
@@ -422,7 +426,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!s.dead && s.flow === "act") {
       const A2 = BL.actions(s).filter(a => a.ok);
       if (smart) {
-        const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => /easy|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0];
+        const c2 = A2.find(a => a.id === "contracts") && s.contracts.filter(c => /easy|likely|even/i.test(c.diff)).sort((a, b) => b.pay - a.pay)[0];
         const undr = Object.keys(s.tactics).filter(t => t !== "line" && s.companies.some(c => BL.drillable(c, t) && !c.drills[t]));
         // with 2+ free companies the bot sometimes splits: the best captain's company on the contract, the rest drill
         const F = BL.freeCos(s), bc = BL.bestCaptain(s) || F[0];

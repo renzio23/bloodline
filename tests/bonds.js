@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.1.3"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.2.0"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -131,6 +131,18 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await back(); await tap('[data-a="tab"][data-t="hero"]'); await page.waitForTimeout(150);
     { const rn = page.locator('[data-a="beastren"]'); if (!(await rn.count())) errors.push(`${tag}: no rename on the Hero tab`); else { await rn.first().click(); await page.waitForTimeout(120); await page.fill("#beastrename", "Ghost"); await tap('[data-a="beastname"]'); if ((await ev(() => window.__BL_UI.S.wolf.name)) !== "Ghost") errors.push(`${tag}: rename didn't work`); await page.locator("text=Ghost").first().scrollIntoViewIfNeeded(); await shot("07-renamed"); } }
     if (await page.locator("text=/^Squire, age/").count()) errors.push(`${tag}: background still under the name`);
+    // v3.2.0: the proving ground: two of yours in the yard, the summary, a tourney, the ladder
+    await ev(() => { const U = window.__BL_UI; U.V.sheet = "yard"; U.V.yShow = 0; U.V.yA = null; U.V.yB = null; U.render(); }); await page.waitForTimeout(150);
+    if (await page.locator('#sheet [data-a="ypick"][data-k="a"]').count()) {
+      await tap('[data-a="ypick"][data-k="a"]'); await tap('.pickbox [data-a="yset"]:not([disabled])');
+      await tap('[data-a="ypick"][data-k="b"]'); { const o = page.locator('.pickbox [data-a="yset"]:not([disabled])'); if (await o.count() > 1) { await o.nth(1).click(); await page.waitForTimeout(150); } }
+      await shot("07-yard");
+      const can = await page.locator('#sheet [data-a="yfight"]:not([disabled])').count();
+      if (can) { await tap('[data-a="yfight"]'); await shot("08-bout"); if (!(await page.locator("text=What it showed").count()) && !(await page.locator("#sheet >> text=wins").count())) errors.push(`${tag}: no bout summary`); await tap('[data-a="yagain"]'); }
+      await tap('[data-a="ptab"][data-v="tour"]'); { const g = page.locator('[data-a="ytgrp"]'); if (await g.count()) { await g.last().click(); await page.waitForTimeout(120); const go = page.locator('#sheet [data-a="ytgo"]:not([disabled])'); if (await go.count()) { await go.click(); await page.waitForTimeout(200); await shot("09-tourney"); if (!(await page.locator("text=/Champion of your yard/").count())) errors.push(`${tag}: no tourney champion`); } } }
+      await tap('[data-a="ptab"][data-v="ladder"]'); await shot("10-ladder");
+      await ev(() => { window.__BL_UI.V.sheet = null; window.__BL_UI.render(); });
+    }
     await ctx.close();
   }
   await browser.close(); server.close();

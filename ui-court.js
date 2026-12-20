@@ -112,7 +112,7 @@ function wallCard(s) {
   // v1.8.15 (Renzio): a Details button opens the Pillar's own page instead of a dropdown
   // v2.7.4 (UI redesign): each Pillar is one row you tap for their page: name, where they stand, sword and arms, the bond
   const rows = `<div class="tiles rows pillrows">${W.map(w => `<button class="tile grpt" data-a="pillar" data-id="${w.id}"><b>${esc(w.name)}${w.keeper ? ' <span class="pill gold">First Pillar</span>' : ""}${w.knows ? ' <span class="pill hollow">Knows</span>' : ""}<span class="cosug">${esc(postTxt(w))}${w.postSet ? " (yours)" : ""} · Sword ${C.RANKS[w.sword]} · ${esc(BL.armsText ? BL.armsText(BL.armsOf(w)) : "")}</span>${bar(w.bond, 100, "#d8ac3c")}</b><i class="dim">${BL.wallTier(w.bond)}</i></button>`).join("")}</div>`;
-  return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span> ${ibtn("i-pillars")}</h2>${itxt("i-pillars", "Sworn for life. They guard you and your family, ride beside you in battle (better morale), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not. A Lord keeps one Pillar, a High Lord three, a King seven. Swearing one is a ceremony (100 gold of arms, one a season), and they must be willing.")}${guardLine}${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : `<button class="btn center" data-a="wallopen"><b>Candidates</b><span>No seat open${s.title < 6 ? `: a ${s.title < 5 ? "High Lord keeps three" : "King keeps seven"}` : ""}</span></button>`}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}</div>`;
+  return `<div class="card"><h2>The Pillars <span class="pill">${W.length}/${n}</span> ${ibtn("i-pillars")}</h2>${itxt("i-pillars", "Sworn for life. They guard you and your family, ride beside you in battle (better morale), can stand beside a lord you send out, and may become true friends. A friend who sees what you are keeps your secret; anyone else might not. A Lord keeps one Pillar, a High Lord three, a King seven. Swearing one is a ceremony (100 gold of arms, one a season), and they must be willing.")}${guardLine}${rows}${W.length < n ? `<button class="btn center" data-a="wallopen"><b>Choose a sworn sword</b><span>${n - W.length} seat${n - W.length === 1 ? "" : "s"} open</span></button>` : `<button class="btn center" data-a="wallopen"><b>Candidates</b><span>No seat open${s.title < 6 ? `: a ${s.title < 5 ? "High Lord keeps three" : "King keeps seven"}` : ""}</span></button>`}${K.roll.length || (K.book && K.book.length) ? `<button class="btn center" data-a="sheet" data-s="book" style="margin-top:8px"><b>The Book of Pillars</b><span>${(BL.bookSync(s) || []).length} pages</span></button>` : ""}${yardBtn(s)}</div>`;
 }
 function prisonersCard(s) {
   const K = s.court; if (!K || !K.prisoners.length) return "";
@@ -714,4 +714,90 @@ function sheetDark(s) {
     ${band.length ? `<h3 class="sub" style="margin-top:14px">Bands of the mindless</h3><p class="tiny dim" style="margin:0 0 4px">Twenty at a time: scout, burn, carry off grain. Cheap and clumsy.</p>${band.map(row).join("")}` : ""}
     ${!A.length ? `<p class="small dim">Raise death knights, revenants or wights to send them by name, or keep 20 skeletons or ghouls for a band.</p>` : ""}
     <button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+}
+
+/* v3.2.0 (Renzio): the proving ground. Two of yours in the yard, a tourney of your own, and the ladder. */
+const yardShort = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(/[ ,]/)[0];
+function yardBtn(s, sub) {
+  if (!BL.yardFighters) return ""; const F = BL.yardFighters(s); if (F.length < 2) return "";
+  return `<button class="btn" data-a="yardopen" style="margin-top:8px"><b>The proving ground</b><span>${esc(sub || "Set two of yours against each other, hold a tourney, see who's best.")}</span></button>`;
+}
+function yardRow(f, act, on, extra) {
+  const rc = f.rec || { w: 0, l: 0 }, dis = !!(f.why || f.fought);
+  const sub = [f.dead ? cap1(f.post) : f.post ? cap1(f.post) : "", f.dead ? f.rank : `Sword ${f.rank}`, f.arms && !f.dead ? f.arms : "", rc.w + rc.l ? `${rc.w}–${rc.l}` : ""].filter(Boolean).join(" · ");
+  return `<button class="prow${on ? " on" : ""}" data-a="${act}" data-r="${esc(f.ref)}" ${dis && !extra ? "disabled" : ""}><span class="grow"><b>${esc(f.name)}</b><span class="tiny dim" style="display:block">${esc(sub)}${f.why ? ` · ${esc(f.why)}` : f.fought ? " · fought this season" : ""}</span></span>${on ? '<span class="ck">✓</span>' : ""}</button>`;
+}
+function yardGroups(F) {
+  return [["pillar", "Pillars"], ["captain", "Captains and lieutenants"], ["dead", "Your dead"]].map(([g, n]) => [n, F.filter(f => f.grp === g).sort((a, b) => b.r - a.r)]).filter(g => g[1].length);
+}
+function yardPicker(s, F) {
+  const k = V.yPick; if (!k) return "";
+  const sel = k === "t" ? (V.yT || []) : [V.yA, V.yB].filter(Boolean), act = k === "t" ? "ytsel" : "yset";
+  const body = yardGroups(F).map(([n, L]) => { const top = L.slice(0, 8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join(""), rest = L.slice(8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join("");
+    return `<h3 class="sub">${esc(n)} <span class="dim">${L.length}</span></h3>${top}${rest ? fold("yp-" + n, `<span class="small">${L.length - 8} more</span>`, rest) : ""}`; }).join("");
+  const title = k === "t" ? `Who enters · ${sel.length}` : k === "a" ? "First fighter" : "Second fighter";
+  return `<div class="pickov" data-a="ypick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="ypick" data-k="">Done</button></div>${body}</div></div>`;
+}
+function yardSlot(s, F, k, ref) {
+  const f = ref && F.find(x => x.ref === ref);
+  return `<button class="btn" data-a="ypick" data-k="${k}" style="margin:6px 0 0">${f ? `<b>${esc(f.name)}</b><span>${esc([f.dead ? cap1(f.post) + ", " + f.rank : "Sword " + f.rank, f.dead ? "" : f.arms, f.dead ? "" : f.build ? cap1(f.build) : ""].filter(Boolean).join(" · "))}${f.rec.w + f.rec.l ? ` · ${f.rec.w}–${f.rec.l}` : ""}</span>` : `<b>+ ${k === "a" ? "First fighter" : "Second fighter"}</b><span>Tap to choose</span>`}</button>`;
+}
+function yardBoutTab(s, F) {
+  const A = V.yA && F.find(f => f.ref === V.yA), B = V.yB && F.find(f => f.ref === V.yB);
+  let odds = "", why = "";
+  if (A && B) {
+    why = BL.yardCan(s, A.ref) || BL.yardCan(s, B.ref);
+    const o = BL.yardOdds(s, A.ref, B.ref), edge = [];
+    if (!A.dead && !B.dead && A.rank !== B.rank) edge.push(`sword ${A.rank} against ${B.rank}`);
+    for (const f of [A, B]) { if (/starfall/i.test(f.arms)) edge.push(`${yardShort(f.name)}'s starfall blade`); if (f.build === "huge") edge.push(`${yardShort(f.name)}'s size`); }
+    if (A.dead !== B.dead) edge.push("the living flinch from the dead");
+    odds = `<div class="barrow" style="margin-top:10px"><span>${esc(yardShort(A.name))} ${o}%</span><b>${100 - o}% ${esc(yardShort(B.name))}</b></div>${bar(o, 100, "var(--gold)")}${edge.length ? `<p class="tiny dim" style="margin:4px 0 0">${esc(cap1(edge.slice(0, 3).join(", ")))}.</p>` : ""}`;
+  }
+  return `${yardSlot(s, F, "a", V.yA)}<p class="tiny dim" style="text-align:center;margin:4px 0 -2px">against</p>${yardSlot(s, F, "b", V.yB)}${odds}
+    <button class="btn primary center" data-a="yfight" style="margin-top:10px" ${A && B && !why ? "" : "disabled"}><b>To the yard</b><span>${esc(why || (A && B ? "Blunted steel. Wounds happen; nobody dies." : "Choose two."))}</span></button>
+    <p class="tiny dim" style="margin:6px 0 0">Once a season each. The loser learns the most; rivals push each other.</p>`;
+}
+function yardResult(s, b) {
+  const W = b.win === "a" ? b.a : b.b, L = b.win === "a" ? b.b : b.a, row = f => `<div class="barrow" style="margin-top:6px"><span>${esc(f.name)}</span><b>${f.hp}%</b></div>${bar(f.hp, 100, f === W ? "#6fbf73" : "var(--bad)")}`;
+  const sec = (t, L2) => L2 && L2.length ? `<label class="lab" style="margin-top:10px">${t}</label>${L2.map(x => `<p class="small" style="margin:3px 0">${esc(x)}</p>`).join("")}` : "";
+  return `<h2 style="margin-bottom:2px">${esc(yardShort(W.name))} wins</h2><p class="small muted" style="margin:0 0 4px">${esc(W.name)} beat ${esc(L.name)} in ${b.ex} exchange${b.ex === 1 ? "" : "s"}.${b.odds != null ? ` The yard had ${esc(yardShort(W.name))} at ${b.win === "a" ? b.odds : 100 - b.odds}%.` : ""}</p>
+    ${row(b.a)}${row(b.b)}${sec("The bout", b.lines)}${sec("What it showed", b.char)}${sec("After", b.after)}`;
+}
+function yardTourTab(s, F) {
+  const Y = s.yard || {}, cur = Y.tour && Y.tour.year === s.year ? Y.tour : null;
+  if (cur) return yardTourShow(s, cur);
+  const sel = (V.yT || []).filter(r => F.some(f => f.ref === r)), why = BL.yardTourneyWhy(s, sel);
+  const quick = yardGroups(F).map(([n, L]) => { const ok = L.filter(f => !f.why).slice(0, 16); return ok.length >= 2 ? `<button class="chip" data-a="ytgrp" data-v="${esc(ok.map(f => f.ref).join(","))}">${esc(n)}${L.length > 16 ? " (best 16)" : ""}</button>` : ""; }).join("");
+  const all = F.filter(f => !f.why).sort((a, b) => b.r - a.r).slice(0, 16);
+  return `<p class="small muted" style="margin:0 0 6px">A bracket of your own, once a year: 3 to 16 of yours, seeded by their record. The champion's name goes on the ladder.</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${quick}${all.length >= 3 ? `<button class="chip" data-a="ytgrp" data-v="${esc(all.map(f => f.ref).join(","))}">Everyone (best 16)</button>` : ""}</div>
+    <button class="btn" data-a="ypick" data-k="t" style="margin-top:8px"><b>Who enters · ${sel.length}</b><span>${sel.length ? esc(sel.slice(0, 4).map(r => yardShort((F.find(f => f.ref === r) || {}).name)).join(", ") + (sel.length > 4 ? ` +${sel.length - 4}` : "")) : "Tap to choose, or pick a group above"}</span></button>
+    <button class="btn primary center" data-a="ytgo" style="margin-top:8px" ${why ? "disabled" : ""}><b>Hold the tourney</b><span>${esc(why || `${sel.length} in the field. Blunted steel.`)}</span></button>
+    ${Y.tour ? `<p class="tiny dim" style="margin:8px 0 0">Last tourney (year ${Y.tour.year}): ${esc(Y.tour.champ || "?")} won.</p>` : ""}`;
+}
+function yardTourShow(s, T) {
+  const rounds = T.rounds.map((ms, i) => [BL.yardRoundName(T, i), ms]).reverse();
+  const mrow = (m, key) => { if (m.walk || !m.bt) return `<p class="small" style="margin:4px 0">${esc(m.walk || "?")} goes through: ${esc(m.walk === m.a ? m.b : m.a)} ${esc(m.why || "withdrew")}.</p>`;
+    const W = m.win === "a" ? m.a : m.b, L = m.win === "a" ? m.b : m.a;
+    return fold(key, `<span class="small"><b>${esc(W)}</b> beat ${esc(L)} <span class="dim">· ${m.ex} exchanges</span></span>`, `${m.bt.lines.map(x => `<p class="small" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.char || []).map(x => `<p class="small muted" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.after || []).map(x => `<p class="tiny dim" style="margin:3px 0">${esc(x)}</p>`).join("")}`); };
+  const [fn, fm] = rounds[0], rest = rounds.slice(1);
+  return `<div class="card" style="border-color:var(--gold);margin:0 0 8px"><h2 style="margin:0">${esc(T.champ || "?")}</h2><p class="small muted" style="margin:2px 0 0">Champion of your yard, year ${T.year}: ${T.n} entered.</p></div>
+    <label class="lab">${esc(fn)}</label>${fm.map((m, j) => mrow(m, `yt-f-${j}`)).join("")}
+    ${rest.length ? fold("yt-rounds", `<span class="small">Earlier rounds · ${rest.reduce((a, r) => a + r[1].length, 0)} bouts</span>`, rest.map(([n, ms], i) => `<label class="lab" style="margin-top:8px">${esc(n)}</label>${ms.map((m, j) => mrow(m, `yt-${i}-${j}`)).join("")}`).join("")) : ""}
+    <p class="tiny dim" style="margin:8px 0 0">The next tourney: next year.</p>`;
+}
+function yardLadderTab(s) {
+  const G = BL.yardLadder(s), N = { pillar: "Pillars", captain: "Captains and lieutenants", dead: "Your dead" };
+  const row = (f, i) => { const rc = f.rec, tags = BL.yardTagText(rc), riv = BL.yardRivals(s, f.name), fought = rc.w + rc.l;
+    return `<div class="orow" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow"><b>${i + 1}. ${esc(f.name)}</b>${rc.champ ? ` <span class="pill gold">Champion${rc.champ > 1 ? " ×" + rc.champ : ""}</span>` : ""}<span class="tiny dim" style="display:block">${fought ? `${rc.w}–${rc.l}${rc.streak > 1 ? ` · won ${rc.streak} straight` : ""}` : "Untested"}${tags.length ? " · " + esc(tags.join(", ")) : ""}${riv.length ? " · rival of " + esc(riv.map(yardShort).join(", ")) : ""}</span></span><span class="dim small">${f.dead ? esc(f.rank) : "Sword " + f.rank}</span></div>`; };
+  // v3.2.0: the tested in order; the untested folded into one line, so the ladder stays short
+  return Object.keys(G).filter(k => G[k].length).map(k => { const L = G[k].filter(f => f.rec.w + f.rec.l), U = G[k].filter(f => !(f.rec.w + f.rec.l)), top = L.slice(0, 4).map(row).join(""), rest = L.slice(4).map((f, i) => row(f, i + 4)).join("");
+    return `<label class="lab" style="margin-top:10px">${N[k]}</label>${top}${rest ? fold("yl-" + k, `<span class="small">${L.length - 4} more</span>`, rest) : ""}${U.length ? `<p class="tiny dim" style="margin:6px 0 0">${L.length ? "Untested" : "None tested yet"}: ${esc(U.slice(0, 6).map(f => yardShort(f.name)).join(", "))}${U.length > 6 ? ` and ${U.length - 6} more` : ""}.</p>` : ""}`; }).join("") + `<p class="tiny dim" style="margin:8px 0 0">Ranked by their record in the yard.</p>`;
+}
+function yardSheet(s) {
+  const F = BL.yardFighters(s), Y = s.yard || {};
+  if (V.yShow && Y.last) return `${yardResult(s, Y.last)}<div class="row" style="margin-top:14px"><button class="btn center" data-a="yagain"><b>Another bout</b></button><button class="btn primary center" data-a="close"><b>Done</b></button></div>`;
+  return `<h2>The proving ground ${ibtn("i-yard")}</h2>${itxt("i-yard", "Set any two of yours against each other: Pillars, captains, lieutenants, your dead. Blunted steel: wounds now and then, never a death. The loser learns most, and three bouts between the same two make rivals who push each other. Once a season each; a tourney once a year. The dead fight the living and each other, never you.")}
+    ${ptabs("yard", [["bout", "A bout", yardBoutTab(s, F)], ["tour", "Tourney", yardTourTab(s, F)], ["ladder", "The ladder", yardLadderTab(s)]], { first: "bout", always: 1 })}
+    ${yardPicker(s, F)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
 }
