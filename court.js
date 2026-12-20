@@ -334,7 +334,7 @@ BL.bookSync = function (s) {
   for (const w of K.wall) {
     let p = B.find(x => x.id === w.id && !x.end);
     if (!p) { p = bookPage(s, w); p.ci = (s.chronicle || []).length; B.push(p); }
-    p.name = w.name; p.battles = w.battles || 0;
+    p.name = w.name; p.battles = w.battles || 0; p.snap = { sword: w.sword, skill: w.skill, con: w.con, flaw: w.flaw, sex: w.sex, born: s.year - (w.age || 25) };   // v3.0.8: to bring them back
     if (w.keeper && !p.first) p.first = BL.date(s);
     for (const d of (w.deeds || [])) if (!p.deeds.includes(d)) p.deeds.push(d);
     w.deeds = [];
@@ -346,7 +346,7 @@ BL.bookSync = function (s) {
     const lines = (s.chronicle || []).slice(p.ci || 0).filter(c => typeof c === "object" && c.t && c.t.includes(p.name)).map(c => c.t).concat((s.report || []).filter(t => typeof t === "string" && t.includes(p.name)));
     const last = lines[lines.length - 1] || "";
     p.black = /vows or no vows|leaves your service|throws the purse|leaves angry/.test(last) ? 1 : 0;
-    const died = /fell|died|dead|killed|slain/i.test(last);
+    const died = /fell|died|dead|killed|slain/i.test(last); p.inf = s.infamy;
     p.end = { d: BL.date(s), t: p.black ? "Broke the oath and left the Pillars." : died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : /learning what you are|what you've been doing|leaves your service|goes with your leave|something has gone/i.test(last) ? (/learning what you are|leaves your service/.test(last) ? "Learned what you are, and left the Pillars." : /goes with your leave/.test(last) ? "Couldn't stomach what you'd done; you let them go." : "Couldn't stomach what you'd done, and left the Pillars.") : last ? `Left the Pillars: ${last.replace(/\s*[+-]\d.*$/, "").slice(0, 140)}` : "Left the Pillars.", died: died ? 1 : 0 };
   }
   return B;
@@ -683,5 +683,36 @@ const _cs = BL.courtSeason;
 BL.courtSeason = function (s) { _cs(s); if (s.court) watchSeason(s); };
 
 BL._evmap = null;   // rebuild the event map with the court's events
+/* ================= v3.0.8 (Renzio: "should I be able to talk Pillars who deserted back into the Pillars?" Yes, by kind) =================
+   Released, or gone because they couldn't stomach what you did: seek them out (150 gold, a Presence roll, once a year each); the
+   disgusted only once your infamy is 10 lower than when they left. Deserters (broke the oath) never: an oathbreaker can't stand
+   among the Pillars. Those who learned your secret: only through the Mind (Memories, B), which takes the knowing with it.
+   Those given lands or dead: no. Back, they're a willing candidate again (a seat and the oath as usual). */
+BL.pillarWhy = p => !p || !p.end ? "" : p.end.died ? "dead" : p.black ? "desert" : /Released/.test(p.end.t) ? "released" : /Given lands/.test(p.end.t) ? "land" : /Learned what you are/.test(p.end.t) ? "secret" : /stomach/.test(p.end.t) ? "disgust" : p.end.t === "Sworn before the Book was kept." ? "old" : "left";
+BL.pillarBack = function (s, id) {   // what stands in the way, or ""
+  const K = s.court, p = K && (K.book || []).find(x => x.id === +id); if (!p || !p.end) return "No one by that name.";
+  const why = BL.pillarWhy(p);
+  if (p.back || (K.wallC || []).some(w => w.id === p.id) || K.wall.some(w => w.id === p.id)) return "They came back to you already.";
+  if (why === "dead") return "Dead."; if (why === "land") return "They hold land of their own now."; if (why === "old") return "No one remembers where they went.";
+  if (why === "desert") return "An oathbreaker can't stand among the Pillars again.";
+  if (p.backT && s.turn - p.backT < 4) return "You tried this year. Give it time.";
+  if (why === "secret") return BL.mindRank(s) >= 2 ? (s.hero.mana < 20 ? "The Mind needs 20 mana for this." : "") : "They know what you are. Only the Mind (Memories) could bring them back.";
+  if (why === "disgust" && s.infamy > (p.inf || 0) - 10) return `They won't serve a lord who hasn't changed (infamy ${Math.round(s.infamy)}; ${Math.round(p.inf || 0)} when they left: it must fall by 10).`;
+  if (s.gold < 150) return "Finding them and making amends costs 150 gold.";
+  return "";
+};
+BL.pillarSeek = function (s, id) {
+  const K = s.court, p = K && (K.book || []).find(x => x.id === +id), no = BL.pillarBack(s, id); if (no) return no;
+  const why = BL.pillarWhy(p), sn = p.snap || {}; p.backT = s.turn;
+  if (why === "secret") { s.hero.mana -= 20; if (BL.addMind) BL.addMind(s, 10); }
+  else { s.gold -= 150; if (!chance(s, clamp(0.3 + s.hero.stats.presence * 0.025 + (why === "released" ? 0.2 : 0), 0.15, 0.85))) return `You find ${p.name}, and talk long into the night. ${p.sex === "f" ? "She" : "He"} isn't ready. Try again in a year.`; }
+  K.wallC = K.wallC || []; K.wallC.unshift({ id: p.id, name: p.name, sex: sn.sex || p.sex || "m", age: s.year - (sn.born || s.year - 30), sword: sn.sword || 3, skill: sn.skill || 4, con: sn.con || "honourable", flaw: sn.flaw || "none",
+    conKnown: 1, flawKnown: 1, bond: 45, knows: 0, since: s.turn, src: "once of your Pillars, come back", back: 1, battles: p.battles || 0 });
+  p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
+  const R = s.dep && s.dep.rivals && s.dep.rivals.find(r => !r.done && r.name === p.name); if (R) R.done = 1;
+  chron(s, `${p.name} came back to your service.`, true);
+  return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. A candidate for your Pillars again.` : `${p.name} hears you out, and takes your hand. A candidate for your Pillars again, when a seat is open.`;
+};
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

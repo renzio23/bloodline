@@ -265,7 +265,7 @@ BL.wallWilling = function (s, w) {
   if (K.wall.length >= BL.wallSeats(s)) return `Every seat is taken (${BL.wallSeats(s)}). ${s.title < 5 ? "A High Lord keeps three Pillars, a King seven." : s.title < 6 ? "A King keeps seven." : ""}`.trim();
   if (K.sworeAt === s.turn) return "One oath a season: the vigil takes the night, the oath the morning.";
   if (s.gold < C.SWEAR_COST) return `The arms and armour for the oath cost ${C.SWEAR_COST} gold.`;
-  if (w.legend || w.kin || w.squire) return "";
+  if (w.legend || w.kin || w.squire || w.back) return "";
   if (w.capId || w.ownId) { const b = Math.round(liveBond(s, w)); return b >= 40 ? "" : `Not ready to give you their life (bond ${b} of 40).`; }
   if (w.fromLord) { const r = s.realm && s.realm.hold[w.fromLord], L = r && r.lord; if (!L || r.liege !== "you") return "Their father is no longer sworn to you."; const o = Math.round(L.op); return o >= 50 ? "" : `${L.name} won't give a child to your service yet (opinion ${o} of 50).`; }
   if (/squire|your heir|your (son|daughter)|your kin/i.test(w.src || "")) return "";

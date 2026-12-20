@@ -327,6 +327,10 @@ BL.sqCouncil = function (s, id) { const q = SQ(s).find(x => x.id === id), why = 
 BL.sqLetters = function (s, id) { const q = SQ(s).find(x => x.id === id), why = BL.canSqTrain(s, q); if (why) return why;
   BL.used(s).h += 1; q.train = s.turn; skGrow(s, q, "whisper", 0.45); skGrow(s, q, "letters", 0.45); q.bond = Math.min(100, (q.bond || 0) + 4); if (["whisper", "letters"].includes(BL.sqTalent(s, q)) && !q.talSeen && chance(s, 0.5)) seeTalent(s, q);
   return `${q.name} carries your letters for a season: who gets what, and who reads it first. Whispers ${BL.sqSkill(s, q, "whisper")}, letters ${BL.sqSkill(s, q, "letters")}.`; };
+// v3.0.8 (Renzio: "a squire whose talent is command benefits most from which action?" There was none of its own)
+BL.sqDrill = function (s, id) { const q = SQ(s).find(x => x.id === id), why = BL.canSqTrain(s, q); if (why) return why; if (!s.companies.some(c => c.men > 0)) return "No companies to drill.";
+  BL.used(s).h += 1; q.train = s.turn; skGrow(s, q, "command", 0.7); q.bond = Math.min(100, (q.bond || 0) + 4); if (BL.sqTalent(s, q) === "command" && !q.talSeen && chance(s, 0.5)) seeTalent(s, q);
+  return `${q.name} spends the season on the drill yard with your sergeants, shouting the lines into order. Command ${BL.sqSkill(s, q, "command")}.`; };
 function seeTalent(s, q) { if (q.talSeen) return; q.talSeen = 1; const T = C.SQ_TALENTS[BL.sqTalent(s, q)]; say(s, `You notice it at last: ${q.name} ${T.note}. Their talent is ${T.name.toLowerCase()}.`); chron(s, `${q.name}'s gift showed itself: ${T.name.toLowerCase()}.`); }
 // asking a house or a lord for a ward (Renzio: "could I get a Halloran to squire for me?")
 BL.wardSource = (s, id) => { const H = s.realm && s.realm.hold[id], L = H && H.lord; if (!L) return null;

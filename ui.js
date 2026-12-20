@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.0.7";              // keep in step with sw.js
+const APP_VERSION = "v3.0.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -886,6 +886,7 @@ function handle(a, d, el) {
     case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield, and can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
     case "relieve": if (!s.realm.threats.some(t => t.id === d.id)) return; V.sheet = null; BL._.openEvent(s, "besieged:" + d.id); changed(); return;   // v3.0.4: the besieged pop-up again, from Home or the keep
+    case "pilseek": deedRes("A Pillar sought", () => BL.pillarSeek(s, +d.id)); changed({ keep: true }); return;   // v3.0.8
     case "sibknight": deedRes("A knighting", () => BL.sibKnight(s, +d.id)); changed({ keep: true }); return;   // v3.0.6
     case "sibgrant": if (!window.confirm || window.confirm("Grant this keep to them?")) { deedRes("Land granted", () => BL.grantLand(s, d.id, d.who)); changed({ keep: true }); } return;
     case "sgscout": toast(BL.siegeScouts(s)); changed({ keep: true }); return;   // v3.0.3: the siege
@@ -946,6 +947,7 @@ function handle(a, d, el) {
     case "sqspar": deedRes("Sparring", () => BL.sparSquire(s, +d.id)); return;
     case "sqcouncil": deedRes("At your council", () => BL.sqCouncil(s, +d.id)); return;   // v2.8.14
     case "sqletters": deedRes("Your letters", () => BL.sqLetters(s, +d.id)); return;
+    case "sqdrill": deedRes("On the drill yard", () => BL.sqDrill(s, +d.id)); return;   // v3.0.8
     case "askward": if (!confirm(`Ask for a ward? The gift that goes with it costs ${BL.wardCost(s, d.id)} gold.`)) return; deedRes("A ward for your hall", () => BL.askWard(s, d.id)); return;
     case "sqride": toast(BL.squireRide(s, +d.id)); changed({ keep: true }); return;
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
