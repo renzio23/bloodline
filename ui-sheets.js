@@ -43,6 +43,20 @@ function findRows(s, q) {
   if (!L.length) return `<p class="small dim">Nobody by that name.</p>`;
   return L.slice(0, 25).map(x => `<button class="btn" ${x.a}><b>${esc(x.name)}</b><span>${esc(x.role)}</span></button>`).join("") + (L.length > 25 ? `<p class="tiny dim">${L.length - 25} more: type more of the name.</p>` : "");
 }
+// v3.0.7 (Renzio OK'd: "peace on terms"): gold, a keep, a hostage or a marriage
+function sheetPeace(s) {
+  const h = V.peaceH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  if (!H || !W || !W.war) return `<h2>Peace</h2><p class="small muted">You're not at war with them.</p>${close}`;
+  const cost = BL.peaceCost(s, h), keep = BL.peaceKeep(s, h), hs = BL.peaceHostages(s), ws = BL.peaceWeds(s), age = k => BL.kidAge(s, k);
+  const who = k => k.sib ? (k.sex === "f" ? "your sister" : "your brother") : (k.sex === "f" ? "your daughter" : "your son");
+  const opt = (k, ref, title, line, ok = true) => `<button class="btn" data-a="peaceterm" data-k="${k}" data-ref="${ref}" ${ok ? "" : "disabled"}><b>${title}</b><span>${line}</span></button>`;
+  return `<h2>Peace with House ${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(H.head)} will hear terms. Each side keeps what it holds, and a truce of three years follows. Choose the price.</p>
+    ${opt("gold", "", `Gold · ${fmt(cost)}`, s.gold >= cost ? "Paid now. Nothing else changes." : `You have ${fmt(Math.floor(s.gold))}.`, s.gold >= cost)}
+    ${keep ? opt("keep", keep, `A keep · ${esc(HNm(keep))}`, `Theirs from now on, its lord and levies with it (${fmt(C.HOLDINGS[keep].levy)}). They think better of you for it.`) : `<p class="tiny dim" style="margin:6px 0">No keep of yours near their lands to give.</p>`}
+    ${hs.length ? `<label class="lab">A hostage</label><p class="tiny dim" style="margin:0 0 4px">A child of yours grows up in their hall, a ward, and comes home grown. Break the peace and their life is in House ${esc(H.name)}'s hands.</p>${hs.slice(0, 3).map(k => opt("hostage", k.id, esc(k.name), `${who(k)}, ${age(k)}`)).join("")}` : ""}
+    ${ws.length ? `<label class="lab">A marriage</label><p class="tiny dim" style="margin:0 0 4px">Into House ${esc(H.name)}, no dowry. Kin from then on.</p>${ws.slice(0, 3).map(k => opt("wed", k.id, esc(k.name), `${who(k)}, ${age(k)}${k.sib ? "" : k.sex === "f" ? ": goes to live as one of them" : ": the bride comes to your hall"}`)).join("")}` : ""}
+    ${close}`;
+}
 function sheetFind(s) {
   return `<h2>Find anyone</h2><input id="findq" type="search" autocomplete="off" placeholder="A name, or a word like Pillar or captain" value="${esc(V.findQ || "")}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0d;color:inherit">
   <div id="findres" style="margin-top:8px">${findRows(s, V.findQ)}</div><button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
@@ -214,6 +228,7 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "find") h = sheetFind(s);   // v2.7.12
+  else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7
   else if (name === "pillar") h = sheetPillar(s);
   else if (name === "legend") h = sheetLegend(s);

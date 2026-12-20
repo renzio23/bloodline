@@ -690,11 +690,40 @@ BL.peaceCost = (s, h) => Math.max(80, Math.round(200 + BL.houseStrength(s, h) * 
 BL.suePeace = function (s, h) {
   const W = s.realm.houses[h]; if (!W.war) return "";
   const cost = BL.peaceCost(s, h); if (s.gold < cost) return "You can't afford their price.";
-  s.gold -= cost; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -20);
+  s.gold -= cost; peaceDone(s, h, "gold");
+  return `Peace with House ${C.HOUSES[h].name}, for ${fmt(cost)} gold.`;
+};
+function peaceDone(s, h, how) {
+  const W = s.realm.houses[h]; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -20);
   s.realm.threats = s.realm.threats.filter(t => t.house !== h);
   if (s.siege && s.realm.hold[s.siege.target].liege === h) endSiege(s, false);
-  chron(s, `Made peace with House ${C.HOUSES[h].name}.`); news(s, `Peace between ${BL.heroName(s)} and House ${C.HOUSES[h].name}.`);
-  return `Peace with House ${C.HOUSES[h].name}, for ${fmt(cost)} gold.`;
+  s.realm.campaigns = s.realm.campaigns.filter(c => !(c.target.kind === "holding" && s.realm.hold[c.target.id] && s.realm.hold[c.target.id].liege === h) && !(c.target.kind === "threat"));
+  chron(s, `Made peace with House ${C.HOUSES[h].name}${how === "keep" ? ", at the price of a keep" : how === "hostage" ? ", and gave a hostage" : how === "wed" ? ", sealed by a marriage" : ""}.`); news(s, `Peace between ${BL.heroName(s)} and House ${C.HOUSES[h].name}.`);
+}
+/* v3.0.7 (Renzio OK'd, 20 Dec: "peace on terms"): suing for peace offers four prices. Gold (as before); a keep on the border
+   (the cheapest one of yours near their lands: they like you better for it); a hostage (a child of yours, 6-15, goes to their hall
+   as a ward until grown: if you break the peace, their life is in House X's hands); or a marriage (a grown child or a sibling
+   marries into their house, no dowry: kin from then on). */
+BL.peaceKeep = function (s, h) {
+  const near = new Set(BL.houseHoldings(s, h).flatMap(id => [HD(id).prov].concat(C.PROVINCES[HD(id).prov].adj)));
+  const seat = BL.seatOf ? BL.seatOf(s) : null;
+  return BL.mineAll(s).filter(id => id !== seat && !HD(id).seat && id !== "kingsreach" && near.has(HD(id).prov) && !s.realm.threats.some(t => t.id === id)).sort((a, b) => HD(a).levy - HD(b).levy)[0] || null;
+};
+BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => !k.ward && !k.out && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
+BL.peaceWeds = s => s.dyn ? BL.kids(s).filter(k => !k.ward && !k.out && !k.spouse && BL.heir(s) !== k && BL.kidAge(s, k) >= C.ADULT).concat((s.dyn.sibs || []).filter(x => x.alive && !x.out && !x.spouse && !x.landed && !x.ward)) : [];
+BL.peaceTerm = function (s, h, kind, ref) {
+  const W = s.realm.houses[h]; if (!W || !W.war) return "";
+  if (kind === "gold") return BL.suePeace(s, h);
+  if (kind === "keep") { const id = BL.peaceKeep(s, h); if (!id || id !== ref) return "That keep can't be given now.";
+    peaceDone(s, h, "keep"); const r = s.realm.hold[id]; loseHolding(s, id, h, `${hm(id)} passes to House ${C.HOUSES[h].name} as the price of peace.`); r.lord.op = 30; W.op = clamp(W.op + 10, -100, 100);
+    return `Peace with House ${C.HOUSES[h].name}. ${hm(id)} is theirs now; they think better of you for it (+10).`; }
+  if (kind === "hostage") { const k = BL.peaceHostages(s).find(x => x.id === +ref); if (!k) return "";
+    peaceDone(s, h, "hostage"); k.ward = h; k.hostage = 1; k.edu = null; k.tutor = null; W.op = clamp(W.op + 5, -100, 100);
+    return `Peace with House ${C.HOUSES[h].name}. ${k.name} rides to ${C.HOUSES[h].head}'s hall as a hostage, to come home grown. Keep the peace.`; }
+  if (kind === "wed") { const k = BL.peaceWeds(s).find(x => x.id === +ref); if (!k) return "";
+    peaceDone(s, h, "wed"); const t = BL.peaceMarry ? BL.peaceMarry(s, k, h) : "";
+    return `Peace with House ${C.HOUSES[h].name}, sealed by a marriage. ${t}`; }
+  return "";
 };
 BL.swearFealty = function (s, h) {
   const W = s.realm.houses[h];

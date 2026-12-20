@@ -19,6 +19,10 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.0.7 built (20 Dec; not pushed): peace on terms
+- Renzio OK'd "peace on terms". Sue for peace (Home's war card, the house fold) opens a sheet (`sheetPeace`, ui-sheets.js) with the prices: gold (as before); a keep (`BL.peaceKeep`: the cheapest keep of yours near their lands, not a seat; theirs with its lord, +10 opinion); a hostage (`BL.peaceHostages`: a child of 6-15 not your heir goes to their hall as a ward, `k.hostage`; the existing ward_hostage event fires if you break the peace); a marriage (`BL.peaceWeds`, `BL.peaceMarry` in dynasty.js: a grown child or sibling marries into their house, no dowry, kin). All in realm.js `BL.peaceTerm` over one `peaceDone` (truce 12 seasons, threats and campaigns against them called off).
+- Tests (feature tier): realm, ui, fealty, length (84 screens, none grew), fuzz 240+240 lives 0 errors, 64 saves 0 errors; every term on every old save at war (91 cases), then 24 seasons played on (a hostage's house at war again too): 0 errors.
+
 ## v3.0.6 built (20 Dec; not pushed): brothers and sisters
 - Renzio OK'd: siblings do something. On Court > Family each brother or sister who's free folds open (`sibRow`, ui-court.js) to: marry them (the same matches, dowries and kin as your children: `BL.wedKid`/`BL.setKidWay` now take a sibling; marrying a resentful sibling eases it, -25), grant them a keep (one tap per keep you hold directly; a cadet branch, as before), or knight them (`BL.sibKnight`, dynasty.js: a Pillar candidate of your house, willing at once, sword from their training). Their status shows truly: married into a house, married to someone in your hall, lord of a keep, of your Pillars.
 - Tests (feature tier): dynasty, court, length (83 screens, none grew), fuzz 240+240 lives 0 errors, 64 saves 0 errors, dynastysim 10x100y: generations median 3, lines that ended 2.

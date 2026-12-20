@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.0.6";              // keep in step with sw.js
+const APP_VERSION = "v3.0.7";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -847,7 +847,8 @@ function handle(a, d, el) {
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
     case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
-    case "peace": deedRes("Peace", () => BL.suePeace(s, d.h)); changed({ keep: true }); return;
+    case "peace": V.peaceH = d.h; V.sheet = "peace"; rerender(); return;   // v3.0.7: the price of peace, chosen
+    case "peaceterm": if (!window.confirm || window.confirm("Make peace on these terms?")) { const h = V.peaceH; V.sheet = null; deedRes("Peace", () => BL.peaceTerm(s, h, d.k, d.ref)); changed({ keep: true }); } return;
     case "kneel": if (!window.confirm || window.confirm(`Swear fealty to House ${C.HOUSES[d.h].name}?`)) { deedRes("Fealty", () => BL.swearFealty(s, d.h)); changed(); } return;
     case "tentsup": { const r = BL.tentsUp(s); if (r) toast(r); changed({ keep: true }); return; }
     case "gar": { const r = s.realm.hold[d.id]; toast(BL.setGarrison(s, d.id, r.gar + +d.d)); changed({ keep: true }); return; }

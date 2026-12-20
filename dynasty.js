@@ -596,5 +596,13 @@ BL.sibKnight = function (s, id) {
   return `You knight ${first} in front of the hall. ${x.sex === "f" ? "She" : "He"} can swear to your Pillars whenever a seat is open.`;
 };
 
+// v3.0.7: a marriage as the price of peace (realm.js BL.peaceTerm): into their house, no dowry
+BL.peaceMarry = function (s, k, h) {
+  const m = kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s kin`, dowry: 0 });
+  k.mx = { y: Math.floor(s.turn / 4), list: [m] }; if (BL.heir(s) !== k) k.way = k.sex === "f" ? "out" : (k.way || "in");
+  const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);   // the match is the peace: nothing extra to smooth
+  return BL.wedKid(s, k.id, m.id);
+};
+
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);
