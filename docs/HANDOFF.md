@@ -19,6 +19,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+## v3.0.9 built (20 Dec; not pushed): play-as-Renzio part 2, small fixes
+- Part 2 tap check (tools/audit/taps.js) on the Gloam, a tide, King, Queen, the third generation, witch hunts and a second generation: ~18k taps, no real refusals (false positives only). A greyed-button scan (/tmp/dis.js) found none without a reason except "Hire · pick how many" (fine).
+- Fixed: the spouse card said "Married 0 years" ("Newly married."); a greyed gift says "Given this year".
+- Found, waiting on Renzio: as King, the throne card says houses holding out can be won "by war or terms", but there's no way to offer terms (idea F: summon a house to bend the knee). Also offered again: G a royal tourney, H royal crises.
+- Tests (text tier): court, length (84 screens), fuzz 80+80 0 errors, 64 saves 0 errors.
+
 ## v3.0.8 (20 Dec; LIVE): Pillars who left can come back; a command lesson for squires
 - Renzio: "should I be able to talk Pillars who deserted back into the Pillars?" (yes, by kind). court.js `BL.pillarWhy`/`BL.pillarBack`/`BL.pillarSeek`: released, gone in disgust or for an unknown reason: "Seek them out" from their page in the Book (150 gold, a Presence roll, +20% if released, once a year each); the disgusted only once your infamy is 10 below what it was when they left (`p.inf`); deserters never ("an oathbreaker can't stand among the Pillars again"); those who learned your secret only with the Mind at B (20 mana, takes the knowing). Back, they're a willing candidate (`w.back`) with their old sword and skill (`p.snap`, kept on each Book page from now on); the old page stays, a new one opens when sworn; their rival entry closes.
 - Renzio: "a squire whose talent is command benefits most from which action?" There was none but riding to war. `BL.sqDrill` (legends.js): "Drill the companies", one action, command +0.7 (x2 for the talent), like the other lessons.
