@@ -8,7 +8,28 @@ function throneCard(s) {
   if (K.succ) t = `War of succession. Claimants: ${Object.keys(K.succ.claims).map(c => `<b>${esc(K.succ.claims[c].name)}</b>${K.backing === c ? " (your side)" : ""}`).join(", ")}. About ${K.succ.left} season${K.succ.left === 1 ? "" : "s"} before it's decided.${K.backing === "you" ? ` To win: hold Kingsreach with at least two great houses on your side (now ${BL.acclaimers(s).length}).` : ""}`;
   else if (K.vacant) t = `The throne stands empty. ${s.title >= 5 ? `Take Kingsreach, or win four great houses (now ${BL.acclaimers(s).length}) and they'll offer it to you.` : "A High Lord could take it."}`;
   else t = `${esc(K.king.name)} reigns at Kingsreach${K.house === "caddoc" ? ", and coughs blood" : ""}.${BL.royalMatch(s) && K.house === "caddoc" ? (K.heirDead ? " His son is dead: when he goes, the crown passes through your spouse to you." : ` You married into his house. If ${esc(K.heir)} dies before him, the crown passes to you.`) : ""} ${s.title >= 5 ? "As a High Lord you could march on Kingsreach itself. Usurpers aren't loved." : "When he dies, the great houses will fight over the crown."}`;
-  return `<div class="card"><h2>The throne</h2><p class="small muted" style="margin:0">${t}</p>${K.succ && !K.backing ? `<div class="row">${Object.keys(K.succ.claims).map(c => `<button class="btn" data-a="back" data-c="${c}"><b>Declare for ${esc(K.succ.claims[c].name.split(",")[0])}</b></button>`).join("")}${s.title >= 5 || (K.claim && s.title >= 4) ? `<button class="btn" data-a="back" data-c="you"><b>Press your own claim</b></button>` : ""}</div>` : ""}</div>`;
+  return `<div class="card"><h2>The throne</h2><p class="small muted" style="margin:0">${t}</p>${keyeRow(s)}${K.succ && !K.backing ? `<div class="row">${Object.keys(K.succ.claims).map(c => `<button class="btn" data-a="back" data-c="${c}"><b>Declare for ${esc(K.succ.claims[c].name.split(",")[0])}</b></button>`).join("")}${s.title >= 5 || (K.claim && s.title >= 4) ? `<button class="btn" data-a="back" data-c="you"><b>Press your own claim</b></button>` : ""}</div>` : ""}</div>`;
+}
+// v3.4.0: the King's Eye, one line on the throne card; the page has the why
+function keyeRow(s) {
+  if (!BL.keyeOn || !BL.keyeOn(s) || !s.keye) return "";
+  const K = s.keye, T = C.KEYE_TIERS[BL.keyeTier(s)], col = ["#7a9a6a", "#c9a64a", "#d08a3a", "#c0563f", "#9a2f2f"][BL.keyeTier(s)];
+  return `<button class="btn" data-a="sheet" data-s="keye" style="margin-top:8px"><b>The King's eye: ${T.name}</b><span>${Math.round(K.v)} of 100. Why, and how to ease it</span></button>${bar(K.v, 100, col)}`;
+}
+function sheetKeye(s) {
+  const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  const k = BL.kingPower(s); if (!k || !s.keye) return `<h2>The King's eye</h2><p class="small muted">No King is watching you.</p>${back}`;
+  const K = s.keye, ti = BL.keyeTier(s), T = C.KEYE_TIERS[ti], parts = BL.keyeParts(s), tgt = Math.round(BL.keyeTarget(s));
+  const c = BL.keyeGiftCost(s), gave = s.turn - K.gift < 4;
+  const fresh = s.flags && s.flags.lordAt != null && s.turn - s.flags.lordAt < 8, note = fresh ? "You're a new lord: he only watches for now." : k.weak ? "He's dying or at war: he can only watch." : "";
+  return `<h2>The King's eye</h2><p class="small muted" style="margin:0 0 6px">${esc(k.name)} watches you: <b>${T.name}</b> (${Math.round(K.v)}). ${esc(T.d)}${note ? ` ${note}` : ""}</p>${bar(K.v, 100, "#c0563f")}
+    <p class="small" style="margin:10px 0 4px"><b>What he sees</b> <span class="dim">(heading for ${tgt})</span></p>
+    <dl class="kv">${parts.map(p => `<dt>${esc(p[0])}</dt><dd style="color:${p[1] > 0 ? "var(--bad)" : "var(--good)"}">${p[1] > 0 ? "+" : ""}${p[1]}</dd>`).join("")}</dl>
+    <p class="tiny dim" style="margin:6px 0 0">Demands met: ${K.met || 0}. Refused: ${K.refused || 0}${(K.refused || 0) >= 2 ? " (refuse at Summoning and he summons you)" : ""}.${K.noMatch > s.turn ? " The great houses won't marry your blood for now." : ""}</p>
+    ${K.log.length ? `<p class="tiny dim" style="margin:6px 0 0">Lately: ${K.log.slice(0, 3).map(l => esc(l[1])).join("; ")}.</p>` : ""}
+    <p class="small" style="margin:10px 0 4px"><b>To ease him</b></p>
+    <p class="tiny dim" style="margin:0 0 6px">Gifts and obedience raise the crown's opinion of you. A royal marriage counts for a lot. A quiet stretch cools what you've done.</p>
+    <button class="btn" data-a="keyegift" ${gave || s.gold < c ? "disabled" : ""}><b>Send a gift to Kingsreach · ${fmt(c)} gold</b><span>${gave ? "Sent this year." : "Once a year: the crown thinks better of you (+10)."}</span></button>${back}`;
 }
 function lawsCard(s) {
   const L = s.realm.laws;

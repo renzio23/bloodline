@@ -29,7 +29,7 @@ BL.trialChamps = function (s) {
   out.push({ key: "hire:famed", name: "a famed sword for hire", rank: 4.3, cost: gFamed, why: `${fmt(gFamed)} gold. Has won trials before` });
   return out;
 };
-function foeRank(t) { return t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
+function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
 // open a trial. o: { kind: "magic" | "prisoner", pid, pname, pkind, stakes }
 BL.callTrial = function (s, o) {
   s.tbc = Object.assign({ stakes: "yield", foe: o.kind === "magic" ? pick(s, C.CHURCH_CHAMPS) : null }, o);
@@ -59,6 +59,7 @@ function verdict(s, won, o = {}) {
     else { s.suspicion = clamp(s.suspicion + (death ? 100 : 25), 0, 100); if (death) s.queue.unshift("trial"); lines.unshift(death ? "The trial is lost. The Church calls it proof, and the pyre is built." : `You yielded. The Church takes that as half a confession. ${gain(s, { renown: -4 })}.`); }
     return lines.join(" ").trim();
   }
+  if (t.kind === "crown" && BL.keyeVerdict) { lines.unshift(BL.keyeVerdict(s, won)); return lines.join(" ").trim(); }   // v3.4.3: treason at the King's court
   // v3.3.5: a trial called at a hearing (a tale): win and your sentence stands, lose and they walk free
   if (t.ev) {
     if (won) { favour(s, 2); chron(s, `${cap(t.pname)} lost a trial by combat.`); lines.unshift(`${cap(t.pname)} goes down in the circle. ${gain(s, { renown: 3 })}. Your sentence stands: ${sentence(s, t, X.H)}`); }
@@ -79,6 +80,7 @@ function verdict(s, won, o = {}) {
 }
 ev({ id: "tbc_champ", title: "Trial by combat",
   text: s => { const t = T(s); if (!t) return "The trial is over.";
+    if (t.kind === "crown") return `You stand accused of treason before the King's court, and you have claimed the oldest right there is. The King names his champion: ${t.foe}. Win and the gods have cleared you before the realm. Lose, and the King's justice takes its price. Name your champion.`;   // v3.4.3
     return t.kind === "magic" ? `You have called for trial by combat. The Church names its champion: ${t.foe}. Magic is a crime, so none may be used in the circle. Win and you are cleared before the realm. Name your champion, and whether it ends when one side yields or when one side dies.`
       : `${cap(t.pname)} has demanded trial by combat, and you have granted it. ${cap(t.foe)} will fight for ${t.pname}. Name your champion.`; },
   choices: s => {

@@ -217,6 +217,7 @@ function renderSheet(name) {
   else if (name === "post") h = postSheet(s) + close;
   else if (name === "gift") h = sheetGift(s);
   else if (name === "jewels") h = sheetJewels(s);
+  else if (name === "keye") h = sheetKeye(s);
   else if (name === "dks") h = dksSheet(s) + close;
   else if (name === "forgeok") h = forgeOkSheet(s);
   else if (name === "castellan") h = sheetCastellan(s);

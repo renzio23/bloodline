@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5 and v3.4.0 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,16 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.4.0 (21 Dec 2026): the King's Eye
+- Renzio: "should the King take notice when my empire gets too big?" He OK'd the plan (21 Dec, "go for it"). New module `kingeye.js` (flag BLKEYE), sim `tools/keyesim.js`. Built as one release in four parts, all behind the same meter.
+- The meter, `s.keye.v` 0-100 (`BL.keyeParts` lists what he sees; it moves a quarter of the way there each season): your strength against the crown's (0 under half, +30 at 80%, +70 past 120%), keeps past five (max +12), province seats (+5 each, max 15), infamy (max +10), the dark arts' whispers over 40 suspicion (max +15), heat from deeds (cools 10% a season: war on a great house +6, on the crown +25, a keep taken +3 or a seat +8, a house made an example +12, broken +8, defying the King's peace +15, refusing a demand +12), minus the crown house's opinion /5 and -15 for a royal marriage. Tiers: Calm, Watchful 25, Wary 45, Alarmed 70, Summoning 90. A new lord is left alone for two years; a dying King or one at war can't act; none once you're King. Shown on Court > Crown > The throne, with its own page (why, demands met/refused, a gift to Kingsreach once a year, 150 + 8% of your gold, crown +10).
+- Watchful: a royal envoy (feast them, show everything, or keep them at the gate).
+- Wary: demands, one a year at most (`keye_demand`): tribute (a quarter of your gold, 300-4,000), a child to foster at court (the existing fostering, ward = the crown house), a fifth of your keeps' levies for his host, a keep you took from a great house in the last four years, or a legend Pillar for the Crownguard. Meet it (crown +10, heat -8), send gold instead (1.5x tribute), or refuse (crown -15, heat +12, sworn lords -2). An old refusal fades after four quiet years.
+- Alarmed: one scheme every two years (`BL.keyeAct2`): royal silver to a house at war with you, a house that hates you pushed to war (50%), a fallen house's claimant armed (grudge +3), great houses forbidden to marry your blood for four years (`BL.matchInfo`/`BL.kidMatchInfo`), or a spy at court (+1 suspicion a season until found: hang, feed false reports, send home).
+- Summoning, after two refusals: `keye_summons`. Go (arrest odds shown, 15% + the crown's dislike + 8% a refusal, 10-60%): sent home humbled (meter -30, refusals forgiven), or arrested: claim trial by combat against the Crownguard's Lord Commander (trials.js kind "crown", foe rank 4.3; win: cleared, meter -25, +15 renown) or bend the knee (half your gold and your richest keep after your seat). Refuse: named a traitor; war with the crown and its allies; each sworn lord may go over to the King ((50 - his opinion)%, max 60%).
+- keyesim (LORD=1 FOCUS=1, 16 lives x 200 seasons): Calm 50% of seasons, Watchful 28%, Wary 15%, Alarmed 4%, Summoning 2%; 15 of 16 lives watched, 8 reached Wary, 6 Alarmed, 3 Summoning; about 3.6 demands a life; one summons in 16 lives.
+- Tests: full gate (15 phone tests, fuzz 120 x2, 66 saves, talecheck 3). Played as Renzio: the throne card, the King's eye page, the gift, a keep demand, the summons.
 
 ## v3.3.5 (21 Dec 2026): allies ride to break your sieges
 - Renzio OK'd (asked earlier: "is there a chance the region's lords ride out to lift the siege?"). realm.js `BL.reliefRiders`: the besieged keep's own house (40% a season, less as it tires, as before) and now each of that house's allies already at war with you (20%, same weariness). Allies bring 70% of what the house itself would. When two or more come, they come together as one army ("House Talbrook and House Vael are sending 9,715 men"), with a better general. Breaking a joint relief wearies every house in it. Wardens only exist under your own crown, so they don't ride against you.
