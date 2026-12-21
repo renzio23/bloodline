@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec).** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.3.5 (21 Dec 2026): allies ride to break your sieges
+- Renzio OK'd (asked earlier: "is there a chance the region's lords ride out to lift the siege?"). realm.js `BL.reliefRiders`: the besieged keep's own house (40% a season, less as it tires, as before) and now each of that house's allies already at war with you (20%, same weariness). Allies bring 70% of what the house itself would. When two or more come, they come together as one army ("House Talbrook and House Vael are sending 9,715 men"), with a better general. Breaking a joint relief wearies every house in it. Wardens only exist under your own crown, so they don't ride against you.
+- The siege card lists who could ride to break it (their house, and allies marked "(ally)"); scouts warn of allies too.
+- Check (300 seasons of a siege with the house and one ally at war): relief half the time (52%), a fifth of those joint.
+- Tests: siege phone test, fuzz 40+40, 66 saves.
 
 ## v3.3.4 (21 Dec 2026): duels that reach their techniques; more health; trials at hearings
 - Renzio: "if I keep parrying, I usually kill the guy before my momentum is ever enough for a special move. Also my health feels very low at all times." duel.js: a C-rank sword or better starts a fight with 1 momentum, and catching a heavy blow is worth 2 (an attack still 1). engine.js: a parried attack cuts back 0.7 (was 0.9), so the counter alone no longer ends it; `BL.maxHp` +3 a sword rank (S +15; his High Lord 48 -> 63). duelsim: techniques a fight roughly doubled (knight 0.5 -> 1.2, Thane 1.1 -> 2.2). Fights got easier for a trained sword (the Drowned Thane at B: 65% -> 82%); say if a boss now feels soft.

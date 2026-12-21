@@ -362,9 +362,11 @@ function siegeCard(s) {
 // v3.0.3 (Renzio): scouts and a warning, the lords at the siege and who could come, the oath he'd swear
 function siegeRelief(s) {
   const S = s.siege, Rf = S.relief, fresh = BL.siegeCallable(s).filter(m => m.answer !== "price").reduce((a, m) => a + m.men, 0);
-  const sc = `<button class="btn${S.scouts ? " on" : ""}" data-a="sgscout" style="margin-top:8px"><b>${S.scouts ? "Scouts on the roads" : "Post scouts on the roads"}</b><span>${S.scouts ? "20 gold a season. Tap to call them in." : "20 gold a season: a season's warning if their house sends an army to break the siege."}</span></button>`;
-  if (!Rf) return sc;
-  return `<div class="need" style="margin-top:8px"><p class="small" style="margin:0 0 6px"><b>House ${esc(C.HOUSES[Rf.h].name)} is coming:</b> about ${fmt(Rf.men)} men, here next season. Choose how you meet them, or lift the siege before they come.</p>
+  const sc = `<button class="btn${S.scouts ? " on" : ""}" data-a="sgscout" style="margin-top:8px"><b>${S.scouts ? "Scouts on the roads" : "Post scouts on the roads"}</b><span>${S.scouts ? "20 gold a season. Tap to call them in." : "20 gold a season: a season's warning if their house or its allies send an army to break the siege."}</span></button>`;
+  const rid = BL.reliefRiders ? BL.reliefRiders(s, S.target) : [];   // v3.4.0: who could ride to break it
+  const may = rid.length ? `<p class="tiny dim" style="margin:6px 0 0">Could ride to break it: ${rid.map(r => `House ${esc(C.HOUSES[r.h].name)}${r.own ? "" : " (ally)"}`).join(", ")}.</p>` : "";
+  if (!Rf) return may + sc;
+  return `<div class="need" style="margin-top:8px"><p class="small" style="margin:0 0 6px"><b>${esc(BL.reliefWho(Rf))} ${Rf.with && Rf.with.length ? "are" : "is"} coming:</b> about ${fmt(Rf.men)} men, here next season. Choose how you meet them, or lift the siege before they come.</p>
     <div class="seg"><button data-a="sgplan" data-v="field" class="${Rf.plan === "field" ? "on" : ""}">Meet them in the field</button><button data-a="sgplan" data-v="hold" class="${Rf.plan !== "field" ? "on" : ""}">Hold your lines</button></div>
     <p class="tiny dim" style="margin:4px 0 0">${Rf.plan === "field" ? `Your siege camp and ${fresh ? `about ${fmt(fresh)} fresh men from the banners still at home` : "no fresh banners (none free and willing)"} ride out together.` : "Behind ditches and stakes they fight at four-fifths strength, but no fresh men come."}</p></div>${sc}`;
 }

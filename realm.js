@@ -462,14 +462,26 @@ function siegeSeason(s) {
   // relief army? (not while a Night March keeps them guessing)
   if (S2.relief) { const Rf = S2.relief; S2.relief = null; return reliefBattle(s, S2, Rf); }   // v3.0.3: the army your scouts saw
   if (S2.night > 0) { S2.night--; return; }
-  const h = s.realm.hold[S2.target].liege, W = s.realm.houses[h];
-  if (W && W.war && chance(s, 0.4 * (1 - Math.min(0.85, W.weary / 14)))) {
-    const men = Math.round(BL.houseStrength(s, h) * rf(s, 0.14, 0.28)); if (men < 100) return;
-    const Rf = { h, men, gen: ri(s, 3, 6) };
-    if (S2.scouts) { Rf.plan = "hold"; S2.relief = Rf; say(s, `Your scouts ride in hard: House ${C.HOUSES[h].name} is sending ${fmt(men)} men to break your siege of ${hm(S2.target)}. They'll be here next season. Meet them in the field, hold your lines, or lift the siege.`); return; }
+  // v3.4.0 (Renzio: "is there a chance the region's lords ride out to lift the siege?"): the keep's own house, as before,
+  // and now its allies at war with you, each by its own weariness; when two come they come together
+  const riders = BL.reliefRiders(s, S2.target).filter(r => chance(s, r.p));
+  if (riders.length) {
+    const men = riders.reduce((a, r) => a + Math.round(BL.houseStrength(s, r.h) * rf(s, 0.14, 0.28) * (r.own ? 1 : 0.7)), 0); if (men < 100) return;
+    const Rf = { h: riders[0].h, with: riders.slice(1).map(r => r.h), men, gen: ri(s, 3, 6) + (riders.length > 1 ? 1 : 0) };
+    if (S2.scouts) { Rf.plan = "hold"; S2.relief = Rf; say(s, `Your scouts ride in hard: ${reliefWho(Rf)} ${Rf.with.length ? "are" : "is"} sending ${fmt(men)} men to break your siege of ${hm(S2.target)}. They'll be here next season. Meet them in the field, hold your lines, or lift the siege.`); return; }
     reliefBattle(s, S2, Rf);
   }
 }
+// who may ride to break your siege of a keep: its own house (40%) and that house's allies already at war with you (20%), less as they tire
+BL.reliefRiders = function (s, id) {
+  const R = s.realm, r = R.hold[id], h = r && r.liege, out = [];
+  const can = x => { const W = R.houses[x]; return W && W.war && x !== "you" && BL.houseStrength(s, x) > 0; };
+  if (h && C.HOUSES[h] && can(h)) out.push({ h, own: 1, p: 0.4 * (1 - Math.min(0.85, R.houses[h].weary / 14)) });
+  if (h && C.HOUSES[h] && BL.alliesOf) for (const al of BL.alliesOf(s, h)) if (can(al)) out.push({ h: al, p: 0.2 * (1 - Math.min(0.85, R.houses[al].weary / 14)) });
+  return out;
+};
+const reliefWho = Rf => [Rf.h].concat(Rf.with || []).map(x => `House ${C.HOUSES[x].name}`).join(" and ");
+BL.reliefWho = reliefWho;
 function siegeSupply(s) {
   const S2 = s.siege, men = BL.men(s) + S2.levies.reduce((a, u) => a + u.men, 0), winter = s.season === 3;
   if (S2.supply === "haul") {
@@ -518,13 +530,15 @@ BL.siegeScouts = function (s) { const S2 = s.siege; if (!S2) return ""; S2.scout
 BL.siegePlan = function (s, plan) { const S2 = s.siege; if (!S2 || !S2.relief || !["field", "hold"].includes(plan)) return ""; S2.relief.plan = plan;
   return plan === "field" ? "When they come, you'll ride out to meet them with every free banner." : "When they come, they'll find ditches and stakes."; };
 function reliefBattle(s, S2, Rf) {
-  const h = Rf.h, W = s.realm.houses[h]; if (!W || !W.war || s.realm.hold[S2.target].liege !== h) return;
+  const can = BL.reliefRiders(s, S2.target).map(r => r.h);
+  Rf.with = (Rf.with || []).filter(x => can.includes(x)); if (!can.includes(Rf.h)) { if (!Rf.with.length) return; Rf.h = Rf.with.shift(); }   // a house that made peace stays home
+  const h = Rf.h, who = reliefWho(Rf), pl = Rf.with.length ? "send" : "sends";
   const e = X.enemyArmy(s, "host", Rf.men); e.q = C.HOUSES[h].q * (Rf.plan === "hold" ? 0.8 : 1); e.gen = Rf.gen;
-  let allies = S2.levies, intro = `House ${C.HOUSES[h].name} sends ${fmt(Rf.men)} men to break your siege.`;
+  let allies = S2.levies, intro = `${who} ${pl} ${fmt(Rf.men)} men to break your siege.`;
   if (Rf.plan === "field") { const B = callBanners(s, false); allies = S2.levies.concat(B.units); if (B.lines.length) say(s, B.lines.join(" "));
-    const fresh = B.units.reduce((a, u) => a + u.men, 0); intro = `You ride out to meet House ${C.HOUSES[h].name}'s ${fmt(Rf.men)} on ground you chose${fresh ? `, with ${fmt(fresh)} fresh men from your banners` : ""}.`; }
-  else if (Rf.plan === "hold") intro = `House ${C.HOUSES[h].name}'s ${fmt(Rf.men)} come at your siege lines. Your scouts saw them coming: the ditches are dug and the stakes are set.`;
-  X.startBattle(s, { name: `The relief of ${hm(S2.target)}`, place: placeOf(S2.target), terrainOverride: HD(S2.target).terrain, att: "them", enemy: e, enemyName: `House ${C.HOUSES[h].name}'s relief army`, allies, chain: "relief", big: Rf.men >= 3000 ? 1 : 0, war: { kind: "relief", id: S2.target }, intro });
+    const fresh = B.units.reduce((a, u) => a + u.men, 0); intro = `You ride out to meet the ${fmt(Rf.men)} of ${who} on ground you chose${fresh ? `, with ${fmt(fresh)} fresh men from your banners` : ""}.`; }
+  else if (Rf.plan === "hold") intro = `The ${fmt(Rf.men)} of ${who} come at your siege lines. Your scouts saw them coming: the ditches are dug and the stakes are set.`;
+  X.startBattle(s, { name: `The relief of ${hm(S2.target)}`, place: placeOf(S2.target), terrainOverride: HD(S2.target).terrain, att: "them", enemy: e, enemyName: Rf.with.length ? `${who}'s relief army` : `House ${C.HOUSES[h].name}'s relief army`, allies, chain: "relief", big: Rf.men >= 3000 ? 1 : 0, war: { kind: "relief", id: S2.target, riders: [h].concat(Rf.with) }, intro });
   if (Rf.plan && s.pending && s.pending.type === "battle") { s.pending.known = 1; s.pending.scouted = 1; }
 }
 function fall(s, id, how) {
@@ -682,8 +696,8 @@ CHAIN.relief = function (s, res, b) {
   const S2 = s.siege; if (!S2) return;
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
   for (const bu of b.you.units) if (bu.ally && bu.from && s.realm.hold[bu.from] && !S2.levies.some(u => u.from === bu.from)) { const r = s.realm.hold[bu.from]; r.levy = Math.max(0, r.levy - Math.max(0, (bu.m0 || bu.men) - bu.men)); }   // v3.0.3
-  const h = s.realm.hold[S2.target].liege;
-  if (res === "won") { s.realm.houses[h].weary += 2; S2.mor = Math.max(0, (S2.mor || 60) - 12); say(s, "The relief army is broken. The siege goes on, and the walls saw it."); }
+  const h = s.realm.hold[S2.target].liege, rid = (b.war && b.war.riders) || [h];
+  if (res === "won") { for (const x of rid) if (s.realm.houses[x]) s.realm.houses[x].weary += 2; S2.mor = Math.max(0, (S2.mor || 60) - 12); say(s, "The relief army is broken. The siege goes on, and the walls saw it."); }
   else { say(s, `The relief army broke your siege of ${hm(S2.target)}.`); endSiege(s, false); }
 };
 CHAIN.relieve = function (s, res, b) {
