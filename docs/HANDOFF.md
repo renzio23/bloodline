@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.2 (pushed 21 Dec). v3.3.3 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.2 (pushed 21 Dec). v3.3.3 and v3.3.4 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,13 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.3.4 (21 Dec 2026): duels that reach their techniques; more health; trials at hearings
+- Renzio: "if I keep parrying, I usually kill the guy before my momentum is ever enough for a special move. Also my health feels very low at all times." duel.js: a C-rank sword or better starts a fight with 1 momentum, and catching a heavy blow is worth 2 (an attack still 1). engine.js: a parried attack cuts back 0.7 (was 0.9), so the counter alone no longer ends it; `BL.maxHp` +3 a sword rank (S +15; his High Lord 48 -> 63). duelsim: techniques a fight roughly doubled (knight 0.5 -> 1.2, Thane 1.1 -> 2.2). Fights got easier for a trained sword (the Drowned Thane at B: 65% -> 82%); say if a boss now feels soft.
+- Shown odds refit for it (threat.js `BL.threatOdds`: your strength x1.05, `C.THR_P` 5.5 -> 8.2): threatsim mean miss 9.8 -> 5.9 (was 6.3 before this change).
+- Renzio: "trial by combat more often if I persecute someone or a bandit where I'm the judge, but not too often." trials.js: (1) breaking bandits, raiders or the Greyband yourself takes their chief alive 35% of the time (`BL.takeChief`: an "Outlaw chief" in your cells; send him to the block and he asks for trial ~70%). (2) Hearings `C.TBC_HEARINGS`: the lord's son ("Try him like anyone", 50%), the would-be assassin (hang him, 30%), the deserters' sergeant (hang them, 20%) can answer your sentence with the old words. Win and the sentence stands, lose and they walk free (-3 renown), refuse and the sentence is carried out (-2 renown). (3) No demand within 6 seasons of the last (`BL.tbcReady`, `s.tbcLast`), so it can't stack.
+- `BL._.H` (the event helpers) is now exported so a module can replay an event choice.
+- Tests: full gate (this push bundles v3.3.3 and v3.3.4), duelsim, threatsim 60, talecheck 3. Played as Renzio: a duel (two parries fill momentum with the knight at 19/51), a hearing's demand and its refuse wording.
 
 ## v3.3.3 (21 Dec 2026): the gift to a sworn lord works again
 - Renzio: every gift to a lord ended in "They're not here." v3.3.2 named its new household gift `BL.gift`, which replaced the older gift to a sworn lord (realm.js `BL.gift(s, id)`, also used by the bot). Renamed the new ones `BL.kitOpts` / `BL.kitGift`. No gold was taken by the broken calls. Checked every name added today for other clashes: none (`BL.swordGuard` wraps on purpose).

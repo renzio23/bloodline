@@ -66,8 +66,8 @@ BL.threatFoe = (s, id) => BL.foeFrom(s, "thr_" + id, BL.threatScale(s, id));
 C.THR_K = [47, 55, 0.7];   // a foe whose √(blows × health) × 2 is 55 is an even fight for a hero of strength 47; bigger foes count for less than their size (they're slower to kill than to fear)
 BL.foeStrength = (s, foe) => { const raw = Math.sqrt(Math.max(1, foe.atk) * Math.max(1, foe.max || foe.hp)) * 2; return Math.round(C.THR_K[0] * Math.pow(raw / C.THR_K[1], C.THR_K[2])); };
 // the odds of winning a fight to the end, from strengths (a smooth guess, checked against the sim)
-BL.threatOdds = (s, foe) => { const r = BL.strength(s) / Math.max(1, BL.foeStrength(s, foe)); return clamp(Math.round(100 / (1 + Math.pow(r, -C.THR_P))), 2, 98); };
-C.THR_P = 5.5;
+BL.threatOdds = (s, foe) => { const r = BL.strength(s) * 1.05 / Math.max(1, BL.foeStrength(s, foe)); return clamp(Math.round(100 / (1 + Math.pow(r, -C.THR_P))), 2, 98); };
+C.THR_P = 8.2;   // v3.3.4: refit (x1.05, 5.5 -> 8.2) once momentum came quicker; threatsim mean miss 9.8 -> ~6
 BL.oddsWord = p => p >= 80 ? "Favoured" : p >= 55 ? "Even" : p >= 30 ? "Hard" : "Deadly";
 BL.threat = s => { const T = TH(s), c = T.cur; if (!c) return null; const D = C.THREATS[c.id], foe = BL.threatFoe(s, c.id), odds = BL.threatOdds(s, foe);
   return { id: c.id, name: D.name, who: D.who, you: BL.strength(s), them: BL.foeStrength(s, foe), odds, word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };

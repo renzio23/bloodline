@@ -79,8 +79,11 @@ function blowOf(s, f, i) {   // what their move would do to you, as the engine r
 const gainMo = (s, f, n) => { f.mo = Math.max(0, Math.min(C.MO_MAX, (f.mo || 0) + n)); };
 
 const starOn = s => !!(s.hero.blade && C.BLADES[s.hero.blade]);
+// v3.3.4 (Renzio: "if I keep parrying I kill them before my momentum is ever enough for a special move"): a trained sword comes
+// in ready (1 at C rank and up), catching a heavy blow is worth 2, and a parry cuts back a little less (engine.js)
+const moStart = (s, f) => { if (f.mo == null) f.mo = BL.swordRank(s) >= 2 ? 1 : 0; };
 BL.techMoves = function (s) {
-  const f = s.pending; if (!f || f.type !== "fight" || f.over) return [];
+  const f = s.pending; if (!f || f.type !== "fight" || f.over) return []; moStart(s, f);
   const R = BL.swordRank(s), mo = f.mo || 0, out = [], wk = BL.wkind(s);
   const add = (id, T, extra) => out.push({ id: "t_" + id, name: `${T.name} · ${T.cost}◆`, desc: T.desc, ok: mo >= T.cost && (extra == null || extra), tech: 1 });
   if (R >= C.TECH.read.rank && !f.read && f.intent !== "reel") add("read", C.TECH.read);
@@ -147,11 +150,11 @@ BL.fight = function (s, move, arg) {
     return exchange(s, f, 0, 0, "You wait on your guard while they find their feet.");
   }
   if (i === "reel") f.intent = "guard";   // magic, fire, the dead: they can't hurt you while they reel
-  const hp0 = s.hero.hp, mo0 = f.mo || 0, t0 = f.turn;
+  moStart(s, f); const hp0 = s.hero.hp, mo0 = f.mo || 0, t0 = f.turn;
   const r = _fi.apply(this, arguments);
   if (f.over || s.pending !== f) return r;
   if (move === "strike" || move === "parry" || move === "feint") {
-    if ((move === "parry" && (i === "attack" || i === "heavy")) || (move === "feint" && i === "guard")) gainMo(s, f, 1);
+    if ((move === "parry" && (i === "attack" || i === "heavy")) || (move === "feint" && i === "guard")) gainMo(s, f, move === "parry" && i === "heavy" ? 2 : 1);
     if (hp0 - s.hero.hp >= BL.maxHp(s) * 0.12) gainMo(s, f, -1);
     if ((f.mo || 0) > mo0) f.log[f.log.length - 1] += " ◆";
   }

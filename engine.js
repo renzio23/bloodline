@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.3.3";
+BL.VERSION = "3.3.4";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -33,7 +33,7 @@ BL.artRankRaw = s => rankOf(s.hero.necro, C.ART_XP);
 BL.artRank = s => s.origin ? Math.min(BL.artRankRaw(s), s.hero.lore) : -1;
 BL.loreLevel = pts => rankOf(pts, C.LORE_NEED);
 BL.genLevel = s => rankOf(s.hero.gen, C.GEN_XP) + 1;
-BL.maxHp = s => { const h = s.hero; let m = 22 + h.stats.might * 2 + (has(s, "strong") ? 6 : 0) + (has(s, "hardy") ? 4 : 0); return Math.round(m * (1 - 0.1 * Math.min(3, h.wounds)) * (s.start === "winter" ? 1.1 : 1)); };
+BL.maxHp = s => { const h = s.hero; let m = 22 + h.stats.might * 2 + (has(s, "strong") ? 6 : 0) + (has(s, "hardy") ? 4 : 0) + 3 * (BL.swordRank ? BL.swordRank(s) : 0); return Math.round(m * (1 - 0.1 * Math.min(3, h.wounds)) * (s.start === "winter" ? 1.1 : 1)); };   // v3.3.4 (Renzio: "my health feels very low"): +3 a sword rank (S +15)
 BL.maxMana = s => s.origin ? 6 + s.hero.stats.arcana * 2 + Math.max(0, BL.artRank(s)) * 8 + (C.ORIGINS[s.origin].mana || 0) : 0;
 BL.dominion = s => s.origin ? Math.round((5 + s.hero.stats.will) * C.DOMINION_MULT[Math.max(0, BL.artRank(s))] * (BL.hasBuilding && s.realm && BL.hasBuilding(s, "crypt") ? 1.1 : 1)) : 0;
 BL.hollowUsed = s => { let u = 0; for (const k in C.HOLLOW) u += (s.hollow[k] || 0) * C.HOLLOW[k].dom; for (const c of s.hollow.creatures) u += C.CREATURES[c.key].dom; return u; };
@@ -685,7 +685,7 @@ BL.fight = function (s, move, arg) {
     else { dealt = pow; taken = intentDmg; line = "You strike as they swing their heavy blow; both land."; }
     if (R >= 4 && chance(s, 0.1)) { dealt *= 2; line += " A killing blow!"; }
   } else if (move === "parry") {
-    if (i === "attack") { dealt = pow * (R >= 1 ? 0.9 : 0.6) * (KB.axe || KB.great ? 0.8 : 1); line = "You turn their blade and strike back."; }
+    if (i === "attack") { dealt = pow * (R >= 1 ? 0.7 : 0.5) * (KB.axe || KB.great ? 0.8 : 1); line = "You turn their blade and strike back."; }   // v3.3.4: 0.9 -> 0.7 (parrying killed them before a technique was ever ready)
     else if (i === "heavy") { taken = intentDmg * (SH ? C.SHIELD.heavy : 0.5); line = SH ? "You take the heavy blow on your shield." : "You catch the heavy blow, but it jars you."; }
     else { line = "You wait for an attack that never comes."; }
   } else if (move === "feint") {
@@ -1843,7 +1843,7 @@ BL.randomBanner = s => {
   return { field: pick(s, Object.keys(C.FIELDS)), c1, c2, charge: pick(s, Object.keys(C.CHARGES).filter(k => k !== "none")), c3 };
 };
 
-BL._ = { C, lcName, theName, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
+BL._ = { C, H, lcName, theName, rnd, ri, rf, chance, pick, wpick, gauss, clamp, sig, fmt, has, gain, say, sys, chron, cap, clean, push, pop, settle, susp, addSword, addNecro, addGen,
   startBattle, startFight, foeFrom, runContract, TRACK: { CO_ONLY, BOTH, CAPTAIN_OK, AT_SIEGE, BIG, COURTLY }, addNecro: (s, n) => addNecro(s, n), enemyArmy, armyPower, sumMen, newCompany, raisePending, openEvent, die, ACT, DONE, CHAIN, H, PLANNABLE, nextQueued, endSeason, wagesDue, ENEMY, endFight, nextIntent };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 root.BL = BL;

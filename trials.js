@@ -34,6 +34,7 @@ function foeRank(t) { return t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.
 BL.callTrial = function (s, o) {
   s.tbc = Object.assign({ stakes: "yield", foe: o.kind === "magic" ? pick(s, C.CHURCH_CHAMPS) : null }, o);
   if (o.kind === "prisoner") s.tbc.foe = o.pkind === "boss" ? `${o.pname}'s knife-man` : `a knight sworn to ${o.pname}`;
+  if (o.ev && o.pkind !== "lord") s.tbc.foe = o.pname;   // v3.3.5: at a hearing they fight for themselves
   X.openEvent(s, "tbc_champ");
 };
 function champDies(s, key) {
@@ -56,6 +57,12 @@ function verdict(s, won, o = {}) {
     if (o.caught) { s.suspicion = 100; s.flags.outed = 1; s.queue.unshift("trial"); chron(s, "Used the dead art in the middle of a trial by combat, before a crowd.", true); return `${lines.join(" ")} The crowd saw grave-cold leave your hand. The trial is lost, and so is every doubt. ${gain(s, { infamy: 10 })}.`.trim(); }
     if (won) { s.suspicion = clamp(s.suspicion - (death ? 45 : 30), 0, 100); favour(s, 4); chron(s, `Won a trial by combat against the Church's champion${death ? ", to the death" : ""}.`, true); lines.unshift(`God, the crowd decides, is on your side. ${gain(s, { renown: death ? 8 : 5 })}. Suspicion falls hard.`); }
     else { s.suspicion = clamp(s.suspicion + (death ? 100 : 25), 0, 100); if (death) s.queue.unshift("trial"); lines.unshift(death ? "The trial is lost. The Church calls it proof, and the pyre is built." : `You yielded. The Church takes that as half a confession. ${gain(s, { renown: -4 })}.`); }
+    return lines.join(" ").trim();
+  }
+  // v3.3.5: a trial called at a hearing (a tale): win and your sentence stands, lose and they walk free
+  if (t.ev) {
+    if (won) { favour(s, 2); chron(s, `${cap(t.pname)} lost a trial by combat.`); lines.unshift(`${cap(t.pname)} goes down in the circle. ${gain(s, { renown: 3 })}. Your sentence stands: ${sentence(s, t, X.H)}`); }
+    else lines.unshift(`${cap(t.pname)} wins, and walks free, as the old law says. ${gain(s, { renown: -3 })}.`);
     return lines.join(" ").trim();
   }
   // a prisoner's trial
@@ -113,24 +120,69 @@ BL.fightMoves = function (s) {
 const _judge = BL.judge;
 BL.judge = function (s, id, how) {
   const K = s.court, p = K && K.prisoners.find(x => x.id === id);
-  if (p && how === "execute" && !p.tbc && !s.pending) {
+  if (p && how === "execute" && !p.tbc && !s.pending && BL.tbcReady(s)) {
     p.tbc = 1;
-    if (chance(s, ["head", "lord", "boss"].includes(p.kind) ? 0.7 : 0.4)) { s.tbcAsk = { pid: p.id, pname: p.name, pkind: p.kind }; X.openEvent(s, "tbc_demand"); return `${p.name} demands trial by combat.`; }
+    if (chance(s, ["head", "lord", "boss"].includes(p.kind) ? 0.7 : 0.4)) { s.tbcLast = s.turn; s.tbcAsk = { pid: p.id, pname: p.name, pkind: p.kind }; X.openEvent(s, "tbc_demand"); return `${p.name} demands trial by combat.`; }
   }
   if (p && how === "release") favour(s, 1);
   return _judge(s, id, how);
 };
 ev({ id: "tbc_demand", title: "Trial by combat",
-  text: s => { const a = s.tbcAsk || {}; return `As the guards take ${a.pname || "the prisoner"} to the block, ${a.pname || "they"} shout${a.pname ? "s" : ""} the old words: trial by combat. The hall goes quiet. By custom you may grant it. You may also refuse, and everyone will remember that you did.`; },
+  text: s => { const a = s.tbcAsk || {}; if (a.ev) return `Before you can pass sentence, ${a.pname} calls out the old words: trial by combat. The hall goes quiet. By custom you may grant it. You may also refuse, and everyone will remember that you did.`; return `As the guards take ${a.pname || "the prisoner"} to the block, ${a.pname || "they"} shout${a.pname ? "s" : ""} the old words: trial by combat. The hall goes quiet. By custom you may grant it. You may also refuse, and everyone will remember that you did.`; },
   choices: [
     { t: "Grant it: until one yields", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "yield" }); return ""; } },
     { t: "Grant it: to the death", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "death" }); return ""; } },
-    { t: "Refuse, and send them to the block", hint: "Renown, and your lords' good opinion.", go(s) {
+    { t: s => (s.tbcAsk || {}).ev ? "Refuse, and pass sentence" : "Refuse, and send them to the block", hint: s => (s.tbcAsk || {}).ev ? "A little renown." : "Renown, and your lords' good opinion.", go(s, h) {
       const a = s.tbcAsk || {}; s.tbcAsk = null; const big = ["head", "lord"].includes(a.pkind);
+      if (a.ev) { favour(s, -1); return `${sentence(s, a, h)} You denied the old law. ${gain(s, { renown: -2 })}.`.trim(); }
       if (big && s.realm) for (const k of BL.sworn(s)) { const L = s.realm.hold[k].lord; L.op = clamp(L.op - 4, 0, 100); }
       favour(s, -2);
       return `${_judge(s, a.pid, "execute")} You denied the old law. ${gain(s, { renown: -4 })}.${big ? " Your lords wonder if they'd be refused too." : ""}`; } }
   ] });
+/* v3.3.5 (Renzio: "I want trial by combat more often when I judge someone, a lord's son or a bandit, but not too often").
+   Before: only a prisoner sent to the block could ask (70% a lord or chief, 40% others), and nothing ever put a bandit chief
+   in your cells. Now: you sometimes take a bandit or raider chief alive when you break them, a few harsh sentences at a
+   hearing can be answered with the old words, and no one asks again within a year and a half of the last demand. */
+const TBC_GAP = 6;   // seasons between demands
+BL.tbcReady = s => !s.tbc && !(s.tbcLast != null && s.turn - s.tbcLast < TBC_GAP);
+// hearings where the accused may call it: the event, the harsh sentence, who is accused, and how likely
+C.TBC_HEARINGS = {
+  noble_crime: { pick: "Try him like anyone", who: () => "the lord's son", kind: "lord", p: 0.5 },
+  king_assassin: { pick: "Hang him at the gate", who: () => "the would-be assassin", kind: "boss", p: 0.3 },
+  front_deserters: { pick: "Hang them", who: () => "the deserters' sergeant", kind: "boss", p: 0.2 }
+};
+function sentence(s, a, h) {   // the sentence the trial interrupted, carried out
+  const e = E.find(x => x.id === a.ev); if (!e) return "";
+  s.evArg = a.arg || [];
+  const ch = (typeof e.choices === "function" ? e.choices(s, h) : e.choices).find(c => c.t === a.pick);
+  try { return ch && ch.go ? ch.go(s, h) || "" : ""; } catch (er) { return ""; }
+}
+const _choose = BL.choose;
+BL.choose = function (s, i) {
+  const p = s.pending, HR = p && p.type === "event" && p.result == null && C.TBC_HEARINGS[p.id];
+  if (HR && BL.tbcReady(s)) {
+    const c = (p.choices || [])[i];
+    if (c && c.t === HR.pick && c.ok !== false && chance(s, HR.p)) {
+      s.tbcLast = s.turn; X.pop(s);
+      s.tbcAsk = { ev: p.id, arg: p.arg, pick: HR.pick, pname: HR.who(s), pkind: HR.kind };
+      X.openEvent(s, "tbc_demand"); return;
+    }
+  }
+  return _choose(s, i);
+};
+// taking a chief alive: a broken band of outlaws or raiders on your land
+BL.takeChief = function (s, why) {
+  if (!BL.addPrisoner || !s.court || !chance(s, 0.35)) return "";
+  const nm = `${pick(s, C.NAMES.m)} ${pick(s, C.NAMES.by)}`;
+  BL.addPrisoner(s, { name: nm, sex: "m", kind: "boss", house: null, val: Math.round(15 + 10 * s.title) });
+  return ` Their chief, ${nm}, is taken alive and waits in your cells for judgement.`;
+};
+const _tr = X.CHAIN.trouble;
+if (_tr) X.CHAIN.trouble = function (s, res, b) {
+  const r = b.war && b.war.id && s.realm && s.realm.hold[b.war.id], kind = r && r.trouble && r.trouble.kind;
+  _tr(s, res, b);
+  if (res === "won" && ["bandits", "raiders", "greyband"].includes(kind)) { const t = BL.takeChief(s); if (t) say(s, t.trim()); }
+};
 // you can call it yourself when you're accused of the art
 function addSelfTrial(id, label) {
   const e = E.find(x => x.id === id); if (!e) return;
