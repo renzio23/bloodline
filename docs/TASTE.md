@@ -21,6 +21,10 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 - Ruthlessness is a real option with a real price: "like how Tywin obliterated House Reyne" (make an example: fear, a song, infamy).
 - The pact is his alone: no rival dynasty with the same power.
 
+- Nothing lasts forever, and nothing comes from nowhere (21 Dec): legends age and die, Pillars too ("it's not realistic they serve my family forever"); a fixed number of legends in the realm (seven), with new ones rising when one goes. Most legendary Kingsguard came from small houses and hedge knights, not great houses ("like Selmy"; Jaime was the exception).
+- The realm judges by what it can see (21 Dec): other lords don't know your secret reasons (the Gloam). Rebelling against a just King looks like ambition; a mad or cruel King gives everyone a reason.
+- Fair chances (21 Dec): a better sword should die less often, but never be immortal ("don't make it impossible, and argue if the odds are already logical"). Something special (a trial by combat) should come more often when it fits, "but not too often".
+
 ## 4. Control, with choices that matter
 - He wants to steer: swap lords at a siege ("swap shifts"), call banners against trouble, choose how to meet a relief army.
 - Offer options; he picks. Big core-loop or lore changes go to him first.
@@ -28,7 +32,12 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 ## 5. Tuning: realistic, not punishing
 - Don't exaggerate penalties or grind. If something takes very long (children), check the numbers and show them.
 
+- He steers who goes where (21 Dec): lords wait for his command on trouble instead of acting alone; banner calls have toggles; knighted squires and officers go where he chooses.
+- Gold should buy things that matter (21 Dec): gifts with real effects for his people (forged weapons, armour, jewellery).
+
 ## 6. How to work
 - Play it as him, not only with bots: at every screen ask what he'd try, whether it works, whether it makes sense.
 - Suggest small depth ideas up front too (not only big content).
 - Every new thing (Renzio, 20 Dec): before it ships, open its screens in a real save as him: screenshots on a phone-sized screen, tap the buttons, read the words. Ask what he'd want to know next (how much gold to bring back; who's resting and when they're free) and put it on the screen.
+- Talk big ideas through first (21 Dec): for a new system ("should the King notice when my empire grows?") he wants the ideas and a recommendation before anything is built; then "go for it" means build it all.
+- When asked "what hasn't been made?", he means his own asks: keep a clear list of what he proposed and what's still open.
