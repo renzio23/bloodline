@@ -378,8 +378,15 @@ ACT.trouble = function (s, o) {
   const t = r.trouble, T = C.TROUBLES[t.kind];
   if (o.captain) { const k = s.companies.find(c => c.id === o.captain); if (k) say(s, `${k.captain.name} rode to ${hm(id)} with the company to put an end to it.`); }
   // v3.0.1 (Renzio): trouble in your own lands isn't a solo deed; your banners can ride with you
-  const B = o.banners ? callBanners(s, false, null) : { units: [], lines: [] };
+  const B = o.banners ? callBanners(s, false, o.skip || null) : { units: [], lines: [] };   // v3.3.1: the ones you left home stay home
   if (B.units.length) say(s, `You called your banners: ${fmt(B.units.reduce((a, u) => a + u.men, 0))} men rode with you.${B.lines.length ? " " + B.lines.join(" ") : ""}`);
+  // v3.3.1 (Renzio: "I retreated helping a lord deal with trouble: shouldn't my numbers add on top of his?"): a lord already in
+  // the field against this trouble (and any riding with him) fights beside you, with the men he has out
+  const R0 = s.realm, joined = [];
+  for (const c of (R0.campaigns || []).filter(c => c.target && c.target.kind === "trouble" && c.target.id === id))
+    for (const hid of [c.lord].concat(c.with || [])) { const h = R0.hold[hid]; if (!h || !h.lord || h.liege !== "you" || B.units.some(u => u.from === hid) || joined.some(u => u.from === hid)) continue;
+      const n = Math.round(h.levy * 0.85 * (BL.levyMult ? BL.levyMult(s, hid) : 1)); if (n > 0) joined.push({ name: `${h.lord.name}'s men`, type: "host", men: n, q: HD(hid).q || 1, from: hid, turn: 0, lord: h.lord.name }); }
+  if (joined.length) { B.units = B.units.concat(joined); say(s, `${joined.map(u => u.lord).join(" and ")}, already in the field against it, ${joined.length > 1 ? "join" : "joins"} you: ${fmt(joined.reduce((a, u) => a + u.men, 0))} men.`); }
   X.startBattle(s, { name: `${T.name} at ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: troubleArmy(s, id), allies: B.units, enemyName: t.kind === "rebel" && r.lord ? `${r.lord.name}'s men` : T.name.toLowerCase(), chain: "trouble", war: { kind: "trouble", id }, led: o.captain ? s.companies.find(c => c.id === o.captain) : null,
     intro: `You ride to ${hm(id)} to put an end to it.` });
 };

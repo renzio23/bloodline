@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.3.0";              // keep in step with sw.js
+const APP_VERSION = "v3.3.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -949,7 +949,7 @@ function handle(a, d, el) {
       runAction(A.id, {}, A.plan ? V.repeat : 1); return;
     }
     case "go": {
-      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; o.mind = V.audMind ? 1 : 0; } if (d.id === "trouble") { o.id = d.o; if (V.trBan) o.banners = 1; } if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.lt2 = A.lt2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
+      const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; o.mind = V.audMind ? 1 : 0; } if (d.id === "trouble") { o.id = d.o; if (V.trBan) { o.banners = 1; o.skip = (V.trSkip || []).slice(); } } if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.lt2 = A.lt2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
       V.sheet = null; V.pick = null;
       // v1.5.7 (Renzio): a results pop-up once a contract is done, so you don't guess from the gold
       if (d.id === "contracts") { const C0 = (s.contracts || []).find(x => x.id === d.o); cresSnap(s, C0 ? C0.name || C0.title || "" : "", "contract"); }
@@ -1035,7 +1035,8 @@ function handle(a, d, el) {
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;
     case "warpick": V.warT = d.id || null; rerender(); return;
-    case "trban": { V.trBan = !V.trBan; rerender(true); return; }   // v3.0.1: call your banners against trouble
+    case "trban": { V.trBan = !V.trBan; rerender(true); return; }
+    case "trbanrow": { const k = d.id, L = V.trSkip = V.trSkip || []; V.trSkip = L.includes(k) ? L.filter(x => x !== k) : L.concat(k); rerender(true); return; }   // v3.3.1   // v3.0.1: call your banners against trouble
     case "warban": { const k = d.id, L = V.warSkip = V.warSkip || []; V.warSkip = L.includes(k) ? L.filter(x => x !== k) : L.concat(k); rerender(true); return; }   // v2.8.10: call or leave home one banner
     case "warsup": V.warSup = d.v; rerender(true); return;
     case "warpay": V.warPay = +d.v; rerender(true); return;

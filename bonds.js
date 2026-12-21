@@ -283,6 +283,11 @@ function poolSeason(s) {
   // fewer than seven: a new one rises within about a year
   const KC0 = s.crown, kingOk = KC0 && KC0.house !== "you" && !KC0.vacant && C.HOUSES[KC0.house];
   if (BL.legendCount(s) < LFLOOR && chance(s, 0.35)) { const l = genLegend(s, kingOk && !BL.crownLegends(s).length && chance(s, 0.6)); if (l.at === "king" && s.kc && !s.legends.some(x => x.id === s.kc.lc && x.alive && x.at === "king")) s.kc.lc = l.id; }
+  // v3.3.1 (Renzio: "it should show if any are in the King's guard"): with the seven full and none in the Crownguard, the King
+  // asks for one: a legend sworn to a great house (his own first) takes the white cloak. The count stays seven.
+  const KC1 = s.crown; if (KC1 && KC1.house !== "you" && !KC1.vacant && C.HOUSES[KC1.house] && !BL.crownLegends(s).length && BL.legendCount(s) >= LFLOOR && chance(s, 0.3)) {
+    const G = s.legends.filter(l => l.alive && /^h:/.test(l.at)), l = G.find(x => x.at === `h:${KC1.house}`) || (G.length ? pick(s, G) : null);
+    if (l) { const was = BL.legendServes(s, l); l.at = "king"; if (s.kc) s.kc.lc = l.id; if (BL.news) BL.news(s, `The King gives ${l.name}, ${l.epithet}, the white cloak: ${was}'s legend is the Crownguard's Lord Commander now.`); } }
   // the King keeps a legend or two in his Crownguard (Renzio); one is named Lord Commander
   const KC = s.crown; if (KC && KC.house !== "you" && !KC.vacant && C.HOUSES[KC.house] && BL.crownLegends(s).length < 1 && BL.legendCount(s) < LFLOOR && chance(s, 0.3)) { const l = genLegend(s, 1); if (s.kc && !s.legends.some(x => x.id === s.kc.lc && x.alive && x.at === "king")) s.kc.lc = l.id; }
 }

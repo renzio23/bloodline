@@ -696,6 +696,8 @@ BL.pillarBack = function (s, id) {   // what stands in the way, or ""
   const K = s.court, p = K && (K.book || []).find(x => x.id === +id); if (!p || !p.end) return "No one by that name.";
   const why = BL.pillarWhy(p);
   if (p.back || (K.wallC || []).some(w => w.id === p.id) || K.wall.some(w => w.id === p.id)) return "They came back to you already.";
+  // v3.3.1 (Renzio: "I can still seek out Orrin though he's dead"): a death worded some other way, or one of your risen dead now
+  if (why !== "dead" && (BL.fallenLegends && BL.fallenLegends(s).some(c => String(c.name).split(",")[0] === String(p.name).split(",")[0]) || (s.chronicle || []).some(c => c && typeof c === "object" && c.t && c.t.includes(String(p.name).split(",")[0]) && /\b(fell|died|dead|killed|slain|executed|burned|rose as|raised)\b/i.test(c.t) && !/came back|was not dead/i.test(c.t)))) return "Dead.";
   if (why === "dead") return "Dead."; if (why === "land") return "They hold land of their own now."; if (why === "old") return "No one remembers where they went.";
   if (why === "desert") return "An oathbreaker can't stand among the Pillars again.";
   if (p.backT && s.turn - p.backT < 4) return "You tried this year. Give it time.";

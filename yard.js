@@ -44,7 +44,7 @@ BL.yardFighters = function (s) {
     (Hh.dkNames || []).forEach((n, i) => { const rk = BL.ubRank ? BL.ubRank((Hh.dkXp || [])[i] || 0) : 0; out.push(deadOne(s, "ud:dk:" + n, n, "death knight", C.UB_RANKS ? C.UB_RANKS[rk][1] : "Raised", 34 + 8 * rk)); });
     for (const c of Hh.creatures || []) {
       if (!c.name) continue;
-      if (c.fl) { const rk = BL.flRank ? BL.flRank(c) : 0; out.push(deadOne(s, "ud:cr:" + c.name, c.name, "fallen legend", BL.flRankName ? BL.flRankName(c) : "Risen", 62 + 4 * rk, { cr: c })); }
+      if (c.fl) { const rk = BL.flRank ? BL.flRank(c) : 0; out.push(deadOne(s, "ud:cr:" + c.name, c.name, "fallen legend", BL.flRankName ? BL.flRankName(c) : "Risen", 10 + 12 * Math.min(5, c.sword || 4) + 4 * rk + (c.dark ? 8 : 0), { cr: c })); }   // v3.3.1 (Renzio: an S legend lost the Marshal's fight to an A one): in the yard a risen legend fights with the sword they had alive, plus their time risen and a dark blade; their strength (command) leads the dead
       else if (c.sov) out.push(deadOne(s, "ud:cr:" + c.name, c.name, "sovereign", BL.sovRankName ? BL.sovRankName(s, c.sov) : "Sovereign", 72, { cr: c }));
       else if (c.key === "revenant") out.push(deadOne(s, "ud:cr:" + c.name, c.name, "revenant", "Revenant", 44 + Math.min(10, 2 * (c.cmd || 0)), { cr: c }));
       else if (c.key === "wight") out.push(deadOne(s, "ud:cr:" + c.name, c.name, "wight", "Wight", 36, { cr: c }));

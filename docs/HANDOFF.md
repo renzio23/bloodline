@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.0 (pushed 21 Dec).** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.0 (pushed 21 Dec). v3.3.1 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.3.1 (21 Dec 2026): risen legends duel by their old sword; no seeking the dead; trouble with a lord already in the field; banner toggles for trouble
+- Renzio: his risen (dead) Corran challenged risen Orrin for Marshal of the dead and lost; Orrin "had way more power". The strength shown is command-led (`BL.legendPow`: 50 + 4 x command, +10 at S, x1.25 a rank risen), which leads the dead; but the yard fight for the seat used 62 + 4 x rank and ignored the sword. Now a risen legend in the yard is 10 + 12 x their living sword + 4 x rank + 8 with a dark blade (S Corran newly risen 70 vs A Orrin twice-risen 66, was 62 vs 70).
+- "I can still seek out Orrin in the Book though he's dead": `BL.pillarBack` now says Dead (and the button hides) when the Pillar is among your risen dead or the chronicle has them dead, whatever the words.
+- "I retreated helping a lord deal with trouble: shouldn't my numbers add on top of his?" A lord already on campaign against that trouble (and any riding with him) now joins your battle with his men (realm.js `ACT.trouble`). Before, his men stayed in his own fight.
+- "Calling banners for trouble should have toggles like it usually does, and exclude the busy ones": with banners called, the trouble page lists the lords who'd come (tap to leave home, `V.trSkip`, as on the march); the rest are one line ("staying home anyway: 11 busy with trouble, 1 already in the field").
+- "It should show if any of them are in the King's guard": with the seven full and no legend in the Crownguard, the King takes one (30% a season): a legend sworn to a great house, his own first, becomes Lord Commander; the count stays seven (bonds.js `poolSeason`). The Legends tab always has a Crownguard line (who, or "no legend in it now"). A 30-year sim from an old save: a Crownguard legend in 83 of 120 seasons (none while the throne stood empty).
+- Tests (scaled): bonds, forge, realm, ui phone tests, length, fuzz 40+40 (twice), 66 saves.
 
 ## v3.3.0 (21 Dec 2026): no one falls in a fight you refused; a better sword lives longer; the Starbearer is S
 - Renzio: "one of my best Halloran Pillars, my S squire, fell because I refused the fight. Bring him back, and make it harder to fall the higher their sword; not impossible." Bug: court.js `onBattleEnd` gave each Pillar who rode a 4% chance to "fall covering your retreat" on any result but a win, including `declined` (Withdraw: no battle at all). Now never on a declined battle.
