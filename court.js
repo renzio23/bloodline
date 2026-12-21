@@ -480,7 +480,7 @@ BL.onBattleEnd = function (s, b) {
   const K = s.court; if (!K || !b.wallsworn) return;
   for (const id of b.wallsworn) { const w = BL.wallById(s, id); if (!w) continue; w.battles++; w.bond = clamp(w.bond + (b.result === "won" ? 3 : 1), 0, 100);
     if (b.big || b.start.them >= 4000 || (b.result === "won" && b.start.them > b.start.you * 1.25 && b.start.them >= 500)) BL.bookDeed(s, w, `${b.result === "won" ? "Rode to victory" : "Fought and lost"} at ${C.PLACES[b.place].name}, ${BL.fmt(b.start.you)} against ${BL.fmt(b.start.them)}.`);
-    if (b.result !== "won" && chance(s, 0.04)) { say(s, `${w.name} of the Pillars fell covering your retreat.`); BL.wallFall(s, w, `at ${C.PLACES[b.place].name}`); } }
+    if (b.result !== "won" && b.result !== "declined" && chance(s, 0.04 * BL.swordGuard(w))) { say(s, `${w.name} of the Pillars fell covering your retreat.`); BL.wallFall(s, w, `at ${C.PLACES[b.place].name}`); } }
   if (b.summoned) wallSees(s, "the dead in battle");
 };
 // the dead over the walls at night: your guards are there

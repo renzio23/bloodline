@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.2.9";
+BL.VERSION = "3.3.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1562,6 +1562,9 @@ BL.moveOfficer = function (s, from, which, to, role) {
   if (a === b && role === "cap") { if (a.captain) { const o = a.captain; a.lts = [o].concat(a.lts || []); } a.captain = null; }
   const r = BL.placeOfficer(s, k, b.id, role); say(s, r); return r + (which === "cap" && a !== b ? ` ${a.name.charAt(0).toUpperCase() + a.name.slice(1)} needs a captain.` : "");
 };
+// v3.3.0 (Renzio: "make it harder for the Pillars or anyone to fall in battle the higher their sword skills are, not
+// impossible"): the chance to die is multiplied by this. E-C as before, B 0.8, A 0.55, S 0.35 (an S knight dies about a third as often).
+BL.swordGuard = p => [1, 1, 1, 0.8, 0.55, 0.35][Math.max(0, Math.min(5, Math.floor((p && p.sword) || 0)))];
 // v1.8.2 (Renzio): back to the ranks isn't gone: they stay among the veterans who stood out, ready to lead anywhere
 BL.toStandouts = function (s, k, c) {
   if (!k || !s.realm) return; s.realm.standouts = s.realm.standouts || [];

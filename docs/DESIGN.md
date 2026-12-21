@@ -452,3 +452,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - v3.2.7 (Renzio, 21 Dec): you place officers yourself (a knighted squire, or Move from an officer page): any company of yours, captain or lieutenant. A house with no keeps or swords left is out of the war.
 - v3.2.8 (Renzio, 21 Dec): legendary knights come from great houses, small houses and no house at all (hedge knights), like the Kingsguard. Who you ask follows where they come from.
 - v3.2.9 (Renzio, 21 Dec): the realm holds exactly seven legends at a time (on the board, won into your Pillars, in the King's Crownguard; your own squires and you are extra). Everyone ages and dies, Pillars too. The King's guard is the Crownguard.
+- v3.3.0 (Renzio, 21 Dec): a better sword lives longer: knights at B, A and S die less often in battle (S about a third as often), never impossible. A refused fight can kill no one.

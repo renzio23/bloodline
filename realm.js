@@ -840,7 +840,7 @@ function campaignsTick(s) {
     const reported = honest ? realLoss : Math.round(realLoss * 0.55);
     const lossTxt = `${fmt(reported)} men lost${honest ? "" : " (his count)"}`;
     if (minder && !ward && chance(s, won ? 0.03 : 0.1)) { say(s, `${minder.name}, captain of ${co.name}, fell at ${L.name}'s side.`); chron(s, `${minder.name} fell beside ${L.name}.`); co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
-    else if (ward && chance(s, won ? 0.02 : 0.06)) { say(s, `${ward.name} of the Pillars fell at ${L.name}'s side.`); BL.wallFall(s, ward, `beside ${L.name}`); }
+    else if (ward && chance(s, (won ? 0.02 : 0.06) * BL.swordGuard(ward))) { say(s, `${ward.name} of the Pillars fell at ${L.name}'s side.`); BL.wallFall(s, ward, `beside ${L.name}`); }
     else if (minder) bond(minder, won ? 5 : 2);
     let loot = won && enemy > 0 ? Math.round(enemy * rf(s, 0.2, 0.45)) : 0;
     const greedy = L.traits.includes("greedy") && !minder, cruel = L.traits.includes("cruel") && !minder;

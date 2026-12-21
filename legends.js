@@ -40,7 +40,7 @@ function initLegends(s) {
 }
 function councillor(s, a, b) { const f = chance(s, 0.3); return { name: `${f ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, f ? "f" : "m") : pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.MINOR_SURNAMES)}`, born: s.year - ri(s, a, b) }; }
 function starbearer(s) {
-  return newLegend(s, { name: `Ser ${pick(s, C.NAMES.m)} Halloran`, sex: "m", epithet: "the Starbearer", born: s.year - ri(s, 22, 30), at: "starcrest", halloran: 1, deed: "was judged worthy of Embertide by the elders of Starcrest" });
+  return newLegend(s, { name: `Ser ${pick(s, C.NAMES.m)} Halloran`, sex: "m", sword: 5, epithet: "the Starbearer", born: s.year - ri(s, 22, 30), at: "starcrest", halloran: 1, deed: "was judged worthy of Embertide by the elders of Starcrest" });
 }
 BL.initLegends = initLegends;
 // v1.3.2: the King's Crownguard (the King's Pillars until v3.2.9) keep a book too: who wore the white cloak, under which King, and for how long
@@ -423,10 +423,31 @@ const sqPendCheck = s => { for (const q of SQ(s)) if (q.knightPend && !q.done &&
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initLegends(s); initStaff(s); if (s.kc && s.kc.house == null && s.crown) s.kc.house = s.crown.house; };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } try { sqLost(s); } catch (e) { /* never breaks a load */ } try { sqRank(s); } catch (e) { /* never breaks a load */ } };
+BL.migrate = function (s) { if (_mig) _mig(s); if (s.crown) { initLegends(s); if (s.kc && s.kc.house == null) s.kc.house = s.crown.house; } try { sqLost(s); } catch (e) { /* never breaks a load */ } try { sqRank(s); } catch (e) { /* never breaks a load */ } try { fellBack(s); } catch (e) { /* never breaks a load */ } };
 // v3.2.4: a squire you knighted and gave a company, who since vanished (their company went home, or a merge dropped them), comes back
 // v3.2.5 (Renzio: "why is his sword A instead of S?"): a squire knighted into a company was capped at A (and so was one
 // brought back by v3.2.4). Once, on load: their captain, candidate or Pillar gets the squire's real rank back.
+// v3.3.0 (Renzio: "one of my best Pillars fell because I refused the fight; can you bring him back?"): until v3.3.0 a Pillar
+// could "fall covering your retreat" in a battle you declined (no fight at all). Once, on load: any Pillar whose fall the
+// chronicle puts at a declined battle comes home, found among the camp followers; the Book's page goes on. Starbearers are S.
+function fellBack(s) {
+  for (const l of s.legends || []) if (l.halloran && l.epithet === "the Starbearer" && (l.sword || 0) < 5) l.sword = 5;
+  s.flags = s.flags || {}; if (s.flags.fellBack330 || !s.court) return; s.flags.fellBack330 = 1;
+  const K = s.court, B = BL.bookSync ? BL.bookSync(s) : (K.book || []), out = [];
+  for (const c of s.chronicle || []) {
+    const m = c && typeof c === "object" && /^(.+) of the Pillars fell at (.+)\.$/.exec(c.t || ""); if (!m) continue;
+    const name = m[1], where = m[2], bt = (s.battles || []).find(b => b.result === "declined" && b.date === c.d && C.PLACES[b.place] && C.PLACES[b.place].name === where);
+    if (!bt || K.wall.some(w => w.name === name)) continue;
+    const p = B.slice().reverse().find(x => x.name === name && x.end && x.snap); if (!p) continue;
+    const S = p.snap, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, s.year - (S.born || s.year - 30)), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
+    const l = (s.legends || []).find(x => ["you", "gone"].includes(x.at) && (x.wallId === p.id || (x.own && name.startsWith(x.name)))); if (l) { l.alive = 1; l.at = "you"; w.legend = l.id; w.poolId = l.id; l.wallId = w.id; }
+    if (K.wall.length < BL.wallSeats(s)) { K.wall.push(w); p.end = null; p.id = w.id; }
+    else { w.ownId = -w.id; K.wallC.unshift(w); p.end = { d: BL.date(s), t: "Found alive, waiting at court for a seat." }; }
+    out.push(name);
+    chron(s, `${name} was not dead after all: found among the camp followers after ${where}, where you never fought, and came home.`, true);
+  }
+  if (out.length) say(s, `${out.join(" and ")} ${out.length > 1 ? "were" : "was"} never dead: no one fell at a battle you refused. ${out.length > 1 ? "They're" : (K.wall.concat(K.wallC).find(w => w.name === out[0]) || {}).sex === "f" ? "She's" : "He's"} home${K.wallC.some(w => out.includes(w.name)) ? " (waiting at court: free a seat among your Pillars)" : ""}.`);
+}
 function sqRank(s) {
   if (!s.squires || (s.flags && s.flags.sqRank325)) return; s.flags = s.flags || {}; s.flags.sqRank325 = 1;
   const bare = n => String(n || "").replace(/^(Ser|Dame) /, ""), K = s.court;

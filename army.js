@@ -198,7 +198,7 @@ const RISK = { cmd: { won: 0.01, lost: 0.04, rout: 0.08 }, cap: { won: 0.005, lo
 BL.captainsAfterBattle = function (s, b) {
   const won = b.result === "won", big = b.start.them >= 300, rout = !won && b.start.you > 0 && X.sumMen(b.you) < b.start.you * 0.7;
   const at = `at ${b.name}`, key = won ? "won" : rout ? "rout" : "lost", cmdrs = b.cmdrs || [];
-  const roll = (k, tbl) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1); return chance(s, d) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };
+  const roll = (k, tbl) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1); return chance(s, d * BL.swordGuard(k)) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };   // v3.3.0: a better sword lives longer
   for (const c of s.companies.slice()) {
     const k = c.captain; if (!k || !k.traits) continue;
     const isCmd = cmdrs.some(m => m.cap === k.id), fought = b.you.units.some(u => u.co === c.id);
