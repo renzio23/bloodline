@@ -602,7 +602,7 @@ function candFile(s) {
 function sheetGift(s) {
   const H = (BL.household ? BL.household(s) : []).find(x => x.ref === V.giftRef), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H) return `<h2>Gifts</h2><p class="small muted">They're not here now.</p>${back}`;
-  const p = H.p, a = BL.armsOf(p), O = BL.giftOpts(s, H.ref), warm = p.giftT == null || s.turn - p.giftT >= 4;
+  const p = H.p, a = BL.armsOf(p), O = BL.kitOpts(s, H.ref), warm = p.giftT == null || s.turn - p.giftT >= 4;
   return `<h2>A gift for ${esc(p.name.replace(/,.*$/, "").replace(/^(Ser|Dame) /, "").split(" ")[0])}</h2><p class="small muted" style="margin:0 0 8px">${esc(cap1(H.post))}. Carries ${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span>; wears ${esc(C.KIT_ARMOUR[BL.armourOf(p)].name.toLowerCase())}.${warm ? ` A gift this year warms them (${H.key === "op" ? "opinion" : "bond"} +6, +10 for the greedy or pragmatic).` : " Given a gift this year: no more warmth till next."}</p>${armsSvg(a)}
     ${O.map(o => `<button class="btn" data-a="giftdo" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.t)}${o.cost ? ` · ${fmt(o.cost)} gold` : ""}</b><span>${esc(o.why && !/gold\.$/.test(o.why) ? o.why : o.d + (o.why ? ` Needs ${o.why}` : ""))}</span></button>`).join("")}${back}`;
 }

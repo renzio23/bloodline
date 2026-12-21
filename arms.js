@@ -90,7 +90,7 @@ BL.armourOf = p => Math.max(0, Math.min(3, (p && p.armour) || 0));
 const _sg = BL.swordGuard;
 BL.swordGuard = p => (_sg ? _sg(p) : 1) * C.KIT_ARMOUR[BL.armourOf(p)].guard;
 const giftWho = (s, ref) => (BL.household ? BL.household(s) : []).find(H => H.ref === ref);
-BL.giftOpts = function (s, ref) {
+BL.kitOpts = function (s, ref) {
   const H = giftWho(s, ref); if (!H) return [];
   const p = H.p, a = BL.armsOf(p), lvl = BL.armourOf(p), next = C.KIT_ARMOUR[lvl + 1];
   return [
@@ -99,9 +99,9 @@ BL.giftOpts = function (s, ref) {
       : { k: "armour", t: "Master plate", cost: 0, d: "", why: "The finest armour in your hall already." }
   ];
 };
-BL.gift = function (s, ref, k) {
+BL.kitGift = function (s, ref, k) {   // v3.3.3: was BL.gift, which overwrote the gift to a sworn lord (realm.js)
   const H = giftWho(s, ref); if (!H) return "They're not here.";
-  const o = BL.giftOpts(s, ref).find(x => x.k === k); if (!o) return ""; if (o.why) return o.why;
+  const o = BL.kitOpts(s, ref).find(x => x.k === k); if (!o) return ""; if (o.why) return o.why;
   const p = H.p; s.gold -= o.cost; let t = "";
   if (k === "blade") { const a = BL.armsOf(p), nm = pk(rng("gift:" + p.name + s.turn), W1) + pk(rng("gift2:" + p.name + s.turn), W2);
     p.arms = { name: nm, kind: a.kind, q: "master" }; t = `The smith takes a season. ${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;

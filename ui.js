@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.3.2";              // keep in step with sw.js
+const APP_VERSION = "v3.3.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1068,7 +1068,7 @@ function handle(a, d, el) {
     case "sfocus": BL.setSpouseFocus(s, d.v); changed({ keep: true }); return;
     case "sgift": deedRes("A gift", () => BL.spouseGift(s, d.k)); V.sheet = null; SFX.coin(); changed({ keep: true }); return;
     case "giftopen": V.giftBack = V.sheet; V.giftRef = d.r; V.sheet = "gift"; rerender(); return;   // v3.3.2
-    case "giftdo": { const r = BL.gift(s, V.giftRef, d.k); if (r) toast(r); SFX.coin(); changed({ keep: true }); return; }
+    case "giftdo": { const r = BL.kitGift(s, V.giftRef, d.k); if (r) toast(r); SFX.coin(); changed({ keep: true }); return; }
     case "arrangeopen": V.arrLord = null; V.sheet = "arrange"; rerender(); return;
     case "arrlord": V.arrLord = d.id; V.ptab = V.ptab || {}; V.ptab.arr = "house"; rerender(); return;   // v1.8.34: on to the house
     case "arrange": deedRes("A match", () => BL.arrangeMatch(s, V.arrLord, d.h)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
