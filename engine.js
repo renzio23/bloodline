@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.3.1";
+BL.VERSION = "3.3.2";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1193,7 +1193,7 @@ BL.rankCmp = (a, b) => (BL.isSer(b) - BL.isSer(a)) || ((b.skill || 1) - (a.skill
 BL.capCmp = (a, b) => BL.rankCmp(a.captain || {}, b.captain || {});
 BL.takeLt = function (c, skip) { const L = (c.lts || []).filter(l => !(skip || []).includes(l)).sort(BL.rankCmp); const k = L[0]; if (k) c.lts.splice(c.lts.indexOf(k), 1); return k || null; };   // v1.7.8: a lieutenant standing in commands a step lower
 // v1.8.2: a beast pack follows its alpha, your own beast (c.alpha)
-function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : 0); }
+function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : k.arms && k.arms.q === "master" ? 0.02 : 0); }   // v3.3.2: a master blade +2%
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
 BL.heroWorth = s => Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);

@@ -181,6 +181,7 @@ function renderSheet(name) {
     <p class="tiny dim">Ransom pays. Release earns renown. Execution earns infamy, and leaves more bodies.</p>
     ${s.title >= 4 ? `<label class="lab">When your holdings are besieged</label><div class="seg">${[["ask", "Ask me"], ["lord", "Send a lord"]].map(([v, n]) => `<button data-a="order" data-k="relieve" data-v="${v}" class="${o.relieve === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <label class="lab">When trouble starts in your lands</label><div class="seg">${[["ask", "Leave it to me"], ["lord", "Send a lord"]].map(([v, n]) => `<button data-a="order" data-k="troubles" data-v="${v}" class="${o.troubles === v ? "on" : ""}">${n}</button>`).join("")}</div>
+    <label class="lab">A sworn lord with trouble on his own land</label><div class="seg">${[["0", "Waits for your word"], ["1", "Fights it himself"]].map(([v, n]) => `<button data-a="order" data-k="ownFight" data-v="${v}" class="${(o.ownFight ? "1" : "0") === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <p class="tiny dim">"Send a lord" sends your strongest willing sworn lord, with orders to avoid needless risks.</p>` : ""}
     <label class="lab">Refuse contracts when outnumbered</label><div class="seg">${[[0, "Never"], [2, "2 to 1"], [3, "3 to 1"]].map(([v, n]) => `<button data-a="order" data-k="retreat" data-v="${v}" class="${o.retreat === v ? "on" : ""}">${n}</button>`).join("")}</div>${close}`;
   } else if (name === "settings") {
@@ -214,6 +215,8 @@ function renderSheet(name) {
   else if (name === "capone") h = capOneSheet(s) + close;
   else if (name === "lts") h = ltsSheet(s) + close;
   else if (name === "post") h = postSheet(s) + close;
+  else if (name === "gift") h = sheetGift(s);
+  else if (name === "jewels") h = sheetJewels(s);
   else if (name === "dks") h = dksSheet(s) + close;
   else if (name === "forgeok") h = forgeOkSheet(s);
   else if (name === "castellan") h = sheetCastellan(s);

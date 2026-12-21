@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.3.1";              // keep in step with sw.js
+const APP_VERSION = "v3.3.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -889,7 +889,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
@@ -1066,7 +1066,9 @@ function handle(a, d, el) {
     case "matchopen": V.sheet = "match"; rerender(); return;
     case "marry": if (!window.confirm || window.confirm("Marry? It's for life.")) { deedRes("A marriage", () => BL.marry(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); } return;
     case "sfocus": BL.setSpouseFocus(s, d.v); changed({ keep: true }); return;
-    case "sgift": deedRes("A gift", () => BL.spouseGift(s)); SFX.coin(); changed({ keep: true }); return;
+    case "sgift": deedRes("A gift", () => BL.spouseGift(s, d.k)); V.sheet = null; SFX.coin(); changed({ keep: true }); return;
+    case "giftopen": V.giftBack = V.sheet; V.giftRef = d.r; V.sheet = "gift"; rerender(); return;   // v3.3.2
+    case "giftdo": { const r = BL.gift(s, V.giftRef, d.k); if (r) toast(r); SFX.coin(); changed({ keep: true }); return; }
     case "arrangeopen": V.arrLord = null; V.sheet = "arrange"; rerender(); return;
     case "arrlord": V.arrLord = d.id; V.ptab = V.ptab || {}; V.ptab.arr = "house"; rerender(); return;   // v1.8.34: on to the house
     case "arrange": deedRes("A match", () => BL.arrangeMatch(s, V.arrLord, d.h)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;

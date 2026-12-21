@@ -6,7 +6,7 @@
 (function (root) {
 const BL = root.BL || require("./engine.js");
 const C = BL._.C, X = BL._;
-const { cap } = X;
+const { cap, clamp, fmt } = X;
 root.BLARMS = 1;
 
 function rng(str) { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); let a = h >>> 0;
@@ -77,5 +77,40 @@ BL.bookSync = function (s) {
   return B;
 };
 BL.bookPageOf = (s, w) => (BL.bookSync(s) || []).find(p => p.id === w.id && !p.end);
+
+/* ================= v3.3.2 (Renzio: "buy things for my people: master-forged swords for captains or Pillars, and armour too")
+   A gift from your own purse to one of your household (a Pillar, a councillor, a captain or lieutenant):
+   - Master-forge their weapon (450 gold): their own kind of weapon (a Halloran's stays a sword), mastercrafted, with a name of its
+     own. In the yard +4; a captain who carries one leads a little harder (+2% to the company).
+   - Armour, a step at a time: mail 120, plate 350, master plate 900. In battle the chance to die is x0.85 / x0.7 / x0.55 (on top
+     of their sword); in the yard they take fewer hurts.
+   Each gift warms them (bond, or a councillor's opinion): +6, +10 for the greedy or pragmatic, once a year. */
+C.KIT_ARMOUR = [{ name: "Leather and padding", guard: 1, taken: 1 }, { name: "Mail", cost: 120, guard: 0.85, taken: 0.97 }, { name: "Plate", cost: 350, guard: 0.7, taken: 0.93 }, { name: "Master plate", cost: 900, guard: 0.55, taken: 0.88 }];
+BL.armourOf = p => Math.max(0, Math.min(3, (p && p.armour) || 0));
+const _sg = BL.swordGuard;
+BL.swordGuard = p => (_sg ? _sg(p) : 1) * C.KIT_ARMOUR[BL.armourOf(p)].guard;
+const giftWho = (s, ref) => (BL.household ? BL.household(s) : []).find(H => H.ref === ref);
+BL.giftOpts = function (s, ref) {
+  const H = giftWho(s, ref); if (!H) return [];
+  const p = H.p, a = BL.armsOf(p), lvl = BL.armourOf(p), next = C.KIT_ARMOUR[lvl + 1];
+  return [
+    { k: "blade", t: "Master-forge their weapon", cost: 450, d: `A mastercrafted ${a.kind}, with a name of its own. In the yard +4${/^cap:/.test(ref) ? "; their company fights a little harder (+2%)" : ""}.`, why: a.q !== "common" ? `${BL.armsText(a)} is already ${a.q === "starfall" ? "starfall steel" : "mastercrafted"}.` : s.gold < 450 ? "450 gold." : "" },
+    next ? { k: "armour", t: `${next.name}`, cost: next.cost, d: `In battle, ${Math.round((1 - next.guard) * 100)}% less likely to die (on top of their sword). Now: ${C.KIT_ARMOUR[lvl].name.toLowerCase()}.`, why: s.gold < next.cost ? `${next.cost} gold.` : "" }
+      : { k: "armour", t: "Master plate", cost: 0, d: "", why: "The finest armour in your hall already." }
+  ];
+};
+BL.gift = function (s, ref, k) {
+  const H = giftWho(s, ref); if (!H) return "They're not here.";
+  const o = BL.giftOpts(s, ref).find(x => x.k === k); if (!o) return ""; if (o.why) return o.why;
+  const p = H.p; s.gold -= o.cost; let t = "";
+  if (k === "blade") { const a = BL.armsOf(p), nm = pk(rng("gift:" + p.name + s.turn), W1) + pk(rng("gift2:" + p.name + s.turn), W2);
+    p.arms = { name: nm, kind: a.kind, q: "master" }; t = `The smith takes a season. ${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;
+    if (BL.bookDeed && /^wall:/.test(ref)) BL.bookDeed(s, p, `Given ${nm}, a mastercrafted ${a.kind}, by ${BL.heroName(s)}.`); }
+  else { p.armour = BL.armourOf(p) + 1; t = `${p.name.replace(/,.*$/, "")} is fitted for ${C.KIT_ARMOUR[p.armour].name.toLowerCase()}.`; }
+  const warm = p.giftT == null || s.turn - p.giftT >= 4, T = BL.temper ? BL.temper(p) : "";
+  if (warm) { const n = T === "greedy" || T === "pragmatic" ? 10 : 6; p[H.key] = clamp((p[H.key] || 0) + n, 0, 100); p.giftT = s.turn; t += ` ${H.key === "op" ? "Opinion" : "Bond"} +${n}.`; }
+  return `${t} −${fmt(o.cost)} gold.`;
+};
+
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

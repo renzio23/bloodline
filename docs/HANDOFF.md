@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.1 (pushed 21 Dec).** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.1 (pushed 21 Dec). v3.3.2 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,12 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.3.2 (21 Dec 2026): gifts for your people; lords wait for your word on trouble
+- Renzio (27,000 gold and little to spend it on): "buy things for my people: jewellery for my wife, master-forged swords for captains or Pillars, and armour". arms.js `BL.giftOpts`/`BL.gift` for anyone in `BL.household` (Pillars, councillors, captains, lieutenants): **master-forge their weapon** (450: their own kind, a Halloran's stays a sword, mastercrafted with a new name; yard +4; a captain's company +2% in `capMult`), **armour** a step at a time (`C.KIT_ARMOUR`: mail 120, plate 350, master plate 900; death in battle x0.85/x0.7/x0.55 through `BL.swordGuard`, on top of the sword; fewer hurts in the yard). A gift warms them once a year (+6, +10 greedy or pragmatic). Buttons: "A gift from your purse" on a Pillar's page (Who; it now shows Armour), "Gift" chips on captain and lieutenant pages.
+- Spouse: "A gift" opens three (intrigue.js `C.JEWELS`, one a year): a gift 80 (+9 warmth), fine jewellery 400 (+15, their house +5), a great jewel 1,500 (+25, house +10, renown +5).
+- Renzio: "make it so a lord doesn't go to deal with trouble automatically; wait for my command so I choose who goes." A sworn lord with bandits or raiders on his land no longer fights them on his own (v2.8.24) unless Orders > "A sworn lord with trouble on his own land: Fights it himself" (`s.orders.ownFight`, off by default). Wardens you appoint still clear their quarter; "When trouble starts: Send a lord" still sends one if you pick it.
+- Tests (scaled): ui, court, intrigue (updated: the gift opens the jewellery choices), realm, bonds, length (87 screens, none grew), fuzz 40+40, 66 saves. Played as Renzio: a Pillar's gift page, buying mail, Back to the Pillar, the jewellery page, the Orders toggle.
 
 ## v3.3.1 (21 Dec 2026): risen legends duel by their old sword; no seeking the dead; trouble with a lord already in the field; banner toggles for trouble
 - Renzio: his risen (dead) Corran challenged risen Orrin for Marshal of the dead and lost; Orrin "had way more power". The strength shown is command-led (`BL.legendPow`: 50 + 4 x command, +10 at S, x1.25 a rank risen), which leads the dead; but the yard fight for the seat used 62 + 4 x rank and ignored the sword. Now a risen legend in the yard is 10 + 12 x their living sword + 4 x rank + 8 with a dark blade (S Corran newly risen 70 vs A Orrin twice-risen 66, was 62 vs 70).

@@ -453,3 +453,4 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - v3.2.8 (Renzio, 21 Dec): legendary knights come from great houses, small houses and no house at all (hedge knights), like the Kingsguard. Who you ask follows where they come from.
 - v3.2.9 (Renzio, 21 Dec): the realm holds exactly seven legends at a time (on the board, won into your Pillars, in the King's Crownguard; your own squires and you are extra). Everyone ages and dies, Pillars too. The King's guard is the Crownguard.
 - v3.3.0 (Renzio, 21 Dec): a better sword lives longer: knights at B, A and S die less often in battle (S about a third as often), never impossible. A refused fight can kill no one.
+- v3.3.2 (Renzio, 21 Dec): gold buys gifts for your people (master weapons, armour, jewellery) with real effects. Lords no longer clear trouble on their own land unless you allow it in Orders.

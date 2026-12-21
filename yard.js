@@ -29,7 +29,7 @@ function living(s, H) {
   const T = (p.traits || []), sw = p.sword != null ? p.sword : 1;
   let r = 10 + 12 * sw + (A && A.q === "starfall" ? 8 : A && A.q === "master" ? 4 : 0) + (p.legend ? 3 : 0) + (T.includes("strong") ? 3 : 0) + (T.includes("quick") ? 2 : 0) + (T.includes("veteran") ? 2 : 0);
   const grp = H.ref.startsWith("wall") ? "pillar" : "captain";
-  return { ref: H.ref, name: p.name, p, grp, dead: 0, r, hpM: (B.hp || 1) * (T.includes("hardy") ? 1.08 : 1), hitM: B.hit || 1, takenM: B.taken || 1,
+  return { ref: H.ref, name: p.name, p, grp, dead: 0, r, hpM: (B.hp || 1) * (T.includes("hardy") ? 1.08 : 1), hitM: B.hit || 1, takenM: (B.taken || 1) * (C.KIT_ARMOUR && BL.armourOf ? C.KIT_ARMOUR[BL.armourOf(p)].taken : 1),
     wc: wclass(A && A.kind), arms: A ? (BL.armsText ? BL.armsText(A) : A.kind) : "", build: b, rank: C.RANKS[Math.min(5, sw)], post: H.post };
 }
 function deadOne(s, ref, name, kind, rank, r, extra) { return Object.assign({ ref, name, p: null, grp: "dead", dead: 1, r, hpM: 1.1, hitM: 1, takenM: 1, wc: "sword", arms: "", build: "", rank, post: kind }, extra || {}); }

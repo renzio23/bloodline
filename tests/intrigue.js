@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.3.1"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.3.2"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -41,7 +41,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="matchopen"]'); await shot("02-matches");
     if (await need('.co[style*="6d5a2a"] [data-a="marry"]:not([disabled])', "royal match")) { await P.has('.co[style*="6d5a2a"] [data-a="marry"]'); await page.locator('.co[style*="6d5a2a"] [data-a="marry"]').first().scrollIntoViewIfNeeded(); await shot("03-royal-match"); await tap('.co[style*="6d5a2a"] [data-a="marry"]'); }
     await P.has('[data-a="sfocus"]'); await page.locator('[data-a="sfocus"]').first().scrollIntoViewIfNeeded(); await shot("04-spouse");
-    await tap('[data-a="sfocus"][data-v="shadows"]'); await tap('[data-a="sgift"]');
+    await tap('[data-a="sfocus"][data-v="shadows"]'); await tap('[data-a="sheet"][data-s="jewels"]'); await tap('#sheet [data-a="sgift"][data-k="gift"]');   // v3.3.2: the gift opens the jewellery choices
     // agents and missions
     await tap('[data-a="agentsopen"]'); await shot("05-hire-agents"); await tap('[data-a="hireag"]'); await tap('[data-a="hireag"]'); await tap('[data-a="close"]');
     await P.has('[data-a="misopen"]'); await page.locator('[data-a="misopen"]').first().scrollIntoViewIfNeeded(); await shot("06-agents-card");

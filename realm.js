@@ -186,7 +186,9 @@ BL.startTrouble = startTrouble;
 // v2.8.24 (polish; a King with 40 sworn keeps had 7-20 troubles open at once, each waiting on him): a sworn lord rides against
 // bandits and raiders on his own land. About a third of the time a season he breaks them (sooner with more levies than they have);
 // you can still ride or send a lord to help (his opinion +6). Risings against you stay yours.
-BL.lordOwnFight = (s, id) => { const r = s.realm.hold[id]; return !!(r && r.trouble && r.lord && r.liege === "you" && r.trouble.kind !== "rebel" && !(r.lord.op < 25)); };
+// v3.3.2 (Renzio: "make it so a lord doesn't go to deal with trouble automatically; wait for my command so I choose who goes"):
+// only when you allow it (Orders: "Sworn lords fight trouble on their own land"); off unless you turn it on
+BL.lordOwnFight = (s, id) => { const r = s.realm.hold[id]; return !!(s.orders && s.orders.ownFight && r && r.trouble && r.lord && r.liege === "you" && r.trouble.kind !== "rebel" && !(r.lord.op < 25)); };
 function lordsClear(s) {
   for (const id of BL.mineAll(s)) { const r = s.realm.hold[id]; if (!BL.lordOwnFight(s, id) || r.trouble.since === s.turn || s.realm.campaigns.some(c => c.target.kind === "trouble" && c.target.id === id)) continue;
     const p = clamp(0.22 + 0.15 * (r.levy / Math.max(1, r.trouble.men) - 1), 0.12, 0.5);

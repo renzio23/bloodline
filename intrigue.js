@@ -147,12 +147,17 @@ BL.marry = function (s, mid) {
   return t;
 };
 BL.setSpouseFocus = (s, f) => { const p = BL.spouse(s); if (p && C.SPOUSE_FOCUS[f]) p.focus = f; return ""; };
-BL.spouseGift = function (s) {
-  const p = BL.spouse(s); if (!p) return "";
+// v3.3.2 (Renzio: "buy things for my people, like jewellery for my wife"): three gifts, one a year
+C.JEWELS = [{ k: "gift", name: "A gift", cost: 80, bond: 9, d: "A ring, a bolt of silk." }, { k: "fine", name: "Fine jewellery", cost: 400, bond: 15, house: 5, d: "Gold and garnets from the Kingsreach goldsmiths. Their house hears of it." },
+  { k: "jewel", name: "A great jewel", cost: 1500, bond: 25, house: 10, renown: 5, d: "A stone with a name and a story, worn at court for a generation. Their house and the realm hear of it." }];
+BL.spouseGift = function (s, k) {
+  const p = BL.spouse(s); if (!p) return ""; const J = C.JEWELS.find(x => x.k === (k || "gift")) || C.JEWELS[0];
   if (p.gift > s.turn - 4) return "You gave them something this year.";
-  if (s.gold < 80) return "A worthy gift costs 80 gold.";
-  s.gold -= 80; p.gift = s.turn; p.bond = clamp(p.bond + (p.traits.includes("cold") ? 5 : 9), 0, 100);
-  return `${p.name} wears your gift to the next feast (-80 gold).`;
+  if (s.gold < J.cost) return `${J.name} costs ${J.cost} gold.`;
+  s.gold -= J.cost; p.gift = s.turn; p.bond = clamp(p.bond + Math.round(J.bond * (p.traits.includes("cold") ? 0.55 : 1)), 0, 100);
+  const W = p.house && s.realm && s.realm.houses[p.house]; if (J.house && W) W.op = clamp(W.op + J.house, -100, 100); if (J.renown) s.renown += J.renown;
+  if (J.k === "jewel") { (p.jewels = p.jewels || []).push(s.year); chron(s, `Gave ${p.name} a great jewel.`); }
+  return `${p.name} wears your gift to the next feast (−${fmt(J.cost)} gold).${J.house && W ? ` House ${C.HOUSES[p.house].name} hears of it (+${J.house}).` : ""}${J.renown ? ` +${J.renown} renown.` : ""}`;
 };
 BL.spouseSkill = s => { const p = BL.spouse(s); return p ? p.skill + (p.bond >= 60 ? 1 : 0) : 0; };
 // arranged matches for your lords: bind them to you and to a great house
