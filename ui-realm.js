@@ -127,17 +127,19 @@ function tabRealm(s) {
     ${Object.keys(C.CREATURES).filter(k => !C.CREATURES[k].wild && !C.CREATURES[k].fossil).map(k => `<div class="co"><div class="top"><b>${s.lairs[k] ? esc(lairName(k)) : "Unknown beast"}</b><span class="pill ${s.lairs[k] === 2 ? "good" : ""}">${s.lairs[k] === 2 ? "Slain" : s.lairs[k] ? "Known lair" : "Rumoured"}</span></div>${s.lairs[k] ? `<div class="small muted">Near ${esc(C.PLACES[C.CREATURES[k].place].name)}. Raising it needs ${R2[C.CREATURES[k].rank]} rank necromancy.</div>` : ""}</div>`).join("")}`)}</div>`;
   return sections(s, "realm", [["map", "Map", h], ["houses", "Houses", B.houses], ["north", "The North", B.north], ["trade", "Trade", B.trade], ["news", "News", B.news]]);
 }
-function legendsCard(s) {
-  if (!s.crown || !BL.legends) return ""; const L = BL.legends(s); if (!L.length) return "";
-  return `<div class="card"><h2>Legends of the realm ${ibtn("leghelp")}</h2>${itxt("leghelp", "Three or four living legends at most. A new one rises about once a decade, through the lists or a famous fight; they age, retire and die. Most are sworn to a lord or the King: winning one over is rare. A legend who rides for an enemy may meet you as their champion. Reach S rank with the sword and enough renown, and the realm will give you a name too.")}${L.map(l => legendRow(s, l, 1)).join("")}</div>`;
+function legendsCard(s) {   // v3.2.9: one pool; win them from the Pillars' Legends tab
+  if (!s.crown || !BL.legends) return ""; if (BL.poolSeed) BL.poolSeed(s); const L = BL.legends(s); if (!L.length) return "";
+  const n = BL.legendCount ? BL.legendCount(s) : L.length, rank = l => l.at === "hero" ? 0 : l.at === "you" ? 1 : l.at === "king" ? 2 : 3;
+  return `<div class="card"><h2>Legends of the realm <span class="pill">${n} counted</span> ${ibtn("leghelp")}</h2>${itxt("leghelp", "The realm always has at least seven living legends (your own squires and you don't count). They age, retire and die, and new ones rise within about a year: like the old Kingsguard, most from small houses, some hedge knights who owe no lord, a few from the great houses, and a few the King keeps in his Crownguard. Win one from your Pillars' Legends tab. Reach S rank with the sword and enough renown, and the realm will give you a name too.")}${L.slice().sort((a, b) => rank(a) - rank(b)).map(l => legendRow(s, l, 0)).join("")}
+    ${s.court ? `<button class="btn center" data-a="legtab"><b>Win one: the Pillars' Legends</b></button>` : ""}</div>`;
 }
 function loreCourt(s, k) {
   let h = "";
   const K = s.crown, royal = K && K.house === k && !K.vacant;
   if (royal && s.kc) { const W = BL.kingsWall(s);
     const KB = (BL.kingBook && BL.kingBook(s) || []).filter(p => p.to != null).slice(-8).reverse();
-    h += `<h3 class="sub">The King's Pillars</h3>${W.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="dim">· ${s.year - w.born}</span></span><span class="muted">${w.lc ? "First Pillar" : `Sword ${C.RANKS[w.sword]}`}</span></div>`).join("")}
-      ${KB.length ? fold("kbook", `<b class="small">Their book: the last ${KB.length} gone</b>`, KB.map(p => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(p.name)}</b>${p.lc ? ' <span class="pill gold">First Pillar</span>' : ""}</span><span class="muted">${p.from}–${p.to}${p.king ? ` · ${esc(p.king === "you" ? "your reign" : p.king)}` : ""}</span></div>`).join("")) : ""}
+    h += `<h3 class="sub">The Crownguard</h3>${W.map(w => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(w.name)}</b> <span class="dim">· ${s.year - w.born}</span></span><span class="muted">${w.lc ? "Lord Commander" : `Sword ${C.RANKS[w.sword]}`}</span></div>`).join("")}
+      ${KB.length ? fold("kbook", `<b class="small">Their book: the last ${KB.length} gone</b>`, KB.map(p => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(p.name)}</b>${p.lc ? ' <span class="pill gold">Lord Commander</span>' : ""}</span><span class="muted">${p.from}–${p.to}${p.king ? ` · ${esc(p.king === "you" ? "your reign" : p.king)}` : ""}</span></div>`).join("")) : ""}
       <h3 class="sub">The King's council</h3>${Object.keys(C.KC_SEATS).map(c => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(s.kc.council[c].name)}</b> <span class="dim">· ${s.year - s.kc.council[c].born}</span></span><span class="muted">${esc(cap1(C.KC_SEATS[c]))}</span></div>`).join("")}`; }
   const st = BL.houseStaff && BL.houseStaff(s, k);
   if (st) { const why = BL.canTurnSteward(s, k);

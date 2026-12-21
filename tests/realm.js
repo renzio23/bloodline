@@ -35,10 +35,10 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!(await page.locator("text=The family").count())) errors.push(`${tag}: lore sheet empty`); await tap('[data-a="close"]'); } else errors.push(`${tag}: no house lore button`);
     // v0.7.6: the legends, the royal court, a house's people
     await page.evaluate(() => { const s = window.__BL_UI.S; if (!s.crown) window.BL.initCrown(s); window.BL.initLegends(s); s.gold += 2000; window.__BL_UI.render(); });
-    if (await P.has('[data-a="courtlegend"]')) { await shot("02c-legends"); } else errors.push(`${tag}: no legends card`);
+    if (await P.has('[data-a="legtab"]')) { await shot("02c-legends"); } else errors.push(`${tag}: no legends card`);
     if (await P.has('details[data-k="house-caddoc"] summary')) await tap('details[data-k="house-caddoc"] summary');
     if (await P.has('[data-a="lore"][data-h="caddoc"]')) { await tap('[data-a="lore"][data-h="caddoc"]'); await tap('#sheet [data-a="ptab"][data-v="people"]'); await shot("02d-royal-lore");
-      if (!(await page.locator("text=The King's Pillars").count())) errors.push(`${tag}: no King's Pillars on the royal page`);
+      if (!(await page.locator("text=The Crownguard").count())) errors.push(`${tag}: no Crownguard on the royal page`);
       if (!(await page.locator('[data-a="turnsteward"]').count())) errors.push(`${tag}: no steward button`); await tap('[data-a="close"]'); } else errors.push(`${tag}: no royal lore button`);
     await tap('[data-a="sec"][data-t="realm"][data-v="map"]');
     await page.locator('.realm-map [data-a="prov"][data-id="kess"]').first().click(); await page.waitForTimeout(200);

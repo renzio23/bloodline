@@ -22,7 +22,8 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
     - A new feature in one system: the phone tests that touch it + `fuzz 120` x2 + saves + that system's sim (~10 min).
     - Save format, the season flow, or many systems: the full gate below (~20 min).
     - A run that finds a bug moves that build up a tier. A push that bundles several versions gets the full gate once.
-  - **The full gate:** all 15 phone tests (v2.0.0: + `tests/length.js`, page lengths), `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (64 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds length), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
+    - **Scale the count, not a flat number (Renzio, 21 Dec 2026):** start with the smallest run that covers the risk (e.g. `fuzz 40` each). If it comes back clean, stop: don't repeat it or run 120 "to be sure". Go bigger only when the change is risky (save format, the season flow, many systems) or a run finds a bug, and then only where the bug was.
+  - **The full gate:** all 15 phone tests (v2.0.0: + `tests/length.js`, page lengths), `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (66 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds length), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
@@ -36,7 +37,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
 - Text only, code-drawn visuals. Original names, except war books use real historical names.
 
 ## Tests
-- `node tools/play.js saves saves [seasons]` (old saves: loads every .json or .json.gz save in a folder and plays on; `saves/` holds 64 from v1.1.0, v1.3.8, v1.4.3, v1.5.0, v1.8.2, v1.8.13, v1.8.23, v1.8.32 and v2.1.1. Add a few from a new version when the save format changes)
+- `node tools/play.js saves saves [seasons]` (old saves: loads every .json or .json.gz save in a folder and plays on; `saves/` holds 66 from v1.1.0, v1.3.8, v1.4.3, v1.5.0, v1.8.2, v1.8.13, v1.8.23, v1.8.32, v2.1.1 and v3.2.9. Add a few from a new version when the save format changes)
 - `node tools/play.js fuzz 100` (`LORD=1` starts as a lord; `HOUSE=0` on any sim stops the bot taking companies into service; `SLOTS=1` plays the old one-action season for comparison)
 - `FOCUS=1 node tools/play.js sim 300` (`TRAIN=1`: hero trains while captains take contracts)
 - `node tools/battlesim.js` (`TAC=1` adds a tactic table)

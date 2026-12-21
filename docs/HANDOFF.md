@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.2.6 (pushed 21 Dec). v3.2.7 and v3.2.8 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.2.6 (pushed 21 Dec). v3.2.7, v3.2.8 and v3.2.9 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,18 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.2.9 (21 Dec 2026): one pool of seven legends; everyone ages; the Crownguard
+- Renzio: "the realm must have 7 legends at all times ... legends on the board should be able to die of age: it's not realistic they serve my family forever"; "the realm's legends must not be more than 7"; "the king should have some in his guard, maybe not called Pillars"; counting: "yours, the board's and the King's together must total 7, but the Pillars and legends I train myself don't count."
+- Before: two lists. The board (bonds.js `C.LEGENDS`, 10 fixed knights) never aged, died or changed; the realm's legends (legends.js `s.legends`) aged and died but were all great houses' or the King's, never on the board, won only by a 300-gold "court" ask.
+- Now one pool, `s.legends`. The named ten (`C.LEGENDS`) seed it once (`poolSeed`, flag `legPool329`): ones already yours or asked for, then others only while the realm has room; the rest wait and come in later as new legends (`tmplNext`, half the time). `at`: `h:<house>`, `m:<holding>` (small house), `hedge`, `free`, `starcrest`, `king`, `you`, `hero`.
+- Exactly seven counted (`BL.legendCount`: alive, not the hero, not `own`): your own squires' legends are `own`. Below seven, a new one rises (35% a season): like the Kingsguard, 20% great house (a cousin or a sworn sword), 50% a small house (named for it), 30% hedge; when the King's guard has no legend, 60% go there. Never more than seven: the old 20%-a-year rise is gone.
+- Everyone ages. Pillars (all of them, not just legends) age a year each winter; from 60, 10% a year lay down the sword; from 63, (age-60)x3.5% a year die; the Book gets the end. A pool legend of yours who leaves the Pillars by any road leaves the count. Others retire from 58 and die from 64 as before (legends.js).
+- The King's guard is **the Crownguard** (was "the King's Pillars"); its head is the Lord Commander. The Legends tab names who's in it ("not to be asked").
+- The Legends tab is one row per legend (sword, age, from, the odds); Ask and the duel moved to the legend's page (length: seven full cards were 2.8 screens). The realm's legends card lists everyone with a button to the tab; the old 300-gold "court" ask is no longer shown.
+- Also: the "Crownguard kneels" event had its title stuck inside a comment since v2.8.24.
+- Tests (full gate on v3.2.9): 15 phone tests passed (bonds.js and realm.js updated: pool ids, the Crownguard, ask/duel on the legend's page; length 86 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught, 64 saves 0 errors, talecheck 3 clean. 2 saves added (`saves/v3.2.9-lord-1/2`, a King with 7 Pillars and 7 legends): 66 saves. Played as Renzio: the Legends tab (rows), a legend's page with Ask and the duel, the realm's legends card. A 30-year sim from two old saves held the count at 7.
+- Renzio's testing rule, added to CLAUDE.md: scale the number of runs to the risk and to bugs found; a clean small run is enough.
 
 ## v3.2.8 (21 Dec 2026): legends from small houses and from no house
 - Renzio: "not sure about the legends all being from other houses when I'm besieging most of them ... perhaps some from houses, and some from others, like Selmy." Each legendary knight now has a `from` (Renzio: of the Kingsguard, mostly small houses; Jaime the great-house one): a great house (ask the house, as before: Gorm Hallas, Garrow's chained giant; Hrafna Skarde; Lucan Aurel; Mordaunt Vael), a small house (ask its lord, whoever he's sworn to; if that keep is yours with no lord, 65%): Corran Halloran of Starcrest (was House Aurel's), new **Ser Edric Pell, the Old Shield** of Sallowford (S, command 7, honourable; the Selmy), new **Dame Wren Crane, the Hawk of Hawkcliff**, and **Ser Tobias Vorn** of Gravenrock, the Warden of the Needle (was Ser Tobias Orrin; one already sworn keeps his old name); or no lord at all (ask the knight: your renown helps, infamy hurts the honourable ones, cheap): Dame Isra Wells, the River Lance (was House Talbrook's; a ferryman's daughter who rides for pay), new **Ser Tam Barrow, the Tall** (a hedge giant from the Kingsreach alleys).

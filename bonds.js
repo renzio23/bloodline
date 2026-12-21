@@ -160,7 +160,7 @@ BL.swear = function (s, cid) {
   if (w.ownKind === "vet" && s.realm) s.realm.standouts = s.realm.standouts.filter(v => v.id !== w.ownId);
   const t = _sw(s, cid);
   if (co) { co.captain = null; co.raise = 1; co.vacant = 1; }
-  if (w.legend) { BD(s).leg[w.legend].status = "yours"; chron(s, `${w.name}, ${w.house && C.HOUSES[w.house] ? `the legend of House ${HN(w.house)}` : w.src || "a legend"}, swore to your Pillars.`, true); }
+  if (w.legend) { const pl = w.poolId != null && (s.legends || []).find(x => x.id === w.poolId); if (pl && K.wall.includes(w)) { pl.at = "you"; pl.wallId = w.id; } else if (BD(s).leg[w.legend]) BD(s).leg[w.legend].status = "yours"; chron(s, `${w.name}, ${w.house && C.HOUSES[w.house] ? `the legend of House ${HN(w.house)}` : w.src || "a legend"}, swore to your Pillars.`, true); }
   return t.replace(" A new captain takes the company.", co ? ` The captain's post in ${co.name} is yours to fill.` : "");
 };
 // ask a sworn lord for their best sword
@@ -196,76 +196,163 @@ C.LEGENDS = [
   { id: "hawk", house: "orrin", from: "minor", hold: "hawkcliff", banner: "Crane", name: "Dame Wren Crane", sex: "f", title: "the Hawk of Hawkcliff", sword: 4, skill: 6, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 5, desc: "A lord's younger daughter who wanted the yard, not a match. Quick, patient, and never where you swing. She'd leave the mountains for a lord worth following." },
   { id: "tall", house: null, from: "hedge", name: "Ser Tam Barrow", sex: "m", title: "the Tall", sword: 4, skill: 4, con: "honourable", flaw: "none", hp: 115, atk: 16, def: 3, desc: "Born in the alleys behind the Kingsreach fishmarket and knighted by an old hedge knight he buried by the road. A head taller than anyone in the hall, and every inch of it honest. He owes no lord, and goes where he's treated well and the cause is just." },
 ];
-const LEG = id => C.LEGENDS.find(l => l.id === id);
-for (const l of C.LEGENDS) C.FOES["leg_" + l.id] = { name: `${l.name}, ${l.title}`, hp: l.hp, atk: l.atk, def: l.def, deceit: 0.15 };
-// v3.2.8: where a legend comes from. A great house (ask the house), a small house (ask its lord, whoever he serves), or no lord
-// at all (ask the knight: your name and your conduct, not a house's goodwill).
-const legFrom = l => l.from || "house";
+/* v3.2.9 (Renzio: "the realm must have 7 legends at all times ... legends on the board should be able to die of age: it's not
+   realistic they serve my family forever"): ONE pool. The board's knights live among the realm's legends (s.legends, legends.js):
+   they age, retire and die like the rest, and Pillars age too. Fewer than 7 in the realm (the board's, the ones you won from
+   it, the King's Crownguard; never your own squires or you) and a new one rises within about a year: like the Kingsguard,
+   most from small houses, some hedge knights, a few from great houses. C.LEGENDS above are the first ten, seeded once. */
+const LFLOOR = 7;
+const AGE0 = { starcrest: 31, ox: 36, widow: 38, needle: 44, lance: 27, gilded: 29, pale: 41, oldshield: 52, hawk: 26, tall: 24 };
+const pool = s => { if (!s.legends && BL.initLegends) BL.initLegends(s); return s.legends || []; };
+const LEG = (s, id) => pool(s).find(l => String(l.id) === String(id)) || pool(s).find(l => l.key === id);
+const fromOf = l => !l ? "" : l.at === "hedge" || l.at === "free" ? "hedge" : l.at === "starcrest" || /^m:/.test(l.at) ? "minor" : /^h:/.test(l.at) ? "house" : l.at;
+const holdOf = l => l.at === "starcrest" ? "starcrest" : /^m:/.test(l.at) ? l.at.slice(2) : null;
+const houseOf = l => /^h:/.test(l.at) ? l.at.slice(2) : null;
+const counted = l => l.alive && l.at !== "hero" && !l.own;
+BL.legendCount = s => pool(s).filter(counted).length;
+const foeOf = l => { const k = "leg_p" + l.id; C.FOES[k] = { name: `${l.name}, ${l.epithet}`, hp: l.hp || 70 + l.sword * 5, atk: l.atk || 7 + l.sword * 2, def: l.def || 3 + (l.sword >= 5 ? 2 : 1), deceit: 0.15 }; return k; };
+function poolSeed(s) {
+  const P = pool(s); if (!s.legends) return; s.flags = s.flags || {}; if (s.flags.legPool329) return; s.flags.legPool329 = 1;
+  const F = BD(s).leg || {}, K = s.court;
+  // Renzio: "the realm's legends must not be more than 7". The named ten wait in the wings: ones already yours or asked for
+  // come in now, the rest only while the realm has room, and later as the legends who rise when one dies (tmplNext)
+  const order = C.LEGENDS.slice().sort((a, b) => ((F[b.id] || {}).status ? 1 : 0) - ((F[a.id] || {}).status ? 1 : 0) || ri(s, -1, 1));
+  for (const t of order) {
+    const st = F[t.id] || {}; if (st.status === "dead") continue;
+    const f = t.from || "house", l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - (AGE0[t.id] || 30), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0,
+      at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won };
+    if (st.status === "yours") { const w = K && K.wall.find(x => x.legend === t.id); if (!w) continue; l.at = "you"; l.wallId = w.id; w.poolId = l.id; l.born = s.year - (w.age || AGE0[t.id] || 35); }
+    else { const w = K && K.wallC.find(x => x.legend === t.id); if (w) w.poolId = l.id; }
+    if (f === "house" && !C.HOUSES[t.house]) continue;
+    if (l.at !== "you" && !(K && K.wallC.some(w => w.poolId === l.id)) && P.filter(counted).length >= LFLOOR) continue;   // no room: later
+    P.push(l);
+  }
+  // the realm's own legends: where they come from, in the same words; your own squires never count toward the seven
+  for (const l of P) { if (l.at === "you" && K) { const w = K.wall.find(x => x.legend === l.id || x.poolId === l.id); if (w) { l.wallId = w.id; w.poolId = l.id; if (/^your own/.test(w.src || "")) l.own = 1; } }
+    if (l.skill == null) l.skill = ri(s, 4, 7); if (!l.con) l.con = l.halloran ? "honourable" : pick(s, ["honourable", "honourable", "pragmatic"]); if (!l.flaw) l.flaw = "none"; }
+}
+BL.poolSeed = poolSeed;
+// a new legend: like the Kingsguard, a few from great houses, most from small ones, some hedge knights; now and then the King's
+function tmplNext(s) {   // one of the named ten not yet seen in this realm (and their house still stands)
+  const P = pool(s), F = BD(s).leg || {};
+  const T = C.LEGENDS.filter(t => !P.some(l => l.key === t.id) && (F[t.id] || {}).status !== "dead" && ((t.from || "house") !== "house" || (C.HOUSES[t.house] && s.realm.hold[C.HOUSES[t.house].seat] && s.realm.hold[C.HOUSES[t.house].seat].liege === t.house)) && (!t.hold || s.realm.hold[t.hold]));
+  if (!T.length) return null; const t = pick(s, T), f = t.from || "house";
+  const l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - ri(s, 22, 32), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0, at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99 };
+  P.push(l); if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}. ${BL.legendOrigin(s, l).line}.`); return l;
+}
+function genLegend(s, toKing) {
+  if (!toKing && chance(s, 0.5)) { const n = tmplNext(s); if (n) return n; }
+  const P = pool(s), K = s.crown, R = s.realm, used = P.map(l => l.epithet);
+  const kingOk = K && K.house !== "you" && !K.vacant && C.HOUSES[K.house], kingN = P.filter(l => l.alive && l.at === "king").length;
+  const sex = chance(s, 0.2) ? "f" : "m", first = pick(s, C.NAMES[sex]), pre = sex === "f" ? "Dame" : "Ser";
+  const smalls = Object.keys(C.HOLDINGS).filter(id => C.HOLDINGS[id].minor && !C.HOLDINGS[id].grant && R.hold[id] && R.hold[id].lord && R.hold[id].liege !== "you");
+  const greats = Object.keys(C.HOUSES).filter(h => !C.HOUSES[h].crown && R.hold[C.HOUSES[h].seat] && R.hold[C.HOUSES[h].seat].liege === h);
+  const r = ri(s, 0, 99) / 100;
+  let at, name, banner = null;
+  if (kingOk && (toKing || (kingN < 2 && chance(s, 0.25)))) { at = "king"; name = `${pre} ${first} ${pick(s, C.MINOR_SURNAMES)}`; }
+  else if (r < 0.2 && greats.length) { const h = pick(s, greats); at = `h:${h}`; name = `${pre} ${first} ${chance(s, 0.5) ? C.HOUSES[h].name : pick(s, C.MINOR_SURNAMES)}`; }
+  else if (r < 0.7 && smalls.length) { const id = pick(s, smalls); at = `m:${id}`; banner = C.HOLDINGS[id].minor; name = `${pre} ${first} ${banner}`; }
+  else { at = "hedge"; name = `${pre} ${first} ${pick(s, C.MINOR_SURNAMES)}`; }
+  const sw = chance(s, 0.3) ? 5 : 4, ep = pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright", "the Wanderer", "Oakhand", "the Grey"]).filter(e => !used.includes(e)).concat(["the Younger"]));
+  const deed = pick(s, C.LEGEND_DEEDS), whence = at === "king" ? "Sworn to the King's Crownguard." : at === "hedge" ? `A hedge knight who owes no lord.` : /^m:/.test(at) ? `Of House ${banner} of ${C.HOLDINGS[at.slice(2)].name}, a small house.` : `Of House ${C.HOUSES[at.slice(2)].name}${name.endsWith(C.HOUSES[at.slice(2)].name) ? ", a cousin of the lord" : ", a sworn sword"}.`;
+  const l = { id: (s.legendN = (s.legendN || 0) + 1), name, sex, born: s.year - ri(s, 22, 34), sword: sw, skill: ri(s, 3, 7), con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.25) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
+    epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 };
+  P.push(l);
+  if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}, who ${deed}. ${at === "king" ? "The King has given them a white cloak." : at === "hedge" ? "A hedge knight, sworn to no one." : `Sworn to ${/^m:/.test(at) ? `House ${banner}` : `House ${C.HOUSES[at.slice(2)].name}`}.`}`);
+  if (/^h:/.test(at) && BL.houseHist) BL.houseHist(s, at.slice(2), `${l.name} became a legend: ${l.epithet}.`);
+  return l;
+}
+const l0 = sex => ({ sex });
+BL.genLegend = genLegend;
+function poolSeason(s) {
+  if (!s.legends) return; poolSeed(s); const K = s.court;
+  // your Pillars grow old: past sixty some lay down their sword, and the old die (v3.2.9: before, they served forever)
+  if (s.season === 0 && K) for (const w of K.wall.slice()) {
+    if (w.age == null) continue; w.age++;
+    const a = w.age, dies = a >= 63 && chance(s, (a - 60) * 0.035), quits = !dies && a >= 60 && chance(s, 0.1);
+    if (!dies && !quits) continue;
+    K.wall = K.wall.filter(x => x !== w);
+    const t = dies ? `Died of old age, at ${a}.` : `Laid down the sword at ${a}, and went home.`;
+    chron(s, dies ? `${w.name} of the Pillars died of old age, aged ${a}.` : `${w.name} laid down the sword after years among your Pillars, at ${a}.`, true);
+    say(s, dies ? `${w.name} of your Pillars has died in ${w.sex === "f" ? "her" : "his"} sleep, at ${a}. A seat stands empty.` : `${w.name}, ${a}, asks your leave to lay down the sword, and goes home with your thanks. A seat stands empty.`);
+    if (BL.bookSync) { const pg = BL.bookSync(s).find(x => x.id === w.id); if (pg) pg.end = { d: BL.date(s), t, died: dies ? 1 : 0 }; }
+    if (s.dep) (s.dep.fell = s.dep.fell || []).push(w.id);
+  }
+  // a legend of yours who left your Pillars, by any road, is gone from the realm's count
+  for (const l of s.legends) if (l.alive && l.at === "you" && K && !K.wall.some(w => w.poolId === l.id || w.legend === l.id) && !K.wallC.some(w => w.poolId === l.id)) { l.alive = 0; l.at = "gone"; }
+  // fewer than seven: a new one rises within about a year
+  const KC0 = s.crown, kingOk = KC0 && KC0.house !== "you" && !KC0.vacant && C.HOUSES[KC0.house];
+  if (BL.legendCount(s) < LFLOOR && chance(s, 0.35)) { const l = genLegend(s, kingOk && !BL.crownLegends(s).length && chance(s, 0.6)); if (l.at === "king" && s.kc && !s.legends.some(x => x.id === s.kc.lc && x.alive && x.at === "king")) s.kc.lc = l.id; }
+  // the King keeps a legend or two in his Crownguard (Renzio); one is named Lord Commander
+  const KC = s.crown; if (KC && KC.house !== "you" && !KC.vacant && C.HOUSES[KC.house] && BL.crownLegends(s).length < 1 && BL.legendCount(s) < LFLOOR && chance(s, 0.3)) { const l = genLegend(s, 1); if (s.kc && !s.legends.some(x => x.id === s.kc.lc && x.alive && x.at === "king")) s.kc.lc = l.id; }
+}
 BL.legendOrigin = function (s, l) {
-  if (legFrom(l) === "hedge") return { kind: "hedge", line: "A hedge knight: no lord", ask: `Ask ${l.sex === "f" ? "her" : "him"}` };
-  if (legFrom(l) === "minor") { const r = s.realm && s.realm.hold[l.hold], L = r && r.lord, hn = C.HOLDINGS[l.hold] ? C.HOLDINGS[l.hold].name : l.hold;
-    return { kind: "minor", r, L, line: `House ${l.banner} of ${hn}${r ? r.liege === "you" ? ", sworn to you" : C.HOUSES[r.liege] ? `, sworn to House ${C.HOUSES[r.liege].name}` : "" : ""}`, ask: L ? `Ask ${L.name}` : `Call ${l.sex === "f" ? "her" : "him"} to ${hn}`, who: L ? L.name : hn }; }
-  return { kind: "house", line: `House ${C.HOUSES[l.house].name}`, ask: `Ask House ${C.HOUSES[l.house].name}` };
+  const f = fromOf(l);
+  if (f === "hedge") return { kind: "hedge", line: l.at === "free" ? "No lord now" : "A hedge knight: no lord", ask: `Ask ${l.sex === "f" ? "her" : "him"}` };
+  if (f === "minor") { const id = holdOf(l), r = s.realm && s.realm.hold[id], L = r && r.lord, hn = C.HOLDINGS[id] ? C.HOLDINGS[id].name : id, bn = l.banner || (C.HOLDINGS[id] && C.HOLDINGS[id].minor) || hn;
+    return { kind: "minor", r, L, line: `House ${bn} of ${hn}${r ? r.liege === "you" ? ", sworn to you" : C.HOUSES[r.liege] ? `, sworn to House ${C.HOUSES[r.liege].name}` : "" : ""}`, ask: L ? `Ask ${L.name}` : `Call ${l.sex === "f" ? "her" : "him"} to ${hn}`, who: L ? L.name : hn }; }
+  if (f === "house") return { kind: "house", line: `House ${C.HOUSES[houseOf(l)].name}`, ask: `Ask House ${C.HOUSES[houseOf(l)].name}` };
+  return { kind: f, line: f === "king" ? "The King's Crownguard" : "", ask: "" };
 };
-BL.legendKnights = s => C.LEGENDS.map(l => Object.assign({}, l, { st: BD(s).leg[l.id] || {} })).filter(l => (legFrom(l) === "hedge" || (legFrom(l) === "minor" ? !!(s.realm && s.realm.hold[l.hold]) : C.HOUSES[l.house])) && l.st.status !== "dead");
+const boardOk = l => l.alive && (l.at === "hedge" || l.at === "free" || l.at === "starcrest" || /^[hm]:/.test(l.at));
+BL.legendKnights = s => { poolSeed(s); return pool(s).filter(l => boardOk(l) && (fromOf(l) !== "house" || C.HOUSES[houseOf(l)])).map(l => Object.assign({}, l, { title: l.epithet, house: houseOf(l), desc: l.desc || `Who ${l.deed}.`, age: BL.legendAge(s, l), st: { askT: l.askT, duelT: l.duelT, wins: l.wins, won: l.won, status: "" } })); };
+BL.crownLegends = s => pool(s).filter(l => l.alive && l.at === "king");
 BL.legendAskOdds = function (s, id, mind) {
-  const l = LEG(id), mk = p => clamp(p + (mind ? 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1) : 0), 0.02, 0.85);
-  if (legFrom(l) === "hedge") return mk(0.3 + Math.min(0.2, s.renown / 3000) - Math.min(0.35, (s.infamy || 0) / 200) * (l.con === "honourable" ? 1 : 0.3) + (BL.isKnight && BL.isKnight(s) ? 0.1 : 0) + (l.con === "pragmatic" ? 0.1 : 0));
-  if (legFrom(l) === "minor") { const r = s.realm && s.realm.hold[l.hold]; if (!r) return 0; const L = r.lord, W = C.HOUSES[r.liege] && s.realm.houses[r.liege];
+  const l = LEG(s, id); if (!l) return 0; const mk = p => clamp(p + (mind ? 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1) : 0), 0.02, 0.85), f = fromOf(l);
+  if (f === "hedge") return mk(0.3 + Math.min(0.2, s.renown / 3000) - Math.min(0.35, (s.infamy || 0) / 200) * (l.con === "honourable" ? 1 : 0.3) + (BL.isKnight && BL.isKnight(s) ? 0.1 : 0) + (l.con === "pragmatic" ? 0.1 : 0));
+  if (f === "minor") { const r = s.realm && s.realm.hold[holdOf(l)]; if (!r) return 0; const L = r.lord, W = C.HOUSES[r.liege] && s.realm.houses[r.liege];
     if (!L) return mk(r.liege === "you" ? 0.65 : 0.25);
-    return mk((L.op - 20) / 100 + (r.liege === "you" ? 0.25 : 0) + (W && W.war ? -0.4 : 0) - (l.con === "honourable" ? 0.1 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000)); }
-  const H = s.realm && s.realm.houses[l.house]; if (!H) return 0;
-  let p = (H.op - 20) / 120 + (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0.3 : 0) + (H.war ? -0.5 : 0) + (l.flaw === "greedy" ? 0.15 : 0) - (l.con === "honourable" ? 0.15 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000);
-  if (mind) p += 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1);
-  return clamp(p, 0.02, 0.85);
+    return mk((L.op - 20) / 100 + (r.liege === "you" ? 0.25 : 0) + (W && W.war ? -0.4 : 0) - (l.con === "honourable" ? 0.1 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000) - (l.halloran ? 0.15 : 0)); }
+  const h = houseOf(l), H = h && s.realm && s.realm.houses[h]; if (!H) return 0;
+  return mk((H.op - 20) / 120 + (BL.spouseHouse && BL.spouseHouse(s) === h ? 0.3 : 0) + (H.war ? -0.5 : 0) + (l.flaw === "greedy" ? 0.15 : 0) - (l.con === "honourable" ? 0.15 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000));
 };
-BL.legendCost = (s, id) => { const l = LEG(id), f = legFrom(l); return f === "hedge" ? (l.con === "pragmatic" ? 450 : 200) : (l.sword >= 5 ? 900 : 500) * (f === "minor" ? 0.7 : 1) + (l.flaw === "greedy" ? 300 : 0); };
+BL.legendCost = (s, id) => { const l = LEG(s, id); if (!l) return 0; const f = fromOf(l); return f === "hedge" ? (l.con === "pragmatic" ? 450 : 200) : Math.round((l.sword >= 5 ? 900 : 500) * (f === "minor" ? 0.7 : 1)) + (l.flaw === "greedy" ? 300 : 0); };
 function joinLegend(s, l) {
-  const K = s.court, w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill, bond: 15, age: ri(s, 26, 40) }, { con: l.con, flaw: l.flaw, src: legFrom(l) === "house" ? `${l.title} of House ${HN(l.house)}` : legFrom(l) === "minor" ? `${l.title}, of House ${l.banner}` : `${l.title}, a hedge knight`, extra: { legend: l.id, house: legFrom(l) === "house" ? l.house : null, conKnown: 1, flawKnown: 1 } });
-  K.wallC.unshift(w); BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { status: "waiting" });
+  const K = s.court, f = fromOf(l), h = houseOf(l), O = BL.legendOrigin(s, l);
+  const w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill || 5, bond: 15, age: BL.legendAge(s, l) }, { con: l.con || "honourable", flaw: l.flaw || "none", src: f === "house" ? `${l.epithet} of House ${HN(h)}` : f === "minor" ? `${l.epithet}, of ${O.line.replace(/, sworn.*$/, "")}` : `${l.epithet}, a hedge knight`, extra: { legend: l.key || "p" + l.id, poolId: l.id, house: h, conKnown: 1, flawKnown: 1 } });
+  K.wallC.unshift(w);
   return BL.swear(s, w.id);
 }
 BL.legendAsk = function (s, id, mind) {
-  const l = LEG(id), F = BD(s), st = F.leg[id] = F.leg[id] || {}, K = s.court;
+  const l = LEG(s, id), K = s.court; if (!l || !boardOk(l)) return "They're no longer to be found.";
   if (!K || K.wall.length >= BL.wallSeats(s)) return "Every seat among the Pillars is taken.";
-  if (st.status === "yours") return "Already yours."; if (st.askT != null && s.turn - st.askT < 4) return "You asked within the year.";
+  if (l.askT != null && s.turn - l.askT < 4) return "You asked within the year.";
   const cost = BL.legendCost(s, id); if (s.gold < cost) return `Needs ${fmt(cost)} gold.`;
   if (mind) { const mc = BL.mindCost(s, 2); if (BL.mindRank(s) < 2 || s.hero.mana < mc) return "Not enough for the Mind."; s.hero.mana -= mc; }
-  st.askT = s.turn; const p = BL.legendAskOdds(s, id, mind), H = s.realm.houses[l.house], O = BL.legendOrigin(s, l);
+  l.askT = s.turn; const p = BL.legendAskOdds(s, id, mind), O = BL.legendOrigin(s, l), h = houseOf(l), H = h && s.realm.houses[h];
   if (O.kind === "hedge") { if (!chance(s, p)) return `${l.name} hears you out, and shakes ${l.sex === "f" ? "her" : "his"} head. "Not yet." (${Math.round(p * 100)}% it was.) ${s.infamy > 40 && l.con === "honourable" ? "Your name for cruelty reached them first." : "A bigger name, or a cleaner one, might do it."}`;
-    s.gold -= cost; return `${l.name}, ${l.title}, takes your hand${l.con === "pragmatic" ? ` and your ${fmt(cost)} gold` : `, and ${fmt(cost)} gold for horse and harness`}. ` + joinLegend(s, l); }
+    s.gold -= cost; return `${l.name}, ${l.epithet}, takes your hand${l.con === "pragmatic" ? ` and your ${fmt(cost)} gold` : `, and ${fmt(cost)} gold for horse and harness`}. ` + joinLegend(s, l); }
   if (O.kind === "minor") { const L = O.L; if (!chance(s, p)) { if (L) L.op = clamp(L.op - 4, 0, 100); return `${O.who} won't part with ${l.name}. (${Math.round(p * 100)}% it was.)`; }
-    s.gold -= cost; if (L) L.op = clamp(L.op + (O.r.liege === "you" ? 4 : -2), 0, 100); return `${O.who} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold. ${O.r.liege === "you" ? "An honour for a sworn house." : ""} ` + joinLegend(s, l); }
-  if (!chance(s, p)) { H.op = clamp(H.op - 5, -100, 100); return `House ${HN(l.house)} won't part with ${l.name}. (${Math.round(p * 100)}% it was.) They're a little insulted you asked.`; }
-  s.gold -= cost; H.op = clamp(H.op - (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0 : 8), -100, 100);
-  return `House ${HN(l.house)} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold and a debt they'll remember. ` + joinLegend(s, l);
+    s.gold -= cost; if (L) L.op = clamp(L.op + (O.r.liege === "you" ? 4 : -2), 0, 100); return `${O.who} lets ${l.name}, ${l.epithet}, go to you, for ${fmt(cost)} gold. ${O.r.liege === "you" ? "An honour for a sworn house." : ""} ` + joinLegend(s, l); }
+  if (!H) return "They're no longer to be found.";
+  if (!chance(s, p)) { H.op = clamp(H.op - 5, -100, 100); return `House ${HN(h)} won't part with ${l.name}. (${Math.round(p * 100)}% it was.) They're a little insulted you asked.`; }
+  s.gold -= cost; H.op = clamp(H.op - (BL.spouseHouse && BL.spouseHouse(s) === h ? 0 : 8), -100, 100);
+  return `House ${HN(h)} lets ${l.name}, ${l.epithet}, go to you, for ${fmt(cost)} gold and a debt they'll remember. ` + joinLegend(s, l);
 };
-BL.legendWins = (s, id) => { const x = ((BD(s).leg || {})[id] || {}); return x.wins || (x.won ? 1 : 0); };   // a win before v2.8.7 counts
+BL.legendWins = (s, id) => { const l = LEG(s, id); return l ? l.wins || (l.won ? 1 : 0) : 0; };
 BL.legendDuel = function (s, id) {
-  const l = LEG(id), F = BD(s), st = F.leg[id] = F.leg[id] || {};
-  if (st.status === "yours") return "Already yours."; if (st.duelT != null && s.turn - st.duelT < 4) return `${l.name} won't face you again within the year.`;
+  const l = LEG(s, id); if (!l || !boardOk(l)) return "They're no longer to be found.";
+  if (l.duelT != null && s.turn - l.duelT < 4) return `${l.name} won't face you again within the year.`;
   if (s.hero.hp < BL.maxHp(s) * 0.6) return "You're too hurt to fight a legend.";
-  st.duelT = s.turn;
-  X.H.fight(s, "leg_" + id, 1, `${l.name}, ${l.title}, meets you on the field before a crowd. To the yield, not the death.`, "legend", { leg: id, risk: 0.05 });
+  l.duelT = s.turn;
+  X.H.fight(s, foeOf(l), 1, `${l.name}, ${l.epithet}, meets you on the field before a crowd. To the yield, not the death.`, "legend", { leg: l.id, risk: 0.05 });
   return "";
 };
 // the duel's ending: read the data the fight carried
 const _ef = X.DONE.eventFight;
 X.DONE.eventFight = function (s, r, d, f) {
   if (!d || !d.leg) return _ef(s, r, d, f);
-  const l = LEG(d.leg);
-  const prior = r === "won" && !((BD(s).leg[l.id] || {}).wins) && ((BD(s).leg[l.id] || {}).won) ? 1 : 0;   // v2.8.7: a win from before counts
-  if (r === "won") { s.renown += 8; BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { won: 1 }); chron(s, `Beat ${l.name}, ${l.title}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
-    const swears = l.con !== "ruthless" || (BD(s).leg[l.id].wins || 0) >= 1 || prior || chance(s, 0.5), K = s.court;   // v2.8.7 (Renzio): beat a ruthless one twice and he always swears
+  const l = LEG(s, d.leg); if (!l) return;
+  if (r === "won") { s.renown += 8; l.won = 1; chron(s, `Beat ${l.name}, ${l.epithet}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
+    const swears = l.con !== "ruthless" || (l.wins || 0) >= 1 || chance(s, 0.5), K = s.court;   // v2.8.7 (Renzio): beat a ruthless one twice and he always swears
     if (swears && K && K.wall.length < BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
-    BD(s).leg[l.id].wins = Math.max(BD(s).leg[l.id].wins || 0, prior) + 1;
-    say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or he'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
+    l.wins = (l.wins || 0) + 1;
+    say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or they'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
   say(s, `${l.name} beats you, and helps you up. ${gain(s, { renown: -1 })}. You can try again next year.`);
 };
-
 /* ================= each season ================= */
 const _rs = BL.realmSeason;
-BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.dead) return; reqSeason(s); lordChildSeason(s); if (BL.wallCapSync) BL.wallCapSync(s); legendSeason(s); };
+BL.realmSeason = function (s) { if (_rs) _rs(s); if (s.dead) return; reqSeason(s); lordChildSeason(s); if (BL.wallCapSync) BL.wallCapSync(s); legendSeason(s); poolSeason(s); };
 function legendSeason(s) {   // a legend who joined from another house talks to them until the bond grows
   const K = s.court; if (!K) return;
   for (const w of K.wall) if (w.legend && w.bond < 40 && C.HOUSES[w.house] && chance(s, 0.04) && !(s.crown && s.crown.revealed)) { s.suspicion = clamp(s.suspicion + 3, 0, 100); say(s, `Word of your affairs reaches House ${HN(w.house)}. ${w.name} still writes home. Suspicion +3.`); }

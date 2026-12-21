@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v3.2.8"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v3.2.9"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -45,15 +45,21 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await wtab("own"); await shot("02a-sections"); await wtab("wand"); await shot("02b-wandering");
     await wtab("leg"); if (!(await page.locator('#sheet [data-page="wall:leg"]').count())) errors.push(`${tag}: no legendary knights page`);
     await shot("02-legends");
-    // 16 Dec (Renzio): a legendary knight's own page before you choose
-    if (await has('#sheet [data-a="legend"][data-id="lance"]')) { await page.locator('#sheet [data-a="legend"][data-id="lance"]').click(); await page.waitForTimeout(150); await shot("02a-legend-page");
-      for (const x of ["Known for", "Build", "Weapon", "Temper"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the legend's page has no ${x}`);
-      await tap('#sheet [data-a="close"]'); if (!(await has('#sheet [data-a="legask"]'))) errors.push(`${tag}: Back didn't return to the Pillars`); }
-    else errors.push(`${tag}: no Details on a legendary knight`);
-    await ev(() => { window.__BL_UI.S.realm.houses.talbrook.op = 100; });
-    const ask = page.locator('#sheet [data-a="legask"][data-id="lance"][data-m="0"]');
-    for (let i = 0; i < 6 && !(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend))); i++) { await ev(() => { const L = window.__BL_UI.S.bd.leg.lance; if (L) L.askT = -99; window.__BL_UI.render(); }); if (await ask.count()) { await ask.click(); await page.waitForTimeout(150); await back(); await tap('[data-a="wallopen"]'); } }
-    if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => w.legend === "lance")))) errors.push(`${tag}: asking for the River Lance never worked`);
+    // 16 Dec (Renzio): a legendary knight's own page before you choose (v3.2.9: the realm's pool; ask and duel live on their page)
+    const lid = await ev(() => { const s = window.__BL_UI.S, L = window.BL.legendKnights(s), l = L.find(x => x.key === "lance") || L[0]; return l ? String(l.id) : null; });
+    const legOpen = async () => { const b = page.locator(`#sheet [data-a="legend"][data-id="${lid}"]`); if (!(await b.count())) return false; await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(150); return true; };
+    if (lid && await legOpen()) { await shot("02a-legend-page");
+      for (const x of ["Known for", "Build", "Weapon", "Temper", "From", "Age"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the legend's page has no ${x}`);
+      if (!(await has('#sheet [data-a="legask"]'))) errors.push(`${tag}: no Ask on the legend's page`);
+      await tap('#sheet [data-a="close"]'); if (!(await has('#sheet [data-page="wall:leg"]'))) errors.push(`${tag}: Back didn't return to the Pillars`); }
+    else errors.push(`${tag}: no legendary knight to open`);
+    await ev(() => { const s = window.__BL_UI.S; s.renown = 3000; s.infamy = 0; s.gold = Math.max(s.gold, 3000); for (const h in s.realm.houses) s.realm.houses[h].op = 100; for (const id in s.realm.hold) if (s.realm.hold[id].lord) s.realm.hold[id].lord.op = 100; });
+    for (let i = 0; i < 8 && lid && !(await ev(id => window.__BL_UI.S.court.wall.some(w => String(w.poolId) === id), lid)); i++) {
+      await ev(id => { const l = window.__BL_UI.S.legends.find(x => String(x.id) === id); if (l) l.askT = -99; window.__BL_UI.render(); }, lid);
+      if (!(await has('#sheet [data-a="legask"]'))) { await wtab("leg"); await legOpen(); }
+      const ask = page.locator(`#sheet [data-a="legask"][data-id="${lid}"][data-m="0"]`); if (await ask.count()) { await ask.click(); await page.waitForTimeout(150); await back(); }
+      if (!(await has('#sheet [data-page="wall:leg"]'))) { await tap('[data-a="wallopen"]'); await wtab("leg"); } }
+    if (lid && !(await ev(id => window.__BL_UI.S.court.wall.some(w => String(w.poolId) === id), lid))) errors.push(`${tag}: asking for a legend never worked`);
     await back(); await shot("03-pillars");
     // First Pillar at Lord: needs two Pillars
     await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; s.court.sworeAt = -1; if (w) { const r = window.BL.swear(s, w.id); if (!s.court.wall.includes(w)) { s.court.sworeAt = -1; window.BL.swear(s, (s.court.wallC.find(x => !window.BL.wallWilling(s, x)) || w).id); } } window.__BL_UI.render(); });
@@ -112,7 +118,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!/You sparred with/.test(await ev(() => window.__BL_UI.S.report.join(" ")))) errors.push(`${tag}: sparring from the Pillar card didn't happen`);
       for (let i = 0; i < 3 && (await page.locator('#sheet:not([hidden])').count()); i++) { const c = page.locator('#sheet [data-a="close"], #sheet [data-a="cresok"], #sheet [data-a="evcont"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(100); } }
     // a duel with a legend starts a fight
-    await tap('[data-a="wallopen"]'); const dl = page.locator('#sheet [data-a="legduel"][data-id="ox"]'); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }
+    await tap('[data-a="wallopen"]'); await ev(() => { const U = window.__BL_UI; U.V.ptab = U.V.ptab || {}; U.V.ptab.wall = "leg"; U.render(); }); const lg = page.locator('#sheet [data-a="legend"]').first(); if (await lg.count()) { await lg.scrollIntoViewIfNeeded(); await lg.click(); await page.waitForTimeout(200); } const dl = page.locator('#sheet [data-a="legduel"]:not([disabled])').first(); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }   // v3.2.9: legends are the realm's pool now (numeric ids)
     await shot("04-duel");
     if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: challenging a legend didn't start a fight`);
     // honour at a feast

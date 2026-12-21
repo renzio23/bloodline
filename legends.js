@@ -43,7 +43,7 @@ function starbearer(s) {
   return newLegend(s, { name: `Ser ${pick(s, C.NAMES.m)} Halloran`, sex: "m", epithet: "the Starbearer", born: s.year - ri(s, 22, 30), at: "starcrest", halloran: 1, deed: "was judged worthy of Embertide by the elders of Starcrest" });
 }
 BL.initLegends = initLegends;
-// v1.3.2: the King's Pillars keep a book too: who wore the white cloak, under which King, and for how long
+// v1.3.2: the King's Crownguard (the King's Pillars until v3.2.9) keep a book too: who wore the white cloak, under which King, and for how long
 function kingBookSync(s) {
   if (!s.kc) return [];
   const B = s.kc.book = s.kc.book || [], now = BL.kingsWall(s), names = now.map(w => w.name), king = s.crown && s.crown.house != null ? (s.crown.house === "you" ? "you" : (C.HOUSES[s.crown.house] ? `House ${C.HOUSES[s.crown.house].name}` : "")) : "";
@@ -56,7 +56,7 @@ BL.kingBook = kingBookSync;
 BL.legends = s => { initLegends(s); return (s.legends || []).filter(l => l.alive); };
 BL.legendAge = (s, l) => s.year - l.born;
 // who they serve, in words
-BL.legendServes = (s, l) => l.at === "you" ? "you" : l.at === "king" ? (s.crown && s.crown.house === "you" ? "you, among the King's Pillars" : "the King") : l.at === "starcrest" ? "the Hallorans of Starcrest" : l.at.startsWith("h:") ? `House ${HN(l.at.slice(2))}` : l.at === "hero" ? "they are you" : "no one";
+BL.legendServes = (s, l) => l.at === "you" ? "you" : l.at === "king" ? (s.crown && s.crown.house === "you" ? "you, in your Crownguard" : "the King, in his Crownguard") : l.at === "starcrest" ? "the Hallorans of Starcrest" : l.at.startsWith("h:") ? `House ${HN(l.at.slice(2))}` : l.at.startsWith("m:") ? `House ${l.banner || (C.HOLDINGS[l.at.slice(2)] ? C.HOLDINGS[l.at.slice(2)].minor : "")} of ${C.HOLDINGS[l.at.slice(2)] ? C.HOLDINGS[l.at.slice(2)].name : ""}` : l.at === "hero" ? "they are you" : l.at === "hedge" ? "no lord: a hedge knight" : "no one";
 BL.kingsWall = s => { initLegends(s); if (!s.kc) return []; const lc = (s.legends || []).find(l => l.id === s.kc.lc && l.alive && l.at === "king"); return (lc ? [{ name: `${lc.name}, ${lc.epithet}`, lc: 1, legend: 1, born: lc.born, sword: lc.sword }] : []).concat(s.kc.wall.map((w, i) => Object.assign({ lc: !lc && i === 0 ? 1 : 0 }, w))); };
 
 /* ================= the years: legends age, retire, die and rise ================= */
@@ -66,11 +66,11 @@ function legendSeason(s) {
   for (const l of s.legends) {
     if (!l.alive || l.at === "hero") continue;
     const a = BL.legendAge(s, l);
-    if (l.at === "you") { if (a >= 66 && chance(s, 0.25)) { l.alive = 0; chron(s, `${l.name}, ${l.epithet}, died in your service, aged ${a}.`, true); BL.houseHist && C.HOUSES.caddoc && 0; } continue; }
+    if (l.at === "you") continue;   // v3.2.9: a legend among your Pillars ages as a Pillar (bonds.js poolSeason)
     if (a >= 64 && chance(s, 0.25)) { l.alive = 0; BL.news && BL.news(s, `${l.name}, ${l.epithet}, has died, aged ${a}. The realm mourns a legend.`); if (l.at.startsWith("h:") && BL.houseHist) BL.houseHist(s, l.at.slice(2), `${l.name}, ${l.epithet}, died, aged ${a}.`); continue; }
-    if (a >= 58 && !l.retired && chance(s, 0.2)) { l.retired = 1; free(s, l, `${l.name}, ${l.epithet}, has laid down ${l.sex === "f" ? "her" : "his"} white cloak${l.at === "king" ? " among the King's Pillars" : ""}, at ${a}.`); }
+    if (a >= 58 && !l.retired && chance(s, 0.2)) { l.retired = 1; free(s, l, `${l.name}, ${l.epithet}, has laid down ${l.sex === "f" ? "her" : "his"} ${l.at === "king" ? "white cloak in the King's Crownguard" : "sword"}, at ${a}.`); }
   }
-  // the King's Pillars: an empty Lord Commander's seat goes to the best of the rest; the Wall refills
+  // the Crownguard: an empty Lord Commander's seat goes to the best of the rest; the Wall refills
   if (s.kc && K && !K.vacant && K.house !== "you") {
     const lc = s.legends.find(l => l.id === s.kc.lc); if (!lc || !lc.alive || lc.at !== "king") { const cand = s.legends.find(l => l.alive && l.at === "king"); s.kc.lc = cand ? cand.id : null; }
     s.kc.wall = s.kc.wall.filter(w => s.year - w.born < 62 || !chance(s, 0.3)); while (s.kc.wall.length < 5) s.kc.wall.push({ name: knightName(s, chance(s, 0.15) ? "f" : "m"), born: s.year - ri(s, 22, 32), sword: ri(s, 3, 4) });
@@ -81,15 +81,7 @@ function legendSeason(s) {
   if (!s.legends.some(l => l.alive && l.halloran) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest" && chance(s, 0.3)) {
     const l = starbearer(s); s.legends.push(l); BL.news && BL.news(s, `Starcrest has a new Starbearer: ${l.name}, ${l.deed}.`);
   }
-  // a new legend rises about every five years (v2.8.7: was a decade), while there are fewer than seven
-  const alive = s.legends.filter(l => l.alive).length;
-  if (alive < LMAX && chance(s, 0.2)) {
-    const hall = !s.legends.some(l => l.alive && l.halloran) && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest" && chance(s, 0.2);
-    const l = hall ? starbearer(s) : newLegend(s, { at: chance(s, 0.25) && K && K.house !== "you" && !K.vacant ? "king" : `h:${pick(s, Object.keys(C.HOUSES))}` });
-    s.legends.push(l);
-    BL.news && BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}, who ${l.deed}. ${l.at === "king" ? "The King has given them a white cloak." : `Sworn to ${BL.legendServes(s, l)}.`}`);
-    if (l.at.startsWith("h:") && BL.houseHist) BL.houseHist(s, l.at.slice(2), `${l.name} became a legend: ${l.epithet}.`);
-  }
+  // v3.2.9: new legends rise in bonds.js poolSeason (always at least seven in the realm; most from small houses)
   heroLegend(s);
 }
 // a legend set free: retired, or their lord fell. You may offer them a place
@@ -133,6 +125,7 @@ function joinWall(s, l, t) {
   l.at = "you";
   const w = { id: K.next++, name: `${l.name}, ${l.epithet}`, sex: l.sex, age: BL.legendAge(s, l), sword: 5, skill: ri(s, 5, 8), con: l.halloran ? "honourable" : pick(s, ["honourable", "honourable", "pragmatic"]), flaw: "none",
     conKnown: 1, flawKnown: 0, bond: 30, knows: 0, since: s.turn, src: `a legend of the realm, who ${l.deed}`, capId: null, battles: 0, legend: l.id };
+  w.poolId = l.id; l.wallId = w.id;   // v3.2.9
   K.wall.push(w); K.roll.push(w.name); if (s.title >= 6 && !K.wall.some(x => x.keeper)) w.keeper = 1;
   gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 5, 0, 100);
   chron(s, `${l.name}, ${l.epithet}, swore to your Pillars.`, true);
@@ -214,18 +207,18 @@ function changeSeason(s) {
     if (was != null && K.house === "you" && (s.kc.wall.length || s.legends.some(l => l.alive && l.at === "king"))) s.queue.push("kw_kneel");
   }
 }
-ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house === "you" && BL.kingsWall(s).length),   // v2.8.24: not when none are left (": ." in the text) title: "The King's Pillars kneel",
-  text: s => { const w = BL.kingsWall(s); return `The white cloaks of the old King's Pillars stand in the throne room: ${w.map(x => x.name).slice(0, 3).join(", ")}${w.length > 3 ? ` and ${w.length - 3} more` : ""}. They swore to guard the King. You are the King now. They wait to hear what you'll do with them.`; },
+ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house === "you" && BL.kingsWall(s).length), title: "The Crownguard kneels",   // v2.8.24: not when none are left (": ." in the text); v3.2.9: the title was stuck inside this comment
+  text: s => { const w = BL.kingsWall(s); return `The white cloaks of the old King's Crownguard stand in the throne room: ${w.map(x => x.name).slice(0, 3).join(", ")}${w.length > 3 ? ` and ${w.length - 3} more` : ""}. They swore to guard the King. You are the King now. They wait to hear what you'll do with them.`; },
   choices: [
     { t: "Keep the best of them", hint: "They fill your Pillars' open seats. Their hearts are their own: look into them.", go(s) {
       const K = s.court, w = BL.kingsWall(s); let n = 0;
       const lc = s.legends.find(l => l.alive && l.at === "king" && l.id === s.kc.lc);
       if (lc && K.wall.length < BL.wallSeats(s)) { joinWall(s, lc, ""); n++; }
       for (const x of s.kc.wall.slice().sort((a, b) => b.sword - a.sword)) { if (K.wall.length >= BL.wallSeats(s)) break;
-        K.wall.push({ id: K.next++, name: x.name, sex: /^Dame/.test(x.name) ? "f" : "m", age: s.year - x.born, sword: x.sword, skill: ri(s, 3, 6), con: pick(s, ["honourable", "honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: ri(s, 5, 15), knows: 0, since: s.turn, src: "a knight of the old King's Pillars", capId: null, battles: 0 }); n++; }
+        K.wall.push({ id: K.next++, name: x.name, sex: /^Dame/.test(x.name) ? "f" : "m", age: s.year - x.born, sword: x.sword, skill: ri(s, 3, 6), con: pick(s, ["honourable", "honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: ri(s, 5, 15), knows: 0, since: s.turn, src: "a knight of the old King's Crownguard", capId: null, battles: 0 }); n++; }
       for (const l of s.legends) if (l.alive && l.at === "king") { l.at = "gone"; l.alive = 0; }
       s.kc.wall = []; return `${n} of them take your oath. The rest hand back their cloaks and ride home.`; } },
-    { t: "Dismiss them all", hint: "A new reign, new swords. They'll remember it.", go(s) { for (const l of s.legends) if (l.alive && l.at === "king") free(s, l, `${l.name}, ${l.epithet}, has been dismissed from the King's Pillars.`); s.kc.wall = []; return "They hand back their white cloaks and go. Some of them go to your enemies."; } }
+    { t: "Dismiss them all", hint: "A new reign, new swords. They'll remember it.", go(s) { for (const l of s.legends) if (l.alive && l.at === "king") free(s, l, `${l.name}, ${l.epithet}, has been dismissed from the Crownguard.`); s.kc.wall = []; return "They hand back their white cloaks and go. Some of them go to your enemies."; } }
   ] });
 
 /* ================= squires (Renzio's calls) ================= */
@@ -358,7 +351,7 @@ function squireLegend(s, q, w) {
   const star = q.halloran && Math.floor(q.rank) >= 5 && !s.legends.some(l => l.alive && l.halloran && l.epithet === "the Starbearer") && s.crown && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest";
   const used = s.legends.map(l => l.epithet), ep = star ? "the Starbearer" : pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name: w.name, sex: q.sex, born: q.born, sword: Math.min(5, Math.floor(q.rank)), epithet: ep, at: "you", deed: star ? "was raised in your hall and judged worthy of Embertide by the elders of Starcrest" : "was raised in your hall, and outgrew every knight who taught them", alive: 1, halloran: q.halloran ? 1 : 0, mine: 1 };
-  s.legends.push(l); w.legend = l.id; w.name = `${w.name}, ${ep}`; w.sword = 5; w.skill = Math.max(w.skill, 5); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
+  l.own = 1; s.legends.push(l); w.legend = l.id; w.poolId = l.id; l.wallId = w.id; w.name = `${w.name}, ${ep}`; w.sword = 5; w.skill = Math.max(w.skill, 5); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
   chron(s, `${w.name.replace(/,.*$/, "")}, your own squire, became a legend of the realm: ${ep}.`, true);
   const twin = s.court.wall.filter(x => /Halloran/.test(x.name)).length >= 2 && !s.flags.twoHall; if (twin) { s.flags.twoHall = 1; chron(s, "Two Hallorans stand among your Pillars.", true); }
   return star ? ` The elders of Starcrest ride in to watch them fight, and kneel: ${w.name}. A Starbearer raised in your hall.` : ` The realm has a new legend: ${w.name}. You raised them.`;
