@@ -268,12 +268,15 @@ function convenient(s) { const F = FE(s); F.ends++; if (F.ends >= 3 && !s.queue.
 
 /* ================= household knights, grants and new lords ================= */
 const bondT = b => BL.bondTier ? BL.bondTier(b || 0) : `bond ${Math.round(b || 0)}`;
+// v3.2.7 (Renzio: "when I give a seat, those who already have one shouldn't be among the options"): a councillor keeps his
+// chair when given land, so he showed up again for the next keep. Someone who already holds a keep of yours isn't offered.
+BL.hasLand = (s, p) => { const r = p && p.landed && s.realm && s.realm.hold[p.landed]; return !!(r && r.lord && r.liege === "you"); };
 BL.householdKnights = function (s) {
   const out = [], K = s.court;
   for (const c of s.companies) { if (c.captain && isSer(c.captain)) out.push({ id: "cap:" + c.id, p: c.captain, post: `Captain of ${(C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name).toLowerCase()}`, leave: (c.lts || []).length ? "a lieutenant steps up" : "the men need a new captain" });
     (c.lts || []).forEach((l, i) => { if (isSer(l)) out.push({ id: `lt:${c.id}:${i}`, p: l, post: `Lieutenant, ${(C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name).toLowerCase()}`, leave: "" }); }); }
   for (const v of (s.realm && s.realm.standouts) || []) if (isSer(v)) out.push({ id: "vet:" + v.id, p: v, post: "Veteran who stood out", leave: "" });
-  if (K) { for (const k in K.seats) { const c = K.seats[k]; if (c && !c.companion && isSer(c)) out.push({ id: "cou:" + k, p: c, post: `Your ${BL.seatName(s, k)}`, leave: "keeps the seat", bondOf: c.op }); }
+  if (K) { for (const k in K.seats) { const c = K.seats[k]; if (c && !c.companion && isSer(c) && !BL.hasLand(s, c)) out.push({ id: "cou:" + k, p: c, post: `Your ${BL.seatName(s, k)}`, leave: "keeps the seat", bondOf: c.op }); }
     for (const w of K.wall) out.push({ id: "wall:" + w.id, p: w, post: "Of the Pillars", leave: "leaves the Pillars (a Pillar holds no land)" }); }
   if (s.realm) for (const id of BL.direct(s)) { const c = s.realm.hold[id].cast; if (c && isSer(c)) out.push({ id: "cst:" + id, p: c, post: `Castellan of ${hm(id)}`, leave: "", hold: id }); }
   return out;

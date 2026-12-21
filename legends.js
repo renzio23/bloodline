@@ -274,6 +274,7 @@ BL.assignSquire = function (s, sqId, knight) {
   return `${q.name} will squire for ${t.you ? "you" : t.name}.`;
 };
 function squireSeason(s) {
+  try { sqPendCheck(s); } catch (e) { /* never breaks a season */ }
   if (!s.squires) { squireOffer(s); return; }
   for (const q of BL.squires(s)) {
     const t = BL.sqTutor(s, q); if (!t) { q.knight = null; }
@@ -394,17 +395,37 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
       // band or levies that later went home, they weren't named Ser (so a merge put them below others and could drop them),
       // and the captain they replaced vanished. Now: one of your own standing companies, captainless first; Ser or Dame; the old
       // captain stays as a lieutenant.
-      { t: "Knight them, and give them a company", hint: "They captain one of your own companies.", show: () => s.companies.some(c => BL.ownCo(c) && c.men > 0), go(s2) { q.done = 1; q.went = "company";
-        const own = s2.companies.filter(c => BL.ownCo(c) && c.men > 0), co = own.find(c => !c.captain) || own.slice().sort((x, y) => (x.captain ? x.captain.skill : 0) - (y.captain ? y.captain.skill : 0))[0];
-        const old = co.captain; if (old) co.lts = [old].concat(co.lts || []).sort(BL.rankCmp).slice(0, 4);
-        co.captain = Object.assign(BL.newCaptain(s2, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.min(5, Math.floor(q.rank)), skill: clamp(Math.max(ri(s2, 2, 5), Math.round(2 + BL.sqSkill(s2, q, "command") * 0.6)), 1, 10), sqId: q.id }); co.vacant = 0;
-        chron(s2, `Knighted ${q.name}, and gave them ${co.name}.`); return `${q.name} rises a knight and takes command of ${co.name}${old ? `; ${old.name} serves on as a lieutenant` : ""}. Army tab, ${co.name}.`; } },
+      { t: "Knight them, and give them a company", hint: "You choose the company, and captain or lieutenant.", show: () => BL.postSpots(s).length > 0, go(s2) {
+        q.knightPend = 1; s2.sqPost = q.id; s2.sqPostCo = null; s2.queue.unshift("squire_post"); return ""; } },   // v3.2.7: you choose where
       { t: "Knight them, and send them home", hint: q && q.from !== "common" ? "Their family owes you for it." : "", go(s2) { q.done = 1;
         if (q.from.startsWith("lord:")) { const L = s2.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op + 15, 0, 100); }
         if (q.from.startsWith("house:")) { const W = s2.realm.houses[q.from.slice(6)]; if (W) W.op = clamp(W.op + 12, -100, 100); }
         if (q.from === "common") { gain(s2, { renown: 2 }); if (s2.pop) s2.pop.fav = clamp(s2.pop.fav + 2, 0, 100); }
         chron(s2, `Knighted ${q.name} and sent them home.`); return `${q.name} rides home a knight. ${q.from === "common" ? "The common folk love a story like that." : "Their family won't forget who made them one."}`; } }
     ]; } });
+
+// v3.2.7 (Renzio): a knighted squire goes where you choose: any of your own companies, household included, as captain or
+// lieutenant. Two short steps (which company, then which post). Never lost: until placed they stay knightPend and come back.
+const sqPend = s => SQ(s).find(q => q.id === s.sqPost && q.knightPend && !q.done);
+const sqKnightOf = (s, q) => Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.max(ri(s, 2, 5), Math.round(2 + BL.sqSkill(s, q, "command") * 0.6)), 1, 10), sqId: q.id });
+ev({ id: "squire_post", manual: 1, valid: s => !!sqPend(s) && BL.postSpots(s).length > 0, title: "Where they serve",
+  text: s => { const q = sqPend(s); return `${q.sex === "f" ? "Dame" : "Ser"} ${q.name} rises a knight. Which of your companies will they serve in?`; },
+  choices: s => BL.postSpots(s).sort((a, b) => (b.house ? 1 : 0) - (a.house ? 1 : 0) || b.men - a.men).slice(0, 8).map(c => ({
+    t: c.name, hint: `${c.house ? "Household" : "Sellswords"} · ${fmt(c.men)} ${C.UNITS[c.type] ? C.UNITS[c.type].name.toLowerCase() : "men"} · ${c.captain ? `captain ${c.captain.name}, command ${c.captain.skill || 1}` : "no captain"} · ${(c.lts || []).length}/4 lieutenants`,
+    go(s2) { s2.sqPostCo = c.id; s2.queue.unshift("squire_role"); return ""; } })) });
+ev({ id: "squire_role", manual: 1, valid: s => !!sqPend(s) && BL.postSpots(s).some(c => c.id === s.sqPostCo), title: "Captain or lieutenant",
+  text: s => { const q = sqPend(s), c = s.companies.find(x => x.id === s.sqPostCo); return `${q.sex === "f" ? "Dame" : "Ser"} ${q.name} joins ${c.name}. ${c.captain ? `${c.captain.name} captains them now (command ${c.captain.skill || 1}).` : "They have no captain."}`; },
+  choices: s => { const q = sqPend(s), c = s.companies.find(x => x.id === s.sqPostCo), full = (c.lts || []).length >= 4;
+    const place = role => s2 => { const k = sqKnightOf(s2, q), r = BL.placeOfficer(s2, k, c.id, role); if (!r) return "They can't serve there now.";
+      q.done = 1; q.went = "company"; delete q.knightPend; s2.sqPost = null; s2.sqPostCo = null;
+      chron(s2, `Knighted ${q.name}, ${role === "lt" ? "a lieutenant" : "captain"} of ${c.name}.`); return `${r} Army tab, ${c.name}.`; };
+    return [
+      { t: "Make them captain", hint: c.captain ? `${c.captain.name} ${(c.lts || []).length < 4 ? "serves on as a lieutenant" : "steps back among your veterans"}.` : "They lead the company.", go: place("cap") },
+      { t: "Make them a lieutenant", hint: c.captain ? `Under ${c.captain.name}.` : "No captain yet: you can raise one later.", req: () => full ? "Four lieutenants already." : null, go: place("lt") },
+      { t: "Another company", go(s2) { s2.sqPostCo = null; s2.queue.unshift("squire_post"); return ""; } }
+    ]; } });
+// a knight left unplaced (an app closed mid-choice, an event that couldn't open) is asked again at the end of the season
+const sqPendCheck = s => { for (const q of SQ(s)) if (q.knightPend && !q.done && !(s.queue || []).includes("squire_post") && !(s.pending && /^squire_(post|role)$/.test(s.pending.id || ""))) { s.sqPost = q.id; s.queue = s.queue || []; s.queue.push("squire_post"); break; } };
 
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initLegends(s); initStaff(s); if (s.kc && s.kc.house == null && s.crown) s.kc.house = s.crown.house; };

@@ -213,6 +213,7 @@ function renderSheet(name) {
   else if (name === "officers") h = officersSheet(s) + close;
   else if (name === "capone") h = capOneSheet(s) + close;
   else if (name === "lts") h = ltsSheet(s) + close;
+  else if (name === "post") h = postSheet(s) + close;
   else if (name === "dks") h = dksSheet(s) + close;
   else if (name === "forgeok") h = forgeOkSheet(s);
   else if (name === "castellan") h = sheetCastellan(s);

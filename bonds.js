@@ -160,7 +160,7 @@ BL.swear = function (s, cid) {
   if (w.ownKind === "vet" && s.realm) s.realm.standouts = s.realm.standouts.filter(v => v.id !== w.ownId);
   const t = _sw(s, cid);
   if (co) { co.captain = null; co.raise = 1; co.vacant = 1; }
-  if (w.legend) { BD(s).leg[w.legend].status = "yours"; chron(s, `${w.name}, the legend of House ${HN(w.house)}, swore to your Pillars.`, true); }
+  if (w.legend) { BD(s).leg[w.legend].status = "yours"; chron(s, `${w.name}, ${w.house && C.HOUSES[w.house] ? `the legend of House ${HN(w.house)}` : w.src || "a legend"}, swore to your Pillars.`, true); }
   return t.replace(" A new captain takes the company.", co ? ` The captain's post in ${co.name} is yours to fill.` : "");
 };
 // ask a sworn lord for their best sword
@@ -184,26 +184,44 @@ BL.swear = function (s, cid) { const w = s.court.wallC.find(x => x.id === +cid),
 
 /* ================= legendary knights ================= */
 C.LEGENDS = [
-  { id: "starcrest", house: "aurel", banner: "Halloran", name: "Ser Corran Halloran", sex: "m", title: "the Sword of Starcrest", sword: 5, skill: 6, con: "honourable", flaw: "none", hp: 95, atk: 17, def: 5, desc: "The finest blade of the finest sword-house in Thalmere. Courteous, unbeaten, and bored. He has said he'd follow anyone who could beat him fairly." },
+  { id: "starcrest", house: "aurel", from: "minor", hold: "starcrest", banner: "Halloran", name: "Ser Corran Halloran", sex: "m", title: "the Sword of Starcrest", sword: 5, skill: 6, con: "honourable", flaw: "none", hp: 95, atk: 17, def: 5, desc: "The finest blade of the finest sword-house in Thalmere. Courteous, unbeaten, and bored. He has said he'd follow anyone who could beat him fairly." },
   { id: "ox", house: "garrow", name: "Ser Gorm Hallas", sex: "m", title: "the Ox of the Wintermarch", sword: 4, skill: 4, con: "ruthless", flaw: "bitter", hp: 110, atk: 16, def: 3, desc: "A giant who fights with a two-handed axe and no mercy. House Garrow keeps him on a short chain. He serves whoever lets him off it." },
   { id: "widow", house: "skarde", name: "Dame Hrafna Skarde", sex: "f", title: "the Salt Widow", sword: 4, skill: 7, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 4, desc: "Raider captain of the Saltreach, widowed three times by her own hand, they say. She respects strength and gold, in that order." },
-  { id: "needle", house: "orrin", name: "Ser Tobias Orrin", sex: "m", title: "the Warden of the Needle", sword: 4, skill: 8, con: "honourable", flaw: "zealot", hp: 85, atk: 14, def: 6, desc: "Held the Needle pass for eleven days with forty men. Pious, stubborn, and loyal to his house unless it shames him." },
-  { id: "lance", house: "talbrook", name: "Dame Isra Wells", sex: "f", title: "the River Lance", sword: 4, skill: 6, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 4, desc: "Unhorsed every champion of the river lords in a single tourney. She serves House Talbrook for pay, and says so." },
+  { id: "needle", house: "orrin", from: "minor", hold: "gravenrock", banner: "Vorn", name: "Ser Tobias Vorn", sex: "m", title: "the Warden of the Needle", sword: 4, skill: 8, con: "honourable", flaw: "zealot", hp: 85, atk: 14, def: 6, desc: "Held the Needle pass for eleven days with forty men. A second son of a small mountain house. Pious, stubborn, and loyal to his lord unless it shames him." },
+  { id: "lance", house: "talbrook", from: "hedge", name: "Dame Isra Wells", sex: "f", title: "the River Lance", sword: 4, skill: 6, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 4, desc: "Unhorsed every champion of the river lords in a single tourney. Born in a ferryman's hut, she owns her horse and her lance and nothing else, and rides for whoever pays." },
   { id: "gilded", house: "aurel", name: "Ser Lucan Aurel", sex: "m", title: "the Gilded", sword: 4, skill: 5, con: "pragmatic", flaw: "greedy", hp: 82, atk: 15, def: 5, desc: "A Sunvale cousin with golden armour and expensive habits. He has never refused a better offer." },
-  { id: "pale", house: "vael", name: "Ser Mordaunt Vael", sex: "m", title: "the Pale Knight", sword: 4, skill: 5, con: "ruthless", flaw: "none", hp: 88, atk: 16, def: 4, desc: "Old blood of Duskmere. They say he can tell when something is wrong with a man. Something is wrong with him too." }
+  { id: "pale", house: "vael", name: "Ser Mordaunt Vael", sex: "m", title: "the Pale Knight", sword: 4, skill: 5, con: "ruthless", flaw: "none", hp: 88, atk: 16, def: 4, desc: "Old blood of Duskmere. They say he can tell when something is wrong with a man. Something is wrong with him too." },
+  // v3.2.8 (Renzio: "some from houses, and some from others too, like Selmy"): a knight of a small house, a lady of another, a hedge giant
+  { id: "oldshield", house: "talbrook", from: "minor", hold: "sallowford", banner: "Pell", name: "Ser Edric Pell", sex: "m", title: "the Old Shield", sword: 5, skill: 7, con: "honourable", flaw: "none", hp: 90, atk: 16, def: 6, desc: "Third son of a small house on the river. Forty years of tourneys and three wars, and no one has seen him lose his temper or his seat. He has outlived two lords he swore to, and buried both with honour." },
+  { id: "hawk", house: "orrin", from: "minor", hold: "hawkcliff", banner: "Crane", name: "Dame Wren Crane", sex: "f", title: "the Hawk of Hawkcliff", sword: 4, skill: 6, con: "pragmatic", flaw: "none", hp: 80, atk: 15, def: 5, desc: "A lord's younger daughter who wanted the yard, not a match. Quick, patient, and never where you swing. She'd leave the mountains for a lord worth following." },
+  { id: "tall", house: null, from: "hedge", name: "Ser Tam Barrow", sex: "m", title: "the Tall", sword: 4, skill: 4, con: "honourable", flaw: "none", hp: 115, atk: 16, def: 3, desc: "Born in the alleys behind the Kingsreach fishmarket and knighted by an old hedge knight he buried by the road. A head taller than anyone in the hall, and every inch of it honest. He owes no lord, and goes where he's treated well and the cause is just." },
 ];
 const LEG = id => C.LEGENDS.find(l => l.id === id);
 for (const l of C.LEGENDS) C.FOES["leg_" + l.id] = { name: `${l.name}, ${l.title}`, hp: l.hp, atk: l.atk, def: l.def, deceit: 0.15 };
-BL.legendKnights = s => C.LEGENDS.map(l => Object.assign({}, l, { st: BD(s).leg[l.id] || {} })).filter(l => C.HOUSES[l.house] && l.st.status !== "dead");
+// v3.2.8: where a legend comes from. A great house (ask the house), a small house (ask its lord, whoever he serves), or no lord
+// at all (ask the knight: your name and your conduct, not a house's goodwill).
+const legFrom = l => l.from || "house";
+BL.legendOrigin = function (s, l) {
+  if (legFrom(l) === "hedge") return { kind: "hedge", line: "A hedge knight: no lord", ask: `Ask ${l.sex === "f" ? "her" : "him"}` };
+  if (legFrom(l) === "minor") { const r = s.realm && s.realm.hold[l.hold], L = r && r.lord, hn = C.HOLDINGS[l.hold] ? C.HOLDINGS[l.hold].name : l.hold;
+    return { kind: "minor", r, L, line: `House ${l.banner} of ${hn}${r ? r.liege === "you" ? ", sworn to you" : C.HOUSES[r.liege] ? `, sworn to House ${C.HOUSES[r.liege].name}` : "" : ""}`, ask: L ? `Ask ${L.name}` : `Call ${l.sex === "f" ? "her" : "him"} to ${hn}`, who: L ? L.name : hn }; }
+  return { kind: "house", line: `House ${C.HOUSES[l.house].name}`, ask: `Ask House ${C.HOUSES[l.house].name}` };
+};
+BL.legendKnights = s => C.LEGENDS.map(l => Object.assign({}, l, { st: BD(s).leg[l.id] || {} })).filter(l => (legFrom(l) === "hedge" || (legFrom(l) === "minor" ? !!(s.realm && s.realm.hold[l.hold]) : C.HOUSES[l.house])) && l.st.status !== "dead");
 BL.legendAskOdds = function (s, id, mind) {
-  const l = LEG(id), H = s.realm && s.realm.houses[l.house]; if (!H) return 0;
+  const l = LEG(id), mk = p => clamp(p + (mind ? 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1) : 0), 0.02, 0.85);
+  if (legFrom(l) === "hedge") return mk(0.3 + Math.min(0.2, s.renown / 3000) - Math.min(0.35, (s.infamy || 0) / 200) * (l.con === "honourable" ? 1 : 0.3) + (BL.isKnight && BL.isKnight(s) ? 0.1 : 0) + (l.con === "pragmatic" ? 0.1 : 0));
+  if (legFrom(l) === "minor") { const r = s.realm && s.realm.hold[l.hold]; if (!r) return 0; const L = r.lord, W = C.HOUSES[r.liege] && s.realm.houses[r.liege];
+    if (!L) return mk(r.liege === "you" ? 0.65 : 0.25);
+    return mk((L.op - 20) / 100 + (r.liege === "you" ? 0.25 : 0) + (W && W.war ? -0.4 : 0) - (l.con === "honourable" ? 0.1 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000)); }
+  const H = s.realm && s.realm.houses[l.house]; if (!H) return 0;
   let p = (H.op - 20) / 120 + (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0.3 : 0) + (H.war ? -0.5 : 0) + (l.flaw === "greedy" ? 0.15 : 0) - (l.con === "honourable" ? 0.15 : 0) + (BL.isKnight && BL.isKnight(s) ? 0.05 : 0) + Math.min(0.1, s.renown / 5000);
   if (mind) p += 0.2 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1);
   return clamp(p, 0.02, 0.85);
 };
-BL.legendCost = (s, id) => { const l = LEG(id); return (l.sword >= 5 ? 900 : 500) + (l.flaw === "greedy" ? 300 : 0); };
+BL.legendCost = (s, id) => { const l = LEG(id), f = legFrom(l); return f === "hedge" ? (l.con === "pragmatic" ? 450 : 200) : (l.sword >= 5 ? 900 : 500) * (f === "minor" ? 0.7 : 1) + (l.flaw === "greedy" ? 300 : 0); };
 function joinLegend(s, l) {
-  const K = s.court, w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill, bond: 15, age: ri(s, 26, 40) }, { con: l.con, flaw: l.flaw, src: `${l.title} of House ${HN(l.house)}`, extra: { legend: l.id, house: l.house, conKnown: 1, flawKnown: 1 } });
+  const K = s.court, w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill, bond: 15, age: ri(s, 26, 40) }, { con: l.con, flaw: l.flaw, src: legFrom(l) === "house" ? `${l.title} of House ${HN(l.house)}` : legFrom(l) === "minor" ? `${l.title}, of House ${l.banner}` : `${l.title}, a hedge knight`, extra: { legend: l.id, house: legFrom(l) === "house" ? l.house : null, conKnown: 1, flawKnown: 1 } });
   K.wallC.unshift(w); BD(s).leg[l.id] = Object.assign(BD(s).leg[l.id] || {}, { status: "waiting" });
   return BL.swear(s, w.id);
 }
@@ -213,7 +231,11 @@ BL.legendAsk = function (s, id, mind) {
   if (st.status === "yours") return "Already yours."; if (st.askT != null && s.turn - st.askT < 4) return "You asked within the year.";
   const cost = BL.legendCost(s, id); if (s.gold < cost) return `Needs ${fmt(cost)} gold.`;
   if (mind) { const mc = BL.mindCost(s, 2); if (BL.mindRank(s) < 2 || s.hero.mana < mc) return "Not enough for the Mind."; s.hero.mana -= mc; }
-  st.askT = s.turn; const p = BL.legendAskOdds(s, id, mind), H = s.realm.houses[l.house];
+  st.askT = s.turn; const p = BL.legendAskOdds(s, id, mind), H = s.realm.houses[l.house], O = BL.legendOrigin(s, l);
+  if (O.kind === "hedge") { if (!chance(s, p)) return `${l.name} hears you out, and shakes ${l.sex === "f" ? "her" : "his"} head. "Not yet." (${Math.round(p * 100)}% it was.) ${s.infamy > 40 && l.con === "honourable" ? "Your name for cruelty reached them first." : "A bigger name, or a cleaner one, might do it."}`;
+    s.gold -= cost; return `${l.name}, ${l.title}, takes your hand${l.con === "pragmatic" ? ` and your ${fmt(cost)} gold` : `, and ${fmt(cost)} gold for horse and harness`}. ` + joinLegend(s, l); }
+  if (O.kind === "minor") { const L = O.L; if (!chance(s, p)) { if (L) L.op = clamp(L.op - 4, 0, 100); return `${O.who} won't part with ${l.name}. (${Math.round(p * 100)}% it was.)`; }
+    s.gold -= cost; if (L) L.op = clamp(L.op + (O.r.liege === "you" ? 4 : -2), 0, 100); return `${O.who} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold. ${O.r.liege === "you" ? "An honour for a sworn house." : ""} ` + joinLegend(s, l); }
   if (!chance(s, p)) { H.op = clamp(H.op - 5, -100, 100); return `House ${HN(l.house)} won't part with ${l.name}. (${Math.round(p * 100)}% it was.) They're a little insulted you asked.`; }
   s.gold -= cost; H.op = clamp(H.op - (BL.spouseHouse && BL.spouseHouse(s) === l.house ? 0 : 8), -100, 100);
   return `House ${HN(l.house)} lets ${l.name}, ${l.title}, go to you, for ${fmt(cost)} gold and a debt they'll remember. ` + joinLegend(s, l);

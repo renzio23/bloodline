@@ -22,7 +22,8 @@ C.LEGEND_ARMS = {
   needle: { name: "Vigil", kind: "bastard sword", q: "master" },
   lance: { name: "Riverwind", kind: "lance and arming sword", q: "master" },
   gilded: { name: "Goldtongue", kind: "one-handed longsword, gilded", q: "master" },
-  pale: { name: "Pale Mercy", kind: "bastard sword", q: "starfall", note: "Grey steel that never takes a shine. House Vael won't say where it came from." }
+  pale: { name: "Pale Mercy", kind: "bastard sword", q: "starfall", note: "Grey steel that never takes a shine. House Vael won't say where it came from." },
+  oldshield: { name: "Long Vigil", kind: "one-handed longsword", q: "master" }, hawk: { name: "Talon", kind: "arming sword and shield", q: "master" }, tall: { name: "Hedgeborn", kind: "longsword", q: "master" },   // v3.2.8
 };
 // v3.2.5 (Renzio: "Hallorans who fight just use swords"): the house of Lastlight carries swords and nothing else.
 // Old saves: a Halloran's axe, hammer or spear becomes a sword, the same name and quality.
@@ -56,7 +57,7 @@ BL.beforeDeeds = p => p ? (p.before || (p.before = deeds(p))) : [];
 /* ---------- why they were sworn ---------- */
 function why(s, w) {
   const l = w.legend && C.LEGENDS ? C.LEGENDS.find(x => x.id === w.legend) : null;
-  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow he'd made" : `asked of House ${C.HOUSES[l.house].name}`; return `${cap(l.title)}, ${how}.`; }
+  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow he'd made" : `asked of ${(l.from === "hedge") ? "the knight himself" : l.from === "minor" ? `House ${l.banner}` : `House ${C.HOUSES[l.house].name}`}`; return `${cap(l.title)}, ${how}.`; }
   if (w.fromLord) { const r2 = s.realm && s.realm.hold[w.fromLord], L = r2 && r2.lord; return `Given by ${L ? L.name : "a sworn lord"} as a pledge of ${L && L.sex === "f" ? "her" : "his"} house's loyalty.`; }
   if (w.capId) return `Raised from your captains for ${w.sex === "f" ? "her" : "his"} sword.`;
   if (w.ownKind) return `Raised from your own ${w.ownKind === "vet" ? "veterans" : "lieutenants"} for ${w.sex === "f" ? "her" : "his"} sword.`;

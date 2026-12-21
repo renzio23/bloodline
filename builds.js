@@ -21,7 +21,7 @@ const ORDER = ["slight", "lean", "average", "broad", "huge"];
 function hash(str) { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
 // 12% slight, 20% lean, 38% average, 20% broad, 10% huge
 function fromName(name) { const r = (hash("build:" + name) % 1000) / 1000; return r < 0.12 ? "slight" : r < 0.32 ? "lean" : r < 0.7 ? "average" : r < 0.9 ? "broad" : "huge"; }
-const LEGEND_BUILDS = { starcrest: "lean", ox: "huge", widow: "broad", needle: "average", lance: "lean", gilded: "average", pale: "slight" };
+const LEGEND_BUILDS = { starcrest: "lean", ox: "huge", widow: "broad", needle: "average", lance: "lean", gilded: "average", pale: "slight", oldshield: "average", hawk: "lean", tall: "huge" };   // v3.2.8: the Tall is the tallest man in any hall
 BL.buildOf = function (p) {
   if (!p || !p.name) return "average"; if (p.build && C.BUILDS[p.build]) return p.build;
   if (p.legend && LEGEND_BUILDS[p.legend]) return (p.build = LEGEND_BUILDS[p.legend]);

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.2.6";              // keep in step with sw.js
+const APP_VERSION = "v3.2.8";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -882,6 +882,8 @@ function handle(a, d, el) {
     case "vetcap": toast(BL.replaceCaptain(s, V.raiseCo, d.k)); V.sheet = null; changed({ keep: true }); return;
     case "vetlt": toast(BL.vetToLt(s, V.raiseCo, d.k)); V.sheet = null; changed({ keep: true }); return;
     case "dub": deedRes("Knighted", () => BL.dub(s, d.r)); return;   // v1.8.2: a proper results pop-up
+    case "postopen": V.post = { co: +d.id, w: d.w, back: V.sheet }; V.sheet = "post"; rerender(); return;   // v3.2.7
+    case "postdo": { const P = V.post || {}; const r = BL.moveOfficer(s, P.co, P.w, +d.to, d.r); if (r) toast(r); V.offCo = +d.to; V.ltSel = null; V.sheet = "capone"; V.post = null; changed({ keep: true }); return; }
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }

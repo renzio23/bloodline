@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): v3.2.5 and v3.2.6 pushed live 21 Dec (Renzio: "push the latest version once it's done").** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.2.6 (pushed 21 Dec). v3.2.7 and v3.2.8 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,17 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.2.8 (21 Dec 2026): legends from small houses and from no house
+- Renzio: "not sure about the legends all being from other houses when I'm besieging most of them ... perhaps some from houses, and some from others, like Selmy." Each legendary knight now has a `from` (Renzio: of the Kingsguard, mostly small houses; Jaime the great-house one): a great house (ask the house, as before: Gorm Hallas, Garrow's chained giant; Hrafna Skarde; Lucan Aurel; Mordaunt Vael), a small house (ask its lord, whoever he's sworn to; if that keep is yours with no lord, 65%): Corran Halloran of Starcrest (was House Aurel's), new **Ser Edric Pell, the Old Shield** of Sallowford (S, command 7, honourable; the Selmy), new **Dame Wren Crane, the Hawk of Hawkcliff**, and **Ser Tobias Vorn** of Gravenrock, the Warden of the Needle (was Ser Tobias Orrin; one already sworn keeps his old name); or no lord at all (ask the knight: your renown helps, infamy hurts the honourable ones, cheap): Dame Isra Wells, the River Lance (was House Talbrook's; a ferryman's daughter who rides for pay), new **Ser Tam Barrow, the Tall** (a hedge giant from the Kingsreach alleys).
+- Tests (v3.2.7 + v3.2.8 together, the full gate): 15 phone tests passed (length 86 screens, none grew), fuzz 240+240 lives 0 errors, 0 caught, 64 saves 0 errors, talecheck 3 clean; after the last edit (the Needle) bonds + court phone tests and fuzz 40+40 again. Played as Renzio: the knighting picker (both steps), Move from a captain's page, the Legends tab, a hedge knight's page.
+- bonds.js `BL.legendOrigin` (who to ask, the line shown), `legendAskOdds`/`legendAsk`/`legendCost` by origin (a small house ~70% of the price, hedge 200-450). Only great-house legends write home to their house (suspicion). The Legends tab and a legend's page say where they're from ("From", not "House"). New weapons (Long Vigil, Talon, Hedgeborn) and builds.
+
+## v3.2.7 (21 Dec 2026): put your officers where you choose; a beaten house stops fighting; landed men aren't offered land
+- Renzio: "I should choose which company a knighted squire leads, captain or lieutenant, my household too." Knighting "give them a company" now asks two short questions (legends.js `squire_post`, `squire_role`): which of your own companies (household first, then sellswords on wages; men, captain and lieutenants shown), then captain (the old captain becomes a lieutenant, or goes to the veterans if there are four) or lieutenant (greyed at four), or another company. Until placed the squire is `knightPend`; if the choice is ever lost it's asked again at season's end (`sqPendCheck`).
+- Officers you already have: a **Move** chip on a captain's page and a lieutenant's page (ui-army.js `postSheet`): every company of yours with Captain and Lieutenant chips. Free; not while their company is away. Engine: `BL.postSpots`, `BL.placeOfficer`, `BL.moveOfficer` (engine.js). The company left behind needs a captain (raise one or move one in). Disabled chips now look disabled (index.html).
+- Renzio: "the war with House Vael is still there though I took their seat" (he starved Mournhall and kept the head). A house with no keeps or no swords can't fight on: `BL.settleWars` (realm.js) ends the war (12-season truce) after a seat falls, every season, and on load.
+- Renzio: "when I give a seat, those who already have one shouldn't be among the options." A councillor keeps his chair when given land, so he was offered the next keep too. `BL.hasLand` (fealty.js) leaves out anyone already holding one of your keeps.
 
 ## v3.2.6 (21 Dec 2026): how to be High Lord, said where he looks
 - Renzio (a Sunvale life, Lord, stuck): "every other house has way more levies than me ... how is it possible to be High Lord?" The answer was in the code but not on screen: any province seat counts, a great seat is defended with half of its house's other keeps (from Sunvale: Highsummer ~65,000, Gullrock ~10,300, Mournhall ~11,500), and "Make the house kneel" brings the seat and its lords at once.

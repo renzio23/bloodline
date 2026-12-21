@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "3.2.6";
+BL.VERSION = "3.2.8";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1537,6 +1537,30 @@ BL.promoteLt = function (s, id, i) {   // v1.7.8 (Renzio): a lieutenant can rise
   const c = s.companies.find(x => x.id === id), k = c && (c.lts || [])[i]; if (!k) return "";
   c.lts.splice(i, 1); if (c.captain) c.lts.unshift(c.captain); k.since = s.turn; delete k.acting; c.captain = k; c.raise = 0;
   say(s, `${k.name} is made captain of ${c.name}.`); return `${k.name} is captain now.`;
+};
+// v3.2.7 (Renzio: "I should choose which company a knighted squire leads, as captain or lieutenant, my household too"): put an
+// officer where you choose. Your own companies only (household or sellswords on wages), never a band, levies, or men away.
+BL.postSpots = s => { const away = BL.awayCompanies ? BL.awayCompanies(s) : []; return s.companies.filter(c => ownCo(c) && c.men > 0 && !c.splitOff && !away.includes(c.id) && !(c.captain && c.captain.acting)); };
+BL.placeOfficer = function (s, k, to, role) {
+  const b = BL.postSpots(s).find(x => x.id === to); if (!b || !k) return "";
+  delete k.acting; delete k.fieldUp; k.since = s.turn;
+  if (role === "lt") { if ((b.lts || []).length >= 4) return ""; b.lts = (b.lts || []).concat(k).sort(BL.rankCmp); return `${k.name} serves ${b.name} as a lieutenant.`; }
+  const old = b.captain; b.captain = k; b.raise = 0; delete b.vacant; let tail = "";
+  if (old) { delete old.acting; delete old.fieldUp;
+    if ((b.lts || []).length < 4) { b.lts = [old].concat(b.lts || []).sort(BL.rankCmp); tail = `; ${old.name} serves on as a lieutenant`; }
+    else { BL.toStandouts(s, old, b); tail = `; ${old.name} steps back among your veterans`; } }
+  return `${k.name} captains ${b.name}${tail}.`;
+};
+// which: "cap" or a lieutenant's index. Moving within one company is "Make captain" / a step down.
+BL.moveOfficer = function (s, from, which, to, role) {
+  const a = s.companies.find(x => x.id === from), b = BL.postSpots(s).find(x => x.id === to); if (!a || !b || !ownCo(a)) return "";
+  const away = BL.awayCompanies ? BL.awayCompanies(s) : []; if (away.includes(a.id)) return "Their company is away.";
+  const k = which === "cap" ? a.captain : (a.lts || [])[+which]; if (!k || k.acting || k.held) return "";
+  if (role === "lt" && (b.lts || []).length >= 4) return "Four lieutenants already.";
+  if (a === b && (role === "cap") === (which === "cap")) return "";
+  if (which === "cap") { a.captain = null; a.raise = 1; a.vacant = 1; } else a.lts.splice(+which, 1);
+  if (a === b && role === "cap") { if (a.captain) { const o = a.captain; a.lts = [o].concat(a.lts || []); } a.captain = null; }
+  const r = BL.placeOfficer(s, k, b.id, role); say(s, r); return r + (which === "cap" && a !== b ? ` ${a.name.charAt(0).toUpperCase() + a.name.slice(1)} needs a captain.` : "");
 };
 // v1.8.2 (Renzio): back to the ranks isn't gone: they stay among the veterans who stood out, ready to lead anywhere
 BL.toStandouts = function (s, k, c) {

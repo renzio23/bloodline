@@ -42,6 +42,7 @@ BL.initRealm = function (s) {
 };
 BL.migrate = function (s) {
   if (!s.realm) BL.initRealm(s);
+  try { if (BL.settleWars) BL.settleWars(s); } catch (e) { /* never breaks a load */ }   // v3.2.7
   if (!s.night) s.night = { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
   for (const c of s.companies) if (!c.raise && (!c.captain || c.captain.skill == null)) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
   // holdings added in later versions (v0.7.7: ten more sworn lords): they swear to whoever holds their province's seat
@@ -76,6 +77,16 @@ BL.provincesHeld = s => Object.keys(C.PROVINCES).filter(p => BL.provOwner(s, p) 
 BL.houseStrength = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h).reduce((a, id) => a + s.realm.hold[id].levy, 0);
 BL.houseHoldings = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h);
 BL.atWar = s => Object.keys(s.realm.houses).filter(h => s.realm.houses[h].war);
+// v3.2.7 (Renzio: "the war with House Vael is still there though I took their seat"): a house with no keeps or no swords left
+// can't fight on. Its war ends at once (after a seat falls, each season, and on load), its head still yours to judge.
+BL.settleWars = function (s) {
+  if (!s.realm) return [];
+  const out = [];
+  for (const h of BL.atWar(s)) { if (C.HOUSES[h] && C.HOUSES[h].crown) continue; if (BL.houseHoldings(s, h).length && BL.houseStrength(s, h) > 0) continue;
+    const W = s.realm.houses[h]; W.war = 0; W.weary = 0; W.truce = s.turn + 12; out.push(h);
+    say(s, `House ${C.HOUSES[h].name} has nothing left to fight with. The war is over.`); chron(s, `The war with House ${C.HOUSES[h].name} ended: they had nothing left to fight with.`); }
+  return out;
+};
 BL.lordName = (s, id) => { const r = s.realm.hold[id]; if (r.lord) return r.lord.name; if (r.liege === "you") return BL.heroName(s); const H = C.HOUSES[r.liege]; return H ? H.head : "no one"; };
 BL.ownerName = (s, id) => { const l = s.realm.hold[id].liege; return l === "you" ? `House ${s.house ? s.house.name : BL.heroName(s)}` : `House ${C.HOUSES[l].name}`; };
 /* v2.1.1 (2.0 plan: tiers you can feel): a sworn lord's opinion is four tiers, and each tier is what it does.
@@ -139,6 +150,7 @@ BL.realmSeason = function (s) {
     }
   }
   // great houses drift toward neutral; wars wear them down
+  BL.settleWars(s);   // v3.2.7
   for (const h in R.houses) {
     const X2 = R.houses[h]; X2.op = clamp(X2.op * 0.97 + (X2.war ? -0.5 : 0), -100, 100);
     if (X2.war) { X2.weary += 0.6; if (X2.weary >= 9 && chance(s, 0.3)) s.queue.push("peace_offer:" + h); }
@@ -554,6 +566,7 @@ BL.fallChoose = function (s, choice) {
       if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. ${gain(s, { infamy: 0 })}`); chron(s, `Executed ${head}.`, true); }
       else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
+    BL.settleWars(s);   // v3.2.7: a house left with nothing stops fighting now
   } else if (L) {
     if (choice === "oath" || choice === "oathblade") { L.op = clamp((choice === "oathblade" ? -15 : 0) + 25 + s.hero.stats.presence + (L.traits.includes("coward") ? 10 : 0) - (L.traits.includes("proud") ? 10 : 0), 5, 60); r.liege = "you"; say(s, `${L.name} kneels and swears to you. ${BL.opTier(L.op)} for now.`); }
     else if (choice === "hold") { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); say(s, `${L.name} is ransomed home. ${gain(s, { gold: Math.round(H.levy * 0.4) })}.`); }
