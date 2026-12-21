@@ -15,7 +15,7 @@
 const BL = root.BL || require("./engine.js");
 const C = BL._.C, X = BL._;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
-const { chance, clamp, fmt, chron, say } = X;
+const { chance, clamp, fmt, chron, say, ri } = X;
 root.BLKEYE = 1;
 const ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
@@ -229,13 +229,163 @@ BL.keyeTraitor = function (s) {
   const k = BL.kingPower(s), R = s.realm, K = KE(s); K.traitor = s.turn; K.refused = 0;
   const lines = [`You send the herald back without an answer. ${k.name} names you a traitor.`];
   if (BL.declareWar) { const w = BL.declareWar(s, k.h); if (w && w.trim()) lines.push(w.trim()); }
+  const cz = BL.takeCause(s).trim(); if (cz) lines.push(cz);
   for (const al of BL.alliesOf ? BL.alliesOf(s, k.h) : []) { const W = R.houses[al]; if (W && !W.war && !(BL.isAlly && BL.isAlly(s, al))) { W.war = 1; W.weary = 0; lines.push(`House ${HN(al)} stands with the crown.`); } }
   const gone = [];
   for (const id of BL.sworn(s)) { const r = R.hold[id], L = r.lord; if (!L) continue; if (chance(s, clamp((50 - L.op) / 100, 0, 0.6))) { r.liege = k.h; L.op = 30; gone.push(L.name); } }
-  if (gone.length) lines.push(`${gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`} go${gone.length === 1 ? "es" : ""} over to the King.`); else lines.push("Every lord sworn to you stays.");
+  if (gone.length) lines.push(`${gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`} go${gone.length === 1 ? "es" : ""} over to the King.`); else lines.push("The lords still sworn to you stay.");
   chron(s, `Refused the King's summons and was named a traitor.${gone.length ? ` ${gone.length} sworn lord${gone.length === 1 ? "" : "s"} went over to the crown.` : ""}`, true); s.stop = s.stop || "war";
   return lines.join(" ");
 };
+
+/* ================= v3.5.1: the King's temperament =================
+   Renzio (21 Dec): "should the first King be mad or just a bad king, so it makes sense houses want to rebel?" His pick:
+   a temperament for every King, drawn when he takes the throne (the first one too), mad rare.
+   - Just: fair demands, a content realm. Weak: he watches but barely acts, houses feud freely. Grasping: heavier tribute,
+     resented taxes. Cruel: harsher (arrest likelier, refusals hurt more). Mad: paranoid, his eye on you rises half again
+     as fast and he demands even when only watchful; the realm sours.
+   - The realm's discontent with the crown (0-100) drifts toward what his temperament earns. Past 60, a great house may rise
+     against him (about 3% a season, more as it sours): you join the rebels, lead them, or stand by the King. When the
+     rising ends, the stronger side wins: the rebel house takes the crown, or the King puts it down. */
+C.KING_TEMPERS = {
+  just: { name: "the Just", w: 25, disc: 10, eye: -10, d: "He rules fairly: his demands are reasonable and the realm is content. Rebellion against him would look like plain ambition." },
+  weak: { name: "the Weak", w: 25, disc: 35, eye: 0, d: "He watches, but barely acts: few demands, no schemes, no summons. The houses feud as they like." },
+  grasping: { name: "the Grasping", w: 22, disc: 45, eye: 0, d: "He wants gold: heavier tribute, taxes the lords resent." },
+  cruel: { name: "the Cruel", w: 18, disc: 62, eye: 5, d: "Hard and quick to punish: an arrest is likelier, a refusal hurts more. The houses fear him, and hate him." },
+  mad: { name: "the Mad", w: 10, disc: 80, eye: 0, d: "He sees plots everywhere: his eye on you rises half again as fast, his demands come early and make little sense. The realm is turning on him." }
+};
+const KT = s => { const K = s.crown; return K && K.king && K.house !== "you" && !K.vacant ? K.king.temper : null; };
+BL.kingTemper = KT;
+function temperCheck(s) {
+  const K = s.crown; if (!K || !K.king || K.house === "you" || K.vacant || K.king.temper) return;
+  const T = C.KING_TEMPERS, tot = Object.values(T).reduce((a, x) => a + x.w, 0); let r = X.rf(s, 0, tot), pickT = "just";
+  for (const k in T) { r -= T[k].w; if (r <= 0) { pickT = k; break; } }
+  K.king.temper = pickT; K.disc = K.disc == null ? T[pickT].disc * 0.6 : K.disc;
+  if (s.turn > 0) BL.news && BL.news(s, `${K.king.name}'s first months on the throne say what kind of King he'll be: ${T[pickT].name.replace(/^the /, "")}.`);
+}
+const _mg = BL.migrate; BL.migrate = function (s) { if (_mg) _mg.apply(this, arguments); temperCheck(s); };
+// the meter and the demands, by temperament
+const _parts = BL.keyeParts; BL.keyeParts = function (s) {
+  const out = _parts.apply(this, arguments), t = KT(s); if (!t || !out.length) return out;
+  if (t === "mad") { const sum = out.reduce((a, p) => a + p[1], 0); if (sum > 0) out.push(["He sees plots everywhere", Math.round(sum * 0.5)]); }
+  else if (C.KING_TEMPERS[t].eye) out.push([t === "just" ? "He trusts his lords" : "He's quick to suspect", C.KING_TEMPERS[t].eye]);
+  return out;
+};
+const _tri = BL.keyeTribute; BL.keyeTribute = s => Math.round(_tri(s) * (KT(s) === "grasping" ? 1.5 : 1));
+const _arr = BL.keyeArrestOdds; BL.keyeArrestOdds = s => clamp(_arr(s) + (KT(s) === "cruel" ? 0.15 : KT(s) === "just" ? -0.1 : 0), 0.05, 0.75);
+const _act = BL.keyeAct; BL.keyeAct = function (s, t) {
+  const T = KT(s);
+  if (T === "weak") { const K = KE(s); if (t >= 2 && s.turn - K.dem >= 8 && !s.queue.some(q => /^keye_/.test(q)) && chance(s, 0.15)) { K.dem = s.turn; K.ask = { kind: "tribute", ref: "", amt: BL.keyeTribute(s) }; s.queue.push("keye_demand"); } return; }   // few demands, no schemes, no summons
+  return _act.call(this, s, T === "mad" && t === 1 && chance(s, 0.3) ? 2 : t);   // the Mad King demands even when only watchful
+};
+const _ref = BL.keyeRefuse; BL.keyeRefuse = function (s, what) { _ref.apply(this, arguments); if (KT(s) === "cruel") BL.keyeHeat(s, 4, "The Cruel King doesn't forgive"); };
+
+// the realm's discontent, and the rising
+BL.realmDisc = s => s.crown && s.crown.disc != null && KT(s) ? Math.round(s.crown.disc) : null;
+BL.discWord = n => n == null ? "" : n < 25 ? "Content" : n < 45 ? "Grumbling" : n < 60 ? "Restless" : n < 80 ? "Seething" : "In open revolt";
+function discSeason(s) {
+  temperCheck(s); const K = s.crown, T = KT(s); if (!T || !s.realm) return;
+  const R = s.realm, tgt = C.KING_TEMPERS[T].disc + (K.rebel ? -10 : 0);
+  K.disc = clamp(K.disc + (tgt - K.disc) * 0.08 + X.rf(s, -1.5, 1.5), 0, 100);
+  // an ongoing rising: ends when its war does
+  if (K.rebel) { const w = R.aiwars.find(x => x.includes(K.rebel.h) && x.includes(K.house)); if (!w) riseEnds(s); return; }
+  if (K.disc < 60 || K.succ || (K.king.dies != null && K.king.dies - s.turn < 4) || !chance(s, 0.01 + (K.disc - 60) / 1000)) return;
+  const cands = Object.keys(C.HOUSES).filter(h => h !== K.house && R.houses[h] && BL.houseHoldings(s, h).length && !R.aiwars.some(w => w.includes(h)) && BL.houseStrength(s, h) > BL.houseStrength(s, K.house) * 0.3);
+  if (!cands.length) return; const h = cands.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0];
+  K.rebel = { h, at: s.turn, side: null };
+  R.aiwars.push([h, K.house, ri(s, 10, 18)]);
+  BL.news && BL.news(s, `House ${HN(h)} rises against ${K.king.name}.`); chron(s, `House ${HN(h)} rose against ${K.king.name}.`, true);
+  if (s.title >= 4 && s.title < 6) s.queue.push("king_rising");
+}
+function riseEnds(s) {
+  const K = s.crown, R = s.realm, h = K.rebel.h, side = K.rebel.side; K.rebel = null;
+  const rebels = BL.houseStrength(s, h) + (side === "join" || side === "lead" ? BL.yourStrength(s) : 0), crown = BL.houseStrength(s, K.house);
+  if (rebels > crown * (side === "lead" ? 0.8 : 1) && R.houses[h] && BL.houseHoldings(s, h).length) {
+    const old = K.king.name; K.house = h; K.king = { name: C.HOUSES[h].head.replace(/^(Lord|Lady) /, m => m === "Lady " ? "Queen " : "King "), dies: s.turn + ri(s, 80, 200) };
+    for (const id of ["kingsreach", "brindle", "hollin"]) if (R.hold[id] && R.hold[id].liege !== "you") R.hold[id].liege = h;
+    K.disc = 30; if (s.keye) { s.keye.v = Math.min(s.keye.v, 30); s.keye.heat = 0; s.keye.refused = 0; }
+    BL.news && BL.news(s, `The rising succeeds: ${old} is cast down, and ${K.king.name} takes the throne.`); chron(s, `${old} was cast down; ${K.king.name} took the throne.`, true);
+    if (side === "join" || side === "lead") { R.houses[h].op = clamp(R.houses[h].op + 30, -100, 100); s.renown += 10; say(s, `The rising you ${side === "lead" ? "led" : "joined"} has won. ${K.king.name} owes you the crown, and knows it.`); }
+    else say(s, `${old} is cast down. ${K.king.name} rules now.`);
+    temperCheck(s);
+  } else {
+    K.disc = Math.max(0, K.disc - 25); if (R.houses[h]) R.houses[h].weary = (R.houses[h].weary || 0) + 4;
+    BL.news && BL.news(s, `${K.king.name} puts down House ${HN(h)}'s rising.`); chron(s, `${K.king.name} put down House ${HN(h)}'s rising.`, true);
+    if (side === "join" || side === "lead") { BL.keyeHeat(s, 30, "You rose against him and lost"); if (s.keye) s.keye.refused = Math.max(s.keye.refused || 0, 2); say(s, `The rising has failed, and ${K.king.name} knows which side you were on.`); }
+    else if (side === "loyal") { crownOp(s, 15); if (s.keye) s.keye.heat = Math.max(0, s.keye.heat - 15); say(s, `The rising is put down. ${K.king.name} remembers who stood by him.`); }
+  }
+}
+const _rs4 = BL.realmSeason; BL.realmSeason = function (s) { if (_rs4) _rs4.apply(this, arguments); if (!s.dead) discSeason(s); };
+ev({ id: "king_rising", valid: s => !!(s.crown && s.crown.rebel && !s.crown.rebel.side && s.title >= 4 && s.title < 6), title: "The realm rises",
+  text: s => { const K = s.crown, h = K.rebel.h, T = C.KING_TEMPERS[KT(s)];
+    return `House ${HN(h)} has raised its banners against ${K.king.name} ${T.name.replace(/^the /, "the ")}. Riders come to every hall in the realm, yours included: who do you stand with? The King's strength is about ${fmt(BL.houseStrength(s, K.house))}; House ${HN(h)}'s, about ${fmt(BL.houseStrength(s, h))}; yours, about ${fmt(BL.yourStrength(s))}.`; },
+  choices: s => { const K = s.crown, h = K.rebel.h, canLead = BL.yourStrength(s) >= BL.houseStrength(s, h);
+    return [
+      { t: "Join the rising", hint: `War with the crown, beside House ${HN(h)}. Win and they owe you; lose and the King won't forget. The realm will call your cause ${BL.cause(s).word.toLowerCase()}.`, go(s2) { const K2 = s2.crown; K2.rebel.side = "join"; s2.realm.houses[h].op = clamp(s2.realm.houses[h].op + 20, -100, 100); const w = BL.declareWar ? BL.declareWar(s2, K2.house) : ""; return `You send your banner to House ${HN(h)}. ${w ? w.trim() : ""}${BL.takeCause(s2)}`.trim(); } },
+      { t: "Lead it", hint: canLead ? `You're stronger than they are: the rising becomes yours, and the houses that like you come too. The realm will call your cause ${BL.cause(s).word.toLowerCase()}.` : "You'd need to be stronger than House " + HN(h) + ".", req: () => canLead ? null : "Not strong enough to lead.", go(s2) { const K2 = s2.crown, R = s2.realm; K2.rebel.side = "lead"; R.houses[h].op = clamp(R.houses[h].op + 25, -100, 100);
+        const more = Object.keys(C.HOUSES).filter(x => x !== h && x !== K2.house && R.houses[x] && R.houses[x].op >= 30 && !R.houses[x].war && !R.aiwars.some(w => w.includes(x)) && BL.houseHoldings(s2, x).length);
+        for (const x of more) R.aiwars.push([x, K2.house, ri(s2, 8, 14)]);
+        const w = BL.declareWar ? BL.declareWar(s2, K2.house) : ""; chron(s2, `Took the lead of the rising against ${K2.king.name}.`, true);
+        return `The rising is yours now.${more.length ? ` ${more.map(x => `House ${HN(x)}`).join(", ")} ${more.length === 1 ? "rides" : "ride"} with you.` : ""} ${w ? w.trim() : ""} Take Kingsreach and the crown could be yours.${BL.takeCause(s2)}`.trim(); } },
+      { t: "Stand by the King", hint: "If he wins, he remembers. If he loses, the new King remembers too.", go(s2) { s2.crown.rebel.side = "loyal"; crownOp(s2, 10); s2.realm.houses[h].op = clamp(s2.realm.houses[h].op - 15, -100, 100); return `You send word to Kingsreach: your banners are the King's. House ${HN(h)} takes note.`; } },
+      { t: "Keep out of it", hint: "Nobody thanks you, nobody blames you.", go(s2) { s2.crown.rebel.side = "out"; return "You keep your banners at home and your gates shut, and wait to see who wins."; } }]; } });
+
+/* ================= v3.5.1: your cause =================
+   Renzio (21 Dec): "does it solve me wanting to rebel for no reason in the eyes of other lords? They don't know I have to be
+   King to face the Gloam." The realm judges a lord who turns on the crown only by what it can see:
+   - the King's temperament and how the realm feels about him; a rising already under way;
+   - what he did to you (a keep he took, a child he took to court, an arrest and its price, naming you a traitor, schemes);
+   - a claim (a royal marriage); the dead walking while he sits in Kingsreach;
+   - your own name (infamy, the dark arts revealed, an oath broken) and the Church; and the case your agents make.
+   Your secret reason (the Gloam to come, the Envoy's vision) never counts until the realm can see the dead.
+   Righteous (40+): your sworn lords stand firmer, houses that like you may join, history may call you the Liberator.
+   Arguable (10-39): it costs a little infamy. Naked ambition (under 10): infamy, every house thinks less of you, sworn
+   lords who don't love you may go over to the King, and history calls a crowned you the Usurper. */
+const wrong = (s, k, n, why) => { const K = s.crown; if (!K || !K.king) return; K.wrongs = (K.wrongs || []).filter(w => w[0] !== k); K.wrongs.push([k, n, why, K.king.name]); };
+BL.causeParts = function (s) {
+  const K = s.crown, T = KT(s); if (!T) return [];
+  const out = [], add = (t, n) => { n = Math.round(n); if (n) out.push([t, n]); };
+  add(`He is ${C.KING_TEMPERS[T].name.replace(/^the /, "")}`, { mad: 40, cruel: 25, grasping: 15, weak: 5, just: -20 }[T]);
+  add(`The realm is ${BL.discWord(K.disc).toLowerCase()}`, clamp((K.disc - 40) / 2, -15, 15));
+  if (K.rebel) add(`House ${HN(K.rebel.h)} has already risen`, 10);
+  for (const w of (K.wrongs || []).filter(w => w[3] === K.king.name)) add(w[2], w[1]);
+  const sch = s.keye ? s.keye.log.filter(l => l[2] === 0 && /^He /.test(l[1])).length : 0; if (sch) add("His schemes against you are known", Math.min(10, sch * 5));
+  if (BL.royalMatch && BL.royalMatch(s)) add("Your marriage gives you a claim", 25);
+  if (BL.gloamActive && BL.gloamActive(s)) add("The dead walk, and he sits in Kingsreach", 10);
+  if (K.caseN) add("The case your agents have made", K.caseN);
+  const ch = BL.churchOp ? BL.churchOp(s) : 0; if (ch >= 30) add("The Church thinks well of you", 8); else if (ch <= -30) add("The Church thinks ill of you", -8);
+  add("Your infamy", -Math.min(20, (s.infamy || 0) / 3));
+  if (K.revealed) add("The realm knows what you are", -30);
+  return out;
+};
+BL.cause = s => { const P = BL.causeParts(s), n = P.reduce((a, p) => a + p[1], 0); return { n, word: n >= 40 ? "Righteous" : n >= 10 ? "Arguable" : "Naked ambition", parts: P }; };
+// spreading word of his crimes: 150 gold, once a year, needs something true to tell (worth +6, up to +18; fades slowly)
+BL.makeCaseWhy = s => { const K = s.crown, T = KT(s); if (!T) return "There's no King to speak against."; if (s.turn - (K.caseAt || -99) < 4) return "Your agents spread the word this year."; if (s.gold < 150) return "Not enough gold."; if (T === "just" && !(K.wrongs || []).length) return "There's nothing true to say against a just King."; if ((K.caseN || 0) >= 18) return "Everyone has heard it by now."; return ""; };
+BL.makeCase = function (s) { const why = BL.makeCaseWhy(s); if (why) return why; const K = s.crown; s.gold -= 150; K.caseAt = s.turn; K.caseN = Math.min(18, (K.caseN || 0) + 6);
+  return `Your agents go out into the taverns and halls with stories of ${K.king.name}: true ones, mostly. The realm listens.`; };
+// what he does to you becomes your grievance
+const _dm = DEM.keep.do; DEM.keep.do = function (s, a) { wrong(s, "keep", 15, `He took ${HD(a.ref).name} from you`); return _dm.apply(this, arguments); };
+const _dw = DEM.ward.do; DEM.ward.do = function (s, a) { wrong(s, "ward", 10, "He holds your child at court"); return _dw.apply(this, arguments); };
+const _dp = DEM.pillar.do; DEM.pillar.do = function (s, a) { wrong(s, "pillar", 5, "He took your best sword"); return _dp.apply(this, arguments); };
+const _kp = keyePrice; keyePrice = function (s) { wrong(s, "arrest", 20, "He arrested you and stripped you"); return _kp.apply(this, arguments); };
+const _tr = BL.keyeTraitor; BL.keyeTraitor = function (s) { wrong(s, "traitor", 15, "He named you a traitor"); return _tr.apply(this, arguments); };
+// when you go to war with the crown, the realm judges your cause
+BL.causeApply = function (s) {
+  const K = s.crown, c = BL.cause(s), R = s.realm, out = []; K.causeJudged = { at: s.turn, word: c.word, n: c.n, king: K.king.name };
+  if (c.word === "Righteous") { s.dyn && (s.dyn.liberator = 1); for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L) L.op = clamp(L.op + 5, 0, 100); }
+    const join = Object.keys(C.HOUSES).filter(h => h !== K.house && R.houses[h] && R.houses[h].op >= 10 && !R.houses[h].war && !R.aiwars.some(w => w.includes(h)) && BL.houseHoldings(s, h).length && chance(s, 0.4));
+    for (const h of join) R.aiwars.push([h, K.house, ri(s, 6, 12)]);
+    out.push(`The realm calls your cause just.${join.length ? ` ${join.map(h => `House ${HN(h)}`).join(" and ")} ${join.length === 1 ? "rises" : "rise"} with you.` : ""} Your sworn lords stand firmer.`); }
+  else if (c.word === "Arguable") { s.infamy = (s.infamy || 0) + 3; out.push("The realm argues over your cause. Some call it just; some call it ambition."); }
+  else { s.infamy = (s.infamy || 0) + 10; if (s.dyn) s.dyn.usurp = 1; for (const h in C.HOUSES) if (R.houses[h] && h !== K.house) R.houses[h].op = clamp(R.houses[h].op - 10, -100, 100);
+    const gone = []; for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (!L) continue; L.op = clamp(L.op - 10, 0, 100); if (L.op < 40 && chance(s, (40 - L.op) / 100)) { R.hold[id].liege = K.house; gone.push(L.name); } }
+    out.push(`The realm sees nothing but naked ambition. Every house thinks less of you.${gone.length ? ` ${gone.join(", ")} won't follow you against the crown: ${gone.length === 1 ? "he goes" : "they go"} over to the King.` : ""}`); }
+  chron(s, `Rose against ${K.king.name}. The realm called the cause: ${c.word.toLowerCase()}.`, true);
+  return out.join(" ");
+};
+const _odw2 = BL.onDeclareWar; BL.onDeclareWar = function (s, h) { if (_odw2) _odw2.apply(this, arguments); const K = s.crown; if (K && K.house === h && KT(s) && !(K.causeJudged && K.causeJudged.king === K.king.name && s.turn - K.causeJudged.at < 8)) { const m = BL.causeApply(s); s._causeMsg = m; say(s, m); } };
+// an event that sends you to war with the crown shows the verdict in its own result, not twice
+BL.takeCause = s => { const m = s._causeMsg; s._causeMsg = null; if (!m) return ""; const i = s.report.lastIndexOf(m); if (i >= 0) s.report.splice(i, 1); return " " + m; };
 
 // a gift to Kingsreach, once a year: buys the crown's good opinion (which is part of the meter)
 BL.keyeGiftCost = s => Math.round(150 + Math.min(1200, (s.gold || 0) * 0.08));

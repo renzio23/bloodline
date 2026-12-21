@@ -1,6 +1,6 @@
 /* Offline support: cache the app shell, serve it when there is no network.
    Bump VERSION whenever you change any file so phones pick up the update. */
-const VERSION = "bl-3.5.0";
+const VERSION = "bl-3.6.0";
 const SHELL = ["./", "index.html", "content.js", "events.js", "engine.js", "realm.js", "crown.js", "court.js", "intrigue.js", "dynasty.js", "darkness.js", "depth.js", "tales.js", "trials.js", "household.js", "starfall.js", "lore.js", "unburied.js", "legends.js", "forge.js", "army.js", "fealty.js", "siege.js", "bonds.js", "legion.js", "sovereigns.js", "arms.js", "guards.js", "seats.js", "builds.js", "ops.js", "sources.js", "world.js", "prosper.js", "shadows.js", "chapters.js", "witch.js", "envoy.js", "story.js", "duel.js", "verdict.js", "arise.js", "threat.js", "costs.js", "deadbook.js", "heir.js", "deadvoice.js", "grudges.js", "rule.js", "yard.js", "kingeye.js", "hboard.js", "agenda.js", "rumours.js", "codex.js", "guide.js", "digest.js", "preview.js", "map.js", "ui-home.js", "ui-hero.js", "ui-army.js", "ui-court.js", "ui-realm.js", "ui-fight.js", "ui-sheets.js", "ui.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 

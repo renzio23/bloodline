@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.5.0 (v3.3.5, v3.4.0 and v3.5.0 pushed 21 Dec).** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.5.0 (v3.3.5, v3.4.0 and v3.5.0 pushed 21 Dec). v3.6.0 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.6.0 (21 Dec 2026): the King's temperament, risings, and your cause
+- Renzio: "should the first King be mad, or just a bad king, so it makes sense houses want to rebel?" His pick: every King gets a temperament (the first too), mad rare. And: "does it solve me wanting to rebel for no reason in the eyes of other lords? They don't know I have to be King to face the Gloam." So the realm now judges your cause. Built together at his request (kingeye.js).
+- `C.KING_TEMPERS` (weights): just 25, weak 25, grasping 22, cruel 18, mad 10; drawn on load or when a King takes the throne (`K.king.temper`). Effects on the King's Eye: just -10 to the meter, arrest -10%; weak: a tribute now and then, no schemes, no summons; grasping: tribute x1.5; cruel: +5, arrest +15%, refusals +4 heat; mad: the meter +50% ("he sees plots everywhere"), demands even at Watchful (30%).
+- The realm's discontent `K.disc` drifts toward the temperament's mark (just 10, weak 35, grasping 45, cruel 62, mad 80). Past 60, a great house (strong enough, not already at war) may rise against the crown (1% a season + more as it sours): an AI war with the crown, and `king_rising` asks you to join, lead (if you're stronger than the rebels: houses that like you rise too), stand by the King, or keep out. When the war ends the stronger side wins: the rebels' house takes the throne (new King, new temperament; if you joined or led, they owe you), or the King puts it down (the realm calms; rebels pay with his eye, loyalists are rewarded). keyesim (24 lives): risings under 4 of 4 mad Kings and 3 of 6 cruel ones; none under just, weak or grasping.
+- Your cause (`BL.cause`): what the realm can see. His temperament (mad +40, cruel +25, grasping +15, weak +5, just -20), the realm's mood (+-15), a rising under way (+10), his wrongs to you (a keep he took +15, your child at court +10, your Pillar +5, arrested and stripped +20, named a traitor +15), his known schemes (up to +10), a royal marriage (+25), the dead walking (+10), the case your agents made (Spread word of his crimes, 150 gold once a year, +6 to +18), the Church (+-8), your infamy (to -20), being revealed (-30). Righteous 40+, Arguable 10+, else Naked ambition. Your secret reason (the Gloam) never counts.
+- Judged when you go to war with the crown (march on its keeps, refuse the summons, join or lead a rising): Righteous (sworn lords +5, houses that like you may rise with you 40% each, "the Liberator" if crowned); Arguable (+3 infamy); Naked ambition (+10 infamy, every house -10, sworn lords -10 and those under 40 may go over to the King, "the Usurper" if crowned). Shown on the throne card, on the King's eye page (each reason), on the march screen before a war with the crown, and on the rising's choices.
+- Tests: full gate (15 phone tests, fuzz 120 x2, 66 saves, talecheck). Played as Renzio: the throne card, the King's eye page with the cause, the rising.
 
 ## v3.5.0 (21 Dec 2026): the Hollow board
 - Renzio OK'd (proposed 17 Dec: "missions against bigger and bigger bosses up to sovereigns; pays in bodies, Hollow iron and sovereign chances, no gold"). New module `hboard.js` (flag BLHB). On the Night page with your dead (an action, 20 mana; `pickHboard` lists this year's contracts with what each pays and your odds alone).

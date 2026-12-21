@@ -244,6 +244,7 @@ const TITLE_FOR = [
   [s => s.crown && s.crown.revealed, "the Necromancer"],
   [s => s.hero.lich, "the Undying"],
   [(s, c) => /Burned/.test(c), "the Burned"],
+  [s => s.title >= 6 && s.dyn.liberator && !s.dyn.usurp, "the Liberator"],   // v3.5.1: crowned after a righteous cause
   [s => s.title >= 6 && s.dyn.usurp, "the Usurper"],
   [s => s.title >= 6 && BL.royalMatch && BL.royalMatch(s), "the Consort"],
   [s => s.infamy >= 120 && s.infamy > s.renown / 3, "the Cruel"],
