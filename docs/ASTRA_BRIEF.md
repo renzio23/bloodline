@@ -58,7 +58,7 @@ Read `docs/TASTE.md` (short, essential): his playtest notes turned into rules. T
 6. **Phone first.** Short pages (there's a test that fails any page over 1.5 phone screens unless listed), clean, neat,
    plain words, no clutter, no "0 gold" lines, a pop-up shows only what applies to the choice in front of you.
 
-**The freedom he gives** is in `docs/TASTE.md` section 7: use his taste to come up with what he'd want before he asks. That is the point of this pass.
+**The freedom he gives** is in `docs/TASTE.md` section 7: use his taste to come up with what he'd want before he asks. That is the point of this pass. Fixes and polish are yours to decide; **new content is brainstormed with him first** and built only after his OK.
 
 How he works: he plays on his phone and sends feedback mid-playthrough, often with screenshots and typos (read for intent).
 He asks "what do you think?" and wants an honest opinion with a recommendation. He wants honest pushback and related ideas
