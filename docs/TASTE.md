@@ -41,3 +41,11 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 - Every new thing (Renzio, 20 Dec): before it ships, open its screens in a real save as him: screenshots on a phone-sized screen, tap the buttons, read the words. Ask what he'd want to know next (how much gold to bring back; who's resting and when they're free) and put it on the screen.
 - Talk big ideas through first (21 Dec): for a new system ("should the King notice when my empire grows?") he wants the ideas and a recommendation before anything is built; then "go for it" means build it all.
 - When asked "what hasn't been made?", he means his own asks: keep a clear list of what he proposed and what's still open.
+
+## 7. The freedom he gives (read this as permission, not a limit)
+The lessons above aren't a checklist of what he's already asked for. They're how he thinks, so you can **come up with what he'd want before he asks**: the next thing he'll notice in play, the gap in a system, the logical consequence nobody has built yet. That's the most valuable work.
+- He gave complete control and creative freedom over Bloodline 2.0 (17 Dec, `docs/V2_PLAN.md`), and "free reign" for the ultimate polish: "imagine urself as me with my preferences ... combined with ur knowledge and free reign and logic on how to make this as perfect a game as it can be" (19 Dec, `docs/POLISH_BRIEF.md`).
+- Use it. Fix what's wrong, polish what's clumsy, fill the gaps, add the depth that fits, without waiting to be told. When something he asked for implies something else (a King who can be mad implies a realm that can rise), say so and offer it.
+- "Do what you think is best", "go for it" and "all" mean build it.
+- Still bring to him first: big changes to the core loop or the lore, a whole new system (as ideas with a recommendation), and removing anything he likes. Ask when unsure of his taste: a short question with options, your pick first.
+- Then tell him plainly what you did and why, with the numbers, so he can say no. Nothing goes live until he says "push it".
