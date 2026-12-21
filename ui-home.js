@@ -46,7 +46,7 @@ function guideCard(s) {
 /* v2.7.2 (Renzio's pick, 18 Dec: "I like it, go for it"): each season as a Day and a Night. By day: Needs you, your council's
    advice in their own voices, your season. By night (only once you have the pact): your secret life on a dark page: the night
    rides, your dead, the Hollow, the Envoy's advice, how close the Church is. Dawn ends the season. */
-const NIGHT_IDS = new Set(["hollowexplore", "hollowiron", "hollowcall", "gloam", "train_art", "seek", "cover"]);
+const NIGHT_IDS = new Set(["hollowexplore", "hollowiron", "hboard", "hollowcall", "gloam", "train_art", "seek", "cover"]);
 function hasNight(s) { return !!s.origin; }
 // who gives each piece of advice: [council seat, who speaks when the seat is empty or you have no council]
 const VOICE = { train_sword: ["marshal", "your sergeant"], pit: ["marshal", "your sergeant"], contracts: ["marshal", "your sergeant"], war: ["marshal", "your sergeant"], drill: ["marshal", "your sergeant"], tourney: ["marshal", "your sergeant"], trouble: ["marshal", "your sergeant"], delve: ["marshal", "your sergeant"], hunt: ["marshal", "a huntsman"],

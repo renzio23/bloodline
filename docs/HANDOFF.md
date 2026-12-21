@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5 and v3.4.0 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5, v3.4.0 and v3.5.0 built, not pushed.** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -27,6 +27,14 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 
 
 
+
+## v3.5.0 (21 Dec 2026): the Hollow board
+- Renzio OK'd (proposed 17 Dec: "missions against bigger and bigger bosses up to sovereigns; pays in bodies, Hollow iron and sovereign chances, no gold"). New module `hboard.js` (flag BLHB). On the Night page with your dead (an action, 20 mana; `pickHboard` lists this year's contracts with what each pays and your odds alone).
+- Six rungs (`C.HB_RUNGS`): the barrow-king's heir (D rank; ~10 bodies), a ghast (C; ~15 bodies + 3-5 ghouls), the hound-mother (C; ~20 bodies + necromancy xp), the guardian of the black seam (B; a shard of raw star iron, or 30 bodies), a knight of the First Dark (B; bound as a death knight if your dominion has room, 20-30 bodies, 40% a shard), a sovereign's trail (B; Old Ferrus, or the Gravemother once you've reached the bottom of the deep Hollow, if not met: their own fight and one chance to raise them via `BL.sovOffer`).
+- Each year the board holds the highest rung you've opened and up to two below it; each contract once a year. Beat the top one and the next opens. Bodies past your dominion's room feed you mana instead (one for every two). Shards: at most two a generation, only once your dead have shown you the way to the iron, on top of what you find walking.
+- Fights are Hollow fights (your dead may come, no witnesses, not warned: they can wound you, not kill you).
+- Checked (bot alone, sword only, 12 tries a rung, two saves): rungs 1-2 almost always won, 3 about a third to half, 4-5 a third or less, 6 half in a strong necromancer's save, which then queued Old Ferrus.
+- Tests: full gate (15 phone tests, fuzz 120 x2, 66 saves, talecheck). Played as Renzio: the Night page tile, the board, a fight.
 
 ## v3.4.0 (21 Dec 2026): the King's Eye
 - Renzio: "should the King take notice when my empire gets too big?" He OK'd the plan (21 Dec, "go for it"). New module `kingeye.js` (flag BLKEYE), sim `tools/keyesim.js`. Built as one release in four parts, all behind the same meter.

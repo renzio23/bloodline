@@ -74,6 +74,7 @@ function syncPow(s, id) { const i = creIdx(s, id); if (i >= 0) s.hollow.creature
 BL.sovMet = (s, id) => !!SV(s).st[id];
 
 /* ---------- finding them ---------- */
+BL.sovOffer = (s, id, ev) => offer(s, id, ev);   // v3.5.0: the Hollow board's sovereign's trail
 function offer(s, id, ev) { const st = SV(s).st; if (st[id] || !s.origin) return; st[id] = { met: s.turn, xp: 0, loyal: 50 }; if (!s.queue.includes(`${ev}:${id}`)) s.queue.push(`${ev}:${id}`); }
 // the First Knight: the deep Hollow's boss is down; keep him out of the death-knight list, he's more than that
 const _dg = X.DONE.dgFight;

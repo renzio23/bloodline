@@ -284,9 +284,18 @@ function renderPick(s) {
   if (id === "wilds") return pickWilds(s);
   if (id === "hunt_guest") return pickHuntGuest(s);
   if (id === "dig") return pickDig(s);
+  if (id === "hboard") return pickHboard(s);
   if (id === "gloam") return pickGloam(s);
   if (id === "study") return `<h2>Study</h2>${more("study", s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]).map(b => `<button class="btn" data-a="go" data-id="study" data-o="${b}"><b>${esc(C.BOOKS[b].name)}</b><span>${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.${s.study && s.study.book === b ? " Half read." : ""}</span></button>`))}${close}`;
   return close;
+}
+// v3.5.0: the Hollow board, this year's contracts
+function pickHboard(s) {
+  const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, L = BL.hbList(s), H = s.hb;
+  return `<h2>The Hollow board</h2><p class="tiny dim" style="margin:0 0 6px">Work for your dead, not for gold. 20 mana and an action each. Beat the hardest and something bigger comes next year. Odds are your sword alone: your dead fight beside you.</p>
+    ${L.map(c => { const R = C.HB_RUNGS[c.r], why = BL.hbOk(s, c.r), od = BL.hbOdds(s, c.r);
+      return `<button class="btn${c.r === H.L ? " gold" : ""}" data-a="go" data-id="hboard" data-o="${c.r}" ${why ? "disabled" : ""}><b>${esc(R.name)}${c.r === H.L ? " · the top of the ladder" : ""}</b><span>${esc(R.d)} Pays: ${esc(R.pay)}.${od != null ? ` Alone: ${od}%.` : ""}${why ? ` ${esc(why)}` : ""}</span></button>`; }).join("")}
+    <p class="tiny dim" style="margin:6px 0 0">Ladder: rung ${Math.min(H.L, 6)} of 6. Won ${H.won || 0}.</p>${close}`;
 }
 function pickWar(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
