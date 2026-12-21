@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.3.4 (v3.3.3 and v3.3.4 pushed 21 Dec). v3.3.5, v3.4.0 and v3.5.0 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.5.0 (v3.3.5, v3.4.0 and v3.5.0 pushed 21 Dec).** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
