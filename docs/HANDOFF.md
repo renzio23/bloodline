@@ -1,6 +1,6 @@
 # Bloodline: handoff
 
-> **Status (21 Dec 2026): live is v3.2.9 (pushed 21 Dec). v3.3.0 built, not pushed.** Newest entries first below.
+> **Status (21 Dec 2026): live is v3.3.0 (pushed 21 Dec).** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).
 > Audit tools: `tools/audit/saves.js`, `early.js`, `walk.js`, `deep.js`, `textscan.js`, `taps.js`.
@@ -31,7 +31,7 @@ Renzio's own text-only medieval dynasty RPG for his phone. This file says exactl
 ## v3.3.0 (21 Dec 2026): no one falls in a fight you refused; a better sword lives longer; the Starbearer is S
 - Renzio: "one of my best Halloran Pillars, my S squire, fell because I refused the fight. Bring him back, and make it harder to fall the higher their sword; not impossible." Bug: court.js `onBattleEnd` gave each Pillar who rode a 4% chance to "fall covering your retreat" on any result but a win, including `declined` (Withdraw: no battle at all). Now never on a declined battle.
 - `BL.swordGuard` (engine.js): the chance to die is multiplied by E-C 1, B 0.8, A 0.55, S 0.35. Used for Pillars covering a retreat (4% per lost battle: an S Pillar 1.4%), captains and commanders after battle (army.js RISK), a Pillar guarding a sworn lord (realm.js). Wounds unchanged. Pushback offered to Renzio: 4% a loss was fair for an average knight; the problem was the refused fight and that an S knight died as often as a C.
-- Old saves, once on load (legends.js `fellBack`, flag `fellBack330`): a Pillar whose fall the chronicle puts at a battle you declined comes home (seat free: back among the Pillars, the Book page goes on; else waiting at court as a candidate), with sword, command and temper from the Book's snapshot, bond 70, their legend relinked. Starbearers in the realm are raised to S (new ones are S).
+- Old saves, once on load (legends.js `fellBack`, flag `fellBack330`): a Pillar whose fall the chronicle puts at a battle you declined comes home (seat free: back among the Pillars, the Book page goes on; else waiting at court as a candidate), with sword, command and temper from the Book's snapshot (or, for a squire of yours the Book has no snapshot of, from the squire's record), bond 70, their legend relinked. Starbearers in the realm are raised to S (new ones are S).
 - Tests (scaled to risk): bonds + court phone tests, fuzz 40+40, 66 saves; a synthetic save checked the restore (an S Pillar fell at a declined battle: back in the Pillars at S, the Book page open).
 
 ## v3.2.9 (21 Dec 2026): one pool of seven legends; everyone ages; the Crownguard

@@ -438,8 +438,12 @@ function fellBack(s) {
     const m = c && typeof c === "object" && /^(.+) of the Pillars fell at (.+)\.$/.exec(c.t || ""); if (!m) continue;
     const name = m[1], where = m[2], bt = (s.battles || []).find(b => b.result === "declined" && b.date === c.d && C.PLACES[b.place] && C.PLACES[b.place].name === where);
     if (!bt || K.wall.some(w => w.name === name)) continue;
-    const p = B.slice().reverse().find(x => x.name === name && x.end && x.snap); if (!p) continue;
-    const S = p.snap, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, s.year - (S.born || s.year - 30)), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
+    let p = B.slice().reverse().find(x => x.name === name && x.end);
+    // no snapshot in the Book (it wasn't opened while they served): a squire you raised is rebuilt from the squire's record
+    const bare = String(name).replace(/^(Ser|Dame) /, "").replace(/,.*$/, ""), q = (s.squires || []).find(x => x.name === bare);
+    if (!(p && p.snap) && !q) continue;
+    if (!p) { p = { id: null, name, src: "your own squire", battles: 0 }; B.push(p); }
+    const S = p.snap || { sword: Math.min(5, Math.floor(q.rank || 3)), skill: clamp(Math.round(2 + (BL.sqSkill ? BL.sqSkill(s, q, "command") : 2) * 0.6), 2, 10), con: (q.habits || []).find(h => C.CONSCIENCE[h]) || "honourable", flaw: (q.habits || []).find(h => C.FLAWS[h] && h !== "none") || "none", sex: q.sex, born: q.born != null ? q.born : s.year - 30 }, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, s.year - (S.born || s.year - 30)), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
     const l = (s.legends || []).find(x => ["you", "gone"].includes(x.at) && (x.wallId === p.id || (x.own && name.startsWith(x.name)))); if (l) { l.alive = 1; l.at = "you"; w.legend = l.id; w.poolId = l.id; l.wallId = w.id; }
     if (K.wall.length < BL.wallSeats(s)) { K.wall.push(w); p.end = null; p.id = w.id; }
     else { w.ownId = -w.id; K.wallC.unshift(w); p.end = { d: BL.date(s), t: "Found alive, waiting at court for a seat." }; }
