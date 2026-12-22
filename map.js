@@ -79,7 +79,7 @@ function geo() {
 const castleD = (x, y, s) => `M${x - s},${y + s} V${y - s * .3} h${s * .45} V${y - s} h${s * .45} V${y - s * .55} h${s * .2} V${y - s} h${s * .45} V${y - s * .3} h${s * .45} V${y + s}Z`;
 const towerD = (x, y, s) => `M${x - s * .6},${y + s} V${y - s * .7} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} V${y + s}Z`;
 const roofD = (x, y, s) => `M${x - s},${y + s * .8} V${y - s * .1} L${x},${y - s} L${x + s},${y - s * .1} V${y + s * .8}Z`;
-function realm(s, sel, focus) {
+function realm(s, sel, focus, highlights) {
   const R = s.realm, you = youColor(s), G = geo();
   const teeth = [[40, 70], [150, 62], [300, 55], [335, 80]];
   let peaks = "";
@@ -109,8 +109,10 @@ function realm(s, sel, focus) {
     if (src === "gold") m += `<path d="M${x + 6.5},${y + 2} l2.6,2.6 l-2.6,2.6 l-2.6,-2.6 z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".6" pointer-events="none"/>`;
     if(mine)m+=`<circle cx="${x}" cy="${y}" r="7" stroke="#ffe09b" fill="none" stroke-width="1.15" stroke-dasharray="${r.lord?"2 2":"none"}"/>`;
     if(id===focus)m+=`<circle cx="${x}" cy="${y}" r="11" stroke="#fff5d7" stroke-width="1.7" fill="none"/>`;
-    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${Math.max(26,Math.min(334,x))}" y="${y + 13}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${x}" y="${y + 20}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
-    return `<g data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
+    const chosen=highlights?.has(id);
+    if(chosen)m=`<circle cx="${x}" cy="${y}" r="10" stroke="#ffe19c" fill="#14111c" stroke-width="2"/>`+m;
+    const lab = (!highlights||chosen) && sel && C.HOLDINGS[id].prov === sel ? `<text x="${Math.max(26,Math.min(334,x))}" y="${y + 13}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${x}" y="${y + 20}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
+    return `<g opacity="${highlights&&!chosen ? .32:1}" data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
   }).join("");
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">
   <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff12" stroke-width="2"/></pattern>

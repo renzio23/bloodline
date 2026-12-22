@@ -1,5 +1,13 @@
 # Bloodline: handoff
 
+## v5.1.0 • Oaths and inheritances
+
+- Look under the Home seal for conditional decisions. A child ruler can direct a limited grant. Heirs can learn from a household, and a captain’s company record can follow them onto land. Losing a final keep in war can leave an inherited claim.
+- A succession dispute can give you a chance to turn a house. After the war a royal audience can settle a feud. Wolfgap has a follow-up tied to the burial record.
+- Endow a hall once for 450 gold. The common granary banks autumn surplus above 400. The pilgrims’ hospice restores local prosperity in spring. The institution stays with the land.
+- Check the map lenses and Chronicle filters. In Pillars → Legends the King’s legends have inspection pages. Other guards expand beneath them. The tab total includes sworn royal legends, who cannot be recruited.
+- The new rules live in lineage.js. Run node tests/lineage.js for scenario coverage. Earlier verification below describes v5.0.0 only.
+
 ## v5.0.0 • The Ultimate Update
 
 Save schema stays at 2. No backfilling deeds from a name. All new persistent data is JSON. Older games acquire new records only when something happens. Open the privy seal on Home for decisions or recent instruments. A signed choice takes effect immediately and uses no seasonal action. Old saves keep their families and recruiting mix.

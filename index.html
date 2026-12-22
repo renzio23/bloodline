@@ -363,6 +363,55 @@ body:not(.noscroll){padding-bottom:max(calc(140px + env(safe-area-inset-bottom))
 .advice{border-left:2px solid var(--gold);padding:0 10px;margin:8px 0;font:16px/1.35 Georgia,serif;color:var(--bone)}
 .freerow{overflow-x:auto;scrollbar-width:thin}
 .freerow .btn{width:auto;flex:1 0 auto;padding-inline:5px}
+
+/* The evening sky belongs to the masthead, leaving room for real orders below. */
+.hdr,.nightmode .hdr{isolation:isolate;background:#16131c;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid #a68154}
+.hdr>.skyline,.hdr:after{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - 52px);z-index:-2;pointer-events:none}
+.hdr:after{content:"";background:linear-gradient(90deg,#100d17f5 0%,#160e17df 40%,#160e1766 64%,transparent 87%),linear-gradient(0deg,#16131c 1%,transparent 33%);z-index:-1}
+.hdr .who{min-width:0;text-shadow:0 1px 4px #090714,0 0 8px #100913}
+.hdr .who h1{color:#fff1d6;font-size:20px;line-height:1.2}
+.hdr .who .sub{color:#fff1de;font-size:13px}
+.hdr .icon-btn{background:#16121ce0;border-color:#ebc48569;border-radius:50%;width:44px;height:44px}
+.hdr .wrap>svg{filter:drop-shadow(0 3px 3px #100814)}
+.hdr .hstrip{gap:0;margin-top:9px}
+.hdr .hstrip .hs{background:transparent;border-left:1px solid #60493e;border-radius:0}
+.hdr .hstrip .hs:first-child{border-left:0}
+.hdr .hs span{color:#d2c0ac}
+.landscape{width:100%;display:block;max-height:100px;border-block:1px solid #967146;margin:8px 0}
+body{background:radial-gradient(ellipse at 50% -80px,#40202980,transparent 520px),#100e14;background-attachment:fixed}
+.card:not(.night):not(.alert){background:linear-gradient(138deg,#30232b,transparent 235px),#201c23;border-color:#977657}
+.card h2:before{background:#b68849;box-shadow:inset 0 0 0 2px #38272b}
+.pop{border-top:2px solid #c6995d}
+.pop h2{line-height:1.25}
+.btn.primary{background:linear-gradient(#9e2d42,#70162b);box-shadow:inset 0 1px #ffa18a40}
+.ledger-note{background:#d0ac7910;border-inline-start:2px solid #d1a060;color:#ebdcc3;font:16px/1.45 Georgia,serif;padding:9px 12px;margin:8px 0}
+.lenses{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.lenses button{flex:1 1 auto;padding:7px 5px;font:600 14px system-ui;min-height:44px;background:#1b171f;border:1px solid #624c46;border-radius:4px;color:#dbcbbc}
+.lenses [aria-pressed=true]{background:#edd5a4;color:#231621}
+#atlas.fit .realm-map{height:clamp(200px,calc(100dvh - 460px),440px)}
+#atlas:not(.fit){max-height:clamp(210px,calc(100dvh - 460px),460px)}
+.insights{margin:6px 0;font-size:14px;color:#d4c2aa}
+.insights summary{min-height:44px}
+.insights summary::marker{color:#ca9952}
+.card.chron[data-fold]>h2{padding-right:20px;position:relative}
+.card.chron[data-fold]>h2:after{position:absolute;right:0;top:0}
+.chron p.annal{position:relative;padding:0 0 12px 16px;margin:0;border-left:1px solid #916b46}
+.annal:before{position:absolute;content:"";top:6px;left:-4px;width:7px;height:7px;background:#dfb477;transform:rotate(45deg)}
+.chron p.annal small{display:block;color:var(--gold)}
+
+
+.limits select{font:16px system-ui;min-width:0;max-width:100%;min-height:44px;background:#211d26;color:var(--bone);border:1px solid #775957;border-radius:4px}
+
+.title-screen{padding-block:22px;max-width:520px}
+.title-view{position:relative;padding-top:8px;margin-bottom:27px}
+.title-view .landscape{height:clamp(85px,15svh,144px);max-height:none;border-block:1px solid #bb9261;margin:0;box-shadow:0 0 46px #7441214d}
+.title-view .crest{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);margin:0;filter:drop-shadow(0 3px 6px #130b17)}
+.title-screen h1{letter-spacing:.035em;line-height:1.1;color:#f3dfbc;text-shadow:0 1px #ab6943,0 3px 24px #b2543540;font-size:clamp(36px,11.8vw,56px)}
+.title-screen p.tag{font:italic 18px Georgia,serif;margin:9px 0 20px;color:#dbba98}
+.title-screen .btn{position:relative;padding:13px 38px 13px 16px;border-left:2px solid #997552}
+.title-screen .btn:after{content:"›";position:absolute;right:14px;top:50%;transform:translateY(-50%);font:26px Georgia;color:#edcb93}
+.title-screen .btn b{font:600 18px var(--head)}
+.title-screen .btn.primary{border-left-color:#f1c48d}
 </style>
 </head>
 <body>
@@ -420,6 +469,7 @@ body:not(.noscroll){padding-bottom:max(calc(140px + env(safe-area-inset-bottom))
 <script src="kingeye.js"></script>
 <script src="hboard.js"></script>
 <script src="charters.js"></script>
+<script src="lineage.js"></script>
 <script src="agenda.js"></script>
 <script src="rumours.js"></script>
 <script src="codex.js"></script>

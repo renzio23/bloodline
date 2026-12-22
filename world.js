@@ -40,8 +40,9 @@ function heirOf(s, id, L) {
   while (traits.length < (chance(s, 0.6) ? 1 : 2)) { const t = pick(s, LT()); if (!traits.includes(t)) traits.push(t); }
   const age = Math.max(16, (BL.lordAge(s, L) || 50) - ri(s, 20, 32));
   const n = { name: `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, sex) : pick(s, C.NAMES[sex])} ${sur}`, sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7),
-    op: clamp(Math.round((L.op || 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
+    op: clamp(Math.round((L.op ?? 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
     opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: s.year - age, die: ri(s, 56, 82), heirOf: L.name };
+  if (L.service) n.service={...L.service,depth:L.service.depth+1};
   if (L.kneeled) n.kneeled = L.kneeled;
   return n;
 }

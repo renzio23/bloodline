@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.0.0";              // keep in step with sw.js
+const APP_VERSION = "v5.1.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -45,7 +45,7 @@ const DB = {
   },
   async del(k) { const db = await this.open(); if (!db) { try { localStorage.removeItem("bl-save-" + k); } catch (e) {} return; } try { db.transaction("saves", "readwrite").objectStore("saves").delete(k); } catch (e) {} }
 };
-const meta = s => ({ name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
+const meta = s => ({ season:s.season, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
 let saveTimer = null;
 function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
 
@@ -286,6 +286,45 @@ function weaponSvg(kind, o = {}) {
   }
   return `<svg viewBox="0 0 200 48" class="wpnsvg" role="img" aria-label="${esc(o.label || kind || "a weapon")}">${defs}${g}</svg>`;
 }
+
+// Small woodcuts use stable geography and the current season. Never roll game dice.
+function woodcut(s, id, mast=false) {
+  const h=C.HOLDINGS[id], r=s.realm?.hold[id], night=V.night && V.tab==="home";
+  const wall=r?.hall, winter=s.season===3;
+  const [deep,sky,lit,far,near]=night?["#111328","#47547a","#eee9ff","#242848","#15172c"]:[
+    ["#222131","#d6a587","#ffdeb0","#785660","#372934"],
+    ["#19333b","#d69b64","#fff2ba","#885844","#432a30"],
+    ["#422039","#c8794c","#ffdf96","#86443a","#3f222c"],
+    ["#152439","#a0bdcf","#fff5d6","#56667c","#252a3e"]
+  ][s.season] || [];
+  const uid="hill"+(++bid), key=(h?.x||21)+(h?.y||12);
+  const ink="#141420", trim=winter?"#e1e5ed":"#f4c48c";
+  const tree=(x,y,z)=>`<path transform="translate(${x} ${y}) scale(${z})" d="M0 0v-4h-7l5-7h-3l4-6h-2l4-9 4 9H3l4 6H4l5 7H2v4Z"/>`;
+  const tower=(x,y,w,roof=false)=>`<g transform="translate(${x} ${y})"><path fill="${ink}" d="M0 66V0h${w}v66Z"/>
+    <path fill="${near}" d="M0 1h${w*.42}v60H0Z"/>
+    <path fill="${ink}" stroke="${trim}" stroke-width=".55" d="${roof?`M-2 1L${w/2} -16L${w+2} 1`:`M-1 3v-6h3v3h3v-3h3v3h3v-3h${w-10}v6`}"/>
+    <path stroke="${lit}" d="M3 6v3m${w-6} -3v3M4 16v2"/><path stroke="${ink}" d="M${w/2} ${roof?-16:-3}v-12"/>
+    <path fill="#ae3840" d="M${w/2} ${roof?-28:-15}q5 -2 13 1l-5 1 3 2 -11 1Z"/></g>`;
+  const clouds=Array.from({length:13},(_,i)=>`M${(key+i*113)%366} ${7+i*3}h${10+i%4*9}`).join("");
+  const trees=Array.from({length:28},(_,i)=>tree((i*47+key)%380,68+(i%11),.38+(i%4)/6)).join("");
+  const city=h?.kind==="city"||h?.kind==="town";
+  return `<svg aria-hidden="true" class="${mast?"skyline":"landscape"}" viewBox="0 0 380 82" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="${uid}" x2="0" y2="1"><stop stop-color="${deep}"/><stop offset=".66" stop-color="${sky}"/><stop offset="1" stop-color="${lit}"/></linearGradient></defs>
+    <rect width="380" height="82" fill="url(#${uid})"/><circle cx="${mast?219:78}" cy="31" r="16" fill="${lit}"/>
+    <path d="${clouds}" stroke="${lit}" opacity=".46" stroke-width=".6"/>
+    <path fill="${far}" d="M0 48L40 28 61 44 74 38 91 47 136 19 173 41 191 32 220 47 259 38 285 49 341 22 380 43V82H0Z"/>
+    <path fill="${trim}" opacity=".65" d="M112 34l24-15 20 12-16-6 4 5-11-6zM321 32l20-10 14 8-12-4-4 3 1-4Z"/>
+    <path fill="${near}" d="M0 46Q48 37 83 58T186 56Q260 32 308 51L380 34V82H0Z"/>
+    <path fill="${sky}" d="M102 57Q190 54 162 63T254 82H90Q180 77 144 69T128 61Z"/>
+    <g fill="${ink}">${trees}</g>
+    <path fill="${ink}" d="M203 69v-19l114-3v25ZM0 65Q49 58 132 82H0ZM177 82Q258 47 380 53V82Z"/>
+    ${tower(222,43,13)}${tower(239,32,17,true)}${tower(256,21,19)}${tower(279,41,13,true)}${tower(303,42,13)}
+    ${city?tower(208,46,11,true)+tower(326,40,14,true):""}
+    ${wall?`<path fill="${near}" stroke="${trim}" d="M233 64V48l18-11 18 11v16Z"/><path stroke="${lit}" stroke-width="3" d="M240 51v5m7-5v5m8-5v5m7-5v5"/>`:""}
+    <path stroke="${ink}" fill="none" stroke-width="1.4" d="M170 21q4 -1 6 3 1 -5 5 -5m4 -6q3 0 4 3 2 -4 5 -3m-42 11q3 0 4 3 2 -4 5 -3"/>
+    </svg>`;
+}
+
 function bannerSVG(b, size = 44) {
   if (!b) b = { field: "plain", c1: "sable", c2: "argent", charge: "skull", c3: "bone" };
   const T = k => (C.TINCTURES[k] || C.TINCTURES.sable).hex, id = "sh" + (++bid);
@@ -301,7 +340,7 @@ function bannerSVG(b, size = 44) {
   const base = b.field === "bordure" ? `<rect width="100" height="120" fill="${c2}"/><path d="${shield}" fill="${c1}" transform="translate(50 60) scale(.8) translate(-50 -60)"/>` : `<rect width="100" height="120" fill="${c1}"/>${F[b.field] || ""}`;
   const ch = C.CHARGES[b.charge] && C.CHARGES[b.charge].d ? `<path d="${C.CHARGES[b.charge].d}" fill="${c3}" fill-rule="${C.CHARGES[b.charge].rule || "nonzero"}" transform="translate(50 58) scale(.74) translate(-50 -58)"/>` : "";
   const CH = C.CHARGES[b.charge], chs = CH && CH.s ? `<path d="${CH.s}" fill="none" stroke="${c3}" stroke-width="${CH.sw || 6}" stroke-linecap="round" stroke-linejoin="round" transform="translate(50 58) scale(.74) translate(-50 -58)"/>` : "";   // v1.3.2: line-drawn parts (a serpent's body, a kraken's arms)
-  return `<svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><g clip-path="url(#${id})">${base}${ch}${chs}</g><path d="${shield}" fill="none" stroke="#00000088" stroke-width="3"/><path d="${shield}" fill="none" stroke="#ffffff30" stroke-width="1"/></svg>`;
+  return `<svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><g clip-path="url(#${id})">${base}${ch}${chs}</g><path d="${shield}" fill="none" stroke="#d8ae68" stroke-width="3"/><path d="${shield}" transform="translate(4 4) scale(.92)" fill="none" stroke="#261524" stroke-width="3"/><path fill="#fff" opacity=".1" d="M10 10H90L12 58Z"/></svg>`;
 }
 const bar = (v, max, color) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0))}%;background:${color}"></i></div>`;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
@@ -315,12 +354,14 @@ const V = { screen: "title", tab: "home", sheet: null, create: { bg: null, name:
 function renderTitle() {
   const a = V.auto;
   $("#app").innerHTML = `<div class="wrap title-screen fade">
-    <div class="crest">${bannerSVG({ field: "plain", c1: "sable", c2: "gules", charge: "skull", c3: "bone" }, 84)}</div>
+    <div class="title-view">${woodcut({season:a?.meta?.season??2},null)}
+      <div class="crest">${bannerSVG(a?.meta?.arms||{ field: "plain", c1: "sable", c2: "gules", charge: "skull", c3: "bone" }, 74)}</div>
+    </div>
     <h1>Bloodline</h1>
-    <p class="tag">A text-only dynasty of sword, secrets and the dead.</p>
+    <p class="tag">What will your children inherit?</p>
     ${a && !a.meta.dead ? `<button class="btn primary" data-a="continue"><b>Continue</b><span>${esc(a.meta.name)}, ${esc(a.meta.title)} · ${esc(a.meta.date)} · age ${a.meta.age}</span></button>` : ""}
     ${V.autoBad ? `<div class="card"><h2>The autosave hit a bug</h2><p class="small muted">It's still here. Export it and send it to Claude with the error, so it can be fixed and you can carry on.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="exportauto"><b>Export the autosave</b></button><button class="btn center" data-a="copyerr"><b>Copy the error</b></button></div></div>` : ""}
-    <button class="btn" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
+    <button class="btn${a&&!a.meta.dead?"":" primary"}" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
     <button class="btn" data-a="sheet" data-s="saves"><b>Saves</b><span>Load a slot, or import a save file.</span></button>
     <button class="btn" data-a="sheet" data-s="settings"><b>Settings</b><span>Sound, vibration, motion.</span></button>
     <p class="ver">${APP_VERSION} · an unofficial, free fan-made game</p>
@@ -347,7 +388,7 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  let head; try { head = `<header class="hdr"><div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  let head; try { head = `<header class="hdr">${woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
   // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
   // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
   let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }
@@ -678,7 +719,14 @@ const srcLine = (s, id) => BL.srcText ? `<div class="small" style="margin-top:2p
 /* v1.8.32 (Renzio): the living world. A fallen house's family, in your hands; the houses' lords rising against their liege. */
 const ROLE2 = { heir: "Heir", spouse: "Lady of the house", child: "Younger child" };
 /* v0.7.5: the King's court, the legends, and each great house's key people */
-const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(l.at === "hero" ? "You" : l.at === "you" ? "Yours" : l.halloran ? "Starbearer" : l.at === "king" ? "Crownguard" : `Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px">${BL.legendAge(s, l)}. ${l.deed ? `Who ${esc(l.deed)}. ` : ""}${l.halloran ? "Carries Embertide. " : ""}Serves ${esc(BL.legendServes(s, l))}.</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} over</b><span>${why ? esc(why) : `300 gold. That they come: ${chW(BL.courtLegendOdds(s, l) * 100, 1)}.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`}</span></button>`; })() : ""}</div>`;
+function legendOath(s, l) {
+  if (l.at === "king") return s.kc && s.kc.lc === l.id ? "Crownguard · Lord Commander" : "Crownguard";
+  if (l.at === "hero") return "You";
+  if (l.at === "you") return "Your Pillars";
+  if (l.at === "free" || l.at === "hedge") return l.retired ? "Retired · no lord" : "Free-roaming";
+  return BL.legendServes(s, l);
+}
+const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(`Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px"><b class="gold">${esc(legendOath(s, l))}</b> · Age ${BL.legendAge(s, l)}. ${l.deed ? `Who ${esc(l.deed)}. ` : ""}${l.halloran ? "Carries Embertide. " : ""}</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} over</b><span>${why ? esc(why) : `300 gold. That they come: ${chW(BL.courtLegendOdds(s, l) * 100, 1)}.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`}</span></button>`; })() : ""}</div>`;
 /* v0.6.9: a great house's lore, from the map or the Houses list */
 const ROLE = { head: "Head of the house", spouse: "Spouse", heir: "Heir", child: "Child", widow: "Widowed" };
 const R2 = C.RANKS;
@@ -842,7 +890,7 @@ document.addEventListener("change", e => {
 // v1.3.4: the create screen remembers the last name you used
 function lastName() { try { return localStorage.getItem("bl-lastname") || ""; } catch (e) { return ""; } }
 function newLife() { V.screen = "create"; V.create = { bg: null, name: lastName(), sex: "m" }; V.sheet = null; render(); window.scrollTo(0, 0); }
-function startGame(s) { S = s; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
+function startGame(s) { S = s; V.regn=V.mention=V.chronQuery=""; V.lens="realm"; V.keepId=V.prov=V.atlasPos=null; V.atlas=1; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
 function importSave(txt) {
   try { const s = BL.load(txt.trim()); startGame(s); toast("Save imported."); } catch (err) { toast("That isn't a Bloodline save."); }
 }
@@ -880,7 +928,8 @@ function handle(a, d, el) {
       return;
     }
     case "estate": deedRes("The estate",()=>BL.estate(s,V.buildId,d.k));return;
-    case "chfind": V.chronQuery=$("#chfind").value.trim(); V.chronN=12; rerender();return;
+    case "chfind": V.regn=$("#regn").value; V.mention=$("#mention").value; V.chronQuery=$("#chfind").value.trim(); V.chronN=12; rerender();return;
+    case "shelf": V.sealShelf=d.k; V.sealSubject=null; rerender();return;
     case "sealact": {
       const opt = BL.sealChoices(s).find(x=>x.key===d.id && !x.why);
       if (opt) deedRes(opt.title,()=>BL.decideSeal(s,d.id));
@@ -915,7 +964,7 @@ function handle(a, d, el) {
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
-    case "sheet": V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
+    case "sheet": if(d.s==="seal"){ V.sealShelf=d.shelf;V.sealSubject=d.subject; } V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "yeardone": BL.yearCardDone(S); V.sheet = null; changed(); return;
     // v3.2.0: the proving ground
@@ -1088,6 +1137,7 @@ function handle(a, d, el) {
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;
     case "words": V.house.words = d.w; rerender(true); return;
     // v0.2a: the realm
+    case "lens": V.lens=d.k;rerender(true);return;
     case "atlas": V.atlas=+d.z;rerender(true);return;
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;

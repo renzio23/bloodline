@@ -273,11 +273,12 @@ function threatsTick(s) {
   });
 }
 function loseHolding(s, id, h, text) {
-  const r = s.realm.hold[id];
+  const r = s.realm.hold[id], ours=r.liege==="you";
   say(s, text); chron(s, text.split(".")[0] + ".", true); news(s, `${hm(id)} falls to House ${C.HOUSES[h].name}.`);
   r.liege = h; r.gar = 0; r.cast = null; r.trouble = null;
   if (!r.lord) r.lord = genLord(s, id, HD(id).seat ? {} : HD(id));
   r.lord.op = 10;
+  if(ours)BL.noteExile(s,id,h);
   s.realm.houses[h].weary = Math.max(0, s.realm.houses[h].weary - 2);
   s.stop = s.stop || "war";
 }
@@ -327,7 +328,7 @@ BL.callBanners = callBanners;
 BL.warTargets = function (s) {
   const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : [BL.start(s).prov]);
   for (const id of mine) { const p = HD(id).prov; provs.add(p); for (const q of C.PROVINCES[p].adj) provs.add(q); }
-  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && provs.has(HD(id).prov) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
+  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && (provs.has(HD(id).prov) || (!mine.length && s.seals?.exile?.id===id && !BL.isFallen(s,id))) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
 };
 BL.defenders = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), house = C.HOUSES[r.liege];
@@ -360,7 +361,7 @@ BL.extActions = function (s, add) {
   if (T >= 4) {
     const tr = BL.troubles(s);
     if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
-    add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : " and Ashford's levies"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
+    add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : BL.direct(s).length ? " and "+hm(BL.direct(s)[0])+"’s levies" : " in exile"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
     add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. If he turns, his holding and levies are yours.", BL.schemeTargets(s).length > 0, "No lords within reach.");
   }
   if (s.suspicion >= 8 || (s.night && s.night.trail >= 8)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");

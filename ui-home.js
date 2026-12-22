@@ -13,7 +13,7 @@ function tabHome(s) {
   let h = needsYou(s, lands);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
-  const letter=BL.sealChoices(s)[0], urgent=letter&&!/^(ruin|teach|road)/.test(letter.key);
+  const letters=BL.sealChoices(s),letter=letters[0],urgent=letter&&!/^(ruin|teach|road|wardship|colours|duty|table:|endow|release|store)/.test(letter.key);
   if(urgent)h+=sealLink(s);
   h+=guideCard(s);
   if (BL.nightOpen(s) && !hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
@@ -299,10 +299,16 @@ function heroBlades(s) {
 }
 function sheetLegend(s) {
   const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => String(x.id) === String(V.legId)), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
+  const guard = !l && BL.crownLegends(s).find(x => String(x.id) === String(V.legId));
+  if (guard) return `<h2>${esc(guard.name)}</h2><b>${esc(guard.epithet)}</b>
+    <p class="gold">${esc(legendOath(s, guard))}</p>
+    <p>Age ${BL.legendAge(s, guard)} · Sword ${C.RANKS[guard.sword]} · Command ${guard.skill || 5} / 10</p>
+    ${guard.deed ? `<p>Known for the day they ${esc(guard.deed)}.</p>` : ""}
+    <p class="small muted">The white cloak binds this knight to the King. You cannot ask them to join your Pillars or duel them for service.</p>${back}`;
   if (!l) return `<h2>Gone</h2><p class="small muted">They're no longer to be found.</p>${back}`;
   const H = s.realm && s.realm.houses[l.house], p = legP(l), B = BL.buildOf ? C.BUILDS[BL.buildOf(p)] : null, A = l.halloran && l.epithet === "the Starbearer" ? { name: "Embertide", kind: "greatsword", q: "starfall" } : BL.armsOf ? BL.armsOf(p) : null, D = BL.beforeDeeds ? BL.beforeDeeds(p) : [];
   return `<h2>${esc(l.name)}</h2><p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>
-    <dl class="kv"><dt>Age</dt><dd>${l.age}</dd><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}${armsSvg(A)}</dd>` : ""}<dt>From</dt><dd>${esc(BL.legendOrigin(s, l).line)}${l.house && H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
+    <dl class="kv"><dt>Age</dt><dd>${l.age}</dd><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}${armsSvg(A)}</dd>` : ""}<dt>Service</dt><dd>${esc(["free", "hedge"].includes(l.at) ? legendOath(s,l) : BL.legendOrigin(s, l).line)}${l.house && H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
     <label class="lab">Known for</label><p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>${D.slice(1).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}${legBtns(s, l)}${back}`;
 }
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
@@ -428,13 +434,23 @@ function sealLink(s,id) {
   return `<button class="btn writ" data-a="sheet" data-s="seal"><b>${id?"Charter":first?"Your seal · now":"Letters & judgments"}</b>${first?`<span>${esc(first)}</span>`:""}</button>`;
 }
 function sealPage(s) {
-  const groups=new Map();
+  const groups=new Map(),shelves=new Map();
   for(const o of BL.sealChoices(s)){
+    const shelf=/^(aid|ruin|tablet|road|approveRoad|revokeRoad|street|keys)/.test(o.key)?"North":
+      /^(tutor|gift|retain|audit|dismiss|wardship|duty|home)/.test(o.key)?"Family":
+      /^(colours|inheritBlade|buryBlade|teach)/.test(o.key)?"Service":
+      /^(endow|store|release|bridge)/.test(o.key)?"Lands":"Court";
+    if(!shelves.has(shelf))shelves.set(shelf,[]);
+    shelves.get(shelf).push(o);
+  }
+  const selected=shelves.has(V.sealShelf)?V.sealShelf:shelves.keys().next().value;
+  const tabs=shelves.size>1?`<div class="lenses">${[...shelves.keys()].map(key=>`<button data-a="shelf" data-k="${key}" aria-pressed="${selected===key}">${key}</button>`).join("")}</div>`:"";
+  for(const o of shelves.get(selected)||[]){
     if(!groups.has(o.group)) groups.set(o.group,[]);
     groups.get(o.group).push(`<button class="btn" data-a="sealact" data-id="${esc(o.key)}" ${o.why?"disabled":""}><b>${esc(o.title)}</b><span>${esc(o.detail)}${o.why?" · "+esc(o.why):""}</span></button>`);
   }
-  return `<h2>The privy seal</h2>${s.seals?.last? `<p class="advice">${esc(s.seals.last)}</p>`:""}${groups.size?"<p class='small muted'>Decide now · no action needed</p>":""}`+
-  [...groups].map(([title,buttons],i)=>`<details class="writ" ${i?"":"open"}><summary>${esc(title)}</summary>${buttons.join("")}</details>`).join("")+
+  return `<h2>The privy seal</h2>${s.seals?.exile?`<p class="ledger-note">${esc(BL.exileLine(s))}</p>`:""}${tabs}${s.seals?.last? `<p class="advice">${esc(s.seals.last)}</p>`:""}${groups.size?"<p class='small muted'>Decide now · no action needed</p>":""}`+
+  [...groups].map(([title,buttons],i)=>`<details class="writ" ${(V.sealSubject?title.includes(V.sealSubject):i===0)?"open":""}><summary>${esc(title)}</summary>${buttons.join("")}</details>`).join("")+
   (s.seals?.history.length?`<details ${groups.size?"":"open"}><summary>Recent instruments</summary>${s.seals.history.map(r=>`<p><b>${esc(r.date)} · ${esc(r.name)}</b><br>${esc(r.line)}</p>`).join("")}</details>`:"");
 }
 

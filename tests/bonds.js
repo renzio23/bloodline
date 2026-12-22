@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v5.0.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v5.1.0"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -49,7 +49,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const lid = await ev(() => { const s = window.__BL_UI.S, L = window.BL.legendKnights(s), l = L.find(x => x.key === "lance") || L[0]; return l ? String(l.id) : null; });
     const legOpen = async () => { const b = page.locator(`#sheet [data-a="legend"][data-id="${lid}"]`); if (!(await b.count())) return false; await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(150); return true; };
     if (lid && await legOpen()) { await shot("02a-legend-page");
-      for (const x of ["Known for", "Build", "Weapon", "Temper", "From", "Age"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the legend's page has no ${x}`);
+      for (const x of ["Known for", "Build", "Weapon", "Temper", "Service", "Age"]) if (!(await page.locator('#sheet', { hasText: x }).count())) errors.push(`${tag}: the legend's page has no ${x}`);
       if (!(await has('#sheet [data-a="legask"]'))) errors.push(`${tag}: no Ask on the legend's page`);
       await tap('#sheet [data-a="close"]'); if (!(await has('#sheet [data-page="wall:leg"]'))) errors.push(`${tag}: Back didn't return to the Pillars`); }
     else errors.push(`${tag}: no legendary knight to open`);

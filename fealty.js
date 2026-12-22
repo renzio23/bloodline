@@ -316,6 +316,7 @@ BL.grantLand = function (s, hid, who) {
   const op = kin ? 88 : p.stranger ? 60 : lordOp({ bond: k === "cou" ? p.op : p.bond });
   const loyal = kin || (p.traits && p.traits.includes("loyal")) || (!p.stranger && (k === "cou" ? p.op : p.bond || 0) >= 60) || (p.stranger && chance(s, 0.25));
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: loyal ? ["loyal"] : [], gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op, opL: 0, house: kin && s.house ? s.house.name : nm.split(" ").slice(-1)[0], banner: kin && s.house ? s.house.banner || null : null, granted: 1 };
+  if(k==="cap") BL.landedService(s,p,r.lord,s.companies.find(c=>c.id===+a).name);
   if (kin) r.lord.kin = 1;
   r.cast = null;
   // A: a new lord has no roots: half the levies at first, full in about two years

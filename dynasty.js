@@ -424,6 +424,7 @@ function succeed(s, k, cause, title, retire) {
     nh.necro = IN.necro; nh.lore = Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];
     if (H.mind >= 0 && k.edu === "arts") nh.mind = 0;
   }
+  if(k.apprenticeship)nh.apprenticeship={...k.apprenticeship};
   s.hero = nh;
   D.usurp = D.liberator = 0; D.regent = null; D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen });
   // the secret and the Hollow

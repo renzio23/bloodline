@@ -203,6 +203,7 @@ BL.captainsAfterBattle = function (s, b) {
     const k = c.captain; if (!k || !k.traits) continue;
     const isCmd = cmdrs.some(m => m.cap === k.id), fought = b.you.units.some(u => u.co === c.id);
     if (!fought && !isCmd) continue;
+    BL.recordService(s,c,k,b);
     k.battles = (k.battles || 0) + 1; k.bond = clamp((k.bond || 0) + (won ? 3 : 1), 0, 100);
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && chance(s, 0.12)) { k.known.push("greedy"); say(s, `You catch ${k.name} with a hand in the pay chest. Greedy, it turns out.`); }
     const r = b.result === "declined" ? "" : roll(k, isCmd ? RISK.cmd : RISK.cap);

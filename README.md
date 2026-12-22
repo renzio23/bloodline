@@ -1,6 +1,6 @@
 # Bloodline
 
-**v5.0.0 • The Ultimate Update.** New decisions appear under the seal on Home. Check Army for local recruiting orders and the Chronicle for searchable history. See [the handoff](docs/HANDOFF.md) for rule changes and review limits. Export a copy before trying any new build.
+**v5.1.0 • Oaths and inheritances.** Open Pillars → Legends to see the King’s Crownguard, free knights and household service. New decisions appear under the seal on Home. Check Army for local recruiting orders and the Chronicle for searchable history. See [the handoff](docs/HANDOFF.md) for rule changes and review limits. Export a copy before trying any new build.
 
 A text-only medieval dynasty RPG for your phone. Start as a nobody at sixteen, make a secret pact for forbidden power, and climb from sellsword to lord to king, while an army of the dead waits in the dark for your call. When you die, you carry on as your heir. There is no ending.
 

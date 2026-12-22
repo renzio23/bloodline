@@ -78,7 +78,11 @@ B.sealChoices=function(s){
     list.push({key,group,title,detail,why:blocked||"",act});
   }
   for(const provider of options)provider(s,offer);
-  return list;
+  // Expiring hearings precede unbounded commissions, whatever the provider order.
+  const rank=o=>/^(petition|grain|spare|hire|press|tutor|gift|retain|audit|dismiss)/.test(o.key)?0:
+    /^(sanctuary|noshelter|restored|keys|street|swing:|aidDue|homecoming|homelevy)/.test(o.key)?1:
+    /^(ruin|teach|road|colours|table:|endow|release|store)/.test(o.key)?3:2;
+  return list.sort((a,b)=>rank(a)-rank(b));
 };
 B.decideSeal=function(s,key){
   const choice=B.sealChoices(s).find(x=>x.key===key);
@@ -200,10 +204,10 @@ options.push((s,offer)=>{
   }
   if(b?.regency){
     const a=b.regency;
-    for(const [id,label,detail] of [["gift","Reward the service","100 gold · 10 renown"],["retain","Keep as adviser","Learn from the old court · +12 generalship XP"],["audit","Examine the accounts","Review the term of office"],["dismiss","Return the seal","End the regency quietly"]]){
-      offer(id,"Of age · "+a.who+" · "+a.seasons+" seasons",label,detail,id==="gift"&&s.gold<100?"Need 100 gold":"",()=>{
+    for(const [id,label,detail] of [["gift","Reward the service","100 gold · 10 renown"],["retain","Keep as adviser","Learn from the old court · +12 generalship XP"],["audit","Examine the accounts",a.mandate?.paid?"Guild match · "+Math.min(40,Math.floor(a.mandate.paid/4))+" gold":"+4 generalship XP"],["dismiss","Return the seal","End the regency quietly"]]){
+      offer(id,"Of age · "+a.who+" · "+a.seasons+" seasons · "+B.regentLedger(a.mandate),label,detail,id==="gift"&&s.gold<100?"Need 100 gold":"",()=>{
         delete b.regency;
-        const result=id==="gift"?B.gain(s,{gold:-100,renown:10}):id==="retain"?B.gain(s,{gen:12}):id==="audit"?`The books show ${a.seasons} seasons served. No claim without evidence.`:"The seal is yours.";
+        const result=id==="gift"?B.gain(s,{gold:-100,renown:10}):id==="retain"?B.gain(s,{gen:12}):id==="audit"?B.regentAudit(s,a):"The seal is yours.";
         return `${a.who} delivered the seal. ${result}`;
       });
     }
@@ -380,7 +384,7 @@ options.push((s,offer)=>{
     if(!w||w.held||w.away)return;
     for(const open of [true,false])offer("tablet"+open,`${w.name} found a tally at Wolfgap. The cut marks count winters, not men.`,open?"Send rubbings to the great houses":"Give the tally to the Watch",
       open?"Public evidence · no surety for northern aid":"Keep the account private · +80 Watch","",()=>{
-        s.seals.proof=open?"public":"private";delete s.seals.trip;
+        s.seals.mason=w.name;s.seals.proof=open?"public":"private";delete s.seals.trip;
         if(!open)s.dark.watch+=80;
         return open?`${w.name} showed the court how often the line of winter graves began again.`:"The Watch set a second line of fires above the old graves.";
       });
@@ -407,11 +411,12 @@ function tripSeason(s){
 }
 
 B.sealSeason=s=>{
+  B.regentWork(s); B.civicSeason(s);
   tripSeason(s);
   tollSeason(s);roadSeason(s);
   const d=s.dyn;
   if(d?.regent&&s.turn+1>=d.regent.until){
-    book(s).regency={who:d.regent.who,seasons:s.turn+1-(d.rulers.at(-1)?.from??s.turn)};
+    book(s).regency={who:d.regent.who,mandate:d.regent.mandate,seasons:s.turn+1-(d.rulers.at(-1)?.from??s.turn)};
     say(s,s.hero.name+" is of age. The regent returns the seal.");d.regent=null;
   }
   if(s.seals)for(const id in s.seals.rights){

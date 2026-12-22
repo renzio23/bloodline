@@ -9,7 +9,7 @@ const L = [
   "fealty.js", "siege.js", "bonds.js", "legion.js", "sovereigns.js", "arms.js", "guards.js", "seats.js",
   "builds.js", "ops.js", "sources.js", "world.js", "prosper.js", "shadows.js", "chapters.js", "witch.js",
   "envoy.js", "story.js", "duel.js", "verdict.js", "arise.js", "threat.js", "costs.js", "deadbook.js",
-  "heir.js", "deadvoice.js", "grudges.js", "rule.js", "yard.js", "kingeye.js", "hboard.js", "charters.js"
+  "heir.js", "deadvoice.js", "grudges.js", "rule.js", "yard.js", "kingeye.js", "hboard.js", "charters.js", "lineage.js"
 ];
 root.BL_MODULES = L;
 if (typeof module !== "undefined" && module.exports) module.exports = L;

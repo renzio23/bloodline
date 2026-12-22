@@ -521,6 +521,7 @@ ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `$
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
       if (credit >= 30 && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
+      BL.afterBurial(s2);
       if(s2.seals?.aid?.tide===D.tide)s2.seals.aid.due=true;
       const n = D.tide; ebb(s2); if (BL.tideGeneral) BL.tideGeneral(s2, D.last);   // v1.8.13: its general can be faced, and raised
       return `+${Math.min(80, Math.round(credit))} renown. Every great house thinks better of you (+${Math.min(30, Math.round(credit / 2))}). But it isn't dead; it never is. ${n ? `This was the ${BL.tideNo(n)} tide.` : "It will rise again."} The Watch goes on.`; } }] });

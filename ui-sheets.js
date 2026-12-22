@@ -724,6 +724,7 @@ function sheetRecap(s) {
   const row = (k, v) => `<div class="hrow small" style="margin:5px 0"><span class="dim" style="min-width:86px">${k}</span><span class="grow">${v}</span></div>`;
   return `<h2>Where you left off</h2><p class="small muted" style="margin:0 0 8px">You've been away ${ago}. It's ${esc(BL.date(s))}: ${esc(BL.heroName(s))}, ${esc(C.TITLES[s.title] ? C.TITLES[s.title].name.toLowerCase() : "")}${s.hero.age ? `, ${s.hero.age}` : ""}.</p>
     ${BL.heir(s)?row("Heir",esc(BL.heir(s).name)):""}
+    ${s.seals?.exile?row("Exile",esc(BL.exileLine(s))):""}
     ${s.seals?.history[0]?row("Last seal",esc(s.seals.history[0].line)):""}
     ${c ? row("Chapter", `${esc(c.name)}${pin ? `: <b>${esc(pin.name)}</b> <span class="dim">${fmt(pin.now)} / ${fmt(pin.of)}</span>` : ""}`) : ""}
     ${th ? row("Threat", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${esc(th.word)}</span>`) : ""}

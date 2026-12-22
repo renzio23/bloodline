@@ -358,7 +358,10 @@ BL.bookSync = function (s) {
 BL.bookDeed = (s, w, t) => { if (w) (w.deeds = w.deeds || []).push(`${BL.date(s)}: ${t}`); };
 
 /* ---------- land and titles ---------- */
-BL.grantables = s => BL.direct(s).filter(id => id !== "kingsreach" && BL.direct(s).length > 1);
+BL.grantables = s => {
+  const safe = BL.direct(s).filter(id => !BL.isFallen(s,id));
+  return safe.length > 1 ? safe.filter(id => id !== "kingsreach") : [];
+};
 BL.grantees = function (s) {
   const out = [];
   for (const co of s.companies) if (co.captain) out.push({ id: "cap:" + co.id, name: co.captain.name, desc: `Captain of ${co.name}, command ${co.captain.skill}. The company gets a new captain.` });

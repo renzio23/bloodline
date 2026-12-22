@@ -48,8 +48,8 @@ function lawsCard(s) {
 }
 function holdingRow(s, id) {
   const r = s.realm.hold[id], H = C.HOLDINGS[id], mine = r.liege === "you", T = BL.warTargets(s).includes(id);
-  const liege = mine ? (r.lord ? "Sworn to you" : "Yours") : `House ${C.HOUSES[r.liege].name}`;
-  const lordTxt = r.lord ? r.lord.name : mine ? "You" : C.HOUSES[r.liege].head;
+  const liege = BL.isFallen(s,id) ? "Fallen" : mine ? (r.lord ? "Sworn to you" : "Yours") : `House ${C.HOUSES[r.liege].name}`;
+  const lordTxt = BL.isFallen(s,id) ? "The Gloamed" : r.lord ? r.lord.name : mine ? "You" : C.HOUSES[r.liege].head;
   const D = !mine ? BL.defenders(s, id) : null;
   const acts = [];
   if (s.siege && s.siege.target === id) acts.push(`<p class="small" style="margin:4px 0;color:var(--bad)">Your army is besieging it: season ${s.siege.seasons + 1}.</p>`);
@@ -90,10 +90,11 @@ function worldCards(s) {
 function sheetKeep(s) {
   const id = V.keepId, R = s.realm, r = R && R.hold[id], H = C.HOLDINGS[id]; const back = `<button class="btn center" data-a="keepback" style="margin-top:12px"><b>Back</b></button>`;
   if (!r || !H) return `<h2>Unknown</h2>${back}`;
+  const fallen=BL.isFallen(s,id);
   const mine = r.liege === "you", L = r.lord, hs = C.HOUSES[r.liege], W = hs ? R.houses[r.liege] : null, T = BL.warTargets(s).includes(id), D = !mine ? BL.defenders(s, id) : null;
   const tr = BL.keepTrait ? BL.keepTrait(id) : null, TR = tr && C.KEEP_TRAITS ? C.KEEP_TRAITS[tr] : null, pl = C.PLACES[id];
-  const desc = pl && pl.desc ? pl.desc : `A ${C.KIND_NAMES[H.kind].toLowerCase()} in the ${C.TERRAIN[H.terrain].name.toLowerCase()}, known for its ${C.RESOURCES[C.HOLDING_RES[id]].name.toLowerCase()}.`;
-  const who = mine ? (L ? `${L.name}, sworn to you` : BL.seatOf && BL.seatOf(s) === id ? "You: your seat" : "You") : `${L ? L.name : hs.head}, for House ${hs.name}`;
+  const desc = !fallen && !mine && pl && pl.desc && !/(Lady |Lord |King |Queen |Ser )/.test(pl.desc) ? pl.desc : `A ${C.KIND_NAMES[H.kind].toLowerCase()} in the ${C.TERRAIN[H.terrain].name.toLowerCase()}, known for its ${C.RESOURCES[C.HOLDING_RES[id]].name.toLowerCase()}.`;
+  const who = fallen ? "The Gloamed" : mine ? (L ? `${L.name}, sworn to you` : BL.seatOf && BL.seatOf(s) === id ? "You: your seat" : "You") : `${L ? L.name : hs.head}, for House ${hs.name}`;
   const acts = [sealLink(s,id)].filter(Boolean);
   const sieged = s.siege && s.siege.target === id;   // v3.0.2 (Renzio: "I marched on Thornwatch and won, why didn't it go on with a siege?" It had; this page didn't say)
   if (sieged) for (const A of BL.actions(s).filter(x => ["siege_starve", "siege_storm", "siege_night", "siege_lift"].includes(x.id))) acts.push(`<button class="btn${A.id === "siege_night" ? " hollow" : ""}" data-a="act" data-id="${A.id}" ${A.ok ? "" : "disabled"}><b>${esc(A.name)}</b><span>${esc(A.ok ? A.desc : A.why || A.desc)}</span></button>`);
@@ -115,10 +116,20 @@ function sheetKeep(s) {
   if (mine && !L && s.title >= 4) acts.push(`<button class="btn" data-a="buildopen" data-id="${id}" data-from="keep"><b>Build</b><span>${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} slots used${BL.srcBuilding && BL.srcBuilding(id) && !BL.hasBuilt(s, id, BL.srcBuilding(id)) ? ` · its own: ${esc(C.BUILDINGS[BL.srcBuilding(id)].name.toLowerCase())}` : ""}</span></button>`);   // v1.8.30 (Renzio)
   if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
   if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
-  return `<h2>${esc(HNm(id))}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2><p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
+  if(mine){
+    if(!fallen&&L?.service&&!L.service.honour&&L.service.battles&&!BL.inField(s,id)&&!L.held)acts.unshift(`<button class="btn" data-a="sheet" data-s="seal" data-shelf="Service" data-subject="${esc(HNm(id))}"><b>Decide the fate of the colours</b></button>`);
+    if(!L&&(r.foundation?.kind==="granary"||r.hall&&!r.foundation&&id===BL.seatOf(s))&&!BL.isFallen(s,id))acts.unshift(`<button class="btn" data-a="sheet" data-s="seal" data-shelf="Lands" data-subject="${esc(HNm(id))}"><b>${r.foundation?"Granary orders":"Endow the hall"}</b></button>`);
+  }
+  const relief=fallen&&BL.gloamActive(s)?BL.actions(s).find(x=>x.id==="gloam"):null;
+  return `<h2>${esc(HNm(id))}${fallen?'<span class="pill bad">Fallen</span>':""}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2>${woodcut(s,id)}
+    ${fallen?`<p class="ledger-note">${mine?"Your land":"Land of House "+esc(hs.name)} before the fall. It gives no rents, food or levies while the Gloamed hold it.</p>${relief?`<button class="btn primary" data-a="gloamgo" data-o="${id}" ${relief.ok?"":"disabled"}><b>Plan the relief of ${esc(HNm(id))}</b><span>${relief.ok?"Review the northern front":esc(relief.why||"No forces available")}</span></button>`:""}`:""}
+    ${r.hall?`<p class="ledger-note">Great hall · ${esc(r.hall.name)} · ${esc(r.hall.date)}${r.foundation?`<br>${esc(r.foundation.name)} · ${esc(r.foundation.patron)} · ${esc(r.foundation.date)}${mine&&!L&&r.foundation.kind==="granary"?` · ${r.foundation.stock}/300 food`:""}`:""}</p>`:""}
+    ${r.northHouse?`<p class="ledger-note">The street of the old keys · ${esc(r.northHouse.date)}</p>`:""}
+    ${L?.service?`<p class="ledger-note">${esc(BL.lineText(L))}</p>`:""}
+    <p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
     <dl class="kv"><dt>Held by</dt><dd>${esc(who)}${mine && L ? `<div>${opChip(L.op, 1)}</div>` : ""}${r.refusedSeat && !mine && BL.provOwner(s, H.prov) === "you" ? `<div class="small muted" data-refused="1">Refused to swear to you when you took ${esc(HNm(C.PROVINCES[H.prov].seat))}. Easier to turn while you hold it (+20%).</div>` : ""}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Source</dt><dd>${srcPill(id)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}${BL.srcText ? `<div class="small muted" data-src="${esc(BL.srcOf(id))}">${esc(BL.srcText(id))}${srcBuildTxt(s, id)}</div>` : ""}</dd>${BL.prosOf ? prosRow(s, id, mine && !L) : ""}${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.lordAge && BL.lordAge(s, L) != null ? ` · age ${BL.lordAge(s, L)}` : ""}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}${L.heirOf ? `<div class="small muted">Heir of ${esc(L.heirOf)}</div>` : ""}</dd>` : ""}${BL.risingAt && BL.risingAt(s, id) ? `<dt>Rising</dt><dd style="color:var(--bad)">Risen against House ${esc(C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : r.liege)}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
     ${mine && s.title >= 4 ? rentHtml(s, id) : ""}${sieged ? `<div style="margin-top:12px">${siegeCard(s)}</div>` : ""}<h3 class="sub" style="margin-top:12px">${mine ? "If it were besieged" : sieged ? "The keep" : "If you besieged it"}</h3><dl class="kv"><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd>${TR ? `<dt>${esc(TR.name)}</dt><dd class="small">${esc(TR.desc)}</dd>` : ""}<dt>Holds out</dt><dd>~${BL.holdout(s, id)} seasons</dd>${D ? `<dt>Defenders</dt><dd>~${fmt(D.field)} in the field, ~${fmt(D.gar)} on the walls</dd>` : L ? `<dt>Defenders</dt><dd>${esc(L.name.replace(/^(Lord|Lady) /, ""))}'s own ~${fmt(Math.round(r.levy * 0.85))} men, ~${fmt(Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * 0.25)))} on the walls</dd>` : `<dt>Garrison</dt><dd>${fmt(r.gar || 0)} men${r.cast ? `, under ${esc(r.cast.name)}` : ""}</dd>`}</dl>
-    ${acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
+    ${fallen&&!sieged?"":acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
 }
 /* v2.1.0 (2.0 plan, phase 2): a keep's rent as one visible sum: base x each named factor that isn't x1 */
 function rentHtml(s, id) {
@@ -134,17 +145,59 @@ function rumoursCard(s) {
   const L = BL.rumours ? BL.rumours(s) : []; if (!L.length) return "";
   return `<div class="card" data-rumours="${L.length}"><h2>Rumours <span class="pill">${L.length}</span></h2>${more("rumours", L.map(r => `<div class="co"><p class="small" style="margin:0;font-style:italic">${esc(r.text)}</p><p class="tiny" style="margin:4px 0 0;color:${r.ready ? "var(--ok)" : "var(--soft)"}">${esc(r.how)}</p></div>`), 4)}</div>`;
 }
+
+// Only facts already visible to the ruler belong on the public map.
+function atlasFacts(s,lens) {
+  const rows=[];
+  for(const [id,r] of Object.entries(s.realm.hold)) {
+    const H=C.HOLDINGS[id], mine=r.liege==="you", parts=[];
+    let score=0;
+    if(lens==="front"){
+      if(s.siege?.target===id){parts.push("Your siege");score+=6}
+      if(s.realm.threats.some(t=>t.id===id)){parts.push("Under attack");score+=5}
+      if(BL.isFallen(s,id)){parts.push("Fallen");score+=4}
+      if(mine&&r.trouble){parts.push("Trouble");score+=3}
+      if(!mine&&s.realm.houses[r.liege]?.war){parts.push("At war");score++}
+    }else if(lens==="rent"&&mine){
+      const total=BL.rentBreak(s,id).total;
+      score=r.lord?(r.lord.op>=25?Math.round(total*.12):0):total;
+      parts.push(`${BL.isFallen(s,id)?"Fallen · ":""}${score} gold · ${r.lord?"tribute":"rent"} · ${C.RESOURCES[BL.srcOf(id)].name}`);
+    }else if(lens==="line"){
+      if(s.seals?.exile?.id===id)parts.push("Claim in exile");
+      if(r.hall)parts.push("Hall of "+r.hall.name);
+      if(r.foundation)parts.push(r.foundation.name);
+      if(mine&&r.lord?.service)parts.push(r.lord.service.founder+"’s line");
+      if(mine&&BL.charterLine(s,id))parts.push("Oath of "+r.lord.name);
+      if(mine&&r.lord?.kin)parts.push("Your kin");
+      if(r.northHouse)parts.push("Refuge of the Watch");
+    }
+    if(parts.length)rows.push({id,name:H.name,detail:parts.join(" · "),score});
+  }
+  return rows.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+}
+function lensPanel(rows,lens) {
+  if(lens==="realm")return "";
+  const explanation=lens==="front"?"Active wars and warnings":lens==="rent"?"Rents before upkeep":"Oaths, family and foundations";
+  return `<details class="insights" open><summary>${explanation} · ${rows.length}</summary>${rows.length?more("atlas-"+lens,rows.map(row=>`<button class="btn" data-a="keep" data-id="${row.id}"><b>${esc(row.name)}</b><span>${esc(row.detail)}</span></button>`),3):"No matching holdings yet."}</details>`;
+}
+function chronFilter(s){
+  const entries=[["","All reigns"],...(s.dyn?.rulers||[]).map((r,i)=>[String(i+1),`${i+1} · ${r.name}`])];
+  return `<div class="limits"><select aria-label="Filter by reign" id="regn">${entries.map(([v,n])=>`<option value="${v}" ${V.regn===v?"selected":""}>${esc(n)}</option>`).join("")}</select><select aria-label="Mention of house" id="mention"><option value="">All houses</option>${Object.values(C.HOUSES).map(h=>`<option ${V.mention===h.name?"selected":""}>${esc(h.name)}</option>`).join("")}</select></div>`;
+}
+
 function tabRealm(s) {
   const R = s.realm, sel = V.prov || (s.title >= 4 && BL.mineAll(s).length ? C.HOLDINGS[BL.mineAll(s)[0]].prov : BL.start(s).prov), P = C.PROVINCES[sel], own = BL.provOwner(s, sel);
   const lairName = k => C.CREATURES[k].name;
   const B = { north: "", trade: "", houses: "", news: "" };
-  let h = `<div class="card" style="padding:10px"><div class="hrow"><h2 class="grow" style="margin:0">${esc(C.KINGDOM.long.replace(/^the /, "The "))}</h2><span class="small muted">${BL.provincesHeld(s).length}/8 yours</span></div><div class="atlasbar">${[1,1.6,2.4].map(z=>`<button class="chip" data-a="atlas" data-z="${z}" aria-pressed="${(V.atlas||1)===z}">${z===1?"Fit":z+"×"}</button>`).join("")}<span>● Direct　◌ Sworn</span></div>
-    <div id="atlas" class="${(V.atlas||1)===1?"fit":""}"><div style="width:${(V.atlas||1)*100}%">${window.BLM.realm(s,sel,V.keepId)}</div></div>
-    <div class="legend">${Object.keys(C.HOUSES).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
-    <p class="tiny dim" style="margin:6px 0 0">Tap a province to see each keep and its source; tap a keep for its page. A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine.</p></div>`;
+  const lens=V.lens||"realm", rows=atlasFacts(s,lens);
+  let h = `<div class="card" style="padding:10px"><div class="atlasbar">${[1,1.6,2.4].map(z=>`<button class="chip" data-a="atlas" data-z="${z}" aria-pressed="${(V.atlas||1)===z}">${z===1?"Fit":z+"×"}</button>`).join("")}<span>${BL.provincesHeld(s).length}/8 provinces</span></div>
+    <div class="lenses">${Object.entries({realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"}).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>
+    <div id="atlas" class="${(V.atlas||1)===1?"fit":""}"><div style="width:${(V.atlas||1)*100}%">${window.BLM.realm(s,sel,V.keepId,lens==="realm"?null:new Set(rows.map(r=>r.id)))}</div></div>
+    ${lensPanel(rows,lens)}<div class="legend">${Object.keys(C.HOUSES).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
+    <p class="tiny dim" style="margin:6px 0 0">Gold rings show direct rule (solid) or sworn lords (dashed). Tap a keep or choose its province. A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine.</p></div>`;
   B.north += gloamCard(s) + wildsCard(s);
-  const dispatch=BL.sealChoices(s).find(o=>/^(aid|ruin|tablet|road|approveRoad|revokeRoad)/.test(o.key));
-  if(dispatch&&B.north)B.north=`<button class="btn writ" data-a="sheet" data-s="seal"><b>${esc(dispatch.group)}</b><span>Review dispatches</span></button>`+B.north; B.trade += tradeCard(s);
+  const dispatch=BL.sealChoices(s).find(o=>/^(aid|ruin|tablet|road|approveRoad|revokeRoad|street|keys)/.test(o.key));
+  if(dispatch&&B.north)B.north=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="North" data-subject="${esc(dispatch.group)}"><b>${esc(dispatch.group)}</b><span>Review dispatches</span></button>`+B.north; B.trade += tradeCard(s);
   h += `<div class="card"><h2>${esc(P.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0 0 6px">${own === "you" ? `Yours: you hold its seat, ${esc(HNm(P.seat))}.` : `Held by House ${esc(C.HOUSES[own].name)}${BL.crownHouse(s, own) && s.title < 5 && !s.crown.vacant ? ". The Crown's lands are beyond you until you are a High Lord, or the throne stands empty." : ""}.`}</p>
     ${C.HOUSES[own] ? `<button class="btn" data-a="lore" data-h="${own}"><b>House ${esc(C.HOUSES[own].name)}</b><span>Family, sworn houses, blades and history</span></button>` : ""}${Object.keys(R.hold).filter(id => C.HOLDINGS[id].prov === sel).map(id => holdingRow(s, id)).join("")}</div>`;
   B.houses += `<div class="card"><h2>The great houses</h2>${Object.keys(C.HOUSES).map(k => { const H = C.HOUSES[k], W = R.houses[k], str = BL.houseStrength(s, k);
@@ -236,12 +289,16 @@ const deadN = b => b.dead ? (b.dead.sk || 0) + (b.dead.gh || 0) + (b.dead.dk || 
 const batSide = b => { const m = b.start.you || 0, d = b.start.dead || deadN(b); return m && d ? `${fmt(m)} + ${fmt(d)} dead` : d ? `${fmt(d)} dead` : fmt(m); };
 function batRow(s, b) { return fold("bt-" + b.id, `<b>${esc(b.name)}</b> <span class="pill ${b.result === "won" ? "good" : b.result === "declined" ? "" : "bad"}">${esc(b.result)}</span> <span class="tiny dim">${batSide(b)} v ${fmt(b.start.them)}</span>`, `${b.you && b.you[0] && b.you[0].m0 != null ? (b.rounds.length && b.start ? window.BLM.replay(b, s) + (SET.motion ? `<button class="btn center" data-a="replay" data-id="${esc(b.id)}" style="margin:0 0 6px"><b>Replay</b></button>` : "") : window.BLM.battle(b, s)) : ""}<p class="small muted" style="margin:0">${esc(b.date)} at ${esc(C.PLACES[b.place].name)} (${esc(C.TERRAIN[b.terrain].name.toLowerCase())}). Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}.${b.summoned ? " The dead walked." : ""}</p>${b.rounds.length ? `<p class="tiny dim" style="margin:4px 0 0">${b.rounds.map(r => `Round ${r.r}: ${r.x > 0 ? "yours" : "theirs"} (${b.start.you ? `${fmt(r.menYou)} v ${fmt(r.menThem)}` : `${fmt(r.menThem)} of them left`})`).join(" · ")}</p>` : ""}`, "row-fold"); }
 function tabChron(s) {
-  const list = s.chronicle.slice().reverse().filter(e=>!V.chronQuery||(e.t+" "+e.d).toLowerCase().includes(V.chronQuery.toLowerCase()));
+  const reign=s.dyn?.rulers?.[Number(V.regn)-1], next=s.dyn?.rulers?.[Number(V.regn)];
+  const list=s.chronicle.slice().reverse().filter(e=>
+    (!reign||(e.n>=reign.from && (!next||e.n<next.from))) &&
+    (!V.mention||e.t.includes(V.mention)) &&
+    (!V.chronQuery||(e.t+" "+e.d).toLowerCase().includes(V.chronQuery.toLowerCase())));
   const bat = s.battles.slice().reverse().slice(0, V.batN || 6);
-  const who = esc(s.dyn && s.dyn.gen > 1 && s.house ? "House " + s.house.name : s.hero.name), line = e => `<p class="${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`;
+  const who = esc(s.dyn && s.dyn.gen > 1 && s.house ? "House " + s.house.name : s.hero.name), line = e => `<p class="annal ${e.big ? "big" : ""}">${esc(e.t)}<small>${esc(e.d)} · age ${e.age}</small></p>`;
   const big = list.filter(e => e.big), n = V.chronN || 12;   // v2.0.2: a screen's worth, then Show more
   const P1 = `<div class="card chron"><h2>The great moments of ${who}</h2>${big.slice(0, n).map(line).join("") || '<p class="small muted">Nothing worth a song yet.</p>'}${big.length > n ? `<button class="btn center" data-a="chronmore"><b>Show more</b><span>${fmt(big.length - n)} older</span></button>` : ""}</div>`;
-  const P2 = `<div class="card chron"><h2>Everything, newest first</h2><div class="row"><input class="grow" id="chfind" type="search" aria-label="Search Chronicle" value="${esc(V.chronQuery||"")}" placeholder="Name, place or year"><button class="btn" data-a="chfind">Search</button></div><p class="tiny">${list.length} records</p>${list.slice(0, n).map(line).join("")}${list.length > n ? `<button class="btn center" data-a="chronmore"><b>Show ${Math.min(30, list.length - n)} more</b><span>${fmt(list.length - n)} older entries</span></button>` : ""}</div>`;
+  const P2 = `<div class="card chron"><h2>Everything, newest first</h2>${chronFilter(s)}<div class="row"><input class="grow" id="chfind" type="search" aria-label="Search Chronicle" value="${esc(V.chronQuery||"")}" placeholder="Name, place or year"><button class="btn" data-a="chfind">Search</button></div><p class="tiny">${list.length} records</p>${list.slice(0, n).map(line).join("")}${list.length > n ? `<button class="btn center" data-a="chronmore"><b>Show ${Math.min(30, list.length - n)} more</b><span>${fmt(list.length - n)} older entries</span></button>` : ""}</div>`;
   const P3 = `${bat.length ? `<div class="card chron"><h2>Battles</h2>${bat.map(b => batRow(s, b)).join("")}${s.battles.length > bat.length ? `<button class="btn center" data-a="batmore"><b>Show more</b><span>${fmt(s.battles.length - bat.length)} older</span></button>` : ""}</div>` : ""}`;
   return sections(s, "chron", [["chap", "Chapters", chapCard(s)], ["big", "Great moments", P1], ["all", "Everything", P2], ["battles", "Battles", P3], ["tree", "Family tree", treeCard(s)], ["codex", "Codex", codexCard(s)]]);
 }

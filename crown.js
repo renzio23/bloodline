@@ -177,7 +177,7 @@ function throneSeason(s) {
       // v0.6.5: when the war ends, the strongest claim wins, and that can be yours
       const roll = {}; for (const c in S.claims) roll[c] = S.claims[c].str * rf(s, 0.7, 1.3);
       const win = Object.keys(S.claims).sort((a, b) => roll[b] - roll[a])[0];
-      if (win === "you") { K.succ = null; K.wonWar = 1; K.offered = 1; BL.news(s, "The war of succession ends. The great houses bow to the strongest claim: yours."); chron(s, "Won the war of succession.", true); s.queue.unshift("coronation"); return; }
+      if (win === "you") { BL.afterContest(s,S,win); K.succ = null; K.wonWar = 1; K.offered = 1; BL.news(s, "The war of succession ends. The great houses bow to the strongest claim: yours."); chron(s, "Won the war of succession.", true); s.queue.unshift("coronation"); return; }
       endSuccession(s, win);
     }
   }
@@ -213,6 +213,7 @@ BL.backClaimant = function (s, c) {
 };
 function endSuccession(s, win) {
   const K = s.crown, S = K.succ, c = S.claims[win], h = c.house;
+  BL.afterContest(s,S,win);
   K.succ = null; K.vacant = 0; K.house = h;
   if(win==="heir"){
     K.crownedHeir=true;
@@ -237,6 +238,7 @@ function endSuccession(s, win) {
 }
 BL.becomeKing = function (s, self) {
   const K = s.crown, R = s.realm;
+  if(K.succ)BL.afterContest(s,K.succ,"you");
   s.title = 6; K.house = "you"; K.vacant = 0; K.succ = null; K.wonWar = 0; R.liege = null;  // a king kneels to no one
   for (const id of ["kingsreach", "brindle", "hollin"]) { const r = R.hold[id]; if (r.liege !== "you") { r.liege = "you"; if (HD(id).seat || !r.lord) r.lord = null; else r.lord.op = 40; r.gar = Math.max(r.gar || 0, 300); } }
   for (const h in C.HOUSES) {

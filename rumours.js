@@ -37,6 +37,8 @@ const RUMOURS = [
 
 BL.rumours = function (s) {
   const out = [];
+  if(s.seals?.thaw&&!s.seals.returnees)out.push({id:"missingstreet",text:"Someone in the quarry above Wolfgap is cutting house keys.",how:"Home → Seal · read the mason’s letter",ready:!!BL.seatOf(s)});
+  else if(s.seals?.proof&&!s.seals.thaw)out.push({id:"tally",text:"The notches on the Wolfgap stone are uneven. A mason asks for a roll of the winter dead.",how:"Compare the marks after the next victory over the Gloam.",ready:false});
   for (const R of RUMOURS) {
     if (!has(() => R.lead(s))) continue;
     const how = has(() => R.how(s)) || ["", 0];
