@@ -5,12 +5,12 @@ since: 2026-12-22T13:23Z
 
 # Now
 
-**Live game: v5.2.0** on `main`. **v5.2.1** (commit `94c4051`) waits for Renzio's "push it". **v5.3.0** is everything after it, built, gate still running. Save schema 2.
+**Live game: v5.2.1** (`94c4051` on `main`; Renzio said "push 5.2.1", 22 Dec 2026; that covers 5.2.1 only). **v5.3.0** is everything after it on `development`: built, gate still running. Save schema 2.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-1. **If he says "push it" for 5.2.1**: release `94c4051` itself, not what sits on top. For 5.3.0: run `tests/upgrade.js` against live first. Either way: HANDOFF, README line 3, roadmap artifact.
+1. **Finish 5.3.0**: read the gate, put in the two small fixes, retest, tell him. Release only on his "push it" for 5.3.0: `tests/upgrade.js` against live first, then HANDOFF, README line 3, roadmap artifact.
 2. **What's left of 5.3** (`PROGRESS.md`): fatigue and time on the job board, a reusable roster that shows its exceptions, reserves and flank leaders, expertise from recorded service. Offer it as 5.3.1, or go on to 5.4.0 (politics, households, story) if he prefers.
 - Prices and income stay as they are until he has played.
 

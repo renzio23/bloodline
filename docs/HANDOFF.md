@@ -21,7 +21,7 @@ Save schema stays at 2. Three new rule modules, last in load order: `service.js`
 - New scenes, 16 lives, 606 years: loan requests are now about one in seven of them.
 - Tests: `tests/service.js`, `tests/wars.js` (rules), `tests/roster.js` (phone). `FROM=60 node tools/play.js fuzz 60` is the second half of `fuzz 120`, for running side by side.
 
-## v5.2.1 • Promises kept (ready 22 Dec 2026, waiting for Renzio's "push it")
+## v5.2.1 • Promises kept (released 22 Dec 2026)
 
 Save schema stays at 2. One new rule module, last in load order: `kept.js`.
 
