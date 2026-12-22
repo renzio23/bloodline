@@ -472,7 +472,7 @@ function succeed(s, k, cause, title, retire) {
   if (BL.onSucceed) BL.onSucceed(s, lines);   // v1.8.3: puppets wake, or wait for the heir's touch
   D.lastSucc = { lines, from: oldName, title, to: k.name };
   // clear the stage, as death does
-  s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$|kept_heir)/.test(q)); s.plan = null;
+  s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$|kept_heir|roll_call$)/.test(q)); s.plan = null;
   if (s.flow === "dead") s.flow = "act";
   X.openEvent(s, "succeeded");
   s.stop = s.stop || "event";

@@ -49,7 +49,7 @@ function openChampions(s) {
 function champDies(s, key) {
   const [k, id] = key.split(":");
   if (k === "wall" && s.court) { const w = s.court.wall.find(x => x.id === +id); if (w) { BL.bookSync(s); BL.wallFall(s,w,"in a trial by combat for you"); BL.arrangePosts(s); BL.bookSync(s); return `${w.name} is dead.`; } }
-  if (k === "cap") { const c = s.companies.find(c => c.captain && c.captain.id === +id); if (c) { const n = c.captain.name; c.captain = null; chron(s, `Captain ${n} died in a trial by combat.`); return `Captain ${n} is dead. ${c.name} needs a new captain.`; } }
+  if (k === "cap") { const c = s.companies.find(c => c.captain && c.captain.id === +id); if (c) { const n = c.captain.name; const dead = c.captain; c.captain = null; chron(s, `Captain ${n} died in a trial by combat.`); if (BL.officerFell) BL.officerFell(s, c, dead, "a trial by combat"); return `Captain ${n} is dead. ${c.name} needs a new captain.`; } }
   return k === "hire" ? "The sword you hired is carried out." : "";
 }
 function champWon(s, key) {
