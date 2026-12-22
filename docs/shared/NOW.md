@@ -7,6 +7,12 @@ since: 2026-12-22T12:00Z
 
 **Version in progress: v5.1.1** (unreleased, on `development`). Live game: v5.1.0 on `main` (`793f209`). Save schema 2.
 
+## First: Codex's handoff test (once, about 5 minutes, then delete this section)
+1. Start from the latest `development`, not an older workspace. `sh tools/relay.sh status` should say `owner: codex · state: handed-off` and "you are on the latest checkpoint".
+2. `sh tools/relay.sh claim codex`, then `sh tools/relaytest.sh`.
+3. Delete this section, then `sh tools/relay.sh save codex "relay: Codex handoff test"`.
+4. Tell Renzio the commit ID, or the exact error. If it couldn't push, follow "If you can't push" in `AGENTS.md`.
+
 ## Exact next task
 **Prove "peace under a white flag", then fix what the tests find.** Written, never tested. Start with a failing case in `tests/decisions.js`, before any new feature.
 
@@ -32,7 +38,7 @@ Where: `ops.js` (`exchangeCaptive`, end of `BL.exchangeOffers` block), `realm.js
 ## Last tests (22 Dec 2026, on the v5.1.1 source as recovered)
 - Pass: modcheck, decisions, land, lineage, ultimate (66 old saves), phone start-up at 375x667.
 - **Fail: Build sheet** 1,366 px here, 1,343 in Codex's setup (fonts differ); limit 1,266.
-- Shared workflow: `sh tools/relaytest.sh` passes (33 scenarios, offline).
+- Shared workflow: `sh tools/relaytest.sh` passes (34 scenarios, offline). Live on GitHub: save and automatic backup work from Claude's cloud. Not proven: a push from Codex's cloud, and a backup at a real usage limit.
 - Not run on this version: full gate, fuzz, a real iPhone or Safari.
 
 ## Half done

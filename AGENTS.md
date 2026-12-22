@@ -33,7 +33,7 @@ You won't know when your usage runs out, so never hold more than one small piece
 - Usage warning: save at once, tidy later.
 - `save` runs only syntax and module checks (seconds). Run the tests your change touches yourself. No full gate for a checkpoint.
 - Tick `PROGRESS.md` when something is finished, add one line to `DECISIONS.md` when something is decided. Edit lines; don't rewrite documents.
-- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly.
+- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly. They need the session to stay open: if a session is shut down mid-push, that one backup can be lost.
 
 ## If you can't push
 `save` still commits locally and tells you. Then open a pull request **into `development`** (never `main`), tell Renzio it must be merged with "Create a merge commit" (not squash), and stop there: the next developer can't see your work until it's merged.

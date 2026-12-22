@@ -48,6 +48,7 @@ status() {
     git merge-base --is-ancestor $BASE "origin/$b" 2>/dev/null || continue            # older than the relay: ignore
     n=$(git rev-list --count "origin/$DEV..origin/$b"); [ "$n" -gt 0 ] || continue
     git diff --quiet "origin/$DEV" "origin/$b" && continue
+    [ "$b" = "$BACKUP" ] && [ "$(git log -1 --format=%ct "origin/$b")" -lt "$(git log -1 --format=%ct "origin/$DEV")" ] && continue   # a later save replaced it
     echo "NEWER WORK? $b: $n commits not in $DEV, last $(git log -1 --format='%h %cI %s' "origin/$b")"; done; return 0; }
 
 ready() { # shared guard for claim, save and handoff
@@ -61,7 +62,7 @@ commit() { # $1 message
   git diff --cached --quiet || git reset -q                                           # start from a clean index
   stage "$GITDIR/index"; l=$(leaks "$GITDIR/index"); [ -z "$l" ] || { git reset -q; echo "$l"; die "that looks like a key or a personal address. Nothing committed."; }
   git diff --cached --name-only --diff-filter=D -- saves | grep -q . && { git reset -q; die "test fixtures in saves/ would be deleted"; }
-  if git diff --cached --quiet; then echo "no file changes"; else printf '%s\n' "$1" | id commit -q -F - || die "commit failed"; fi; }
+  if git diff --cached --quiet; then echo "no file changes"; else printf '%s\n' "$1" ${RELAY_NOTE:+"" "$RELAY_NOTE"} | id commit -q -F - || die "commit failed"; fi; }
 publish() { if [ -n "$OFFLINE" ]; then die "committed here as $(git log -1 --format=%h) but NOT on GitHub. See AGENTS.md, 'If you can't push'."
   elif send "HEAD:refs/heads/$DEV"; then get "$DEV"; echo "SAVED to $DEV: $(git log -1 --format='%h %s')"
   else tail -n2 "$GITDIR/relay-err"; die "committed here as $(git log -1 --format=%h) but NOT pushed. See AGENTS.md, 'If you can't push'."; fi; }

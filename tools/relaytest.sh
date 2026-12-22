@@ -50,8 +50,9 @@ echo 'broken(' >> prosper.js; $S snap force; B3=$(bak); ok "half-typed code is b
 printf '// sk-%s\n' abcdefghijklmnopqrstuvwxyz12 >> prosper.js; $S snap force; ok "a key is never backed up" "[ \$(bak) = $B3 ]"
 cd "$T"; git clone -q hub.git new; cd new; ok "a fresh session finds the lost work" "$S status | grep -q 'NEWER WORK? claude/backup-development'"
 ok "and can restore it" "git checkout -q origin/claude/backup-development -- prosper.js && grep -q '// d' prosper.js"
-cd "$T/cx"; git fetch -q; git merge -q --ff-only origin/development
+cd "$T/cx"; git fetch -q; git merge -q --ff-only origin/development; sleep 1
 ok "Renzio can move the work himself" "$S claim codex --renzio-approved"
+ok "a backup older than the last save isn't reported" "! $S status | grep -q NEWER"
 no "the old owner is then refused" "cd $T/cl && git checkout -q prosper.js && echo '// e' >> prosper.js && git fetch -q && git merge -q --ff-only origin/development; $S save claude stale" "has not claimed"
 cd "$T/cl"; $S snap force; ok "and its backups stop" "[ \$(bak) = $B3 ]"
 cd "$T/cx"; git remote set-url origin "$T/nowhere"; echo "// f" >> prosper.js; $S save codex offline >"$T/off" 2>&1
