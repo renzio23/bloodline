@@ -12,7 +12,7 @@ const hm = id => HD(id).name.replace(/^the /, "The ");
 const HN = h => C.HOUSES[h].name;
 
 /* ================= data ================= */
-C.SAVIOUR = 60;   // v5.5.0: what it takes to be offered the crown for it (was 30, when battles won counted for nothing)
+C.SAVIOUR = 120;   // v5.5.0: what it takes to be offered the crown for it: most of a war, about ten battles won (was 30, when battles won counted for nothing)
 C.DARK_NAME = "the Gloam";   // working name; Renzio may rename it
 C.WILDLANDS = {
   fangwood: { name: "the Fangwood", terrain: "forest", danger: 1, beast: "fangmother", desc: "Pines so old the light gives up halfway down. The wolves here are the size of horses, and one of them is older than your house." },

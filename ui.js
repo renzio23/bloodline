@@ -1232,7 +1232,7 @@ function handle(a, d, el) {
     case "sgift": deedRes("A gift", () => BL.spouseGift(s, d.k)); V.sheet = null; SFX.coin(); changed({ keep: true }); return;
     case "makecase": deedRes("Your case", () => BL.makeCase(s)); changed({ keep: true }); return;   // v3.5.1
     case "kinkeep": deedRes("A promise kept", () => BL.kinKeep(s, d.w)); changed({ keep: true }); return;   // v5.4.0
-    case "doordead": { const f = +d.id; if (d.n) deedRes(d.n, () => BL.setDoor(s, f, d.n)); else toast(BL.setDoor(s, f, "")); changed({ keep: true }); return; }
+    case "doordead": { const f = +d.id; if (d.n) deedRes(d.n.split(",")[0], () => BL.setDoor(s, f, d.n)); else toast(BL.setDoor(s, f, "")); changed({ keep: true }); return; }
     case "unbury": if (V.unbAsk !== d.b) { V.unbAsk = d.b; rerender(true); return; } V.unbAsk = null; deedRes("Out of the ground", () => BL.unbury(s, d.b)); changed({ keep: true }); return;
     case "nthdo": V.nthDo = d.k; rerender(true); return;   // v5.5.0
     case "nthwho": V.nthWho = d.w; rerender(true); return;
