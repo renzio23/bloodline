@@ -36,8 +36,8 @@ function trialFrieze(death) {
     ${side(false)}${side(true)}<path d="M0 51h320" stroke="#deaf68"/></svg>`;
 }
 function pEvent(s, p) {
-  return `<h2>${esc(p.title)}</h2>${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}<p style="font-size:16px">${esc(p.text)}</p>
-  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a"><p style="margin:0">${esc(p.result)}</p></div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
+  return `<h2>${esc(p.title)}</h2>${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}${String(p.text || "").split(/\n\n+/).map(t => `<p style="font-size:16px">${esc(t)}</p>`).join("")}
+  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("") + (p.choices.some(c => c.ok) ? "" : `<button class="btn center" data-a="skipscene"><b>There's nothing you can do</b></button>`)}`;
 }
 function hpBars(s) {
