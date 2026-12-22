@@ -119,7 +119,7 @@ const _odw = B.onDeclareWar; B.onDeclareWar = function (s, h) { const out = _odw
 const T_ = s => book(s).log.find(r => r.n === +(s.evArg || [])[0]) || null, right = r => r.res === "a" ? r.a : r.b, wrong = r => r.res === "a" ? r.b : r.a;
 B.argueText = (s, r) => C.ARGUE[r.k].told[r.res] ? cap(C.ARGUE[r.k].told[r.res](s, r)) : "";
 // v5.4.0: the new scenes share one door: never two of them within half a year, whichever system they come from
-B.doorFree = s => s.turn - (s.door ?? -9) >= 3 && s.queue.length < 2; B.doorTake = s => { s.door = s.turn; };
+B.doorFree = s => s.turn - (s.knock ?? -9) >= 3 && s.queue.length < 3; B.doorTake = s => { s.knock = s.turn; };
 B.argueSeason = function (s) {
   const K = book(s);
   for (const r of K.log) if (!r.res) {
@@ -130,7 +130,7 @@ B.argueSeason = function (s) {
     if (r.took === v) { if (w) w.op = clamp(w.op + 4, 0, 100); say(s, `${B.argueText(s, r)}. ${right(r).name} said it would be, and has been unbearable about it.`.replace("said it would be", "had said as much")); }
     else if (w) s.queue.push(`council_told:${r.n}`); else say(s, `${B.argueText(s, r)}. ${right(r).name} told you that, in ${r.d.toLowerCase()}, and isn't here to say it.`);
   }
-  if (!B.doorFree(s) || s.turn - K.at < 7 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
+  if (s.queue.length > 2 || s.turn - K.at < 7 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
   // whatever they haven't fought over for longest
   const age = k => { const r = K.log.filter(r => r.k === k).pop(); return r ? r.at : -99; }, M = B.argueLive(s).sort((a, b) => age(a[0]) - age(b[0])); if (!M.length) return; const [k, x] = M[0]; open(s).at = s.turn; B.doorTake(s); s.queue.push(`council_argue:${k}:${x}`);
 };

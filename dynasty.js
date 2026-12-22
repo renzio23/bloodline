@@ -331,7 +331,7 @@ BL.wedKid = function (s, id, mid) {
   const m = BL.kidMatches(s, k).find(x => x.id === +mid); if (!m) return "That match is off the table.";
   const I = BL.kidMatchInfo(s, k, m); if (!I.ok) return I.why;
   if (I.cost > s.gold) return `The dowry is ${fmt(I.cost)} gold.`;
-  return finishMarriage(s,k,m,I);
+  return BL.finishMarriage(s,k,m,I);
 };
 BL.finishMarriage = (s, k, m, I) => finishMarriage(s, k, m, I);
 function finishMarriage(s,k,m,I) {
@@ -644,7 +644,7 @@ BL.peaceMarry = function (s, k, h) {
   const m = kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s kin`, dowry: 0 });
   W.op = Math.max(W.op, -20, BL.matchNeed ? BL.matchNeed(s) - 10 : 0);
   k.way = k.sex === "f" ? "out" : "in";
-  return finishMarriage(s,k,m,{way:k.way,cost:0,gain:0});
+  return BL.finishMarriage(s,k,m,{way:k.way,cost:0,gain:0});
 };
 
 /* ================= v3.1.0 (Renzio: "Betrothals") =================
