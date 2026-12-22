@@ -236,7 +236,7 @@ function tabRealm(s) {
     <div class="lenses">${Object.entries({realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"}).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>
     <div id="atlas" class="${(V.atlas||1)===1?"fit":""}"><div style="width:${(V.atlas||1)*100}%">${window.BLM.realm(s,sel,V.keepId,lens==="realm"?null:new Set(rows.map(r=>r.id)))}</div></div>
     ${lensPanel(rows,lens)}<div class="legend">${Object.keys(C.HOUSES).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
-    <p class="tiny dim" style="margin:6px 0 0">Gold rings show direct rule (solid) or sworn lords (dashed). Tap a keep or choose its province. A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine.</p></div>`;
+    <p class="tiny dim" style="margin:6px 0 0">Gold rings show direct rule (solid) or sworn lords (dashed). Tap a keep or choose its province. A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine.${(L => L.length ? ` Drawn on it now: ${esc(L.join(", "))}.` : "")(window.BLM.signKey ? window.BLM.signKey(s) : [])}</p></div>`;
   B.north += gloamCard(s) + wildsCard(s);
   const dispatch=BL.sealChoices(s).find(o=>/^(aid|ruin|tablet|road|approveRoad|revokeRoad|street|keys)/.test(o.key));
   if(dispatch&&B.north)B.north=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="North" data-subject="${esc(dispatch.group)}"><b>${esc(dispatch.group)}</b><span>Review dispatches</span></button>`+B.north; B.trade += tradeCard(s);
