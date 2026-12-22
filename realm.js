@@ -136,7 +136,7 @@ BL.realmSeason = function (s) {
   const R = s.realm;
   if (s.title >= 4) {
     const I = BL.realmIncome(s);
-    say(s, `Rents and dues from your lands: ${gain(s, { gold: I.gold - I.wages, food: I.food })}${I.wages ? ` (after ${fmt(I.wages)} for garrisons)` : ""}.`);
+    say(s, `Rents and dues from your lands: ${gain(s, { gold: I.gold - I.wages, food: I.food }) || "nothing this season"}${I.wages ? ` (after ${fmt(I.wages)} for garrisons)` : ""}.`);
     if (s.night) s.night.boost = 0;
   }
   // greedy captains skim (you only notice once you know the trait)

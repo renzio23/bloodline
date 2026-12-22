@@ -13,6 +13,7 @@ Save schema stays at 2. Five new rule modules, last in load order: `lent north s
 - **Home again** (`home.js`, `s.home`). A keep you held, lost and won back asks who opened the gate. Losing the last one now has a scene in front of 5.1's exile (same houses, same terms, one record), and the hills are lit when you've a roof again.
 - Numbers: roads to the crown over 16 lives of 100 years: offered to 10, crowned for it 10, crowned another way 3; three promises each; at the first vote on the heir 6 kept it and 2 gave it back. Scenes a year 9.8 as a lord and 10.6 as king (5.4: 9.5-10.5 and 8.7-11.2); 13% of seasons with nothing at all. Climb over 10 lives: lord by season 21, high lord by 28-34.
 - **Old bugs found, live since before 5.2.1:** winning battles against the Gloam earned no credit (the line had been swallowed by a comment since v2.8.30); "Summon the Unburied" could be offered when the only dead left were wounded or away, and then did nothing, and a battle they fought without you was left half finished (`tests/summon.js` fails on 5.2.1, passes here).
+- Found by reading four lives before release: a child ruler told about "when you were a child" (the dead one now waits until they're grown), "0 of your men", "a son,,", empty rents ending ": .", titles starting in small letters. `talecheck` now fails on the first four kinds.
 - Tests: `tests/lent.js north.js shade.js steel.js home.js summon.js` (rules), `tests/legacy.js` (phone).
 
 ## v5.4.0 • Politics, households, story (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")

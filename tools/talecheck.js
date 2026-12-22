@@ -1,5 +1,6 @@
 // v0.6: every tale event, every choice, from many states. Fails on a throw, "undefined"/"NaN" in text, or a stuck event.
 // node tools/talecheck.js [lives]   (also prints how many states each tale can fire in)
+const SLIP = /undefined|NaN|\[object|\{[a-zA-Z]+\}|,\s*,[^"]|,\.(?!\.)| [,.;](?!\.)|\b0 of (your|the|its|their)\b/;   // v5.5.0: and unfilled names, doubled stops, "0 of your men"
 const P = require(__dirname + "/play.js"), BL = require(__dirname + "/../engine.js");
 const X = BL._, E = global.BLE.filter(e => e.tale);
 const N = +process.argv[2] || 6;
@@ -32,16 +33,16 @@ for (const e of E) {
     X.openEvent(s0, e.id);
     if (!s0.pending || s0.pending.id !== e.id) { bad.push(`${e.id}: didn't open`); continue; }
     const n = s0.pending.choices.length;
-    if (/undefined|NaN|\[object/.test(txt(s0))) bad.push(`${e.id}: bad text ${s0.pending.text}`);
+    if (SLIP.test(txt(s0))) bad.push(`${e.id}: bad text "${txt(s0).slice(Math.max(0, txt(s0).search(SLIP) - 40)).slice(0, 80)}"`);
     for (let i = 0; i < n; i++) {
       const s = BL.load(json); s.stack = []; s.pending = null; s.queue = [];
       X.openEvent(s, e.id); const c = s.pending.choices[i];
       try {
         BL.choose(s, c.i);
-        const r = s.pending && s.pending.result; if (r != null && /undefined|NaN|\[object/.test(String(r))) bad.push(`${e.id}#${i}: ${r}`);
+        const r = s.pending && s.pending.result; if (r != null && SLIP.test(String(r))) bad.push(`${e.id}#${i}: ${r}`);
         P.resolvePending(s, true);
         if (s.pending && !s.dead) bad.push(`${e.id}#${i}: stuck on ${s.pending.type} ${s.pending.id || ""}`);
-        if (/undefined|NaN|\[object/.test(JSON.stringify(s.report || []) + JSON.stringify(s.chronicle.slice(-3)))) bad.push(`${e.id}#${i}: bad report`);
+        if (SLIP.test(JSON.stringify(s.report || []) + JSON.stringify(s.chronicle.slice(-3)))) bad.push(`${e.id}#${i}: bad report`);
         JSON.parse(BL.serialize(s));
       } catch (er) { bad.push(`${e.id}#${i}: ${er.stack.split("\n").slice(0, 2).join(" ")}`); }
     }

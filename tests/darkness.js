@@ -111,7 +111,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="realm"]');
     if (await need('[data-a="pyre"]', "the pyre")) { await P.has('[data-a="pyre"]'); await page.locator('[data-a="pyre"]').first().scrollIntoViewIfNeeded(); await shot("18-pyre-button"); await tap('[data-a="pyre"]'); await shot("19-pyre-done"); }
     // it breaks; the realm offers the crown
-    await ev(() => { const s = window.__BL_UI.S; s.dark.host = 0; s.dark.broken = 1; s.dark.credit = 60; s.dark.crownOffered = 0; window.BL._.openEvent(s, "gloam_broken"); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S; s.dark.host = 0; s.dark.broken = 1; s.dark.credit = window.BLC.SAVIOUR + 5; s.dark.crownOffered = 0; window.BL._.openEvent(s, "gloam_broken"); window.__BL_UI.render(); });
     await shot("20-broken"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     if (await ev(() => { const p = window.__BL_UI.S.pending; return !!(p && p.id === "saviour_crown"); })) { await shot("21-saviour-crown"); await tap('[data-a="choose"]'); await shot("22-crowned"); await tap('[data-a="evcont"]'); }
     else { await ev(() => { window.BL._.nextQueued(window.__BL_UI.S); window.__BL_UI.render(); }); if (await has('text=The realm\'s saviour')) { await shot("21-saviour-crown"); await tap('[data-a="choose"]'); await shot("22-crowned"); await tap('[data-a="evcont"]'); } else errors.push(`${tag}: no saviour crown`); }
