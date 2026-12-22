@@ -118,6 +118,8 @@ B.argued = function (s, day, w) {
 const _odw = B.onDeclareWar; B.onDeclareWar = function (s, h) { const out = _odw ? _odw.apply(this, arguments) : undefined; for (const r of book(s).log) if (!r.res && r.x === h && (r.k === "border" || r.k === "war")) r.struck = 1; return out; };   // you struck first: that settles nothing
 const T_ = s => book(s).log.find(r => r.n === +(s.evArg || [])[0]) || null, right = r => r.res === "a" ? r.a : r.b, wrong = r => r.res === "a" ? r.b : r.a;
 B.argueText = (s, r) => C.ARGUE[r.k].told[r.res] ? cap(C.ARGUE[r.k].told[r.res](s, r)) : "";
+// v5.4.0: the new scenes share one door: never two of them within half a year, whichever system they come from
+B.doorFree = s => s.turn - (s.door ?? -9) >= 3 && s.queue.length < 2; B.doorTake = s => { s.door = s.turn; };
 B.argueSeason = function (s) {
   const K = book(s);
   for (const r of K.log) if (!r.res) {
@@ -128,9 +130,9 @@ B.argueSeason = function (s) {
     if (r.took === v) { if (w) w.op = clamp(w.op + 4, 0, 100); say(s, `${B.argueText(s, r)}. ${right(r).name} said it would be, and has been unbearable about it.`.replace("said it would be", "had said as much")); }
     else if (w) s.queue.push(`council_told:${r.n}`); else say(s, `${B.argueText(s, r)}. ${right(r).name} told you that, in ${r.d.toLowerCase()}, and isn't here to say it.`);
   }
-  if (s.turn - K.at < 6 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
+  if (!B.doorFree(s) || s.turn - K.at < 7 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
   // whatever they haven't fought over for longest
-  const age = k => { const r = K.log.filter(r => r.k === k).pop(); return r ? r.at : -99; }, M = B.argueLive(s).sort((a, b) => age(a[0]) - age(b[0])); if (!M.length) return; const [k, x] = M[0]; open(s).at = s.turn; s.queue.push(`council_argue:${k}:${x}`);
+  const age = k => { const r = K.log.filter(r => r.k === k).pop(); return r ? r.at : -99; }, M = B.argueLive(s).sort((a, b) => age(a[0]) - age(b[0])); if (!M.length) return; const [k, x] = M[0]; open(s).at = s.turn; B.doorTake(s); s.queue.push(`council_argue:${k}:${x}`);
 };
 ev({ id: "council_told", wait: 1, valid: s => { const r = T_(s); return !!(r && r.res && r.res !== "void" && !r.told && who(s, right(r))); }, title: s => `${right(T_(s)).name} was right`,
   text: s => { const r = T_(s), c = who(s, right(r)), o = who(s, wrong(r)), y = Math.max(1, Math.round((s.turn - r.at) / 4)), q = o ? two(c, o) : [first(c.name), ""]; return `${B.argueText(s, r)}. ${YR(y)} ${c.name} stood in this room and told you so, and you went with ${wrong(r).name}. ${c.traits.includes("ambitious") && c.known.includes("ambitious") ? `${cap(he(c))} has worn ${his(c)} good coat.` : c.traits.includes("discreet") ? `${cap(he(c))} hasn't mentioned it. ${cap(he(c))} has asked if you'd like the window shut.` : c.traits.includes("honest") ? `"I'd rather have been wrong," ${he(c)} says, and seems to mean it.` : `${cap(he(c))} is reading a letter very carefully. It's upside down.`}${o ? ` ${q[1]} has found something to look at in the yard.` : ""}`; },
@@ -141,6 +143,10 @@ ev({ id: "council_told", wait: 1, valid: s => { const r = T_(s); return !!(r && 
       { t: "Nobody could have known", hint: `${q[0]} did (−6).${o ? ` ${q[1]} is grateful (+5).` : ""}`, go: end((s2, c2, o2) => { c2.op = clamp(c2.op - 6, 0, 100); if (o2) o2.op = clamp(o2.op + 5, 0, 100); return `"No," says ${c2.name}, after a moment. "I don't suppose they could."`; }) }]; } });
 
 const _rs = B.realmSeason; B.realmSeason = function (s) { _rs.apply(this, arguments); if (!s.dead && s.title >= 4 && s.realm && s.court) B.argueSeason(s); };
+/* two people who keep ending up on opposite sides stop speaking: twice in the last eight years, and once in three seasons of quarrel at most */
+const spats = (s, p, q) => book(s).log.filter(r => s.turn - r.at <= 32 && ((r.a.id === p && r.b.id === q) || (r.a.id === q && r.b.id === p)));
+B.feudPair = s => { if (!s.argue || !s.court || s.turn - (s.feudAt ?? -99) < 24) return null; for (const r of s.argue.log.slice().reverse()) { const a = who(s, r.a), b = who(s, r.b); if (a && b && !a.companion && !b.companion && spats(s, r.a.id, r.b.id).length >= 2) return [r.a.seat, r.b.seat]; } return null; };
+B.feudWhy = (s, a, b) => { if (!s.argue || a.id == null) return ""; const L = spats(s, a.id, b.id), r = L[L.length - 1]; if (L.length < 2) return ""; const w = r.took === "a" ? r.a : r.b, won = w.id === a.id ? a : b; return `They've stood in front of you and argued ${L.length === 2 ? "twice" : `${L.length} times`}, the last time over ${r.what}, and you went with ${won.name}.`; };
 B.argueLines = (s, c) => book(s).log.filter(r => [r.a.id, r.b.id].includes(c.id)).slice(-4).reverse().map(r => { const mine = r.a.id === c.id ? "a" : "b", o = mine === "a" ? r.b : r.a; return `${r.d}: ${r.what}, against ${bareN(o)}. ${r.took === mine ? "You agreed." : "You went the other way."}${!r.res ? " Too soon to say." : r.res === "void" ? " Nobody will ever know." : r.res === mine ? ` ${cap(he(c))} was right.` : ` ${cap(he(c))} was wrong.`}`; });
 B._evmap = null;
 if (typeof module !== "undefined" && module.exports) module.exports = B;

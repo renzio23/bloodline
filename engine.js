@@ -810,6 +810,7 @@ function endFight(s, f, result, lastHit = 0) {
     s.hero.wounds = Math.min(3, s.hero.wounds + 1); s.hero.hp = Math.max(1, Math.round(BL.maxHp(s) * 0.3));
     if (dead) { f.log.push("Darkness takes you."); return die(s, `Slain by ${f.foe.name}`); }
     f.log.push("You go down, but you live. A wound that will need time.");
+    if (BL.scar) BL.scar(s, f.foe.name, f.ctx.at || "");   // v5.4.0: scars with a cause
   }
   if (result === "won") { s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
   // v1.3.7 (Renzio): in a dungeon your dead stay with you, wounds and all, until they fall or you climb out

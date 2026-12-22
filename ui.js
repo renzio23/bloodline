@@ -1231,6 +1231,7 @@ function handle(a, d, el) {
     case "sfocus": BL.setSpouseFocus(s, d.v); changed({ keep: true }); return;
     case "sgift": deedRes("A gift", () => BL.spouseGift(s, d.k)); V.sheet = null; SFX.coin(); changed({ keep: true }); return;
     case "makecase": deedRes("Your case", () => BL.makeCase(s)); changed({ keep: true }); return;   // v3.5.1
+    case "kinkeep": deedRes("A promise kept", () => BL.kinKeep(s, d.w)); changed({ keep: true }); return;   // v5.4.0
     case "settle": deedRes("Settled", () => BL.settleKeep(s, d.id)); SFX.coin(); changed({ keep: true }); return;   // v5.4.0
     case "kfleave": deedRes("The King's leave", () => BL.askLeave(s, d.h)); changed({ keep: true }); return;
     case "kfshield": deedRes("The King's shield", () => BL.callShield(s, d.id)); changed({ keep: true }); return;

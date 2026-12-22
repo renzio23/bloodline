@@ -140,7 +140,10 @@ function breakFaction(s, F, revolt) {
 function courtSeason2(s) {
   const D = s.dep, K = s.court; if (!K) return;
   const seated = Object.keys(K.seats).filter(k => K.seats[k] && !K.seats[k].companion);
-  if (seated.length >= 2 && chance(s, 0.025) && !s.queue.some(q => /^council_feud/.test(q))) { const a = pick(s, seated), b = pick(s, seated.filter(x => x !== a)); s.queue.push(`council_feud:${a}:${b}`); }
+  // v5.4.0: a quarrel grows out of arguments they've really had in front of you (council.js); out of nothing, it's rare
+  const feud = BL.feudPair && BL.feudPair(s);
+  if (feud && chance(s, 0.12) && !s.queue.some(q => /^council_feud/.test(q))) { s.feudAt = s.turn; s.queue.push(`council_feud:${feud[0]}:${feud[1]}`); }
+  else if (!feud && seated.length >= 2 && chance(s, 0.008) && !s.queue.some(q => /^council_feud/.test(q))) { const a = pick(s, seated), b = pick(s, seated.filter(x => x !== a)); s.queue.push(`council_feud:${a}:${b}`); }
   // what you did this season, as the Wall sees it
   const dInf = s.infamy - D.lastInf; D.lastInf = s.infamy;
   if (dInf >= 4) for (const w of K.wall) {
@@ -576,7 +579,7 @@ ev({ id: "faction_ultimatum", valid: s => !!(FA(s) && LORD(s, FA(s).leader)), ti
     ...(sec ? [{ t: `Remind ${LORD(s, sec.hold).name} of a secret`, hint: "From your ledger. It breaks the faction.", go(s2) { sec.used = 1; const L2 = LORD(s2, sec.hold); s2.dep.factions = s2.dep.factions.filter(x => x !== F); for (const id of F.members) { const M = LORD(s2, id); if (M) M.op = clamp(M.op + (id === sec.hold ? -10 : 0), 0, 100); } return `A quiet word with ${L2.name} before the hall fills. When ${L.name} speaks, ${L2.name} speaks against ${him(L)}, and the rest lose their nerve.`; } }] : []),
     { t: "Refuse", hint: "They may rise.", go(s2) { const rose = breakFaction(s2, F, true); return rose.length ? `You send them away. Within the month ${rose.join(", ")} call up their men.` : "You send them away. They go, angry, and nothing comes of it yet."; } }]; } });
 ev({ id: "council_feud", valid: s => !!(s.court && s.court.seats[arg(s, 0)] && s.court.seats[arg(s, 1)]), title: "Your council at each other's throats",
-  text: s => { const a = s.court.seats[arg(s, 0)], b = s.court.seats[arg(s, 1)]; return `Your ${BL.seatName(s, arg(s, 0))}, ${a.name}, and your ${BL.seatName(s, arg(s, 1))}, ${b.name}, have stopped speaking, except to accuse each other. ${pick(s, ["It began over the accounts.", "It began over a seat at table.", "Something about a horse, and then about everything."])} The whole court is taking sides.`; },
+  text: s => { const a = s.court.seats[arg(s, 0)], b = s.court.seats[arg(s, 1)]; return `Your ${BL.seatName(s, arg(s, 0))}, ${a.name}, and your ${BL.seatName(s, arg(s, 1))}, ${b.name}, have stopped speaking, except to accuse each other. ${(BL.feudWhy && BL.feudWhy(s, a, b)) || pick(s, ["It began over the accounts.", "It began over a seat at table.", "Something about a horse, and then about everything."])} The whole court is taking sides.`; },
   choices: s => { const a = s.court.seats[arg(s, 0)], b = s.court.seats[arg(s, 1)]; const side = (w, l) => (s2) => { w.op = clamp(w.op + 8, 0, 100); l.op = clamp(l.op - 18, 0, 100); s2.dep.st.feuds++; return `You side with ${w.name}. ${l.name} bows stiffly${l.traits.includes("ambitious") && l.op < 35 ? `, and you hear later ${he(l)}'s been writing letters` : ""}.`; };
     return [{ t: `Side with ${a.name}`, go: side(a, b) }, { t: `Side with ${b.name}`, go: side(b, a) },
       { t: "Knock their heads together", hint: "Presence.", go(s2, h) { s2.dep.st.feuds++; if (h.chance(s2, 0.3 + s2.hero.stats.presence * 0.025)) { a.op = clamp(a.op + 4, 0, 100); b.op = clamp(b.op + 4, 0, 100); return "You make them shake hands in front of the whole court. Somehow, it holds."; } a.op -= 6; b.op -= 6; return "They shake hands and go on hating each other. Now they both resent you too."; } }]; } });
