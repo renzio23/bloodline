@@ -13,6 +13,10 @@
 - [x] Scene balance: loans about half as often, land about three times as often, never nagging (`debts.js`, `estates.js`).
 - [x] Every 5.2 choice checked against its code; `lord.held` was written in four files and read by nothing. `tests/promises.js`, in the gate.
 
+## 5.3.1 (candidate, see NOW.md)
+- [x] The van and the reserve, knacks from recorded service, standards lost and won, three orders of march, garrison first and a chosen company for new men, return dates (`command.js`, `tests/command.js`, `tools/linesim.js`).
+- Declined, with reasons, in `DECISIONS.md`.
+
 ## 5.3.0 (second candidate ready, waiting for "push it")
 - [x] What a job is likely to cost and clear, live on the board (`service.js` `jobForecast`, measured by `tools/jobsim.js`); who hired you, and first employers who return.
 - [x] A captain's death: who follows, what they learned, the empty saddle, the roll. Veterans' memories, promises, old captains' posts, the captains and the heir.
@@ -48,10 +52,10 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - [~] Before any new building, test the existing 19 and improve a matching one first (5.3.0: all 19 checked against the code and true; barracks and stud improved. No new building yet). Candidates: infirmary, baths or wells, siege workshop, watchtowers, protected stores, officer training in barracks, fine mounts from studs, ravenry, prison tower, hidden passages, sanctuary, temple or royal court, tournament ground, merchant exchange, great forge, mausoleum, observatory. Each must add a decision, not a percentage. Seat rooms (chambers, gardens, treasury, knights' hall, throne room, crypts) share the seat view and slots.
 
 **5.3.0 War, service, command** (`army.js` `realm.js` `siege.js` `guards.js` `grudges.js` `duel.js`)
-- [~] Net pay and risk at contract choice, and an early employer who returns: 5.3.0. Not built: fatigue and time beside them, and reusing a roster with visible exceptions, never silent swaps.
-- [~] Captain succession, several wars with their aims in one view, hold/press/pull back: 5.3.0. Not built: reserves, flank leaders, standards, spoils, return dates.
-- [~] Earned retirement and a pupil's later service: 5.3.0. Not built: expertise from recorded service (siege, cavalry, mountain, discipline, supply, raiding, teaching).
-- [ ] Barracks: local mixes, garrison priority, casualty replacement, limits, only where needed. Keep manual assault, long sieges, surrender to overwhelming strength.
+- [x] Net pay and risk at contract choice, an early employer who returns (5.3.0); reusing a roster with visible exceptions, never silent swaps (5.3.1). Fatigue declined.
+- [x] Captain succession, several wars with their aims in one view, hold/press/pull back (5.3.0); reserve, van, standards, spoils, return dates (5.3.1). Left and right flank leaders declined.
+- [x] Earned retirement and a pupil's later service (5.3.0); expertise from recorded service (5.3.1: six knacks; supply and teaching left to the marshal and the drillmaster).
+- [x] Barracks: garrison priority and casualty replacement (5.3.1). Local mixes and limits declined. Keep manual assault, long sieges, surrender to overwhelming strength.
 
 **5.4.0 Politics, households, story** (`kingeye.js` `world.js` `lore.js` `dynasty.js` `charters.js` `intrigue.js` `trials.js` `lineage.js`)
 - [ ] The King's attention, public grounds, allies, next legal date and consequence shown apart. Just, weak, grasping, cruel and mad kings answer differently. A path of royal favour as good as rebellion.

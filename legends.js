@@ -246,7 +246,7 @@ function squireOffer(s) {
   if (o.from.startsWith("lord:") && /Halloran$/.test(o.name)) o.halloran = 1; BL.sqTalent(s, o);
   s.sqOffer = o; s.sqOfferT = s.turn; s.queue.push("squire_offer");
 }
-const sqFrom = (s, q) => q.from.startsWith("house:") ? `of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
+const sqFrom = (s, q) => q.from.startsWith("house:") ? ` of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
 ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire for your house",
   text: s => { const q = s.sqOffer; return `${q.name}${sqFrom(s, q)}, is ${BL.sqAge(s, q)}, and ${q.from === "common" ? (s.title < 4 ? "has followed your column for a week, asking to serve a knight" : "came to your gates asking to serve") : "has been sent to ask if you'll take them as a squire"}. They'd serve one of your knights, or you, and learn the sword.${q.from.startsWith("house:") ? " A great house's child raised in your hall remembers it when they rule." : q.from.startsWith("lord:") ? " Their father would be bound to you by it." : ""}`; },
   choices: [

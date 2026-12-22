@@ -2,6 +2,19 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.3.1 • Who stands where (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+
+Save schema stays at 2. One new rule module, last in load order: `command.js`. Goes out after 5.3.0, or instead of it (it contains it).
+
+- **The van and the reserve** (`battle.post`, `BL.setLine`). Before a battle you lead, one company may go first (hits a quarter harder for two rounds, bleeds nearly twice as much, its captain too) and one may wait. The reserve is safe until sent, and if the day is lost it covers everybody else's retreat. Naming nobody is the battle as it always was. Measured (`tools/linesim.js`): the van wins 2% more and costs about a point more dead; the reserve wins 2-5% less and saves 1-3 points.
+- **Knacks** (`officer.did`, `officer.knack`): officers get 8% better at what they've really done: walls, holding, high ground, outlaws, long odds, the van. The first two they earn, two at most.
+- **Standards** (`company.std`, `stdLost`, `prize`): a veteran company carries one. It can be taken in a beating (5% worse until it's home), and someone wants to go back for it. Take a great house's and you say where it ends up. One lost every 10-21 years, one won every 12-15.
+- **Orders of march** (`s.rosters`, three by name): recalling one says who isn't there and why. It never puts anybody else in their place.
+- **Barracks**: garrison first, and which company new men join (`company.fill`). **Return dates** on every campaign.
+- Climb over 40 lives against 5.3.0: reached lord 36 and 32, both by season 26; dead 7 and 9.
+- Also fixed (both live too): "50 seasons" spilling out of the Food tile, a missing space after a legend's name.
+- Tests: `tests/command.js` (rules, in the gate), seven new screens in `tests/roster.js`, `tools/linesim.js`.
+
 ## v5.3.0 • People shaped by service (second candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. Three new rule modules, last in load order: `service.js`, `wars.js`, `towns.js`.
