@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.5.0";              // keep in step with sw.js
+const APP_VERSION = "v5.7.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1479,13 +1479,21 @@ function handle(a, d, el) {
     }
     case "slotload": DB.get("slot" + d.n).then(v => { if (!v) return; try { startGame(BL.load(v.json)); toast(`Loaded slot ${d.n}.`); } catch (e) { toast("Couldn't load that slot."); } }); return;
     case "export": {
+      s.bkp = { t: s.turn, d: BL.date(s), how: "file" };
       const blob = new Blob([BL.serialize(s)], { type: "application/json" }), url = URL.createObjectURL(blob), a2 = document.createElement("a");
       a2.href = url; a2.download = `bloodline-${s.hero.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-year-${s.year}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-      toast("Backup downloaded."); return;
+      toast("Backup downloaded."); if (V.sheet === "saves") rerender(true); return;
     }
-    case "copysave": { const t = BL.serialize(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Save copied."), () => toast("Couldn't copy. Use Export instead.")); return; }
+    case "copysave": { const was = s.bkp; s.bkp = { t: s.turn, d: BL.date(s), how: "copy" }; const t = BL.serialize(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { toast("Save copied."); if (V.sheet === "saves") rerender(true); }, () => { if (was) s.bkp = was; else delete s.bkp; toast("Couldn't copy. Use Export instead."); }); return; }
     case "importtext": if (V.importText.trim()) importSave(V.importText); return;
   }
+}
+// v5.6.0: why a repeated action stopped, in a sentence (it said "Stopped early" for most of these)
+const STOP_WHY = { rank: "You've grown stronger.", suspicion: "People are starting to talk.", money: "You can't pay full wages.", food: "The food ran out.", war: "There's news of war.", trouble: "There's trouble at one of your keeps.", title: "You've a new title.", reveal: "The secret is out.", event: "Something happened." };
+function stopWhy(s, id) {
+  if (s.pending) return s.pending.type === "fight" ? "You've a fight on your hands." : s.pending.type === "battle" ? "There's a battle to fight." : "Somebody needs an answer.";
+  if (s.stop) return STOP_WHY[s.stop] || "Something happened.";
+  const A = BL.actions(s).find(a => a.id === id); return A && !A.ok && A.why ? A.why : "Something else needs doing first.";
 }
 function runAction(id, opt, repeat, toRank=false) {
   const rank=()=>id==="train_sword"?BL.swordRank(S):BL.artRankRaw(S);
@@ -1507,7 +1515,7 @@ function runAction(id, opt, repeat, toRank=false) {
     }
     s.sys = acc.filter(x => x.sys).map(x => x.t); s.report = acc.filter(x => !x.sys).map(x => x.t);
     if (n > 1) s.repDate = `${n} seasons, to ${BL.date(s)}`;
-    if (n < repeat && !s.dead) toast(s.pending ? "Something needs you." : s.stop === "rank" ? "You've grown stronger." : s.stop === "suspicion" ? "People are starting to talk." : s.stop === "money" || s.stop === "food" ? "Your company is in trouble." : "Stopped early.");
+    if (n < repeat && !s.dead) toast(`${stopWhy(s, id)} ${n < 1 ? "" : `Stopped after ${n} of ${repeat} seasons.`}`.trim());
     if (V.tab !== "home") V.tab = "home";
   } else BL.act(s, id, opt);
   if (s.pending && s.pending.type === "fight") SFX.clash();

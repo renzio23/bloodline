@@ -1,6 +1,6 @@
 # Bloodline
 
-**v5.2.1 • Promises kept.** A button now does what it promises, and a child you keep from a pledge grows up in your hall. From v5.2.0: See next season's gold and food before it comes. Lend to named people and collect in more than gold. Grant land on your own terms, and build great works that bring people to your door. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
+**v5.6.0 • The Ultimate Update.** Captains whose deaths leave a gap, and veterans who remember what you asked of them. A council that disagrees, a Church and a King who want things, and a Chronicle that doesn't always tell the truth. A crown with strings, a North that has to be convinced, blades that remember who carried them, and a map that shows what happened. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
 
 A text-only medieval dynasty RPG for your phone. Start as a nobody at sixteen, make a secret pact for forbidden power, and climb from sellsword to lord to king, while an army of the dead waits in the dark for your call. When you die, you carry on as your heir. There is no ending.
 

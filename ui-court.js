@@ -309,7 +309,7 @@ function mindCard(s) {
   const h = s.hero, raw = C.MIND_XP.filter(x => h.mind >= x).length - 1, next = C.MIND_XP[raw + 1];
   return `<div class="card"><h2>The Mind <span class="pill hollow">${R[r]}</span></h2>
     <div class="barrow"><span>${next ? `To ${R[raw + 1]}` : "Mastered (for now)"}</span><b>${next ? `${fmt(h.mind - C.MIND_XP[raw])} / ${fmt(next - C.MIND_XP[raw])}` : fmt(h.mind)}</b></div>${bar(h.mind - C.MIND_XP[raw], next ? next - C.MIND_XP[raw] : 1, "#5fa8c9")}
-    ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[r]}. Seek lore.</p>` : ""}
+    ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your lore only allows ${R[r]}.</p>${BL.actions(s).some(a => a.id === "seek" && a.ok) ? `<button class="btn" data-a="act" data-id="seek"><b>Seek lore</b><span>What's holding the next rank back.</span></button>` : ""}` : ""}
     ${mindPupLine(s)}
     ${fold("mindpowers", "Powers", C.MIND.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b>${i <= r && BL.mast && BL.mast(s, "mind", i) ? ` <span class="pill good">mastered +${BL.mast(s, "mind", i)}</span>` : ""} <span class="muted">${m.passive ? "Always on." : `${BL.mindCost ? BL.mindCost(s, i) : m.mana} mana.`} ${esc(m.desc)}</span></p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Strong-willed people may feel you there: they'll like you less, and it adds suspicion (more once the inquisitors are near).</p>`)}
     <button class="btn center hollow" data-a="mindopen"><b>Use the Mind</b></button></div>`;
@@ -526,7 +526,7 @@ function wildsCard(s) {
 // v5.5.0: who believes it, and what can be done before it comes
 function northRow(s) {
   if (!BL.nthOpen || !s.realm || s.title < 4 || !(BL.nthOpen(s) || BL.gloamActive(s))) return ""; const H = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length), y = H.filter(h => BL.belief(s, h) >= 2).length, J = s.nth && s.nth.job;
-  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${y} of ${H.length} great houses believe in it${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
+  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${H.length ? `${y} of ${H.length} great houses believe in it` : "No great house has a wall left but yours"}${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
 }
 function sheetNorth(s) {
   const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, Z = s.nth || { done: {} }, H = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).sort((a, b) => BL.belief(s, b) - BL.belief(s, a)), open = BL.nthOpen(s), who = BL.nthWho(s), w = who.find(p => String(p.id) === String(V.nthWho)) || who[0], pick = V.nthDo && C.NTH[V.nthDo] && !BL.nthWhy(s, V.nthDo) ? V.nthDo : null;

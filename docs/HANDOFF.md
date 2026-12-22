@@ -2,7 +2,16 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.5.0 • The North, a lent crown, the dead at the door (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.6.0 • A map that changes with the world (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
+
+Save schema stays at 2. No new rule modules; contains 5.3.0 to 5.5.0. No major art: that's Renzio's.
+
+- **The map shows what happened** (`map.js` `holdSigns`, `wideSigns`, `signKey`), small, in the map's own ink, same layout: burnt fields (fading as they mend), siege smoke, a crane where your masons work, a spire for a great work, frost where the dead hold, crossed swords on a seat at war with you, a clasped ring on an ally's, the pass if you brought it down, a light beyond the Teeth. The legend names only what's on it now. What another house is building isn't shown.
+- **Usability**: keeps and towns in Find; a line saying when this life last left the phone (`s.bkp`, kept in the save); a repeated action says why it stopped and after how many seasons; Seek lore from the rank lock on Necromancy and the Mind; section pills and "i" buttons answer over 44 px and look the same; "swords" beside each house's number; list text no longer touches its red line; two ranks gained at once are one card.
+- Not needed: a recap when you come back (2.7.7 has it), Chronicle filters (5.1.0 has them).
+- Test: `tests/worldmap.js` (phone, in the gate).
+
+## v5.5.0 • The North, a lent crown, the dead at the door (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Five new rule modules, last in load order: `lent north shade steel home`. Contains 5.3.0, 5.3.1 and 5.4.0.
 
@@ -11,11 +20,12 @@ Save schema stays at 2. Five new rule modules, last in load order: `lent north s
 - **The dead at a child's door** (`shade.js`, `s.shade`). A named dead stops the first assassin who comes for that child. The child asks. When the child rules, he's still there, or there's a pair of boots. An officer who served under a man you've since raised may meet him on the wall.
 - **A blade's life** (`steel.js`, `s.steel`). Who carried it, battles won in whose hand, who took it from whom, from now on. Someone whose family it was may come and ask (one a ruler, three tellings). It can be buried with a ruler, and dug up again.
 - **Home again** (`home.js`, `s.home`). A keep you held, lost and won back asks who opened the gate. Losing the last one now has a scene in front of 5.1's exile (same houses, same terms, one record), and the hills are lit when you've a roof again.
-- Numbers: roads to the crown over 16 lives of 100 years: offered to 10, crowned for it 10, crowned another way 3; three promises each; at the first vote on the heir 6 kept it and 2 gave it back. Scenes a year 9.8 as a lord and 10.6 as king (5.4: 9.5-10.5 and 8.7-11.2); 13% of seasons with nothing at all. Climb over 10 lives: lord by season 21, high lord by 28-34.
+- Numbers: roads to the crown over 16 lives of 100 years: offered to 10, crowned for it 10, crowned another way 3; three promises each; at the first vote on the heir 6 kept it and 2 gave it back. Scenes a year 9.8 as a lord and 10.6 as king (5.4: 9.5-10.5 and 8.7-11.2); 13% of seasons with nothing at all. Climb over 10 lives: 7 reached lord, median season 31 (50 lives on 5.6.0: 40 reached lord, season 22-30; live 41, season 27-38).
 - **Old bugs found, live since before 5.2.1:** winning battles against the Gloam earned no credit (the line had been swallowed by a comment since v2.8.30); "Summon the Unburied" could be offered when the only dead left were wounded or away, and then did nothing, and a battle they fought without you was left half finished (`tests/summon.js` fails on 5.2.1, passes here).
+- Found by reading four lives before release: a child ruler told about "when you were a child" (the dead one now waits until they're grown), "0 of your men", "a son,,", empty rents ending ": .", titles starting in small letters. `talecheck` now fails on the first four kinds.
 - Tests: `tests/lent.js north.js shade.js steel.js home.js summon.js` (rules), `tests/legacy.js` (phone).
 
-## v5.4.0 • Politics, households, story (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.4.0 • Politics, households, story (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Eleven new rule modules, last in load order: `council life accounts hierarch royal locals kin echoes cases retold rites`. Contains 5.3.0 and 5.3.1.
 
@@ -35,7 +45,7 @@ Save schema stays at 2. Eleven new rule modules, last in load order: `council li
 - Bugs found and fixed before anyone met them: the King's eye read zero for everyone; burnt farmland stopped being recorded; the shared limit used a name the door already had. `tools/modcheck.js` now fails on the first two kinds. Paragraph breaks in scenes now show (they'd never shown).
 - Tests: a rule test per module (`tests/NAME.js`), `tests/politics.js` (phone).
 
-## v5.3.1 • Who stands where (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.3.1 • Who stands where (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. One new rule module, last in load order: `command.js`. Goes out after 5.3.0, or instead of it (it contains it).
 
@@ -48,7 +58,7 @@ Save schema stays at 2. One new rule module, last in load order: `command.js`. G
 - Also fixed (both live too): "50 seasons" spilling out of the Food tile, a missing space after a legend's name.
 - Tests: `tests/command.js` (rules, in the gate), seven new screens in `tests/roster.js`, `tools/linesim.js`.
 
-## v5.3.0 • People shaped by service (second candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.3.0 • People shaped by service (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Three new rule modules, last in load order: `service.js`, `wars.js`, `towns.js`.
 

@@ -79,6 +79,34 @@ function geo() {
 const castleD = (x, y, s) => `M${x - s},${y + s} V${y - s * .3} h${s * .45} V${y - s} h${s * .45} V${y - s * .55} h${s * .2} V${y - s} h${s * .45} V${y - s * .3} h${s * .45} V${y + s}Z`;
 const towerD = (x, y, s) => `M${x - s * .6},${y + s} V${y - s * .7} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} V${y + s}Z`;
 const roofD = (x, y, s) => `M${x - s},${y + s * .8} V${y - s * .1} L${x},${y - s} L${x + s},${y - s * .1} V${y + s * .8}Z`;
+/* v5.6.0 (Renzio: "a map that changes with the world"): what has happened to a place is drawn on it, small, in the map's own ink.
+   Only what the ruler can already see on that keep's page or in the news. */
+function holdSigns(s, id) {
+  const r = s.realm.hold[id], out = [], W = r.work, fallen = BL.isFallen && BL.isFallen(s, id);
+  if ((r.scar || 0) >= 0.08) out.push("burnt"); if (s.realm.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) out.push("smoke");
+  if (!fallen && r.liege === "you" && ((W && !W.done && !W.hold) || Object.values(r.build || {}).some(b => b && b.left))) out.push("building"); if (W && W.done && !fallen) out.push("great"); if (fallen) out.push("frost");
+  if (C.HOLDINGS[id].seat && C.HOUSES[r.liege]) { const h = r.liege; if (s.realm.houses[h] && s.realm.houses[h].war) out.push("war"); else if (BL.isAlly && BL.isAlly(s, h)) out.push("ally"); }
+  return out;
+}
+const SIGN_NAMES = { burnt: "burnt fields", smoke: "siege smoke", building: "a crane where masons work", great: "a spire for a great work", frost: "frost where the dead hold", war: "crossed swords on a seat at war with you", ally: "a clasped ring on an ally's seat", rocks: "the pass brought down", light: "a light beyond the Teeth" };
+function wideSigns(s) { const N = s.nth || {}; return (N.shut ? ["rocks"] : []).concat(N.light && (N.light.st === "left" || N.light.st === "sent") ? ["light"] : []); }
+function signKey(s) { const on = new Set(wideSigns(s)); for (const id in s.realm.hold) for (const k of holdSigns(s, id)) on.add(k); return Object.keys(SIGN_NAMES).filter(k => on.has(k)).map(k => SIGN_NAMES[k]); }
+function signsUnder(s, id, x, y) {   // on the ground, behind the keep
+  const L = holdSigns(s, id), a = Math.min(1, 0.5 + (s.realm.hold[id].scar || 0) * 1.6); let m = "";
+  if (L.includes("frost")) m += `<circle cx="${x}" cy="${y}" r="17" fill="url(#frost)"/>`;
+  if (L.includes("burnt")) m += `<g opacity="${a.toFixed(2)}"><ellipse cx="${x - 1}" cy="${y + 8}" rx="11" ry="4.2" fill="#120e0c" opacity=".72"/><path d="M${x - 9},${y + 7} h5 M${x - 7},${y + 9} h6 M${x - 1},${y + 10.4} h6 M${x + 3},${y + 7.6} h5" stroke="#4a3527" stroke-width=".7"/><circle cx="${x - 6}" cy="${y + 8}" r=".7" fill="#d9713a"/><circle cx="${x + 5}" cy="${y + 9}" r=".6" fill="#d9713a"/></g>`;
+  return m ? `<g pointer-events="none" data-sign="${L.join(" ")}">${m}</g>` : "";
+}
+function signsOver(s, id, x, y) {
+  const L = holdSigns(s, id); let m = "";
+  if (L.includes("smoke")) m += `<path d="M${x + 2},${y - 5} c-2.5,-3 2.6,-4.5 .4,-8 c-1.6,-2.8 1.8,-4 .6,-7" fill="none" stroke="#b9b2b6" stroke-width="1.7" stroke-linecap="round" opacity=".55"/><path d="M${x - 2.6},${y - 4.6} c-1.8,-2.6 1.8,-3.6 .2,-6.4" fill="none" stroke="#8d868b" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>`;
+  if (L.includes("building")) m += `<path d="M${x - 9},${y + 5} V${y - 7} M${x - 11.5},${y - 5.2} L${x - 3.6},${y - 7.6} M${x - 9},${y - 8.6} L${x - 3.6},${y - 7.6} M${x - 4},${y - 7.4} v3.4" fill="none" stroke="#0b0a0d" stroke-width="2"/><path d="M${x - 9},${y + 5} V${y - 7} M${x - 11.5},${y - 5.2} L${x - 3.6},${y - 7.6} M${x - 9},${y - 8.6} L${x - 3.6},${y - 7.6} M${x - 4},${y - 7.4} v3.4" fill="none" stroke="#dcc79a" stroke-width=".8"/><rect x="${x - 5.3}" y="${y - 4.2}" width="2.6" height="2" fill="#dcc79a" stroke="#0b0a0d" stroke-width=".4"/>`;
+  if (L.includes("great")) m += `<path d="M${x - 9.6},${y + 5} v-6 l1.8,-5.4 l1.8,5.4 v6z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".7" stroke-linejoin="round"/>`;
+  if (L.includes("war")) m += `<path d="M${x - 3.4},${y - 15.5} l6.8,6 M${x + 3.4},${y - 15.5} l-6.8,6" stroke="#0b0a0d" stroke-width="2.4" stroke-linecap="round"/><path d="M${x - 3.4},${y - 15.5} l6.8,6 M${x + 3.4},${y - 15.5} l-6.8,6" stroke="#ea6767" stroke-width="1.1" stroke-linecap="round"/>`;
+  if (L.includes("ally")) m += `<circle cx="${x - 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#0b0a0d" stroke-width="2"/><circle cx="${x + 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#0b0a0d" stroke-width="2"/><circle cx="${x - 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#8fd19a" stroke-width=".9"/><circle cx="${x + 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#8fd19a" stroke-width=".9"/>`;
+  return m ? `<g pointer-events="none" data-sign="${L.join(" ")}">${m}</g>` : "";
+}
+const wideArt = s => { const L = wideSigns(s); return (L.includes("rocks") ? `<g pointer-events="none" data-sign="rocks"><path d="M205,66 l3,-4.4 l3.4,1 l2.2,-3.2 l3.6,1.6 l1.4,5z" fill="#8a828e" stroke="#141217" stroke-width=".7" stroke-linejoin="round"/><path d="M209,66 l1.4,-2 M214,66 l.4,-2.8" stroke="#3c3740" stroke-width=".6"/></g>` : "") + (L.includes("light") ? `<g pointer-events="none" data-sign="light"><circle cx="264" cy="42" r="5" fill="#ffd98a" opacity=".16"/><path d="M262.9,46 v-3.4 h2.2 v3.4z" fill="#4a4550"/><circle cx="264" cy="41.6" r="1.25" fill="#ffd98a"/></g>` : ""); };
 function realm(s, sel, focus, highlights) {
   const R = s.realm, you = youColor(s), G = geo();
   const teeth = [[40, 70], [150, 62], [300, 55], [335, 80]];
@@ -100,7 +128,7 @@ function realm(s, sel, focus, highlights) {
       : H.kind === "castle" ? `<path d="${castleD(x, y, H.seat ? 5.4 : 4.2)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>${H.seat ? `<path d="M${x},${y - 5.4} v-4.2 l3.2,1.1 l-3.2,1.1" fill="${col}" stroke="${stroke}" stroke-width=".5"/>` : ""}`
       : H.kind === "town" ? `<path d="${roofD(x - 1.6, y + .6, 3)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${roofD(x + 2.2, y - .4, 2.6)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`
       : `<path d="${towerD(x, y, 4)}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-    m = `<circle cx="${x}" cy="${y}" r="8" fill="transparent"/>` + m;   // a finger-sized target
+    m = `<circle cx="${x}" cy="${y}" r="10" fill="transparent"/>` + signsUnder(s, id, x, y) + m + signsOver(s, id, x, y);   // a finger-sized target; v5.6.0: and what has happened there
     if (r.trouble) m += `<text x="${x + 5.5}" y="${y - 4}" class="mwarn">!</text>`;
     if (R.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) m += `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#ea6767" stroke-width="1.3" stroke-dasharray="2 2"/>`;
     if (fallen) m += `<circle cx="${x}" cy="${y}" r="8.5" fill="#9aa4ad" fill-opacity=".18" stroke="#9aa4ad" stroke-width=".8"/>`;
@@ -117,7 +145,8 @@ function realm(s, sel, focus, highlights) {
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">
   <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff12" stroke-width="2"/></pattern>
   <radialGradient id="sea" cx="45%" cy="50%" r="75%"><stop offset="0" stop-color="#18283a"/><stop offset="1" stop-color="#0a1219"/></radialGradient>
-  <radialGradient id="land" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3a3628"/><stop offset="1" stop-color="#2a2720"/></radialGradient></defs>
+  <radialGradient id="land" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3a3628"/><stop offset="1" stop-color="#2a2720"/></radialGradient>
+  <radialGradient id="frost"><stop offset="0" stop-color="#d3dde4" stop-opacity=".5"/><stop offset=".6" stop-color="#b4c1ca" stop-opacity=".24"/><stop offset="1" stop-color="#b4c1ca" stop-opacity="0"/></radialGradient></defs>
   <rect width="360" height="440" fill="url(#sea)"/>
   <path d="${G.waves}" fill="none" stroke="#5d7f9a" stroke-width=".5" opacity=".45" pointer-events="none"/>
   <path d="${all}${G.wild.d}" fill="none" stroke="#2f5670" stroke-width="7" stroke-linejoin="round" opacity=".35" pointer-events="none"/>
@@ -131,6 +160,7 @@ function realm(s, sel, focus, highlights) {
   <path d="${C.RIVER}" fill="none" stroke="#6a9cc2" stroke-width="1.8" stroke-linecap="round" opacity=".9" pointer-events="none"/>
   ${borders}
   <path d="${peaks}" fill="#6a6370" stroke="#141217" stroke-width=".6" stroke-linejoin="round" pointer-events="none"/>
+  ${wideArt(s)}
   <text x="190" y="32" class="mwild" text-anchor="middle">Beyond the Teeth</text>
   ${s.dark && s.dark.come && !s.dark.broken ? `<text x="190" y="48" class="mwild" text-anchor="middle" fill="#b9c2ca">${esc(C.DARK_NAME.replace(/^the /, "The "))} ${s.dark.lost ? "holds the realm" : "comes south"}</text>` : ""}
   ${labels}${marks}
@@ -481,5 +511,5 @@ function startReplays(s, motion) {
 }
 function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }
 function replayAgain(id) { delete RP.done[id]; }
-window.BLM = { realm, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
+window.BLM = { realm, signKey, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
 })();

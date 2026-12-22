@@ -6,6 +6,7 @@
 - [x] **5.0.0**: honest actions and battle counts, minor rulers and inheritance fixed, portable saves, the Home seal, oaths that outlive their maker, winter petitions, regents who teach, royal service, northern aid, War and recruiting controls, searchable history, first phone redesign.
 - [x] **5.1.0**: seasonal woodcuts and heraldry, atlas lenses, Chronicle filters, grants by a child ruler, apprenticeships, a captain's company record surviving a land grant, disputed successions, postwar audience, hall endowments, the Wolfgap follow-up, inherited claims, royal guard roster.
 - [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
+- [x] **5.3.0 to 5.6.0**: released together as 5.6.0 (`72a8d24`), 22 Dec 2026.
 
 ## 5.2.1 (released 22 Dec 2026)
 - [x] A debt bought back and sealed can't be sold again (`debts.js`).
@@ -13,11 +14,11 @@
 - [x] Scene balance: loans about half as often, land about three times as often, never nagging (`debts.js`, `estates.js`).
 - [x] Every 5.2 choice checked against its code; `lord.held` was written in four files and read by nothing. `tests/promises.js`, in the gate.
 
-## 5.3.1 (candidate, see NOW.md)
+## 5.3.1 (released 22 Dec 2026, in 5.6.0)
 - [x] The van and the reserve, knacks from recorded service, standards lost and won, three orders of march, garrison first and a chosen company for new men, return dates (`command.js`, `tests/command.js`, `tools/linesim.js`).
 - Declined, with reasons, in `DECISIONS.md`.
 
-## 5.3.0 (second candidate ready, waiting for "push it")
+## 5.3.0 (released 22 Dec 2026, in 5.6.0)
 - [x] What a job is likely to cost and clear, live on the board (`service.js` `jobForecast`, measured by `tools/jobsim.js`); who hired you, and first employers who return.
 - [x] A captain's death: who follows, what they learned, the empty saddle, the roll. Veterans' memories, promises, old captains' posts, the captains and the heir.
 - [x] A page for every war with an aim and hold, press or pull back (`wars.js`); what a march risks (`tools/marchsim.js`).
@@ -76,11 +77,12 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - [x] **Does the saviour crown beat every other road?** It's still the commonest (10 of 16 bot lives, which always say yes), but it now takes most of a war, asks for three promises, and is voted on when you die (2 of 8 dynasties gave it back).
 - Declined: convoys you steer yourself (they'd repeat the march page); aid as a fifth resource (belief already decides it).
 
-**5.6.0 Art and interaction** (see `VISUAL_SPEC.md`)
-- [ ] Section pills and "i" buttons are under the 44 px touch size everywhere (Back was fixed in 5.1.1).
-- [ ] Every screen revisited with a real task. First: Shadows, late Night, Houses, Garrisons, North, long pickers.
-- [ ] Lore route at a rank lock, reasons when repeated training stops, search by person or place, Chronicle filters, optional recap, clear save and export status.
-- [ ] **Map redraw** (Renzio, 22 Dec). Built: redrawn as a real map in v2.8.27 (coasts, terrain, roads, castle and town marks), zoom in 5.0. Missing: the map changing with the world (war damage, rebuilding, great works, allies, the Gloam). Keep the layout he likes.
+**5.6.0 Usability and the living map** (released 22 Dec 2026)
+- [x] Section pills and "i" buttons answer over 44 px (`index.html`, `tests/worldmap.js`).
+- [~] Screens revisited with a real task on a big late save: Shadows, Night, Houses, Garrisons, North, Lords, Find, Saves. Still to visit: the long pickers (contracts, war).
+- [x] Seek lore at a rank lock, why repeated training stops, search by person or place, backup status. Chronicle filters (5.1.0) and the recap (2.7.7) already existed.
+- [x] **The map changes with the world**: war damage, rebuilding, great works, wars, allies, the Gloam, the pass, the Ninth Tower. Same layout.
+- [ ] Major art changes: Renzio's, with before-and-after screenshots.
 
 **5.7.0 Integration**
 - [ ] Two full critical playthroughs with matched policies, pace and recovery protected, full gate with fixtures, honest release report.

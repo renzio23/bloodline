@@ -30,6 +30,7 @@ function findPeople(s) {
     for (const l of c.lts || []) add(l.name, `lieutenant in ${c.name || "a company"}`, `data-a="capopen" data-id="${c.id}"`);
   }
   for (const [id, r] of Object.entries((s.realm && s.realm.hold) || {})) {
+    if (C.HOLDINGS[id]) add(C.HOLDINGS[id].name, `${(C.KIND_NAMES[C.HOLDINGS[id].kind] || "keep").toLowerCase()}, ${C.PROVINCES[C.HOLDINGS[id].prov].short} · ${r.liege === "you" ? "yours" : C.HOUSES[r.liege] ? HNm2(r.liege) : "nobody's"}`, `data-a="keep" data-id="${id}"`);   // v5.6.0: places too
     const L = r.lord; if (!L || !L.name) continue; const where = C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
     add(L.name, r.liege === "you" ? `your sworn lord, ${where}` : `lord of ${where}${C.HOUSES[r.liege] ? `, sworn to ${HNm2(r.liege)}` : ""}`, r.liege === "you" ? go("court", "lords") : C.HOUSES[r.liege] ? `data-a="lore" data-h="${r.liege}"` : go("realm", "map"));
   }
@@ -43,10 +44,15 @@ function findPeople(s) {
   for (const r of (s.dep && s.dep.rivals) || []) if (!r.done) add(r.name, "your rival (the ledger)", go("court", "shadows"));
   const seen = new Set(); return out.filter(x => { const k = x.name + "|" + x.role; if (seen.has(k)) return false; seen.add(k); return true; });
 }
+// v5.6.0: when this life last left the phone. Kept in the life itself, so it's still true after an import
+function bkpLine(s) {
+  const n = s.bkp ? s.turn - s.bkp.t : 0; if (!s.bkp) return "This life has never been backed up outside the game.";
+  return `Last ${s.bkp.how === "copy" ? "copied" : "exported"} ${n < 1 ? "this season" : n < 8 ? `${n} season${n === 1 ? "" : "s"} ago` : `${Math.floor(n / 4)} years ago`} (${esc(s.bkp.d)}).`;
+}
 function findRows(s, q) {
   q = String(q || "").trim().toLowerCase(); if (q.length < 2) return `<p class="tiny dim">Type two letters or more of a name.</p>`;
   const L = findPeople(s).filter(x => x.name.toLowerCase().includes(q) || x.role.toLowerCase().includes(q));
-  if (!L.length) return `<p class="small dim">Nobody by that name.</p>`;
+  if (!L.length) return `<p class="small dim">Nobody and nowhere by that name.</p>`;
   return L.slice(0, 25).map(x => `<button class="btn" ${x.a}><b>${esc(x.name)}</b><span>${esc(x.role)}</span></button>`).join("") + (L.length > 25 ? `<p class="tiny dim">${L.length - 25} more: type more of the name.</p>` : "");
 }
 // v3.0.7 (Renzio OK'd: "peace on terms"): gold, a keep, a hostage or a marriage
@@ -86,7 +92,7 @@ function sheetPeace(s) {
     ${close}`;
 }
 function sheetFind(s) {
-  return `<h2>Find anyone</h2><input id="findq" type="search" autocomplete="off" placeholder="A name, or a word like Pillar or captain" value="${esc(V.findQ || "")}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0d;color:inherit">
+  return `<h2>Find anyone, anywhere</h2><input id="findq" type="search" autocomplete="off" placeholder="A name, a keep, or a word like captain" value="${esc(V.findQ || "")}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0d;color:inherit">
   <div id="findres" style="margin-top:8px">${findRows(s, V.findQ)}</div><button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
 }
 
@@ -224,9 +230,10 @@ function renderSheet(name) {
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
   } else if (name === "saves") {
-    h = `<h2>Saves</h2><p class="muted small">The game autosaves every season. Slots keep a copy you can go back to. Browsers can clear their storage, so export a backup now and then for a long campaign.</p>
+    h = `<h2>Saves</h2><p class="muted small">The game autosaves as you play. A slot is a copy to go back to. Phones can clear their storage: export a backup now and then.</p>
     ${[1, 2, 3].map(n => { const m = V.slots?.[n]; return `<div class="card"><h2>Slot ${n}</h2><p class="small muted" style="margin:0 0 4px">${m ? `${esc(m.name)}, ${esc(m.title)} · ${esc(m.date)}${m.dead ? " · dead" : ""}` : "Empty"}</p><div class="row">${S ? `<button class="btn center" data-a="slotsave" data-n="${n}"><b>${m?"Replace slot "+n:"Save here"}</b></button>` : ""}${m ? `<button class="btn center" data-a="slotload" data-n="${n}"><b>Load</b></button>` : ""}</div></div>`; }).join("")}
     <div class="card"><h2>Backup file</h2>
+      ${S ? `<p class="small" data-bkp="1" style="margin:0 0 6px">${bkpLine(S)}</p>` : ""}
       ${S ? `<button class="btn" data-a="export"><b>Export this life</b><span>Downloads a .json file you can import later.</span></button><button class="btn" data-a="copysave"><b>Copy save to clipboard</b><span>Paste it into notes as a backup.</span></button>` : ""}
       <label class="lab" for="impfile">Import a backup file</label><input type="file" id="impfile" accept=".json,application/json,text/plain">
       <label class="lab" for="imptext">Or paste a save</label><textarea id="imptext" rows="3" placeholder="Paste the save text here">${esc(V.importText)}</textarea>

@@ -19,9 +19,10 @@ BL.ariseCheck = function (s) {
   const now = snap(s), A = s.ar;
   if (!A) { s.ar = Object.assign(now, { str: [BL.strength(s)] }); s.arise = []; return; }   // old saves and new lives start quiet
   const Q = s.arise = s.arise || [], str = BL.strength(s), last = A.str[A.str.length - 1] || str;
-  const add = (kind, title, line, from, to) => { Q.push({ kind, title, line, from, to, at: s.turn, str0: last, str }); };
+  const add = (kind, title, line, from, to) => { if (kind === "sword" || kind === "necro") { const i = Q.findIndex(q => q.kind === kind); if (i >= 0) { from = Q[i].from; Q.splice(i, 1); } }   // v5.6.0: two ranks before you look are one card, not the same line twice
+    Q.push({ kind, title, line, from, to, at: s.turn, str0: last, str }); };
   if (now.sw > A.sw && now.sw >= 1) add("sword", `Sword: ${R()[now.sw]}`, now.sw >= 5 ? "There is no one left in Thalmere who can teach you anything." : now.sw >= 3 ? "Men who used to frighten you look slow now." : "Your hands know things your head hasn't caught up with.", R()[A.sw], R()[now.sw]);
-  if (now.nr > A.nr && now.nr >= 0) add("necro", now.nr === 0 ? "The Hollow answers" : `Necromancy: ${R()[now.nr]}`, now.nr >= 4 ? "The dead don't obey you any more. They agree with you." : now.nr >= 2 ? "The cold in your hands has a voice now, and it's yours." : "Something below the world turns its head toward you.", A.nr >= 0 ? R()[A.nr] : "none", R()[now.nr]);
+  if (now.nr > A.nr && now.nr >= 0) add("necro", now.nr === 0 ? "The Hollow answers" : `Necromancy: ${R()[now.nr]}`, now.nr >= 5 ? "There's nobody left to ask how it's done." : now.nr >= 4 ? "The dead don't obey you any more. They agree with you." : now.nr >= 2 ? "The cold in your hands has a voice now, and it's yours." : "Something below the world turns its head toward you.", A.nr >= 0 ? R()[A.nr] : "none", R()[now.nr]);
   if (now.title > A.title && now.title >= 3) add("title", C.TITLES[now.title].name, now.title >= 6 ? "Every bell in Kingsreach rings for you." : now.title >= 4 ? "Land under your feet that is yours, and men who kneel on it." : "The companies talk about you now, and they lower their voices.", C.TITLES[A.title].name, C.TITLES[now.title].name);
   if (now.dk > A.dk && A.dk === 0) add("dk", "Arise", "Your first death knight stands up out of the dark, and waits for your word.", "0", "1");
   // v2.8.22 (polish): one card for the beasts, and only for ones that matter (the first great beast, legendary ones), not a
