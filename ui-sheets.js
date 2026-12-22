@@ -872,7 +872,7 @@ function sheetRecap(s) {
     ${s.seals?.exile?row("Exile",esc(BL.exileLine(s))):""}
     ${s.seals?.history[0]?row("Last seal",esc(s.seals.history[0].line)):""}
     ${c ? row("Chapter", `${esc(c.name)}${pin ? `: <b>${esc(pin.name)}</b> <span class="dim">${fmt(pin.now)} / ${fmt(pin.of)}</span>` : ""}`) : ""}
-    ${th ? row("Threat", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${esc(th.word)}</span>`) : ""}
+    ${th ? row("Threat", `${esc(cap1(th.name))} <span class="pill ${oddCls(th.word)}">${esc(th.word)}</span>`) : ""}
     ${s.siege ? row("War", `You're besieging ${esc(HNm(s.siege.target))}.`) : ""}
     ${kids.length ? row("Family", `New this year: ${kids.map(k => esc(k.name)).join(", ")}.`) : ""}
     ${row("Gold", `${fmt(s.gold)}${BL.wages && BL.wages(s) ? ` <span class="dim">(−${fmt(Math.round(BL.wages(s)))} a season)</span>` : ""} · food for ${BL.foodSeasons(s)} season${BL.foodSeasons(s) === 1 ? "" : "s"}`)}

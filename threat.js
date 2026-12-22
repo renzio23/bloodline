@@ -69,8 +69,8 @@ BL.foeStrength = (s, foe) => { const raw = Math.sqrt(Math.max(1, foe.atk) * Math
 BL.threatOdds = (s, foe) => { const r = BL.strength(s) * 1.05 / Math.max(1, BL.foeStrength(s, foe)); return clamp(Math.round(100 / (1 + Math.pow(r, -C.THR_P))), 2, 98); };
 C.THR_P = 8.2;   // v3.3.4: refit (x1.05, 5.5 -> 8.2) once momentum came quicker; threatsim mean miss 9.8 -> ~6
 BL.oddsWord = p => BL.oddsLabel(p);   // v5.7.0: the same word for the same chance as the job board
-BL.threat = s => { const T = TH(s), c = T.cur; if (!c) return null; const D = C.THREATS[c.id], foe = BL.threatFoe(s, c.id), odds = BL.threatOdds(s, foe);
-  return { id: c.id, name: D.name, who: D.who, you: BL.strength(s), them: BL.foeStrength(s, foe), odds, word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };
+BL.threat = s => { const T = TH(s), c = T.cur; if (!c) return null; const D = C.THREATS[c.id], foe = BL.threatFoe(s, c.id), kid = BL.minor(s) && BL.standBest ? BL.standBest(s) : null, odds = kid ? Math.round(kid.odds(foe) * 100) : BL.threatOdds(s, foe);   // v5.7.0: a child doesn't face it; the best sword in the house does
+  return { id: c.id, name: D.name, who: D.who, by: kid ? kid.name : "", you: kid ? kid.str : BL.strength(s), them: BL.foeStrength(s, foe), odds, word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };
 
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) {
@@ -92,15 +92,15 @@ BL.realmSeason = function (s) {
 };
 BL.threatFace = s => { if (!TH(s).cur || s.pending) return false; X.openEvent(s, "thr_face"); return !!s.pending; };
 
-const strLine = s => { const t = BL.threat(s); return t ? `Your strength ${fmt(t.you)}; theirs ${fmt(t.them)}. ${t.word} (about ${t.odds}% to win).` : ""; };
+const strLine = s => { const t = BL.threat(s); return t ? `${t.by ? `You're ${s.hero.age}, so ${t.by} would go. Strength ${fmt(t.you)}` : `Your strength ${fmt(t.you)}`}; theirs ${fmt(t.them)}. ${t.word} (about ${t.odds}% to win).` : ""; };
 ev({ id: "thr_appear", valid: s => !!TH(s).cur, title: s => C.THREATS[TH(s).cur.id].name,
   text: s => `${C.THREATS[TH(s).cur.id].intro} ${strLine(s)}`,
   choices: [{ t: "I'll deal with this", hint: "Face them when you're ready: on Home, or in the Chronicle's chapter card.", go(s) { return `${cap(C.THREATS[TH(s).cur.id].name)} is ${C.THREATS[TH(s).cur.id].who}. Every two years you leave this be, it costs you something.`; } }] });
 ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s).cur.id].name}`,
-  text: s => `${strLine(s)} This is a real fight: if you lose, you may die. You can still run or yield once it starts.`,
+  text: s => `${strLine(s)} ${BL.minor(s) ? "Whoever goes may not come back in one piece." : "This is a real fight: if you lose, you may die. You can still run or yield once it starts."}`,
   choices: [
-    { t: "Fight", hint: s => { const t = BL.threat(s); return `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
-      go(s, h) { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); return "Then it's now."; } },
+    { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
+      go(s, h) { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); return BL.minor(s) ? "" : "Then it's now."; } },
     { t: "Pay them to go quiet", hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
       go(s) { s.gold -= g(s, 20); const c = TH(s).cur; c.left = s.turn + 12; c.nx = s.turn + 12; return `The gold buys silence, for now. ${cap(C.THREATS[c.id].name)} will be back.`; } },
     { t: "Not yet", go(s) { return "You'll be stronger. You have to be."; } }],
@@ -110,7 +110,8 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
       const ago = BL.strengthAgo(s, 4), was = 100 / (1 + Math.pow(ago / Math.max(1, d.them || 1), -C.THR_P)) < 40;   // a year ago you'd have had under 40%
       X.chron(s, `${BL.heroName(s)} killed ${D.name}, ${D.who}.`, true);
       if (s.origin && C.THR_RAISE[id]) s.queue.push("thr_raise:" + id);   // v2.6.2 (Renzio): a necromancer can raise what he kills
-      return `${cap(D.name)} is dead.${was ? " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
+      return `${cap(D.name)} is dead.${was ? BL.minor(s) ? "" : " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
+    if (BL.minor(s)) return `${cap(D.name)} doesn't ask who you are. ${cap(D.name)} asks how old.`;
     if (r === "fled") return `You get away. ${cap(D.name)} lets you go, laughing.`;
     return `You live. ${cap(D.name)} doesn't bother to finish it: you weren't worth it. Yet.`;
   } });

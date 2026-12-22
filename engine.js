@@ -1723,11 +1723,11 @@ function endSeason(s) {
   const need = hired ? 1 : BL.foodNeed(s);
   if (s.orders.autobuy && s.food < BL.foodNeed(s) * 2) { const n = BL.buyFood(s, BL.foodNeed(s) * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
   // v5.7.0: food is bought before the rents come in, as wages were (v2.8.23): the order may buy this season's meals against them, so a lord with the income never starves his men for the timing
-  if (s.orders.autobuy && s.food < need && BL.foodOnRents(s) >= 0) { const n = Math.ceil(need - s.food), cost = Math.ceil(n * BL.foodPrice(s)); s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); }
+  if (s.orders.autobuy && s.food < need && s.title >= 4 && s.realm) { const short = Math.ceil(need - s.food), p = BL.foodPrice(s), n = Math.min(short, Math.floor((BL.foodOnRents(s) + Math.ceil(short * p)) / p)), cost = Math.ceil(n * BL.foodPrice(s)); if (n > 0) { s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); } }
   if (s.food >= need) s.food -= need;
   else {
-    s.food = 0;
-    if (men) { for (const c of s.companies) c.men = Math.floor(c.men * 0.85); s.companies = s.companies.filter(c => c.men > 0); say(s, "There wasn't enough food. Hungry men deserted (15%)."); s.stop = s.stop || "food"; }
+    const lack = clamp((need - s.food) / need, 0, 1), go = clamp(0.15 * lack, 0.02, 0.15), fed = Math.round((1 - lack) * 100); s.food = 0;   // v5.7.0: in proportion, as unpaid wages are; it was 15% for a single missing sack
+    if (men) { for (const c of s.companies) c.men = Math.floor(c.men * (1 - go)); s.companies = s.companies.filter(c => c.men > 0); say(s, `There wasn't enough food${fed > 0 ? `, only ${fed}% of it` : ""}. Hungry men deserted (${Math.round(go * 100)}%).`); s.stop = s.stop || "food"; }
     else { s.hero.hp = Math.max(1, s.hero.hp - 5); say(s, "You went hungry this season."); }
   }
   // recovery
@@ -1832,6 +1832,7 @@ BL.choose = function (s, i) {
   const depth = s.stack.length;
   let res = "";
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
+  if (p.data && p.data.stood) { res = [res, p.data.stood].filter(Boolean).join(" "); delete p.data.stood; }   // v5.7.0: fought for a child
   p.result = up1(clean(BL.htext(s, res || "")));
   if (p.result) say(s, `${p.title}: ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
@@ -1852,7 +1853,10 @@ BL.die = die;
 /* ---------- helpers exposed to events ---------- */
 const H = {
   C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
-  fight(s, key, scale, intro, ev, data) { startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+  fight(s, key, scale, intro, ev, data) {
+    // v5.7.0: a child doesn't duel grown men (seen: a lord of eight answering an insult at dawn): the best sword in the house goes instead, and it's settled at once
+    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}) }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
+    startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {

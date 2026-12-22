@@ -92,7 +92,7 @@ const BACK = {
 };
 B.caseBack = (s, r) => (BACK[r.k] || [])[r.c] || null;
 const R = s => (s.cases || []).find(r => r.n === +(s.evArg || [])[0]), txt = (x, p) => typeof x === "function" ? x(p) : x;
-ev({ id: "case_back", wait: 1, valid: s => { const r = R(s); return !!(r && !r.done && B.caseBack(s, r)); }, title: s => txt(B.caseBack(s, R(s))[0], R(s)), text: s => { const r = R(s); return `${r.d}, in your hall, ${Math.max(1, Math.floor((s.turn - r.t) / 4))} year${s.turn - r.t >= 8 ? "s" : ""} ago.\n\n${txt(B.caseBack(s, r)[1], r)}`; },
+ev({ id: "case_back", wait: 1, valid: s => { const r = R(s); return !!(r && !r.done && B.caseBack(s, r)); }, title: s => txt(B.caseBack(s, R(s))[0], R(s)), text: s => { const r = R(s), o = B.ruledThen(s, r.t), O = o && o.name.split(" ")[0]; return `${r.d}, in ${o ? "this" : "your"} hall, ${Math.max(1, Math.floor((s.turn - r.t) / 4))} year${s.turn - r.t >= 8 ? "s" : ""} ago.${o ? ` People say "you", and they mean ${O}. You've stopped correcting them.` : ""}\n\n${txt(B.caseBack(s, r)[1], r)}`; },
   choices: s => { const r = R(s); if (!r) return [{ t: "Go on", go: () => "" }]; return B.caseBack(s, r).slice(2).map(o => ({ t: txt(o[0], r), hint: txt(o[1], r), req: o[4] || undefined, go: s2 => { const q = R(s2); q.done = s2.turn; o[2](s2, q); return txt(o[3], q); } })); } });
 B.caseSeason = function (s) {
   const L = s.cases; if (!L || !L.length || !B.doorFree(s) || s.turn - (s.caseAt ?? -99) < 10 || s.queue.some(q => /^case_/.test(q)) || !chance(s, 0.3)) return;

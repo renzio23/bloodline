@@ -265,7 +265,7 @@ X.ACT.feast = function (s) {
   for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 2, -100, 100);
   const lines = [`A feast in your hall: ${fmt(c)} gold of meat, wine and music. Your lords drink your health (+5 each). ${gain(s, { renown: 2 })}.`];
   const ag = BL.sworn(s).filter(id => LORD(s, id).agenda);
-  if (ag.length) lines.push(`Over the wine, ${ag.length === 1 ? BL.agendaText(s, ag[0]) : `${ag.length} of your lords tell you what they want`}.`);
+  if (ag.length) lines.push(`Over the wine, ${ag.length === 1 ? BL.agendaText(s, ag[0]) : `${ag.length} of your lords tell you what they want`}`.replace(/\.*$/, "."));
   say(s, lines.join(" "));
   if (chance(s, plotHeat(s))) { D.st.plots++; s.queue.unshift("feast_plot:" + pick(s, ["poison", "insult", "whisper"])); }
 };

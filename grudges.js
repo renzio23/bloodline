@@ -69,21 +69,22 @@ const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs.apply(this, arguments); try { grSeason(s); } catch (e) { /* a grudge never breaks a season */ } };
 
 const GR = s => s.grd && s.grd.list.find(x => x.id === +arg(s));
+const told = (s, d) => { const o = BL.ruledThen(s, d.at); return o ? Object.assign({}, d, { old: o.name.split(" ")[0] }) : d; };   // v5.7.0: an heir is told whose doing it was (words only)
 const parent = d => d.sex === "f" ? "mother" : "father";
 const childOf = k => k.sex === "f" ? "daughter" : "son";
-const why = d => d.why === "took" ? `the ${childOf(d.kid)} whose ${parent(d)}, ${d.lord}, lost ${hm(d.hold)} to you` :
-  d.why === "broke" ? `the ${childOf(d.kid)} whose ${parent(d)}, ${d.lord}, you made kneel in the mud` :
-  `of House ${C.HOUSES[d.house] ? C.HOUSES[d.house].name : d.fam}, which you shamed in front of the realm`;
+const why = d => d.why === "took" ? `the ${childOf(d.kid)} whose ${parent(d)}, ${d.lord}, lost ${hm(d.hold)} to ${d.old || "you"}` :
+  d.why === "broke" ? `the ${childOf(d.kid)} whose ${parent(d)}, ${d.lord}, ${d.old || "you"} made kneel in the mud` :
+  `of House ${C.HOUSES[d.house] ? C.HOUSES[d.house].name : d.fam}, which ${d.old ? `${d.old} shamed` : "you shamed"} in front of the realm`;
 const end = (s, d, how) => { d.done = 1; G(s).st.done++; if (how) chron(s, how); };
 const again = (s, d, add, as) => { d.g = clamp(d.g + add, 0, 100); d.back = s.turn + ri(s, 12, 24); d.as = as || null; };
 const houseOp = (s, d, n) => { const H = d.house && s.realm.houses[d.house]; if (!H) return ""; H.op = clamp(H.op + n, -100, 100); return ` House ${C.HOUSES[d.house].name} ${n > 0 ? "+" + n : "−" + (-n)}.`; };
 
 ev({ id: "grudge_back", valid: s => !!(GR(s) && !GR(s).done && GR(s).kid), title: s => `${GR(s).kid.name} remembers`,
-  text: s => { const d = GR(s), k = d.kid, who = d.why === "shamed" ? `${k.name} ${why(d)},` : `${k.name}, ${why(d)},`, yrs = Math.max(1, Math.round((s.turn - d.at) / 4));
+  text: s => { const d = told(s, GR(s)), k = d.kid, who = d.why === "shamed" ? `${k.name} ${why(d)},` : `${k.name}, ${why(d)},`, yrs = Math.max(1, Math.round((s.turn - d.at) / 4));
     return d.as === "duel" ? `${who} rides into your yard with ${his(k)} ${parent(d)}'s sword on ${his(k)} back. In front of your lords, ${he(k)} throws down a glove. "${yrs === 1 ? "A year" : `${yrs} years`} I've waited. Face me."` :
       d.as === "raid" ? `${who} has come back with hired swords and ${his(k)} family's old banner. Farms are burning along your border, and ${he(k)} wants you to see the smoke.` :
       d.as === "plot" ? `Your steward brings you letters, found on a courier: ${who} has been buying friends at your court for a year. Small things so far. A ledger that doesn't add up, a guard who looks away.` :
-      `${who} comes to your gate unarmed. "My ${parent(d)} hated you until the day ${d.sex === "f" ? "she" : "he"} died. I'd rather not spend my life the same way." ${ucf(he(k))} offers ${his(k)} hand.`; },
+      `${who} comes to your gate unarmed. "My ${parent(d)} hated ${d.old || "you"} until the day ${d.sex === "f" ? "she" : "he"} died. I'd rather not spend my life the same way." ${ucf(he(k))} offers ${his(k)} hand.`; },
   choices: s => { const d = GR(s), k = d.kid;
     if (d.as === "duel") return [
       { t: "Fight", hint: "A duel before your lords. Not to the death.", req: s2 => s2.hero.hp < BL.maxHp(s2) * 0.35 ? "You're too hurt to fight." : null,
