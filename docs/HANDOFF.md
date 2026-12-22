@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.1.1 • Clear consequences (release candidate, not live)
+## v5.1.1 • Clear consequences (released 22 Dec 2026)
 
 Save schema stays at 2. No new core loop: choices now say what they cost before you make them, and the game keeps its word.
 
