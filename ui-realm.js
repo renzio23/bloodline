@@ -3,7 +3,7 @@
    visible to each other), hold only function declarations, and load before ui.js, which runs everything else. */
 "use strict";
 function throneCard(s) {
-  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. ${(() => { const n = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).length; return n ? `${n} great house${n === 1 ? " still holds" : "s still hold"} out against the crown: win ${n === 1 ? "it" : "them"} by war, or summon them to kneel from ${n === 1 ? "its" : "each"} house's page (Favour).` : "Every great house is sworn to you now, and every one of them is counting your mistakes."; })()}</p></div>` : "";
+  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. ${(() => { const n = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).length; return n ? `${n} great house${n === 1 ? " still holds" : "s still hold"} out against the crown: win ${n === 1 ? "it" : "them"} by war, or summon them to kneel from ${n === 1 ? "its" : "each"} house's page (Favour).` : "Every great house is sworn to you now, and every one of them is counting your mistakes."; })()}</p>${lentRow(s)}</div>` : "";
   let t;
   if (K.succ) t = `War of succession. Claimants: ${Object.keys(K.succ.claims).map(c => `<b>${esc(K.succ.claims[c].name)}</b>${K.backing === c ? " (your side)" : ""}`).join(", ")}. About ${K.succ.left} season${K.succ.left === 1 ? "" : "s"} before it's decided.${K.backing === "you" ? ` To win: hold Kingsreach with at least two great houses on your side (now ${BL.acclaimers(s).length}).` : ""}`;
   else if (K.vacant) t = `The throne stands empty. ${s.title >= 5 ? `Take Kingsreach, or win four great houses (now ${BL.acclaimers(s).length}) and they'll offer it to you.` : "A High Lord could take it."}`;
@@ -15,6 +15,18 @@ function temperRow(s) {
   const T = BL.kingTemper && BL.kingTemper(s); if (!T) return "";
   const K = s.crown, M = C.KING_TEMPERS[T], dn = BL.realmDisc(s);
   return `<p class="small" style="margin:8px 0 0"><b>${esc(K.king.name)} ${esc(M.name)}.</b> <span class="muted">${esc(M.d)}</span></p><p class="tiny dim" style="margin:4px 0 0">The realm: ${BL.discWord(dn)} (${dn})${K.rebel ? `. House ${esc(C.HOUSES[K.rebel.h].name)} has risen against him${K.rebel.side === "join" ? ", and you with them" : K.rebel.side === "lead" ? ", and you lead the rising" : K.rebel.side === "loyal" ? "; you stand by the King" : ""}` : dn >= 60 ? ". A great house could rise any season" : ""}.</p>${s.title < 4 ? "" : (() => { const c = BL.cause(s); return `<p class="tiny dim" style="margin:4px 0 0">Your cause against him, if you rose: <b style="color:${c.word === "Righteous" ? "var(--good)" : c.word === "Arguable" ? "var(--gold, #d8ac3c)" : "var(--bad)"}">${c.word}</b> (${c.n}). Why, on the King's eye page.</p>`; })()}`;
+}
+// v5.5.0: a crown the great houses lent, and what was sworn for it
+function lentRow(s) {
+  const L = BL.lentOn && BL.lentOn(s); if (!L) return ""; const V = BL.lentVotes(s), y = V.filter(v => v.yes).length, b = L.terms.filter(t => BL.termState(s, t) === "broke").length;
+  return `<button class="btn" data-a="sheet" data-s="lent" style="margin-top:8px"><b>The crown is lent</b><span>${L.terms.length ? `${L.terms.length} promise${L.terms.length === 1 ? "" : "s"}${b ? `, ${b} broken` : ""} · ` : ""}${y} of ${V.length} great houses would confirm your heir today</span></button>`;
+}
+function sheetLent(s) {
+  const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, L = BL.lentOn(s); if (!L) return `<h2>The crown</h2><p class="small muted">It's yours, and nobody's asking for it back.</p>${back}`;
+  const V = BL.lentVotes(s), y = V.filter(v => v.yes).length;
+  return `<h2>The crown is lent</h2><p class="small muted" style="margin:0 0 8px">They lent it to you, not to your house. When you die, the great houses look at your heir and vote. Half of them is enough, and then it's yours to keep.</p>
+    ${L.terms.map((t, i) => { const st = BL.termState(s, t), left = t.due ? t.due - s.turn : 0; return `<div class="co"><div class="top"><b>${esc(BL.termLine(s, t))}</b><span class="pill${st === "kept" ? " good" : st === "broke" ? " bad" : ""}">${st === "kept" ? "Kept" : st === "broke" ? "Broken" : t.due ? `${left} season${left === 1 ? "" : "s"}` : "So far"}</span></div><p class="small muted" style="margin:2px 0 0">Sworn to ${esc(t.who)}.${t.k === "watch" && t.paid ? ` ${fmt(t.paid)} gold so far; the Watch grows by 40 a year.` : ""}</p>${t.k === "keep" && !st ? `<button class="btn" data-a="lentgive" data-i="${i}" style="margin-top:6px"><b>Give it back now</b><span>House ${esc(C.HOUSES[t.h].name)} +15</span></button>` : ""}</div>`; }).join("")}
+    <p class="small" style="margin:12px 0 4px"><b>If they voted today:</b> ${y} of ${V.length} say yes.</p>${V.map(v => `<p class="small" style="margin:2px 0"><b>${esc(C.HOUSES[v.h].name)}</b> <span class="${v.yes ? "muted" : ""}" ${v.yes ? "" : 'style="color:var(--warn)"'}>${v.yes ? "yes" : "no"}: ${esc(v.why)}</span></p>`).join("")}${back}`;
 }
 // v5.4.0: the other road: standing with this King, and the offices nobody can take by force
 function kfRow(s) {

@@ -12,6 +12,7 @@ const hm = id => HD(id).name.replace(/^the /, "The ");
 const HN = h => C.HOUSES[h].name;
 
 /* ================= data ================= */
+C.SAVIOUR = 120;   // v5.5.0: what it takes to be offered the crown for it: most of a war, about ten battles won (was 30, when battles won counted for nothing)
 C.DARK_NAME = "the Gloam";   // working name; Renzio may rename it
 C.WILDLANDS = {
   fangwood: { name: "the Fangwood", terrain: "forest", danger: 1, beast: "fangmother", desc: "Pines so old the light gives up halfway down. The wolves here are the size of horses, and one of them is older than your house." },
@@ -82,6 +83,7 @@ function nextKind(s) {
   const k = Object.keys(C.TIDES).filter(x => x !== "grey" && x !== D.last && (!C.TIDES[x].kin || (s.dyn && s.dyn.gen >= 2 && (s.dyn.rulers || []).some(r => r.to))));
   return k.length ? pick(s, k) : "winter";
 }
+BL.nextTide = nextKind;
 function kinName(s) { const R = (s.dyn && s.dyn.rulers || []).filter(r => r.to); return R.length ? R[0].name : "the first of your line"; }
 BL.tideKin = kinName;
 
@@ -95,6 +97,7 @@ function initDark(s) {
 }
 // v1.8.11: a broken tide ebbs. The next one comes in 10 to 22 years
 function ebb(s, old) {
+  if (BL.nthEbb) BL.nthEbb(s);
   const D = s.dark; D.tide = (D.tide || 0) + 1; D.last = D.kind || "grey"; D.kind = null;
   D.broken = 0; D.come = 0; D.host = 0; D.host0 = 0; D.council = 0; D.turnWarned = 0; D.credit = Math.round((D.credit || 0) * 0.3);
   D.quiet = s.turn; D.at = s.turn + (old ? ri(s, 16, 60) : ri(s, 40, 88)); D.risen = 0; D.grumble = 0; D.brink = 0; D.lost = 0;
@@ -290,6 +293,7 @@ function frontTargets(s) {
 BL.gloamFront = s => s.dark && BL.gloamActive(s) ? frontTargets(s) : [];
 function fall(s, id) {
   const D = s.dark, r = s.realm.hold[id];
+  (D.fell = D.fell || []).push({ id, h: r.liege }); if (BL.onGloamFall) BL.onGloamFall(s, id);
   D.fallen.push(id); D.host += Math.round(r.levy * 0.2); D.maxFallen = Math.max(D.maxFallen || 0, D.fallen.length);
   const mine = r.liege === "you";
   r.gloamLevy = r.levy; r.levy = 0; r.gar = 0; r.trouble = null;
@@ -309,28 +313,29 @@ BL.retake = function (s, id, how) {
   BL.news(s, `${hm(id)} is free of ${C.DARK_NAME}${how ? ` ${how}` : ""}.`); chron(s, `Took ${hm(id)} back from ${C.DARK_NAME}.`, true); dlog(s, `${hm(id)} retaken.`);
   for (const h in C.HOUSES) if (s.realm.houses[h]) s.realm.houses[h].op = clamp(s.realm.houses[h].op + (r.liege === h ? 15 : 3), -100, 100);
 };
+const bread = (s, id) => BL.nthBread ? BL.nthBread(s, id) : 1;   // v5.5.0: a keep that was made ready
 function gloamSeason(s) {
   const D = s.dark, R = s.realm;
   // it grows: the dead of the fallen, and the dead it takes from you
   const T = BL.tideOf(s);
-  D.host += Math.round((250 + D.host * 0.01 + D.fallen.length * 70) * (T.grow || 1));
+  D.host += Math.round((250 + D.host * 0.01 + D.fallen.length * 70) * (T.grow || 1) * (BL.nthGrow ? BL.nthGrow(s) : 1));
   if (T.cold && s.season === 3 && !(BL.sovHas && BL.sovHas(s, "shepherd"))) { let lost = 0; for (const c of s.companies) if (c.men > 0 && !c.away) { const n = Math.floor(c.men * rf(s, 0.01, 0.03)); c.men -= n; lost += n; } if (lost) say(s, `The winter tide's cold reached your camps: ${fmt(lost)} men lost to frost.`); }
   if (s.origin && s.hollow.skeleton > 0 && BL.artRank(s) < 3) {
     const n = Math.round(s.hollow.skeleton * (0.04 - BL.artRank(s) * 0.01) * (T.turn || 1)); if (n > 0) { s.hollow.skeleton -= n; D.host += n; D.st.turned += n; if (!D.turnWarned) { D.turnWarned = 1; s.queue.push("gloam_turns"); } }
   }
   // the realm fights it with or without you
   const realmStr = Object.keys(R.hold).reduce((a, id) => a + (R.hold[id].liege === "you" && !R.hold[id].lord ? 0 : R.hold[id].levy), 0);   // every lord fights for his own walls
-  D.host -= Math.round(realmStr * 0.0018 * (D.warden ? 1.3 : 1));
+  D.host -= Math.round(realmStr * 0.0018 * (D.warden ? 1.3 : 1) * (BL.nthFight ? BL.nthFight(s) : 1));   // v5.5.0: lords who believe in it fight harder
   if (D.watch > 0) D.host -= Math.round(D.watch * 0.5);
   if (D.host <= 0) { D.host = 0; D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); return; }
   // it strikes
-  const adv = clamp(0.4 + D.host / 80000 - D.watch / 2000, 0.15, 0.8);
+  const adv = clamp(0.4 + D.host / 80000 - D.watch / 2000, 0.15, 0.8) * (BL.nthSlow ? BL.nthSlow(s) : 1);
   if (chance(s, adv)) {
     const T = frontTargets(s); if (!T.length) return;
     const id = pick(s, T.slice(0, 3)), r = R.hold[id];
     if (r.liege === "you") { if (!s.queue.some(q => /^gloam_assault/.test(q))) s.queue.unshift("gloam_assault:" + id); }
     else {
-      const def = Math.max(r.levy, 200) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3);
+      const def = Math.max(r.levy, 200) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3) * bread(s, id);
       if (att > def) fall(s, id); else { D.host -= Math.round(att * 0.25); BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.`); }
     }
   }
@@ -346,15 +351,15 @@ BL.gloamArmy = function (s, share) {
 };
 function gloamAllies(s) {
   const B = BL.callBanners(s, false), D = s.dark;
-  if (D.warden) for (const h in C.HOUSES) {
-    const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20) continue;
-    const n = Math.round(BL.houseStrength(s, h) * 0.07); if (n > 50) B.units.push({ name: `House ${HN(h)}`, type: "host", men: n, q: C.HOUSES[h].q || 1, from: C.HOUSES[h].seat, turn: 0 });
+  for (const h in C.HOUSES) {   // v5.5.0: a Warden is sent levies by everyone, more by those who believe in it; without the office, only believers come
+    const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20 || !D.warden && BL.belief(s, h) < 2) continue;
+    const n = Math.round(BL.houseStrength(s, h) * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `House ${HN(h)}`, type: "host", men: n, q: C.HOUSES[h].q || 1, from: C.HOUSES[h].seat, turn: 0 });
   }
   return B;
 }
 BL.gloamAllies = gloamAllies;
 function gloamBattle(s, id, kind, led) {
-  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.34, 0.46) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
+  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.34, 0.46) * bread(s, id) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
   D.st.battles++;
   X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
     att: kind === "defend" ? "them" : "you", enemy: e, enemyName: C.DARK_NAME, allies: B.units, chain: "gloam", big: 1, war: { kind: "gloam", id, how: kind }, led,
@@ -364,7 +369,8 @@ function gloamBattle(s, id, kind, led) {
 X.CHAIN.gloam = function (s, res, b) {
   const D = s.dark, w = b.war || {}, killed = Math.max(0, b.start.them - (b.them.units || []).reduce((a, u) => a + u.men, 0));
   if (res === "won") {
-    D.st.won++; D.host = Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : 0.6) + D.host * 0.02));   // unburned, half of them get up again D.credit += 4 + Math.round(killed / 300);
+    D.st.won++; D.host = Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : 0.6) + D.host * 0.02));   // unburned, half of them get up again
+    D.credit += 3 + Math.min(9, Math.round(killed / 500));   // v5.5.0: this line had been swallowed by the comment above it since v2.8.30: winning battles earned no name
     if (w.how === "retake" && D.fallen.includes(w.id)) BL.retake(s, w.id, "by your hand");
     if (w.how === "defend") say(s, `${hm(w.id)} stands. ${cap(C.DARK_NAME)} pulls back into the north to gather again.`);
     if (b.summoned && !(s.crown && s.crown.revealed) && !D.revealAsked && D.credit >= 12) { D.revealAsked = 1; s.queue.push("gloam_reveal"); }
@@ -492,11 +498,11 @@ ev({ id: "gloam_council", valid: s => BL.gloamActive(s), title: "The great counc
     { t: "Pledge your men to the defence", go(s) { s.dark.credit += 5; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 5, -100, 100); return "The houses think better of you for it. +5 opinion with every great house."; } },
     { t: "Stay home", go(s) { for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 8, -100, 100); return "The houses remember who stayed home. −8 opinion with every great house."; } }] });
 ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] && s.realm.hold[arg(s)].liege === "you" && !BL.isFallen(s, arg(s)), title: s => `${cap(C.DARK_NAME)} comes for ${hm(arg(s))}`,
-  text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${fmt(r.gar || 0)} men and ${fmt(r.levy)} levies. If it falls, its people join them.`; },
+  text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3 * bread(s, id)))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${fmt(r.gar || 0)} men and ${fmt(r.levy)} levies. If it falls, its people join them.`; },
   choices: s => { const id = arg(s); return [
     { t: "Ride to meet them", hint: "Your army, your banners, and the council's levies if you're Warden.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { gloamBattle(s2, id, "defend"); return "You ride to meet it."; } },
     { t: "Send the dead by night", hint: "Your Hollow against theirs, out of sight. Some of yours won't come back.", show: s2 => s2.origin && BL.hollowPower(s2) > 0, req: s2 => s2.hero.mana < 20 ? "Needs 20 mana." : null, go(s2, h) {
-        s2.hero.mana -= 20; const pw = BL.hollowPower(s2), need = s2.dark.host * 0.3 * 1.1, ok = h.chance(s2, clamp(pw / need, 0.1, 0.85));
+        s2.hero.mana -= 20; const pw = BL.hollowPower(s2), need = s2.dark.host * 0.3 * 1.1 * bread(s2, id), ok = h.chance(s2, clamp(pw / need, 0.1, 0.85));
         for (const k of ["skeleton", "ghoul"]) s2.hollow[k] = Math.max(0, Math.round(s2.hollow[k] * h.rf(s2, 0.7, 0.9)));
         X.addNecro(s2, 15);
         if (ok) { s2.dark.host = Math.max(0, Math.round(s2.dark.host - pw * 0.8)); s2.dark.credit += 3; return `Your dead meet theirs in the dark below ${hm(id)}. By dawn the valley is full of bones that don't move, and the grey host has gone back north.${h.chance(s2, 0.3) ? fireSeen(s2, 5) : ""}`; }
@@ -506,7 +512,7 @@ ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] 
         if (h.chance(s2, Math.min(0.97, 0.75 + BL.wallsOf(s2, id) * 0.05 + (FP(s2, 2) - 1) * 0.4))) { s2.dark.credit += 3; return `You ring ${hm(id)} with fire for three nights. The Gloamed walk into it and burn, and in the end they stop coming.${fireSeen(s2, 8)}`; }
         fall(s2, id); return `The fire burned for two nights. On the third it went out, and so did ${hm(id)}.`; } },
     { t: "Trust the walls", go(s2, h) {
-        const r = s2.realm.hold[id], def = (Math.max(r.levy, 100) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32);
+        const r = s2.realm.hold[id], def = (Math.max(r.levy, 100) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32) * bread(s2, id);
         if (att > def) { fall(s2, id); return `${hm(id)} falls.`; }
         s2.dark.host -= Math.round(att * 0.3); return `${hm(id)}'s walls hold. ${cap(C.DARK_NAME)} leaves its dead under them and goes looking for something softer.`; } }]; } });
 ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.canReveal(s), title: "They saw your dead save them",
@@ -514,13 +520,13 @@ ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.can
   choices: [{ t: "Reveal yourself now", hint: "The Church still hates you, but it won't call a crusade while the Gloam lives. Most houses stand down.", go(s) { return BL.reveal(s, "gloam"); } },
     { t: "Let it be a rumour", go(s, h) { return `Your captains tell the men they saw a miracle. Some believe it. ${h.gain(s, { suspicion: 6 })}.`; } }] });
 ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `${cap(BL.tideOf(s).name)} is broken`,
-  text: s => `The host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}`,
+  text: s => `The host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}${BL.nthAfter ? BL.nthAfter(s) : ""}`,
   choices: s => [{ t: "Bury the dead", go(s2) {
       const D = s2.dark; for (const id of D.fallen.slice()) { D.fallen = D.fallen.filter(x => x !== id); s2.realm.hold[id].levy = Math.round((s2.realm.hold[id].gloamLevy || HD(id).levy) * 0.3); }
       chron(s2, `${cap(C.DARK_NAME)} was broken in ${BL.date(s2)}.`, true);
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
-      if (credit >= 30 && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
+      if (credit >= C.SAVIOUR && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
       BL.afterBurial(s2);
       if(s2.seals?.aid?.tide===D.tide)s2.seals.aid.due=true;
       const n = D.tide; ebb(s2); if (BL.tideGeneral) BL.tideGeneral(s2, D.last);   // v1.8.13: its general can be faced, and raised
@@ -539,13 +545,13 @@ ev({ id: "tide_rising", valid: s => !!(s.dark && s.dark.kind && !s.dark.come), t
     kin: `Your dead are uneasy. At night in the Hollow they turn to face a figure you can't quite see, who wears ${BL.tideKin(s)}'s face.`
   }[k] || "Traders stop coming down from the Teeth. The north has gone quiet in a way you've learned to hate.") + ` ${s.origin ? "The Envoy says only: \"It's waking.\"" : ""} ${cap(BL.tideOf(s).name)} will come within the year.`; },
   choices: [
-    { t: "Warn every house", hint: "They'll think better of you when it comes true.", go(s) { s.dark.credit += 3; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 2, -100, 100); return "Some laugh. Most don't. +2 opinion with every great house."; } },
+    { t: "Warn every house", hint: "They'll think better of you when it comes true.", go(s) { s.dark.credit += 3; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 2, -100, 100); if (BL.nthWarn) BL.nthWarn(s); return "Some laugh. Most don't. +2 opinion with every great house. (When it comes true they'll believe it a step more.)"; } },
     { t: "Ready your own walls", go: () => "You double the watch and fill the granaries. Let them laugh." }
   ] });
 ev({ id: "quiet_years", valid: s => !!(s.dark && s.dark.tide && !s.dark.come), title: "Six quiet years",
   text: s => `Six years and no grey host. ${s.dark.warden ? "The great houses still send levies to their Warden of the North" : "The great houses still pay for the King's Watch"}, and now they're asking why. "The Gloam is broken," says Lord Garrow at council, "and we're still paying for a war that's over." Nobody who was on the Teeth says it's over.`,
   choices: [
-    { t: "Remind them", hint: "Presence. Fail, and they resent it.", go(s, h) { if (h.chance(s, clamp(0.35 + s.hero.stats.presence * 0.03 + s.renown / 2000, 0.2, 0.85))) return "You tell them about the last tide, house by house, by name. Nobody asks again for a while."; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 5, -100, 100); return "They hear you out and don't believe you. −5 opinion with every great house."; } },
+    { t: "Remind them", hint: "Presence. Fail, and they resent it.", go(s, h) { if (h.chance(s, clamp(0.35 + s.hero.stats.presence * 0.03 + s.renown / 2000, 0.2, 0.85))) { if (BL.believe) for (const k in C.HOUSES) if (s.realm.houses[k]) BL.believe(s, k, 1, "you told them again"); return "You tell them about the last tide, house by house, by name. Nobody asks again for a while. (They all believe it a step more.)"; } for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 5, -100, 100); return "They hear you out and don't believe you. −5 opinion with every great house."; } },
     { t: "Let the Watch lapse", hint: "Gratitude now. The next time it comes, you start again.", go(s) { s.dark.warden = 0; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 6, -100, 100); return "The levies go home. The houses toast you. +6 opinion with every great house. You're not Warden of the North any more."; } },
     { t: "Pay for the Watch yourself", hint: "400 gold. Nobody can complain about what they don't pay for.", req: s => s.gold < 400 ? "Needs 400 gold." : null, go(s) { s.gold -= 400; return "You pay the Watch out of your own coffers. The houses go quiet, and the Teeth stay watched."; } }
   ] });
