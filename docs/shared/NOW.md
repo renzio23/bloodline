@@ -36,4 +36,4 @@ Where: `ops.js` (`exchangeCaptive`, end of `BL.exchangeOffers` block), `realm.js
 - Not run on this version: full gate, fuzz, a real iPhone or Safari.
 
 ## Half done
-Nothing beyond the white flag. (Backup test line.)
+Nothing beyond the white flag. (Backup test line 2.)
