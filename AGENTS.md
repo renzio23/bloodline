@@ -62,4 +62,4 @@ If your checkout isn't `development` (Codex may start on a branch called `work`)
 - A failure widens testing around it. A clean result isn't repeated.
 
 ## Talking to Renzio
-He's on his phone: short, answer first, honest about what isn't tested. Suggest options before changing the core loop. Show progress against real milestones, never guessed percentages.
+He's on his phone: short, answer first, honest about what isn't tested. For the Ultimate Update you have creative freedom (`DECISIONS.md`, top); ask only for what it lists. Show progress against real milestones, never guessed percentages.

@@ -58,5 +58,5 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 **5.7.0 Integration**
 - [ ] Two full critical playthroughs with matched policies, pace and recovery protected, full gate with fixtures, honest release report.
 
-## Ideas on the shelf (not approved, not scheduled)
+## Ideas on the shelf (open to your judgement, not scheduled)
 Mounts as companions, naval travel, map replay of history, a full exile campaign, deeper building tiers, special commissions, starfall armour or crowns, holdings beyond 48.
