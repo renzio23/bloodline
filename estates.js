@@ -199,8 +199,8 @@ B.remedies = function (s, kind) {
     if (bad) add(B.steadyRent(s, bad), `Clear ${hm(bad)}`, "Trouble there is eating its rents", { a: "keep", id: bad });
     if (s.dep && s.dep.credit >= 15 && B.loanMax(s) >= 100) add(60, `Borrow from ${C.BANK.name}`, `Up to ${fmt(B.loanMax(s))} gold at ${Math.round(C.BANK.rate * 100)}% a season`, { a: "goto", t: "realm", v: "trade" });
   }
-  const hired = s.companies.filter(c => !c.house && !c.levy && c.men > 0).reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
-  if (hired > 0) add(hired, "Let sellswords go", `Yours cost ${fmt(Math.round(hired))} a season`, { a: "sheet", s: "letgo" });
+  const hired = B.onWages(s).filter(c => !B.letGoWhy(s, c)).reduce((a, c) => a + B.letGoSaves(c, B.letGoMax(c)).gold, 0);   // v5.7.0: only what that page can save (it counted brotherhoods who serve for nothing: "yours cost 7,414" of 7,125 in wages)
+  if (hired > 0) add(hired, "Let sellswords go", `Up to ${fmt(hired)} gold a season saved`, { a: "sheet", s: "letgo" });
   return R.sort((a, b) => b.n - a.n).slice(0, 3);
 };
 

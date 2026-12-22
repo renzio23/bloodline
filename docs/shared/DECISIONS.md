@@ -60,6 +60,12 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - Gift previews show a range (+6 to +10) until you truly know the person's temper. A councillor always shows the range unless known to be greedy, so the page never hints at a secret.
 - First Pillar is a once-per-person bond honour. Reappointment is always possible when present, but cannot farm loyalty. Existing incumbents count as honoured. Unknown old appointments are not invented.
 
+## Fairness (5.7.0)
+- One word for one chance: job board, duels and threats share `BL.oddsLabel`. Escorts show the fight's own odds too when they differ.
+- Being short costs in proportion (wages and food), and this season's rents count toward this season's bills, meals first.
+- A ruler under 16 never fights in person; a champion does. A deed is told as the ruler's who did it (`BL.ruledThen`).
+- Advice on screen must open the thing it advises.
+
 ## Interface
 - Six tabs stay: Home, Hero, Army, Court, Realm, Chronicle. No universal dashboard, no compulsory tutorial.
 - Extend the current look. The later art pass unifies it; it isn't a redesign.
