@@ -7,12 +7,6 @@ since: 2026-12-22T12:08Z
 
 **Version in progress: v5.1.1** (unreleased, on `development`). Live game: v5.1.0 on `main` (`793f209`). Save schema 2.
 
-## First: Codex's handoff test (once, about 5 minutes, then delete this section)
-1. Start from the latest `development`, not an older workspace. `sh tools/relay.sh status` should say `owner: codex · state: handed-off` and "you are on the latest checkpoint".
-2. `sh tools/relay.sh claim codex`, then `sh tools/relaytest.sh`.
-3. Delete this section, then `sh tools/relay.sh save codex "relay: Codex handoff test"`.
-4. Tell Renzio the commit ID, or the exact error. If it couldn't push, follow "If you can't push" in `AGENTS.md`.
-
 ## Exact next task
 **Prove "peace under a white flag", then fix what the tests find.** Written, never tested. Start with a failing case in `tests/decisions.js`, before any new feature.
 
