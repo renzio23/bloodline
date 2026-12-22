@@ -570,11 +570,12 @@ function tradeCard(s) {
   const open = n < cap2 && T.length ? fold("routeopen", "<b>Open a trade route</b>", (GT.length ? `<h3 class="sub">The great houses</h3>${GT.map(one).join("")}` : "") + (LT.length ? `<h3 class="sub">Lords of your region</h3>${LT.map(one).join("")}` : ""), "row-fold") : "";
   const gnote = BL.greatTrade(s) ? "" : `<p class="tiny dim" style="margin:6px 0 0">The great houses trade with High Lords, or with whoever holds a province seat. Until then, trade with the lords of your own region.</p>`;
   const towns = BL.guildTowns(s);
-  const guilds = towns.map(id => D.guilds[id] ? `<p class="small" style="margin:3px 0"><b>${esc(HNm(id))}</b>: ${esc(C.GUILDS[D.guilds[id]].name)}. <span class="muted">${esc(C.GUILDS[D.guilds[id]].desc)}</span></p>` : fold("gu-" + id, `<b>Charter a guild in ${esc(HNm(id))}</b>`, Object.keys(C.GUILDS).map(g => `<button class="btn" data-a="charter" data-id="${id}" data-k="${g}" ${s.gold >= BL.guildCost(s) ? "" : "disabled"}><b>${esc(C.GUILDS[g].name)}</b><span>${BL.guildCost(s)} gold. ${esc(C.GUILDS[g].desc)}</span></button>`).join(""), "row-fold")).join("");
+  const guilds = towns.map(id => D.guilds[id] ? `<p class="small" style="margin:3px 0"><b>${esc(HNm(id))}</b>: ${esc(C.GUILDS[D.guilds[id]].name)}. <span class="muted">${esc(C.GUILDS[D.guilds[id]].desc)}</span></p>` : fold("gu-" + id, `<b>Charter a guild in ${esc(HNm(id))}</b>`, Object.keys(C.GUILDS).map(g => `<button class="btn" data-a="charter" data-id="${id}" data-k="${g}" ${s.gold >= BL.guildCost(s, id, g) ? "" : "disabled"}><b>${esc(C.GUILDS[g].name)}</b><span>${fmt(BL.guildCost(s, id, g))} gold. ${esc(C.GUILDS[g].desc)}</span></button>`).join(""), "row-fold")).join("");
   const max = BL.loanMax(s);
   const loans = D.loans.map(l => `<div class="co"><div class="top"><b>${fmt(l.owed)} gold owed</b><span class="pill ${l.due - s.turn <= 2 ? "bad" : ""}">Due in ${Math.max(0, l.due - s.turn)} season${l.due - s.turn === 1 ? "" : "s"}</span></div><button class="btn" data-a="repay" data-id="${l.id}" ${s.gold > 0 ? "" : "disabled"}><b>Repay</b><span>As much as you can.</span></button></div>`).join("");
   return `<div class="card"><h2>Trade and coin ${ibtn("i-tradeandcoin9")}</h2><p class="small muted" style="margin:0 0 6px">Routes: ${n} of ${cap2} (${C.TITLES[s.title].name} ${BL.routeBase(s)}${BL.routeTowns(s) ? `, +${BL.routeTowns(s)} for your town${BL.routeTowns(s) === 1 ? "'s market" : "s' markets"}` : ""}${BL.routeTowns(s) < 2 ? "; each town you hold adds one, up to 2" : ""}).</p>${itxt("i-tradeandcoin9", "War closes a route with that house. A merchants' guild in one of your towns raises every route's income by a quarter.")}${routes}${open}${gnote}
     ${towns.length ? `<h3 style="margin:10px 0 4px">Guilds</h3>${guilds}` : '<p class="small muted">Hold a town to charter a guild.</p>'}
+    ${debtDoor(s)}
     <h3 style="margin:10px 0 4px">${esc(cap1(C.BANK.name))}</h3><p class="small muted" style="margin:0 0 6px">Bankers from ${esc(C.BANK.from)}. ${Math.round(C.BANK.rate * 100)}% a season, due in two years. They remember who pays. Your standing with them: ${D.credit >= 60 ? "good" : D.credit >= 30 ? "fair" : D.credit >= 15 ? "poor" : "none"}. Debts pass to your heir.</p>${loans}
     ${max >= 100 && D.credit >= 15 ? `<div class="row"><button class="btn" data-a="borrow" data-n="${Math.round(max / 4)}"><b>Borrow ${fmt(Math.round(max / 4))}</b></button><button class="btn" data-a="borrow" data-n="${max}"><b>Borrow ${fmt(max)}</b></button></div>` : ""}</div>`;
 }
@@ -781,7 +782,7 @@ function estateTable(s,t,grant) {
   return `<table class="estate"><thead><tr><th>${grant?"Your lands":"Your realm"}</th><th>Now</th><th>${grant?"Granted":"After"}</th></tr></thead><tbody>
   ${rows.map(([label,k])=>`<tr><th scope="row">${label}</th><td>${fmt(a[k])}</td><td class="${b[k]>a[k]?"gain":b[k]<a[k]?"loss":""}">${fmt(b[k])}</td></tr>`).join("")}</tbody></table>
   <p class="small muted">Seasonal income after garrison pay and upkeep, excluding trade.</p>
-  ${b.opinion!=null ? `<p class="small">Opinion ${Math.round(b.opinion)} · ${b.opinion>=25?"Pays 12% dues":"No dues until 25 opinion"}.</p>` : ""}
+  ${b.opinion!=null ? `<p class="small">Opinion ${Math.round(b.opinion)}${b.opinion<25?" · No dues until 25 opinion":""}.</p>` : ""}
   ${s.title===4?`<p class="small">High Lord · ${b.seats?"Seat held":"Need a province seat"} · ${b.sworn}/3 sworn.</p>`:""}
   ${t.lostDues.length?`<p class="small" style="color:var(--warn)">Dues stop at ${esc(t.lostDues.join(", "))}.</p>`:""}
   ${t.command?`<p class="small">${t.command}.</p>`:""}`;
@@ -789,12 +790,16 @@ function estateTable(s,t,grant) {
 function sheetGrant(s) {
   const id = V.grantId, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const selected=V.grantPick && BL.grantees(s).find(g=>g.id===V.grantPick);
-  const terms=selected && BL.landTerms(s,id,selected.id,true);
+  const ten=C.TENURES[V.grantTerms]?V.grantTerms:"custom", terms=selected && BL.landTerms(s,id,selected.id,true,ten), hand=BL.openHand(BL.steadyRent(s,id));   // v5.2.0
   if (terms) {
     const guard=selected.id.startsWith("wall:") && BL.wallById(s,+selected.id.slice(5));
     return `<h2>Grant ${esc(HNm(id))}</h2>${estateSeal(s,id)}
       <p class="small">${esc(selected.name)}${selected.kind==="knight"?" · "+esc(selected.desc.replace(/: opinion about [0-9.]+/, ".")):""}</p>
+      <h3 class="sub">On what terms</h3><div class="chips">${Object.entries(C.TENURES).map(([k,t])=>`<button class="chip${k===ten?" on":""}" data-a="grantterms" data-k="${k}" aria-pressed="${k===ten}">${t.name}</button>`).join("")}</div>
+      <p class="small" style="margin:6px 0">${esc(C.TENURES[ten].desc)}</p>
       ${estateTable(s,terms,true)}
+      ${hand?`<p class="small">${hand>=5?"A gift people will talk about for years":"Your people will notice"}: +${hand} renown, and every captain and Pillar warms to you (+${hand}).</p>`:""}
+      <p class="small muted">The terms pass to ${selected.kind==="kin"?"your kin's":"the lord's"} heirs. Once in each lord's life you can ask for an aid in gold.</p>
       ${guard?`<p class="small">${guard.keeper?"First Pillar falls vacant. ":""}${postChange(s,guard,"release")}</p>`:""}
       <button class="btn primary center" data-a="grantseal" data-who="${esc(selected.id)}"><b>Seal the grant</b></button>
       <button class="btn center" data-a="grantcancel"><b>Choose someone else</b></button>`;

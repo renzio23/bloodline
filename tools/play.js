@@ -143,7 +143,7 @@ function botCourt(s, smart) {
   for (const w of K.wallC.slice()) { if (K.wall.length >= BL.wallSeats(s)) break; if (K.seats.spymaster) BL.vetWall(s, w.id, "spy"); if (smart && w.flawKnown && w.flaw === "zealot") { K.wallC = K.wallC.filter(x => x !== w); continue; } if (BL.wallWilling && BL.wallWilling(s, w)) continue; BL.swear(s, w.id); break; }
   for (const w of K.wall) if (s.gold > 800 && Math.random() < 0.3) BL.wallGift(s, w.id);
   for (const p of K.prisoners.slice()) if (s.turn - p.since > 2 || !smart) BL.judge(s, p.id, smart ? "ransom" : pickR(["ransom", "release", "execute"]));
-  if (BL.grantables(s).length > 2 && Math.random() < 0.05) { const g = BL.grantees(s); BL.grantLand(s, BL.grantables(s).slice(-1)[0], pickR(g).id); }
+  if (BL.grantables(s).length > 2 && Math.random() < 0.05) { const g = BL.grantees(s); BL.grantLand(s, BL.grantables(s).slice(-1)[0], pickR(g).id, pickR(Object.keys(C.TENURES || { custom: 1 }))); }
   const sw = BL.sworn(s); if (sw.length && Math.random() < 0.05) { const id = pickR(sw); if (!K.wardens[C.HOLDINGS[id].prov]) BL.makeWarden(s, id); }
 }
 function botIntrigue(s, smart) {
@@ -245,12 +245,24 @@ function botDepth(s, smart) {
   botWorld(s, smart);
   const D = s.dep; if (!D || process.env.NODEPTH || s.title < 4) return;
   if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => BL.routeOp(s, h) >= BL.routeNeed(s, h)); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
-  if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length && s.gold > 600) BL.charter(s, T[0], smart ? "merchants" : pickR(Object.keys(C.GUILDS))); }
+  if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length) { const g = smart ? "merchants" : pickR(Object.keys(C.GUILDS)); if (s.gold > 600 && s.gold > BL.guildCost(s, T[0], g)) BL.charter(s, T[0], g); } }
+  if (!process.env.NOCOIN && BL.borrowers) botCoin(s, smart);
   for (const e of BL.lordSecrets(s)) { const L = s.realm.hold[e.hold].lord; if (L && (L.op < 30 || D.factions.some(F => F.members.includes(e.hold)))) BL.useSecret2(s, e.id, smart ? "silence" : pickR(["silence", "gold"])); }
   { const W = BL.knownWitches(s).filter(w => w.status === "free"); if (W.length && Math.random() < 0.08) BL.seekWitch(s, W[0].id); }
   if (!smart && Math.random() < 0.03 && BL.loanMax(s) > 200) BL.borrow(s, Math.round(BL.loanMax(s) / 2));
   for (const l of D.loans.slice()) if (s.gold > l.owed * 2) BL.repay(s, l.id);
   for (const e of BL.favoursOwed(s)) if (Math.random() < 0.2) { const o = BL.callOptions(s, e); if (o.length) BL.callFavour(s, e.id, smart ? (o.find(x => x.id === "peace") || o.find(x => x.id === "gold") || o[0]).id : pickR(o).id); }
+}
+// v5.2.0: lends, calls, forgives, builds and gives keeps away on terms, like someone who likes having people owe them
+function botCoin(s, smart) {
+  const chest = s.gold - BL.wages(s) * 2 - 600;
+  if (BL.debtRoom(s) > 0 && Math.random() < (smart ? 0.25 : 0.15)) { const L = BL.borrowers(s).filter(n => n.ask < chest); if (L.length) { const n = pickR(L), o = BL.debtSecs(s, n); BL.lend(s, n.key, (smart ? o[o.length - 1] : pickR(o)).k); } }
+  for (const n of (s.debts ? s.debts.notes : []).slice()) if (Math.random() < 0.06) { const o = BL.debtCalls(s, n).filter(x => !x.why && (smart ? x.k !== "demand" : 1)); if (o.length) BL.debtCall(s, n.id, pickR(o).k); }
+  if (Math.random() < 0.05) { const m = BL.matchPairs(s)[0]; if (m && m.cost < chest) BL.makeMatch(s, m.a, m.b); }
+  if (Math.random() < 0.04) { const c = BL.claimTargets(s)[0]; if (c && c.cost < chest) BL.backClaim(s, c.id, pickR(["kneel", "friend"])); }
+  for (const id of Object.keys(s.realm.hold)) { if (BL.friendGate(s, id) && Math.random() < 0.5) BL.openGate(s, id); else if (Math.random() < 0.004) { const o = BL.stoneOk(s, id); if (o && o.cost < chest) BL.raiseStone(s, id); } }
+  for (const id of BL.sworn(s)) { const A = BL.aidOf(s, id); if (A && !A.why && s.gold < BL.wages(s) && Math.random() < 0.3) BL.askAid(s, id); }
+  for (const id of BL.direct(s)) { const r = s.realm.hold[id]; const o = BL.workOpts(s, id).filter(x => !x.why && x.part * 3 < chest); if (o.length && Math.random() < 0.15) BL.startWork(s, id, pickR(o).k); if (r.hall && (!r.hall.custom || r.hall.custom.maker !== s.hero.name)) BL.hallCustom(s, id, pickR(Object.keys(C.HALL_CUSTOMS))); }
 }
 function botDepthAction(s, has) {
   const D = s.dep; if (!D || process.env.NODEPTH) return null;

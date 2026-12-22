@@ -1339,7 +1339,7 @@ function handle(a, d, el) {
     case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
-    case "grantopen": V.grantPick = null; V.grantId = d.id; V.sheet = "grant"; rerender(); return;
+    case "grantopen": V.grantPick = null; V.grantTerms = null; V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
     case "legend": V.legBack = V.sheet; V.legBackY = V.sheet ? $("#sheet").scrollTop : null; V.legId = d.id; V.sheet = "legend"; rerender(); return;
     case "keep": { V.keepBack = V.sheet === "build" && V.buildBack ? V.keepBack : V.sheet && V.sheet !== "keep" ? V.sheet : null; V.buildBack = 0; /* v1.8.30: back from Build keeps the keep page's own Back */ V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
@@ -1357,7 +1357,23 @@ function handle(a, d, el) {
     case "moveseat": { toast(BL.moveSeat(s, d.id)); changed({ keep: true }); return; }
     case "grant": V.grantPick=d.who; rerender(); $("#sheet").scrollTop=0; return;
     case "grantcancel": V.grantPick=null; rerender(); return;
-    case "grantseal": if (V.sheet==="grant" && V.grantPick===d.who && BL.grantees(s).some(g=>g.id===d.who)) { V.grantPick=null; deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
+    case "grantterms": V.grantTerms=d.k; rerender(); return;   // v5.2.0
+    case "greatopen": V.buildId = d.id; V.sheet = "great"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "customopen": V.buildId = d.id; V.sheet = "custom"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "workstart": deedRes("Ground broken", () => BL.startWork(s, d.id, d.k)); SFX.coin(); return;
+    case "workpause": toast(BL.pauseWork(s, d.id)); changed({ keep: true }); return;
+    case "hallcustom": deedRes("The custom of the hall", () => BL.hallCustom(s, d.id, d.k)); return;
+    case "askaid": deedRes("The aid", () => BL.askAid(s, d.id)); SFX.coin(); return;
+    case "stone": deedRes("A gift in stone", () => BL.raiseStone(s, d.id)); return;
+    case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;
+    case "debtopen": V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "debtask": V.debtKey = d.k; V.debtId = null; V.sheet = "debt"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "lend": deedRes("A debt signed", () => BL.lend(s, d.k, d.v)); SFX.coin(); return;
+    case "debtcall": deedRes("A debt called", () => BL.debtCall(s, d.id, d.k)); return;
+    case "makematch": deedRes("A match", () => BL.makeMatch(s, d.x, d.y)); return;
+    case "claimopen": V.claimId = d.id; V.sheet = "claim"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "backclaim": deedRes("A claimant", () => BL.backClaim(s, d.id, d.k)); return;
+    case "grantseal": if (V.sheet==="grant" && V.grantPick===d.who && BL.grantees(s).some(g=>g.id===d.who)) { V.grantPick=null; const tn=V.grantTerms; V.grantTerms=null; deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who, tn)); V.sheet = null; changed({ keep: true }); } return;
     case "build": deedRes("Building", () => BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "law": toast(BL.setLaw(s, d.k, d.v) || "No change."); changed({ keep: true }); return;
     case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;

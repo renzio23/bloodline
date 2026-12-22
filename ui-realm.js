@@ -113,6 +113,12 @@ function sheetKeep(s) {
   if (mine && L) { acts.push(`<button class="btn" data-a="sendopen" data-lord="${id}"><b>Send ${esc(L.name.replace(/^(Lord|Lady) /, ""))} out</b><span>With ${L.sex === "f" ? "her" : "his"} own levies, against your enemies.</span></button>`);
     acts.push(`<button class="btn" data-a="gift" data-id="${id}" ${L.gift === s.turn ? "disabled" : ""}><b>Send a gift</b><span>${fmt(BL.giftCost(s, id))} gold</span></button>`);
     if (BL.unseatOpts) acts.push(`<button class="btn" data-a="unseatopen" data-id="${id}"><b>Unseat or trade seats</b><span>${BL.unseatCauses(s, id).length ? "You have cause" : "No cause yet"}</span></button>`); }
+  { const A = mine && L && !fallen && BL.aidOf(s, id); if (A) acts.push(`<button class="btn" data-a="askaid" data-id="${id}" ${A.why ? "disabled" : ""}><b>Ask the aid of ${esc(HNm(id))}</b><span>${esc(A.why || `${fmt(A.gold)} gold, once in this lord's life. Opinion −6.`)}</span></button>`); }   // v5.2.0
+  if (!fallen && BL.friendGate(s, id)) acts.unshift(`<button class="btn primary" data-a="opengate" data-id="${id}"><b>Send the key back</b><span>${esc(L.name)} owes you this keep. The gate will be open.</span></button>`);
+  if (!fallen && L) { const key = "l:" + id, n = (s.debts ? s.debts.notes : []).find(n => n.key === key || n.keep === id), ask = !n && BL.borrowers(s).find(b => b.key === key), st = BL.stoneOk(s, id);
+    if (n) acts.push(`<button class="btn" data-a="debtopen" data-id="${n.id}"><b>${n.keep === id && n.key !== key ? `Pledged for ${esc(n.who)}'s debt` : `${esc(L.name)} owes you ${fmt(n.owed)} gold`}</b><span>Open the book of debts</span></button>`);
+    else if (ask) acts.push(`<button class="btn" data-a="debtask" data-k="${key}"><b>Lend ${L.sex === "f" ? "her" : "him"} gold</b><span>${esc(cap1(ask.why))}</span></button>`);
+    if (st) acts.push(`<button class="btn" data-a="stone" data-id="${id}" ${st.why ? "disabled" : ""}><b>Rebuild it as a gift · ${fmt(st.cost)} gold</b><span>${esc(st.why || (mine ? "Your name over the gate, and a lord who won't forget." : "Your name over their gate. If it ever comes to war, they'll be slow to die on that wall."))}</span></button>`); }
   if (mine && !L && s.title >= 4) acts.push(`<button class="btn" data-a="buildopen" data-id="${id}" data-from="keep"><b>Build</b><span>${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} slots used${BL.srcBuilding && BL.srcBuilding(id) && !BL.hasBuilt(s, id, BL.srcBuilding(id)) ? ` · its own: ${esc(C.BUILDINGS[BL.srcBuilding(id)].name.toLowerCase())}` : ""}</span></button>`);   // v1.8.30 (Renzio)
   if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
   if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
@@ -126,6 +132,10 @@ function sheetKeep(s) {
     ${r.hall?`<p class="ledger-note">Great hall · ${esc(r.hall.name)} · ${esc(r.hall.date)}${r.foundation?`<br>${esc(r.foundation.name)} · ${esc(r.foundation.patron)} · ${esc(r.foundation.date)}${mine&&!L&&r.foundation.kind==="granary"?` · ${r.foundation.stock}/300 food`:""}`:""}</p>`:""}
     ${r.restoration?`<p class="ledger-note">${r.restoration.method==="masons"?"Masons’ marks in the stone":"Roofs raised by the neighbours"} · ${esc(r.restoration.patron)} · ${esc(r.restoration.date)}</p>`:""}
     ${r.northHouse?`<p class="ledger-note">The street of the old keys · ${esc(r.northHouse.date)}</p>`:""}
+    ${mine&&L?.tenure?`<p class="ledger-note">${esc(BL.tenureLine(s,id))}</p>`:""}
+    ${r.work?`<p class="ledger-note">${esc(BL.workText(s,id))}</p>`:""}
+    ${r.hall?.custom?`<p class="ledger-note">${esc(C.HALL_CUSTOMS[r.hall.custom.k].name)} · kept since ${esc(r.hall.custom.first)}</p>`:""}
+    ${r.stone?`<p class="ledger-note">Over the gate: ${esc(r.stone.by)} rebuilt this place · ${esc(r.stone.date)}</p>`:""}
     ${L?.service?`<p class="ledger-note">${esc(BL.lineText(L))}</p>`:""}
     <p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
     <dl class="kv"><dt>Held by</dt><dd>${esc(who)}${mine && L ? `<div>${opChip(L.op, 1)}</div>` : ""}${r.refusedSeat && !mine && BL.provOwner(s, H.prov) === "you" ? `<div class="small muted" data-refused="1">Refused to swear to you when you took ${esc(HNm(C.PROVINCES[H.prov].seat))}. Easier to turn while you hold it (+20%).</div>` : ""}</dd>${W ? `<dt>House ${esc(hs.name)}</dt><dd>${W.war ? "At war with you" : W.truce > s.turn ? "Truce" : `Opinion of you ${Math.round(W.op)}`}</dd>` : ""}<dt>Where</dt><dd>${esc(keepDist(s, id) || C.PROVINCES[H.prov].name)}</dd><dt>Levies</dt><dd>${fmt(r.levy)}${r.levy < H.levy ? ` of ${fmt(H.levy)}` : ""}</dd><dt>Source</dt><dd>${srcPill(id)}${mine && !L ? ` · ${fmt(BL.holdingGold(s, id))} gold a season` : ""}${BL.srcText ? `<div class="small muted" data-src="${esc(BL.srcOf(id))}">${esc(BL.srcText(id))}${srcBuildTxt(s, id)}</div>` : ""}</dd>${BL.prosOf ? prosRow(s, id, mine && !L) : ""}${L && L.traits && L.traits.length ? `<dt>Lord</dt><dd>${esc(L.traits.map(x => C.LORD_TRAITS[x] ? C.LORD_TRAITS[x].name : x).join(", "))}${BL.lordAge && BL.lordAge(s, L) != null ? ` · age ${BL.lordAge(s, L)}` : ""}${BL.buildText ? ` · ${esc(BL.buildText(L))}` : ""}${L.heirOf ? `<div class="small muted">Heir of ${esc(L.heirOf)}</div>` : ""}</dd>` : ""}${BL.risingAt && BL.risingAt(s, id) ? `<dt>Rising</dt><dd style="color:var(--bad)">Risen against House ${esc(C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : r.liege)}</dd>` : ""}${BL.bladesAt(s, id).length ? `<dt>Starfall blade</dt><dd>${esc(BL.bladesAt(s, id).map(b => C.BLADES[b].name).join(", "))}</dd>` : ""}</dl>
@@ -136,10 +146,10 @@ function sheetKeep(s) {
 function rentHtml(s, id) {
   const B = BL.rentBreak(s, id), r = s.realm.hold[id], rows = B.rows.filter(x => Math.abs(x.x - 1) > 0.005);
   const chip = x => x === 0 ? '<span class="pill bad">nothing</span>' : `<span class="pill ${x > 1 ? "good" : "bad"}">×${x.toFixed(2)}</span>`;
-  const trib = r.lord ? (r.lord.op >= 25 ? Math.round(B.total * 0.12) : 0) : null;
+  const trib = r.lord ? BL.duesOf(s, id) : null;
   const head = trib == null ? `+${fmt(B.total)} gold a season` : `+${fmt(trib)} tribute`;
   return fold("rent-" + id, `<span class="hrow" style="width:100%"><span class="grow">Rents</span><b data-rent="${B.total}">${head}</b></span>`,
-    `<dl class="kv"><dt>Base</dt><dd>${fmt(B.base)}</dd>${rows.map(x => `<dt>${esc(x.name)}</dt><dd>${chip(x.x)}</dd>`).join("")}<dt>Each season</dt><dd><b>${fmt(B.total)}</b>${trib != null ? `<br><span class="tiny dim">${trib ? `Its lord keeps it and pays you 12%: ${fmt(trib)}` : "Its lord pays you nothing until their opinion of you reaches 25"}</span>` : ""}</dd></dl>`);
+    `<dl class="kv"><dt>Base</dt><dd>${fmt(B.base)}</dd>${rows.map(x => `<dt>${esc(x.name)}</dt><dd>${chip(x.x)}</dd>`).join("")}<dt>Each season</dt><dd><b>${fmt(B.total)}</b>${trib != null ? `<br><span class="tiny dim">${trib ? `Its lord keeps it and pays you ${Math.round(BL.duesRate(s, id) * 100)}%: ${fmt(trib)}` : BL.tenureOf(s, id) === "sword" ? "Held by the sword: it pays in men, not gold" : "Its lord pays you nothing until their opinion of you reaches 25"}</span>` : ""}</dd></dl>`);
 }
 /* v2.2.1 (2.0 plan: "Rumours instead of hidden chances"): what people say, and how to follow it up (rumours.js) */
 function rumoursCard(s) {
@@ -161,7 +171,7 @@ function atlasFacts(s,lens) {
       if(!mine&&s.realm.houses[r.liege]?.war){parts.push("At war");score++}
     }else if(lens==="rent"&&mine){
       const total=BL.rentBreak(s,id).total;
-      score=r.lord?(r.lord.op>=25?Math.round(total*.12):0):total;
+      score=r.lord?BL.duesOf(s,id):total;
       parts.push(`${BL.isFallen(s,id)?"Fallen · ":""}${score} gold · ${r.lord?"tribute":"rent"} · ${C.RESOURCES[BL.srcOf(id)].name}`);
     }else if(lens==="line"){
       if(s.seals?.exile?.id===id)parts.push("Claim in exile");
@@ -250,10 +260,57 @@ function favourRows(s, k) {
   if (D && D.routes && D.routes[k]) out.push(`<p class="tiny dim" style="margin:2px 0 6px">A trade route runs to them: they like you a little more each season.</p>`);
   else if (D && BL.routeTargets(s).includes(k)) { const op = BL.routeOp(s, k), need = BL.routeNeed(s, k), c = BL.routeCost(s, k), full = Object.keys(D.routes).length >= BL.routeCap(s);
     out.push(`<button class="btn" data-a="openroute" data-h="${k}" ${op >= need && s.gold >= c && !full ? "" : "disabled"}><b>Open a trade route</b><span>${fmt(c)} gold. About ${fmt(BL.routeIncome(s, k))} a season, and they warm to you each season.${full ? ` All ${BL.routeCap(s)} of your routes are in use.` : op < need ? ` Needs opinion ${need}.` : ""}</span></button>`); }
+  { const n = (s.debts ? s.debts.notes : []).find(n => n.h === k), ask = !n && BL.borrowers(s).find(b => b.p.h === k);   // v5.2.0
+    if (n) out.unshift(`<button class="btn" data-a="debtopen" data-id="${n.id}"><b>They owe you ${fmt(n.owed)} gold</b><span>Open the book of debts</span></button>`);
+    else if (ask) out.push(`<button class="btn" data-a="debtask" data-k="h:${k}"><b>Lend them gold</b><span>${esc(cap1(ask.why))}</span></button>`); }
   const tn = A("tourney"); if (tn) out.push(`<button class="btn" data-a="act" data-id="tourney" ${tn.ok ? "" : "disabled"}><b>${esc(tn.name)}</b><span>${fmt(BL.tourneyCost(s))} gold. Every great house ${/royal/.test(tn.name) ? "+8" : "+4"}, this one included.${why(tn)}</span></button>`);
   // v3.1.0: as King, summon them to bend the knee
   if (s.title >= 6 && s.crown && s.crown.house === "you" && BL.canSummonKneel) { const why = BL.canSummonKneel(s, k); out.unshift(`<button class="btn primary" data-a="kneelsum" data-h="${k}" ${why ? "disabled" : ""}><b>Summon them to bend the knee</b><span>${esc(why || `${chW(BL.kneelOdds(s, k) * 100)}. If they refuse they'll think less of you, and a proud house may march.`)}</span></button>`); }
   return out.length ? `<p class="small muted" style="margin:0 0 6px">Opinion of you: <b>${Math.round(W.op)}</b>. Each of these warms them.</p>${out.join("")}` : "";
+}
+/* v5.2.0: the book of debts. Who owes you, who's asking, matches, claims, and what became of the old ones */
+const debtDue = (s, n) => n.war ? "Refused: at war" : n.due <= s.turn ? "Due now" : `Due in ${n.due - s.turn} season${n.due - s.turn === 1 ? "" : "s"}`;
+function debtDoor(s) {
+  const N = s.debts ? s.debts.notes : [], L = BL.borrowers(s);
+  return `<h3 style="margin:10px 0 4px">Money and power</h3><button class="btn" data-a="debtopen"><b>The book of debts</b><span>${[N.length ? `${N.length} owe${N.length === 1 ? "s" : ""} you ${fmt(N.reduce((a, n) => a + n.owed, 0))} gold` : "", L.length ? `${L.length} would borrow` : ""].filter(Boolean).join(" · ") || "Nobody needs your gold today."}</span></button>`;
+}
+function debtRow(s, n) {
+  const p = BL.debtor(s, n.key), odds = BL.debtOdds(s, n), at = n.sec === "keep" ? HNm(n.keep) : n.sec === "child" ? n.kid.name.split(" ")[0] : C.DEBT_SEC[n.sec].name.toLowerCase();
+  return `<button class="btn" data-a="debtopen" data-id="${n.id}"><b>${esc(n.who)} · ${fmt(n.owed)} gold</b><span>${esc(debtDue(s, n))} · ${esc(p && p.war ? "At war with you" : BL.debtWord(odds))} · ${esc(at)}</span></button>`;
+}
+function debtSheet(s) {
+  if (!s.realm || s.title < 4) return `<h2>The book of debts</h2><p class="small muted">Nobody borrows from a landless sword.</p>`;
+  const K = s.debts || { notes: [], past: [], claims: [] }, L = BL.borrowers(s), M = BL.matchPairs(s), T = BL.claimTargets(s), mw = BL.matchWhy(s), room = BL.debtRoom(s);
+  const owed = K.notes.map(n => debtRow(s, n)).join("") || `<p class="small muted">Nobody owes you anything. Gold in a chest makes no friends.</p>`;
+  const lend = `<p class="small muted" style="margin:0 0 6px">${room > 0 ? `Room for ${room} more debt${room === 1 ? "" : "s"}.` : "The book is full. Settle a debt first."}</p>` + more("borrow", L.map(b => `<button class="btn" data-a="debtask" data-k="${b.key}"><b>${esc(b.p.name)} · ${fmt(b.ask)} gold</b><span>${esc(cap1(b.why))}. ${esc(b.p.of)}${b.p.mine ? ", sworn to you" : ""}</span></button>`), 5);
+  const match = (mw ? `<p class="small muted">${mw}</p>` : "") + M.map(m => `<button class="btn" data-a="makematch" data-x="${m.a}" data-y="${m.b}" ${mw || s.gold < m.cost ? "disabled" : ""}><b>${esc(m.x.name)} and ${esc(m.y.name)}</b><span>${fmt(m.cost)} gold for both dowries. ${m.war ? "Ends the war between their houses. " : ""}They become allies, warm to you, and would fight as one.</span></button>`).join("");
+  const cw = BL.claimWhy(s), claim = K.claims.map(c => `<p class="ledger-note">${esc(c.name)} is gathering friends near ${esc(HNm(c.id))}. ${c.ripe > s.turn ? `About ${c.ripe - s.turn} season${c.ripe - s.turn === 1 ? "" : "s"}.` : "Any day now."}</p>`).join("") + (K.claims.length ? "" : (cw ? `<p class="small muted">${cw}</p>` : "") + T.map(c => `<button class="btn" data-a="claimopen" data-id="${c.id}" ${cw ? "disabled" : ""}><b>${esc(c.name)}, for ${esc(HNm(c.id))}</b><span>${esc(cap1(c.rel))}. ${fmt(c.cost)} gold.</span></button>`).join(""));
+  const past = K.past.map(p => `<p class="small" style="margin:6px 0"><b>${esc(p.who)}</b>, ${fmt(p.amt)} gold: ${esc({ paid: "paid in full", settled: "settled for less", forgiven: "forgiven", pledge: "took the pledge", kept: "kept the child", shamed: "shamed in the markets", voice: "gave their voice", peace: "torn up for peace", lost: "came to nothing" }[p.how] || p.how)} <span class="tiny dim">${esc(p.maker)} · ${esc(p.date)}</span></p>`).join("");
+  return `<h2>The book of debts ${ibtn("i-debts")}</h2>${itxt("i-debts", "One debt each, four at a time, two years to pay. A house that owes you thinks twice before it fights you, unless it owes so much that war is cheaper. Debts pass to heirs, yours and theirs.")}
+    ${ptabs("debts", [["owed", "Owed", owed, K.notes.length], ["lend", "Lend", L.length ? lend : "", L.length], ["match", "Matches", M.length ? match : "", M.length], ["claim", "Claims", claim, K.claims.length || T.length], ["past", "Past", past, null]], { first: K.notes.length ? "owed" : "lend" })}`;
+}
+function debtPage(s) {
+  const back = `<button class="btn center" data-a="debtopen" style="margin-top:12px"><b>Back</b></button>`;
+  if (V.debtKey) {
+    const n = BL.debtNeed(s, V.debtKey); if (!n || !BL.borrowers(s).some(b => b.key === V.debtKey)) return `<h2>The moment has passed</h2><p class="small">They no longer need your gold.</p>${back}`;
+    const why = BL.lendWhy(s, n), p = n.p;
+    return `<h2>Lend to ${esc(p.name)}</h2><p class="small">${esc(p.of)} needs <b>${fmt(n.ask)} gold</b>: ${esc(n.why)}. Opinion of you ${Math.round(p.op)}. Rents about ${fmt(Math.round(BL.debtRents(s, p) / 50) * 50)} a season.</p>
+      <h3 class="sub">What will they put up?</h3>${why ? `<p class="small" style="color:var(--warn)">${esc(why)}</p>` : ""}${BL.debtSecs(s, n).map(o => `<button class="btn" data-a="lend" data-k="${n.key}" data-v="${o.k}" ${why ? "disabled" : ""}><b>${o.name} · ${fmt(o.owed)} back</b><span>${esc(o.desc)}</span></button>`).join("")}${back}`;
+  }
+  const n = (s.debts ? s.debts.notes : []).find(n => n.id === V.debtId); if (!n) return `<h2>Settled</h2><p class="small">This page has been torn out of the book.</p>${back}`;
+  const p = BL.debtor(s, n.key), calls = BL.debtCalls(s, n);
+  return `<h2>${esc(n.who)}</h2><p class="small muted" style="margin:0 0 6px">${esc(n.of)} · signed ${esc(n.date)}, for ${esc(n.why)}</p>
+    <dl class="kv"><dt>Owes</dt><dd><b>${fmt(n.owed)} gold</b> · ${esc(debtDue(s, n))}</dd><dt>Will they pay?</dt><dd>${esc(p && p.war ? "Not while you're at war" : BL.debtWord(BL.debtOdds(s, n)))}</dd><dt>Put up</dt><dd>${esc(n.sec === "keep" ? HNm(n.keep) : n.sec === "child" ? `${n.kid.name}, ${s.year - n.kid.born}` : C.DEBT_SEC[n.sec].name)}</dd>${n.maker !== s.hero.name ? `<dt>Lent by</dt><dd>${esc(n.maker)}</dd>` : ""}${n.heir ? `<dt>Inherited from</dt><dd>${esc(n.heir)}</dd>` : ""}</dl>
+    ${BL.debtTempted(s, n) ? `<p class="small" style="color:var(--warn)">They dislike you, and owe enough that a war might look cheaper.</p>` : ""}
+    <h3 class="sub">What a debt can buy</h3>${calls.map(o => `<button class="btn" data-a="debtcall" data-id="${n.id}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.name)}</b><span>${esc(o.why || o.desc)}</span></button>`).join("")}${back}`;
+}
+function claimPage(s) {
+  const back = `<button class="btn center" data-a="debtopen" style="margin-top:12px"><b>Back</b></button>`, c = BL.claimTargets(s).find(x => x.id === V.claimId);
+  if (!c || (s.debts && s.debts.claims.length)) return `<h2>The moment has passed</h2>${back}`;
+  const r = s.realm.hold[c.id], h = r.liege;
+  return `<h2>${esc(c.name)}</h2><p class="small">${esc(cap1(c.rel))}. ${c.sex === "f" ? "She" : "He"} wants ${esc(HNm(c.id))}, sworn to House ${esc(C.HOUSES[h].name)}, and needs ${fmt(c.cost)} gold for friends and horses. You'll know in three seasons.</p>
+    ${Object.entries(C.CLAIM_TERMS).map(([k, t]) => `<button class="btn" data-a="backclaim" data-id="${c.id}" data-k="${k}" ${s.gold < c.cost ? "disabled" : ""}><b>${t.name}</b><span>${CW(Math.round(BL.claimOdds(s, c.id, k) * 100))}. ${t.desc}</span></button>`).join("")}
+    <p class="small muted">If it fails, House ${esc(C.HOUSES[h].name)} may find your gold in it.</p>${back}`;
 }
 function loreSheet(s) {
   const k = V.loreHouse, H = C.HOUSES[k], R = s.realm, W = R.houses[k]; if (!H) return "";

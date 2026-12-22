@@ -233,6 +233,11 @@ function renderSheet(name) {
   else if (name === "council") h = sheetCouncil(s);
   else if (name === "cand") h = candFile(s);
   else if (name === "lore") h = loreSheet(s);
+  else if (name === "debts") h = debtSheet(s) + close;
+  else if (name === "debt") h = debtPage(s);
+  else if (name === "great") h = greatSheet(s);
+  else if (name === "custom") h = customSheet(s);
+  else if (name === "claim") h = claimPage(s);
   else if (name === "match") h = sheetMatch(s);
   else if (name === "arrange") h = sheetArrange(s);
   else if (name === "agents") h = sheetAgents(s);
@@ -500,6 +505,21 @@ function trainKV(s, id) {
   const rep = A && A.plan && V.repeat > 1 ? `<p class="tiny dim" style="margin:6px 0 0">Set to repeat for ${V.repeat} seasons: about this much each season.</p>` : "";
   return P ? `<dl class="kv" style="margin:6px 0 0">${kv}</dl>${risk ? `<p class="tiny dim" style="margin:6px 0 0">${risk}</p>` : ""}${rep}${sparBlock(s, id)}` : "";
 }
+/* v5.2.0: what next season does to gold and food, a bad one beside it, and what to do about it */
+function coinCard(s) {
+  const F = BL.coinForecast(s), sg = n => `<b style="color:var(--${n >= 0 ? "ok" : "bad"})">${n >= 0 ? "+" : "−"}${fmt(Math.abs(n))}</b>`, lord = F.bad.why.length;
+  const goldBad = F.net < 0 && F.goldRuns < 8, foodBad = F.foodRuns < 3, thin = !goldBad && s.gold + F.bad.net < 0;
+  const big = F.out.slice().sort((a, b) => b[1] - a[1])[0];
+  const say = goldBad ? `${F.goldRuns < 1 ? "Your gold won't last the season" : `Gold lasts about ${F.goldRuns} season${F.goldRuns === 1 ? "" : "s"}`}. ${big ? `${big[0]} take${/s$/.test(big[0]) && big[0] !== "The Lantern Watch" ? "" : "s"} ${fmt(big[1])}.` : ""}` : thin ? "You can pay your way, but one bad season would empty the chest." : F.net < 0 ? `You spend more than you earn, with gold for about ${F.goldRuns} seasons.` : "Your steady income covers your costs.";
+  const R = (goldBad || thin ? BL.remedies(s, "gold") : []).concat(foodBad ? BL.remedies(s, "food") : []).slice(0, 4);
+  const tap = r => `<button class="btn" ${Object.entries(r.tap).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}><b>${esc(r.title)}</b><span>${esc(r.line)}</span></button>`;
+  return `<div class="card" data-coin="${F.net}"><h2>Next season</h2>
+    <table class="estate"><thead><tr><th></th><th>Likely</th>${lord ? "<th>A bad one</th>" : ""}</tr></thead><tbody>
+      <tr><th scope="row">Gold</th><td>${sg(F.net)}</td>${lord ? `<td>${sg(F.bad.net)}</td>` : ""}</tr><tr><th scope="row">Food</th><td>${sg(F.food)}</td>${lord ? `<td>${sg(F.bad.food)}</td>` : ""}</tr></tbody></table>
+    <p class="small" style="margin:6px 0 0">${esc(say)}${foodBad ? ` Food lasts ${F.foodRuns < 1 ? "less than a season" : `${F.foodRuns} season${F.foodRuns === 1 ? "" : "s"}`}.` : ""}</p>
+    ${lord ? `<p class="tiny dim" style="margin:4px 0 0">A bad one: ${esc(F.bad.why.join(", "))}. War and fighting pay aren't counted.${s.goldLast != null ? ` Last season: ${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} all in.` : ""}</p>` : ""}
+    ${R.length ? `<div style="margin-top:8px">${R.map(tap).join("")}</div>` : ""}</div>`;
+}
 /* v1.3.8 (Renzio: "how do I check the income my lands bring in?"): every coin in and out, per season */
 function treasurySheet(s) {
   const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : null, HN = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
@@ -508,10 +528,12 @@ function treasurySheet(s) {
   if (I) {
     const dir = BL.direct(s), sw = BL.sworn(s).filter(id => s.realm.hold[id].lord.op >= 25), swNo = BL.sworn(s).length - sw.length;
     landRows = dir.map(id => `<dt><a data-a="keep" data-id="${id}" role="button">${esc(HN(id))} ›</a></dt><dd>+${fmt(BL.holdingGold(s, id))} gold · +${fmt(BL.holdingFood(s, id))} food${BL.prosOf ? ` <span class="tiny dim">${esc(BL.prosTier(BL.prosOf(s, id)).toLowerCase())}</span>` : ""}</dd>`).join("")
-      + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(Math.round(BL.holdingGold(s, id) * 0.12))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
+      + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(BL.duesOf(s, id))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
       + (swNo ? `<dt>Unhappy lords</dt><dd class="tiny dim">${swNo} sworn lord${swNo === 1 ? " pays" : "s pay"} nothing until they like you more</dd>` : "");
     row(inc, "Your lands", I.gold, `${dir.length} held${sw.length ? `, ${sw.length} paying tribute` : ""}${BL.prosOf && dir.length ? `; prosperity ${Math.round(dir.reduce((a, id) => a + BL.prosOf(s, id), 0) / dir.length)} on average` : ""}${s.title >= 6 && BL.crownOrder && s.crown && s.crown.house === "you" ? (() => { const o = BL.crownOrder(s); return `. How well the realm is run: ${Math.round(o.score * 100)}% (prosperity ${o.pros}, content lords ${o.content}, the people ${o.fav}), so Kingsreach pays x${BL.crownMult(s).toFixed(2)} (x0.5 in disorder, x1.25 run well)`; })() : ""}`);   // v2.8.28
     if (I.wages) row(out, "Garrisons", I.wages);
+    if (BL.upkeep(s)) row(out, "Buildings", BL.upkeep(s));   // v5.2.0: it was taken but never listed
+    for (const f of BL.forecastExtras) for (const [k, n] of f(s)) row(n < 0 ? out : inc, k, Math.abs(n));
   }
   const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => BL.routeName ? BL.routeName(s, h) : "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
   const army = s.companies.filter(c => c.men > 0);
@@ -524,7 +546,6 @@ function treasurySheet(s) {
   if (buy) row(out, "Food to buy", buy, `you eat ${fmt(need)} a season${grow ? `, your lands grow ${fmt(grow)}` : ""}`);
   const tin = inc.reduce((a, r) => a + r.v, 0), tout = out.reduce((a, r) => a + r.v, 0), net = tin - tout;
   const L = r => `<dt>${esc(r.label)}</dt><dd>${fmt(r.v)}${r.sub ? `<br><span class="tiny dim">${esc(r.sub)}</span>` : ""}</dd>`;
-  const lasts = net >= 0 ? "Your steady income covers your costs." : s.gold < -net ? "Your gold runs out this season without contracts or loot." : `About ${fmt(Math.max(0, Math.floor(s.gold / -net)))} season${Math.floor(s.gold / -net) === 1 ? "" : "s"} before the gold runs out, without contracts or loot.`;
   // v2.8.4 (Renzio: "how is it that im supposed to gain money if wages is higher than income?"): lands pay for part of an army; the rest is earned
   let gap = "";
   if (net < 0 && army.length) {
@@ -546,11 +567,11 @@ function treasurySheet(s) {
     const [t0, ...rest] = tips;
     gap = `<div class="card" style="border-color:var(--warn)"><p class="small" style="margin:0"><b>How to close the gap.</b> ${t0}</p>${rest.length ? fold("tr-gap", "<b>Why your wages are high</b>", rest.map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join("")) : ""}</div>`;
   }
-  return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Steady money each season; contracts, loot and spending come on top.</p>
+  return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Contracts, loot and spending come on top.</p>${coinCard(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
-    <div class="card"><dl class="kv"><dt>Each season</dt><dd><b style="color:${net >= 0 ? "var(--ok)" : "var(--bad)"}">${net >= 0 ? "+" : "−"}${fmt(Math.abs(net))}</b></dd>${s.goldLast != null ? `<dt>Last season</dt><dd>${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} <span class="tiny dim">all in</span></dd>` : ""}</dl><p class="tiny dim" style="margin:4px 0 0">${lasts}</p></div>${gap}`;
+    ${gap}`;
 }
 function recruitPreview(s, t, n) {
   const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
@@ -740,7 +761,7 @@ function worksLedger(s,id) {
   const standing=built.length?`<details class="fold"><summary>Completed · ${built.length}</summary>${rows(built,0)}${demolish}</details>`:"";
   const more=plans.slice(shown);
   const proposed=rows(plans.slice(0,shown),1)+(more.length?`<details class="fold"><summary>More projects · ${more.length} · from ${fmt(Math.min(...more.map(o=>o.cost)))} gold</summary>${rows(more,1)}</details>`:"");
-  return orders+`<p class="small muted">Net per season after upkeep at today’s harvest. Trade and discounts are separate.</p>`+
+  return orders+`<p class="small muted">Net per season after upkeep at today’s harvest. Works that raise rents are priced by the town: about six seasons of what they bring in.</p>`+
     rows(active,0)+proposed+standing+(locked?`<details class="fold"><summary>Unavailable here</summary>${locked}</details>`:"");
 }
 function sheetBuild(s) {
@@ -748,7 +769,29 @@ function sheetBuild(s) {
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
   return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
   ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||BL.prosOf(s,id)<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(BL.prosOf(s,id))} now) · permanent extra plot</span></button>`:""}
-  ${worksLedger(s,id)}${close2}`;
+  ${greatDoor(s,id)}${worksLedger(s,id)}${close2}`;
+}
+/* v5.2.0: great works and the custom of the hall */
+function greatDoor(s, id) {
+  const r = s.realm.hold[id], c = r.hall && r.hall.custom, opts = BL.workOpts(s, id), can = opts.filter(o => !o.why), cs = r.hall && (!c || c.maker !== s.hero.name);
+  const line = r.work ? BL.workText(s, id) : can.length ? `${can.length} could be started. ${fmt(can[0].part)} gold a season, six seasons.` : opts.some(o => /prosperity/.test(o.why)) ? "Needs 60 prosperity" : opts[0] ? opts[0].why : "";
+  return (line ? `<button class="btn" data-a="greatopen" data-id="${id}"><b>${r.work && r.work.done ? "Your great work" : "Great works"}</b><span>${esc(line)}</span></button>` : "")
+    + (r.hall ? `<button class="btn${cs ? " writ" : ""}" data-a="customopen" data-id="${id}"><b>The custom of the hall</b><span>${esc(c ? `${C.HALL_CUSTOMS[c.k].name}, since ${c.first}` : "Your hall has no custom yet. Choose one.")}</span></button>` : "");
+}
+function greatSheet(s) {
+  const id = V.buildId, r = s.realm.hold[id], w = r && r.work, back = `<button class="btn center" data-a="buildopen" data-id="${id}" ${V.buildBack ? 'data-from="keep"' : ""} style="margin-top:12px"><b>Back</b></button>`;
+  if (w) { const W = C.GREAT_WORKS[w.k];
+    return `<h2>${esc(W.name)}</h2>${woodcut(s, id)}<p class="ledger-note">${esc(BL.workText(s, id))}</p><p class="small">${esc(W.desc)}</p><p class="small muted">${esc(w.master.name)}, ${esc(w.master.quirk)}.${w.done ? w.signed ? " The name over the door is the builder's." : "" : ` About ${fmt(BL.workPart(s, id))} gold a season. If the chest runs low the work waits, for you or for your heir.`}</p>
+      ${w.done ? "" : `<button class="btn" data-a="workpause" data-id="${id}"><b>${w.hold ? "Start work again" : "Stop work for now"}</b><span>${w.hold ? `${C.WORK_PARTS - w.paid} payment${C.WORK_PARTS - w.paid === 1 ? "" : "s"} to go.` : "Costs nothing. It'll stand as it is."}</span></button>`}${back}`; }
+  const O = BL.workOpts(s, id);
+  return `<h2>Great works at ${esc(HNm(id))}</h2><p class="small">One great work to a town. It earns nothing. It brings people to your door, and you decide what to do with them.</p>
+    <p class="small muted">Priced by the town: ${fmt(O.length ? O[0].part : 0)} gold a season for six seasons.</p>
+    ${O.map(o => `<button class="btn" data-a="workstart" data-id="${id}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.name)}</b><span>${esc(o.why ? `${o.why} · ` : "")}${esc(o.desc)}</span></button>`).join("")}${back}`;
+}
+function customSheet(s) {
+  const id = V.buildId, r = s.realm.hold[id], c = r.hall && r.hall.custom, set = c && c.maker === s.hero.name;
+  return `<h2>The custom of the hall</h2><p class="small">${set ? `You keep ${esc(C.HALL_CUSTOMS[c.k].name.toLowerCase())}${c.first !== s.hero.name ? `, as ${esc(c.first)} did` : ""}. Your heir may keep it or change it.` : c ? `${esc(c.first)} kept ${esc(C.HALL_CUSTOMS[c.k].name.toLowerCase())}. Will you?` : "What will people say about this house when they get home? Each ruler chooses once."}</p>
+    ${Object.entries(C.HALL_CUSTOMS).map(([k, h]) => `<button class="btn" data-a="hallcustom" data-id="${id}" data-k="${k}" ${set ? "disabled" : ""}><b>${h.name}${c && c.k === k ? " · kept now" : ""}</b><span>${esc(h.desc)}</span></button>`).join("")}<button class="btn center" data-a="buildopen" data-id="${id}" ${V.buildBack ? 'data-from="keep"' : ""} style="margin-top:12px"><b>Back</b></button>`;
 }
 function sheetCastellan(s) {
   const id = V.castId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;

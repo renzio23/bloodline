@@ -43,6 +43,7 @@ function heirOf(s, id, L) {
     op: clamp(Math.round((L.op ?? 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
     opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: s.year - age, die: ri(s, 56, 82), heirOf: L.name };
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
+  if (L.tenure) { n.tenure = { ...L.tenure }; delete n.tenure.aid; }   // v5.2.0: the terms follow the family; each lord owes the aid once
   if (L.kneeled) n.kneeled = L.kneeled;
   return n;
 }
