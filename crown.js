@@ -103,6 +103,8 @@ BL.buildOptions = function (s, id) {
   return out;
 };
 BL.build = function (s, id, k) {
+  const site=s.realm?.hold[id];
+  if (s.title<4 || !site || site.liege!=="you" || site.lord || BL.isFallen(s,id)) return "";
   const o = BL.buildOptions(s, id).find(x => x.id === k); if (!o || !o.ok) return o ? o.why : "";
   s.gold -= o.cost; s.realm.hold[id].build[k] = { left: C.BUILDINGS[k].seasons };
   return `Work begins on ${C.BUILDINGS[k].name.toLowerCase()} at ${hm(id)}: ${C.BUILDINGS[k].seasons} seasons.`;

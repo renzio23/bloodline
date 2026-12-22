@@ -181,3 +181,17 @@ royal.realm.houses[house].op=30;
 B.becomeKing(royal,true);
 assert(!royal.realm.houses[house].whiteFlag);
 console.log("Kin eligibility, marriage, hostage, royal peace and defeated house passed");
+for(const v of [reload(terms),extinct]){
+  if(v!==extinct) v.intr.spouse.dead=1;
+  const n=v.held[0].id, before=B.serialize(v);
+  assert(!B.ransom(v,n));
+  assert(!B.exchangeOffers(v,n).length);
+  assert(!B.missionTargets(v,"rescue").some(t=>t.key==="h:"+house+":"+n));
+  assert(B.serialize(v)===before);
+}
+const paid=reload(terms), rescue=B.missionTargets(paid,"rescue")[0];
+const ransom=B.ransomCost(paid,paid.held[0]), money=paid.gold;
+assert(B.ransom(paid,paid.held[0].id));
+assert(!B.missionTargets(paid,"rescue").some(t=>t.key===rescue.key));
+assert.match(B.missionEffect(paid,{type:"rescue",key:rescue.key},house,"Kit"),/empty/);
+assert.equal(paid.gold,money-ransom);

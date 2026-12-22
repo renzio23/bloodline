@@ -339,7 +339,7 @@ function needsYou(s, lands) {
   // v3.0.4 (play-as-Renzio pass): at war, Home says with whom and how it goes; Sue for peace is one tap (it was in Realm > Houses)
   // one card for every war: the house most worth ending first (the weariest... no: the strongest), the rest in its line
   const wars = s.title >= 4 && s.realm ? BL.atWar(s).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a)) : [];
-  if (wars.length) { const k = wars[0], W = s.realm.houses[k], wy = W.weary || 0, cost = BL.peaceCost(s, k);
+  if (wars.length) { const k = wars[0], W = s.realm.houses[k], wy = W.weary || 0, cost = BL.whitePeace(s,k)?.cost ?? BL.peaceCost(s, k);
     card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Strongest: ` : ""}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold, or other terms`, wars.length === 1 ? `<button class="go" data-a="peace" data-h="${k}">Sue for peace</button>` : `<button class="go" data-a="goto" data-t="realm" data-v="houses">The houses</button>`); }
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");

@@ -167,12 +167,12 @@ function captiveRoutes(s,c) {
   };
   const active=(s.intr?.missions||[]).filter(m=>m.key===key&&["rescue","storm"].includes(m.type));
   return active.map(m=>`<p class="small" style="color:var(--gold)">${esc(m.who)} is coming · ${m.left} season${m.left===1?"":"s"} left.</p>`).join("")+
-    (offers.length?`<details class="fold"><summary>Exchange prisoners · ${offers.length}</summary><p class="small">Their ransom covers up to the asking price. No surplus is paid. The treaty status stays the same.</p>
+    (offers.length?`<details class="fold"><summary>Exchange prisoners · ${offers.length}</summary><p class="small">Their ransom covers up to the asking price. No surplus is paid. ${s.realm.houses[c.house].war?"The war continues. For four seasons, empty both houses’ cells for a quarter off peace.":"The treaty status stays the same."}</p>
     ${offers.map(o=>`<button class="btn" data-a="exchange" data-id="${c.id}" data-pid="${o.id}" ${s.gold<o.cost?"disabled":""}><b>Free ${esc(o.name)}${o.cost?` + ${fmt(o.cost)} gold`:""}</b><span>Bring ${esc(c.name)} home now · forgo ${fmt(o.value)} gold in ransom</span></button>`).join("")}</details>`:"")+
     row("rescue")+row("storm");
 }
 function heldCard(s) {
-  const L = s.held || []; if (!L.length || !BL.heldWho) return "";
+  const L = (s.held||[]).filter(c=>BL.canRecover(s,c)); if (!L.length || !BL.heldWho) return "";
   const keep = id => (C.HOLDINGS[id] || {}).name || id;
   return `<div class="card"><h2>Your people held <span class="pill bad">${L.length}</span> ${ibtn("i-held")}</h2>${itxt("i-held", "Pay the ransom or trade someone from the captor’s house. A small, quick agent can slip inside. A Pillar can storm the cells at the risk of war. Taking the keep frees your people too. Peace sends most of them home in time. Each failed try makes the next one harder.")}
     ${L.map(c => { const cost = BL.ransomCost(s, c), W = s.realm.houses[c.house];

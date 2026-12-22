@@ -8,28 +8,12 @@ since: 2026-12-22T12:08Z
 **Version in progress: v5.1.1** (unreleased, on `development`). Live game: v5.1.0 on `main` (`793f209`). Save schema 2.
 
 ## Exact next task
-**Finish the peace sheet and check captive routes**, then Build. White-flag rules covered in tests/decisions.js.
+**Read Build length and realm phone runs, then finish the remaining 5.1.1 checks in PROGRESS.md.** The new treaty phone test is `node tests/treaty.js`. Do not bump to 5.2.0. Prepare playable review before release.
 
-Set up: two wars at once, one real exchange (`BL.takeCaptive`, `BL.addPrisoner`, `BL.exchangeCaptive`), a second relative held, and an unrelated relief campaign. Save and reload. Then check:
-- [x] A stale, unaffordable or expired acceptance changes nothing (gold, prisoners, campaigns identical).
-- [x] A valid one spends once, frees only that house's people and yours, and keeps the unrelated relief force marching.
-- [x] Works at turn +3, gone at +4. Survives reload. Wrong `cid` refused. A trial starting between quote and acceptance blocks it.
-- [x] An exchange outside war creates no offer. Three-year truce. No extra ransom, mercy favour or second payment.
-- [x] Price at the floor, an active siege, and empty cells on both sides. "0 more freed" removed.
-- [x] **Reproduced and fixed via BL.endWar:** `BL.swearFealty` ends a war without deleting `W.whiteFlag`, so an old flag could count in a new war within four seasons. Check every war-ending route: fealty, a house destroyed, royal peace. The flag doesn't record which war it belongs to.
-- [ ] `peaceDone` now drops only relief aimed at the ended war's targets: check a shared target, a second house's threat, a returning army, a keep that changed hands.
-- [x] `peaceWeds` / `peaceHostages`: ages 15 and 16, held, promised, wards, missing records. Eligibility must be certain before the war ends, so a refused match can't end it. Compare `dynasty.js` `kidMatches`, `peaceMarry`, `wedKid`.
-- [x] A second exchange replaces the first offer: decide whether that's right and note it in `DECISIONS.md`.
-- [ ] Peace sheet by real taps at 360 px: long families fold, long names wrap, both sides' prisoners and the actual keep are named.
-
-Where: `ops.js` (`exchangeCaptive`, end of `BL.exchangeOffers` block), `realm.js` (`peaceDone`, `whitePeace`, `peaceTerm`), `ui-sheets.js` (`sheetPeace`), `trials.js` (copy).
-
-## After that
-1. Build sheet too long: `LENGTH_SAVES=v1.1.0-2 node tests/length.js`. Keep the source project first, the current work, prices and net output on top; fold long explanations and secondary projects. Don't raise the budget or shrink targets.
-2. The v5.1.1 closeout checks in `PROGRESS.md`.
-3. A playable review for Renzio. Don't bump to 5.2.0.
-
-- Current checkpoint: decisions passed (including fealty regression, two wars, mutual release, family and truce). Save and simulation checks in progress.
+## Current checks
+- White flag passed in decisions and treaty (360/375/390, accepted by touch at 360). Reproduced and fixed a previous war’s discount surviving fealty and relief lost at shared targets. Every war-ending route uses endWar. Campaign orders resolve against current ownership. There is no separate returning stage.
+- Reproduced and fixed stale ransom and construction spending. Decisions covers dead spouse, lost house and rescue target invalidation. Land passed with local campaign examples (31 candidates, 5 settlements), lost and regained keep, fractional prosperity, walls.
+- Build now folds completed and secondary projects. Length, realm, archived saves, LORD fuzz and held simulation running locally. Check results before marking them green.
 
 ## Last tests (22 Dec 2026, on the v5.1.1 source as recovered)
 - Pass: modcheck, decisions, land, lineage, ultimate (66 old saves), phone start-up at 375x667.
@@ -38,4 +22,4 @@ Where: `ops.js` (`exchangeCaptive`, end of `BL.exchangeOffers` block), `realm.js
 - Not run on this version: full gate, fuzz, a real iPhone or Safari.
 
 ## Half done
-Nothing beyond the white flag.
+Closeout in progress. White flag implemented.
