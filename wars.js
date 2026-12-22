@@ -57,6 +57,16 @@ E.push({ id: "war_aim", manual: 1, valid: s => B.aimMet(s, arg(s)), title: s => 
       ...(next ? [{ t: `${hm(next.id)} next`, hint: `The war goes on, with a new aim.${t.length ? ` ${list(t.slice(0, 3).map(k => k.name))}${t.length > 3 ? ` and ${t.length - 3} more` : ""} will think less of you (−8).` : " Your captains haven't been asked for much yet. They'll follow."}`, go: s2 => { for (const k of tired(s2)) k.bond = clamp((k.bond || 0) - 8, 0, 100); const K = open(s2, h); K.aim = { k: next.k, id: next.id, n: s2.turn, more: ((K.aim && K.aim.more) || 0) + 1 }; K.chg = s2.turn; return `"${hm(next.id)}," you say. ${t.length ? `${t[0].name} looks at the map for a long time and then has the horse unshod.` : "Somebody cheers. It's early in the evening."}`; } }] : []),
       { t: "Not yet. Let them wonder.", hint: "The war goes on. You'll be asked again in a year.", go: s2 => { open(s2, h).wait = s2.turn + 4; return "You tell them soon. They've heard soon before."; } }]; } });
 
+/* ================= what a march risks ================= */
+// measured with tools/marchsim.js: strength against theirs, the field won, the share of everyone you brought who falls
+C.MARCH = [[0.2, 4, 0.27], [0.36, 10, 0.233], [1, 55, 0.142], [1.46, 72, 0.108], [2.3, 94, 0.062], [4.1, 97, 0.041], [8, 99, 0.029], [20, 99, 0.026]];
+const curve = (r, i) => { const T = C.MARCH; if (r <= T[0][0]) return T[0][i]; for (let j = 1; j < T.length; j++) if (r <= T[j][0]) { const a = T[j - 1], b = T[j], q = (r - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * q; } return T[T.length - 1][i]; };
+B.marchForecast = function (s, id, o = {}) {
+  const r = s.realm && s.realm.hold[id]; if (!r || r.liege === "you") return null; const D = B.defenders(s, id), skip = o.skip || [];
+  const M = B.muster(s).filter(m => !skip.includes(m.from)).map(m => ({ n: m.answer === "comes" || m.answer === "half" ? m.men : m.answer === "price" && o.pay ? m.full : 0, q: m.q || 1 })), men = B.men(s) + M.reduce((a, m) => a + m.n, 0);
+  const mine = X.armyPower(s) + M.reduce((a, m) => a + m.n * 0.85 * m.q, 0), x = mine / Math.max(1, D.field * D.q), out = D.field <= 0 ? 0 : D.field * 0.9 * D.q > mine / 3 ? 100 : 50, dead = men * curve(x, 2);
+  return { win: Math.round(curve(x, 1)), out, lo: Math.round(dead * 0.6), hi: Math.round(dead * 1.5), men, gar: D.gar, hold: B.holdout(s, id) }; };
+
 /* ================= the record, and the season ================= */
 const _after = B.captainsAfterBattle;
 B.captainsAfterBattle = function (s, b) {

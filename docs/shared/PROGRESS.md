@@ -13,6 +13,12 @@
 - [x] Scene balance: loans about half as often, land about three times as often, never nagging (`debts.js`, `estates.js`).
 - [x] Every 5.2 choice checked against its code; `lord.held` was written in four files and read by nothing. `tests/promises.js`, in the gate.
 
+## 5.3.0 (built 22 Dec 2026, waiting for "push it")
+- [x] What a job is likely to cost and clear, live on the board (`service.js` `jobForecast`, measured by `tools/jobsim.js`); who hired you, and first employers who return.
+- [x] A captain's death: who follows, what they learned, the empty saddle, the roll. Veterans' memories, promises, old captains' posts, the captains and the heir.
+- [x] A page for every war with an aim and hold, press or pull back (`wars.js`); what a march risks (`tools/marchsim.js`).
+- [x] From 5.2: what a poor town asks for (`towns.js`), masons who finish whoever holds the keep (`crown.js`), the 19 existing buildings reviewed; barracks and stud improved with people.
+
 ## 5.1.1 (released 22 Dec 2026)
 | | Built | Still to check |
 |---|---|---|
@@ -34,16 +40,16 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 ## Queue
 **5.2.0 Land, investment, rulership, released 22 Dec 2026; open boxes carry over** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
 - [x] Rent works priced by the town, about six seasons to earn back (`estates.js`). Before: median 1.8 seasons for a market, 0.1-0.2 for a mine, customs house or guild. `tests/coin.js`, `tools/coinsim.js prices`.
-- [ ] Construction, repair and inheritance hold up when owners, home or provinces change.
+- [x] Construction, repair and inheritance hold up when owners change (5.3.0: paid masons finish, for you, your lord or whoever took it; repairs are paid and done at once).
 - [x] Next season and a bad one in the Treasury, with reasons and up to three taps that fix it; Home warns. `tests/coin.js` (24 seasons, none off by more than 12% of the money moved), `tests/estate.js`.
-- [ ] Prosperity you can see locally (Renzio, 22 Dec): what a poor or thriving town asks for or offers, not only its rent. Started: great works need a thriving town and bring its people to you. Not built: what a poor town asks for.
+- [x] Prosperity you can see locally (Renzio, 22 Dec): great works for thriving towns (5.2.0), what a poor town asks for and remembers (`towns.js`, 5.3.0).
 - [x] Wealth as leverage (`debts.js`): loans, defaults, matches, claimants, rebuilding, all inherited. Great works and hall customs that open scenes (`works.js`). Terms for a grant and people who ask for land (`estates.js`). `tests/coin.js`, `tests/works.js`, `tests/estate.js`.
-- [ ] Before any new building, test the existing 19 and improve a matching one first. Candidates: infirmary, baths or wells, siege workshop, watchtowers, protected stores, officer training in barracks, fine mounts from studs, ravenry, prison tower, hidden passages, sanctuary, temple or royal court, tournament ground, merchant exchange, great forge, mausoleum, observatory. Each must add a decision, not a percentage. Seat rooms (chambers, gardens, treasury, knights' hall, throne room, crypts) share the seat view and slots.
+- [~] Before any new building, test the existing 19 and improve a matching one first (5.3.0: all 19 checked against the code and true; barracks and stud improved. No new building yet). Candidates: infirmary, baths or wells, siege workshop, watchtowers, protected stores, officer training in barracks, fine mounts from studs, ravenry, prison tower, hidden passages, sanctuary, temple or royal court, tournament ground, merchant exchange, great forge, mausoleum, observatory. Each must add a decision, not a percentage. Seat rooms (chambers, gardens, treasury, knights' hall, throne room, crypts) share the seat view and slots.
 
 **5.3.0 War, service, command** (`army.js` `realm.js` `siege.js` `guards.js` `grudges.js` `duel.js`)
-- [ ] Net pay, time, fatigue and risk at contract choice. Reuse a roster with visible exceptions, never silent swaps. An early employer returns later.
-- [ ] Captain succession, reserves, flank leaders, standards, spoils, return dates; several wars with their aims in one view. Hold, escalate and withdraw kept distinct.
-- [ ] Expertise from recorded service (siege, cavalry, mountain, discipline, supply, raiding, teaching). Earned retirement; a pupil's later service visible.
+- [~] Net pay and risk at contract choice, and an early employer who returns: 5.3.0. Not built: fatigue and time beside them, and reusing a roster with visible exceptions, never silent swaps.
+- [~] Captain succession, several wars with their aims in one view, hold/press/pull back: 5.3.0. Not built: reserves, flank leaders, standards, spoils, return dates.
+- [~] Earned retirement and a pupil's later service: 5.3.0. Not built: expertise from recorded service (siege, cavalry, mountain, discipline, supply, raiding, teaching).
 - [ ] Barracks: local mixes, garrison priority, casualty replacement, limits, only where needed. Keep manual assault, long sieges, surrender to overwhelming strength.
 
 **5.4.0 Politics, households, story** (`kingeye.js` `world.js` `lore.js` `dynasty.js` `charters.js` `intrigue.js` `trials.js` `lineage.js`)

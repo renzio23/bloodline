@@ -16,6 +16,16 @@ const PAGES = [
     "Each training up to three times a season, everything else once. Leading a short job takes one action; a long contract or a big venture takes two; a war takes the whole season.",
     "Each company does one job a season; split them to do more. Free actions (Recruit, the Market, Orders, Send a lord) don't use your season.",
     "With suggestions on in Settings, Home suggests up to 3 actions each season, with the reason. Everything else is under the action groups."] },
+  { id: "service", topic: "you", title: "Captains and officers", met: s => (s.companies || []).some(c => c.captain && BL.ownCo(c)), lines: s => [
+    "Officers count their battles, and under whom. A lieutenant who was there for three or more of their captain's battles can follow them without the company missing a step; four or more, and one habit carries on.",
+    "A stranger leads two worse until they've won twice with the company. Leave the saddle empty instead, and a victory gives the company its captain's name: they fight 8% harder when outnumbered.",
+    "They remember what you ask: walls, being sent alone against more, the prisoners, a third of the company lost in a day. Ask too often and one of them will say so. A promise made then is a promise, for two years.",
+    "The roll (Army) keeps the fallen, and who took their place."] },
+  { id: "wars", topic: "land", title: "Your wars", met: s => s.title >= 4 && !!s.realm, lines: s => [
+    "Every war has a page (Home, or Realm > Houses). Say what it's for: one keep, or that nobody loses a gate. You can say it once a year.",
+    "When you have it, go home: peace costs half, or nothing if they're tired or beaten, and every captain has one hard thing less to hold against you. One more keep costs you with those who've been asked for a lot.",
+    "Hold as you are, press them (gold each season, they tire nearly twice as fast), or pull back (fewer and longer sieges, and they barely tire).",
+    "A keep of yours that falls below 40 prosperity may send someone to ask for help. They remember the answer, either way."] },
   { id: "fighting", topic: "you", title: "Fighting", met: () => true, lines: s => [
     "Each exchange, read the tell: parry an attack, feint a guard, take a heavy blow on a parry. Some foes lie with their bodies; cunning sees through more of it.",
     `Clean reads build momentum (◆, up to ${C.MO_MAX || 3}); a hit for an eighth of your health knocks one away. Spend it on techniques: Read them at D rank (1◆, see their true move), your weapon's own move at C (2◆), a Finishing cut at B (3◆, below 40%).`,

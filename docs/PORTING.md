@@ -68,6 +68,9 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
 | debts.js | The book of debts: lending, defaults, what a debt buys, matches, claimants, rebuilding (v5.2.0) |
 | works.js | Great works and the custom of a hall, with their scenes (v5.2.0) |
 | kept.js | A child kept for a debt: the promise that binds their house, and their life in your household (v5.2.1) |
+| service.js | Officers with a record: who they served under, what was asked of them, who follows the dead, promises, old captains, first employers, a horse from the stud; what a job is likely to cost (v5.3.0) |
+| wars.js | A page, an aim and a stance for each war; what a march risks (v5.3.0) |
+| towns.js | What a poor town asks for, and what it does with the answer (v5.3.0) |
 | starfall.js | Starfall iron, blades, thieves |
 | lore.js | Learning about houses and lords |
 | unburied.js | The army of the dead: ranks, the marshal, patrols, the deep Hollow |
