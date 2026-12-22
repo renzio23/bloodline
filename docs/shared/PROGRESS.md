@@ -69,11 +69,12 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - Declined in 5.4: a keep asking for *harsher* law (nobody would miss it, and it would read as a trap); a separate loyalty number for the council, the Church or the family (they use the ones you know); a spouse's own treasury as a second purse to manage (their money appears when yours is gone).
 
 **5.5.0 The North, the supernatural, legacy** (`darkness.js` `charters.js` `shadows.js` `deadbook.js` `unburied.js` `starfall.js` `forge.js` `heir.js`)
-- [ ] Belief, evidence, convoys, damaged passes, aid and exhaustion shape the next tide. Surviving without magic, and refusing the crown, stay interesting.
-- [ ] A council after the tide; rights after exile and restoration; places found through rumour; the named dead guarding descendants, and living kin who object.
-- [ ] Human, secret and supernatural options start from the person or place, with cost, time, visibility.
-- [ ] A blade's maker, bearers, theft, recovery, disputed inheritance, last resting place. No second pact.
-- [ ] **Does the saviour crown beat every other road?** (Renzio, 22 Dec). Offered to a Lord or High Lord with 30 credit when a tide breaks. Old sims: 9 of 30 lives crowned that way, and every bot accepts. Measure when each road to the crown arrives and what it costs, then make this one a crown with strings rather than a free one. Don't remove it.
+- [x] Belief, evidence, damaged passes and aid shape the next tide (`north.js`). Refusing the crown has its own later scene (`lent.js`).
+- [x] A council after the tide (`nth_thaw`, `lent_vote`); rights after exile and restoration (`home.js`, in front of 5.1's exile); a place found through rumour (the Ninth Tower); the named dead guarding a child, and an officer who recognises one (`shade.js`).
+- [x] Human options for the North show cost, time and who will see; the dead one starts from the child.
+- [x] A blade's bearers, theft, recovery, disputed inheritance and a grave (`steel.js`). No second pact.
+- [x] **Does the saviour crown beat every other road?** It's still the commonest (10 of 16 bot lives, which always say yes), but it now takes most of a war, asks for three promises, and is voted on when you die (2 of 8 dynasties gave it back).
+- Declined: convoys you steer yourself (they'd repeat the march page); aid as a fifth resource (belief already decides it).
 
 **5.6.0 Art and interaction** (see `VISUAL_SPEC.md`)
 - [ ] Section pills and "i" buttons are under the 44 px touch size everywhere (Back was fixed in 5.1.1).

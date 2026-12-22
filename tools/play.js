@@ -277,7 +277,7 @@ function botWars(s, smart) {
 // v5.5.0: before it comes, promises on a lent crown, the dead at a child's door, a blade in the ground
 function botLegacy(s, smart) {
   if (!s.realm || !BL.nthOpen || s.dead || s.title < 4 || process.env.NOLEG) return;
-  if (BL.nthOpen(s) && Math.random() < (smart ? 0.15 : 0.1)) { const k = pickR(Object.keys(C.NTH)); if (!BL.nthWhy(s, k) && s.gold > BL.wages(s) * 4) BL.nthStart(s, k, pickR(BL.nthWho(s)).id, C.NTH[k].pick ? pickR(BL.nthKeeps(s)) : null); }
+  if (BL.nthOpen(s) && Math.random() < (smart ? 0.15 : 0.1)) { const k = pickR(Object.keys(C.NTH)); if (!BL.nthWhy(s, k) && s.gold > C.NTH[k].gold * 3) BL.nthStart(s, k, pickR(BL.nthWho(s)).id, C.NTH[k].pick ? pickR(BL.nthKeeps(s)) : null); }
   if (s.nth && s.nth.shut && Math.random() < 0.05) BL.nthDig(s);
   if (BL.lentOn(s) && s.lent.terms) s.lent.terms.forEach((x, i) => { if (Math.random() < (smart ? 0.12 : 0.05)) BL.lentGive(s, i); });
   if (s.origin && s.dyn && !BL.doorDead(s) && Math.random() < 0.04) { const k = BL.heir(s), u = BL.doorDeadPick(s)[0]; if (k && u && !k.ward) BL.setDoor(s, k.id, u.name); } else if (!smart && Math.random() < 0.01 && BL.doorDead(s)) BL.setDoor(s, BL.doorDead(s).k.id, "");

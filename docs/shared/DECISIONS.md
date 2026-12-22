@@ -15,6 +15,9 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 22 Dec 2026 (5.4.0): a callback may only use something the save recorded when it happened. If it isn't recorded, start recording it; never guess it later.
 - 22 Dec 2026 (5.4.0): loyal service has its own ladder (leave, shield, guardian). It ends beside the throne, and taking the crown from a child stays the player's choice.
 - 22 Dec 2026 (5.4.0): a new module never takes the name of an existing `BL` function without calling it (`tools/modcheck.js` checks), and checks a new `s.` key isn't already used.
+- 22 Dec 2026 (5.5.0): a crown given for saving the realm is lent: promises to real grievances, and a vote on the heir. A crown taken or inherited isn't.
+- 22 Dec 2026 (5.5.0): before writing a scene for a situation, search for a rule that already handles it (exile was under the privy seal). A new scene goes in front of the old record, never beside it.
+- 22 Dec 2026 (5.5.0): an action is offered only if the same check that runs it would let it through.
 - 22 Dec 2026: a scene that comes round again says it another way (`BL.voice`) or remembers the last time. Measure with `tools/echo.js`.
 
 ## The experience

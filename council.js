@@ -83,7 +83,7 @@ B.argument = function (s, k, x) {
 function lean(s, k, x) { const a = side(s, k, "a", x), b = a && side(s, k, "b", x, a.c); return a && b ? [a, b] : null; }
 B.argueLive = s => s.court && s.realm && s.title >= 4 ? Object.keys(C.ARGUE).map(k => { const x = C.ARGUE[k].find(s).find(x => !book(s).log.some(r => r.k === k && (r.x === x || k === "tax") && s.turn - r.at < 16)); return x == null ? null : [k, x]; }).filter(z => z && lean(s, z[0], z[1])) : [];
 const REC = c => c.rec || { right: 0, wrong: 0, back: 0, pass: 0 }, rec = c => c.rec || (c.rec = { right: 0, wrong: 0, back: 0, pass: 0 });
-B.councilRecord = c => { const r = REC(c), n = r.right + r.wrong; return !n ? "" : n === 1 ? (r.right ? "Right, the one time it was put to the test." : "Wrong, the one time it was put to the test.") : `Right ${r.right} of the ${n} times it was put to the test.`; };
+B.councilRecord = c => { const r = REC(c), n = r.right + r.wrong; return !n ? "" : n === 1 ? (r.right ? "Right, the one time it was put to the test." : "Wrong, the one time it was put to the test.") : !r.right ? `Wrong ${n === 2 ? "both" : `all ${n}`} times it was put to the test.` : !r.wrong ? `Right ${n === 2 ? "both" : `all ${n}`} times it was put to the test.` : `Right ${r.right} of the ${n} times it was put to the test.`; };
 const who = (s, z) => { const c = seats(s)[z.seat]; return c && c.id === z.id && c.name === z.name ? c : null; };
 const between = (s, a, b) => book(s).log.filter(r => [r.a.id, r.b.id].includes(a.c.id) && [r.a.id, r.b.id].includes(b.c.id));
 B.argueBetween = (s, a, b) => between(s, a, b);
