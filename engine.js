@@ -1086,7 +1086,7 @@ function makeContract(s, kind, men, i, n) {
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
   const pay = Math.round((25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1)) * (s.title >= 1 && s.title <= 3 ? 1.25 : 1));   // v2.8.13 (Renzio: Lord sooner): sellsword years pay a quarter more
   const ratio = pw / (enemyMen * powPerMan);
-  const diff = BL.oddsLabel(Math.round(100 / (1 + Math.pow(ratio, -2.2))));
+  const diff = BL.oddsLabel(BL.jobWin(ratio));
   const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
   if (s.title >= 4 && BL.makeDeed) BL.makeDeed(s, c, i);   // v1.8.39: deeds (prosper.js)
   BL.tollJob(s,c);
@@ -1115,6 +1115,12 @@ const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
 /* v3.2.0 (Renzio: "I find myself losing easy battles too often"): the shown odds were honest, but "Easy" covered fights won only
    ~68-88% of the time. The words now follow the chance: Easy is 78%+, and a new "Likely" covers 60-77%. */
 BL.oddsLabel = w => w >= 90 ? "Very easy" : w >= 78 ? "Easy" : w >= 60 ? "Likely" : w >= 45 ? "Even" : w >= 25 ? "Hard" : "Deadly";
+// v5.3.0 (Renzio): what really happens, not a formula. Strength against theirs, and the fights won in 100: led by you, and by a captain
+// (who does better than you'd fear when outnumbered). Measured by tools/jobsim.js, which fails if these drift from the battles.
+C.JOB_WIN = [[0.15, 2, 10], [0.25, 3, 15], [0.38, 10, 22], [0.53, 24, 33], [0.67, 39, 43], [0.82, 53, 56], [0.97, 61, 68], [1.12, 66, 74], [1.3, 75, 79], [1.55, 84, 85], [1.9, 91, 89], [2.5, 95, 95], [3.8, 98, 98], [6, 99, 99]];
+BL.jobWin = function (r, cap) { const T = C.JOB_WIN, k = cap ? 2 : 1; if (!(r > T[0][0])) return T[0][k]; for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const a = T[i - 1], b = T[i]; return Math.round(a[k] + (b[k] - a[k]) * (r - a[0]) / (b[0] - a[0])); } return T[T.length - 1][k]; };
+// a caravan meets nobody four times in ten (genContracts), so the job is likelier done than the fight is won
+BL.jobDoneOdds = (c, w) => c.kind === "escort" ? Math.round(100 - 0.6 * (100 - w)) : w;
 BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const U = BL.used(s), TI = U.tired || {};
   if (cos && LONG_JOB[c.kind]) cos = cos.filter(id => !U.cos[id]);   // v1.8.37: drilled men stay home from a long job, and fight tired on a short one
@@ -1128,8 +1134,8 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
   const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
   const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
-  const win = Math.round(100 / (1 + Math.pow(ratio, -2.2))), diff = BL.oddsLabel(win);
-  return { diff, ratio, win, men: Math.round(sub * clamp(share, 0.1, 1)) };
+  const fight = BL.jobWin(ratio, led), win = BL.jobDoneOdds(c, fight), diff = BL.oddsLabel(win);
+  return { diff, ratio, win, fight, men: Math.round(sub * clamp(share, 0.1, 1)) };
 };
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;

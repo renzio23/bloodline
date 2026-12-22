@@ -181,8 +181,8 @@ C.JOB_LOSS = [[0.6, 0.115], [1, 0.077], [1.5, 0.058], [2.4, 0.04], [4.8, 0.021],
 const lossAt = r => { const T = C.JOB_LOSS; if (r <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (r - a) / (b - a); } return T[T.length - 1][1]; };
 B.jobForecast = function (s, c, A) {
   const send = (A && A.send) || {}, cos = Object.keys(send).filter(k => send[k] > 0).map(Number), sent = s.companies.filter(x => cos.includes(x.id)), all = sent.reduce((a, x) => a + x.men, 0), n = cos.reduce((a, k) => a + +send[k], 0); if (!all || !n) return null;
-  const lead = A.lead || {}, led = lead.k && lead.k !== "you", o = B.contractOdds(s, c, n / all, !!led, cos), idle = c.kind === "escort" ? 0.6 : 1, mid = lossAt(o.ratio) * n;
-  const hire = sent.reduce((a, x) => a + C.UNITS[x.type].hire * x.men, 0) / all, own = sent.filter(x => !x.band && !x.levy).reduce((a, x) => a + x.men, 0) / all, w = o.win / 100;
+  const lead = A.lead || {}, led = lead.k && lead.k !== "you", o = B.sendOdds(s, c, send, !led, (A && A.champs) || 0), idle = c.kind === "escort" ? 0.6 : 1, mid = lossAt(o.ratio) * n;
+  const hire = sent.reduce((a, x) => a + C.UNITS[x.type].hire * x.men, 0) / all, own = sent.filter(x => !x.band && !x.levy).reduce((a, x) => a + x.men, 0) / all, w = o.fight / 100;
   const k = lead.co && lead.co.captain, d = k ? (w * 0.01 + (1 - w) * 0.06) * ((k.known || []).includes("bold") ? 1.5 : 1) * ((k.known || []).includes("cautious") ? 0.5 : 1) * (c.est >= 300 ? 1.4 : 1) * B.swordGuard(k) * idle : 0;
   return { men: o.men, win: o.win, lo: Math.round(mid * 0.6 * (idle < 1 ? 0 : 1)), hi: Math.max(1, Math.round(mid * 1.5)), net: Math.round((c.pay || 0) * (idle < 1 ? 1 - idle * (1 - w) : w) + c.est * idle * w * 0.3 - mid * idle * hire * own), who: k ? first(k.name) : "", risk: d ? `1 in ${Math.max(2, Math.round(1 / d))}` : "" };
 };

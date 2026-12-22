@@ -452,7 +452,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
         // with 2+ free companies the bot sometimes splits: the best captain's company on the contract, the rest drill
         const F = BL.freeCos(s), bc = BL.bestCaptain(s) || F[0];
         // v1.4: only the companies picked fight now, so the bot splits only when the captain's company can win alone
-        const split = process.env.NOSPLIT !== "1" && F.length > 1 && undr.length && c2 && bc && BL.contractOdds(s, c2, 1, true, [bc.id]).win >= 75 && Math.random() < 0.5;
+        const split = process.env.NOSPLIT !== "1" && F.length > 1 && undr.length && c2 && bc && BL.contractOdds(s, c2, 1, true, [bc.id]).ratio >= 1.65 && Math.random() < 0.5;
         if (c2 && Math.random() < 0.8) { BL.act(s, "contracts", split ? { id: c2.id, captain: (BL.bestCaptain(s) || {}).id, cos: [(BL.bestCaptain(s) || F[0]).id] } : { id: c2.id }); resolvePending(s, smart); }
         if (s.flow === "act" && !s.dead && BL.freeCos(s).length && BL.actions(s).find(a => a.id === "drill" && a.ok) && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {
