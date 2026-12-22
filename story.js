@@ -95,10 +95,10 @@ ev({ id: "st_first_sword", valid: s => !!cast.heir(s), title: s => `${nm(cast.he
 
 /* ---------- the crown ---------- */
 ev({ id: "st_hierarch", valid: s => !!s.crown, title: "Dinner with the Hierarch",
-  text: s => `${C.CHURCH.head} invites you to dine at ${C.CHURCH.seat}: a plain table, good wine, and questions about your faith that sound idle and aren't. ${s.origin ? "His eyes rest on your hands a moment too long." : ""}`,
+  text: s => `${BL.hierarch(s)} invites you to dine at ${C.CHURCH.seat}: a plain table, good wine, and questions about your faith that sound idle and aren't. ${s.origin ? `${cap(BL.hierHis(s))} eyes rest on your hands a moment too long.` : ""}`,
   choices: [
-    { t: "Speak of piety", hint: "Presence. The Church's opinion.", go(s, h) { done(s); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { s.crown.church.op = clamp(s.crown.church.op + 10, -100, 100); return `He seems satisfied. ${s.origin ? h.gain(s, { suspicion: -4 }) + "." : ""}`; } s.crown.church.op = clamp(s.crown.church.op - 4, -100, 100); return "He smiles at the right moments and believes none of it."; } },
-    { t: "Speak of the realm", hint: "No lies, no promises.", go(s, h) { done(s); s.crown.church.op = clamp(s.crown.church.op + 3, -100, 100); return "You talk of roads and harvests and the Watch. He finds you dull, and safe. Good."; } }] });
+    { t: "Speak of piety", hint: "Presence. The Church's opinion.", go(s, h) { done(s); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { s.crown.church.op = clamp(s.crown.church.op + 10, -100, 100); return `${cap(BL.hierHe(s))} seems satisfied. ${s.origin ? h.gain(s, { suspicion: -4 }) + "." : ""}`; } s.crown.church.op = clamp(s.crown.church.op - 4, -100, 100); return `${cap(BL.hierHe(s))} smiles at the right moments and believes none of it.`; } },
+    { t: "Speak of the realm", hint: "No lies, no promises.", go(s, h) { done(s); s.crown.church.op = clamp(s.crown.church.op + 3, -100, 100); return "You talk of roads and harvests and the Watch. It's dull, and safe. Good."; } }] });
 ev({ id: "st_rival_heir", valid: s => !!s.realm, title: "A rival at court",
   text: s => { const r = cast.rival(s); return r ? `${r.name} is at court, and makes sure everyone hears ${his(r)} view of you: an upstart, a sellsword in borrowed silks. ${cap(he(r))} hasn't forgiven you.` : `A great lord's heir laughs at your table, loudly enough to be heard: an upstart, a sellsword in borrowed silks. The hall goes quiet.`; },
   choices: [

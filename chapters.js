@@ -82,11 +82,13 @@ const nameOf = (s, kind) => kind === "tide" && s.dark && s.dark.kind && C.TIDES 
 function open(s, kind) {
   const P = s.chap; P.n = (P.n || 0) + 1;
   P.cur = { n: P.n, kind, name: nameOf(s, kind), start: s.turn, ruler: ruler(s), gen: gen(s), done: {}, pre: {}, pin: null };
+  if (BL.chapShot) { P.cur.shot = BL.chapShot(s); if (P.carry && P.carry.length) P.cur.own = P.carry; delete P.carry; }   // v5.4.0: where these years began, and what was left to do
   for (const a of BL.chapAmbitions(s, P.cur)) if (a.now >= a.of) { P.cur.done[a.id] = 1; P.cur.pre[a.id] = 1; }   // already true: marked, but no reward
 }
 function close(s, how, quiet) {
   const P = s.chap, c = P.cur; if (!c) return;
   c.end = s.turn; c.how = how; c.got = Object.keys(c.done || {}).filter(k => !(c.pre || {})[k]).length;
+  if (BL.chapShot) { c.to = BL.chapShot(s); if (c.gen !== gen(s) || c.ruler !== ruler(s)) c.dead = 1; P.carry = (c.own || []).filter(o => !(c.done || {})[o.id]); c.left = (c.left || []).concat(P.carry.map(o => o.name)).slice(-6); delete c.own; }
   P.list.push(c); P.cur = null;
   chron(s, `Chapter ${c.n}, ${c.name}, closed: ${how}.`, true);
   if (!quiet) s.queue.unshift("chapter_end:" + c.n);
@@ -127,7 +129,7 @@ BL.chapCheck = function (s) {
   const P = BL.chapEnsure(s); if (!P.cur) open(s, BL.chapWant(s));
   const c = P.cur;
   for (const a of BL.chapAmbitions(s, c)) if (!c.done[a.id] && a.now >= a.of) {
-    c.done[a.id] = 1;
+    c.done[a.id] = 1; if (a.own) (c.kept = c.kept || []).push(a.name);
     say(s, `Ambition fulfilled: ${a.name.toLowerCase()}. ${gain(s, { renown: 5 })}.`);
     chron(s, `Ambition fulfilled: ${a.name.toLowerCase()}.`);
   }
@@ -149,8 +151,9 @@ const N = s => +((s.evArg || [])[0]);
 const past = s => (s.chap && s.chap.list.find(c => c.n === N(s))) || null;
 E.push({ id: "chapter_end", manual: 1, valid: s => !!past(s), title: s => `Chapter ${N(s)}: ${past(s).name}`,
   text: s => { const c = past(s), nx = s.chap.cur;
-    return `${c.name} is over: ${c.how}. ${BL.chapYears(s, c).replace(/^./, x => x.toUpperCase())}${c.got ? `, ${c.got} ambition${c.got === 1 ? "" : "s"} fulfilled` : ""}.${nx ? `\n\nChapter ${nx.n}: ${nx.name}. ${C.CHAPTERS[nx.kind].goal}` : ""}`; },
-  choices: s => [{ t: "Turn the page", go() { return ""; } }] });
+    return `${c.name} is over: ${c.how}. ${BL.chapYears(s, c).replace(/^./, x => x.toUpperCase())}${c.got ? `, ${c.got} ambition${c.got === 1 ? "" : "s"} fulfilled` : ""}.${BL.chapPage && !c.old ? `\n\n${BL.chapPage(s, c)}` : ""}${nx ? `\n\nChapter ${nx.n}: ${nx.name}. ${C.CHAPTERS[nx.kind].goal}` : ""}${BL.chapNames && !c.old && BL.chapNames(s, c).length ? "\n\nThe clerk's pen is waiting. What are these years called?" : ""}`; },
+  choices: s => { const c = past(s), N2 = BL.chapNames && !c.old ? BL.chapNames(s, c) : [];   // v5.4.0: named from what really happened in them
+    return N2.map(n => ({ t: n.t, hint: n.hint, go(s2) { const c2 = past(s2); c2.title = n.t; n.go(s2); chron(s2, `Called those years "${n.t}".`); return ""; } })).concat([{ t: N2.length ? `Just "${c.name}"` : "Turn the page", go() { return ""; } }]); } });
 
 if (typeof module !== "undefined") module.exports = BL;   // v2.3.0
 })(typeof window !== "undefined" ? window : globalThis);

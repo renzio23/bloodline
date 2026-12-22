@@ -429,7 +429,7 @@ BL.reveal = function (s, why) {
   const stood = [];
   for (const h of before) { const W = s.realm.houses[h]; if (W.war && chance(s, 0.65)) { BL.endWar(W); W.truce = s.turn + 8; W.op = Math.max(W.op, -20); stood.push(HN(h)); } }
   s.crown.church.op = -60;
-  return `${t} But ${C.DARK_NAME} is at the gates.${stood.length ? ` House${stood.length > 1 ? "s" : ""} ${stood.join(", ")} won't fight you while it is.` : ""} Even the Hierarch only preaches against you; he calls no crusade yet.`;
+  return `${t} But ${C.DARK_NAME} is at the gates.${stood.length ? ` House${stood.length > 1 ? "s" : ""} ${stood.join(", ")} won't fight you while it is.` : ""} Even the Hierarch only preaches against you; there's no crusade yet.`;
 };
 
 /* ================= each season ================= */
@@ -550,7 +550,7 @@ ev({ id: "quiet_years", valid: s => !!(s.dark && s.dark.tide && !s.dark.come), t
     { t: "Pay for the Watch yourself", hint: "400 gold. Nobody can complain about what they don't pay for.", req: s => s.gold < 400 ? "Needs 400 gold." : null, go(s) { s.gold -= 400; return "You pay the Watch out of your own coffers. The houses go quiet, and the Teeth stay watched."; } }
   ] });
 ev({ id: "saviour_crown", valid: s => s.title >= 4 && s.title < 6 && !!s.crown, title: "The realm's saviour",
-  text: s => `The great houses come to you, one after another, and then the Hierarch himself. You held the north when the realm was breaking. "The realm needs a ${s.hero.sex === "f" ? "queen" : "king"} who fought for it," they say. "Take the crown."`,
+  text: s => `The great houses come to you, one after another, and then the Hierarch, on foot. You held the north when the realm was breaking. "The realm needs a ${s.hero.sex === "f" ? "queen" : "king"} who fought for it," they say. "Take the crown."`,
   choices: [{ t: "Take the crown", hint: "Crowned by the Hierarch, with the great houses kneeling.", go(s) { BL.becomeKing(s, false); s.dark.saviour = 1; chron(s, `Crowned for saving the realm from ${C.DARK_NAME}.`, true); return `You are crowned in Kingsreach, and for once nobody argues.`; } },
     { t: "Kneel to the King", hint: "Refuse it. Renown, royal favour and a pledge of wagons against the next tide.", go(s, h) { const W = s.realm.houses[s.crown.house]; BL.peaceOfNorth(s); if (W) W.op = clamp(W.op + 40, -100, 100); return `You kneel. The crown pledges wagons for the next tide. ${h.gain(s, { renown: 25 })}.`; } }] });
 ev({ id: "gloam_brink", valid: s => BL.gloamActive(s), title: "The realm is close to breaking",

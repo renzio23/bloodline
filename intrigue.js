@@ -651,9 +651,9 @@ const ev = o => { o.manual = 1; E.push(o); };
 const arg = s => s.evArg && s.evArg[0];
 const SP = s => s.intr.spouse;
 ev({ id: "royal_inherit", valid: s => s.title < 6 && BL.royalMatch(s), title: "The crown passes to you",
-  text: s => `${s.crown.king.name} is dead, and his son went before him. The crown of Thalmere passes through ${SP(s).name} to you. ${C.CHURCH.head} ${BL.churchOp(s) >= -20 && s.suspicion < 70 ? "will anoint you both." : "hesitates: the Church does not trust you."}`,
+  text: s => `${s.crown.king.name} is dead, and his son went before him. The crown of Thalmere passes through ${SP(s).name} to you. ${BL.hierarch(s)} ${(BL.churchOp(s) >= -20 || BL.hierWillCrown(s)) && s.suspicion < 70 ? "will anoint you both." : "hesitates: the Church does not trust you."}`,
   choices: [
-    { t: "Be crowned beside your spouse", req: s => BL.churchOp(s) < -20 || s.suspicion >= 70 || (s.crown && s.crown.revealed) ? "The Church won't crown you." : null, go(s, h) { BL.becomeKing(s, false); chron(s, `Crowned beside ${SP(s).name}, by right of marriage.`, true); return `No war, no siege: the great houses kneel to the blood of Caddoc, and to you. ${h.gain(s, { renown: 30 })}.`; } },
+    { t: "Be crowned beside your spouse", req: s => (BL.churchOp(s) < -20 && !BL.hierWillCrown(s)) || s.suspicion >= 70 || (s.crown && s.crown.revealed) ? "The Church won't crown you." : null, go(s, h) { BL.becomeKing(s, false); chron(s, `Crowned beside ${SP(s).name}, by right of marriage.`, true); return `No war, no siege: the great houses kneel to the blood of Caddoc, and to you. ${h.gain(s, { renown: 30 })}.`; } },
     { t: "Take the crown yourself", hint: "The Church will never forgive it.", go(s, h) { BL.becomeKing(s, true); s.crown.church.op -= 30; return `You set it on your own head. ${h.gain(s, { infamy: 15, renown: 15 })}.`; } },
     { t: "Not yet", go(s) { s.crown.offered = 0; s.crown.offerAt = s.turn + 4; return "The throne waits. Others won't."; } }] });
 ev({ id: "spouse_suspects", valid: s => !!(s.intr && SP(s) && !SP(s).knows), title: s => `${SP(s).name} is watching you`,
