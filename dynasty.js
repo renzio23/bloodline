@@ -58,6 +58,7 @@ function spouseStats(s, p) {
 }
 
 /* ================= births ================= */
+BL.ruledThen = (s, t) => (s.dyn && s.dyn.rulers || []).slice(0, -1).find(r => r.to != null && t < r.to && t >= (r.from || 0)) || null;   // v5.7.0: whose deed it was, when it wasn't yours
 BL.minor = s => s.dyn && s.dyn.regent ? s.turn < s.dyn.regent.until : s.hero.age < C.ADULT;
 BL.ageBarrier = (s, partner) => BL.minor(s) || (partner && partner.age != null && partner.age < C.ADULT)
   ? "Both must be sixteen. A betrothal can wait for the wedding." : "";

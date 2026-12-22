@@ -160,7 +160,7 @@ B.coinForecast = function (s0) {
   if (s.dep) put(out, "Loans due", s.dep.loans.filter(l => l.due <= s.turn).reduce((a, l) => a + l.owed + Math.round(l.amt * C.BANK.rate), 0));
   if (lord) for (const f of B.forecastExtras) for (const [k, n] of f(s)) put(n < 0 ? out : inn, k, Math.abs(n));
   const need = B.foodNeed(s), auto = s.orders && s.orders.autobuy && s.food < need * 2 ? Math.max(0, need * 2 - s.food) : 0;
-  put(out, "Food bought", Math.min(auto * B.foodPrice(s), Math.max(0, s.gold)));
+  const meals = Math.max(0, need - s.food) * B.foodPrice(s); put(out, "Food bought", Math.min(auto * B.foodPrice(s), Math.max(0, s.gold, lord && B.foodOnRents(s) >= B.wages(s) ? meals : 0)));
   const sum = L => L.reduce((a, x) => a + x[1], 0), bought = sum(out.filter(x => x[0] === "Food bought")) / B.foodPrice(s);
   const net = sum(inn) - sum(out), food = Math.round(I.food - need + bought);
   // A bad season, not the worst: outlaws at your richest keep, your best route shut, and a poor harvest if one is due.

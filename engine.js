@@ -608,6 +608,7 @@ BL.buyHeroGear = (s, slot) => {
   s.gold -= cost; s.hero[slot]++; return true;
 };
 BL.buyFood = (s, n) => { const p = BL.foodPrice(s); n = Math.min(n, Math.floor(s.gold / p)); if (n <= 0) return 0; s.gold -= Math.ceil(n * p); s.food += n; return n; };
+BL.foodOnRents = s => { if (s.title < 4 || !s.realm || !BL.realmIncome) return -1; const I = BL.realmIncome(s), n = Math.max(0, BL.foodNeed(s) - s.food); return s.gold + I.gold - I.wages - Math.ceil(n * BL.foodPrice(s)); };   // what's left of gold and rents after this season's meals; below 0 = can't
 BL.buyBook = (s, b) => { if (!s.market.books.includes(b) || s.books.includes(b)) return false; const p = C.BOOKS[b].price; if (s.gold < p) return false; s.gold -= p; s.books.push(b); s.market.books = s.market.books.filter(x => x !== b); s.report.push(`Bought ${C.BOOKS[b].name}.`); return true; };
 BL.setOrder = (s, k, v) => { s.orders[k] = v; };
 BL.setPlan = (s, id, opt, seasons) => { s.plan = seasons > 1 ? { id, opt: opt || {}, left: seasons } : null; };
@@ -865,10 +866,10 @@ const DONE = {
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
-    const e = EVMAP()[d.ev]; if (!e || !e.after || s.dead) return;
+    const e = EVMAP()[d.ev]; if (!e || !e.after || s.dead) return; const nm = s.pending && s.pending.id === d.ev ? s.pending.title : "";   // v5.7.0: titles that change with the telling are named too
     const t = clean(e.after(s, H, r, d) || ""); if (s.dead) return;
     const p = s.pending; if (p && p.type === "event" && p.id === d.ev) p.result = t || p.result;
-    if (t) say(s, `${e.title && typeof e.title === "string" ? e.title : "Outcome"}: ${t}`);
+    if (t) say(s, `${typeof e.title === "string" && e.title || nm || "Outcome"}: ${t}`);
   }
 };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -1721,6 +1722,8 @@ function endSeason(s) {
   // food
   const need = hired ? 1 : BL.foodNeed(s);
   if (s.orders.autobuy && s.food < BL.foodNeed(s) * 2) { const n = BL.buyFood(s, BL.foodNeed(s) * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
+  // v5.7.0: food is bought before the rents come in, as wages were (v2.8.23): the order may buy this season's meals against them, so a lord with the income never starves his men for the timing
+  if (s.orders.autobuy && s.food < need && BL.foodOnRents(s) >= 0) { const n = Math.ceil(need - s.food), cost = Math.ceil(n * BL.foodPrice(s)); s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); }
   if (s.food >= need) s.food -= need;
   else {
     s.food = 0;
@@ -1829,6 +1832,7 @@ BL.choose = function (s, i) {
   const depth = s.stack.length;
   let res = "";
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
+  if (p.data && p.data.stood) { res = [res, p.data.stood].filter(Boolean).join(" "); delete p.data.stood; }   // v5.7.0: fought for a child
   p.result = up1(clean(BL.htext(s, res || "")));
   if (p.result) say(s, `${p.title}: ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
@@ -1849,7 +1853,10 @@ BL.die = die;
 /* ---------- helpers exposed to events ---------- */
 const H = {
   C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
-  fight(s, key, scale, intro, ev, data) { startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+  fight(s, key, scale, intro, ev, data) {
+    // v5.7.0: a child doesn't duel grown men (seen: a lord of eight answering an insult at dawn): the best sword in the house goes instead, and it's settled at once
+    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}) }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
+    startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {

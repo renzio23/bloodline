@@ -299,7 +299,7 @@ function tentSeason(s) {
   T(s).w = W.filter(x => x.n > 0);
   if (back || lost) say(s, `Healers' tents: ${back ? `${fmt(back)} wounded healed and back in the ranks` : ""}${back && lost ? "; " : ""}${lost ? `${fmt(lost)} waited too long for care and died` : ""}.${BL.tentsUsed(s) ? ` ${fmt(BL.tentsUsed(s))} still waiting: you couldn't pay for them all.` : ""}`);
 }
-{ const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
+{ const _rsT = BL.realmSeason; BL.realmSeason = function (s) { if (_rsT) _rsT(s); tentSeason(s); }; }   // v5.7.0: the healers are paid once the rents are in; before, wounded men died for want of gold that was on the road
 
 /* ---------- v5.7.0: letting sellswords on wages go ----------
    The Treasury advised it and nothing did it. Free, and at once; hiring them back costs four seasons' wages, so it's no way to dodge a payday.

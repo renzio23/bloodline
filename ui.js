@@ -662,7 +662,7 @@ let OFFSEC = 0, INFOLD = 0;
 // v1.7.9 (Renzio: captain shown once, cleaner): a Captain block and a Lieutenants block, one row per person, buttons beside who they act on
 // v1.8.0 (Renzio): under each kind a Captain row and a Lieutenants row; each opens a pop-up; one card per person
 // v5.3.0: who taught them, what they were asked, and what you promised
-const servedLines = k => { const L = BL.officerLines ? BL.officerLines(k) : [], M = (k.mem || []).slice().reverse(); return `${L.map(t => `<p class="small" style="margin:2px 0;color:var(--gold)">${esc(t)}</p>`).join("")}${M.length ? fold("mem-" + k.id, `<span class="small">What they remember</span>`, M.map(m => `<p class="small muted" style="margin:3px 0">${esc(BL.memLine(m))}</p>`).join("")) : ""}`; };
+const servedLines = k => { const L = BL.officerLines ? BL.officerLines(k) : [], M = (k.mem || []).slice().reverse(); return `${L.map(t => `<p class="small" style="margin:2px 0;color:var(--gold)">${esc(t)}</p>`).join("")}${M.length ? fold("mem-" + k.id, `<span class="small">What they remember</span>`, M.map(m => `<p class="small muted" style="margin:3px 0">${esc(BL.memLine(m, S))}</p>`).join("")) : ""}`; };
 const personCard = (s, k, chips, cls) => { const first = esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0]);
   const hurt = k.held && BL.heldBy ? `<p class="small" style="margin:2px 0;color:var(--bad)">${esc(BL.heldBy(s, k))}.</p>` : BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
   return `<div class="pcard${cls ? " " + cls : ""}"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>

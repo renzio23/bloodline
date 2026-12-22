@@ -30,6 +30,13 @@ BL.trialChamps = function (s) {
   if(BL.minor(s)&&!out.some(c=>!c.cost||c.cost<=s.gold))out.push({key:"hire:guard",name:"a household guard",rank:2,why:"Named by "+(s.dyn.regent?.who||"the council")+" in your minority"});
   return out;
 };
+// v5.7.0: who draws the sword when the ruler is a child. The best you have who isn't for hire; beaten, they're hurt for three seasons
+BL.standBest = s => { const c = BL.trialChamps(s).filter(c => !c.cost).sort((a, b) => b.rank - a.rank)[0] || { key: "", name: "a household guard", rank: 2 }; c.str = Math.round(12 + c.rank * 14); c.odds = foe => clamp(sigm((c.str - BL.foeStrength(s, foe)) / 12), 0.08, 0.95); return c; };
+BL.standIn = function (s, foe, intro) {
+  const c = BL.standBest(s), p = c.odds(foe), won = chance(s, p), [k, id] = c.key.split(":");
+  const who = k === "wall" ? s.court.wall.find(x => x.id === +id) : k === "cap" ? (s.companies.find(x => x.captain && x.captain.id === +id) || {}).captain : null;
+  if (won) champWon(s, c.key); else if (who) who.hurt = s.turn + 3;
+  return { r: won ? "won" : "lost", text: `You're ${["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"][s.hero.age] || s.hero.age}. ${cap(c.name)} moves you aside, quite gently, and goes instead. ${won ? `${cap(c.name)} wins.` : `${cap(c.name)} loses, and is carried in.${who ? " It'll be three seasons before that arm's any use." : ""}`}` }; };
 function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
 const trialChance=(c,t)=>clamp(sigm((c.rank - foeRank(t)) * 1.1), 0.08, 0.92);
 function stakesText(t) {
