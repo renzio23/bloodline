@@ -30,6 +30,7 @@ BL.wallsOf = (s, id) => (s.realm && s.realm.hold[id] && s.realm.hold[id].walls) 
 BL.crownHouse = (s, h) => s.crown ? s.crown.house === h : !!(C.HOUSES[h] && C.HOUSES[h].crown);
 BL.hasBuilt = (s, id, k) => s.realm.hold[id].build && s.realm.hold[id].build[k] === 1;
 BL.hasBuilding = (s, k) => BL.direct(s).some(id => BL.hasBuilt(s, id, k));
+const lawFor = (s, id, law) => BL.letOff && id && BL.letOff(s, id, law) ? C.LAWS[law].opts[law === "justice" ? "fair" : "normal"] : lawOpt(s, law);   // v5.4.0: a keep let off a law goes by the ordinary one
 const lawOpt = (s, law) => C.LAWS[law].opts[(s.realm && s.realm.laws && s.realm.laws[law]) || Object.keys(C.LAWS[law].opts)[1]] || {};
 
 /* ================= multipliers used by realm.js ================= */
@@ -43,18 +44,18 @@ const youHold = (s, id) => s.realm.hold[id].liege === "you" && !s.realm.hold[id]
 BL.rentFactor("land", (s, id) => "The land (" + (C.HOLDING_RES[id] || "plain") + ")", (s, id) => (C.RESOURCES[C.HOLDING_RES[id]] || { gold: 1 }).gold);
 BL.rentFactor("harvest", "The harvest", s => 0.85 + 0.15 * C.HARVESTS[s.realm.harvest == null ? 2 : s.realm.harvest].m);
 BL.rentFactor("scar", "War scars", (s, id) => 1 - (s.realm.hold[id].scar || 0));
-BL.rentFactor("tax", "Your tax law", (s, id) => youHold(s, id) ? lawOpt(s, "tax").gold || 1 : 1);
+BL.rentFactor("tax", "Your tax law", (s, id) => youHold(s, id) ? lawFor(s, id, "tax").gold || 1 : 1);
 BL.rentFactor("market", "Market", (s, id) => BL.hasBuilt(s, id, "market") ? 1.2 : 1);
 BL.rentFactor("mine", "Mine", (s, id) => BL.hasBuilt(s, id, "mine") ? 1.4 : 1);
 BL.foodMult = function (s, id) {
   const R = s.realm, r = R.hold[id], res = C.RESOURCES[C.HOLDING_RES[id]] || { food: 1 };
-  let m = res.food * C.HARVESTS[R.harvest == null ? 2 : R.harvest].m * (1 - (r.scar || 0)) * (lawOpt(s, "levy").food || 1);
+  let m = res.food * C.HARVESTS[R.harvest == null ? 2 : R.harvest].m * (1 - (r.scar || 0)) * (lawFor(s, id, "levy").food || 1);
   if (BL.hasBuilt(s, id, "granary")) m *= 1.3;
   return m;
 };
-BL.levyMult = (s, id) => (s.realm.hold[id].liege === "you" ? (lawOpt(s, "levy").levy || 1) : 1) * (BL.hasBuilt(s, id, "barracks") ? 1.2 : 1);
+BL.levyMult = (s, id) => (s.realm.hold[id].liege === "you" ? (lawFor(s, id, "levy").levy || 1) : 1) * (BL.hasBuilt(s, id, "barracks") ? 1.2 : 1);
 BL.holdoutBonus = (s, id) => BL.hasBuilt(s, id, "granary") ? 1 : 0;
-BL.lawOp = s => (lawOpt(s, "tax").op || 0) + (lawOpt(s, "levy").op || 0) + (lawOpt(s, "justice").op || 0) + (s.hero.blade ? 3 : 0) + (s.title >= 6 ? 5 : 0);
+BL.lawOp = (s, id) => (lawFor(s, id, "tax").op || 0) + (lawFor(s, id, "levy").op || 0) + (lawFor(s, id, "justice").op || 0) + (s.hero.blade ? 3 : 0) + (s.title >= 6 ? 5 : 0);
 BL.outlawMult = s => (lawOpt(s, "justice").outlaw || 1) * ({ high: 1.3, crushing: 2 }[s.realm.laws.tax] || 1);
 BL.poolMult = s => BL.hasBuilding(s, "barracks") ? 1.2 : 1;
 BL.haulMult = s => BL.hasBuilding(s, "road") ? 0.67 : 1;

@@ -62,7 +62,7 @@ function keyePage(s) {
 function lawsCard(s) {
   const L = s.realm.laws;
   return `<div class="card">${fold("laws", `<b>Your laws</b> <span class="small muted">${Object.keys(C.LAWS).map(k => { const o = C.LAWS[k].opts[L[k]].name; return k === "tax" ? `${o} taxes` : k === "levy" ? `${o} levies` : k === "justice" ? `${o} justice` : k === "witch" ? `Witch trials ${o.toLowerCase()}` : o; }).join(" · ")}</span>`, Object.keys(C.LAWS).map(k => { const law = C.LAWS[k], lock = BL.lawLocked(s, k);
-    return `<label class="lab">${esc(law.name)}${lock ? " · changed this year" : ""}</label><div class="seg">${Object.keys(law.opts).map(o => `<button data-a="law" data-k="${k}" data-v="${o}" class="${L[k] === o ? "on" : ""}" ${lock && L[k] !== o ? "disabled" : ""}>${esc(law.opts[o].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(law.opts[L[k]].desc || "")}</p>`; }).join("") + `<p class="tiny dim">Taxes and levies apply to holdings you rule directly. Each law can change once a year.</p>`)}</div>`;
+    return `<label class="lab">${esc(law.name)}${lock ? " · changed this year" : ""}</label><div class="seg">${Object.keys(law.opts).map(o => `<button data-a="law" data-k="${k}" data-v="${o}" class="${L[k] === o ? "on" : ""}" ${lock && L[k] !== o ? "disabled" : ""}>${esc(law.opts[o].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(law.opts[L[k]].desc || "")}${(() => { const R = BL.reliefs(s, k); return R.length ? ` Let off it: ${R.map(id => `${esc(HNm(id))}${BL.reliefOf(s, id).custom ? " (custom)" : ""}`).join(", ")}.` : ""; })()}</p>`; }).join("") + `<p class="tiny dim">Taxes and levies apply to holdings you rule directly. Each law can change once a year.</p>`)}</div>`;
 }
 function holdingRow(s, id) {
   const r = s.realm.hold[id], H = C.HOLDINGS[id], mine = r.liege === "you", T = BL.warTargets(s).includes(id);
@@ -247,6 +247,7 @@ function tabRealm(s) {
 // v5.3.0: who runs the town, who runs the yard, and what the people there owe you or were refused
 function townRow(s, id) {
   const r = s.realm.hold[id], t = r.town, L = [];
+  if (BL.reliefOf && BL.reliefOf(s, id)) L.push(["The law here", `${esc(BL.reliefText(s, id))}`]);
   if (r.reeve) L.push(["Reeve", `${esc(r.reeve.name)} <span class="small muted">${esc(r.reeve.was)}</span>`]);
   if (r.master) L.push(["The yard", `${esc(r.master.name)} <span class="small muted">${r.master.taught ? `${r.master.taught} officer${r.master.taught === 1 ? "" : "s"} taught` : "waiting for recruits"}</span>`]);
   if (r.ease > s.turn) L.push(["Relief", `No rents for ${r.ease - s.turn} more season${r.ease - s.turn === 1 ? "" : "s"}, by your word`]);

@@ -147,7 +147,7 @@ BL.realmSeason = function (s) {
     r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07));
     if (r.trouble) { r.trouble.men = Math.round(r.trouble.men * 1.08); if (r.liege === "you" && r.lord) r.lord.op -= 2; }
     if (r.lord && r.liege === "you") {
-      const L = r.lord; let t = 48 + BL.lawOp(s) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
+      const L = r.lord; let t = 48 + BL.lawOp(s, id) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
       if (L.kneeled) L.op -= 0.8;
       if (L.op < 15 && !r.trouble && !BL.quiet(s, L) && chance(s, L.kneeled ? 0.3 : 0.2)) BL.startTrouble(s, id, "rebel");   // v5.2.1: through BL, so a ward in your hall counts here too
