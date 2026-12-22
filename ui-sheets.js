@@ -245,6 +245,8 @@ function renderSheet(name) {
   else if (name === "jewels") h = sheetJewels(s);
   else if (name === "keye") h = sheetKeye(s);
   else if (name === "kf") h = sheetKf(s);
+  else if (name === "north") h = sheetNorth(s);
+  else if (name === "lent") h = sheetLent(s);
   else if (name === "dks") h = dksSheet(s) + close;
   else if (name === "forgeok") h = forgeOkSheet(s);
   else if (name === "castellan") h = sheetCastellan(s);
