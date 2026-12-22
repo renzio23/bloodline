@@ -11,7 +11,7 @@ since: 2026-12-22T13:23Z
 |---|---|---|
 | **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | `5577354` |
 | **5.3.1** | ready, waiting for "push it" (contains 5.3.0) | `4387c93` |
-| 5.4.0 | being built | none yet |
+| **5.4.0** | ready, waiting for "push it" (contains both) | the commit named "v5.4.0: ready for release (candidate)" |
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
