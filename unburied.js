@@ -318,7 +318,7 @@ BL.beastFix = function (s) {
   for (const c of s.companies) if (BL.beastCo(c)) {
     if (c.captain && BL.toStandouts) { BL.toStandouts(s, c.captain, c); c.captain = null; }
     for (const l of c.lts || []) if (BL.toStandouts) BL.toStandouts(s, l, c);
-    c.lts = []; c.raise = 0; c.alpha = alive ? 1 : 0;
+    delete c.vacant; c.lts = []; c.raise = 0; c.alpha = alive ? 1 : 0;
   }
 };
 const _ldB = BL.load; if (_ldB) BL.load = function () { const s = _ldB.apply(this, arguments); if (s && s.companies) BL.beastFix(s); return s; };
@@ -421,7 +421,7 @@ BL.deadJobs = function (s) {
   const H = UB(s), n = BL.deadFree(s), L = BL.deadLeader(s), room = BL.dominion(s) - BL.hollowUsed(s), gathered = H.gatherAt === s.turn ? "They've gathered this season." : "";
   return [
     { id: "host", name: "Hunt a host", desc: `${L.dk || L.greater ? `${L.name} leads them` : "They go without a leader"} into the deep Hollow to break a host. You stay up here: none of your actions. They come free down there, but losses are real. Those you send are spent for the season; the rest can hunt again.`, ok: n >= 20, why: BL.hollowCount(s) >= 20 ? "Your free dead are all out this season." : "Needs at least 20 dead." },
-    { id: "gather", name: "Gather the restless", desc: "They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them. Once a season.", ok: !gathered && room > 0, why: gathered || "The Hollow can hold no more. Raise your necromancy." }];
+    { id: "gather", name: "Gather the restless", desc: !BL.hollowCount(s) ? "Call the first souls yourself. Free once a season. No knight needed. With 20 dead you can hunt a host." : "Free once a season. A knight is optional. They walk the shallow grey and bring back souls that never found rest: more skeletons, if there's room. Something may notice them. Once a season.", ok: !gathered && room > 0, why: gathered || "The Hollow can hold no more. Raise your necromancy." }];
 };
 BL.deadJob = function (s, id, pick, sel) {
   const J = BL.deadJobs(s).find(j => j.id === id); if (!J || !J.ok) return J ? J.why : "";
@@ -434,7 +434,7 @@ BL.deadJob = function (s, id, pick, sel) {
   const room = BL.dominion(s) - BL.hollowUsed(s), k = Math.max(0, BL.artRankRaw(s));
   const got = Math.max(1, Math.min(room, Math.round(ri(s, 12, 30) * (1 + k * 0.35))));
   H.skeleton = (H.skeleton || 0) + got; X.addNecro(s, Math.round(got / 2));
-  let t = `Your dead come back up out of the grey with ${got} more of their own: souls that never found rest, now bound to you.`;
+  let t = BL.hollowCount(s) === got ? `You call into the grey. ${got} answer.` : `Your dead come back up out of the grey with ${got} more of their own: souls that never found rest, now bound to you.`;
   if (chance(s, 0.2) && n20(s)) { t += " Something followed them back."; s.report.push(t); BL.hostBattle(s, "gather", L); return "They brought back more of their own, and something followed."; }
   say(s, t); return `${got} more skeletons.`;
 };

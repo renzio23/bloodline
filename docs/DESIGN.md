@@ -6,6 +6,12 @@ Inspirations: AI Dungeon (the "anything goes" feel), BitLife (text life sim, car
 
 **v11 changes (15 Dec):** the Mind and Fire go to S, Domination is earned, puppets can be released, household knights are your own people (see the end of this file). **v10 changes:** two tracks a season (v0.2.6), v0.2b and v0.3a built, v0.3 split into a and b, Night March and Wraith Host built, the Lich's door moved to v0.4. **v9 changes:** raising rule (replaces the soulless rule), the Last Wall (the Kingsguard's in-game name), real war-book names, Thalmere and its houses, captains as characters, the night identity, Cover your tracks, v0.2 split into v0.2a and v0.2b. `docs/HANDOFF.md` has build details and is newer where they differ.
 
+## v5.0.0 decisions
+
+A charter belongs to a named ruler, holding and signatory. Its life is bounded by tenure and the first succession. Winter relief is optional. Gold, grain and men are existing resources. The personal record is distinct from crown attention. The player chooses the heir. Open NPC successions use known lines, with designated heirs protected.
+
+Keep one labour budget per barracks and one shared household cap. Reuse the decision preview for execution, recalculating against actual funds. A hall expands one site and survives changes of ownership. A royal road pays only for stages actually completed. A pupil inherits an object only from a recorded lesson and loss. Drawing and inspecting steel must never roll dice.
+
 ## Decisions so far (Renzio)
 - **Text first.** No character art or character animation. UI polish (sounds, haptics, coloured text, typed-out reveals) is fine. **Code-drawn visuals** (realm map, battle diagrams, later animated battle replays) are fine; no outside art tools.
 - **Backbone first, big visuals later:** terrain from v0.1, realm map and still battle diagrams in v0.2a (done), animated battle replays only after Renzio approves v1.0.

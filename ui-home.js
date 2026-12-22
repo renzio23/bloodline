@@ -10,9 +10,12 @@ function tabHome(s) {
   let house = "", rep = "";
   // v2.7.0 (Renzio, UI redesign): "Needs you" first: one card per thing that wants you, each one line and one button
   const lands = homeAlerts(s);
-  let h = needsYou(s, lands) + guideCard(s);
+  let h = needsYou(s, lands);
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
+  const letter=BL.sealChoices(s)[0], urgent=letter&&!/^(ruin|teach|road)/.test(letter.key);
+  if(urgent)h+=sealLink(s);
+  h+=guideCard(s);
   if (BL.nightOpen(s) && !hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
@@ -22,16 +25,17 @@ function tabHome(s) {
   }
   // free actions: small tiles, no words beyond the name
   const free = [];
+  if(!urgent&&(letter||s.seals?.history.length))free.push(`<button class="btn center gold" data-a="sheet" data-s="seal" aria-label="Privy seal and dispatches"><b>Seal</b></button>`);
   if (BL.canFound(s)) h += `<button class="btn primary" data-a="sheet" data-s="found"><b>Found your company</b><span>15 gold. Choose a name and a banner.</span></button>`;
   // v2.2.0: the free actions are one row of buttons, not a card (Home was 2.4 screens)
   if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
   free.push(`<button class="btn center" data-a="sheet" data-s="market"><b>Market</b></button>`);
   if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
-  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length && !/data-a="sendopen"/.test(lands)) free.push(`<button class="btn center" data-a="sendopen"><b>Send a lord</b></button>`);
+  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length && !/data-a="sendopen"/.test(lands)) free.push(`<button class="btn center" data-a="sendopen"><b>Dispatch</b></button>`);
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
   h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
-  h += chapLine(s) + seasonCard(s);
+  h += seasonCard(s) + chapLine(s);
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
   // your numbers, in a card that starts folded (the stores are in the top bar now)
   V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0;
@@ -162,7 +166,7 @@ function seasonCard(s) {
   const youPill = !U.h ? `<span class="pill">${BL.heroSlots ? BL.heroSlots(s) : 2} actions${poolTxt}</span>` : `<span class="pill good" style="white-space:normal">Done: ${esc(mineDone)}</span>${left ? ` <span class="pill">${left} left${poolTxt}</span>` : ""}`;
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
-  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "The siege" : "Your season"} ${ibtn("seasonhelp")}</h2>
+  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "Field orders" : "Your season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", "You earn actions from your options and spend them in any mix; each company does one job. Every rule of the season is in the Codex (Chronicle tab).")}
     <h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
@@ -193,16 +197,19 @@ function deadSection(s, mine, tile, detail) {
   const pill = `<span class="pill${free < all ? " good" : ""}">${free < all ? `${fmt(free)} free of ${fmt(all)}` : `${fmt(all)} dead`}</span>`;   // v1.7.3
   const dt = J.map(j => `<button class="tile hollow${j.ok ? "" : " no"}${V.tile === "dj_" + j.id ? " on" : ""}" data-a="tile" data-id="dj_${j.id}"><b>${esc(j.name)}</b></button>`).join("");
   const sel = J.find(j => V.tile === "dj_" + j.id);
-  const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk || L.greater ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>Send them</b><span>${L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
+  const det = sel ? `<div class="tiledet"><p class="small" style="margin:0">${esc(sel.ok ? sel.desc.replace(/^.*? leads them/, L.dk || L.greater ? `${L.name} leads them` : "$&") : sel.why)}</p>${sel.ok ? sel.id === "host" ? `<button class="btn primary" data-a="djopen"><b>Choose who goes</b><span>Who leads, how many, which beasts</span></button>` : `<button class="btn primary" data-a="deadjob" data-id="${sel.id}"><b>${BL.hollowCount(s) ? "Send them" : "Call the restless"}</b><span>${!BL.hollowCount(s) ? "Now · free" : L.dk ? `${esc(L.name)} leads` : "No knight to lead them"}</span></button>` : ""}</div>` : "";
   // v1.6.9 (Renzio): set the dead apart from the living army: their own grey-violet panel
   const body = V.sumOpen === "host" && sel && sel.id === "host" && sel.ok ? summonPanel(s, "host") : det + detail(own);
   return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles rows">${dt}${own.map(tile).join("")}</div>${body}${graves(s)}</div>`;
 }
-/* v0.6.9: a code-drawn blade until Renzio's pictures arrive; the steel's tint comes from its name */
+function weaponStudy(s){
+  const kind=C.FORGE_KINDS[V.forgeKind||"sword1"].short;
+  const name=V.bladeName?.trim()||((s.house?.name||s.hero.name.split(" ")[0])+"'s "+(kind==="longsword"?"Star":kind.charAt(0).toUpperCase()+kind.slice(1)));
+  return `<div class="steel">${weaponSvg(kind,{starfall:1,tainted:V.forgeAsk?.how==="taint",label:name,motif:V.fitting})}${esc(V.words||"")}</div>`;
+}
 function bladeSvg(b) {
-  const nm = C.BLADES[b] ? C.BLADES[b].name : b; let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const T = C.BLADES[b] && C.BLADES[b].tainted, steel = T ? "#2a2633" : `hsl(${h},18%,${C.BLADES[b] && C.BLADES[b].forged ? 82 : 74}%)`, glow = T ? "#6d5fb0" : `hsl(${h},70%,70%)`;
-  return weaponSvg(BL.bladeKind ? BL.bladeKind(b) : "sword", { starfall: 1, tainted: T, label: nm, gold: T ? "#6c6078" : null, grip: T ? "#1e1a24" : null });   // v3.2.3: the look comes from the name (ui.js wpnStyle)
+  const D=C.BLADES[b],d=D.design,T=D.tainted;
+  return `<div class="steel">${weaponSvg(BL.bladeKind(b),{starfall:1,tainted:T,label:D.name,seed:d?.seed||(!D.forged?D.name:b),relic:b,motif:d?.motif||(b==="nameless"?"nameless":b==="sunder"?"sun":""),gold:T?"#6c6078":null})}${d?.words?esc(d.words):""}</div>${d?`<p class="tiny">Commissioned by ${esc(d.maker)} · ${esc(d.date)}</p>`:""}`;
 }
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
 function forgeCard(s) {
@@ -231,6 +238,9 @@ function forgeCard(s) {
 function forgeOkSheet(s) {
   const A = V.forgeAsk || {}, kind = V.forgeKind || "sword1", K = C.FORGE_KINDS[kind], arrows = kind === "arrows";
   return `<h2>${arrows ? "Forge the arrows" : "Forge the blade"}</h2><p class="small muted" style="margin:0 0 8px">${esc(K.name)} · ${esc((FORGE_WAY[A.how] || [""])[0])}. ${esc(A.what || "")}${A.from ? " The old blade is melted down for good." : ""}</p>
+    ${arrows?"":`<div id="weaponStudy">${weaponStudy(s)}</div><details><summary>Fittings & inscription</summary>
+      <label>Metalwork<select id="fitting"><option value="">Smith’s choice</option>${Object.keys(WPN_STYLE).map(k=>`<option value="${k}" ${V.fitting===k?"selected":""}>${k}</option>`).join("")}</select></label>
+      <label>Cut into the steel<input id="dedication" maxlength="48" value="${esc(V.words||"")}"></label></details>`}
     ${arrows ? "" : `<label class="lab" for="bladename">Name it</label><input type="text" id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}"><p class="small dim" style="margin:4px 0 8px">Leave it blank for the placeholder name. Once forged, the name is carved into the steel.</p>`}
     <div class="row"><button class="btn primary center" data-a="forge" data-how="${esc(A.how || "")}" data-from="${esc(A.from || "")}" data-ok="1"><b>Forge it</b></button><button class="btn center" data-a="close"><b>Not yet</b></button></div>`;
 }
@@ -356,8 +366,9 @@ function siegeCard(s) {
   const terms = I ? `<label class="lab" style="margin-top:8px">Offer terms <span class="dim">(free, once a season · your name: ${esc(BL.termsName(s))})</span></label>${["generous", "hard", "yield"].map(k => `<button class="btn" data-a="terms" data-k="${k}" ${S.termT === s.turn ? "disabled" : ""}><b>${k === "generous" ? "Generous terms" : k === "hard" ? "Hard terms" : "Yield, no terms"} · ${chW(BL.termsOdds(s, k) * 100)}</b><span>${esc(S.termT === s.turn ? "You've sent heralds this season." : BL.termsText(s, k))}${k === "generous" && s.realm.hold[id].lord && BL.oathKnown(s, id) ? ` <b>${esc(BL.oathWord(s, id))}</b>` : ""}</span></button>`).join("")}` : "";
   const rk = BL.mindRank(s), mind = I && rk >= 0 ? `<div class="row" style="margin-top:6px"><button class="btn center hollow" data-a="siegemind" data-p="0" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 0) ? "disabled" : ""}><b>Parley: read the lord</b><span>${BL.mindCost(s, 0)} mana · their spirit</span></button>${rk >= 1 ? `<button class="btn center hollow" data-a="siegemind" data-p="1" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 1) ? "disabled" : ""}><b>Parley: his memories</b><span>${BL.mindCost(s, 1)} mana · stores, any hidden gate</span></button>` : ""}</div>` : "";
   return `<div class="card alert"><h2>Siege of ${esc(HNm(id))} <span class="pill bad">Season ${S.seasons + 1}</span></h2>
+    ${S.relief ? siegeRelief(s) : ''}${siegeAdvice(s)}
     <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men${lev ? ` + ${fmt(lev)} from your banners` : ""}</dd><dt>Supply</dt><dd>${S.supply === "haul" ? "Wagons from home" : "Foraging"}</dd>${oddsRows(s)}</dl>
-    ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${siegeRelief(s)}${siegeBanners(s)}${mind}${terms}</div>`;
+    ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${S.relief ? '' : siegeRelief(s)}${siegeBanners(s)}${mind}${terms}</div>`;
 }
 // v3.0.3 (Renzio): scouts and a warning, the lords at the siege and who could come, the oath he'd swear
 function siegeRelief(s) {
@@ -409,4 +420,28 @@ function nightLog(s) {
 function sheetBattles(s) {
   const half = V.batHalf || "day", B = batsOf(s, half).slice().reverse();
   return `<h2>${half === "night" ? "Battles of the night" : hasNight(s) ? "Battles of the day" : "Battles"} <span class="pill">${esc(seasonBusy(s) ? BL.date(s) : s.repDate || "")}</span></h2>${B.map(b => batRow(s, b)).join("") || `<p class="small dim">No battles.</p>`}<p class="tiny dim" style="margin:8px 0 0">Every battle is kept in the Chronicle, under Battles.</p><button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+}
+
+function sealLink(s,id) {
+  const first=id ? BL.charterLine(s,id) : BL.sealChoices(s)[0]?.group;
+  if(!first && (id || !s.seals?.history.length))return "";
+  return `<button class="btn writ" data-a="sheet" data-s="seal"><b>${id?"Charter":first?"Your seal · now":"Letters & judgments"}</b>${first?`<span>${esc(first)}</span>`:""}</button>`;
+}
+function sealPage(s) {
+  const groups=new Map();
+  for(const o of BL.sealChoices(s)){
+    if(!groups.has(o.group)) groups.set(o.group,[]);
+    groups.get(o.group).push(`<button class="btn" data-a="sealact" data-id="${esc(o.key)}" ${o.why?"disabled":""}><b>${esc(o.title)}</b><span>${esc(o.detail)}${o.why?" · "+esc(o.why):""}</span></button>`);
+  }
+  return `<h2>The privy seal</h2>${s.seals?.last? `<p class="advice">${esc(s.seals.last)}</p>`:""}${groups.size?"<p class='small muted'>Decide now · no action needed</p>":""}`+
+  [...groups].map(([title,buttons],i)=>`<details class="writ" ${i?"":"open"}><summary>${esc(title)}</summary>${buttons.join("")}</details>`).join("")+
+  (s.seals?.history.length?`<details ${groups.size?"":"open"}><summary>Recent instruments</summary>${s.seals.history.map(r=>`<p><b>${esc(r.date)} · ${esc(r.name)}</b><br>${esc(r.line)}</p>`).join("")}</details>`:"");
+}
+
+function siegeAdvice(s){
+  const seats=s.court?.seats, labels=[];
+  const m=seats?.marshal,t=seats?.treasurer,o=BL.stormOdds(s);
+  if(m&&!m.away&&!BL.hurt(s,m)&&o)labels.push(`${m.name} · ${o.win>=80?"Storm before relief arrives.":"Wait for hunger. The walls favour them."} ${o.win}% to take the walls now.`);
+  if(t&&!t.away&&!BL.hurt(s,t))labels.push(`${t.name} · ${BL.foodNeed(s)} food each season before camp costs. ${BL.foodSeasons(s)} full seasons in store.`);
+  return labels.length?`<div class="advice">${labels.map(esc).join("<br>")}</div>`:"";
 }

@@ -27,9 +27,32 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (/\{[a-zA-Z]+\}/.test(st.txt)) errors.push(`${tag}: raw token on screen in ${rid}: ${st.txt.match(/\{[a-zA-Z]+\}/)[0]}`);
       if (!st.txt.includes(town)) errors.push(`${tag}: ${rid} start never names ${town} (its own battle)`);
     }
-    // v1.3.7: no pinch zoom (iPhones ignore the viewport tag, so the game blocks the gesture itself)
-    const zoomBlocked = await page.evaluate(() => { const e = new Event("gesturestart", { cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented && /user-scalable=no/.test(document.querySelector('meta[name="viewport"]').content); });
-    if (!zoomBlocked) errors.push(`${tag}: pinch zoom not blocked`);
+    // v5 accessibility contract (master brief `7) supersedes the 1.3.7 zoom lock.
+    // Verify both the iOS gesture path and a real change of scale in Chromium.
+    const allowed = await page.evaluate(() => {
+      const event = new Event("gesturestart", { cancelable: true });
+      document.dispatchEvent(event);
+      const viewport = document.querySelector('meta[name="viewport"]').content;
+      return !event.defaultPrevented && !/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1\b/i.test(viewport);
+    });
+    if (!allowed) errors.push(`${tag}: browser zoom disabled by the page`);
+    const cdp = await ctx.newCDPSession(page);
+    const initial = await page.evaluate(() => visualViewport.scale);
+    const x = Math.floor(vp.width/2), y = Math.floor(vp.height/2);
+    for (let step=0; step<=10; step++) {
+      const offset=50+step*12;
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: step ? "touchMove" : "touchStart",
+        touchPoints: [{id:1,x,y:y-offset},{id:2,x,y:y+offset}]
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    await page.waitForTimeout(400);
+    const enlarged = await page.evaluate(() => visualViewport.scale);
+    console.log(`${tag}: pinch ${initial} → ${enlarged}`);
+    if (!(enlarged > initial * 1.2)) errors.push(`${tag}: pinch did not enlarge the page`);
+    await cdp.send("Emulation.setPageScaleFactor", {pageScaleFactor:initial});
+    await cdp.detach();
     // v1.3.4: a typed name survives Random and Begin, and the next New life remembers it
     await page.evaluate(() => localStorage.clear()); await page.goto("http://localhost:8781/"); await page.waitForSelector("text=New life");
     await tap('[data-a="new"]'); await page.locator("#cname").fill("Renzio"); await tap('[data-a="randomlife"]'); await tap('[data-a="begin"]');

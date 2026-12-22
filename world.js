@@ -204,7 +204,16 @@ function fallenFamily(s, h, seat, how) {
   const F = BL.houseFamily(s, h), head = F.find(p => p.role === "head");
   if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else head.fate = "cells"; }
   let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: "" }));
-  if (!ppl.some(p => p.role === "heir")) { const c = ppl.find(p => p.role === "child"); if (c) c.role = "heir"; }
+  if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }
+  const line=BL.nextKin(s.realm.houses[h].fam,head);
+  if(line){
+    const next=ppl.find(p=>p.name===line.name&&p.born===line.born);
+    if(next){
+      for(const p of ppl)if(p.role==="heir")p.role="child";
+      next.role="heir";
+      if(ppl.indexOf(next)>=4)ppl.splice(3,0,...ppl.splice(ppl.indexOf(next),1));
+    }
+  }
   ppl = ppl.slice(0, 4);
   if (!ppl.length) return;
   const f = { h, seat, at: s.turn, how, ppl, grudge: how === "execute" ? 3 : 1, kind: 0, harsh: 0, rising: null };

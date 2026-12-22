@@ -68,7 +68,8 @@ function sheetFind(s) {
 function renderSheet(name) {
   const s = S, sh = $("#sheet"); let h = "";
   const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
-  if (name === "found") {
+  if (name === "seal") h = sealPage(s) + close;
+  else if (name === "found") {
     if (!V.banner) V.banner = BL.randomBanner(s);
     h = `<h2>Found your company</h2><p class="muted">Every company needs a name to shout and a banner to follow. 15 gold buys the cloth and the first round of drinks.</p>
     <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
@@ -88,7 +89,7 @@ function renderSheet(name) {
     const won = b ? b.result === "won" : fightsNew ? s.lastFight === "won" : !lines.some(x => /defeat|beaten|failed|fled|lost the|retreat|nearly killed|you lost|limped|nothing to show|told (his|her) liege|refuse|caught|exposed|turned you down|rejected|spurn/i.test(x));
     const head = b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? (fightsNew ? "Victory" : "Back safely") : fightsNew ? "Defeat" : "It went badly") : R.kind === "court" || R.kind === "deed" ? (won ? "Done" : "It went badly") : won ? "Job done" : "It went badly";
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
-    const row = (k, a, z, cls) => `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
+    const row = (k, a, z, cls) => a === z ? "" : `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
     h = `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}${R.why && BL.whyLine ? (() => { const w = BL.whyLine(s, R.why, R.pv, R.kind); return w ? `<p class="whyl">${esc(w)}</p>` : ""; })() : ""}</div>
       <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
@@ -199,7 +200,7 @@ function renderSheet(name) {
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
   } else if (name === "saves") {
     h = `<h2>Saves</h2><p class="muted small">The game autosaves every season. Slots keep a copy you can go back to. Browsers can clear their storage, so export a backup now and then for a long campaign.</p>
-    ${[1, 2, 3].map(n => { const m = V.slots[n]; return `<div class="card"><h2>Slot ${n}</h2><p class="small muted" style="margin:0 0 4px">${m ? `${esc(m.name)}, ${esc(m.title)} · ${esc(m.date)}${m.dead ? " · dead" : ""}` : "Empty"}</p><div class="row">${S ? `<button class="btn center" data-a="slotsave" data-n="${n}"><b>Save here</b></button>` : ""}${m ? `<button class="btn center" data-a="slotload" data-n="${n}"><b>Load</b></button>` : ""}</div></div>`; }).join("")}
+    ${[1, 2, 3].map(n => { const m = V.slots?.[n]; return `<div class="card"><h2>Slot ${n}</h2><p class="small muted" style="margin:0 0 4px">${m ? `${esc(m.name)}, ${esc(m.title)} · ${esc(m.date)}${m.dead ? " · dead" : ""}` : "Empty"}</p><div class="row">${S ? `<button class="btn center" data-a="slotsave" data-n="${n}"><b>${m?"Replace slot "+n:"Save here"}</b></button>` : ""}${m ? `<button class="btn center" data-a="slotload" data-n="${n}"><b>Load</b></button>` : ""}</div></div>`; }).join("")}
     <div class="card"><h2>Backup file</h2>
       ${S ? `<button class="btn" data-a="export"><b>Export this life</b><span>Downloads a .json file you can import later.</span></button><button class="btn" data-a="copysave"><b>Copy save to clipboard</b><span>Paste it into notes as a backup.</span></button>` : ""}
       <label class="lab" for="impfile">Import a backup file</label><input type="file" id="impfile" accept=".json,application/json,text/plain">
@@ -447,7 +448,9 @@ function coPicker(s) {
 function trainSheet(s, id) {
   const A = BL.actions(s).find(x => x.id === id);
   return `<h2>${esc(A ? A.name : "Train")}</h2>${trainKV(s, id) || `<p class="small muted">${esc(A ? A.desc : "")}</p>`}
-    <div class="row" style="margin-top:12px"><button class="btn primary center" data-a="act" data-id="${id}" data-ok="1"><b>Confirm</b><span>Uses an action</span></button><button class="btn center" data-a="trainno"><b>Cancel</b></button></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn primary center" data-a="act" data-id="${id}" data-ok="1"><b>Confirm</b><span>${V.repeat>1&&A?.plan?"Repeat up to "+V.repeat+" seasons":"Now · 1 action"}</span></button><button class="btn center" data-a="trainno"><b>Cancel</b></button></div>
+    ${id==="train_art"&&BL.artRankRaw(s)>BL.artRank(s)?`<button class="btn" data-a="act" data-id="seek">Seek lore<span>The next rank is blocked by lore. Review the expedition.</span></button>`:
+      ["train_sword","train_art"].includes(id)&&(id==="train_sword"?BL.swordRank(s):BL.artRank(s))<5?`<button class="btn" data-a="act" data-id="${id}" data-ok="1" data-rank="1">Until next rank<span>Up to 8 seasons · stops for decisions, danger or rank</span></button>`:""}`;
 }
 // v1.8.6 (Renzio): spar with one of your people while you train
 function sparBlock(s, id) {
@@ -604,7 +607,7 @@ function prosRow(s, id, mine) {
   return `<dt>Prosperity</dt><dd data-pros="${Math.round(p)}">${Math.round(p)} · ${esc(BL.prosTier(p))} <span class="dim">(rents ×${BL.prosMult(s, id).toFixed(2)})</span>${mine ? `<div class="small muted">${dir === "steady" ? "Steady" : `${cap1(dir)} toward ${Math.round(T)}`}: ${esc(why)}.</div>` : dir !== "steady" ? ` <span class="dim">${dir}</span>` : ""}</dd>`;
 }
 function boardLeaders(s) {
-  const L = [{ k: "you", name: "You", sub: s.hero.name }];
+  const L = [{ k: "you", name: BL.minor(s)?"Regency":"You", sub: s.dyn?.regent?.who||s.hero.name }];
   // v1.8.5 (Renzio): one style for every leader chip: the name first, then their post
   for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) { const post = lab2(p.by); L.push({ k: "by:" + p.by, name: short(p.name), sub: /Pillar/.test(post) ? post : post.charAt(0).toLowerCase() + post.slice(1), skill: p.skill, sword: p.sword, traits: [], who: p }); }
   for (const c of freeC(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp))
@@ -670,6 +673,7 @@ function contractBoard(s) {
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}${k.cos.some(c => drilledFree(s, c)) ? ` <span class="dim">· drilled: short jobs only, -10%</span>` : ""}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
+  mh += `<div class="row"><button class="btn" data-a="rememberMen">Save numbers</button>${s.roster?'<button class="btn" data-a="reuseMen">Recall numbers</button>':""}</div><p class="tiny">Company headcounts only. Choose officers separately. No substitutes.</p>`;
   mh += `<div id="fchips">${fchips(s, A.send)}</div>`;
   mh += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const nCo = A.on.length;
@@ -690,7 +694,9 @@ function contractBoard(s) {
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
-  return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${C.BUILD_SLOTS[C.HOLDINGS[id].kind]} building slots used. Gold: ${fmt(s.gold)}.</p>
+  return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
+  ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||r.pros<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(r.pros)} now) · permanent extra plot</span></button>`:""}
+  <details><summary>Clear a plot · 50 gold</summary><p>Lose the building and its effects immediately. No refund.</p>${Object.keys(r.build).filter(k=>k!=="walls"&&r.build[k]===1).map(k=>`<button class="btn" data-a="estate" data-k="${k}" ${s.gold<50?"disabled":""}>Demolish ${esc(C.BUILDINGS[k].name)} · save ${C.BUILDINGS[k].upkeep} per season</button>`).join("")}</details>
   ${BL.buildOptions(s, id).map(o => `<button class="btn ${o.hidden ? "hollow" : ""}" data-a="build" data-k="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.built ? " · built" : ` · ${fmt(o.cost)} gold`}${o.own ? ' <span class="pill gold">Its source</span>' : ""}</b><span>${esc(o.why && !o.ok ? o.why : `${o.desc} ${o.seasons} seasons, then ${o.upkeep} a season.`)}</span></button>`).join("")}${close2}`;
 }
 function sheetCastellan(s) {
@@ -717,6 +723,8 @@ function sheetRecap(s) {
   const kids = BL.kids ? BL.kids(s).filter(k => s.turn - k.born < 4) : [], th = BL.threat && BL.threat(s), c = s.chap && s.chap.cur, pin = BL.chapPinned && BL.chapPinned(s);
   const row = (k, v) => `<div class="hrow small" style="margin:5px 0"><span class="dim" style="min-width:86px">${k}</span><span class="grow">${v}</span></div>`;
   return `<h2>Where you left off</h2><p class="small muted" style="margin:0 0 8px">You've been away ${ago}. It's ${esc(BL.date(s))}: ${esc(BL.heroName(s))}, ${esc(C.TITLES[s.title] ? C.TITLES[s.title].name.toLowerCase() : "")}${s.hero.age ? `, ${s.hero.age}` : ""}.</p>
+    ${BL.heir(s)?row("Heir",esc(BL.heir(s).name)):""}
+    ${s.seals?.history[0]?row("Last seal",esc(s.seals.history[0].line)):""}
     ${c ? row("Chapter", `${esc(c.name)}${pin ? `: <b>${esc(pin.name)}</b> <span class="dim">${fmt(pin.now)} / ${fmt(pin.of)}</span>` : ""}`) : ""}
     ${th ? row("Threat", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${esc(th.word)}</span>`) : ""}
     ${s.siege ? row("War", `You're besieging ${esc(HNm(s.siege.target))}.`) : ""}

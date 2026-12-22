@@ -59,9 +59,9 @@ BL.meltBlade = function (s, b) {
   return `${nm} goes into the fire and doesn't come out. ${n} measure${n > 1 ? "s" : ""} of clean starfall iron are left in the crucible.`;
 };
 const FORGE_LINES = ["Dark as a winter night, with a white thread in the grain.", "It rings like a bell when drawn.", "In the right light the steel looks full of stars.", "It is lighter than it looks, and colder."];
-BL.forgeBlade = function (s, name, from, how, kind) {
+BL.forgeBlade = function (s, name, from, how, kind, design) {
   kind = kind || "sword1";
-  if (from) { const m = BL.meltBlade(s, from); if (/^You|^Your/.test(m)) return m; const f2 = BL.forgeBlade(s, name, null, "iron", kind); return /^Needs|^Not|^Your|^You /.test(f2) ? m : `${m} ${f2}`; }
+  if (from) { const m = BL.meltBlade(s, from); if (/^You|^Your/.test(m)) return m; const f2 = BL.forgeBlade(s, name, null, "iron", kind, design); return /^Needs|^Not|^Your|^You /.test(f2) ? m : `${m} ${f2}`; }
   const F = SF(s), K = C.FORGE_KINDS[kind]; how = how || (F.iron >= K.m ? "iron" : "fire");
   const why = BL.canForge(s, null, how, kind); if (why) return why;
   s.gold -= kind === "arrows" ? Math.round(BL.forgeCost(s) / 2) : BL.forgeCost(s);
@@ -81,7 +81,7 @@ BL.forgeBlade = function (s, name, from, how, kind) {
   F.n++;
   const taint = how === "taint", nm = String(name || "").trim().slice(0, 28) || `${s.house ? s.house.name : s.hero.name.split(" ")[0]}'s ${K.short === "longsword" ? "Star" : K.short === "quiver" ? "Quiver" : cap2(K.short)}`;
   const key = `forged${F.n}_${s.turn}`;
-  F.forged[key] = { name: nm, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.short || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
+  F.forged[key] = { name: nm, design:{seed:nm,maker:s.hero.name,date:BL.date(s),motif:String(design?.motif||"").slice(0,16),words:String(design?.words||"").trim().slice(0,48)}, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.short || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
     desc: `A ${K.short} of starfall iron. ${taint ? "Forged raw out of Hollow iron, never burned clean. It cuts like nothing else, and the dead turn toward it." : `Forged in your own hall, the first in an age. ${pick(s, FORGE_LINES)}`}` };
   for (const k in F.forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, F.forged[k]);
   s.crown.blades[key] = { at: "you" };

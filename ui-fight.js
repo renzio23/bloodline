@@ -162,10 +162,11 @@ function pBattle(s, b) {
   return h;
 }
 function liveDiagram(s, b) {
-  return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);
+  return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, concealed: b.phase === "setup" && !b.known, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);
 }
 function pFall(s, p) {
   return `<h2>${esc(HNm(p.id))} is yours</h2><p>${p.how === "night" ? "The gates stand open. Nobody inside is left to argue." : p.how === "starved" ? "The garrison marches out, thin and silent." : p.how === "terms" ? (s.pendingTerms && s.pendingTerms.kind !== "yield" ? "The gates open on the terms you agreed. Everyone inside walked out alive. You gave your word." : "The gates open, and they trust to your mercy. You promised nothing.") : "Your men are over the walls."} What becomes of ${p.seat && !s.realm.hold[p.id].lord ? esc(C.HOUSES[p.from].head) : s.realm.hold[p.id].lord ? esc(s.realm.hold[p.id].lord.name) : "the place"}?</p>
+  <p class="small muted">${fmt(s.realm.hold[p.id].levy)} levies · ${Math.round(s.realm.hold[p.id].pros||0)} prosperity. A sworn lord may ask for winter relief. Your heir inherits the answer.</p>
   ${BL.fallChoices(s).map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
 }
 function pMask(s) {
@@ -188,6 +189,7 @@ function matchHint(mine, theirs) {
 }
 function pRaise(s, p) {
   const I = BL.raiseInfo(s);
+  if (I.room <= 0 && !I.dk) return `<h2>The fallen</h2><p>${fmt(p.bodies)} lie beyond your reach. Your Hollow is full.</p><p class="small">Gain dominion through necromancy or release the dead before your next battle.</p><button class="btn primary" data-a="raise" data-k="leave">Leave them in peace</button>`;
   return `<h2>The fallen</h2><p>${p.where === "battle" ? `${fmt(p.bodies)} dead lie on the field${p.arm ? `, ${fmt(p.arm)} of them in mail or plate` : ""}. Your camp sleeps a mile away.` : `${fmt(p.bodies)} bodies lie in the dark where no one will ever look.`}</p>
   <dl class="kv"><dt>Room in the Hollow</dt><dd>${fmt(I.room)}</dd><dt>Mana</dt><dd>${Math.round(s.hero.mana)} (${I.perMana} per body)</dd>${p.witnesses ? `<dt>Risk</dt><dd>about +${I.risk} suspicion</dd>` : ""}</dl>
   ${I.dk ? `<button class="btn hollow" data-a="raise" data-k="dk"><b>Bind ${esc(p.champions[0])} as a death knight</b><span>10 mana, 10 dominion. A champion who never tires.</span></button>` : ""}

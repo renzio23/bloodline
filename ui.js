@@ -3,21 +3,13 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v3.6.0";              // keep in step with sw.js
+const APP_VERSION = "v5.0.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
 const R = C.RANKS;
 
-/* v1.3.7 (Renzio): no zooming. iPhones ignore user-scalable=no, so stop the pinch itself. Double-tap zoom is
-   already off (touch-action: manipulation). Taps and scrolling are untouched: only two-finger moves are blocked. */
-(function noZoom() {
-  const stop = e => { if (e.cancelable) e.preventDefault(); };
-  ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, stop, { passive: false }));
-  // v2.8.9 (Renzio: the page sometimes won't scroll after closing a pop-up): only block two-finger moves; iOS can report a stale scale on one finger
-  document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) stop(e); }, { passive: false });
-  document.addEventListener("wheel", e => { if (e.ctrlKey) stop(e); }, { passive: false });   // trackpad pinch on a Mac or iPad
-})();
+// Leave native pinch and keyboard zoom available.
 
 /* ---------- settings and storage ---------- */
 const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true, sugg: false }, load("bl-settings") || {});
@@ -165,7 +157,7 @@ function wpnStyle(label) {
   return WPN_STYLE[hit ? hit[0] : keys[wpnHash(L) % keys.length]];
 }
 function weaponSvg(kind, o = {}) {
-  const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, st = wpnStyle(o.label || kind), R = wpnHash((o.label || "") + "|" + kind);
+  const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, st = (Object.hasOwn(WPN_STYLE,o.motif)&&WPN_STYLE[o.motif]) || wpnStyle(o.seed || o.label || kind), R = wpnHash((o.seed || o.label || "") + "|" + kind);
   const rnd = n => ((R >>> (n % 24)) & 1023) / 1023;
   const hue = o.hue != null ? o.hue : st.hue, cy = 24;
   // steel: plain bright steel, starfall in its tint, tainted near-black
@@ -261,7 +253,13 @@ function weaponSvg(kind, o = {}) {
     // [grip start, grip end, blade length, half-width, guard reach, pommel size]
     // v3.2.3: the hilt drawn larger than life so its work shows on a phone
     const P = { arming: [21, 36, 112, 5.2, 11, 5.4], long: [21, 39, 128, 5.6, 12.5, 5.8], bastard: [20, 46, 124, 5.8, 13, 6], great: [20, 53, 128, 6.6, 15, 6.6] }[sh];
-    const [g0, g1, L, w, gh, pr] = P;
+    const [g0,g1,L,w,gh,pr]=({
+      embertide:[22,41,135,5.8,15,6],riverglass:[20,36,142,4.1,10,5],
+      greyveil:[19,55,132,7.9,17,7],crownfire:[23,44,125,6,16,7],
+      highwatch:[20,39,138,4.8,16,5],mourncall:[19,44,129,5.5,17,6],
+      saltgrief:[24,40,116,6.4,12,7],redthorn:[20,37,147,4.2,14,5],
+      nameless:[18,42,131,4.9,9,4]
+    })[o.relic]||P;
     g = pommel(g0 - pr + .8, pr) + grip(g0, g1, sh === "arming" ? 3 : 3.3) + blade(g1 + 4.6, L, w, sh === "great" ? 18 : 15) + guard(g1, gh);
     if (sh === "great") g += `<path d="M${g1 + 18} ${cy - w - .2} l3 -3.2 l2 3.2 Z M${g1 + 18} ${cy + w + .2} l3 3.2 l2 -3.2 Z" fill="${Mt}" stroke="${ln}" stroke-width=".4"/>`;   // parrying lugs
   } else if (sh === "falchion") {
@@ -358,14 +356,35 @@ function renderGame() {
   let dock = ""; try { dock = s.dead ? "" : nextBar(s); } catch (e) { console.error(e); }   // v2.7.0: Next season pinned above the tabs
   document.body.classList.toggle("nightmode", !!(V.night && V.tab === "home"));   // v2.7.2: the Night page has its own colours
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
+  sizeNavigation();
   fitPage(); secFade();
 }
 // v2.8.2: section pills fade at the right edge only while there are more to scroll to
-function secFade() { for (const r of document.querySelectorAll(".secs")) { const f = () => r.classList.toggle("more", r.scrollWidth > r.clientWidth + 4 && r.scrollLeft + r.clientWidth < r.scrollWidth - 4); f(); if (!r._sf) { r._sf = 1; r.addEventListener("scroll", f, { passive: true }); } } }
+function secFade() { for (const r of document.querySelectorAll(".secs")) { const current=r.querySelector(".on");if(current)r.scrollLeft=current.offsetLeft-r.offsetLeft-(r.clientWidth-current.offsetWidth)/2;const f = () => r.classList.toggle("more", r.scrollWidth > r.clientWidth + 4 && r.scrollLeft + r.clientWidth < r.scrollWidth - 4); f(); if (!r._sf) { r._sf = 1; r.addEventListener("scroll", f, { passive: true }); } } }
 /* v2.0.2 (Bloodline 2.0, interface rule 1: one screen per page). A page taller than 1.5 screens folds its cards, tallest first,
    into their title rows until it fits; tap a title to open that card (remembered). The season's actions, the chapter line and
    anything marked data-keep never fold. */
 function cardKey(c) { const h = c.querySelector(":scope > h2"); return `${V.tab}/${V.tab === "home" ? "" : (V.sec || {})[V.tab] || ""}/${h ? h.textContent.replace(/\d[\d,]*/g, "#").trim().slice(0, 40) : ""}`; }
+// Measure actual label widths so a large font can use two rows without obscuring Dawn.
+let navObserver;
+function sizeNavigation(){
+  const bar=document.querySelector("nav.tabs"), dock=document.querySelector(".nextdock");
+  navObserver?.disconnect();
+  if(!bar)return;
+  const layout=()=>{
+    bar.classList.remove("roomy");
+    if([...bar.querySelectorAll("button")].some(b=>b.scrollWidth>b.clientWidth+1))bar.classList.add("roomy");
+    const style=document.body.style;
+    style.setProperty("--tab-height",bar.offsetHeight+"px");
+    style.setProperty("--dock-height",(dock?.offsetHeight||0)+"px");
+  };
+  layout();
+  if(window.ResizeObserver){
+    navObserver=new ResizeObserver(layout);
+    navObserver.observe(bar);
+    if(dock)navObserver.observe(dock);
+  }
+}
 function fitPage() {
   const main = document.querySelector("main"); if (!main) return;
   V.cardOpen = V.cardOpen || {};
@@ -507,7 +526,7 @@ function chapCard(s) {
   return `<div class="card"><p class="tiny dim" style="margin:0">${esc(c.ruler || s.hero.name)} · Chapter ${c.n} · ${esc(BL.chapYears(s, c))}${C.BEATS && C.BEATS[c.kind] ? ` · scene ${Math.min(c.beats || 0, C.BEATS[c.kind].length)} of ${C.BEATS[c.kind].length}` : ""}</p><h2 style="margin:2px 0 4px">${esc(c.name)}</h2><p class="small muted" style="margin:0">${esc(C.CHAPTERS[c.kind].goal)} Fulfil an ambition for +5 renown.</p>${amb}</div>
     ${past ? `<div class="card"><h2>Earlier chapters</h2>${past}</div>` : ""}`;
 }
-const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", rideout: "Rode out to the fallen", trouble: "Trouble", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
+const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", rideout: "Rode out to the fallen", trouble: "Trouble", siege_storm: "Stormed the walls", siege_night: "Sent the dead over the walls", siege_lift: "Lifted the siege", siege_supply: "Changed supply", siege_burn: "Burned supplies", siege_seize: "Seized supplies", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
 const ACT_GROUPS = [["train", "Train", ["train_sword", "train_art", "train_mind", "train_fire", "seek", "study", "labour"]], ["venture", "Fight and explore", ["pit", "delve", "hunt", "adventure", "wilds", "dig", "raisesmith", "gloam"]], ["court", "Court and intrigue", ["hold_court", "scheme", "feast", "hunt_guest", "root_cult"]], ["low", "Lie low", ["cover", "rest"]]];
 // v1.5.7/v1.5.8: what you had before a contract or a venture, for the results pop-up
@@ -582,7 +601,7 @@ const capDetails = (s, c, k) => { const first = n => esc(n.replace(/^(Ser|Dame) 
 const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.offer ? 1 : 0].join("|");
 /* v1.5.2 (Renzio): the barracks, and the mix they train: spears, archers, horse */
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
-const barLine = K => K.next ? `Trains ${fmt(K.next)} levies next season · ${fmt(K.cost)} gold` : K.room ? "No levies to spare this season." : "Idle: your household is full.";
+const barLine = K => K.next ? `At current funds · ${fmt(K.next)} recruits · ${fmt(K.cost)} gold` : K.room ? "Idle · check local limits and gold." : "Idle: your household is full.";
 // v1.8.1: death knights pop-up: the list, or one knight's card
 const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
 /* v0.6.6: sections inside a tab. One part at a time, picked from a row of pills. */
@@ -727,7 +746,13 @@ function portalPickers() {
   document.querySelectorAll("body > .pickov.portal").forEach(e => e.remove());
   document.querySelectorAll("#sheet .pickov").forEach(e => { e.classList.add("portal"); document.body.appendChild(e); });
 }
-function render() { renderAll(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
+function render() {
+  const last=$("#atlas");
+  if(last)V.atlasPos=[last.scrollLeft,last.scrollTop];
+  renderAll();
+  const next=$("#atlas");
+  if(next&&V.atlasPos)next.scrollTo(...V.atlasPos);
+   portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -781,9 +806,14 @@ document.addEventListener("input", e => {
   if (t.id === "cname") V.create.name = t.value;
   if (t.id === "findq") { V.findQ = t.value; const r = $("#findres"); if (r && S) r.innerHTML = findRows(S, V.findQ); return; }   // v2.7.12
   if (t.id === "bladename") V.bladeName = t.value;
+  if(t.id==="dedication")V.words=t.value;
+  if(["dedication","bladename","fitting"].includes(t.id)){
+    if(t.id==="fitting")V.fitting=t.value;
+    const box=$("#weaponStudy");if(box)box.innerHTML=weaponStudy(S);
+  }
   if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
-  if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); autosave(); return; }
+  if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); if(K&&$("#localOrders"))$("#localOrders").innerHTML=intakeRows(S,K); autosave(); return; }
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
   if (t.dataset && t.dataset.send) {   // v1.6.5: one slider can stand for several companies of a kind; fill them in order
     const ids = t.dataset.send.split(",").map(Number), cos = ids.map(id => S.companies.find(x => x.id === id)).filter(Boolean), tot = cos.reduce((a, c) => a + c.men, 0);
@@ -830,6 +860,32 @@ function sumPrefer(s, i) {
 function handle(a, d, el) {
   const s = S;
   switch (a) {
+    case "rememberMen": {
+      const send=boardSend(s);
+      s.roster=freeC(s).filter(c=>send[c.id]>0).map(c=>({id:c.id,name:c.name,n:send[c.id]}));
+      autosave();rerender(true);toast("Saved company numbers.");return;
+    }
+    case "reuseMen": {
+      const free=freeC(s);
+      const missing=s.roster.filter(r=>!free.some(c=>c.id===r.id&&c.men>=r.n));
+      if(missing.length)return toast("Unchanged. Away or short of men: "+missing.map(r=>r.name+" ("+r.n+")").join(", "));
+      V.send=Object.fromEntries(free.map(c=>[c.id,s.roster.find(r=>r.id===c.id)?.n||0]));
+      rerender(true);toast("Numbers restored. Check officers and drilled men.");return;
+    }
+    case "intake": {
+      const vals={};
+      for(const input of el.closest("details").querySelectorAll("input"))vals[input.name]=input.type==="checkbox"?input.checked:+input.value;
+      if(!d.reset&&vals.local&&vals.archers+vals.cavalry>100)return toast("Use at most 100% in all.");
+      if(BL.intakeOrder(s,d.id,d.reset?null:vals)){changed({keep:true});toast("Recruiting orders saved.");}
+      return;
+    }
+    case "estate": deedRes("The estate",()=>BL.estate(s,V.buildId,d.k));return;
+    case "chfind": V.chronQuery=$("#chfind").value.trim(); V.chronN=12; rerender();return;
+    case "sealact": {
+      const opt = BL.sealChoices(s).find(x=>x.key===d.id && !x.why);
+      if (opt) deedRes(opt.title,()=>BL.decideSeal(s,d.id));
+      return;
+    }
     case "continue": if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
       // v2.7.7 (Renzio's pick from my list): back after three hours or more, a card says where you left off
       let away = 0; try { away = Date.now() - (+localStorage.getItem("bl-seen") || Date.now()); } catch (e) {}
@@ -912,8 +968,8 @@ function handle(a, d, el) {
     case "melt": if (V.sheet !== "blade" && window.confirm && !window.confirm("Melt it down for good?")) return; V.meltAsk = null; if (V.sheet === "blade") V.sheet = null; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
     case "orestore": { const t = BL.setOreStore(s, d.id); if (t) toast(t); changed({ keep: true }); return; }
     case "forge":   // v1.8.2 (Renzio): first a pop-up to name it and confirm; only then is anything spent
-      if (!d.ok) { const sp = el && el.querySelector("span"); V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
-      V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1")); V.bladeName = ""; changed({ keep: true }); return;
+      if (!d.ok) { const sp = el && el.querySelector("span"); V.fitting=""; V.words=""; V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
+      V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1",{motif:V.fitting,words:V.words})); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "trykids": if (s.dyn) s.dyn.noKids = s.dyn.noKids ? 0 : 1; autosave(); rerender(); return;   // v2.6.2
@@ -946,7 +1002,7 @@ function handle(a, d, el) {
       if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id), A.id, {});   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
       else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed", A.id, {});   // v1.7.4 (Renzio): training too, so you don't land back at the top
       if (V.cres) { V.cres.again = { a: "act", d: { id: A.id, ok: "1" } }; if (fromAct) V.cres.back = fromAct; }
-      runAction(A.id, {}, A.plan ? V.repeat : 1); return;
+      runAction(A.id, {}, d.rank?8:A.plan ? V.repeat : 1,!!d.rank); return;
     }
     case "go": {
       const o = {}; if (d.id === "contracts") { o.id = d.o; o.share = (V.share || 100) / 100; } if (d.id === "scheme") { o.id = d.o; o.how = d.how; o.mind = V.audMind ? 1 : 0; } if (d.id === "trouble") { o.id = d.o; if (V.trBan) { o.banners = 1; o.skip = (V.trSkip || []).slice(); } } if (d.id === "cover") o.how = d.o; if (d.id === "delve") o.site = d.o; if (d.id === "hunt") { o.lair = d.o; o.party = +d.p || 0; } if (d.id === "drill") o.tactic = d.o; if (d.id === "study") o.book = d.o; if (d.id === "adventure") { o.adv = +d.adv; o.key = d.o; } if (d.id === "wilds") o.land = d.o; if (d.id === "dig") o.dead = d.o === "dead"; if (d.id === "gloam" || d.id === "hboard") o.id = d.o; if (d.id === "hunt_guest") { o.guest = d.o; o.accident = d.acc === "1"; } if (d.cap) o.captain = +d.cap; if (d.by) o.by = d.by; if (["contracts", "trouble", "drill"].includes(d.id)) o.cos = selCos(s).map(c => c.id); if (d.id === "contracts") { delete o.share; const A = boardArmy(s); o.send = A.send; o.co2 = A.co2; o.seat2 = A.seat2; o.lt2 = A.lt2; o.cos = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number).concat(A.co2); if (!o.cos.length) return toast("Send someone."); }
@@ -1032,6 +1088,7 @@ function handle(a, d, el) {
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;
     case "words": V.house.words = d.w; rerender(true); return;
     // v0.2a: the realm
+    case "atlas": V.atlas=+d.z;rerender(true);return;
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;
     case "warpick": V.warT = d.id || null; rerender(); return;
@@ -1272,7 +1329,11 @@ function handle(a, d, el) {
     case "order": { const k = d.k; let v = d.v; if (k === "retreat") v = +v; else if (k !== "prisoners" && k !== "relieve" && k !== "troubles") v = v === "1"; BL.setOrder(s, k, v); changed({ keep: true }); return; }
     // settings and saves
     case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
-    case "slotsave": DB.set("slot" + d.n, { meta: meta(s), json: BL.serialize(s) }).then(() => { toast(`Saved to slot ${d.n}.`); refreshMeta().then(() => rerender(true)); }); return;
+    case "slotsave": {
+      const prior=V.slots?.[d.n];
+      if(prior&&!window.confirm(`Replace ${prior.name} · ${prior.date} in slot ${d.n} with ${BL.heroName(s)} · ${BL.date(s)}? The previous copy in this slot will be lost.`))return;
+      DB.set("slot" + d.n, { meta: meta(s), json: BL.serialize(s) }).then(() => { toast(`Saved to slot ${d.n}.`); refreshMeta().then(() => rerender(true)); }).catch(()=>toast("Could not save. Export a backup.")); return;
+    }
     case "slotload": DB.get("slot" + d.n).then(v => { if (!v) return; try { startGame(BL.load(v.json)); toast(`Loaded slot ${d.n}.`); } catch (e) { toast("Couldn't load that slot."); } }); return;
     case "export": {
       const blob = new Blob([BL.serialize(s)], { type: "application/json" }), url = URL.createObjectURL(blob), a2 = document.createElement("a");
@@ -1283,15 +1344,19 @@ function handle(a, d, el) {
     case "importtext": if (V.importText.trim()) importSave(V.importText); return;
   }
 }
-function runAction(id, opt, repeat) {
+function runAction(id, opt, repeat, toRank=false) {
+  const rank=()=>id==="train_sword"?BL.swordRank(S):BL.artRankRaw(S);
+  const startRank=toRank?rank():null;
   const s = S;
   if (repeat > 1 && BL.actions(s).find(a => a.id === id && a.plan)) {
     // repeat the action season by season until something needs the player
     const acc = []; let n = 0;
     for (; n < repeat; n++) {
       if (!BL.act(s, id, opt)) break;
-      // v0.7.6: a plan fills both of your slots each season
+      // At most two lessons per season. Rank stops also catch lore-gated XP.
+      if(toRank&&rank()>startRank)s.stop="rank";
       if (!s.pending && !s.dead && !s.stop && BL.slotsLeft(s) && BL.actions(s).some(a => a.id === id && a.ok)) BL.act(s, id, opt);
+      if(toRank&&rank()>startRank)s.stop="rank";
       if (s.pending || s.dead || s.stop) { acc.push(...s.sys.map(t => ({ sys: 1, t })), ...s.report.map(t => ({ t: `${s.repDate}: ${t}` }))); n++; break; }
       BL.endTurn(s);
       acc.push(...s.sys.map(t => ({ sys: 1, t })), ...s.report.map(t => ({ t: `${s.repDate}: ${t}` })));

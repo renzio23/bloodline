@@ -79,7 +79,7 @@ function geo() {
 const castleD = (x, y, s) => `M${x - s},${y + s} V${y - s * .3} h${s * .45} V${y - s} h${s * .45} V${y - s * .55} h${s * .2} V${y - s} h${s * .45} V${y - s * .3} h${s * .45} V${y + s}Z`;
 const towerD = (x, y, s) => `M${x - s * .6},${y + s} V${y - s * .7} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} h${s * .3} v${-s * .3} h${s * .3} v${s * .3} V${y + s}Z`;
 const roofD = (x, y, s) => `M${x - s},${y + s * .8} V${y - s * .1} L${x},${y - s} L${x + s},${y - s * .1} V${y + s * .8}Z`;
-function realm(s, sel) {
+function realm(s, sel, focus) {
   const R = s.realm, you = youColor(s), G = geo();
   const teeth = [[40, 70], [150, 62], [300, 55], [335, 80]];
   let peaks = "";
@@ -92,8 +92,8 @@ function realm(s, sel) {
   const borders = G.shapes.map(S => { const own = BL.provOwner(s, S.p), on = sel === S.p, mine = own === "you"; return on || mine ? "" : `<path d="${S.d}" fill="none" stroke="#e9dcbc" stroke-opacity=".32" stroke-width=".8" stroke-dasharray="2.6 1.8" pointer-events="none"/>`; }).join("")
     + G.shapes.filter(S => BL.provOwner(s, S.p) === "you" && sel !== S.p).map(S => `<path d="${S.d}" fill="none" stroke="${you}" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`).join("")
     + G.shapes.filter(S => sel === S.p).map(S => `<path d="${S.d}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" pointer-events="none"/>`).join("");
-  const labels = Object.keys(C.PROVINCES).map(p => { const P = C.PROVINCES[p]; return `<text x="${P.lab[0]}" y="${P.lab[1]}" class="mlab" text-anchor="middle" pointer-events="none">${esc(P.short.toUpperCase())}</text>`; }).join("");
-  const marks = Object.keys(R.hold).map(id => {
+  const labels = Object.keys(C.PROVINCES).map(p => { const P = C.PROVINCES[p]; if(p===sel)return ""; return `<text x="${P.lab[0]}" y="${P.lab[1]}" class="mlab" text-anchor="middle" pointer-events="none">${esc(P.short.toUpperCase())}</text>`; }).join("");
+  const marks = Object.keys(R.hold).sort((a,b)=>Number(a===focus)-Number(b===focus)).map(id => {
     const H = C.HOLDINGS[id], r = R.hold[id], fallen = BL.isFallen && BL.isFallen(s, id), col = fallen ? "#5c636b" : colorOf(s, r.liege), mine = r.liege === "you";
     const stroke = mine ? "#fff" : "#0b0a0d", sw = mine ? 1.1 : 0.7, x = H.x, y = H.y;
     let m = H.kind === "city" ? `<circle cx="${x}" cy="${y}" r="6.4" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>${[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return `<rect x="${(x + Math.cos(a) * 6.4 - 1.7).toFixed(1)}" y="${(y + Math.sin(a) * 6.4 - 1.7).toFixed(1)}" width="3.4" height="3.4" fill="${col}" stroke="${stroke}" stroke-width="${sw * 0.8}"/>`; }).join("")}<path d="${castleD(x, y, 2.6)}" fill="#0b0a0d" opacity=".75"/>`
@@ -107,7 +107,9 @@ function realm(s, sel) {
     if (r.fled) m += `<circle cx="${x - 6}" cy="${y - 6}" r="1.8" fill="#a796ff"/>`;
     const src = BL.srcOf ? BL.srcOf(id) : C.HOLDING_RES[id];
     if (src === "gold") m += `<path d="M${x + 6.5},${y + 2} l2.6,2.6 l-2.6,2.6 l-2.6,-2.6 z" fill="#e8c35a" stroke="#0b0a0d" stroke-width=".6" pointer-events="none"/>`;
-    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${x}" y="${y + 13}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${x}" y="${y + 20}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
+    if(mine)m+=`<circle cx="${x}" cy="${y}" r="7" stroke="#ffe09b" fill="none" stroke-width="1.15" stroke-dasharray="${r.lord?"2 2":"none"}"/>`;
+    if(id===focus)m+=`<circle cx="${x}" cy="${y}" r="11" stroke="#fff5d7" stroke-width="1.7" fill="none"/>`;
+    const lab = sel && C.HOLDINGS[id].prov === sel ? `<text x="${Math.max(26,Math.min(334,x))}" y="${y + 13}" class="mhold" text-anchor="middle">${esc(H.name.replace(/^the /, ""))}</text><text x="${x}" y="${y + 20}" class="msrc" text-anchor="middle" data-msrc="${src}">${esc((C.RESOURCES[src] || { name: src }).name)}</text>` : "";
     return `<g data-a="keep" data-id="${id}" style="cursor:pointer">${m}${lab}</g>`;   // v1.8.20: a keep opens its own page
   }).join("");
   return `<svg class="realm-map" viewBox="0 0 360 440" role="img" aria-label="Map of Thalmere">
@@ -218,7 +220,7 @@ function battle(rec, s) {
   const res = rec.result ? `<text x="352" y="194" text-anchor="end" class="bcap">${rec.result === "won" ? "Victory" : rec.result === "lost" ? "Defeat" : rec.result === "withdrew" ? "Retreat" : ""}</text>` : "";
   return `<svg class="battle-map" viewBox="0 0 360 200" role="img" aria-label="Battle diagram">
   <rect width="360" height="200" fill="${field}"/>${art}
-  <text x="8" y="14" class="bcap">${esc(C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
+  <text x="8" y="14" class="bcap">${esc(rec.concealed ? "Unknown" : C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
   <text x="8" y="194" class="bcap">${esc(C.TACTICS[rec.tYou] ? C.TACTICS[rec.tYou].name : "")}</text>${res}
   ${T.join("")}${Y.join("")}${deadBlocks(rec.dead, 272, 146)}
   ${badge(28, 40, "E", rec.champDead, tc)}${badge(28, 160, s ? s.hero.name.charAt(0) : "Y", rec.heroDown, yc)}
@@ -321,7 +323,7 @@ function replaySvg(rec, s, id) {
   return `<svg class="battle-map rp-svg" viewBox="0 0 360 200" role="img" aria-label="Battle replay">
   <rect width="360" height="200" fill="#23261d"/>${contours}<text x="180" y="196" text-anchor="middle" font-size="9" letter-spacing="2" font-family="Georgia,serif" fill="#8d8a74" class="rp-place">${esc(place)}</text>
   <g class="rp-field"><rect width="360" height="200" fill="${FIELD[rec.terrain] || FIELD.plains}"/>${terrainArt(rec.terrain)}
-  <text x="8" y="14" class="bcap">${esc(C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
+  <text x="8" y="14" class="bcap">${esc(rec.concealed ? "Unknown" : C.TACTICS[rec.tThem] ? C.TACTICS[rec.tThem].name : "")}</text>
   <text x="8" y="194" class="bcap">${esc(C.TACTICS[rec.tYou] ? C.TACTICS[rec.tYou].name : "")}</text>
   <g class="rp-side" data-s="them">${g(LT, "them")}</g><g class="rp-side" data-s="you">${g(LY, "you")}</g><g class="rp-fx"></g>${dead}
   ${(() => { const e = rec.result; if (!["won", "lost", "withdrew"].includes(e)) return ""; const mine = e !== "won", x = 262, y = mine ? 128 : 70, ty = mine ? y + 22 : y - 22;

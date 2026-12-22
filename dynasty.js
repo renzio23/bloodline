@@ -58,11 +58,14 @@ function spouseStats(s, p) {
 }
 
 /* ================= births ================= */
+BL.minor = s => s.dyn && s.dyn.regent ? s.turn < s.dyn.regent.until : s.hero.age < C.ADULT;
+BL.ageBarrier = (s, partner) => BL.minor(s) || (partner && partner.age != null && partner.age < C.ADULT)
+  ? "Both must be sixteen. A betrothal can wait for the wedding." : "";
 function fertile(s) {
   const p = BL.spouse && BL.spouse(s); if (!p || p.dead || p.held || s.hero.lich) return false;
   const mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25);
   const father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age;
-  return mother >= 16 && mother <= 44 && father <= 65;
+  return !BL.ageBarrier(s, p) && mother >= 16 && mother <= 44 && father <= 65;
 }
 function newChild(s, o = {}) {
   const p = BL.spouse(s), sex = o.sex || (chance(s, 0.5) ? "f" : "m"), ps = p ? spouseStats(s, p) : null;
@@ -85,7 +88,7 @@ C.CHILD_P = 0.18;   // v3.0.4 (Renzio: "All A-D"): twice as likely; with the yea
 BL.childOdds = function (s) {
   const p = BL.spouse && BL.spouse(s); if (!p || p.dead) return { p: 0, why: "" };
   const fn = p.name.split(" ")[0], mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25), father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age, n = BL.kids(s).length;
-  const why = s.hero.lich ? "the dead don't father children" : p.held ? `${fn} is held captive` : mother > 44 ? `${s.hero.sex === "f" ? "you're" : fn + " is"} past having children` : mother < 16 ? "too young yet" : father > 65 ? "too old now" : n >= 7 ? "seven is the most a family has" : "";
+  const why = BL.ageBarrier(s, p) || (s.hero.lich ? "the dead don't father children" : p.held ? `${fn} is held captive` : mother > 44 ? `${s.hero.sex === "f" ? "you're" : fn + " is"} past having children` : mother < 16 ? "too young yet" : father > 65 ? "too old now" : n >= 7 ? "seven is the most a family has" : "");
   if (why) return { p: 0, why };
   const soon = s.dyn && s.dyn.kids.some(k => s.turn - (k.born || 0) < 4 && !k.ward && !k.adopted);
   const q = C.CHILD_P * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1);
@@ -154,9 +157,33 @@ function grownTraining(s) {
   }
 }
 BL.inheritPreview = function (s, k) {   // what an heir would start with if they took over now
+  if (!k.grown) {
+    // Growth may roll a trait. Forecast on a private copy of both the child and the dice.
+    k = JSON.parse(JSON.stringify(k));
+    grow({ ...s }, k);
+  }
   const H = s.hero, f = k.grown ? 1 : 0, sw = Math.round(Math.max(k.sword || 20, (H.sword || 0) * 0.25) + (k.edu === "arms" ? (H.sword || 0) * 0.08 : 0));
   const knows = !!(k.knows || k.edu === "arts");
   return { sword: sw, gen: Math.round(Math.max(k.gen || 0, (H.gen || 0) * 0.25)), necro: s.origin && knows ? Math.round(Math.max(k.necro || 0, (H.necro || 0) * 0.2)) : 0, grown: f };
+};
+function trimHost(s, cap) {
+  const h = s.hollow, before = BL.hollowCount(s);
+  while (BL.hollowUsed(s) > cap && h.creatures.length) h.creatures.pop();
+  for (const kind of ["deathknight","ghoul","skeleton"]) {
+    const excess = BL.hollowUsed(s) - cap;
+    if (excess > 0 && h[kind]) h[kind] = Math.max(0, h[kind] - Math.ceil(excess / C.HOLLOW[kind].dom));
+  }
+  if (h.dkNames) h.dkNames.length = Math.min(h.dkNames.length, h.deathknight || 0);
+  h.armSk = Math.min(h.armSk || 0, h.skeleton || 0);
+  h.armGh = Math.min(h.armGh || 0, h.ghoul || 0);
+  return before - BL.hollowCount(s);
+}
+BL.bequest = function (s, k) {
+  const P = BL.inheritPreview(s, k), knows = !!(s.origin && (k.knows || k.edu === "arts"));
+  const hero = { ...s.hero, stats: { ...k.pot, will: clamp(Math.round(k.pot.will), 3, 20) }, necro: P.necro, lore: Math.max(1, Math.floor(s.hero.lore / 2)) };
+  const next = { ...s, hero, hollow: JSON.parse(JSON.stringify(s.hollow)) };
+  const cap = knows ? BL.dominion(next) : 0, lost = knows ? trimHost(next, cap) : BL.hollowCount(s);
+  return { ...P, knows, cap, lost, regent: BL.kidAge(s,k) < C.ADULT ? s.intr?.spouse?.name || s.court?.seats?.hand?.name || "the council" : null };
 };
 function schooling(s) {
   for (const k of BL.kids(s)) {
@@ -291,6 +318,7 @@ BL.kidMatches = function (s, k) {
 BL.kidWay = (s, k) => (BL.heir(s) === k) ? "in" : (k.way || (k.sex === "f" ? "out" : "in"));
 BL.setKidWay = (s, id, w) => { const k = BL.kidById(s, id) || (BL.sibById && BL.sibById(s, id)); if (k && BL.heir(s) !== k && (w === "in" || w === "out")) k.way = w; return ""; };
 BL.kidMatchInfo = function (s, k, m) {
+  if (BL.kidAge(s, k) < C.ADULT || m.age < C.ADULT) return { ok: false, why: "Both must be sixteen." };
   const way = BL.kidWay(s, k), cost = way === "out" ? m.dowry : 0, gain2 = way === "in" ? m.dowry : 0;
   if (m.house) { const W = s.realm.houses[m.house]; if (!W || W.war) return { ok: false, why: "At war with you.", way, cost, gain: gain2 };
     const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; if (W.op < need - 30) return { ok: false, why: `House ${C.HOUSES[m.house].name} thinks too little of you (${Math.round(W.op)}).`, way, cost, gain: gain2 };
@@ -387,7 +415,7 @@ function succeed(s, k, cause, title, retire) {
   const IN = BL.inheritPreview(s, k);   // v1.4.2 (Renzio): the blood carries some of the parent's skill
   const minor = BL.kidAge(s, k) < C.ADULT, knows = !!(k.knows || k.edu === "arts");
   // the new hero
-  const nh = { name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
+  const nh = { born: k.born, name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
     sword: IN.sword, necro: 0, lore: 0, lorePts: 0, gen: IN.gen, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
   if (k.build) nh.build = k.build;   // v1.8.21: the heir keeps the build they grew up with
   if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(`${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
@@ -397,7 +425,7 @@ function succeed(s, k, cause, title, retire) {
     if (H.mind >= 0 && k.edu === "arts") nh.mind = 0;
   }
   s.hero = nh;
-  D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen });
+  D.usurp = D.liberator = 0; D.regent = null; D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen });
   // the secret and the Hollow
   if (s.origin && !knows) {
     s.origin = null; const n = BL.hollowCount(s);
@@ -409,7 +437,7 @@ function succeed(s, k, cause, title, retire) {
   } else if (s.origin) {
     // trim the Hollow to what the heir can hold
     const cap2 = BL.dominion(s); let trimmed = 0;
-    while (BL.hollowUsed(s) > cap2 && BL.hollowCount(s) > 0) { if (s.hollow.creatures.length) { s.hollow.creatures.pop(); trimmed++; } else if (s.hollow.deathknight) { s.hollow.deathknight--; trimmed++; } else if (s.hollow.ghoul) { const d = Math.min(s.hollow.ghoul, 20); s.hollow.ghoul -= d; trimmed += d; } else { const d = Math.min(s.hollow.skeleton, 50); s.hollow.skeleton -= d; trimmed += d; } }
+    trimmed = trimHost(s, cap2);
     lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
     if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not the man.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
@@ -493,6 +521,10 @@ function dynSeason(s) {
   initDyn(s); const D = s.dyn;
   const p = BL.spouse && BL.spouse(s);
   if (p && !p.dead && s.season === 0) { p.age = (p.age || 25) + 1; if (p.age > 55 && chance(s, (p.age - 53) * 0.015)) { p.dead = 1; s.queue.push("spouse_died:age"); } }
+  if (D.regent && s.hero.born == null) {
+    s.hero.born = D.regent.until - C.ADULT * 4;
+    s.hero.age = Math.floor((s.turn - s.hero.born) / 4);
+  }
   births(s);
   schooling(s);
   grownTraining(s);
@@ -503,7 +535,7 @@ function dynSeason(s) {
   for (const k of BL.kids(s)) {
     const a = BL.kidAge(s, k);
     if (a < 5 && chance(s, 0.006)) s.queue.push("child_sick:" + k.id);
-    if (s.season === 0 && (s.turn - k.born) / 4 === C.ADULT) s.queue.push("coming_of_age:" + k.id);
+    if ((s.turn - k.born) / 4 === C.ADULT) s.queue.push("coming_of_age:" + k.id);
     if (k.betrothed && s.realm && (!s.realm.houses[k.betrothed.h] || s.realm.houses[k.betrothed.h].war)) { say(s, `${k.name}'s betrothal to House ${C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?"} dies with the war between you.`); k.betrothed = null; }
     if (k.betrothed && a >= C.ADULT && !k.ward) betrothWed(s, k);   // v3.1.0: the promise kept
     if (k.ward) { const W = s.realm.houses[k.ward]; if (!W || !BL.houseHoldings(s, k.ward).length) { k.ward = null; continue; } if (W.war && !k.warned) { k.warned = 1; s.queue.push("ward_hostage:" + k.id); } if (a >= C.ADULT) { say(s, `${k.name} comes home from House ${C.HOUSES[k.ward].name}, grown.`); k.wardOf = k.ward; k.ward = null; } }

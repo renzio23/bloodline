@@ -41,16 +41,18 @@ BL.initRealm = function (s) {
   if (BL.initCrown) BL.initCrown(s);
 };
 BL.migrate = function (s) {
-  if (!s.realm) BL.initRealm(s);
+  const noRealm=!s.realm;
+  if (noRealm) BL.initRealm(s);
   try { if (BL.settleWars) BL.settleWars(s); } catch (e) { /* never breaks a load */ }   // v3.2.7
   if (!s.night) s.night = { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
-  for (const c of s.companies) if (!c.raise && (!c.captain || c.captain.skill == null)) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
+  for (const c of s.companies) if (!BL.beastCo(c) && !c.raise && (!c.captain || c.captain.skill == null)) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
   // holdings added in later versions (v0.7.7: ten more sworn lords): they swear to whoever holds their province's seat
   for (const id in C.HOLDINGS) if (!s.realm.hold[id] && !C.HOLDINGS[id].cut) {
     const H = C.HOLDINGS[id], seat = C.PROVINCES[H.prov] && s.realm.hold[C.PROVINCES[H.prov].seat];
     s.realm.hold[id] = { liege: seat ? seat.liege : H.liege, lord: genLord(s, id, H), levy: H.levy, gar: 0, cast: null, haunt: 0, trouble: null, fled: 0 };
   }
-  if (s.title >= 4 && s.realm.hold[BL.start(s).grant].liege !== "you") BL.onLord(s);
+  // Only backfill a grant when introducing the realm. Lost land stays lost on reload.
+  if (noRealm && s.title >= 4 && s.realm.hold[BL.start(s).grant].liege !== "you") BL.onLord(s);
   if (BL.initCrown) BL.initCrown(s);
   BL.syncDK(s);
   s.v = BL.SAVE_V; s.ver = BL.VERSION;
@@ -553,7 +555,7 @@ function fall(s, id, how) {
   s.realm.houses[old].weary += 3;
   for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op + 3, 0, 100);
   const bodies = s.siegeBodies || 0; s.siegeBodies = 0;
-  push(s, { type: "fall", id, from: old, how, seat: !!H.seat });
+  push(s, { type: "fall", id, from: old, how, witness:S2?.witness, seat: !!H.seat });
   if (s.origin && bodies > 0) s.pendingAfterFall = bodies;
 }
 BL.fallChoices = function (s) {
@@ -586,7 +588,7 @@ BL.fallChoose = function (s, choice) {
       say(s, `${head} kneels in the ashes of ${hm(id)}. House ${hn} and all its lords are sworn to you now. Watch them.`); chron(s, `Made House ${hn} kneel.`, true);
     } else {
       r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 150);
-      if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. ${gain(s, { infamy: 0 })}`); chron(s, `Executed ${head}.`, true); }
+      if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. +15 infamy, +8 renown`); chron(s, `Executed ${head}.`, true); }
       else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
     BL.settleWars(s);   // v3.2.7: a house left with nothing stops fighting now
@@ -924,7 +926,7 @@ BL.captainsAfterBattle = function (s, b) {
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && chance(s, 0.12)) { k.known.push("greedy"); say(s, `You catch ${k.name} with a hand in the pay chest. Greedy, it turns out.`); }
     const die = (won ? 0.015 : 0.05) * (k.traits.includes("bold") ? 2 : 1) * (big ? 1.4 : 1) * (k.traits.includes("cautious") ? 0.6 : 1);
     if (chance(s, die)) {
-      say(s, `${k.name}, captain of ${c.name}, fell at ${b.name}.`); chron(s, `Captain ${k.name} of ${c.name} fell at ${b.name}.`, k.bond >= 60);
+      say(s, `${k.name}, captain of ${c.name}, fell during the fighting at ${C.PLACES[b.place]?.name || b.name}.`); chron(s, `Captain ${k.name} of ${c.name} fell during the fighting at ${C.PLACES[b.place]?.name || b.name}.`, k.bond >= 60);
       const st = s.realm && s.realm.standouts.shift();
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.newCaptain(s, { bond: 20 });
       say(s, `${c.captain.name} takes command of ${c.name}.`);

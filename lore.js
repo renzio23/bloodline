@@ -33,7 +33,13 @@ function initLore(s) {
     const H = C.HOUSES[k], h0 = HEAD0[k], hs = /^Lady /.test(h0) ? "f" : "m", age = ri(s, 38, 58);
     const head = { name: h0.replace(/^(Lord|Lady|King|Queen) /, ""), sex: hs, born: s.year - age, role: "head", die: ri(s, 64, 82) };
     W.fam = [head, person(s, k, "spouse", age - ri(s, 0, 8), hs === "f" ? "m" : "f"), person(s, k, "heir", ri(s, 12, age - 18)), person(s, k, "child", ri(s, 6, 16))];
+    head.id=1; W.kinSeq=1;
+    for(const child of W.fam.slice(2)){child.id=++W.kinSeq;child.parent=head.id}
     W.fam[2].die = Math.max(W.fam[2].die, age + 10); W.hist = W.hist || [];
+    if (k !== "caddoc") {
+      W.fam[2].role="child";
+      BL.nextKin(W.fam).role="heir";
+    }
     if (k === "caddoc") { W.fam[2].name = `${C.KING.heir.replace(/^Prince /, "")} Caddoc`; W.fam[2].sex = C.KING.heirSex || "m"; W.fam[0].king = C.KING.name; }
   }
   if (!R.lean) { R.lean = {}; for (const id in R.hold) { const r = R.hold[id], h = HD(id); if (!h.seat && r.lord && C.HOUSES[r.liege] && chance(s, 0.15)) R.lean[id] = pick(s, Object.keys(C.HOUSES).filter(x => x !== r.liege)); } }
@@ -53,34 +59,67 @@ function teachHeads(s) {
 function syncRoyals(s) {
   const K = s.crown, F = s.realm.houses.caddoc && s.realm.houses.caddoc.fam; if (!K || !F) return;
   const head = F.find(p => p.role === "head" && !p.dead), heir = F.find(p => p.role === "heir" && !p.dead);
-  if (K.heirDead && heir && !heir.mourned) { heir.dead = 1; heir.mourned = 1; hist(s, "caddoc", `${heir.name}, the king's heir, was murdered.`); }
+  if (K.heirDead && heir && !F.some(p=>p.mourned)) { heir.dead = 1; heir.mourned = 1; hist(s, "caddoc", `${heir.name}, the king's heir, was murdered.`); }
   const kingNow = K.house === "caddoc" && !K.vacant && !K.succ ? K.king.name : null;
   if (head && head.king && head.king !== kingNow) { head.dead = 1; hist(s, "caddoc", `${head.king} died.`);
     if (kingNow) { const n = F.find(p => !p.dead && kingNow.includes(p.name.split(" ")[0])) || person(s, "caddoc", "head", ri(s, 20, 40)); if (!F.includes(n)) F.push(n); n.role = "head"; n.king = kingNow; n.die = 999; hist(s, "caddoc", `${kingNow} was crowned.`); }
     else { const n = F.find(p => !p.dead && (p.role === "heir" || p.role === "child")); if (n) { n.role = "head"; n.die = Math.max(n.die, s.year - n.born + 15); } } }
   if (head && head.king) head.die = 999;
 }
+// Prefer established designations. Only follow descent when an explicit link exists.
+BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
+  const named=F.find(p=>p.role==="heir"&&!p.dead);
+  if(named)return named;
+  const visit=(parent,seen)=>{
+    const children=F.filter(p=>(p.role==="child"||p.role==="heir") && p.parent===parent && !seen.has(p))
+      .sort((a,b)=>(a.sex==="f")-(b.sex==="f")||a.born-b.born);
+    for(const p of children){
+      if(!p.dead)return p;
+      seen.add(p);
+      const kin=p.id!=null && visit(p.id,seen);
+      if(kin)return kin;
+    }
+  };
+  const seen=new Set();
+  // Look down the line first, then out through the known branches of the family.
+  for(let p=head;p?.id!=null&&!seen.has(p);p=F.find(x=>x.id===p.parent)){
+    seen.add(p);
+    const direct=visit(p.id,seen);
+    if(direct)return direct;
+    if(p.parent==null)break;
+  }
+  return visit(undefined,seen);
+};
 function familySeason(s) {
   syncRoyals(s);
   for (const k in C.HOUSES) {
     const W = s.realm.houses[k], F = W && W.fam; if (!F) continue;
+    const addChild=(parent,role,age)=>{
+      const child=person(s,k,role,age);
+      if(parent.id!=null){
+        W.kinSeq=Math.max(W.kinSeq||0,...F.map(p=>Number(p.id)||0))+1;
+        child.parent=parent.id;child.id=W.kinSeq;
+      }
+      F.push(child);
+    };
     for (const p of F) {
-      if (p.dead || ageOf(s, p) < p.die || p.king) continue;
+      if (p.dead || ageOf(s, p) < p.die || p.king || (p.role==="head" && s.crown?.house===k && !s.crown.vacant && s.title<6)) continue;
       if (s.season !== 2 || !chance(s, 0.5)) continue;
       p.dead = 1; hist(s, k, `${p.name} died, aged ${ageOf(s, p)}.`);
       if (p.role === "head") {
-        const heir = F.find(x => !x.dead && x.role === "heir") || F.find(x => !x.dead && x.role === "child");
+        const heir = BL.nextKin(F,p);
         if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
           const a = ageOf(s, heir); if (a > 22) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
-          const rest = F.find(x => !x.dead && x.role === "child"); if (rest) rest.role = "heir"; else F.push(person(s, k, "heir", Math.max(1, a - ri(s, 20, 28)))); }
+          const rest = BL.nextKin(F); if (rest) rest.role = "heir"; else if(a>=18) addChild(heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
         else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`; F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
         teachHeads(s);
-      } else if (p.role === "heir") { const c = F.find(x => !x.dead && x.role === "child"); if (c) { c.role = "heir"; } }
+      } else if (p.role === "heir") { const c = BL.nextKin(F); if (c) { c.role = "heir"; } }
     }
     // a new child now and then for a head young enough
     const head = F.find(p => p.role === "head" && !p.dead);
-    if (head && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { F.push(person(s, k, F.some(p => !p.dead && p.role === "heir") ? "child" : "heir", 0)); }
-    if (F.length > 14) W.fam = F.filter(p => !p.dead || p.role === "head").slice(-10);
+    if (head && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addChild(head, F.some(p => !p.dead && p.role === "heir") ? "child" : "heir", 0); }
+    if (F.length > 14) W.fam = F.filter(p => !p.dead || F.slice(-10).includes(p) && p.role==="head" ||
+      p.id!=null && F.some(q=>!q.dead&&q.parent===p.id));
   }
 }
 

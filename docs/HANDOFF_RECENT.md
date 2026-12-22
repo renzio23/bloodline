@@ -4,6 +4,22 @@ Cut from docs/HANDOFF.md (lines 1-342) on 22 Dec 2026 for a fresh reviewer. The 
 
 # Bloodline: handoff
 
+## v5.0.0 • The Ultimate Update
+
+Save schema stays at 2. No backfilling deeds from a name. All new persistent data is JSON. Older games acquire new records only when something happens. Open the privy seal on Home for decisions or recent instruments. A signed choice takes effect immediately and uses no seasonal action. Old saves keep their families and recruiting mix.
+
+- At surrender an oath records the actual holding, lord, ruler, date and any surviving Pillar recorded at the assault. While the signatory still holds that land for you, winter hardship can bring a request. Releasing manpower, buying labour, sending grain and pressing a claim spend different resources. The next heir may gain a guarantor or face a claim. A change of lord or ownership ends the personal obligation. Chronicle search covers the full retained log.
+- Minority lasts to sixteen. Keep existing relationships but bar new underage marriages and births. Learn from the regent or an available officer, then decide the handover. Orders continue, personal adventures and field duels wait. Succession previews use the same capacity and retention rules as inheritance.
+- A toll dispute starts in the first years of new campaigns. Look on the escort board. There is a deadline even when you leave the principals alone. Named NPC heirs keep precedence. When filling an open place, prefer known sons in birth order and then daughters, following explicit lines where present. New great-house births record a parent where known. A claimant of another dynasty can now succeed under their own name. This does not change player choice.
+- The King’s Eye accounts for recent royal and great-house oaths, offset against territory. A just, weak or grasping monarch can offer a four-season field charter. Victory on a pass deed or a skirmish for a royal liege earns confirmation. Expiry costs six favor. Naming the carters on the victory stone brings an extra wagon from that house on a later tide. A crown can commission a northern road under an officer with a spending ceiling, reserved stages and revocation. The Watch receives volunteers on completion. Refusal of the saviour crown secures a pledge from the reigning house. Convoys, evidence, exhaustion, collateral and public credit affect relief.
+- A battle-tested Pillar with named masterwork arms can teach a captain. A recorded battlefield death can leave the weapon to settle. The Wolfgap investigation takes a Pillar off post for two seasons and risks injury. Neither story awards a second pact.
+- Army recruitment uses one site-by-site plan, including gold left after earlier sites. Local mix, levy reserve, site floor, spend cap, stop target and pause are optional. Contract picks can store exact company counts. Officer selection remains manual. Plots can be cleared at cost. A prosperous seat can build a permanent hall for one extra plot. Walls stay separate.
+- The phone UI uses a higher contrast palette, a wax seal for dispatches, revised Home and mission order, map zoom with position memory, selectable weapon fittings and inscriptions, and specific heirloom silhouettes. Native browser zoom is enabled. Timed training can stop at a rank. Backups distinguish empty and occupied slots.
+- Rules fixes include whole-season commitments, actual training deltas, troop rounding, enemy doctrine and wounded accounting. New rules load last in charters.js. Run node tests/ultimate.js for standalone checks. The optional directory argument adds locally held campaign fixtures. Do not put personal saves into a release patch. Use sh tools/gate.sh talecheck for the release gate.
+
+All 15 phone suites passed in Chromium. The two fuzz runs reported zero errors in 480 lives and all 66 archived saves played on. Next, check physical iPhone behaviour and measure paths to the throne over longer campaigns. Known limitations include sparse genealogy for minor lords and historic saves, scripted royal succession exceptions and incomplete device validation. A recorded promise can confer political backing, never secret knowledge. Treat older version notes below as history.
+
+
 > **Status (21 Dec 2026): live is v3.6.0 (pushed 21 Dec).** Newest entries first below.
 > The 3.0 polish pass (v2.8.22-v2.8.31, `docs/POLISH_BRIEF.md`) and everything since is live. Open for Renzio: smarter enemy
 > tactics (aiTactic checks `them.kind`, never set: enemies never rotate or envelop).

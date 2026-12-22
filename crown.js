@@ -73,6 +73,21 @@ BL.setLaw = function (s, law, opt) {
 
 /* ================= buildings ================= */
 BL.buildCost = (s, id, k) => Math.round(C.BUILDINGS[k].cost * (k === "walls" ? BL.wallsOf(s, id) : 1) * (C.HOLDING_RES[id] === "timber" ? 0.85 : 1));
+BL.buildLimit=(s,id)=>C.BUILD_SLOTS[HD(id).kind]+(s.realm.hold[id].hall?1:0);
+BL.estate=function(s,id,k){
+  if(!BL.direct(s).includes(id))return "";
+  const r=s.realm.hold[id];
+  if(k==="hall"){
+    if(r.hall||BL.seatOf(s)!==id||s.gold<800||r.pros<70)return "";
+    s.gold-=800;r.hall={name:s.hero.name,date:BL.date(s)};
+    const line=`${s.hero.name} raised the ancestral hall at ${hm(id)}. A new plot lies behind it.`;
+    chron(s,line,true);return line;
+  }
+  if(k==="walls"||r.build[k]!==1||!C.BUILDINGS[k]||s.gold<50)return "";
+  delete r.build[k];s.gold-=50;
+  if(k==="barracks")delete r.intake;
+  return `Cleared ${C.BUILDINGS[k].name} at ${hm(id)}. One plot is free.`;
+};
 BL.slotsUsed = (s, id) => Object.keys(s.realm.hold[id].build || {}).filter(k => k !== "walls").length;
 BL.buildOptions = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), out = [];
@@ -82,7 +97,7 @@ BL.buildOptions = function (s, id) {
     else if (st === 1) why = "Built.";
     else if (st && st.left) why = `Building: ${st.left} season${st.left === 1 ? "" : "s"} left.`;
     else if (B.needs && !B.needs.includes(C.HOLDING_RES[id])) why = B.needsTxt || "Needs iron or silver here.";
-    else if (BL.slotsUsed(s, id) >= C.BUILD_SLOTS[H.kind]) why = `No room: a ${C.KIND_NAMES[H.kind].toLowerCase()} has ${C.BUILD_SLOTS[H.kind]} building slots.`;
+    else if (BL.slotsUsed(s, id) >= BL.buildLimit(s,id)) why = `No room: a ${C.KIND_NAMES[H.kind].toLowerCase()} has ${BL.buildLimit(s,id)} building slots.`;
     out.push({ id: k, ...B, cost: BL.buildCost(s, id, k), built: st === 1, ok: !why && s.gold >= BL.buildCost(s, id, k), why: why || (s.gold < BL.buildCost(s, id, k) ? "Not enough gold." : "") });
   }
   return out;
@@ -173,8 +188,16 @@ function throneSeason(s) {
 BL.acclaimers = s => Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && (s.realm.houses[h].op >= 50 || (BL.houseHoldings(s, h).length === 0 && BL.sworn(s).some(id => s.realm.hold[id].lord.kneeled === h && s.realm.hold[id].lord.op >= 30))));
 BL.startSuccession = function (s) {
   const K = s.crown, houses = Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && BL.houseStrength(s, h) > 5000).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a));
-  const claims = { heir: { name: `${K.heir}, the boy king`, house: K.house } };
+  const family=s.realm.houses[K.house]?.fam||[];
+  const next=BL.nextKin(family);
+  const claims={};
+  if(!K.crownedHeir&&K.house==="caddoc"&&!K.heirDead&&K.heir){
+    claims.heir={name:`${K.heir}, the royal heir`,house:K.house};
+  }else if(next&&(K.house!=="caddoc"||!K.heirDead)){
+    claims.heir={name:next.name,house:K.house,royalName:(next.sex==="f"?"Queen ":"King ")+next.name};
+  }
   for (const h of houses.slice(0, chance(s, 0.5) ? 2 : 1)) claims[h] = { name: `${C.HOUSES[h].head}`, house: h };
+  if(!Object.keys(claims).length){BL.news(s,"No claimant has raised a banner. The throne stands empty.");return;}
   const backers = {};
   for (const h of houses) if (!claims[h]) backers[h] = pick(s, Object.keys(claims));
   K.succ = { claims, backers, left: ri(s, 8, 14) };
@@ -191,7 +214,19 @@ BL.backClaimant = function (s, c) {
 function endSuccession(s, win) {
   const K = s.crown, S = K.succ, c = S.claims[win], h = c.house;
   K.succ = null; K.vacant = 0; K.house = h;
-  K.king = { name: win === "heir" ? `King ${K.heir.replace(/^Prince /, "")}` : (C.HOUSES[h].head.replace(/^(Lord|Lady) /, (m) => m === "Lady " ? "Queen " : "King ")), dies: s.turn + ri(s, 80, 200) };
+  if(win==="heir"){
+    K.crownedHeir=true;
+    const F=s.realm.houses[h]?.fam;
+    if(F){
+      const heir=c.royalName?F.find(p=>!p.dead&&p.name===c.name):F.find(p=>!p.dead&&p.name===K.heir.replace(/^Prince /,"")+" Caddoc");
+      if(heir){
+        for(const p of F)if(p!==heir&&p.role==="head"&&!p.dead)p.role="elder";
+        heir.role="head";
+        if(h==="caddoc")heir.king=c.royalName||"King "+K.heir.replace(/^Prince /,"");
+      }
+    }
+  }
+  K.king = { name: win === "heir" ? c.royalName || `King ${K.heir.replace(/^Prince /, "")}` : (C.HOUSES[h].head.replace(/^(Lord|Lady) /, (m) => m === "Lady " ? "Queen " : "King ")), dies: s.turn + ri(s, 80, 200) };
   for (const id of ["kingsreach", "brindle", "hollin"]) if (s.realm.hold[id].liege !== "you") s.realm.hold[id].liege = h;
   BL.news(s, `${K.king.name} is crowned.`); chron(s, `${K.king.name} took the throne of Thalmere.`, true);
   if (K.backing === win) { s.queue.unshift("claimant_wins"); }

@@ -47,6 +47,8 @@ BL.keyeParts = function (s) {
   const mine = BL.houseHoldings(s, "you"), seats = mine.filter(id => HD(id) && HD(id).seat).length;
   add(`${mine.length} keeps in your hands`, Math.min(12, Math.max(0, mine.length - 5)));
   add(`${seats} province seat${seats === 1 ? "" : "s"}`, Math.min(15, seats * 5));
+  const oath = BL.oathAttention && BL.oathAttention(s);
+  if (oath) add(oath[0], Math.max(0, oath[1] - out.slice(1).reduce((a,p)=>a+p[1],0)), 1);
   add("Your infamy", Math.min(10, (s.infamy || 0) / 4));
   if ((s.suspicion || 0) >= 40) add("Whispers of the dark arts", Math.min(15, (s.suspicion - 40) / 3));
   add("What you've done lately", K.heat);
@@ -117,7 +119,7 @@ const _rs3 = BL.realmSeason; BL.realmSeason = function (s) {
   if (_rs3) _rs3.apply(this, arguments);
   if (!R || !s.keye) return; const K2 = s.keye, snap = {};
   for (const id in R.hold) { const l = R.hold[id].liege; snap[id] = l;
-    if (was && l === "you" && was[id] && was[id] !== "you" && C.HOUSES[was[id]]) { (K2.taken = K2.taken || []).push([id, was[id], s.turn]); if (K2.taken.length > 12) K2.taken.shift(); BL.keyeHeat(s, HD(id) && HD(id).seat ? 8 : 3, `You took ${HD(id).name} from House ${HN(was[id])}`); } }
+    if (was && l === "you" && !BL.sealedTransfer(s,id,was[id]) && was[id] && was[id] !== "you" && C.HOUSES[was[id]]) { (K2.taken = K2.taken || []).push([id, was[id], s.turn]); if (K2.taken.length > 12) K2.taken.shift(); BL.keyeHeat(s, HD(id) && HD(id).seat ? 8 : 3, `You took ${HD(id).name} from House ${HN(was[id])}`); } }
   K2.snap = snap;
 };
 const crownOp = (s, n) => { const k = BL.kingPower(s), W = k && s.realm.houses[k.h]; if (W) W.op = clamp(W.op + n, -100, 100); };

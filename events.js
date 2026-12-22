@@ -523,9 +523,15 @@ ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60,
 const K = s => s.crown;
 ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) root.BL.startSuccession(s); return !!K(s).succ; },
   title: s => `${K(s).king.name} is dead`,
-  text: s => `The king coughed his last at Kingsreach. ${K(s).heirDead ? "His son went into the ground before him." : `His heir, ${K(s).heir}, is a boy.`} ${Object.keys(K(s).succ.claims).filter(c => c !== "heir").map(c => `${K(s).succ.claims[c].name}`).join(" and ")} ${Object.keys(K(s).succ.claims).length > 2 ? "both say" : "says"} the realm needs a grown hand. The great houses are choosing sides. War is coming.`,
+  text: s => {
+    const claims=K(s).succ.claims;
+    const rivals=Object.keys(claims).filter(k=>k!=="heir").map(k=>claims[k].name);
+    return [K(s).king.name+" died at Kingsreach.",claims.heir?claims.heir.name+" has a claim by blood.":"",
+      rivals.length?rivals.join(" and ")+(rivals.length===1?" has":" have")+" raised banners for the throne.":"",
+      "The great houses are choosing sides."].filter(Boolean).join(" ");
+  },
   choices: s => [
-    ...Object.keys(K(s).succ.claims).map(c => ({ t: c === "heir" ? `Declare for the boy king` : `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
+    ...Object.keys(K(s).succ.claims).map(c => ({ t: `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
     { t: "Press your own claim", hint: s => `Take Kingsreach and win the great houses, or be the strongest claim when the war ends. You: ${RB().fmt(RB().yourStrength(s))} swords.`, show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
     { t: "Stay out of it", go: () => "Let the great houses bleed each other. You'll be here after." }
   ] });

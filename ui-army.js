@@ -135,7 +135,7 @@ function barracksCard(s) {
     <p class="small muted" style="margin:0" id="barmixlab">${barMixLab(K.mix)}</p>
     <label class="lab" for="barA">Archers</label><input type="range" id="barA" min="0" max="100" step="5" value="${K.mix.archers}" style="width:100%" aria-label="Archers share">
     <label class="lab" for="barC">Horse</label><input type="range" id="barC" min="0" max="100" step="5" value="${K.mix.cavalry}" style="width:100%" aria-label="Horse share">
-    <p class="tiny dim" style="margin:4px 0 0">Household ${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))}.</p></div>`;
+    <p class="tiny dim" style="margin:4px 0 0">Household ${fmt(BL.householdMen(s))} of ${fmt(BL.householdCap(s))}.</p><div id="localOrders">${intakeRows(s,K)}</div></div>`;
 }
 /* v1.4.1 (Renzio): call up your own levies for a season */
 function musterCard(s) {
@@ -166,7 +166,7 @@ function tabArmy(s) {
     B.gar += `<div class="card"><h2>Garrisons and castellans ${ibtn("i-garrisonsand2")}</h2>${itxt("i-garrisonsand2", `Holdings you rule directly. Garrison men cost 2 gold to raise and 0.6 a season. A siege lasts longer with more men and a better castellan.`)}${D.length ? "" : `<p class="small muted" style="margin:6px 0 0">You rule no holding directly right now.</p>`}${D.map(id => { const r = s.realm.hold[id], c = r.cast;
       return `<div class="co"><div class="top"><b>${esc(HNm(id))}</b>${BL.seatOf && BL.seatOf(s) === id ? ' <span class="pill gold">Your seat</span>' : ""}<span class="small muted">holds ~${BL.holdout(s, id)} seasons</span></div>${BL.seatOf && BL.seatOf(s) !== id ? `<button class="chip" data-a="moveseat" data-id="${id}" style="margin:4px 0">Make it your seat</button>` : ""}
       <div class="small muted">${fmt(r.gar)} men · ${c ? `${esc(c.name)} (command ${c.skill})` : "no castellan"}</div>${srcLine(s, id)}
-      <div class="row" style="margin-top:4px"><button class="btn center" data-a="gar" data-id="${id}" data-d="-50" ${r.gar > 0 ? "" : "disabled"}><b>−50</b></button><button class="btn center" data-a="gar" data-id="${id}" data-d="50"><b>+50</b><span>100 gold</span></button><button class="btn center" data-a="castopen" data-id="${id}"><b>Castellan</b></button><button class="btn center" data-a="buildopen" data-id="${id}"><b>Build</b><span>${BL.slotsUsed(s, id)}/${C.BUILD_SLOTS[C.HOLDINGS[id].kind]}</span></button>${BL.grantables && BL.grantables(s).includes(id) ? `<button class="btn center" data-a="grantopen" data-id="${id}"><b>Grant</b><span>Make a lord</span></button>` : ""}</div></div>`; }).join("")}${D.length && BL.upkeep(s) > 0 ? `<p class="tiny dim" style="margin:6px 0 0">Buildings cost ${fmt(BL.upkeep(s))} gold a season in upkeep.</p>` : ""}</div>`;
+      <div class="row" style="margin-top:4px"><button class="btn center" data-a="gar" data-id="${id}" data-d="-50" ${r.gar > 0 ? "" : "disabled"}><b>−50</b></button><button class="btn center" data-a="gar" data-id="${id}" data-d="50"><b>+50</b><span>100 gold</span></button><button class="btn center" data-a="castopen" data-id="${id}"><b>Castellan</b></button><button class="btn center" data-a="buildopen" data-id="${id}"><b>Build</b><span>${BL.slotsUsed(s, id)}/${BL.buildLimit(s,id)}</span></button>${BL.grantables && BL.grantables(s).includes(id) ? `<button class="btn center" data-a="grantopen" data-id="${id}"><b>Grant</b><span>Make a lord</span></button>` : ""}</div></div>`; }).join("")}${D.length && BL.upkeep(s) > 0 ? `<p class="tiny dim" style="margin:6px 0 0">Buildings cost ${fmt(BL.upkeep(s))} gold a season in upkeep.</p>` : ""}</div>`;
   }
   B.cos += squiresCard(s);
   if (s.origin) {
@@ -299,4 +299,18 @@ function creRows(s) {
   for (const c of s.hollow.creatures) (G[kindOf(c)] = G[kindOf(c)] || []).push(c);
   return Object.keys(G).map(k => { const L = G[k].slice().sort((a, b) => pw(b) - pw(a)), one = L.length === 1, nm = c => esc(cap1(c.name));
     return `<dt>${esc(one ? k.replace(/s$/, "").replace(/^Beast$/, "Beast") : k)}${one ? "" : ` · ${L.length}`}</dt><dd>${one ? `${nm(L[0])} <span class="dim">· ${pw(L[0])} strength</span>` : `${L.slice(0, 3).map(nm).join(", ")}${L.length > 3 ? ` <span class="dim">and ${L.length - 3} more</span>` : ""}`}</dd>`; }).join("");
+}
+
+function intakeRows(s,K){
+  return K.sites.map(({id,n,paid,split,mix,reason})=>{
+    const o=s.realm.hold[id].intake||{};
+    const field=(key,label,value)=>`<label>${label}<input type="number" inputmode="numeric" min="0" max="${["archers","cavalry"].includes(key)?100:999999}" name="${key}" value="${value||0}"></label>`;
+    return `<details class="writ"><summary>${esc(HNm(id))} · ${n} for ${paid} gold<br><small>${split.infantry} spears · ${split.archers} bows · ${split.cavalry} horse · ${reason}</small></summary>
+    <p class="small">Each site checks the gold and household left by earlier sites. Zero removes a limit. A floor protects gold from this site only.</p>
+    <label><input name="pause" type="checkbox" ${o.pause?"checked":""}> Pause this site</label>
+    <div class="limits">${field("reserve","Keep levies",o.reserve)}${field("floor","Leave gold",o.floor)}${field("limit","Spend at most",o.limit)}${field("target","Stop at household",o.target)}</div>
+    <label><input name="local" type="checkbox" ${o.mix?"checked":""}> Use local mix</label>
+    <div class="limits">${field("archers","Archers %",mix.archers)}${field("cavalry","Horse %",mix.cavalry)}</div>
+    <div class="row"><button class="btn" data-a="intake" data-id="${id}">Save orders</button><button class="btn" data-a="intake" data-reset="1" data-id="${id}">Realm default</button></div></details>`;
+  }).join("");
 }

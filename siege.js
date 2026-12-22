@@ -170,6 +170,7 @@ BL.termsOdds = function (s, kind) {
   p += kind === "generous" ? 0.12 : kind === "yield" ? -0.2 : 0;
   if (L) p += (L.traits.includes("coward") ? 0.1 : 0) - (L.traits.includes("proud") ? 0.1 : 0) - (L.traits.includes("glory") ? 0.08 : 0);
   if (HD(id).seat) p -= 0.1;
+  if(kind==="yield"&&ratio>=6&&S2.mor<30&&BL.siegeInfo(s).mor)p=Math.max(p,0.85);
   return clamp(p, 0.02, 0.92);
 };
 BL.termsText = (s, kind) => { const S2 = s.siege, id = S2.target, seat = HD(id).seat && !s.realm.hold[id].lord;

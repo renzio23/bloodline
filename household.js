@@ -67,29 +67,48 @@ BL.setBarMix = (s, archers, cavalry) => { s.barMix = { archers: +archers || 0, c
 const splitMix = (s, n) => { const m = BL.barMix(s), a = Math.floor(n * m.archers / 100), c = Math.floor(n * m.cavalry / 100); return { infantry: n - a - c, archers: a, cavalry: c }; };
 const mixCost = sp => Math.ceil(sp.infantry * C.BARRACKS_COST.infantry + sp.archers * C.BARRACKS_COST.archers + sp.cavalry * C.BARRACKS_COST.cavalry);
 BL.barracksCost = (s, n) => mixCost(splitMix(s, n));
-// what the barracks can do this season (for the Army tab): how many you have, how many they'd train, and why not
-BL.barracksInfo = function (s) {
-  if (s.title < 4 || !s.realm) return null;
-  const ids = BL.direct(s).filter(id => BL.hasBuilt(s, id, "barracks")); if (!ids.length) return null;
-  const room = Math.max(0, BL.householdCap(s) - BL.householdMen(s)), can = ids.reduce((a, id) => a + Math.min(C.BARRACKS_TRAIN, Math.floor(s.realm.hold[id].levy * C.BARRACKS_RATE)), 0);
-  const next = Math.min(can, room);
-  return { n: ids.length, can, room, next, cost: BL.barracksCost(s, next), mix: BL.barMix(s) };
+// Quote each site in execution order. Gold, capacity and rounding carry forward.
+BL.intakeOrder=function(s,id,values){
+  if(!BL.direct(s).includes(id)||!BL.hasBuilt(s,id,"barracks"))return false;
+  const r=s.realm.hold[id];
+  if(!values){delete r.intake;return true}
+  const n=k=>clamp(Math.floor(Number(values[k])||0),0,999999);
+  r.intake={pause:!!values.pause,floor:n("floor"),limit:n("limit"),reserve:n("reserve"),target:n("target"),
+    mix:values.local?BL.barMix({barMix:{archers:n("archers"),cavalry:n("cavalry")}}):null};
+  return true;
 };
-// the barracks: each one turns levies into household men, while there's room, by your mix
+BL.barracksInfo=function(s){
+  if(s.title<4||!s.realm)return null;
+  const sites=[],got={infantry:0,archers:0,cavalry:0}, base=BL.householdMen(s),room=Math.max(0,BL.householdCap(s)-base);
+  let cost=0,next=0,can=0;
+  for(const id of BL.direct(s)){
+    if(!BL.hasBuilt(s,id,"barracks"))continue;
+    const r=s.realm.hold[id], o=r.intake||{}, mix=o.mix||BL.barMix(s);
+    const max=Math.min(C.BARRACKS_TRAIN,Math.floor(r.levy*C.BARRACKS_RATE));
+    const budget=Math.min(o.limit||Infinity,s.gold-cost-(o.floor||0));
+    const available=Math.max(0,Math.floor(r.levy)-(o.reserve||0)),target=o.target?Math.max(0,o.target-base-next):Infinity;
+    let n=o.pause?0:Math.min(room-next,available,max,target);
+    can+=max;
+    const reason=o.pause?"Paused":n===target?"Stop target":n===room-next?"Household cap":n===available?"Levy reserve":"Training rate";
+    const start=n;
+    while(n>0&&BL.barracksCost({barMix:mix},n)>budget)n--;
+    const split=splitMix({barMix:mix},n),paid=mixCost(split);
+    sites.push({id,n,paid,split,mix,reason:start>n?"Gold or spending limit":reason});
+    next+=n;cost+=paid;
+    for(const k in got)got[k]+=split[k];
+  }
+  return sites.length?{sites,n:sites.length,can,room,next,cost,got,mix:BL.barMix(s)}:null;
+};
 const BAR_NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
 function barracksSeason(s) {
+  if(s.realm)for(const r of Object.values(s.realm.hold))if(r.intake&&(r.liege!=="you"||r.lord||r.build?.barracks!==1))delete r.intake;
   if (s.title < 4 || !s.realm) return;
   if (s.flags.lordAt == null) s.flags.lordAt = s.turn;
-  let room = BL.householdCap(s) - BL.householdMen(s); if (room <= 0) return;
-  const got = { infantry: 0, archers: 0, cavalry: 0 }; let trained = 0, paid = 0;
-  for (const id of BL.direct(s)) {
-    if (!BL.hasBuilt(s, id, "barracks") || room <= 0) continue;
-    const r = s.realm.hold[id]; let n = Math.min(C.BARRACKS_TRAIN, room, Math.floor(r.levy * C.BARRACKS_RATE)); if (n <= 0) continue;
-    while (n > 0 && BL.barracksCost(s, n) > s.gold) n = Math.floor(n * 0.8);
-    if (n <= 0) break;
-    const sp = splitMix(s, n), cost = mixCost(sp);
-    s.gold -= cost; paid += cost; r.levy -= n; room -= n; trained += n; for (const k in sp) got[k] += sp[k];
-  }
+  const plan=BL.barracksInfo(s);
+  if(!plan?.next)return;
+  const {got,next:trained,cost:paid}=plan;
+  for(const site of plan.sites)s.realm.hold[site.id].levy-=site.n;
+  s.gold-=paid;
   if (!trained) return;
   s.trainedNow = (s.trainedNow || 0) + trained;   // v1.5.1: for the season ledger
   const parts = [];

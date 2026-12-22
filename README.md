@@ -1,8 +1,14 @@
 # Bloodline
 
+**v5.0.0 • The Ultimate Update.** New decisions appear under the seal on Home. Check Army for local recruiting orders and the Chronicle for searchable history. See [the handoff](docs/HANDOFF.md) for rule changes and review limits. Export a copy before trying any new build.
+
 A text-only medieval dynasty RPG for your phone. Start as a nobody at sixteen, make a secret pact for forbidden power, and climb from sellsword to lord to king, while an army of the dead waits in the dark for your call. When you die, you carry on as your heir. There is no ending.
 
 Play: https://renzio23.github.io/bloodline/. You can install it from your browser's share menu and play offline.
+
+## Seasons
+
+Personal actions share one pool. Each pair of training options and each three venture options give one action, with at least one of each. Train the same skill up to three times. A company can serve under its captain while you train. Leading a war or storming a keep commits the whole season.
 
 ## What you do
 - **Grow:** train the sword (ranks E to S) and the hidden arts: necromancy, then Fire and the Mind. Duels are read by the enemy's tells.
@@ -11,13 +17,13 @@ Play: https://renzio23.github.io/bloodline/. You can install it from your browse
   - Hire and name companies, choose captains, and train your Pillars, an elite sworn guard of knights with their own weapons, deeds and builds.
   - Fight battles with formations from real history on a map drawn in code, and take keeps by siege.
 - **Rule:**
-  - Become Lord, High Lord and King of Thalmere: eight provinces, six great houses and the Crown, about 30 keeps.
+  - Become Lord, High Lord and King of Thalmere: eight provinces, seven great houses including the royal house, 48 holdings.
   - Run a council, hold court, write laws, build, trade and borrow.
   - Turn, unseat or crush your lords.
 - **Scheme:** marry for alliances, run agents and missions (spying, theft, assassination, rescue), and bend minds.
 - **Raise the dead:** skeletons, ghouls and death knights; beasts and fossils; bone archers, grave riders, wights and giants; your own fallen; and eight Hollow sovereigns with minds of their own. They wait in the Hollow, a shadow realm, until you summon them.
 - **Hold the Watch:** the Gloam, a dark force beyond the realm, comes in tides about a generation apart. Each tide is bigger and different, and your bloodline is all that stands against it.
-- **Pass it on:** raise and educate children, foster them with great houses, and choose an heir. Each generation inherits the house, the army and the secret.
+- **Pass it on:** raise and educate children, foster them with great houses, and choose an heir. The house and army endure. Teach your heir the arts or share the secret, or the Hollow slips away. Even an informed heir needs room for the host.
 
 ## Inspirations
 BitLife (a text life sim where you carry on as your child), Solo Leveling (ranks, a hidden power, an army of the dead), Game of Thrones and Crusader Kings (houses, bannermen, councils, marriages, succession), Shadow of Mordor (rivals who remember you), Demon Slayer (the Pillars), AI Dungeon (the anything-goes feel), real military history, and BazBattles-style battle explainers. All names are original, apart from the war books, which use real historical battles and generals.

@@ -15,7 +15,7 @@ const PAGES = [
     "Each season you take a few actions, then end it. You earn 1 action for every 2 training options you have and 1 for every 3 fight-and-explore options (at least 1 each), and spend them in any mix.",
     "Each training up to three times a season, everything else once. Leading a short job takes one action; a long contract or a big venture takes two; a war takes the whole season.",
     "Each company does one job a season; split them to do more. Free actions (Recruit, the Market, Orders, Send a lord) don't use your season.",
-    "Home suggests up to 3 actions each season, with the reason. Everything else is under the action groups."] },
+    "With suggestions on in Settings, Home suggests up to 3 actions each season, with the reason. Everything else is under the action groups."] },
   { id: "fighting", topic: "you", title: "Fighting", met: () => true, lines: s => [
     "Each exchange, read the tell: parry an attack, feint a guard, take a heavy blow on a parry. Some foes lie with their bodies; cunning sees through more of it.",
     `Clean reads build momentum (◆, up to ${C.MO_MAX || 3}); a hit for an eighth of your health knocks one away. Spend it on techniques: Read them at D rank (1◆, see their true move), your weapon's own move at C (2◆), a Finishing cut at B (3◆, below 40%).`,

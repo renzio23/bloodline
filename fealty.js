@@ -76,14 +76,14 @@ if (_cf) BL.canForge = function (s, from, how, kind) {
 };
 const _fb = BL.forgeBlade;
 if (_fb) BL.forgeBlade = function (s, name, from, how, kind) {
-  if (!holy(s)) return _fb(s, name, from, how, kind);
+  if (!holy(s)) return _fb(s, name, from, how, kind, arguments[5]);
   const F = BL.sf(s), old = F.lore, keys = Object.keys(F.forged || {}); let pre = "";
   if (how === "holy") { const why = BL.canForge(s, null, "holy", kind); if (why) return why; const K = C.FORGE_KINDS[kind || "sword1"];
     s.hero.mana -= 30; if (F.store === "hollow") { s.hero.mana -= 10; pre = "You bring the ore up out of the Hollow yourself. "; }
     F.raw -= K.m; F.iron += K.m; if (BL.addFire) BL.addFire(s, 20); how = "iron";
     pre += "You light the fire the old smiths lit, and it is white, and quiet. The black iron burns clean in a night, and you work it yourself. "; }
   F.lore = Math.max(F.lore, 100);
-  let t; try { t = _fb(s, name, from, how, kind); } finally { F.lore = old; }
+  let t; try { t = _fb(s, name, from, how, kind, arguments[5]); } finally { F.lore = old; }
   for (const k of Object.keys(F.forged || {})) if (!keys.includes(k) && F.forged[k].pow != null) { F.forged[k].pow += 2; F.forged[k].holy = 1; F.forged[k].desc += " Forged in holy fire by your own hands."; if (C.BLADES[k]) Object.assign(C.BLADES[k], { pow: F.forged[k].pow, holy: 1, desc: F.forged[k].desc }); t += " Holy fire: +2 on the blade."; }
   return pre + t;
 };

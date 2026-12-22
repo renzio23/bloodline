@@ -486,7 +486,7 @@ BL.tacticOptions = function (s) {
     let why = "";
     if (o.id === "oblique") { if (b.terrain === "pass") why = "No room to stack a wing in a pass."; else if (sh("inf") < 0.5) why = "Needs spearmen to be half your army."; else if (!drilled("oblique", "inf")) why = "Drill your spearmen in it first."; }
     if (o.id === "pikering") { if (sh("inf") < 0.6) why = "Needs spearmen to be three fifths of your army."; else if (!drilled("pikering", "inf")) why = "Drill your spearmen in it first."; }
-    if (o.id === "fabian") { if (sh("cav") < 0.1 && !["forest", "hills"].includes(b.terrain)) why = "Needs horse, or woods or hills to hide in."; }
+    if (o.id === "fabian") { if (b.war?.kind === "storm") why = "A garrison stays inside its walls. Starve them out instead."; else if (sh("cav") < 0.1 && !["forest", "hills"].includes(b.terrain)) why = "Needs horse, or woods or hills to hide in."; }
     if (o.id === "night") { if (def) why = "Only when you're attacking."; else if (!b.scouted && !b.nightMarch) why = "Scout them first."; else if (!drilled("night", "inf") && !drilled("night", "cav")) why = "Drill your men in it first."; }
     o.ok = !why; o.why = why;
   }

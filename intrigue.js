@@ -112,6 +112,7 @@ function refreshMatches(s) {
 }
 BL.refreshMatches = s => { initIntrigue(s); refreshMatches(s); };
 BL.matchInfo = function (s, m) {
+  if (BL.ageBarrier(s, m)) return { ok: false, price: 0, why: BL.ageBarrier(s, m) };
   if (m.royal) {
     const op = s.realm.houses.caddoc.op, ch = BL.churchOp(s), why = [];
     if (op < 30) why.push(`House Caddoc's opinion ${Math.round(op)} (needs 30)`);
@@ -236,7 +237,7 @@ BL.missionTargets = function (s, type) {
     for (const id of BL.schemeTargets(s)) out.push({ key: "x:" + id, name: `${R.hold[id].lord.name} of ${hm(id)}`, house: R.hold[id].liege, hard: 0 });
     for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (!L.head) out.push({ key: "x:" + id, name: `${L.name} of ${hm(id)} (your own)`, house: null, hard: 0 }); }
     const K = s.crown;
-    if (K && K.house === "caddoc" && !K.heirDead) out.push({ key: "heir", name: `${K.heir}, the king's heir`, house: "caddoc", hard: 0.12 });
+    if (K && K.house === "caddoc" && !K.crownedHeir && !K.heirDead) out.push({ key: "heir", name: `${K.heir}, the king's heir`, house: "caddoc", hard: 0.12 });
     if (K && !K.vacant && K.house !== "you") out.push({ key: "king", name: K.king.name, house: K.house, hard: 0.2 });
   }
   return out;
@@ -552,7 +553,7 @@ BL.acclaimNeed = (s, n) => BL.royalMatch(s) ? n - 1 : n;
 const _ss = BL.startSuccession;
 BL.startSuccession = function (s) {
   _ss(s); const K = s.crown, S = K.succ;
-  if (S && K.heirDead && S.claims.heir) { delete S.claims.heir; const left = Object.keys(S.claims); if (!left.length) { S.claims[K.house] = { name: C.HOUSES[K.house] ? C.HOUSES[K.house].head : "a cousin of the old king", house: K.house }; left.push(K.house); } for (const h in S.backers) if (S.backers[h] === "heir") S.backers[h] = pick(s, left); }
+  if (S && K.house==="caddoc" && K.heirDead && S.claims.heir) { delete S.claims.heir; const left = Object.keys(S.claims); if (!left.length) { S.claims[K.house] = { name: C.HOUSES[K.house] ? C.HOUSES[K.house].head : "a cousin of the old king", house: K.house }; left.push(K.house); } for (const h in S.backers) if (S.backers[h] === "heir") S.backers[h] = pick(s, left); }
 };
 // a siege you've scouted holds out a season less
 const _ho = BL.holdoutBonus;

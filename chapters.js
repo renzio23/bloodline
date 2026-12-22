@@ -15,7 +15,7 @@ root.BLCH = 1;
 C.CHAPTERS = {
   climb: { name: "The Climb", goal: "Ends when you hold land of your own." },
   land: { name: "Land", goal: "Ends when you're High Lord: a province seat and three sworn lords." },
-  crown: { name: "The Crown", goal: "Ends when you wear the crown." },
+  crown: { name: "The Crown", goal: "Wear the crown, or keep your own court and defend the realm." },
   reign: { name: "The Reign", goal: "Ends when your reign does." },
   tide: { name: "The Tide", goal: "Ends when the tide breaks, or you do." }
 };
@@ -25,6 +25,7 @@ const yes = b => [b ? 1 : 0, 1];
 // each ambition: [id, name, progress(s, ch) -> [now, of] or null when it doesn't apply]
 const AMB = {
   climb: [
+    ["bridge","Escort the disputed carts",s=>s.seals?.toll&&!s.seals.toll.closed?yes(s.seals.toll.hired):null],
     ["captain", "Rise to Captain", s => yes(s.title >= 2)],
     ["warlord", "Rise to Warlord", s => yes(s.title >= 3)],
     ["land", "Win land of your own", s => yes(s.title >= 4)],
@@ -32,24 +33,28 @@ const AMB = {
     ["sword", "Reach sword rank C", s => [Math.min(2, BL.swordRank(s)), 2]]
   ],
   land: [
+    ["promise","Answer a winter appeal",s=>s.seals&&Object.keys(s.seals.rights).length?yes(Object.values(s.seals.rights).some(c=>c.reply)):null],
     ["keeps", "Hold three keeps", s => [Math.min(3, BL.direct(s).length), 3]],
     ["sworn", "Three lords sworn to you", s => [Math.min(3, BL.sworn(s).length), 3]],
     ["seat", "Take a province seat", s => yes(BL.provincesHeld(s).length > 0)],
     ["prosper", "A prosperous keep", s => BL.prosOf ? [Math.min(60, Math.round(Math.max(0, ...BL.direct(s).map(id => BL.prosOf(s, id))))), 60] : null]
   ],
   crown: [
+    ["accord","Win royal confirmation",s=>s.seals&&Object.values(s.seals.rights).some(c=>c.royal||c.great)?yes(Object.values(s.seals.rights).some(c=>c.confirmed)):null],
     ["acclaim", "Houses who'd name you King", s => { const n = BL.acclaimNeed(s, 4); return [Math.min(n, BL.acclaimers(s).length), n]; }],
     ["kingsreach", "Take Kingsreach", s => yes(s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you")],
     ["sovereign", "Raise a sovereign", s => s.origin && BL.sovOwned ? yes(BL.sovOwned(s).length > 0) : null],
     ["thrive", "Lands that prosper (70 on average)", s => BL.prosOf ? [Math.min(70, Math.round(avgPros(s))), 70] : null]
   ],
   reign: [
+    ["road","Open the northern road",s=>s.seals?.road?[Math.min(6,s.seals.road.work),6]:null],
     ["years", "Ten years on the throne", (s, ch) => [Math.min(40, s.turn - ch.start), 40]],
     ["thrive", "A thriving realm (80 on average)", s => BL.prosOf ? [Math.min(80, Math.round(avgPros(s))), 80] : null],
     ["content", "Every sworn lord content", s => { const W = BL.sworn(s); return W.length ? [W.filter(id => s.realm.hold[id].lord && s.realm.hold[id].lord.op >= 50).length, W.length] : null; }],
     ["sovereign", "Raise a sovereign", s => s.origin && BL.sovOwned ? yes(BL.sovOwned(s).length > 0) : null]
   ],
   tide: [
+    ["convoy","Bring in the grain wagons",s=>yes(s.seals?.aid?.tide===s.dark?.tide&&!!s.seals?.aid)],
     ["break", "Break the host", s => { const D = s.dark; return D && D.host0 ? [Math.round(clamp(1 - (D.host || 0) / D.host0, 0, 1) * 100), 100] : yes(D && D.broken); }],
     ["dead", "Five hundred dead for the Watch", s => s.origin && BL.hollowCount ? [Math.min(500, BL.hollowCount(s)), 500] : null]
   ]

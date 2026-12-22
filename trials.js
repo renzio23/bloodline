@@ -20,13 +20,14 @@ const sigm = x => 1 / (1 + Math.exp(-x));
 // the champions you can name
 BL.trialChamps = function (s) {
   const out = [];
-  const W = (s.court && s.court.wall || []).slice().sort((a, b) => (b.sword + b.skill * 0.15) - (a.sword + a.skill * 0.15)).slice(0, 2);
+  const W = (s.court && s.court.wall || []).filter(w=>!w.away&&!BL.hurt(s,w)).sort((a, b) => (b.sword + b.skill * 0.15) - (a.sword + a.skill * 0.15)).slice(0, 2);
   for (const w of W) out.push({ key: "wall:" + w.id, name: w.name, rank: w.sword + w.skill * 0.15 + (w.bond >= 50 ? 1 : 0), why: `of the Pillars, ${C.RANKS[w.sword]} with a sword${w.bond >= 50 ? ". A friend: fights harder for you" : ""}` });
-  const caps = s.companies.filter(c => c.captain).map(c => c.captain).sort((a, b) => (b.sword || 0) - (a.sword || 0)).slice(0, 1);
+  const caps = s.companies.filter(c => c.captain && !c.captain.away && !BL.hurt(s,c.captain) && !BL.awayCompanies(s).includes(c.id)).map(c => c.captain).sort((a, b) => (b.sword || 0) - (a.sword || 0)).slice(0, 1);
   for (const k of caps) out.push({ key: "cap:" + k.id, name: k.name, rank: (k.sword || 1) + (k.skill || 1) * 0.1 + ((k.bond || 0) >= 60 ? 0.5 : 0), why: `your captain, ${C.RANKS[k.sword || 0]} with a sword` });
   const gHedge = Math.round(30 + 25 * s.title), gFamed = Math.round(120 + 90 * s.title);
   out.push({ key: "hire:hedge", name: "a hired hedge knight", rank: 3, cost: gHedge, why: `${fmt(gHedge)} gold. Steady, not famous` });
   out.push({ key: "hire:famed", name: "a famed sword for hire", rank: 4.3, cost: gFamed, why: `${fmt(gFamed)} gold. Has won trials before` });
+  if(BL.minor(s)&&!out.some(c=>!c.cost||c.cost<=s.gold))out.push({key:"hire:guard",name:"a household guard",rank:2,why:"Named by "+(s.dyn.regent?.who||"the council")+" in your minority"});
   return out;
 };
 function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
@@ -95,7 +96,7 @@ ev({ id: "tbc_champ", title: "Trial by combat",
       if (c.cost) s.gold -= c.cost;
       const p = clamp(sigm((c.rank - foeRank(t)) * 1.1), 0.08, 0.92), won = chance(s, p);
       return `${cap(c.name)} fights for you against ${t.foe}. ${won ? "Your champion stands at the end." : "Your champion goes down."} ${verdict(s, won, { champ: c.key })}`; } }));
-    return [...stakes, you, ...champs];
+    return [...stakes, ...(BL.minor(s) ? [] : [you]), ...champs];
   } });
 X.DONE.trialFight = function (s, r, d) {
   const t = T(s); if (!t) return;
