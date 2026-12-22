@@ -110,7 +110,7 @@ function close(s, n, how, text) {
 B.debtOdds = function (s, n, secret) {
   const p = B.debtor(s, n.key); if (!p) return 0;
   const R = s.realm, ids = landsOf(s, p), rents = B.debtRents(s, p);
-  let x = 0.78 + clamp(p.op, -60, 60) / 250;
+  let x = 0.66 + clamp(p.op, -60, 60) / 250;
   if (n.owed > rents * 1.2) x -= 0.2;
   if (p.h && (R.aiwars || []).some(w => w.includes(p.h))) x -= 0.2;
   if (ids.some(id => (R.hold[id].scar || 0) > 0.12 || R.hold[id].trouble)) x -= 0.1;
@@ -118,7 +118,7 @@ B.debtOdds = function (s, n, secret) {
   if (n.sec !== "word") x += 0.08; if (peek(s).shamed > s.turn) x += 0.1;
   if (p.royal) x -= 0.15;
   if (secret && p.L) { const T = p.L.traits || []; x += (T.includes("honest") || T.includes("loyal") ? 0.08 : 0) - (T.includes("greedy") ? 0.12 : 0); }
-  return clamp(x, 0.05, 0.96);
+  return clamp(x, 0.05, 0.94);
 };
 B.debtWord = x => x >= 0.85 ? "Good for it" : x >= 0.65 ? "Likely to pay" : x >= 0.45 ? "Could go either way" : x >= 0.25 ? "Doubtful" : "Unlikely to pay";
 B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !n.kid && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
