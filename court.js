@@ -307,8 +307,9 @@ BL.wallGift = function (s, id) {
 };
 BL.makeKeeper = function (s, id) { for (const w of s.court.wall) w.keeper = w.id === +id ? 1 : 0; const w = BL.wallById(s, +id); return w ? `${w.name} is the First Pillar.` : ""; };
 BL.release = function (s, id) {
-  const K = s.court, w = BL.wallById(s, +id); if (!w) return "";
+  const K = s.court, w = BL.wallById(s, +id); if (!w || BL.postOf(s,w)==="away") return "";
   K.wall = K.wall.filter(x => x !== w);
+  BL.arrangePosts(s);
   let t = `You release ${w.name} from vows meant to last a lifetime. ${gain(s, { renown: -3 })}.`;
   if (w.knows && w.bond < 50 && w.con !== "ruthless") t += ` ${cap(he(w))} knows what you are. ${gain(s, { suspicion: 20 })}.`;
   return t;

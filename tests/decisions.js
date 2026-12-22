@@ -195,3 +195,73 @@ assert(B.ransom(paid,paid.held[0].id));
 assert(!B.missionTargets(paid,"rescue").some(t=>t.key===rescue.key));
 assert.match(B.missionEffect(paid,{type:"rescue",key:rescue.key},house,"Kit"),/empty/);
 assert.equal(paid.gold,money-ransom);
+// A first appointment is an honour, not an infinite source of bond.
+const posts=reload(s);
+const [first,next,young]=posts.court.wall;
+first.keeper=1;first.bond=next.bond=50;
+assert(!B.makeKeeper(posts,999));
+assert.equal(B.keeperOf(posts),first);
+B.makeKeeper(posts,next.id);
+assert.equal(next.bond,65);
+B.makeKeeper(posts,first.id);
+B.makeKeeper(posts,next.id);
+assert.equal(next.bond,62);
+assert.equal(first.bond,44);
+const retired=reload(posts);
+assert(B.release(retired,next.id));
+assert(!B.keeperOf(retired));
+for(const field of ["held","away","ledBy"]){
+  const t=reload(posts), w=B.wallById(t,first.id);
+  if(field==="ledBy")t.ledBy={["pillar:"+w.id]:t.turn};
+  else w[field]=1;
+  assert.equal(B.postOf(t,w),"away");
+  assert(!B.setPost(t,w.id,"auto"));
+  assert(!B.release(t,w.id));
+  assert(!B.makeKeeper(t,w.id));
+  assert(!B.trialChamps(t).some(c=>c.key==="wall:"+w.id));
+}
+first.sword=7;next.sword=6;young.sword=2;
+assert.equal(B.pillarLessons(posts)[0].teacher,first);
+assert.equal(B.pillarLessons(posts).length,1);
+console.log("First Pillar, away orders and high-rank instruction passed");
+function trialFixture(){
+  const v=reload(s);
+  v.court.wall=[{...guard(12,"Nell",2),skill:3,keeper:1}];
+  v.gold=5000;
+  B.addPrisoner(v,{name:"Sir Moss",house,val:150});
+  const prisoner=v.court.prisoners.at(-1);
+  B.callTrial(v,{kind:"prisoner",stakes:"death",pid:prisoner.id,pname:prisoner.name,pkind:prisoner.kind});
+  return reload(v);
+}
+const missing=trialFixture(), choice=missing.pending.choices.find(x=>x.t==="Nell");
+missing.court.wall[0].away=1;
+B.choose(missing,choice.i);
+assert.equal(missing.gold,5000,"A missing champion was silently replaced by a hire");
+assert(missing.tbc && !missing.pending.choices.some(x=>x.t==="Nell"));
+const lost=trialFixture();
+for(let seed=0;seed<50;seed++){
+  const v=structuredClone(lost);
+  v.rng=seed;
+  B.choose(v,choice.i);
+  if(!v.court.wall.length){
+    assert(v.dep.fell.includes(12));
+    assert(v.court.book.find(x=>x.id===12).end.died);
+    assert(!B.keeperOf(v));
+    break;
+  }
+  assert(seed<49,"No champion death exercised");
+}
+const names=reload(s);
+const line=names.realm.houses[house].fam=[{name:"Ash",born:100,fate:"cells"},{name:"Ash",born:126,fate:"cells"}];
+B.recordHeadFate(names,{name:"Lord Ash",kind:"head",house,headBorn:126},"execute");
+assert.deepEqual(line.map(h=>h.fate),["cells","dead"]);
+console.log("Stale trial, First Pillar death and namesakes passed");
+const refused=reload(s);
+B.addPrisoner(refused,{name:"Lord Ash",kind:"head",house,headBorn:126});
+const captive=refused.court.prisoners.at(-1);
+refused.realm.houses[house].fam=[{name:"Ash",born:100,fate:"cells"},{name:"Ash",born:126,fate:"cells"}];
+refused.tbcAsk={pid:captive.id,pname:captive.name,pkind:"head"};
+B._.openEvent(refused,"tbc_demand");
+B.choose(refused,2);
+assert(!refused.court.prisoners.includes(captive));
+assert.deepEqual(refused.realm.houses[house].fam.map(h=>h.fate),["cells","dead"]);

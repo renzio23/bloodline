@@ -14,12 +14,12 @@
 | [~] | Pillar mentoring (`guards.js` `pillarLessons`, `drillPillars`) | high ranks, old saves |
 | [~] | Post changes and release cost (`ui-court.js` `postChange`, `releaseCost`) | away, held, on a mission, sole family guard, First Pillar leaving; farming by switching back and forth |
 | [~] | Grant and settlement comparison (`lineage.js` `landTerms`, `landYield`; `estateSeal`, `estateTable`) | sibling grants, captain or castellan lost meanwhile, orders in flight; reading must not change state |
-| [~] | Construction ledger (`worksYield`, `worksLedger`) | folded, remeasure v1.1.0-2; full plots, walls, seat and non-seat |
+| [~] | Construction ledger (`worksYield`, `worksLedger`) | folded, length passed v1.1.0-2; full plots, walls, seat and non-seat |
 | [~] | War damage repairs (`repairOffers`, `restoreSite`) | fractional prosperity, keep lost and regained, empty stores, prices |
 | [~] | Siege supply (`realm.js` `campSupply`, `siege.js` `siegeOutlook`) | agrees with source burning; unknown stays an estimate |
 | [~] | Kept surrender terms no longer cost infamy (`siege.js`, `promiseText`) | kept +2 renown, broken +8 infamy and -5 sworn opinion; labels match at caps |
 | [~] | Prisoner exchange and captive routes (`ops.js`, `captiveRoutes`) | rescue under way when freed, dead spouse, captor without a keep, no double spending |
-| [~] | Trial odds and stakes (`trials.js` `trialChance`, `world.js` `recordHeadFate`) | refusal, hired champions, First Pillar's death, stale choice after reload, same-named heads |
+| [x] | Trial odds and stakes (`trials.js` `trialChance`, `world.js` `recordHeadFate`) | decisions covers refusal, hires, First Pillar death, stale reload, namesakes |
 | [x] | Peace under a white flag (`realm.js` `whitePeace`) | decisions + treaty passed; see NOW.md |
 
 Then: launch and storage check, no stale cache, art at 360, 375 and 390 px, release notes, stop for permission.

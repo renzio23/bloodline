@@ -103,16 +103,24 @@ ev({ id: "bd_honour", valid: s => BL.household(s).some(H => !H.p.honT || s.turn 
 
 /* ================= First Pillar ================= */
 const _mk = BL.makeKeeper;
-BL.makeKeeper = function (s, id) {
-  const K = s.court, prev = K.wall.find(w => w.keeper), t = _mk(s, id), w = BL.wallById(s, +id);
-  if (w && prev !== w) { w.bond = clamp(w.bond + 15, 0, 100); for (const x of K.wall) if (x !== w) x.bond = clamp(x.bond - (x.flaw === "bitter" ? 6 : 3), 0, 100); }
-  return t + (w && prev !== w ? ` Bond +15.${K.wall.length > 1 ? ` The other Pillars notice (−3${K.wall.some(x => x !== w && x.flaw === "bitter") ? ", more for the bitter ones" : ""}).` : ""}` : "");
+BL.keeperGain = w => w.keeper || w.firstHonour ? 0 : Math.min(15,100-w.bond);
+BL.makeKeeper = function (s,id) {
+  const w=BL.wallById(s,+id);
+  if (!w || w.keeper || BL.postOf(s,w)==="away") return "";
+  const prev=BL.keeperOf(s), bonus=BL.keeperGain(w);
+  if (prev) prev.firstHonour=1; // includes appointments from older saves
+  const t=_mk(s,id);
+  w.firstHonour=1;
+  w.bond+=bonus;
+  for (const x of s.court.wall) if (x!==w) x.bond=clamp(x.bond-(x.flaw==="bitter"?6:3),0,100);
+  BL.arrangePosts(s);
+  return t+(bonus?` Bond +${bonus}.`:"")+(s.court.wall.length>1?" The others lose 3 bond, or 6 if bitter.":"");
 };
 
 /* ================= one request a year ================= */
 const REQ = {
   cut: { who: p => BL.temper(p) === "greedy" || (p.traits || []).includes("greedy") || p.flaw === "greedy", ask: (s, p) => `${p.name} asks for a share of what the last campaigns brought in.`, cost: s => Math.round(clamp((s.gold || 0) * 0.05, 50, 300)), give: "Give them their cut" },
-  first: { who: p => p.flaw === "bitter" && !p.keeper && p.con != null, ask: (s, p) => `${p.name} has stood among your Pillars long enough to think ${he(p)} should lead them. ${cap(he(p))} asks to be named First Pillar.`, cost: () => 0, give: "Name them First Pillar" },
+  first: { who: p => p.flaw === "bitter" && !p.keeper && !p.firstHonour && !p.held && !p.away && p.con != null, ask: (s, p) => `${p.name} has stood among your Pillars long enough to think ${he(p)} should lead them. ${cap(he(p))} asks to be named First Pillar.`, cost: () => 0, give: "Name them First Pillar" },
   shrine: { who: p => p.flaw === "zealot" || (p.traits || []).includes("zealous"), ask: (s, p) => `${p.name} asks for a shrine in your keep, to pray where ${he(p)} serves.`, cost: () => 150, give: "Build the shrine" },
   family: { who: () => true, ask: (s, p) => { const V = [`${p.name} asks for leave to ride home and see ${his(p)} family, and a good horse for the road.`, `${p.name}'s sister is to be married. ${cap(he(p))} asks for leave, and something fit to give the couple.`, `${p.name}'s father is dying. ${cap(he(p))} asks for leave to be there at the end, and for a priest to go with ${him(p)}.`, `${p.name} has debts from before ${he(p)} came to you, and the man who holds them has started writing letters. ${cap(he(p))} asks you to settle them.`, `${p.name} asks for leave to walk the pilgrim road to the old shrine at Ashford, for a vow made long ago.`]; return V[(s.turn + (p.id || 0)) % V.length]; }, cost: () => 40, give: "Grant it" }
 };
@@ -126,8 +134,8 @@ function reqSeason(s) {
 const reqWho = s => { const ref = (s.evArg && s.evArg[0] || "").replace(/~/g, ":"); return BL.household(s).find(H => H.ref === ref); };
 ev({ id: "bd_req", valid: s => !!reqWho(s), title: "A request",
   text: s => { const H = reqWho(s), k = s.evArg[1]; return REQ[k].ask(s, H.p); },
-  choices: s => { const H = reqWho(s), k = s.evArg[1], R = REQ[k], c = R.cost(s), big = k === "first" ? 15 : 12; return [
-    { t: R.give + (c ? ` (${fmt(c)} gold)` : ""), hint: `${H.key === "op" ? "Opinion" : "Bond"} +${big}.${k === "first" ? " The other Pillars notice." : ""}`, req: s2 => s2.gold < c ? "Not enough gold." : null, go(s2) {
+  choices: s => { const H = reqWho(s), k = s.evArg[1], R = REQ[k], c = R.cost(s), big = k === "first" ? BL.keeperGain(H.p) : 12; return [
+    { t: R.give + (c ? ` (${fmt(c)} gold)` : ""), hint: `${H.key === "op" ? "Opinion" : "Bond"} +${big}.${k === "first" ? " The other Pillars notice." : ""}`, req: s2 => k==="first" && BL.postOf(s2,H.p)==="away" ? "Away from court." : s2.gold < c ? "Not enough gold." : null, go(s2) {
       s2.gold -= c; if (k === "first") { BL.makeKeeper(s2, H.p.id); return `${H.p.name} is First Pillar. ${cap(he(H.p))} kneels a little longer than the oath requires.`; }
       bump(H, big);
       return `${H.p.name} thanks you, and means it. ${H.key === "op" ? "Opinion" : "Bond"} +${big}.`; } },

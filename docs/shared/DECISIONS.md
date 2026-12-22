@@ -28,9 +28,10 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 5.1.1 An exchanged prisoner counts against the ransom, never below zero, with no change given, no favour earned.
 - 5.1.1 A champion beaten in a yield trial still has a 15% chance of dying; a death trial is fatal. The odds shown are the odds rolled.
 - 5.1.1 A release improves a hostile house's opinion by 10; it doesn't reset it to neutral.
-- 5.1.1 White flag (untested): after an exchange in wartime, four seasons to make peace at 75% of the price, both sides emptying their cells.
+- 5.1.1 White flag: after an exchange in wartime, four seasons to make peace at 75% of the price, both sides emptying their cells.
 
 - A new exchange replaces the last white flag for that house. One four-season invitation per war at a time, no stacked discounts. Ending the war retires the flag even by fealty.
+- First Pillar is a once-per-person bond honour. Reappointment is always possible when present, but cannot farm loyalty. Existing incumbents count as honoured. Unknown old appointments are not invented.
 
 ## Interface
 - Six tabs stay: Home, Hero, Army, Court, Realm, Chronicle. No universal dashboard, no compulsory tutorial.
