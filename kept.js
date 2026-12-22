@@ -17,6 +17,7 @@ const kinOf = (s, c) => { const W = s.realm && s.realm.houses[c.h]; return ((W &
 const lives = (s, c) => { const p = kinOf(s, c); return !!p && !p.dead; };
 const age = (s, c) => s.year - c.born, heart = c => c.bond ?? 35, warm = (c, n) => { c.bond = clamp(heart(c) + n, 0, 100); };
 const W = (s, c) => s.realm.houses[c.h], hop = (s, c, n) => { W(s, c).op = clamp(W(s, c).op + n, -100, 100); };
+const landed = (s, c) => Object.values(s.realm.hold).some(r => r.liege === "you" && r.lord && bare(r.lord.name) === c.name);
 const home = c => !c.over && !c.seat, hist = (s, c, t) => { if (B.houseHist) B.houseHist(s, c.h, t); };
 const spouseHere = (s, c) => !!c.wed && !!(s.intr && s.intr.spouse && s.intr.spouse.name === c.name || (s.dyn && s.dyn.kids.concat(s.dyn.sibs || []).some(k => k.alive && k.spouse && k.spouse.name === c.name)));
 
@@ -24,6 +25,7 @@ const spouseHere = (s, c) => !!c.wed && !!(s.intr && s.intr.spouse && s.intr.spo
 // Their house won't go to war with you: while they and the ruler who kept them live, or for as long as they're married into yours.
 B.boundBy = (s, h) => s.realm && list(s).find(c => c.h === h && !c.over && lives(s, c) && ((c.by || s.hero.name) === s.hero.name || spouseHere(s, c))) || null;
 B.bound = (s, h) => !!B.boundBy(s, h);
+B.boundText = (s, h) => { const c = B.boundBy(s, h); return !c ? "" : c.seat ? `${C.HOUSES[h].head} has every reason to go to war with you, and won't.` : `House ${HN(h)} would ride for this, if ${c.name} weren't at your table.`; };
 
 /* ================= where they are ================= */
 B.keptPlace = function (s, c) {
@@ -70,17 +72,23 @@ B.keptWed = function (s, name, h, kid) {
   return `No dowry changes hands. ${c.name} walks from one side of the hall to the other, and that's the whole journey. House ${HN(c.h)} is kin now, and their promise no longer ends with your life.`;
 };
 // Their own family's high seat. It takes gold and most of a year, and it can kill them.
-B.keptClaimCost = (s, c) => Math.round((300 + B.houseStrength(s, c.h) * 0.06 + B.debtRents(s, { h: c.h }) * 1.5) / 50) * 50;
+B.keptClaimCost = (s, c) => Math.round((300 + B.houseStrength(s, c.h) * 0.06 + B.debtRents(s, { h: c.h }) * 0.8) / 50) * 50;
 B.keptClaimOdds = function (s, c) { const p = kinOf(s, c); return clamp(0.3 + (p && p.role === "heir" ? 0.2 : 0) + (W(s, c).war ? 0.12 : 0) + (heart(c) - 40) / 300 + Math.min(0.2, B.yourStrength(s) / Math.max(1, B.houseStrength(s, c.h)) * 0.08), 0.1, 0.85); };
 B.keptClaimWhy = function (s, c) {
-  const p = kinOf(s, c); return age(s, c) < C.ADULT ? "At sixteen." : c.wed ? "They're family here now." : !p || !/child|heir/.test(p.role) ? "They have no claim." : !B.houseHoldings(s, c.h).length ? `House ${HN(c.h)} has nothing left to rule.` : B.crownHouse(s, c.h) ? "Their house wears the crown." : c.claim ? "" : heart(c) < 35 ? `${cap(he(c))} won't take a seat from your hand.` : s.gold < B.keptClaimCost(s, c) ? "Not enough gold." : ""; };
+  const p = kinOf(s, c); return landed(s, c) ? "They hold land from you now." : age(s, c) < C.ADULT ? "At sixteen." : c.wed ? "They're family here now." : !p || !/child|heir/.test(p.role) ? "They have no claim." : !B.houseHoldings(s, c.h).length ? `House ${HN(c.h)} has nothing left to rule.` : B.crownHouse(s, c.h) ? "Their house wears the crown." : c.claim ? "" : heart(c) < 35 ? `${cap(he(c))} won't take a seat from your hand.` : s.gold < B.keptClaimCost(s, c) ? "Not enough gold." : ""; };
 B.keptClaim = function (s, name, h) {
   const c = B.keptOf(s, h, name); if (!c || !home(c) || c.claim) return ""; const why = B.keptClaimWhy(s, c); if (why) return why;
   const cost = B.keptClaimCost(s, c); s.gold -= cost; c.claim = { ripe: s.turn + 3, cost };
   chron(s, `Paid for ${c.name}'s claim to House ${HN(h)}.`); return `${c.name} rides out before light with your gold and forty good men. You'll know within the year.`;
 };
+// Somewhere to serve, whenever you decide: a sword among your likely officers, or a chair at the council
+B.keptPosts = (s, c) => home(c) && age(s, c) >= C.ADULT && !B.keptPlace(s, c) && !c.claim ? [["sword", "A place among my officers", "They join your likely officers, and you choose where they serve."]].concat(s.court && deskFor(s) ? [["letters", "A chair at my council", s.court.seats[deskFor(s)] ? `They'll wait for the ${B.seatName(s, deskFor(s))}'s seat.` : `${B.seatName(s, deskFor(s))}: the seat is empty.`]] : []) : [];
+B.keptPost = function (s, name, h, k) {
+  const c = B.keptOf(s, h, name); if (!c || !B.keptPosts(s, c).some(p => p[0] === k)) return ""; c.path = k; c.grown = 1; warm(c, 3);
+  if (k === "letters") return toDesk(s, c); s.realm.standouts.push(swordOf(s, c)); return `${c.name} is among your likely officers. Give ${him(c)} a company on the Army tab.`;
+};
 B.keptHome = function (s, name, h) {
-  const c = B.keptOf(s, h, name); if (!c || !home(c)) return ""; if (c.wed) return "They're married into your house. This is home.";
+  const c = B.keptOf(s, h, name); if (!c || !home(c)) return ""; if (c.wed) return "They're married into your house. This is home."; if (landed(s, c)) return "They have land of their own from you, and people on it. They won't leave.";
   leave(s, c, "home"); hop(s, c, 25); if (B.houseHoldings(s, h).length) chron(s, `Sent ${c.name} home to House ${HN(h)}.`, true);
   return `You give ${c.name} a horse, and the one chest ${he(c)} came with. ${heart(c) >= 55 ? `${cap(he(c))} gets as far as the gate, comes back, and holds on to you longer than either of you expected.` : `${cap(he(c))} doesn't look back, and you watch to make sure.`} House ${HN(h)} thinks better of you (+25). Nothing holds them to peace now but manners.`;
 };
@@ -117,9 +125,8 @@ function keptSeason(s) {
     if (c.seat) continue;
     if (p.role === "head") { if (!asked(s, "kept_seat", c)) push(s, "kept_seat", c); continue; }   // the family's seat has come to them
     const a = age(s, c); if (heart(c) < 85) warm(c, a < 16 ? 0.8 : 0.25);
-    const q = at && at.squire && at.p; if (q && q.done) c.sq = null;
     if (c.claim) { if (s.turn >= c.claim.ripe) claimSeason(s, c); continue; }
-    if (c.sq && !at) { const q = (s.squires || []).find(q => q.id === c.sq); if (q && q.done && !q.dead && !q.went && a >= 14 && !c.homed) { c.homed = 1; leave(s, c, "home"); hop(s, c, 10); say(s, `${c.name} has gone home to House ${HN(c.h)} with your knighthood. The promise went with ${him(c)}.`); continue; } }
+    if (c.sq && !at) { const q = (s.squires || []).find(q => q.id === c.sq); if (q && q.done) c.grown = 1; if (q && q.done && (s.chronicle || []).slice(-60).some(e => e.t === `Knighted ${c.name} and sent them home.`)) { leave(s, c, "home"); hop(s, c, 10); say(s, `${c.name} has gone home to House ${HN(c.h)} with your knighthood. The promise went with ${him(c)}.`); continue; } }
     if (c.path === "letters" && a >= 16 && !at && !spouseHere(s, c)) toDesk(s, c);
     if (W(s, c).war) { if (!c.torn && a >= 10 && !asked(s, "kept_torn", c)) push(s, "kept_torn", c); } else { if (c.torn) c.torn = 0; if (c.sided) c.sided = 0; }
     if (s.queue.some(x => /^kept_/.test(x))) continue;

@@ -2,6 +2,18 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.2.1 • Promises kept (ready 22 Dec 2026, waiting for Renzio's "push it")
+
+Save schema stays at 2. One new rule module, last in load order: `kept.js`.
+
+- **Paper bought back** carries `loan.sealed` and can't be sold again.
+- **A kept child is a person** (`kept.js`, state in `s.debts.raised` with `kept:1`). `BL.bound(s, h)`: their house never starts a war with the ruler who kept them while both live. Every place a house can choose war asks it, and `declareWar(s, h, 1)` is the player's own war. It replaces the old 16-season truce, which also stopped the player. They can squire, sit on the council, take a company, marry into the family (then the promise outlives the ruler), or press a claim. Scenes for a war with their own house, their family's seat falling to them, and the ruler's death. A page under Family. Old 5.2.0 saves recover the child from the Chronicle.
+- **"No plots, no demands" is real.** `lord.held` was written by four files and read by none. `BL.quiet(s, L)` now stops demands, plots, risings and desertion, and the keep's page shows how long it lasts. A ward's "won't rebel" had the same hole for ordinary risings: fixed.
+- **Land promises** follow the person when they change posts. A lord called for a debt comes whatever he thinks of you.
+- **Hints reworded** where the rule was right and the words too big: sword and purse terms (from 25 opinion), a house's men (about how many), a defaulter's name read in the markets, a broken alliance, the fair's and the court's truces, the master builder's name. The Great Work's stone no longer invents four deaths.
+- **Scene balance**, same seeds, about 1,560 years: loan requests 400 to 187, land requests 16 to 46. Prices and income untouched.
+- Tests: `tests/promises.js` (in the gate), five new screens in `tests/estate.js`.
+
 ## v5.2.0 • Money and power (released 22 Dec 2026)
 
 Save schema stays at 2. Three new rule modules, last in load order: `estates.js`, `debts.js`, `works.js`.

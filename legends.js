@@ -233,7 +233,7 @@ BL.sqAge = (s, q) => s.year - q.born;
 BL.sqTutor = (s, q) => q.knight === "you" ? { name: BL.heroName(s), sword: BL.swordRank(s), you: 1 } : (s.court && s.court.wall.find(w => w.id === q.knight)) || null;
 function squireOffer(s) {
   const camp = s.title < 4 && BL.isKnight && BL.isKnight(s);   // v1.5.6: a knighted sellsword can take one (a commoner)
-  if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || (s.sqOfferT != null && s.turn - s.sqOfferT < 8) || !chance(s, 0.35)) return;   // v2.7.5: two years between offers
+  if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || (s.sqOfferT != null && s.turn - s.sqOfferT < 8) || !chance(s, 0.35)) return;   // v2.7.5: two years between offers
   const sex = chance(s, 0.2) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 10, 12), rank: 0, habits: [], knight: null, deed: 0 };
   const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); });
   const sworn = BL.sworn(s);
@@ -331,7 +331,7 @@ BL.wardSource = (s, id) => { const H = s.realm && s.realm.hold[id], L = H && H.l
   const k = Object.keys(C.HOUSES).find(h => BL.houseHoldings && BL.houseHoldings(s, h)[0] === id && s.realm.houses[h] && s.realm.houses[h].fam); return k ? { from: "house:" + k, k, L } : { from: "lord:" + id, id, L }; };
 BL.wardCost = (s, id) => { const W = BL.wardSource(s, id); return W && W.k ? 200 : 100; };
 BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) return "No lord there."; if (s.title < 4 || !s.court) return "Only a lord can foster a ward.";
-  if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
+  if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
   s.wardAsk = s.wardAsk || {}; if (s.wardAsk[W.from] != null && s.turn - s.wardAsk[W.from] < 4) return "You asked them this year.";
   if (W.k) { const Wh = s.realm.houses[W.k]; if (Wh.war) return "You're at war with them."; if (Wh.op < 40) return `House ${HN(W.k)} would need to like you more (opinion ${Math.round(Wh.op)} of 40).`;
     if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept)) return "They have no child of the right age (9 to 13)."; }

@@ -316,8 +316,8 @@ B.realmSeason = function (s) {
   }
   if (s.debts) { claimsSeason(s); notesSeason(s); raisedSeason(s); }
   // someone rides to you for gold, when there's gold to ask for
-  if (s.turn - peek(s).asked >= 14 && !s.queue.some(q => /^(debt_|land_|kept_)/.test(q)) && B.debtRoom(s) > 0) {
-    const L = B.borrowers(s).filter(n => s.gold >= n.ask * 1.2); if (L.length && chance(s, 0.1)) { D(s).asked = s.turn; s.queue.push("debt_ask:" + L[hash(s.turn) % Math.min(4, L.length)].key.replace(":", "/")); }
+  if (s.turn - peek(s).asked >= 20 && !s.queue.some(q => /^(debt_|land_|kept_)/.test(q)) && B.debtRoom(s) > 0) {
+    const L = B.borrowers(s).filter(n => s.gold >= n.ask * 1.2); if (L.length && chance(s, 0.07)) { D(s).asked = s.turn; s.queue.push("debt_ask:" + L[hash(s.turn) % Math.min(4, L.length)].key.replace(":", "/")); }
   }
   // your own paper, bought by someone who'd enjoy owning you
   if (s.dep && s.dep.loans.length && !s.queue.some(q => /^paper_/.test(q)) && chance(s, 0.08)) {

@@ -13,6 +13,7 @@ function findPeople(s) {
   for (const k of (s.dyn && s.dyn.kids) || []) add(k.name, `your ${k.sex === "f" ? "daughter" : "son"}${k.dead ? " (dead)" : ""}`, go("court", "family"));
   for (const k of (s.dyn && s.dyn.sibs) || []) add(k.name, `your ${k.sex === "f" ? "sister" : "brother"}`, go("court", "family"));
   for (const w of (s.dyn && s.dyn.wards) || []) add(w.name, w.hostage ? "a hostage at your court" : "your ward", go("court", "family"));
+  for (const c of BL.keptKin(s)) add(c.name, "raised in your hall for a debt", `data-a="keptopen" data-h="${c.h}" data-n="${esc(c.name)}"`);
   const K = s.court;
   if (K) {
     for (const [k, c] of Object.entries(K.seats || {})) if (c && c.name) add(c.name, `your council: ${(C.SEATS && C.SEATS[k] && C.SEATS[k].name) || k}`, `data-a="councilopen" data-k="${k}"`);
@@ -249,6 +250,7 @@ function renderSheet(name) {
   else if (name === "edu") h = sheetEdu(s);
   else if (name === "foster") h = sheetFoster(s);
   else if (name === "ward") h = sheetWard(s);
+  else if (name === "kept") h = sheetKept(s);   // v5.2.1
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
