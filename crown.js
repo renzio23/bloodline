@@ -78,7 +78,7 @@ BL.estate=function(s,id,k){
   if(!BL.direct(s).includes(id))return "";
   const r=s.realm.hold[id];
   if(k==="hall"){
-    if(r.hall||BL.seatOf(s)!==id||s.gold<800||r.pros<70)return "";
+    if(r.hall||BL.seatOf(s)!==id||s.gold<800||BL.prosOf(s,id)<70)return "";
     s.gold-=800;r.hall={name:s.hero.name,date:BL.date(s)};
     const line=`${s.hero.name} raised the ancestral hall at ${hm(id)}. A new plot lies behind it.`;
     chron(s,line,true);return line;
@@ -103,6 +103,8 @@ BL.buildOptions = function (s, id) {
   return out;
 };
 BL.build = function (s, id, k) {
+  const site=s.realm?.hold[id];
+  if (s.title<4 || !site || site.liege!=="you" || site.lord || BL.isFallen(s,id)) return "";
   const o = BL.buildOptions(s, id).find(x => x.id === k); if (!o || !o.ok) return o ? o.why : "";
   s.gold -= o.cost; s.realm.hold[id].build[k] = { left: C.BUILDINGS[k].seasons };
   return `Work begins on ${C.BUILDINGS[k].name.toLowerCase()} at ${hm(id)}: ${C.BUILDINGS[k].seasons} seasons.`;
@@ -245,7 +247,7 @@ BL.becomeKing = function (s, self) {
     const W = R.houses[h]; const hs = BL.houseHoldings(s, h); if (!hs.length) continue;
     if (W.war && W.op < -20) continue;  // still in arms against you
     for (const id of hs) { const r = R.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: C.HOUSES[h].head, sex: /^Lady /.test(C.HOUSES[h].head) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: C.HOUSES[h].name, banner: C.HOUSES[h].banner, head: h }; r.lord.op = clamp(40 + W.op / 2, 10, 70); r.lord.kneeled = h; }
-    W.war = 0; W.truce = s.turn + 8;
+    BL.endWar(W); W.truce = s.turn + 8;
   }
   const lady = s.hero.sex === "f";
   sys(s, `[SYSTEM] Title gained: ${lady ? "Queen" : "King"} of Thalmere.`);
@@ -303,7 +305,7 @@ BL.findBlade = function (s, site) {
 };
 BL.wieldBlade = function (s, b) { if (s.crown.blades[b] && s.crown.blades[b].at === "you") { s.hero.blade = b; return `You carry ${C.BLADES[b].name}.`; } return ""; };
 BL.giveBlade = function (s, b, coId) {
-  const c = s.companies.find(x => x.id === coId), B = s.crown.blades[b]; if (!c || !c.captain || !B || B.at !== "you") return "";
+  const c = s.companies.find(x => x.id === coId), B = s.crown.blades[b]; if (!c || !c.captain || BL.absent(c.captain) || !B || B.at !== "you") return "";
   B.at = "cap:" + c.captain.id; c.captain.blade = b; c.captain.bond = clamp((c.captain.bond || 0) + 25, 0, 100);
   if (s.hero.blade === b) s.hero.blade = BL.bladesAt(s, "you")[0] || null;
   chron(s, `Gave ${C.BLADES[b].name} to ${c.captain.name}.`);

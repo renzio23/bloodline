@@ -33,7 +33,7 @@ You won't know when your usage runs out, so never hold more than one small piece
 - Usage warning: save at once, tidy later.
 - `save` runs only syntax and module checks (seconds). Run the tests your change touches yourself. No full gate for a checkpoint.
 - Tick `PROGRESS.md` when something is finished, add one line to `DECISIONS.md` when something is decided. Edit lines; don't rewrite documents.
-- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly.
+- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly. They need the session to stay open: if a session is shut down mid-push, that one backup can be lost.
 
 ## If you can't push
 `save` still commits locally and tells you. Then open a pull request **into `development`** (never `main`), tell Renzio it must be merged with "Create a merge commit" (not squash), and stop there: the next developer can't see your work until it's merged.
@@ -56,10 +56,10 @@ If your checkout isn't `development` (Codex may start on a branch called `work`)
 
 ## Testing by risk
 - Words or spacing: that screen's phone test plus `LENGTH_SAVES=v1.1.0-2 node tests/length.js`.
-- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
+- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`, `closeout.js`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
 - Time, death, succession, money, war or save format: add `node tools/play.js saves saves`, `fuzz 40`, and the matching sim.
 - Release candidate only: `sh tools/gate.sh talecheck`, plus the four rule tests above (the gate doesn't include them). Read each log; "gate done" prints even after a failure.
 - A failure widens testing around it. A clean result isn't repeated.
 
 ## Talking to Renzio
-He's on his phone: short, answer first, honest about what isn't tested. Suggest options before changing the core loop. Show progress against real milestones, never guessed percentages.
+He's on his phone: short, answer first, honest about what isn't tested. For the Ultimate Update you have creative freedom (`DECISIONS.md`, top); ask only for what it lists. Show progress against real milestones, never guessed percentages.

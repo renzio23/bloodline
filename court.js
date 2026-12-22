@@ -300,15 +300,16 @@ BL.vetWall = function (s, cid, how) {
   return `Old comrades talk about ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "nothing worse" : C.FLAWS[w.flaw].name.toLowerCase()}` : ""} (-40 gold).`;
 };
 BL.wallGift = function (s, id) {
-  const w = BL.wallById(s, +id); if (!w) return "";
+  const w = BL.wallById(s, +id); if (!w || BL.absent(w)) return "";
   if (w.gift > s.turn - 4) return "You gave them something this year.";
   if (s.gold < 60) return "A fitting gift costs 60 gold.";
   s.gold -= 60; w.gift = s.turn; w.bond = clamp(w.bond + (w.flaw === "greedy" ? 10 : 6), 0, 100); return `${w.name} accepts a fine horse and harness (-60 gold).`;
 };
 BL.makeKeeper = function (s, id) { for (const w of s.court.wall) w.keeper = w.id === +id ? 1 : 0; const w = BL.wallById(s, +id); return w ? `${w.name} is the First Pillar.` : ""; };
 BL.release = function (s, id) {
-  const K = s.court, w = BL.wallById(s, +id); if (!w) return "";
+  const K = s.court, w = BL.wallById(s, +id); if (!w || BL.postOf(s,w)==="away") return "";
   K.wall = K.wall.filter(x => x !== w);
+  BL.arrangePosts(s);
   let t = `You release ${w.name} from vows meant to last a lifetime. ${gain(s, { renown: -3 })}.`;
   if (w.knows && w.bond < 50 && w.con !== "ruthless") t += ` ${cap(he(w))} knows what you are. ${gain(s, { suspicion: 20 })}.`;
   return t;
@@ -360,6 +361,8 @@ BL.bookSync = function (s) {
 BL.bookDeed = (s, w, t) => { if (w) (w.deeds = w.deeds || []).push(`${BL.date(s)}: ${t}`); };
 
 /* ---------- land and titles ---------- */
+// v5.1.1: in an enemy cell or out on a mission. Nobody hands them anything, or takes land from there.
+BL.absent = p => !!(p && (p.held || p.away));
 BL.grantables = s => {
   const safe = BL.direct(s).filter(id => !BL.isFallen(s,id));
   return safe.length > 1 ? safe.filter(id => id !== "kingsreach") : [];
@@ -431,7 +434,7 @@ BL.siegeActions = function (s) {
 X.TRACK.BOTH.siege_wraiths = 1;
 X.ACT.siege_wraiths = function (s) {
   const S2 = s.siege; if (!S2) return;
-  s.hero.mana -= WSM(s); S2.food -= 1; S2.gar = Math.round(S2.gar * (1 - 0.12 * WP(s))); S2.mor = Math.max(0, (S2.mor != null ? S2.mor : 60) - Math.round(12 * WP(s))); X.addNecro(s, 8);
+  s.hero.mana -= WSM(s); BL.siegeTake(s, S2, 1); S2.gar = Math.round(S2.gar * (1 - 0.12 * WP(s))); S2.mor = Math.max(0, (S2.mor != null ? S2.mor : 60) - Math.round(12 * WP(s))); X.addNecro(s, 8);
   say(s, `For a whole season the wraiths walked the walls of ${hm(S2.target)}. Men threw themselves from the battlements. ${s.crown && s.crown.revealed ? "" : gain(s, { suspicion: 6 }) + "."}`.trim());
   wallSees(s, "the wraiths on the walls");
   X.ACT.siege_starve(s);

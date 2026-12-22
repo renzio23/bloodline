@@ -27,7 +27,7 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 
 ## 4. Control, with choices that matter
 - He wants to steer: swap lords at a siege ("swap shifts"), call banners against trouble, choose how to meet a relief army.
-- Offer options; he picks. Big core-loop or lore changes go to him first.
+- In play he likes options to pick from. (For what we may build without asking, see section 7.)
 
 ## 5. Tuning: realistic, not punishing
 - Don't exaggerate penalties or grind. If something takes very long (children), check the numbers and show them.
@@ -39,13 +39,13 @@ He asked (20 Dec 2026) for his playtest notes to be used as samples of the updat
 - Play it as him, not only with bots: at every screen ask what he'd try, whether it works, whether it makes sense.
 - Suggest small depth ideas up front too (not only big content).
 - Every new thing (Renzio, 20 Dec): before it ships, open its screens in a real save as him: screenshots on a phone-sized screen, tap the buttons, read the words. Ask what he'd want to know next (how much gold to bring back; who's resting and when they're free) and put it on the screen.
-- Talk big ideas through first (21 Dec): for a new system ("should the King notice when my empire grows?") he wants the ideas and a recommendation before anything is built; then "go for it" means build it all.
+- Talk big ideas through first (21 Dec; for the Ultimate Update, section 7 replaces this): for a new system ("should the King notice when my empire grows?") he wants the ideas and a recommendation before anything is built; then "go for it" means build it all.
 - When asked "what hasn't been made?", he means his own asks: keep a clear list of what he proposed and what's still open.
 
 ## 7. The freedom he gives (read this as permission, not a limit)
 The lessons above aren't a checklist of what he's already asked for. They're how he thinks, so you can **come up with what he'd want before he asks**: the next thing he'll notice in play, the gap in a system, the logical consequence nobody has built yet. That's the most valuable work.
 - He gave complete control and creative freedom over Bloodline 2.0 (17 Dec, `docs/V2_PLAN.md`), and "free reign" for the ultimate polish: "imagine urself as me with my preferences ... combined with ur knowledge and free reign and logic on how to make this as perfect a game as it can be" (19 Dec, `docs/POLISH_BRIEF.md`).
 - **Free to do without asking:** fix what's wrong, polish what's clumsy, make screens clearer, fill gaps and tune numbers inside the systems that already exist. When something he asked for implies something else (a King who can be mad implies a realm that can rise), say so and offer it.
-- **New content is brainstormed with him first (Renzio, 22 Dec):** a new system, feature, event chain or area is never built on your own. Bring it as ideas with your recommendation, shape it together, and build only after his OK ("go for it", "do what you think is best" or "all" mean build it). Come up with new content ideas freely; just don't build them unasked.
-- Also bring to him first: big changes to the core loop or the lore, and removing anything he likes. Ask when unsure of his taste: a short question with options, your pick first.
+- **Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update; replaces "brainstorm new content first"):** Claude and Astra may invent new systems, stories, events and areas, go beyond the roadmap, and expand or redesign individual mechanics wherever they believe he'd love it. "Surprise me."
+- **Ask first only for:** a change to the game's fundamental identity, removing something he loves, a major departure from his preferences, or any release.
 - Then tell him plainly what you did and why, with the numbers, so he can say no. Nothing goes live until he says "push it".

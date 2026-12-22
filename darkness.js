@@ -427,7 +427,7 @@ BL.reveal = function (s, why) {
   const t = _rv(s, why);
   if (!atGates || !t) return t;
   const stood = [];
-  for (const h of before) { const W = s.realm.houses[h]; if (W.war && chance(s, 0.65)) { W.war = 0; W.truce = s.turn + 8; W.op = Math.max(W.op, -20); stood.push(HN(h)); } }
+  for (const h of before) { const W = s.realm.houses[h]; if (W.war && chance(s, 0.65)) { BL.endWar(W); W.truce = s.turn + 8; W.op = Math.max(W.op, -20); stood.push(HN(h)); } }
   s.crown.church.op = -60;
   return `${t} But ${C.DARK_NAME} is at the gates.${stood.length ? ` House${stood.length > 1 ? "s" : ""} ${stood.join(", ")} won't fight you while it is.` : ""} Even the Hierarch only preaches against you; he calls no crusade yet.`;
 };

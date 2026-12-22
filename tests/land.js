@@ -110,3 +110,27 @@ assert(!B.restoreSite(estate,id,"neighbours"));
 assert(!B.restoreSite(estate,id,"masons"));
 assert.equal(site.scar,.3);
 console.log("Construction, recovery and reload checks passed");
+// A stale construction order must not spend in a lost or granted keep.
+const orderState=clone(estate), place=orderState.realm.hold[id];
+orderState.gold=3000;
+orderState.food=1000;
+place.pros=99.75;
+const party=B.repairOffers(orderState,id).find(x=>x.k==="neighbours");
+assert.equal(party.pros,.25);
+const project=B.buildOptions(orderState,id).find(o=>o.ok);
+for(const change of [{liege:"aurel"},{liege:"you",lord:{name:"Ed"}}]){
+  Object.assign(place,change);
+  const before=B.serialize(orderState);
+  assert(!B.restoreSite(orderState,id,"neighbours"));
+  assert(!B.build(orderState,id,project.id));
+  assert(B.serialize(orderState)===before);
+}
+place.lord=null;
+assert(B.restoreSite(orderState,id,"neighbours"));
+assert.equal(place.pros,100);
+assert.equal(orderState.food,1000-party.cost);
+assert(B.build(orderState,id,project.id));
+assert.equal(orderState.gold,3000-project.cost);
+place.walls=3;
+assert(!B.buildOptions(orderState,id).find(o=>o.id==="walls").ok);
+console.log("Lost and regained keeps, fractional prosperity and wall limit passed");

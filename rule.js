@@ -55,7 +55,7 @@ BL.fallChoose = function (s, choice) {
     r.pros = 5; r.levy = Math.round((r.levy || HD(id).levy) * 0.33); r.razed = s.turn;
     const yrs = seat ? 40 : 20; U.fear = Math.max(U.fear || 0, s.turn + yrs); U.st.examples++;
     const song = `The Ashes of ${seat ? HN(h) : hm(id)}`; U.songs.push(song);
-    s.infamy += seat ? 25 : 12; s.renown += seat ? 10 : 4; if (seat && R.houses[h]) R.houses[h].war = 0;
+    s.infamy += seat ? 25 : 12; s.renown += seat ? 10 : 4; if (seat && R.houses[h]) BL.endWar(R.houses[h]);
     for (const k of BL.sworn(s)) { const x = R.hold[k].lord; if (x) { x.op = clamp(x.op - (seat ? 6 : 3), 0, 100); x.cowed = U.fear; } }
     for (const k in R.houses) if (k !== h && R.houses[k]) R.houses[k].op = clamp(R.houses[k].op - (seat ? 10 : 4), -100, 100);
     if (s.crown && s.crown.church) s.crown.church.gift -= seat ? 15 : 6;
@@ -71,7 +71,7 @@ BL.fallChoose = function (s, choice) {
     for (const o of BL.houseHoldings(s, h)) { const x = R.hold[o]; x.liege = "you"; if (x.lord) { x.lord.op = 15; x.lord.kneeled = h; } else x.gar = Math.max(x.gar || 0, 80); }
     for (const f of (R.fallen || []).filter(x => x.h === h)) for (const q of f.ppl) if (!q.fate) q.fate = "exile";
     if (s.court) s.court.prisoners = (s.court.prisoners || []).filter(q => !(q.kind === "head" && q.house === h));
-    s.infamy += 5; U.st.broken++; W.war = 0;
+    s.infamy += 5; U.st.broken++; BL.endWar(W);
     chron(s, `Broke House ${HN(h)}: every keep taken, the family sent into exile.`, true); if (BL.news) BL.news(s, `House ${HN(h)} is broken; its family rides into exile.`);
     say(s, `House ${HN(h)} is finished as a power: every keep of theirs is yours now, their lords sworn to you with their teeth set. ${C.HOUSES[h].head} and the family ride into exile, alive. +5 infamy.`);
     s.stop = s.stop || "event"; return;

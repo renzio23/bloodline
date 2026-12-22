@@ -53,13 +53,18 @@ function sheetPeace(s) {
   const white=BL.whitePeace(s,h);
   const cost = BL.peaceCost(s, h), keep = BL.peaceKeep(s, h), hs = BL.peaceHostages(s), ws = BL.peaceWeds(s), age = k => BL.kidAge(s, k);
   const who = k => k.sib ? (k.sex === "f" ? "your sister" : "your brother") : (k.sex === "f" ? "your daughter" : "your son");
-  const opt = (k, ref, title, line, ok = true) => `<button class="btn" data-a="peaceterm" data-k="${k}" data-ref="${ref}" ${ok ? "" : "disabled"}><b>${title}</b><span>${line}</span></button>`;
+  const kin = (title,list,description,render) => {
+    if (!list.length) return "";
+    const body=`<p class="small muted">${description}</p>${list.map(render).join("")}`;
+    return list.length>2 ? `<details class="fold"><summary>${title} · ${list.length}</summary>${body}</details>` : `<label class="lab">${title}</label>${body}`;
+  };
+  const opt = (k, ref, title, line, ok = true) => `<button class="btn" style="overflow-wrap:anywhere" data-a="peaceterm" data-k="${k}" data-ref="${ref}" ${ok ? "" : "disabled"}><b>${title}</b><span>${line}</span></button>`;
   return `<h2>Peace with House ${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(H.head)} will hear terms. Each side keeps what it holds, and a truce of three years follows. Choose the price.</p>
-    ${white?opt("white",white.a.cid,`The white flag · ${fmt(white.cost)} gold`,`After ${esc(white.a.name)}’s exchange · ${white.a.until-s.turn} season${white.a.until-s.turn===1?"":"s"} left. ${white.ours.length?"Bring home "+esc(white.ours.map(x=>x.name).join(", "))+". ":""}${white.theirs.length?"Release "+esc(white.theirs.map(x=>x.name).join(", "))+" without ransom.":"No one in your cells to release."}`,s.gold>=white.cost):""}
+    ${white?opt("white",white.a.cid,`The white flag · ${fmt(white.cost)} gold`,`${esc(white.a.name)} met ${esc(white.a.other)} at ${esc(HNm(white.a.at))} · ${white.a.until-s.turn} season${white.a.until-s.turn===1?"":"s"} left. ${white.ours.length?"Bring home "+esc(white.ours.map(x=>x.name).join(", "))+". ":""}${white.theirs.length?"Release "+esc(white.theirs.map(x=>x.name).join(", "))+" without ransom.":"No one of theirs in your cells."}${s.gold<white.cost?` You need ${fmt(Math.ceil(white.cost-s.gold))} more gold.`:""}`,s.gold>=white.cost):""}
     ${opt("gold", "", `Gold · ${fmt(cost)}`, s.gold >= cost ? "Paid now. Nothing else changes." : `You have ${fmt(Math.floor(s.gold))}.`, s.gold >= cost)}
     ${keep ? opt("keep", keep, `A keep · ${esc(HNm(keep))}`, `Theirs from now on, its lord and levies with it (${fmt(s.realm.hold[keep].levy)}). They think better of you for it.`) : `<p class="tiny dim" style="margin:6px 0">No keep of yours near their lands to give.</p>`}
-    ${hs.length ? `<label class="lab">A hostage</label><p class="tiny dim" style="margin:0 0 4px">A child of yours grows up in their hall, a ward, and comes home grown. Break the peace and their life is in House ${esc(H.name)}'s hands.</p>${hs.map(k => opt("hostage", k.id, esc(k.name), `${who(k)}, ${age(k)}`)).join("")}` : ""}
-    ${ws.length ? `<label class="lab">A marriage</label><p class="tiny dim" style="margin:0 0 4px">Into House ${esc(H.name)}, no dowry. Kin from then on.</p>${ws.map(k => opt("wed", k.id, esc(k.name), `${who(k)}, ${age(k)}${k.sib ? "" : k.sex === "f" ? ": goes to live as one of them" : ": the bride comes to your hall"}`)).join("")}` : ""}
+    ${kin("A hostage",hs,`They return at sixteen. Break the peace and their life is in House ${esc(H.name)}’s hands.`,k=>opt("hostage",k.id,esc(k.name),`${who(k)}, ${age(k)}`))}
+    ${kin("A marriage",ws,`House ${esc(H.name)} becomes kin. No dowry.`,k=>opt("wed",k.id,esc(k.name),`${who(k)}, ${age(k)} · ${k.sex==="f"?"leaves for their hall":"the bride comes to your hall"}`))}
     ${close}`;
 }
 function sheetFind(s) {
@@ -228,6 +233,9 @@ function renderSheet(name) {
   else if (name === "council") h = sheetCouncil(s);
   else if (name === "cand") h = candFile(s);
   else if (name === "lore") h = loreSheet(s);
+  else if (name === "debts") h = debtSheet(s) + close;
+  else if (name === "debt") h = debtPage(s);
+  else if (name === "claim") h = claimPage(s);
   else if (name === "match") h = sheetMatch(s);
   else if (name === "arrange") h = sheetArrange(s);
   else if (name === "agents") h = sheetAgents(s);
@@ -495,6 +503,21 @@ function trainKV(s, id) {
   const rep = A && A.plan && V.repeat > 1 ? `<p class="tiny dim" style="margin:6px 0 0">Set to repeat for ${V.repeat} seasons: about this much each season.</p>` : "";
   return P ? `<dl class="kv" style="margin:6px 0 0">${kv}</dl>${risk ? `<p class="tiny dim" style="margin:6px 0 0">${risk}</p>` : ""}${rep}${sparBlock(s, id)}` : "";
 }
+/* v5.2.0: what next season does to gold and food, a bad one beside it, and what to do about it */
+function coinCard(s) {
+  const F = BL.coinForecast(s), sg = n => `<b style="color:var(--${n >= 0 ? "ok" : "bad"})">${n >= 0 ? "+" : "−"}${fmt(Math.abs(n))}</b>`, lord = F.bad.why.length;
+  const goldBad = F.net < 0 && F.goldRuns < 8, foodBad = F.foodRuns < 3, thin = !goldBad && s.gold + F.bad.net < 0;
+  const big = F.out.slice().sort((a, b) => b[1] - a[1])[0];
+  const say = goldBad ? `${F.goldRuns < 1 ? "Your gold won't last the season" : `Gold lasts about ${F.goldRuns} season${F.goldRuns === 1 ? "" : "s"}`}. ${big ? `${big[0]} take${/s$/.test(big[0]) && big[0] !== "The Lantern Watch" ? "" : "s"} ${fmt(big[1])}.` : ""}` : thin ? "You can pay your way, but one bad season would empty the chest." : F.net < 0 ? `You spend more than you earn, with gold for about ${F.goldRuns} seasons.` : "Your steady income covers your costs.";
+  const R = (goldBad || thin ? BL.remedies(s, "gold") : []).concat(foodBad ? BL.remedies(s, "food") : []).slice(0, 4);
+  const tap = r => `<button class="btn" ${Object.entries(r.tap).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}><b>${esc(r.title)}</b><span>${esc(r.line)}</span></button>`;
+  return `<div class="card" data-coin="${F.net}"><h2>Next season</h2>
+    <table class="estate"><thead><tr><th></th><th>Likely</th>${lord ? "<th>A bad one</th>" : ""}</tr></thead><tbody>
+      <tr><th scope="row">Gold</th><td>${sg(F.net)}</td>${lord ? `<td>${sg(F.bad.net)}</td>` : ""}</tr><tr><th scope="row">Food</th><td>${sg(F.food)}</td>${lord ? `<td>${sg(F.bad.food)}</td>` : ""}</tr></tbody></table>
+    <p class="small" style="margin:6px 0 0">${esc(say)}${foodBad ? ` Food lasts ${F.foodRuns < 1 ? "less than a season" : `${F.foodRuns} season${F.foodRuns === 1 ? "" : "s"}`}.` : ""}</p>
+    ${lord ? `<p class="tiny dim" style="margin:4px 0 0">A bad one: ${esc(F.bad.why.join(", "))}. War and fighting pay aren't counted.${s.goldLast != null ? ` Last season: ${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} all in.` : ""}</p>` : ""}
+    ${R.length ? `<div style="margin-top:8px">${R.map(tap).join("")}</div>` : ""}</div>`;
+}
 /* v1.3.8 (Renzio: "how do I check the income my lands bring in?"): every coin in and out, per season */
 function treasurySheet(s) {
   const I = s.title >= 4 && BL.realmIncome ? BL.realmIncome(s) : null, HN = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
@@ -503,10 +526,12 @@ function treasurySheet(s) {
   if (I) {
     const dir = BL.direct(s), sw = BL.sworn(s).filter(id => s.realm.hold[id].lord.op >= 25), swNo = BL.sworn(s).length - sw.length;
     landRows = dir.map(id => `<dt><a data-a="keep" data-id="${id}" role="button">${esc(HN(id))} ›</a></dt><dd>+${fmt(BL.holdingGold(s, id))} gold · +${fmt(BL.holdingFood(s, id))} food${BL.prosOf ? ` <span class="tiny dim">${esc(BL.prosTier(BL.prosOf(s, id)).toLowerCase())}</span>` : ""}</dd>`).join("")
-      + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(Math.round(BL.holdingGold(s, id) * 0.12))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
+      + sw.map(id => `<dt>${esc(HN(id))}</dt><dd>+${fmt(BL.duesOf(s, id))} gold <span class="tiny dim">tribute from ${esc(s.realm.hold[id].lord.name)}</span></dd>`).join("")
       + (swNo ? `<dt>Unhappy lords</dt><dd class="tiny dim">${swNo} sworn lord${swNo === 1 ? " pays" : "s pay"} nothing until they like you more</dd>` : "");
     row(inc, "Your lands", I.gold, `${dir.length} held${sw.length ? `, ${sw.length} paying tribute` : ""}${BL.prosOf && dir.length ? `; prosperity ${Math.round(dir.reduce((a, id) => a + BL.prosOf(s, id), 0) / dir.length)} on average` : ""}${s.title >= 6 && BL.crownOrder && s.crown && s.crown.house === "you" ? (() => { const o = BL.crownOrder(s); return `. How well the realm is run: ${Math.round(o.score * 100)}% (prosperity ${o.pros}, content lords ${o.content}, the people ${o.fav}), so Kingsreach pays x${BL.crownMult(s).toFixed(2)} (x0.5 in disorder, x1.25 run well)`; })() : ""}`);   // v2.8.28
     if (I.wages) row(out, "Garrisons", I.wages);
+    if (BL.upkeep(s)) row(out, "Buildings", BL.upkeep(s));   // v5.2.0: it was taken but never listed
+    for (const f of BL.forecastExtras) for (const [k, n] of f(s)) row(n < 0 ? out : inc, k, Math.abs(n));
   }
   const R = s.dep && s.dep.routes ? Object.keys(s.dep.routes) : []; if (R.length && BL.routeIncome) row(inc, "Trade routes", R.reduce((a, h) => a + BL.routeIncome(s, h), 0), R.map(h => BL.routeName ? BL.routeName(s, h) : "House " + (C.HOUSES[h] ? C.HOUSES[h].name : h)).join(", "));
   const army = s.companies.filter(c => c.men > 0);
@@ -519,7 +544,6 @@ function treasurySheet(s) {
   if (buy) row(out, "Food to buy", buy, `you eat ${fmt(need)} a season${grow ? `, your lands grow ${fmt(grow)}` : ""}`);
   const tin = inc.reduce((a, r) => a + r.v, 0), tout = out.reduce((a, r) => a + r.v, 0), net = tin - tout;
   const L = r => `<dt>${esc(r.label)}</dt><dd>${fmt(r.v)}${r.sub ? `<br><span class="tiny dim">${esc(r.sub)}</span>` : ""}</dd>`;
-  const lasts = net >= 0 ? "Your steady income covers your costs." : s.gold < -net ? "Your gold runs out this season without contracts or loot." : `About ${fmt(Math.max(0, Math.floor(s.gold / -net)))} season${Math.floor(s.gold / -net) === 1 ? "" : "s"} before the gold runs out, without contracts or loot.`;
   // v2.8.4 (Renzio: "how is it that im supposed to gain money if wages is higher than income?"): lands pay for part of an army; the rest is earned
   let gap = "";
   if (net < 0 && army.length) {
@@ -541,11 +565,11 @@ function treasurySheet(s) {
     const [t0, ...rest] = tips;
     gap = `<div class="card" style="border-color:var(--warn)"><p class="small" style="margin:0"><b>How to close the gap.</b> ${t0}</p>${rest.length ? fold("tr-gap", "<b>Why your wages are high</b>", rest.map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join("")) : ""}</div>`;
   }
-  return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Steady money each season; contracts, loot and spending come on top.</p>
+  return `<h2>Treasury</h2><p class="muted small" style="margin:0 0 6px">Gold <b style="color:var(--ink)">${fmt(s.gold)}</b> · food ${fmt(s.food)}. Contracts, loot and spending come on top.</p>${coinCard(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
-    <div class="card"><dl class="kv"><dt>Each season</dt><dd><b style="color:${net >= 0 ? "var(--ok)" : "var(--bad)"}">${net >= 0 ? "+" : "−"}${fmt(Math.abs(net))}</b></dd>${s.goldLast != null ? `<dt>Last season</dt><dd>${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} <span class="tiny dim">all in</span></dd>` : ""}</dl><p class="tiny dim" style="margin:4px 0 0">${lasts}</p></div>${gap}`;
+    ${gap}`;
 }
 function recruitPreview(s, t, n) {
   const K0 = BL.upkeepAfter(s, t, 0), K = BL.upkeepAfter(s, t, n), max = BL.recruitMax(s, t);
@@ -717,10 +741,10 @@ function worksLedger(s,id) {
   const repair=BL.repairOffers(s,id);
   const orders=repair.length?`<details class="fold"><summary>Rebuild · ${Math.round(s.realm.hold[id].scar*100)}% war damage</summary>
     <p class="small">Repairs finish in ${repair[0].wait} seasons if left alone. One order per season.</p>
-    ${repair.map(o=>`<button class="btn" data-a="restore" data-k="${o.k}" ${o.ok?"":"disabled"}><b>${o.k==="masons"?"Hire masons":"Feed a work party"} · ${o.cost} ${o.resource}</b><span>${o.k==="masons"?"Repair all damage":"Halve damage"}${o.pros?` · +${Math.round(o.pros)} prosperity`:""} · ${signed(o.gain)} gold per season at current rents</span></button>`).join("")}</details>`:"";
+    ${repair.map(o=>`<button class="btn" data-a="restore" data-k="${o.k}" ${o.ok?"":"disabled"}><b>${o.k==="masons"?"Hire masons":"Feed a work party"} · ${o.cost} ${o.resource}</b><span>${o.k==="masons"?"Repair all damage":"Halve damage"}${o.pros?` · +${o.pros<1?"less than 1":Math.floor(o.pros)} prosperity`:""} · ${o.gain?signed(o.gain)+" gold per season at current rents":"No change to current rents"}</span></button>`).join("")}</details>`:"";
   const demolish=clear.length?`<details class="fold"><summary>Clear a plot · 50 gold</summary><p class="small">Lose its effects immediately. No refund.</p>${clear.map(o=>`<button class="btn" data-a="estate" data-k="${o.id}" ${s.gold<50?"disabled":""}><b>Demolish ${esc(o.name)}</b><span>${yieldText(o.id,true)} per season</span></button>`).join("")}</details>`:"";
   const group=o=>o.built||s.realm.hold[id].build[o.id]?.left ? 0 : o.ok||o.why==="Not enough gold." ? 1 : 2;
-  const rows=i=>opts.filter(o=>group(o)===i).map(o=>{
+  const rows=(list,i)=>list.map(o=>{
       const current=s.realm.hold[id].build[o.id], active=current?.left;
       const tag=o.built?"built":active?`${active} season${active===1?"":"s"} left`:`${fmt(o.cost)} gold`;
       const effect=o.built||active||o.ok||o.why==="Not enough gold.";
@@ -728,15 +752,21 @@ function worksLedger(s,id) {
         ${effect?`<span style="color:var(--gold)">${!active&&!o.built?o.seasons+" seasons · ":""}${yieldText(o.id)}</span>`:""}
         <span>${esc(o.built||active||o.ok?o.desc:o.why)}</span></button>`;
     }).join("");
-  const standing=rows(0), proposed=rows(1), locked=rows(2);
-  return orders+`<p class="small muted">Net per season after upkeep at today’s harvest. Trade and discounts are separate.</p>`+
-    standing+demolish+proposed+(locked?`<details class="fold"><summary>Unavailable here</summary>${locked}</details>`:"");
+  const built=opts.filter(o=>o.built), active=opts.filter(o=>group(o)===0&&!o.built);
+  const plans=opts.filter(o=>group(o)===1), locked=rows(opts.filter(o=>group(o)===2),2);
+  // The local resource is first in buildOptions. Keep work in progress in sight.
+  const shown=Math.max(1,3-active.length);
+  const standing=built.length?`<details class="fold"><summary>Completed · ${built.length}</summary>${rows(built,0)}${demolish}</details>`:"";
+  const more=plans.slice(shown);
+  const proposed=rows(plans.slice(0,shown),1)+(more.length?`<details class="fold"><summary>More projects · ${more.length} · from ${fmt(Math.min(...more.map(o=>o.cost)))} gold</summary>${rows(more,1)}</details>`:"");
+  return orders+`<p class="small muted">Net per season after upkeep at today’s harvest. Works that raise rents are priced by the town: about six seasons of what they bring in.</p>`+
+    rows(active,0)+proposed+standing+(locked?`<details class="fold"><summary>Unavailable here</summary>${locked}</details>`:"");
 }
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
   return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
-  ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||r.pros<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(r.pros)} now) · permanent extra plot</span></button>`:""}
+  ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||BL.prosOf(s,id)<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(BL.prosOf(s,id))} now) · permanent extra plot</span></button>`:""}
   ${worksLedger(s,id)}${close2}`;
 }
 function sheetCastellan(s) {

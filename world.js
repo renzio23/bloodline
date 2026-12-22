@@ -43,6 +43,7 @@ function heirOf(s, id, L) {
     op: clamp(Math.round((L.op ?? 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
     opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: s.year - age, die: ri(s, 56, 82), heirOf: L.name };
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
+  if (L.tenure) { n.tenure = { ...L.tenure }; delete n.tenure.aid; }   // v5.2.0: the terms follow the family; each lord owes the aid once
   if (L.kneeled) n.kneeled = L.kneeled;
   return n;
 }
@@ -203,7 +204,11 @@ function mirror(s, f, p) {   // the fate shows in the house's own family (lore.j
 function fallenFamily(s, h, seat, how) {
   const R = WS(s); if (R.fallen.some(f => f.h === h && f.ppl.some(p => p.fate === "" || p.fate === "claimant"))) return;
   const F = BL.houseFamily(s, h), head = F.find(p => p.role === "head");
-  if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else head.fate = "cells"; }
+  if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else {
+    head.fate = "cells";
+    const captive=s.court?.prisoners.findLast(p=>p.kind==="head" && p.house===h && p.from===seat && p.since===s.turn);
+    if(captive) captive.headBorn=head.born;
+  } }
   let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: "" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }
   const line=BL.nextKin(s.realm.houses[h].fam,head);
@@ -237,7 +242,9 @@ BL.fallChoose = function (s, choice) {
 BL.recordHeadFate = function (s,P,how) {
   if (!P || P.kind!=="head" || !P.house) return;
   const heads=(s.realm.houses[P.house]?.fam || []).filter(x=>x.fate==="cells");
-  const hd=heads.find(x=>x.name===P.name) || (heads.length===1 && heads[0]);
+  const bare=name=>String(name).replace(/^(Lord|Lady|King|Queen) /,"");
+  const candidates=heads.filter(x=>P.headBorn!=null ? x.born===P.headBorn : bare(x.name)===bare(P.name));
+  const hd=candidates.length===1 ? candidates[0] : P.headBorn==null && heads.length===1 && heads[0];
   if (!hd) return;
   const death=how==="execute" || how==="condemned";
   hd.fate=death?"dead":"free";

@@ -331,6 +331,9 @@ BL.wedKid = function (s, id, mid) {
   const m = BL.kidMatches(s, k).find(x => x.id === +mid); if (!m) return "That match is off the table.";
   const I = BL.kidMatchInfo(s, k, m); if (!I.ok) return I.why;
   if (I.cost > s.gold) return `The dowry is ${fmt(I.cost)} gold.`;
+  return finishMarriage(s,k,m,I);
+};
+function finishMarriage(s,k,m,I) {
   s.gold += I.gain - I.cost; k.mx = null;
   const D = s.dyn; D.ties = D.ties || [];
   let t;
@@ -590,7 +593,7 @@ ev({ id: "child_talks", valid: s => !!(KID(s) && KID(s).alive), title: s => `${K
 ev({ id: "ward_hostage", valid: s => !!(KID(s) && KID(s).ward), title: s => `${KID(s).name} is a hostage now`,
   text: s => `You're at war with House ${C.HOUSES[KID(s).ward].name}, and your child is in their hall. ${C.HOUSES[KID(s).ward].head} sends word: ${KID(s).name} is well, and will stay well, if you make peace.`,
   choices: s => { const k = KID(s), h0 = k.ward; return [
-    { t: "Make peace for your child", go(s2, h) { const W = s2.realm.houses[h0]; W.war = 0; W.truce = s2.turn + 8; W.op = Math.max(W.op, 0); k.ward = null; h.chron(s2, `Made peace with House ${C.HOUSES[h0].name} to bring ${k.name} home.`, true); return `Peace, and ${k.name} rides home.`; } },
+    { t: "Make peace for your child", go(s2, h) { const W = s2.realm.houses[h0]; BL.endWar(W); W.truce = s2.turn + 8; W.op = Math.max(W.op, 0); k.ward = null; h.chron(s2, `Made peace with House ${C.HOUSES[h0].name} to bring ${k.name} home.`, true); return `Peace, and ${k.name} rides home.`; } },
     { t: "Send someone to steal them back", hint: "Your agents or the Pillars. Risky.", go(s2, h) { if (h.chance(s2, 0.5)) { k.ward = null; return `Your people bring ${k.name} home over the walls at night.`; } k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died a hostage of House ${C.HOUSES[h0].name}.`, true); return `It went wrong. ${k.name} is dead.`; } },
     { t: "Let them hold the child", hint: "They might not harm a ward. Might.", go(s2, h) { if (h.chance(s2, 0.75)) return `${C.HOUSES[h0].head} doesn't harm ${k.name}. Not yet.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} was killed by House ${C.HOUSES[h0].name}.`, true); s2.infamy += 0; return `${C.HOUSES[h0].head} sends ${k.name} home in a box.`; } }]; } });
 ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.dead), title: s => `${s.intr.spouse.name} is dead`,
@@ -634,10 +637,13 @@ BL.sibKnight = function (s, id) {
 
 // v3.0.7: a marriage as the price of peace (realm.js BL.peaceTerm): into their house, no dowry
 BL.peaceMarry = function (s, k, h) {
+  const W=s.realm.houses[h];
+  if (!W?.war || !BL.peaceWeds(s).includes(k) || !BL.houseHoldings(s,h).length) return "";
+  // The treaty itself supplies consent. No ordinary market offer, dowry or opinion fee.
   const m = kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s kin`, dowry: 0 });
-  k.mx = { y: Math.floor(s.turn / 4), list: [m] }; if (BL.heir(s) !== k) k.way = k.sex === "f" ? "out" : (k.way || "in");
-  const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);   // the match is the peace: nothing extra to smooth
-  return BL.wedKid(s, k.id, m.id);
+  W.op = Math.max(W.op, -20, BL.matchNeed ? BL.matchNeed(s) - 10 : 0);
+  k.way = k.sex === "f" ? "out" : "in";
+  return finishMarriage(s,k,m,{way:k.way,cost:0,gain:0});
 };
 
 /* ================= v3.1.0 (Renzio: "Betrothals") =================

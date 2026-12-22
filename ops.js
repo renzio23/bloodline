@@ -143,9 +143,10 @@ BL.ransomCost = function (s, c) {
   const base = c.kind === "cap" ? 120 + 40 * ((BL.cmdOf ? BL.cmdOf(p || {}) : (p && p.skill)) || 3) : c.kind === "wall" ? 300 + 120 * ((p && p.sword) || 2) : c.kind === "kid" ? 500 : 650;
   return Math.round(base * (W && W.war ? 1.5 : 1) * (s.title >= 6 ? 2 : 1) / 10) * 10;
 };
+BL.canRecover = (s,c) => !!(c && live(s,c.house) && BL.heldWho(s,c)?.held === c.id);
 BL.exchangeOffers = function (s, cid) {
   const c = (s.held || []).find(x => x.id === +cid);
-  if (!c || !s.court || s.pending || !live(s,c.house) || BL.heldWho(s,c)?.held !== c.id) return [];
+  if (!c || !s.court || s.pending || !BL.canRecover(s,c)) return [];
   const ransom = BL.ransomCost(s,c);
   return s.court.prisoners.filter(p => p.house === c.house && p.val > 0 && p.id !== s.tbcAsk?.pid && p.id !== s.tbc?.pid)
     .map(p => ({ id:p.id, name:p.name, value:p.val, cost:Math.max(0,ransom-p.val) }))
@@ -166,7 +167,7 @@ BL.exchangeCaptive = function (s,cid,pid) {
   return line+(war?" For four seasons you can sue for peace under that flag at a quarter off the price if both sides empty their cells.":"");
 };
 BL.ransom = function (s, cid) {
-  const c = H(s).find(x => x.id === +cid); if (!c) return "";
+  const c = (s.held||[]).find(x => x.id === +cid); if (!BL.canRecover(s,c)) return "";
   const cost = BL.ransomCost(s, c); if (s.gold < cost) return `They want ${X.fmt(cost)} gold.`;
   s.gold -= cost; const W = s.realm.houses[c.house]; if (W) W.op = clamp(W.op + 5, -100, 100);
   const nm = c.name; BL.freeCaptive(s, c, "ransomed");
@@ -178,7 +179,7 @@ C.MISSIONS.storm = { cost: 30, name: "Storm the cells", kind: "blade", base: 0.4
 const _mt = BL.missionTargets;
 BL.missionTargets = function (s, type) {
   const M = C.MISSIONS[type]; if (!M || M.tgt !== "held") return _mt(s, type);
-  return H(s).filter(c => live(s, c.house)).map(c => ({ key: `h:${c.house}:${c.id}`, name: `${c.name}, at ${hm(c.at)}`, house: c.house, hard: c.hard || 0 }));
+  return (s.held||[]).filter(c => BL.canRecover(s,c)).map(c => ({ key: `h:${c.house}:${c.id}`, name: `${c.name}, at ${hm(c.at)}`, house: c.house, hard: c.hard || 0 }));
 };
 const _op2 = BL.operatives;
 BL.operatives = function (s, type) { const out = _op2(s, type); return type === "storm" ? out.filter(o => o.ref.startsWith("wall:")) : out; };

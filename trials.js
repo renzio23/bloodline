@@ -20,9 +20,9 @@ const sigm = x => 1 / (1 + Math.exp(-x));
 // the champions you can name
 BL.trialChamps = function (s) {
   const out = [];
-  const W = (s.court && s.court.wall || []).filter(w=>!w.away&&!BL.hurt(s,w)).sort((a, b) => (b.sword + b.skill * 0.15) - (a.sword + a.skill * 0.15)).slice(0, 2);
+  const W = (s.court && s.court.wall || []).filter(w=>BL.postOf(s,w)!=="away"&&!BL.hurt(s,w)).sort((a, b) => (b.sword + b.skill * 0.15) - (a.sword + a.skill * 0.15)).slice(0, 2);
   for (const w of W) out.push({ key: "wall:" + w.id, name: w.name, rank: w.sword + w.skill * 0.15 + (w.bond >= 50 ? 1 : 0), why: `of the Pillars, ${C.RANKS[w.sword]} with a sword${w.bond >= 50 ? ". A friend: fights harder for you" : ""}` });
-  const caps = s.companies.filter(c => c.captain && !c.captain.away && !BL.hurt(s,c.captain) && !BL.awayCompanies(s).includes(c.id)).map(c => c.captain).sort((a, b) => (b.sword || 0) - (a.sword || 0)).slice(0, 1);
+  const caps = s.companies.filter(c => c.captain && !c.captain.held && !c.captain.away && !BL.hurt(s,c.captain) && !BL.awayCompanies(s).includes(c.id)).map(c => c.captain).sort((a, b) => (b.sword || 0) - (a.sword || 0)).slice(0, 1);
   for (const k of caps) out.push({ key: "cap:" + k.id, name: k.name, rank: (k.sword || 1) + (k.skill || 1) * 0.1 + ((k.bond || 0) >= 60 ? 0.5 : 0), why: `your captain, ${C.RANKS[k.sword || 0]} with a sword` });
   const gHedge = Math.round(30 + 25 * s.title), gFamed = Math.round(120 + 90 * s.title);
   out.push({ key: "hire:hedge", name: "a hired hedge knight", rank: 3, cost: gHedge, why: `${fmt(gHedge)} gold. Steady, not famous` });
@@ -40,11 +40,15 @@ BL.callTrial = function (s, o) {
   s.tbc = Object.assign({ stakes: "yield", foe: o.kind === "magic" ? pick(s, C.CHURCH_CHAMPS) : null }, o);
   if (o.kind === "prisoner") s.tbc.foe = o.pkind === "boss" ? `${o.pname}'s knife-man` : `a knight sworn to ${o.pname}`;
   if (o.ev && o.pkind !== "lord") s.tbc.foe = o.pname;   // v3.3.5: at a hearing they fight for themselves
-  X.openEvent(s, "tbc_champ");
+  openChampions(s);
 };
+function openChampions(s) {
+  X.openEvent(s,"tbc_champ");
+  s.pending.data.roster=BL.trialChamps(s).map(c=>[c.key,c.cost||0,c.rank]);
+}
 function champDies(s, key) {
   const [k, id] = key.split(":");
-  if (k === "wall" && s.court) { const w = s.court.wall.find(x => x.id === +id); if (w) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Pillars died in a trial by combat for you.`, true); return `${w.name} is dead.`; } }
+  if (k === "wall" && s.court) { const w = s.court.wall.find(x => x.id === +id); if (w) { BL.bookSync(s); BL.wallFall(s,w,"in a trial by combat for you"); BL.arrangePosts(s); BL.bookSync(s); return `${w.name} is dead.`; } }
   if (k === "cap") { const c = s.companies.find(c => c.captain && c.captain.id === +id); if (c) { const n = c.captain.name; c.captain = null; chron(s, `Captain ${n} died in a trial by combat.`); return `Captain ${n} is dead. ${c.name} needs a new captain.`; } }
   return k === "hire" ? "The sword you hired is carried out." : "";
 }
@@ -95,7 +99,7 @@ ev({ id: "tbc_champ", title: "Trial by combat",
       : `${t.foe===t.pname?cap(t.pname)+" will fight in person.":cap(t.foe)+" enters the circle."} Win and ${t.ev?"your sentence stands":t.pname+" goes to the block"}. Lose and the accused walks free. ${stakesText(t)}`; },
   choices: s => {
     const t = T(s); if (!t) return [{ t: "Leave", go: () => "" }];
-    const stakes = t.kind === "magic" ? [{ t: `Stakes: ${t.stakes === "death" ? "to the death" : "until one yields"}. Change it`, hint: t.stakes === "death" ? "Yield · a win removes up to 30 suspicion. A defeated champion can still die." : "To the death · a win removes up to 45 suspicion. A defeated champion dies.", go(s, h, p) { t.stakes = t.stakes === "death" ? "yield" : "death"; X.pop(s); X.openEvent(s, "tbc_champ"); return ""; } }] : [];
+    const stakes = t.kind === "magic" ? [{ t: `Stakes: ${t.stakes === "death" ? "to the death" : "until one yields"}. Change it`, hint: t.stakes === "death" ? "Yield · a win removes up to 30 suspicion. A defeated champion can still die." : "To the death · a win removes up to 45 suspicion. A defeated champion dies.", go(s, h, p) { t.stakes = t.stakes === "death" ? "yield" : "death"; X.pop(s); openChampions(s); return ""; } }] : [];
     const you = { t: "Fight it yourself", hint: t.kind === "magic" ? "No magic. A Grave Touch is possible, but if anyone sees it, you lose and are exposed." : "Your sword, your name.", go(s, h) {
       const scale = foeRank(t) / 3.6 * (t.kind === "magic" && s.title >= 5 ? 1.1 : 1);
       X.pop(s);   // the champion choice is done; the fight takes its place
@@ -175,6 +179,15 @@ function sentence(s, a, h) {   // the sentence the trial interrupted, carried ou
 const _choose = BL.choose;
 BL.choose = function (s, i) {
   const p = s.pending, HR = p && p.type === "event" && p.result == null && C.TBC_HEARINGS[p.id];
+  // Event choices are indexed. An absent Pillar must never shift a tap onto a paid hire.
+  if (p?.id==="tbc_champ" && p.result==null && s.tbc) {
+    const roster=BL.trialChamps(s).map(c=>[c.key,c.cost||0,c.rank]);
+    if (JSON.stringify(p.data?.roster)!==JSON.stringify(roster)) {
+      X.pop(s); openChampions(s);
+      s.pending.text="Review your champions before choosing. "+s.pending.text;
+      return;
+    }
+  }
   if (HR && BL.tbcReady(s)) {
     const c = (p.choices || [])[i];
     if (c && c.t === HR.pick && c.ok !== false && chance(s, HR.p)) {

@@ -160,6 +160,7 @@ BL.jewelEffect = function (s, J) {
 };
 BL.spouseGift = function (s, k) {
   const p = BL.spouse(s); if (!p) return ""; const J = C.JEWELS.find(x => x.k === (k || "gift")) || C.JEWELS[0];
+  if (BL.absent(p)) return `${p.name} isn't here.`;
   if (p.gift > s.turn - 4) return "You gave them something this year.";
   if (s.gold < J.cost) return `${J.name} costs ${J.cost} gold.`;
   const effect = BL.jewelEffect(s,J);
@@ -309,7 +310,7 @@ function resolveMission(s, m) {
         if (before >= cap2) { t = `${nm} was received politely at ${C.HOUSES[h].head}'s hall. Words won't carry House ${HN(h)} any further; deeds might.`; break; }
         n = Math.min(n, cap2 - Math.round(before)); R.houses[h].op = clamp(before + n, -100, 100); t = `${nm} charmed ${C.HOUSES[h].head}. House ${HN(h)}'s opinion of you +${n}.`; break; }
       case "sabotage":
-        if (m.key.startsWith("siege:") && s.siege && s.siege.target === m.key.slice(6)) { s.siege.food -= 2; t = `${nm} fired the granary of ${hm(s.siege.target)}. Two seasons' stores gone.`; }
+        if (m.key.startsWith("siege:") && s.siege && s.siege.target === m.key.slice(6)) { BL.siegeTake(s, s.siege, 2); t = `${nm} fired the granary of ${hm(s.siege.target)}. Two seasons' stores gone.`; }
         else { for (const id of BL.houseHoldings(s, h)) R.hold[id].levy = Math.round(R.hold[id].levy * 0.9); I.sab[h] = s.turn; t = `${nm} burned armouries and granaries across House ${HN(h)}'s lands. Their levies are down by a tenth, for now.`; }
         break;
       case "plant": I.net[h] = { ag: o && m.ref.startsWith("ag:") ? o.id : null, lvl: 1, since: s.turn }; if (o && m.ref.startsWith("ag:")) o.planted = h;
@@ -358,7 +359,7 @@ BL.useSecret = function (s, h) {
   const I = s.intr; if (!I.secrets[h]) return "";
   I.secrets[h]--; const W = s.realm.houses[h];
   W.op = clamp(W.op + 20, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8);
-  if (W.war && chance(s, 0.6)) { W.war = 0; chron(s, `House ${HN(h)} made peace rather than see a secret told.`, true); return `A letter to ${C.HOUSES[h].head}, naming what you know. House ${HN(h)} makes peace, and won't march on you for two years.`; }
+  if (W.war && chance(s, 0.6)) { BL.endWar(W); chron(s, `House ${HN(h)} made peace rather than see a secret told.`, true); return `A letter to ${C.HOUSES[h].head}, naming what you know. House ${HN(h)} makes peace, and won't march on you for two years.`; }
   return `A quiet word to ${C.HOUSES[h].head} about what you know. House ${HN(h)} becomes very friendly, and won't march on you for two years.`;
 };
 BL.setGuard = function (s, ref) { if (BL.setWatch) return BL.setWatch(s, ref);
@@ -519,7 +520,7 @@ BL.useMind = function (s, key, power) {
     if (k === "lord") { const L = R.hold[v].lord; L.dominated = 1; L.op = 100; if (!L.traits.includes("loyal")) L.traits.push("loyal"); t = `${L.name}'s will folds like wet paper. ${cap(he(L))} will never turn against you, and ${his(L)} eyes are a little empty now.`; chron(s, `Bent the will of ${L.name}.`); }
     else if (k === "foe") { const r2 = R.hold[v], old = r2.liege; r2.liege = "you"; r2.lord.op = 90; r2.lord.dominated = 1; R.houses[old].op -= 20; t = `${r2.lord.name} rides home from a parley and tells ${his(r2.lord)} household they serve you now. ${hm(v)} is yours.`; chron(s, `${r2.lord.name} of ${hm(v)} swore to you, and no one knows why.`, true); BL.checkHighLord(s); }
     else if (k === "pr") { const p = K.prisoners.find(x => x.id === +v), h = p.house; K.prisoners = K.prisoners.filter(x => x !== p);
-      if (h && BL.houseHoldings(s, h).length) { for (const id of BL.houseHoldings(s, h)) { const r2 = R.hold[id]; r2.liege = "you"; if (!r2.lord) r2.lord = { name: p.name, sex: p.sex || "m", traits: ["loyal"], gen: 4, op: 70, opL: 0, house: HN(h), banner: C.HOUSES[h].banner, head: h }; r2.lord.op = Math.max(r2.lord.op, 55); r2.lord.kneeled = h; } R.houses[h].war = 0; chron(s, `${p.name} went home from your cells and House ${HN(h)} knelt.`, true); BL.checkHighLord(s); t = `You send ${p.name} home with your will where ${his(p)} own used to be. Within the month, House ${HN(h)} kneels to you.`; }
+      if (h && BL.houseHoldings(s, h).length) { for (const id of BL.houseHoldings(s, h)) { const r2 = R.hold[id]; r2.liege = "you"; if (!r2.lord) r2.lord = { name: p.name, sex: p.sex || "m", traits: ["loyal"], gen: 4, op: 70, opL: 0, house: HN(h), banner: C.HOUSES[h].banner, head: h }; r2.lord.op = Math.max(r2.lord.op, 55); r2.lord.kneeled = h; } BL.endWar(R.houses[h]); chron(s, `${p.name} went home from your cells and House ${HN(h)} knelt.`, true); BL.checkHighLord(s); t = `You send ${p.name} home with your will where ${his(p)} own used to be. Within the month, House ${HN(h)} kneels to you.`; }
       else t = `${p.name} walks out of your cells, empty-eyed. It was a waste.`; }
   }
   if (felt) {

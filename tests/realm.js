@@ -114,7 +114,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
           const others = await page.evaluate(([id, got]) => got.filter(k => { const B = window.BLC.BUILDINGS[k]; return B.needs && !B.needs.includes(window.BL.srcOf(id)); }), [id, got]);
           if (others.length) errors.push(`${tag}: the build list shows other sources' buildings (${others})`);
           // v1.8.33 (Renzio): a result pop-up opens at its top, not where the last pop-up was scrolled to
-          { const ok = page.locator('#sheet [data-a="build"]:not([disabled])').last(); if (await ok.count()) { await ev(() => { document.querySelector("#sheet").scrollTop = 5000; }); await ok.click(); await page.waitForTimeout(250);
+          { const ok = page.locator('#sheet [data-a="build"]:not([disabled])').last(); if (await ok.count()) {
+              if (!await ok.isVisible()) await ok.locator("xpath=ancestor::details[1]/summary").click();
+              await ev(() => { document.querySelector("#sheet").scrollTop = 5000; }); await ok.click(); await page.waitForTimeout(250);
               const st = await ev(() => ({ top: document.querySelector("#sheet").scrollTop, sheet: window.__BL_UI.V.sheet })); if (st.sheet === "cresult" && st.top > 5) errors.push(`${tag}: the result pop-up opened scrolled down (${st.top}px)`);
               await shot("18e-build-result"); const c = page.locator('#sheet [data-a="close"]'); if (await c.count()) { await c.last().click(); await page.waitForTimeout(150); } } }
           if ((await ev(() => window.__BL_UI.V.sheet)) !== "build") await ev(id => { const V = window.__BL_UI.V; V.buildId = id; V.buildBack = 1; V.sheet = "build"; window.__BL_UI.render(); }, id);

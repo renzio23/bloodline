@@ -2,6 +2,13 @@
 
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
+## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- Claude and Astra both have explicit creative freedom, including beyond the roadmap: invent, expand and redesign individual mechanics wherever we believe he'd love it. "Surprise me."
+- This replaces the older "brainstorm new content with him first" rule for the Ultimate Update.
+- Ask him first only for: a change to the game's fundamental identity, removing something he loves, a major departure from his preferences, or any release.
+- Afterwards tell him what was invented (spoiler-free), the numbers before and after, and what is untested.
+- Balance: good rule should still make him rich. Prefer costs and ambitions that grow with a town over cutting income. Granting a rich keep is a real sacrifice, worth making for loyalty, levies, service or legacy.
+
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.
 - All of these stay open: stay a captain, serve loyally, refuse the crown, take it by force, hide the pact, reveal it, lose it and found a mortal dynasty.
@@ -28,7 +35,12 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 5.1.1 An exchanged prisoner counts against the ransom, never below zero, with no change given, no favour earned.
 - 5.1.1 A champion beaten in a yield trial still has a 15% chance of dying; a death trial is fatal. The odds shown are the odds rolled.
 - 5.1.1 A release improves a hostile house's opinion by 10; it doesn't reset it to neutral.
-- 5.1.1 White flag (untested): after an exchange in wartime, four seasons to make peace at 75% of the price, both sides emptying their cells.
+- 5.1.1 White flag: after an exchange in wartime, four seasons to make peace at 75% of the price, both sides emptying their cells.
+
+- A new exchange replaces the last white flag for that house. One four-season invitation per war at a time, no stacked discounts. Ending the war retires the flag even by fealty.
+- Someone in an enemy cell or out on a mission can't be given land, gifts, jewels or a blade, or have one taken back, until they return.
+- Gift previews show a range (+6 to +10) until you truly know the person's temper. A councillor always shows the range unless known to be greedy, so the page never hints at a secret.
+- First Pillar is a once-per-person bond honour. Reappointment is always possible when present, but cannot farm loyalty. Existing incumbents count as honoured. Unknown old appointments are not invented.
 
 ## Interface
 - Six tabs stay: Home, Hero, Army, Court, Realm, Chronicle. No universal dashboard, no compulsory tutorial.

@@ -393,7 +393,7 @@ B.restoreSite = function(s,id,key) {
 
 // Run one selected disposition against an isolated copy. Report only public
 // consequences, never generated names, oath sincerity or pending encounters.
-B.landTerms = function(s,id,choice,grant=false) {
+B.landTerms = function(s,id,choice,grant=false,tenure) {
   if (!s.realm?.hold[id]) return null;
   const c=JSON.parse(JSON.stringify(s));
   if (grant) {
@@ -407,7 +407,7 @@ B.landTerms = function(s,id,choice,grant=false) {
       seats:B.provincesHeld(state).length };
   };
   const before=read(c);
-  if (grant) B.grantLand(c,id,choice);
+  if (grant) B.grantLand(c,id,choice,tenure);
   else B.fallChoose(c,choice);
   const after=read(c);
   if (grant && !c.realm.hold[id].lord) return null;

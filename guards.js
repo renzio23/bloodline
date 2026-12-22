@@ -14,11 +14,11 @@ C.POSTS = { you: { name: "At your side", short: "Your side" }, family: { name: "
 const K_ = s => s.court;
 BL.hasFamily = s => !!((BL.heir && BL.heir(s)) || (BL.spouse && BL.spouse(s)));
 BL.keeperOf = s => K_(s) && K_(s).wall.find(w => w.keeper);
-BL.postOf = (s, w) => w.away || (s.ledBy && (s.ledBy["pillar:" + w.id] === s.turn || (w.keeper && s.ledBy.keeper === s.turn))) ? "away" : (w.post && C.POSTS[w.post] ? w.post : "you");   // v1.8.18: a Pillar leading a job this season is away
+BL.postOf = (s, w) => w.held || w.away || (s.ledBy && (s.ledBy["pillar:" + w.id] === s.turn || (w.keeper && s.ledBy.keeper === s.turn))) ? "away" : (w.post && C.POSTS[w.post] ? w.post : "you");   // v1.8.18: a Pillar leading a job this season is away
 // the First Pillar (or, without one, the Pillars among themselves) arranges every post you haven't set
 BL.arrangePosts = function (s) {
   const K = K_(s); if (!K || !K.wall.length) return;
-  const free = K.wall.filter(w => !w.away), fam = BL.hasFamily(s), n = free.length;
+  const free = K.wall.filter(w => BL.postOf(s,w)!=="away"), fam = BL.hasFamily(s), n = free.length;
   const want = { you: n >= 3 ? 2 : Math.min(1, n), family: fam && n >= 2 ? (n >= 5 ? 2 : 1) : 0 };
   const have = { you: 0, family: 0, yard: 0 };
   for (const w of free) if (w.postSet) { if (w.post === "family" && !fam) w.post = "you"; have[BL.postOf(s, w)]++; }
@@ -27,7 +27,7 @@ BL.arrangePosts = function (s) {
   if (!free.some(w => BL.postOf(s, w) === "you") && auto.length) { const w = auto[0]; have[w.post]--; w.post = "you"; }
 };
 BL.setPost = function (s, id, post) {
-  const w = K_(s) && K_(s).wall.find(x => x.id === +id); if (!w) return "";
+  const w = K_(s) && K_(s).wall.find(x => x.id === +id); if (!w || BL.postOf(s,w)==="away") return "";
   if (post === "auto") { w.postSet = 0; BL.arrangePosts(s); return `${w.name}'s post is left to ${BL.keeperOf(s) && !w.keeper ? `${BL.keeperOf(s).name}, your First Pillar` : "the Pillars"}: ${C.POSTS[BL.postOf(s, w)].name.toLowerCase()}.`; }
   if (!C.POSTS[post]) return ""; if (post === "family" && !BL.hasFamily(s)) return "You have no heir or spouse to guard yet.";
   w.post = post; w.postSet = 1; BL.arrangePosts(s);

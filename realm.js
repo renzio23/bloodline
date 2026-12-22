@@ -78,6 +78,8 @@ BL.provOwner = (s, p) => s.realm.hold[C.PROVINCES[p].seat].liege;
 BL.provincesHeld = s => Object.keys(C.PROVINCES).filter(p => BL.provOwner(s, p) === "you");
 BL.houseStrength = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h).reduce((a, id) => a + s.realm.hold[id].levy, 0);
 BL.houseHoldings = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h);
+// Every end to hostilities retires the messengers, including forced peace and fealty.
+BL.endWar = W => { W.war = 0; delete W.whiteFlag; };
 BL.atWar = s => Object.keys(s.realm.houses).filter(h => s.realm.houses[h].war);
 // v3.2.7 (Renzio: "the war with House Vael is still there though I took their seat"): a house with no keeps or no swords left
 // can't fight on. Its war ends at once (after a seat falls, each season, and on load), its head still yours to judge.
@@ -85,7 +87,7 @@ BL.settleWars = function (s) {
   if (!s.realm) return [];
   const out = [];
   for (const h of BL.atWar(s)) { if (C.HOUSES[h] && C.HOUSES[h].crown) continue; if (BL.houseHoldings(s, h).length && BL.houseStrength(s, h) > 0) continue;
-    const W = s.realm.houses[h]; W.war = 0; W.weary = 0; W.truce = s.turn + 12; out.push(h);
+    const W = s.realm.houses[h]; BL.endWar(W); W.weary = 0; W.truce = s.turn + 12; out.push(h);
     say(s, `House ${C.HOUSES[h].name} has nothing left to fight with. The war is over.`); chron(s, `The war with House ${C.HOUSES[h].name} ended: they had nothing left to fight with.`); }
   return out;
 };
@@ -460,7 +462,7 @@ ACT.siege_night = function (s) {
 function siegeSeason(s) {
   const S2 = s.siege; if (!S2) return;
   if (S2.scouts) { if (s.gold >= 20) s.gold -= 20; else { S2.scouts = 0; say(s, "You can't pay your scouts. They ride home."); } }
-  S2.seasons++; S2.food -= (BL.siegeDrain ? BL.siegeDrain(s, S2) : 1) + (S2.burned || 0); S2.burned = 0;
+  BL.siegeEat(s, S2); S2.seasons++;
   if (S2.food <= 0) { say(s, `${hm(S2.target)} has eaten its last horse. The gates open.`); return fall(s, S2.target, "starved"); }
   if (BL.onSiegeSeason && BL.onSiegeSeason(s)) return;   // v1.8.4: spirit, sickness, sallies and terms
   // relief army? (not while a Night March keeps them guessing)
@@ -594,7 +596,7 @@ BL.fallChoose = function (s, choice) {
     if (choice === "kneel") {
       r.liege = "you"; r.lord = { name: head, sex: /^Lady /.test(head) ? "f" : "m", traits: ["proud"], gen: 5, op: 18, opL: 0, house: hn, banner: C.HOUSES[h].banner, head: h };
       for (const id2 of BL.houseHoldings(s, h)) { const r2 = s.realm.hold[id2]; r2.liege = "you"; if (!r2.lord) r2.lord = genLord(s, id2, HD(id2)); r2.lord.op = ri(s, 8, 28); r2.lord.kneeled = h; }
-      s.realm.houses[h].war = 0; s.realm.houses[h].op = -40;
+      BL.endWar(s.realm.houses[h]); s.realm.houses[h].op = -40;
       say(s, `${head} kneels in the ashes of ${hm(id)}. House ${hn} and all its lords are sworn to you now. Watch them.`); chron(s, `Made House ${hn} kneel.`, true);
     } else {
       r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 150);
@@ -702,7 +704,7 @@ CHAIN.storm = function (s, res, b) {
   S2.gar = Math.max(0, b.them.units.reduce((a, u) => a + u.men, 0));
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
   if (res === "won") { s.siegeBodies = (s.siegeBodies || 0); fall(s, S2.target, "storm"); }
-  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); S2.seasons++; S2.food -= 1; S2.mor = Math.min(100, (S2.mor || 60) + 8); if (S2.food <= 0) fall(s, S2.target, "starved"); }
+  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); BL.siegeTake(s, S2, 1); S2.seasons++; S2.mor = Math.min(100, (S2.mor || 60) + 8); if (S2.food <= 0) fall(s, S2.target, "starved"); }
 };
 CHAIN.relief = function (s, res, b) {
   const S2 = s.siege; if (!S2) return;
@@ -742,10 +744,10 @@ BL.suePeace = function (s, h) {
   return `Peace with House ${C.HOUSES[h].name}, for ${fmt(cost)} gold.`;
 };
 function peaceDone(s, h, how) {
-  const W = s.realm.houses[h]; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -20);
+  const W = s.realm.houses[h]; BL.endWar(W); W.truce = s.turn + 12; W.op = Math.max(W.op, -20);
   const relieved = new Set(s.realm.threats.filter(t=>t.house===h).map(t=>t.id));
-  delete W.whiteFlag;
   s.realm.threats = s.realm.threats.filter(t => t.house !== h);
+  for (const t of s.realm.threats) relieved.delete(t.id); // Another house still besieges this keep.
   if (s.siege && s.realm.hold[s.siege.target].liege === h) endSiege(s, false);
   s.realm.campaigns = s.realm.campaigns.filter(c => !(c.target.kind === "holding" && s.realm.hold[c.target.id] && s.realm.hold[c.target.id].liege === h) && !(c.target.kind === "threat" && relieved.has(c.target.id)));
   chron(s, `Made peace with House ${C.HOUSES[h].name}${how === "keep" ? ", at the price of a keep" : how === "hostage" ? ", and gave a hostage" : how === "wed" ? ", sealed by a marriage" : ""}.`); news(s, `Peace between ${BL.heroName(s)} and House ${C.HOUSES[h].name}.`);
@@ -759,17 +761,17 @@ BL.peaceKeep = function (s, h) {
   const seat = BL.seatOf ? BL.seatOf(s) : null;
   return BL.mineAll(s).filter(id => id !== seat && !HD(id).seat && id !== "kingsreach" && near.has(HD(id).prov) && !s.realm.threats.some(t => t.id === id)).sort((a, b) => HD(a).levy - HD(b).levy)[0] || null;
 };
-BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => !k.held && !k.betrothed && !k.ward && !k.out && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
+BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => k.id!=null && !k.held && !k.betrothed && !k.ward && !k.out && !k.spouse && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
 BL.peaceWeds = s => {
   if (!s.dyn) return [];
-  const eligible=k=>k.alive && !k.held && !k.ward && !k.out && !k.spouse && !k.betrothed && BL.kidAge(s,k)>=C.ADULT;
+  const eligible=k=>k?.alive && k.id!=null && !k.held && !k.ward && !k.out && !k.spouse && !k.betrothed && BL.kidAge(s,k)>=C.ADULT;
   return BL.kids(s).filter(k=>eligible(k)&&BL.heir(s)!==k).concat((s.dyn.sibs||[]).filter(k=>eligible(k)&&!k.landed));
 };
 // The messengers who carried the white flag will reopen talks for one year.
 // Nobody is released until all terms have been checked again at signature.
 BL.whitePeace = function(s,h) {
   const W=s.realm?.houses[h], a=W?.whiteFlag;
-  if (!W?.war || !a || a.until<=s.turn || s.pending || s.tbc || s.tbcAsk) return null;
+  if (!W?.war || !a || !(a.until>s.turn) || !BL.houseHoldings(s,h).length || s.pending || s.tbc || s.tbcAsk) return null;
   const ours=(s.held||[]).filter(c=>c.house===h && BL.heldWho(s,c)?.held===c.id);
   const theirs=(s.court?.prisoners||[]).filter(p=>p.house===h);
   return {a,ours,theirs,cost:Math.ceil(BL.peaceCost(s,h)*.75)};
@@ -784,7 +786,8 @@ BL.peaceTerm = function (s, h, kind, ref) {
     for (const p of pact.theirs) BL.judge(s,p.id,"exchange");
     for (const c of pact.ours) BL.freeCaptive(s,c,"the peace of the white flag");
     peaceDone(s,h,"white");
-    const t=`The white flag that brought ${pact.a.name} and ${pact.a.other} home now hangs in the rafters at ${hm(pact.a.at)}. House ${C.HOUSES[h].name} has made peace. ${pact.ours.length+pact.theirs.length} more freed. −${fmt(pact.cost)} gold.`;
+    const freed=pact.ours.length+pact.theirs.length;
+    const t=`The white flag that brought ${pact.a.name} and ${pact.a.other} home now hangs in the rafters at ${hm(pact.a.at)}. House ${C.HOUSES[h].name} has made peace.${freed?` ${freed} more freed.`:""} −${fmt(pact.cost)} gold.`;
     chron(s,t,true);return t;
   }
   if (kind === "keep") { const id = BL.peaceKeep(s, h); if (!id || id !== ref) return "That keep can't be given now.";
@@ -794,13 +797,14 @@ BL.peaceTerm = function (s, h, kind, ref) {
     peaceDone(s, h, "hostage"); k.ward = h; k.hostage = 1; k.edu = null; k.tutor = null; W.op = clamp(W.op + 5, -100, 100);
     return `Peace with House ${C.HOUSES[h].name}. ${k.name} rides to ${C.HOUSES[h].head}'s hall as a hostage, to come home grown. Keep the peace.`; }
   if (kind === "wed") { const k = BL.peaceWeds(s).find(x => x.id === +ref); if (!k) return "";
-    peaceDone(s, h, "wed"); const t = BL.peaceMarry ? BL.peaceMarry(s, k, h) : "";
+    const t = BL.peaceMarry(s,k,h); if (!t) return "";
+    peaceDone(s,h,"wed");
     return `Peace with House ${C.HOUSES[h].name}, sealed by a marriage. ${t}`; }
   return "";
 };
 BL.swearFealty = function (s, h) {
   const W = s.realm.houses[h];
-  W.war = 0; W.op = Math.max(W.op, 10); W.truce = s.turn + 12; s.realm.liege = h;
+  BL.endWar(W); W.op = Math.max(W.op, 10); W.truce = s.turn + 12; s.realm.liege = h;
   s.realm.threats = s.realm.threats.filter(t => t.house !== h);
   if (s.siege && s.realm.hold[s.siege.target].liege === h) endSiege(s, false);
   chron(s, `Swore fealty to House ${C.HOUSES[h].name}.`, true); news(s, `${BL.heroName(s)} kneels to House ${C.HOUSES[h].name}.`);
