@@ -85,7 +85,7 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - [ ] Major art changes: Renzio's, with before-and-after screenshots.
 
 **5.7.0 Integration**
-- [ ] Two full critical playthroughs with matched policies, pace and recovery protected, full gate with fixtures, honest release report.
+- [x] **Two lives played by hand** (a founder to warlord; a child heir through a tide, a broken realm and his coming of age), everything they showed fixed and tested (`tests/plain.js`). Pace checked against the live game, full gate. Waiting for Renzio's "push it".
 
 ## Ideas on the shelf (open to your judgement, not scheduled)
 Mounts as companions, naval travel, map replay of history, a full exile campaign, deeper building tiers, special commissions, starfall armour or crowns, holdings beyond 48.
