@@ -32,6 +32,7 @@ Where: `ops.js` (`exchangeCaptive`, end of `BL.exchangeOffers` block), `realm.js
 ## Last tests (22 Dec 2026, on the v5.1.1 source as recovered)
 - Pass: modcheck, decisions, land, lineage, ultimate (66 old saves), phone start-up at 375x667.
 - **Fail: Build sheet** 1,366 px here, 1,343 in Codex's setup (fonts differ); limit 1,266.
+- Shared workflow: `sh tools/relaytest.sh` passes (33 scenarios, offline).
 - Not run on this version: full gate, fuzz, a real iPhone or Safari.
 
 ## Half done

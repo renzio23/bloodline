@@ -4,7 +4,8 @@
 #   sh tools/relay.sh claim codex|claude          take ownership after a handoff (--renzio-approved: he told you to take over)
 #   sh tools/relay.sh save codex|claude "message" checkpoint: check, commit, push to development (--wip: save even if checks fail)
 #   sh tools/relay.sh handoff codex|claude TO     checkpoint and pass ownership to TO
-#   sh tools/relay.sh snap [force]                automatic backup, run by Claude's hooks; never touches development
+#   sh tools/relay.sh snap [force]                automatic backup to claude/backup-development; never touches development
+#   sh tools/relay.sh bg [force]                  the same, detached so it finishes even if the session ends (Claude's hooks use this)
 # It never force-pushes, never writes to main, and only ever stages the project files in allow().
 cd "$(dirname "$0")/.." || exit 1
 DEV=development; BACKUP=claude/backup-development; NOW=docs/shared/NOW.md; BASE=793f20942e291555e812df4086bd9e02992ee0e9
@@ -70,7 +71,8 @@ snap() { # quiet and harmless by design: own index, own branch, exits 0 whatever
   [ "$(field owner < $NOW)" = claude ] && [ "$(field state < $NOW)" = active ] || return 0
   [ "$(git branch --show-current)" = main ] && return 0
   t=$GITDIR/relay-last; [ "$1" = force ] || [ -z "$(find "$t" -mmin -${RELAY_MINUTES:-10} 2>/dev/null)" ] || return 0
-  mkdir "$GITDIR/relay-lock" 2>/dev/null || { [ -n "$(find "$GITDIR/relay-lock" -mmin +5 2>/dev/null)" ] && rmdir "$GITDIR/relay-lock"; return 0; }
+  mkdir "$GITDIR/relay-lock" 2>/dev/null || { [ -n "$(find "$GITDIR/relay-lock" -mmin +2 2>/dev/null)" ] && rmdir "$GITDIR/relay-lock"; return 0; }
+  trap 'rmdir "$GITDIR/relay-lock" 2>/dev/null' EXIT; trap 'exit 0' HUP INT TERM
   ix=$GITDIR/relay-index; cp "$GITDIR/index" "$ix"
   ( GIT_INDEX_FILE=$ix git read-tree HEAD; stage "$ix" >/dev/null
     [ -z "$(leaks "$ix")" ] || { echo "$(date -u +%FT%TZ) skipped: looks like a key or address" >> "$GITDIR/relay-log"; exit; }
@@ -88,6 +90,7 @@ cmd=$1; [ $# -gt 0 ] && shift
 case "$cmd" in
   status) status;;
   snap) snap "$1" >/dev/null 2>&1; exit 0;;
+  bg) nohup setsid sh tools/relay.sh snap "$1" >/dev/null 2>&1 </dev/null & exit 0;;
   claim) who "$1"; ready; [ -z "$OFFLINE" ] || [ "$2" = --renzio-approved ] || die "can't check who owns the work. Ask Renzio."
     o=$(theirs | field owner); st=$(theirs | field state)
     [ -z "$OFFLINE" ] || { o=$(field owner < $NOW); st=$(field state < $NOW); }
@@ -100,5 +103,5 @@ case "$cmd" in
     commit "$m"; publish;;
   handoff) who "$1"; who "$2"; ready; mine "$1"; check || echo "note: handing over with checks failing; say so in NOW.md"
     setf owner "$2"; setf state handed-off; setf since "$(date -u +%Y-%m-%dT%H:%MZ)"; commit "relay: $1 hands over to $2"; publish;;
-  *) sed -n '2,9p' "$0";;
+  *) sed -n '2,10p' "$0";;
 esac

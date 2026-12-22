@@ -4,13 +4,13 @@
       { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" status", "timeout": 60 }] }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write|Bash", "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap", "async": true, "timeout": 120 }] }
+      { "matcher": "Edit|Write|Bash", "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" bg", "timeout": 10 }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap force", "async": true, "timeout": 120 }] }
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" bg force", "timeout": 10 }] }
     ],
     "StopFailure": [
-      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap force", "timeout": 120 }] }
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" bg force", "timeout": 10 }] }
     ]
   }
 }

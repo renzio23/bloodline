@@ -44,6 +44,8 @@ ok "working copy and staging left alone" "[ \"\$(git status --porcelain | cksum)
 $S snap force; ok "no change, no new backup" "[ \$(bak) = $B1 ]"
 echo "// d" >> prosper.js; $S snap; ok "waits 10 minutes between backups" "[ \$(bak) = $B1 ]"
 touch -d '11 minutes ago' .git/relay-last; $S snap; B2=$(bak); ok "then backs up again, on top of the last one" "[ $B2 != $B1 ] && $H merge-base --is-ancestor $B1 $B2"
+echo "// g" >> prosper.js; mkdir .git/relay-lock; touch -d '3 minutes ago' .git/relay-lock; $S snap force; $S snap force; B2b=$(bak); ok "a stale lock clears itself" "[ $B2b != $B2 ]"
+echo "// h" >> prosper.js; (sh -c "$S bg force; kill -9 \$\$"); n=0; while [ "$(bak)" = "$B2b" ] && [ $n -lt 40 ]; do sleep .1; n=$((n+1)); done; ok "a backup finishes after its session is killed" "[ \$(bak) != $B2b ]"; sleep .3
 echo 'broken(' >> prosper.js; $S snap force; B3=$(bak); ok "half-typed code is backed up too" "[ $B3 != $B2 ]"
 printf '// sk-%s\n' abcdefghijklmnopqrstuvwxyz12 >> prosper.js; $S snap force; ok "a key is never backed up" "[ \$(bak) = $B3 ]"
 cd "$T"; git clone -q hub.git new; cd new; ok "a fresh session finds the lost work" "$S status | grep -q 'NEWER WORK? claude/backup-development'"
