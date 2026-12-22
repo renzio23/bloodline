@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.3.1";              // keep in step with sw.js
+const APP_VERSION = "v5.4.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -587,12 +587,17 @@ function chapLine(s) {
   const a = BL.chapPinned(s);
   return `<div class="card chapline" data-chap="${c.n}"><p class="tiny dim" style="margin:0">Chapter ${c.n} · ${esc(c.name)}</p>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${bar(a.now, a.of, "var(--gold)")}` : `<p class="small" style="margin:4px 0 0">Every ambition of this chapter is done.</p>`}<button class="link small" data-a="tab" data-t="chron">${esc(BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide" ? "Done: the next chapter opens when this season ends." : C.CHAPTERS[c.kind].goal)} Chronicle ›</button></div>`;
 }
+// v5.4.0: the small book with the lock. What the Chronicle says, and what happened, and who knows
+function bookCard(s) {
+  const L = BL.houseBook(s);
+  return `<div class="card"><h2>The house book</h2><p class="small muted" style="margin:0 0 6px">What the Chronicle doesn't say. Only the family reads this.</p>${L.map(x => `<div class="chron"><p>${esc(x.t)}<small>${esc(x.d)}${x.by !== s.hero.name ? ` · written by ${esc(x.by)}` : ""}</small></p></div><p class="small" style="margin:0 0 2px"><span class="dim">The Chronicle:</span> ${esc(x.pub)}</p><p class="small" style="margin:0 0 12px"><span class="dim">Who knows:</span> ${esc(x.who.join(", ") || "nobody else")}. ${x.out ? "It's out." : esc(x.risk)}</p>`).join("")}</div>`;
+}
 function chapCard(s) {
   const P = s.chap; if (!P || !P.cur) return "";
   const c = P.cur, A = BL.chapAmbitions(s), pin = BL.chapPinned(s);
-  const amb = A.map(a => `<div class="amb" data-amb="${a.id}"><div class="hrow small" style="margin:8px 0 2px"><span class="grow">${a.done ? "✓ " : ""}${esc(a.name)}</span>${a.done ? `<span class="pill good">Done</span>` : pin && pin.id === a.id ? `<span class="pill">Chasing</span>` : `<button class="chip" data-a="chpin" data-id="${a.id}">Chase</button>`}</div>${a.done ? "" : `${bar(a.now, a.of, "var(--gold)")}<p class="tiny dim" style="margin:0">${fmt(a.now)} / ${fmt(a.of)}</p>`}</div>`).join("");
+  const amb = A.map((a, i) => `${a.own && !(A[i - 1] || {}).own ? `<p class="tiny dim" style="margin:8px 0 0">From your own life</p>` : !a.own && (A[i - 1] || {}).own ? `<p class="tiny dim" style="margin:10px 0 0">The chapter's</p>` : ""}<div class="amb" data-amb="${a.id}"><div class="hrow small" style="margin:8px 0 2px"><span class="grow">${a.done ? "✓ " : ""}${esc(a.name)}</span>${a.done ? `<span class="pill good">Done</span>` : pin && pin.id === a.id ? `<span class="pill">Chasing</span>` : `<button class="chip" data-a="chpin" data-id="${a.id}">Chase</button>`}</div>${a.done ? "" : `${bar(a.now, a.of, "var(--gold)")}<p class="tiny dim" style="margin:0">${fmt(a.now)} / ${fmt(a.of)}</p>`}</div>`).join("");
   const moments = (x) => { const L = (s.chronicle || []).filter(e => e.big && BL.chapTurnOf(s, e) >= x.start && (x.end == null || BL.chapTurnOf(s, e) <= x.end)); return L.length ? L.slice(-8).map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") : `<p class="small muted">Nothing written down.</p>`; };
-  const past = P.list.slice().reverse().map(x => fold("chap-" + x.n, `<b>${x.n} · ${esc(x.name)}</b> <span class="dim small">${esc(BL.chapYears(s, x))}</span>`, `<p class="small" style="margin:0 0 6px">${esc(x.ruler ? `${x.ruler}: ` : "")}${esc(x.how)}.${x.got ? ` ${x.got} ambition${x.got === 1 ? "" : "s"} fulfilled.` : ""}</p><div class="chron">${moments(x)}</div>`)).join("");
+  const past = P.list.slice().reverse().map(x => fold("chap-" + x.n, `<b>${x.n} · ${esc(x.title || x.name)}</b> <span class="dim small">${esc(BL.chapYears(s, x))}</span>`, `<p class="small" style="margin:0 0 6px">${esc(x.ruler ? `${x.ruler}: ` : "")}${esc(x.how)}.${x.got ? ` ${x.got} ambition${x.got === 1 ? "" : "s"} fulfilled.` : ""}${x.left && x.left.length ? ` Left undone: ${esc(x.left.slice(-3).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join("; "))}.` : ""}</p><div class="chron">${moments(x)}</div>`)).join("");
   return `<div class="card"><p class="tiny dim" style="margin:0">${esc(c.ruler || s.hero.name)} · Chapter ${c.n} · ${esc(BL.chapYears(s, c))}${C.BEATS && C.BEATS[c.kind] ? ` · scene ${Math.min(c.beats || 0, C.BEATS[c.kind].length)} of ${C.BEATS[c.kind].length}` : ""}</p><h2 style="margin:2px 0 4px">${esc(c.name)}</h2><p class="small muted" style="margin:0">${esc(C.CHAPTERS[c.kind].goal)} Fulfil an ambition for +5 renown.</p>${amb}</div>
     ${past ? `<div class="card"><h2>Earlier chapters</h2>${past}</div>` : ""}`;
 }

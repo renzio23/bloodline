@@ -10,9 +10,8 @@ since: 2026-12-22T13:23Z
 | Version | State | Release commit |
 |---|---|---|
 | **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | `5577354` |
-| **5.3.1** | ready, waiting for "push it" (contains 5.3.0) | see the row below this table |
-
-5.3.1 candidate: the commit titled "v5.3.1: ready for release (candidate)". Its ID is written here by the next checkpoint.
+| **5.3.1** | ready, waiting for "push it" (contains 5.3.0) | `4387c93` |
+| 5.4.0 | being built | none yet |
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
