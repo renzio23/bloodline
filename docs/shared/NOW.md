@@ -5,7 +5,12 @@ since: 2026-12-22T13:23Z
 
 # Now
 
-**Live game: v5.2.1** (`94c4051` on `main`; Renzio said "push 5.2.1", 22 Dec 2026; that covers 5.2.1 only). **v5.3.0** is built, tested and saved on `development`, waiting for Renzio's "push it" (the commit called "v5.3.0: ready for release"). Save schema 2.
+**Live game: v5.2.1** (`94c4051` on `main`; Renzio said "push 5.2.1", 22 Dec 2026; that covers 5.2.1 only). Save schema 2.
+
+| Version | State | Release commit |
+|---|---|---|
+| **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | the commit called "v5.3.0: ready for release (candidate 2)" |
+| 5.3.1 | being built | none yet |
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
@@ -13,16 +18,17 @@ since: 2026-12-22T13:23Z
 Work through 5.3.0 fixes, 5.3.1, 5.4, 5.5, then 5.6 usability, in that order, each finished before the next. No release, `main` untouched, no questions: best reversible choice, noted. Each version gets a marked candidate commit. Prices and income stay. Full gate once per candidate.
 
 ## Exact next task
-1. **If he says "push it" for 5.3.0**: release that commit, then HANDOFF, README line 3, roadmap (tick the 5.3.0 items) and its artifact.
-2. **What's left of 5.3** (`PROGRESS.md`): fatigue and time on the job board, a reusable roster that shows its exceptions, reserves and flank leaders, expertise from recorded service. Offer it as 5.3.1, or go on to 5.4.0 (politics, households, story) if he prefers.
-- Prices and income stay as they are until he has played.
+1. **If he says "push it" for a version**: release that commit exactly, then HANDOFF, README line 3, roadmap (tick its items) and its artifact.
+2. **5.3.1** (`command.js`): the van and the reserve, knacks earned by service, standards lost and won home, orders of march by name, garrison first, where new men go. Then 5.4.
+3. For 5.4, from `tools/echo.js`: the eight `court_*` cases, `besieged`, `bd_honour`, `bd_req`, `adv_peril`, `gloam_assault`, `fe_field`, `squire_offer` and `kp_order` read word for word the same every time. Give them voices, and let the court cases have consequences that come back.
 
 ## Last tests (22 Dec 2026)
-- v5.3.0: full gate: 17 phone suites, 10 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors. Two small fixes after it (an old captain by the fire helps the heir; the market gift moves the people's favour): the three rule tests they touch, `tests/roster.js` and 68 more fuzz lives, 0 errors. `tests/upgrade.js` from the live 5.2.1 passed.
-- Sims: `dynastysim 4 240`, `depthsim 5 160`, `jobsim`, `marchsim`: in line (one march band 16 points off on 46 fights; the six bigger sets agree). The job board's old win chance is still 10 to 20 points too gloomy in the middle: known, not changed.
-- v5.2.1 (`94c4051`): full gate, 480 fuzz lives and 66 old saves with 0 errors, `tests/upgrade.js` from the live 5.2.0 passed.
-- `tests/length.js` can run in parts: `LENGTH_SAVES=a,b LENGTH_PORT=8781`.
-- Not tried: a real iPhone or Safari. Not run: `sim 300`, crown, court and siege sims.
+- v5.3.0 candidate 2: full gate: 17 phone suites, 10 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; `tests/frozen.js` 7,628 taps, nothing froze. Words changed after it (poor towns, loans, the captains in the yard): all rule tests, roster, tales and dynasty phone tests, 80 more fuzz lives, 0 errors. `tests/upgrade.js` from the live 5.2.1 passed.
+- Sims tonight: `crownsim 30`, `courtsim 20`, `battlesim`, `jobsim`, `oddsim`: nothing out of line after the refits. Climb over 120 lives: lord in season 27-28, as before.
+- Not tried: a real iPhone or Safari.
+
+## Known and minor
+- A hopeless job (strength under 0.8 of theirs) still shows "clears about" 15-25% too high. The chance beside it is right.
 
 ## Half done
-Nothing.
+Nothing on `development` until the next commit says so.

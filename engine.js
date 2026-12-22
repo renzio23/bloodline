@@ -1790,6 +1790,8 @@ function rollEvents(s) {
   if (s.title >= 4) n = D.rest || s.queue.length >= 2 ? 0 : chance(s, 0.75) ? Math.min(n, 1) : 0;   // v5.3.0: a passer-by doesn't knock when there's already a line at the door
   for (let i = 0; i < n && pool.length; i++) { const e = wpick(s, pool); s.queue.push(e.id); pool.splice(pool.findIndex(([x]) => x === e), 1); }
 }
+// v5.3.0: a scene that comes round again says it another way: the nth time you meet it, the nth of these
+BL.voice = (s, id, L) => L[Math.max(0, ((s.seen || {})[id] || 1) - 1) % L.length];
 function openEvent(s, full) {
   const [id, ...arg] = String(full).split(":");
   const e = EVMAP()[id]; if (!e) return;

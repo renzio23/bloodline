@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.3.0 • People shaped by service (ready 22 Dec 2026, waiting for Renzio's "push it")
+## v5.3.0 • People shaped by service (second candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. Three new rule modules, last in load order: `service.js`, `wars.js`, `towns.js`.
 
@@ -20,6 +20,13 @@ Save schema stays at 2. Three new rule modules, last in load order: `service.js`
 - Early climb, 120 lives each of 18 years: lord at season 29 and 32 before, 25 and 30 after. Reached lord: 108 before, 103 after. Prices and income untouched.
 - New scenes, 16 lives, 606 years: loan requests are now about one in seven of them.
 - Tests: `tests/service.js`, `tests/wars.js` (rules), `tests/roster.js` (phone). `FROM=60 node tools/play.js fuzz 60` is the second half of `fuzz 120`, for running side by side.
+
+### Second candidate (overnight, replaces `d7e4b17`)
+- **Win chances measured.** The job board was 10 to 20 points too gloomy in the middle and disagreed with the losses beside it. One measured table now (`C.JOB_WIN`, `BL.jobWin`; you and a captain apart), one strength for the pill, the losses and the pay. Storm odds were 4 to 8 points too low (5.2.1 too): refitted. The words (Easy, Even, Hard) follow the number everywhere. No fight got easier or harder. `tools/jobsim.js` and `tools/oddsim.js` fail if they drift.
+- **Nothing freezes** (`tests/frozen.js`): every button on every page of a new game and four big saves, then seasons of random taps, double taps, Back and reloads. Found and fixed: the last tap could be lost when leaving the app; a stray second touch could press a button that had just appeared; a scene that fails to draw now offers a way past instead of a blank page.
+- **A ruler's door** (`engine.js` `door`): two scenes at a season's end, then whoever can wait comes back later (three seasons at most); after three busy seasons it stays shut for one. Unasked scenes a year, before and after: lord 9.8-10.6 to 7.3-7.8, king 10.6-12.4 to 8.2-9.2; seasons with nobody at the door 4-7% to 15-19%. Before you rule nothing changed. `tools/scenesim.js`.
+- **Said another way.** `tools/echo.js` counts scenes heard word for word before: 38% (from nothing) and 48% (a lord) over 40 years, nearly all older ones. Poor towns, loans and the captains in the yard now vary and remember; the older ones are 5.4 work.
+
 
 ## v5.2.1 • Promises kept (released 22 Dec 2026)
 

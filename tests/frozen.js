@@ -5,7 +5,7 @@
 //  play:  seasons played by taps chosen at random (double taps, Back, a save and load in the middle of anything), PLAY=n seasons each.
 //  real:  real touches: a reload in the middle of an event, a double tap on a choice, leaving and coming back, every new page's buttons.
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
-const ROOT = process.env.ROOT || path.join(__dirname, ".."), WHAT = process.argv[2] || "all", PORT = +process.env.FROZEN_PORT || 8399, T = { ".js": "text/javascript", ".html": "text/html" }, errors = [], SLOW = +process.env.SLOW || 2500;
+const ROOT = process.env.ROOT || path.join(__dirname, ".."), WHAT = ["crawl", "play", "real"].find(w => process.argv.includes(w)) || "all", PORT = +process.env.FROZEN_PORT || 8399, T = { ".js": "text/javascript", ".html": "text/html" }, errors = [], SLOW = +process.env.SLOW || 2500;
 const SAVES = (process.env.FROZEN_SAVES || "new,v3.2.9-lord-2,v2.1.1-lord-2,v1.8.32-world-2,v1.1.0-0").split(",");
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": T[path.extname(f)] || "text/plain" }); r.end(b); }); }).listen(PORT);
 const J = f => f === "new" ? null : zlib.gunzipSync(fs.readFileSync(path.join(ROOT, `saves/${f}.json.gz`))).toString();
@@ -102,5 +102,6 @@ function inPage() {
     await begin(big, clean + 's.pending={type:"event",id:"no_such",title:"x",text:"y",choices:[{i:0,t:"No",ok:false,why:"No"}],result:null};'); await T1('[data-a="skipscene"]'); ok(await st(() => !window.__BL_UI.S.pending), "a scene with no answer traps you");
     say.push("real touches: scenes reloaded and double tapped, the new pages' buttons, leaving, broken scenes"); }
 
+  if (WHAT !== "real" && !taps) errors.push("nothing was tapped: this checked nothing");
   console.log(say.join("\n")); console.log(errors.length ? errors.join("\n") + `\nfrozen: ${errors.length} problem(s)` : `frozen: ${taps} taps, nothing froze`); await br.close(); srv.close(); process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.log(e.stack); process.exit(1); });

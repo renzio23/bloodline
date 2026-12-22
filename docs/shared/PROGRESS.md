@@ -13,11 +13,12 @@
 - [x] Scene balance: loans about half as often, land about three times as often, never nagging (`debts.js`, `estates.js`).
 - [x] Every 5.2 choice checked against its code; `lord.held` was written in four files and read by nothing. `tests/promises.js`, in the gate.
 
-## 5.3.0 (ready 22 Dec 2026, waiting for "push it")
+## 5.3.0 (second candidate ready, waiting for "push it")
 - [x] What a job is likely to cost and clear, live on the board (`service.js` `jobForecast`, measured by `tools/jobsim.js`); who hired you, and first employers who return.
 - [x] A captain's death: who follows, what they learned, the empty saddle, the roll. Veterans' memories, promises, old captains' posts, the captains and the heir.
 - [x] A page for every war with an aim and hold, press or pull back (`wars.js`); what a march risks (`tools/marchsim.js`).
 - [x] From 5.2: what a poor town asks for (`towns.js`), masons who finish whoever holds the keep (`crown.js`), the 19 existing buildings reviewed; barracks and stud improved with people.
+- [x] Overnight: measured win chances, a ruler's door (quiet seasons), freeze checks (`tests/frozen.js`), scenes that vary when they come back.
 
 ## 5.1.1 (released 22 Dec 2026)
 | | Built | Still to check |
