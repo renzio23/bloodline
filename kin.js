@@ -132,11 +132,11 @@ B.kinSeason = function (s) {
   if (broke(s) && spouse(s) && z.purse !== spouse(s).name && s.turn - (spouse(s).since || 0) >= 4) { s.queue.push("kin_purse"); return; }
   if (!B.doorFree(s) || s.turn - z.at < 7 || !chance(s, 0.14)) return;
   const c = TRE(s), opts = []; if (brother(s) && !z.bro && s.turn - (spouse(s).since || 0) >= 6) opts.push(["kin_brother", 1]);
-  if (c && !z.books && !c.kin && s.turn - (c.since || 0) >= 12 && !(z.bookAt && s.turn - z.bookAt < 60)) opts.push(["books", c.stolen > 80 ? 1.5 : 0.4]);
+  if (c && !z.books && z.bookOf !== c.name && !c.kin && s.turn - (c.since || 0) >= 12 && !(z.bookAt && s.turn - z.bookAt < 60)) opts.push(["books", c.stolen > 80 ? 1.5 : 0.4]);
   if (z.w.length < 2) for (const [ref, p] of FOLK(s)) { if (z.w.some(w => w.ref === ref) || (p.askedAt != null && s.turn - p.askedAt < 24)) continue; for (const k in W) { if ((z.said || {})[`${ref}.${k}`]) continue; const x = W[k].can(s, ref, p); if (x) opts.push([`kin_wants:${ref}:${k}`, { love: 3, cloth: 2, peace: 3, home: 1.5, land: 1, seat: 1 }[k], p, `${ref}.${k}`]); } }
   if (!opts.length) return; let t = X.rf(s, 0, opts.reduce((a, o) => a + o[1], 0)), o = opts[0]; for (const q of opts) { t -= q[1]; if (t <= 0) { o = q; break; } }
   z.at = s.turn; B.doorTake(s); if (o[2]) { o[2].askedAt = s.turn; (z.said = z.said || {})[o[3]] = 1; }
-  if (o[0] === "books") { const y = Math.min(6, Math.floor((s.turn - (c.since || 0)) / 4)), th = c.stolen > 80; z.bookAt = s.turn; const f = FELL(s); z.books = { name: c.name, truth: th ? "theft" : "alms", per: th ? Math.max(5, Math.round(c.stolen / Math.max(1, s.turn - (c.since || 0)) / 3)) : 12, yrs: y, who: th || !f ? null : f.name, t: s.turn }; s.queue.push("kin_books"); return; }
+  if (o[0] === "books") { const y = Math.min(6, Math.floor((s.turn - (c.since || 0)) / 4)), th = c.stolen > 80; z.bookAt = s.turn; z.bookOf = c.name; const f = FELL(s); z.books = { name: c.name, truth: th ? "theft" : "alms", per: th ? Math.max(5, Math.round(c.stolen / Math.max(1, s.turn - (c.since || 0)) / 3)) : 12, yrs: y, who: th || !f ? null : f.name, t: s.turn }; s.queue.push("kin_books"); return; }
   s.queue.push(o[0]);
 };
 const _cs = B.courtSeason; B.courtSeason = function (s) { _cs.apply(this, arguments); if (!s.dead && s.dyn && s.realm && s.court && s.title >= 4) B.kinSeason(s); };

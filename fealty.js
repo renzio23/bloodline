@@ -344,6 +344,9 @@ BL.setCastellan = function (s, id, key) {
 };
 
 /* ================= battlefield knightings ================= */
+// a job's battle is kept under the job's own name ("Run down the reavers"): in a sentence it's the fight to run them down
+BL.fightName = n => { n = String(n || "the battle"); const low = n.charAt(0).toLowerCase() + n.slice(1);
+  return /^(The|A|An) /.test(n) ? low : /^Battle /.test(n) ? `the ${low}` : /^Fight /.test(n) ? `the ${low}` : /^Hunt /.test(n) ? `the hunt for ${n.slice(5)}` : /^(Run|Clear|Break|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Ride|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save|Slay|Bury|Follow|Find) /.test(n) ? `the fight to ${low}` : /^(Raiders|Bandits|Beasts|Reavers|Wolves|Rebels) /.test(n) ? `the fight with ${low}` : n; };
 const _cab = BL.captainsAfterBattle;
 BL.captainsAfterBattle = function (s, b) {
   const before = new Set(((s.realm && s.realm.standouts) || []).map(v => v.id));
@@ -354,13 +357,13 @@ BL.captainsAfterBattle = function (s, b) {
   for (const v of (s.realm && s.realm.standouts) || []) if (!before.has(v.id) && !isSer(v)) list.push("vet:" + v.id);
   if (!list.length) return;
   if (FE(s).fieldT != null && s.turn - FE(s).fieldT < 12) return;   // v2.7.5 (Renzio: fewer repeats): a field knighting at most every three years (v5.4.0; was two)
-  FE(s).fieldT = s.turn; FE(s).field = { t: s.turn, name: /^(Run|Clear|Break|Hunt|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Ride|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save)\b/.test(b.name) ? `the fight to ${b.name.charAt(0).toLowerCase()}${b.name.slice(1)}` : b.name, list: list.slice(0, 8), n: 0 };
+  FE(s).fieldT = s.turn; FE(s).field = { t: s.turn, name: BL.fightName(b.name), list: list.slice(0, 8), n: 0 };
   if (!s.queue.includes("fe_field")) s.queue.push("fe_field");
 };
 const fieldWho = (s, ref) => BL.dubTarget ? BL.dubTarget(s, ref) : null;
 ev({ id: "fe_field", valid: s => { const F = FE(s).field; return !!(F && F.n < 2 && BL.isKnight(s) && F.list.some(r => { const p = fieldWho(s, r); return p && !isSer(p); })); },
   title: "Knighted on the field",
-  text: s => { const F = FE(s).field; const O = [`After ${F.name}, with the dead still being counted, your men stand in a ring and wait.`, `The field at ${F.name.replace(/^(The battle of|Battle of) /i, "")} is quiet at last. Someone has stuck a banner in the mud, and your men gather round it.`, `Rain on the dead after ${F.name}. Your men won't go to their fires yet; they're waiting to see if you'll say anything.`, `After ${F.name}, a sergeant you barely know clears his throat and says what the camp is thinking: some of them earned more than pay today.`][F.t % 4];   // v2.7.5: four ways in
+  text: s => { const F = FE(s).field; const O = [`After ${F.name}, with the dead still being counted, your men stand in a ring and wait.`, `It's quiet at last, after ${F.name}. Someone has stuck a banner in the mud, and your men gather round it.`, `Rain on the dead after ${F.name}. Your men won't go to their fires yet; they're waiting to see if you'll say anything.`, `After ${F.name}, a sergeant you barely know clears his throat and says what the camp is thinking: some of them earned more than pay today.`][F.t % 4];   // v2.7.5: four ways in
     return `${O} A knight may make knights on the field where they earned it.${F.n ? " One has risen already. You may raise one more." : " You may raise up to two."}`; },
   choices: s => { const F = FE(s).field, L = F.list.map(r => ({ r, p: fieldWho(s, r) })).filter(x => x.p && !isSer(x.p)).slice(0, 4);
     return L.map(x => ({ t: `Knight ${x.p.name}`, hint: `${x.r.startsWith("cap") ? "Captain" : x.r.startsWith("lt") ? "Lieutenant" : "Stood out today"} · command ${x.p.skill || 1} · ${(x.p.battles || 0)} battle${(x.p.battles || 0) === 1 ? "" : "s"}`, go(s2) { const t = BL.dub(s2, x.r, true); F.n++; if (F.n < 2) s2.queue.unshift("fe_field"); return t; } }))

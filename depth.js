@@ -143,7 +143,7 @@ function courtSeason2(s) {
   // v5.4.0: a quarrel grows out of arguments they've really had in front of you (council.js); out of nothing, it's rare
   const feud = BL.feudPair && BL.feudPair(s);
   if (feud && chance(s, 0.12) && !s.queue.some(q => /^council_feud/.test(q))) { s.feudAt = s.turn; s.queue.push(`council_feud:${feud[0]}:${feud[1]}`); }
-  else if (!feud && seated.length >= 2 && chance(s, 0.008) && !s.queue.some(q => /^council_feud/.test(q))) { const a = pick(s, seated), b = pick(s, seated.filter(x => x !== a)); s.queue.push(`council_feud:${a}:${b}`); }
+  else if (!feud && seated.length >= 2 && chance(s, 0.005) && !s.queue.some(q => /^council_feud/.test(q))) { const a = pick(s, seated), b = pick(s, seated.filter(x => x !== a)); s.queue.push(`council_feud:${a}:${b}`); }
   // what you did this season, as the Wall sees it
   const dInf = s.infamy - D.lastInf; D.lastInf = s.infamy;
   if (dInf >= 4) for (const w of K.wall) {

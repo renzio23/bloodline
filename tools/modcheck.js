@@ -11,6 +11,10 @@ const shell = (rd("sw.js").match(/SHELL\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
 for (const f of tags) if (!shell.includes(`"${f}"`)) errs.push(`sw.js SHELL is missing ${f} (it wouldn't work offline)`);
 for (const f of MODS) { if (!fs.existsSync(path.join(root, f))) { errs.push(`${f} is listed in modules.js but doesn't exist`); continue; }
   const t = rd(f); if (/require\("\.\/(?!engine|content|events)[a-z]+\.js"\)/.test(t)) errs.push(`${f} still requires another rule module (load order lives in modules.js)`); }
+// v5.4.0: a module that defines a shared function another module already owns, without calling the old one, silently breaks it (echoes.js did
+// it to BL.scar). These ten replace the old rule on purpose; anything new must wrap it or take another name.
+const OWN = new Set(["acclaimNeed", "bondTier", "forgeWays", "captainsAfterBattle", "bestCaptain", "grantees", "mindChance", "matchCost", "bound", "boundText"]), was = {};
+for (const f of ["engine.js"].concat(MODS)) { if (!fs.existsSync(path.join(root, f))) continue; const t = rd(f); for (const m of t.matchAll(/(?:^|[;\s{])(?:BL|B)\.(\w+) = (?:function|\(?\w*[\w, ]*\)? =>)/gm)) { const n = m[1]; if (was[n] && was[n] !== f && !OWN.has(n) && !new RegExp(`= (?:BL|B)\\.${n}\\b`).test(t)) errs.push(`${f} replaces BL.${n} from ${was[n]} without calling it`); was[n] = f; } }
 const dup = MODS.filter((f, i) => MODS.indexOf(f) !== i); if (dup.length) errs.push(`modules.js lists twice: ${dup.join(", ")}`);
 console.log(errs.length ? `modcheck FAILED:\n  ${errs.join("\n  ")}` : `modcheck: ${MODS.length} rule modules, index.html and sw.js agree`);
 process.exit(errs.length ? 1 : 0);
