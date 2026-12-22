@@ -5,22 +5,20 @@ since: 2026-12-22T13:23Z
 
 # Now
 
-**Live game: v5.2.0** on `main`. **v5.2.1 is built, tested and saved on `development`, waiting for Renzio's "push it".** Save schema 2.
+**Live game: v5.2.0** on `main`. **v5.2.1** (commit `94c4051`) waits for Renzio's "push it". **v5.3.0** is everything after it, built, gate still running. Save schema 2.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**A. v5.2.1 is done** (all four jobs, `PROGRESS.md`). If he says "push it": release the commit called "v5.2.1: ready for release", not whatever 5.3 work sits on top of it (`94c4051`). Fill in HANDOFF, README line 3 and the roadmap artifact.
+1. **If he says "push it" for 5.2.1**: release `94c4051` itself, not what sits on top. For 5.3.0: run `tests/upgrade.js` against live first. Either way: HANDOFF, README line 3, roadmap artifact.
+2. **What's left of 5.3** (`PROGRESS.md`): fatigue and time on the job board, a reusable roster that shows its exceptions, reserves and flank leaders, expertise from recorded service. Offer it as 5.3.1, or go on to 5.4.0 (politics, households, story) if he prefers.
 - Prices and income stay as they are until he has played.
 
-**B. v5.3.0** (`PROGRESS.md`): clearer pay, risk and war screens are the foundation. The heart is people shaped by service: captains whose deaths leave a gap, successors with their own history, an early employer who returns, veterans who remember what was asked of them. Keep the early climb fast, overwhelming wins satisfying, and his control over who goes where. Surprise him. Fit in what 5.2 left: poor towns, the existing-buildings review, construction when owners change.
-
 ## Last tests (22 Dec 2026)
-- Full gate on 5.2.1: 16 phone suites, 8 rule tests (`tests/promises.js` is new), `talecheck 3`, `fuzz 120` from both starts (480 lives) and 66 old saves: 0 errors. Two one-line squire counts changed during the gate; court, realm and `legendsim` rerun after them. `tests/upgrade.js` from the live 5.2.0: save kept, opens offline.
-- Sims: `depthsim 6 160` and `worldsim 4 240` beside 5.2.0: nothing out of line. Not run: `sim 300`, crown, court and siege sims.
-- Scene mix, 40 lives, about 1,560 years (5.2.0 to 5.2.1): loan requests 400 to 187, land requests 16 to 46. Loans were 57% of the new scenes, now 41%.
+- v5.3.0: the full gate is still running on this code; not ready to release until this line says it passed. Two small fixes wait for it (the old captain by the fire helps the heir; the market gift moves the people's favour).
+- v5.2.1 (`94c4051`): full gate, 480 fuzz lives and 66 old saves with 0 errors, `tests/upgrade.js` from the live 5.2.0 passed.
 - `tests/length.js` can run in parts: `LENGTH_SAVES=a,b LENGTH_PORT=8781`.
-- Not tried: a real iPhone or Safari.
+- Not tried: a real iPhone or Safari. Not run: `sim 300`, crown, court and siege sims.
 
 ## Half done
-v5.3.0, on top of the 5.2.1 commit. **Built**: `service.js` (what a job costs, who hired you, a captain's death and who follows, the roll, veterans' memories and promises, old captains' posts, first employers and patron, horses from the stud), `wars.js` (a page, an aim and a stance for each war), `towns.js` (what a poor town asks for and remembers), masons who finish whoever holds the keep. Tests: `tests/service.js`, `tests/wars.js`, `tests/roster.js`, `tools/jobsim.js`. All 19 buildings checked: each does what it says. **Next**: pacing sim against 5.2.1, the gate, docs.
+Nothing.

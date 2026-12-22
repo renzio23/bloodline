@@ -2,6 +2,25 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.3.0 • People shaped by service (built 22 Dec 2026, gate still running)
+
+Save schema stays at 2. Three new rule modules, last in load order: `service.js`, `wars.js`, `towns.js`.
+
+- **A captain's death leaves a gap** (`service.js`, `BL.officerFell`, scene `cap_next`). Officers count battles and under whom (`officer.under`). A lieutenant who served three or more battles beside the dead steps in clean, four or more and one habit carries on (`learned`). A stranger commands two worse until two victories (`green`). The men may choose. Or the saddle stays empty (`company.saddle`): the next victory gives the company the dead captain's name for good (`company.honour`, 8% harder when outnumbered). The roll (Army, `s.roll`) keeps them all; old saves are filled from their own Chronicle, never invented.
+- **Veterans remember what you asked** (`officer.mem`, `asks`): walls, sent alone against more, the prisoners, a third lost in a day, and you standing with them. Three hard ones and they may speak (`vet_word`). A promise binds for two years (`vow`): broken, they leave; kept, they're loyal.
+- **Old captains** (`cap_old`): master of a barracks yard (officers raised there start better), reeve of a poor town, a chair by the fire, or one more year.
+- **First employers** are named on the contract board, counted, pay 10% more after three wins, and come back once you rule (`hirer_back`, at most two a life). The lord who first gave you land comes too (`patron_back`), read from the real grant in the Chronicle.
+- **The captains meet the heir** at a succession (`roll_call`).
+- **What a job comes to**: likely dead, and gold cleared once they're replaced, live as you change who goes and who leads. `C.JOB_LOSS` is measured (`tools/jobsim.js`, 3,012 fights: inside the range in every band).
+- **What a march risks**: whether they ride out, chance in the field, losses, then the walls. `C.MARCH` is measured (`tools/marchsim.js`: fitted on 2,314 marches, then checked on 996 fresh ones).
+- **Every war has a page** (`wars.js`, `house.book`): since when, battles, dead, taken, lost, where they'd strike next. Say what it's for (`aim`), and when you have it `war_aim` asks whether you go home. Hold, press or pull back.
+- **Poor towns** (`towns.js`, `hold.town`): someone walks in below 40 prosperity, for the reason it's really poor. Helped, they come back when it stands. Refused and still poor, the bandits there have a leader you've met.
+- **Masons who've been paid finish** when a keep changes hands: for the lord you gave it to (+3 opinion) or for whoever took it. Fallen keeps wait.
+- **The 19 buildings, checked one by one**: each does what its text says. Two had nobody in them: the barracks now has a yard master, and the stud farm now and then breeds a named horse, and you choose who rides it (half the risk of dying; it comes home without them, and their successor inherits it).
+- Early climb, 120 lives each of 18 years: lord at season 29 and 32 before, 25 and 30 after. Reached lord: 108 before, 103 after. Prices and income untouched.
+- New scenes, 16 lives, 606 years: loan requests are now about one in seven of them.
+- Tests: `tests/service.js`, `tests/wars.js` (rules), `tests/roster.js` (phone). `FROM=60 node tools/play.js fuzz 60` is the second half of `fuzz 120`, for running side by side.
+
 ## v5.2.1 • Promises kept (ready 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. One new rule module, last in load order: `kept.js`.
