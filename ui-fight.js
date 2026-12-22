@@ -38,7 +38,7 @@ function trialFrieze(death) {
 function pEvent(s, p) {
   return `<h2>${esc(p.title)}</h2>${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}<p style="font-size:16px">${esc(p.text)}</p>
   ${p.result != null ? `<div class="card" style="border-color:#6d5a2a"><p style="margin:0">${esc(p.result)}</p></div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
-    : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("")}`;
+    : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("") + (p.choices.some(c => c.ok) ? "" : `<button class="btn center" data-a="skipscene"><b>There's nothing you can do</b></button>`)}`;
 }
 function hpBars(s) {
   return `<div class="barrow"><span>${esc(s.hero.name)}</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}

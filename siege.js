@@ -97,8 +97,8 @@ BL.stormOdds = function (s) {
   const mine = s.companies.filter(c => c.men > 0 && !away.includes(c.id)).reduce((a, c) => a + c.men * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult, 0)
     + BL.heroWorth(s) + S2.levies.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);
   const theirs = Math.max(1, S2.gar * 0.95 * q), ratio = mine / theirs;
-  const win = clamp(Math.round(100 / (1 + Math.pow(ratio * 1.04, -2.5))), 1, 99);   // fitted to the real storm (tools/oddsim.js)
-  return { win, ratio, diff: ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly", mine: Math.round(mine), theirs: Math.round(theirs) };
+  const win = clamp(Math.round(100 / (1 + Math.pow(ratio * 1.147, -2.65))), 1, 99);   // fitted to the real storm (tools/oddsim.js; v5.3.0: refitted, it was 4 to 8 points too low)
+  return { win, ratio, diff: BL.oddsLabel(win), mine: Math.round(mine), theirs: Math.round(theirs) };
 };
 /* v1.8.29: how long until they give in. Their stores run down by the drain each season (sea gate half, crowded walls more);
    their spirit falls each season (faster when food is short, when sick, on crowded walls) and below 30 they start asking for terms.

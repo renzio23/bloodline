@@ -214,6 +214,7 @@ function push(s, p) { if (s.pending) s.stack.push(s.pending); s.pending = p; }
 function pop(s) { s.pending = s.stack.length ? s.stack.pop() : null; }
 function settle(s) { if (!s.pending && !s.dead) afterPending(s); }
 BL.settle = settle;
+BL.skipScene = s => { if (s.pending) { pop(s); settle(s); } };   // v5.3.0: a scene that can't be drawn or answered is put away and the season goes on
 function afterPending(s) {
   if (s.flow === "action") { s.flow = "act"; return; }          // back to the season: more to do, or Next season
   if (s.flow === "ending") { s.flow = "events"; endSeason(s); }

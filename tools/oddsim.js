@@ -10,7 +10,7 @@ const P = require(__dirname + "/play.js"), BL = require(__dirname + "/../engine.
 const N = +process.argv[2] || 12, K = +process.argv[3] || 20;
 const snaps = [];
 const _e = BL.endTurn; BL.endTurn = function (s) { if (s.siege && !s.pending && snaps.length < 120 && Math.random() < 0.5) snaps.push(BL.serialize(s)); return _e.apply(this, arguments); };
-for (let i = 0; i < N && snaps.length < 60; i++) { try { P.life(81000 + i, true, 200); } catch (e) { /* the sims report their own errors */ } }
+if (process.env.SNAPS) snaps.push(...JSON.parse(require("fs").readFileSync(process.env.SNAPS))); else for (let i = 0; i < N && snaps.length < 60; i++) { try { P.life(81000 + i, true, 200); } catch (e) { /* the sims report their own errors */ } }
 BL.endTurn = _e;
 console.log(`siege states: ${snaps.length}`); if (process.env.DUMP) require("fs").writeFileSync(process.env.DUMP, JSON.stringify(snaps));
 const fresh = (js, k) => { const s = BL.load(js); s.pending = null; s.queue = []; s.flow = "act"; s.used = null; BL.used(s); s.rng = (777 + k * 104729 + js.length) >>> 0; return s; };

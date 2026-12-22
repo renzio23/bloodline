@@ -879,7 +879,7 @@ BL.campaignOdds = function (s, o) {
   let P; try { P = campPower(s, c); } finally { for (const [r, lv, tm] of keep) { r.levy = lv; if (tm != null && r.trouble) r.trouble.men = tm; } }
   if (P.gone) return null; const L = R.hold[o.lord].lord;
   const win = P.enemy > 0 ? clamp(Math.round(phi(P.mu / 0.8) * 100), 1, 99) : 100;
-  const diff = win >= 80 ? "Easy" : win >= 55 ? "Even" : win >= 30 ? "Hard" : "Deadly";
+  const diff = BL.oddsLabel(win);
   const wait = P.enemy > 0 && (o.orders || "careful") === "careful" && P.ratio < 1.3 && !L.traits.includes("glory");
   const coward = P.enemy > 0 && L.traits.includes("coward") && P.ratio < 1.6 && !P.minder;
   return { win, diff, wait, coward, ratio: P.ratio, mine: Math.round(P.mine), enemy: Math.round(P.enemy), siege: o.target.kind === "holding" ? Math.max(0, BL.holdout(s, o.target.id) - 1) : 0 };
