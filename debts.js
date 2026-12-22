@@ -222,7 +222,9 @@ B.matchPairs = function (s) {
     if (!hit || Math.abs(hit[0].born - hit[1].born) > 18) continue;
     out.push({ a, b, x: hit[0], y: hit[1], cost: B.matchCost(s, a, b), war: s.realm.aiwars.some(w => w.includes(a) && w.includes(b)) });
   }
-  return out.sort((p, q) => q.war - p.war || p.cost - q.cost).slice(0, 4);
+  // two offers a person at most, so the page isn't one lucky bachelor
+  const n = {}, ok = p => { const who = [p.x.name + p.x.born, p.y.name + p.y.born]; if (who.some(k => (n[k] || 0) >= 2)) return false; for (const k of who) n[k] = (n[k] || 0) + 1; return true; };
+  return out.sort((p, q) => q.war - p.war || p.cost - q.cost).filter(ok).slice(0, 4);
 };
 B.matchWhy = s => s.turn - peek(s).matched < 8 ? "One match every two years. Let the last bells stop first." : "";
 B.makeMatch = function (s, a, b) {
