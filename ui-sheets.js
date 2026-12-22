@@ -128,7 +128,8 @@ function renderSheet(name) {
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
       ${(() => { const nb = s.crown && BL.bladesAt ? BL.bladesAt(s, "you").filter(b => !(R.blades || []).includes(b) && s.hero.blade !== b) : []; return nb.map(b => `<button class="btn center" data-a="wield" data-b="${b}" style="margin-top:10px"><b>Carry ${esc(C.BLADES[b] ? C.BLADES[b].name : "it")} now</b></button>`).join(""); })()}
       ${(() => { const g = R.again, A = g && BL.actions(s).find(x => x.id === g.d.id); if (!A || s.pending || s.dead) return ""; return `<button class="btn center" data-a="cresagain" style="margin-top:14px" ${A.ok ? "" : "disabled"}><b>Do it again</b><span>${A.ok ? esc(A.name) : esc(A.why || "Not now")}</span></button>`; })()}
-      <button class="btn primary center" data-a="close" style="margin-top:${R.again ? 8 : 14}px"><b>${R.back || R.again ? "Back" : "Continue"}</b></button>`;
+      ${spent(s) ? `<button class="btn primary center" data-a="cresend" style="margin-top:14px"><b>Next season →</b></button>` : ""}
+      <button class="btn ${spent(s) ? "" : "primary "}center" data-a="close" style="margin-top:${R.again || spent(s) ? 8 : 14}px"><b>${R.back || R.again ? "Back" : "Continue"}</b></button>`;
   } else if (name === "raisecap") {   // v1.7.5: three of the men step forward
     const c = s.companies.find(x => x.id === V.raiseCo), L = c ? BL.captainChoices(s, c.id) : [], R0 = C.RANKS;
     h = `<div class="tiny dim">${c ? esc(kindName(c)) : ""}</div><h2>${V.raiseLt ? "Raise a lieutenant" : "Raise a captain"}</h2><p class="small muted" style="margin:0 0 8px">Three of the men step forward.${c && BL.vet(c) >= 2 ? " Seasoned men make better leaders." : " Green men give green leaders; seasoned companies offer better."}${V.raiseLt ? " A lieutenant steps up if the captain falls." : ""}</p>
@@ -419,7 +420,7 @@ function reqHow(s, r) {
   if (/gold to found/.test(T)) return P("Earn gold with labour, pit fights and small jobs, then found your company from the Home tab.");
   if (/ men$/.test(T)) return P(s.title >= 4 ? "Hire sellswords on the Army tab, sign free companies, raise household men in your barracks, or muster your levies." : "Recruit on the Army tab (Recruit). Watch the wages and food: you need to pay them through next season. Winning contracts brings in the gold.");
   if (/Win a battle/.test(T)) return P("Take a contract with 200 or more enemies and win it. The contract board shows each job's size and odds; lead it yourself or send a captain.");
-  if (/Win land/.test(T)) return P("Around 120 renown and 500 men, a summons comes: Lord Vane's war, or the defence of Ashford. Answer it and win the battle to be granted land. If you lose, another chance comes later.");
+  if (/Win land/.test(T)) return P(`Around 120 renown and 500 men, a summons comes: ${esc(BL.home(s).patronShort)}'s war. Win it for them and ${esc(BL.home(s).grant)} is yours, or take ${esc(BL.home(s).grant)} by storm. If you lose, another chance comes later.`);
   if (/province seat/.test(T)) {
     const seats = (BL.warTargets ? BL.warTargets(s) : []).filter(id => isProvSeat(id)), D = id => BL.defenders(s, id);
     return P("Each of the 8 provinces has one seat, the great house's castle (Highgate for Kessmoor, Greyhelm for the Wintermarch and so on). Take one and you hold that province.") +
@@ -711,10 +712,13 @@ function boardLive(s) {
 }
 // v1.7.2 (Renzio's pick): who stays home guards it; tired men fight worse
 // v5.3.0: what the job really comes to, once the dead are replaced
+// v5.7.0: nothing left for you or your companies to do, and nothing waiting
+const spent = s => !!(V.cres && V.cres.again) && !s.pending && !s.dead && !s.queue.length && BL.slotsLeft(s) === 0 && !BL.freeCos(s).length;
 function jobForecast(s, c, A) {
   const F = BL.jobForecast && BL.jobForecast(s, c, A); if (!F) return "";
   if (!F.men) return "";
-  return `Likely ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
+  const O = c.kind === "escort" ? BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs) : null, W = O && BL.oddsLabel(O.fight);   // v5.7.0: an escort's word counts the roads where nobody comes
+  return `${W && W !== O.diff ? `Attacked 6 times in 10, and then it's <b>${W}</b>${pn(O.fight)}<br>` : ""}Likely ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
 }
 // v5.3.1: orders of march by name. Whoever can't go is named, with the reason, and nobody takes their place.
 function rosterRow(s) {

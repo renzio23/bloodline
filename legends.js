@@ -253,7 +253,7 @@ ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire fo
     { t: "Take them", go(s) { const q = s.sqOffer; s.sqOffer = null; SQ(s).push(q);
       if (q.from.startsWith("house:")) { const k = q.from.slice(6), W = s.realm.houses[k]; W.op = clamp(W.op + 8, -100, 100); const p = W.fam && W.fam.find(x => x.name === q.name && !x.dead); if (p) p.fostered = 1; }
       if (q.from.startsWith("lord:")) { const L = s.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op + 10, 0, 100); }
-      chron(s, `Took ${q.name} as a squire.`); return `${q.name} carries your shield from today. Put them with a knight on the Army tab.`; } },
+      chron(s, `Took ${q.name} as a squire.`); return `${q.name} carries your shield from today, and learns slowly on their own. Teach them yourself or put them with a knight on the Army tab, and it goes faster.`; } },
     { t: "Not this year", go(s) { const q = s.sqOffer; s.sqOffer = null; if (q && q.from.startsWith("lord:")) { const L = s.realm.hold[q.from.slice(5)].lord; if (L) L.op = clamp(L.op - 3, 0, 100); } return "They go home. Maybe another year."; } }
   ] });
 // v1.7.9 (Renzio): a squire's teacher isn't swapped on a whim: once a year

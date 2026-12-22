@@ -68,7 +68,7 @@ BL.foeStrength = (s, foe) => { const raw = Math.sqrt(Math.max(1, foe.atk) * Math
 // the odds of winning a fight to the end, from strengths (a smooth guess, checked against the sim)
 BL.threatOdds = (s, foe) => { const r = BL.strength(s) * 1.05 / Math.max(1, BL.foeStrength(s, foe)); return clamp(Math.round(100 / (1 + Math.pow(r, -C.THR_P))), 2, 98); };
 C.THR_P = 8.2;   // v3.3.4: refit (x1.05, 5.5 -> 8.2) once momentum came quicker; threatsim mean miss 9.8 -> ~6
-BL.oddsWord = p => p >= 80 ? "Favoured" : p >= 55 ? "Even" : p >= 30 ? "Hard" : "Deadly";
+BL.oddsWord = p => BL.oddsLabel(p);   // v5.7.0: the same word for the same chance as the job board
 BL.threat = s => { const T = TH(s), c = T.cur; if (!c) return null; const D = C.THREATS[c.id], foe = BL.threatFoe(s, c.id), odds = BL.threatOdds(s, foe);
   return { id: c.id, name: D.name, who: D.who, you: BL.strength(s), them: BL.foeStrength(s, foe), odds, word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };
 
@@ -133,7 +133,7 @@ const RA = s => (s.evArg || [])[0];
 BL.thrGraves = s => { const T = TH(s); return s.origin ? T.beaten.filter((id, i, a) => C.THR_RAISE[id] && a.indexOf(id) === i && !(T.raised || []).includes(id)) : []; };
 BL.thrGrave = (s, id) => { if (s.pending || !BL.thrGraves(s).includes(id)) return false; X.openEvent(s, "thr_raise:" + id); return !!s.pending; };
 ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).raised || []).includes(RA(s))), title: s => `${cap(C.THREATS[RA(s)].name)}, cold`,
-  text: s => `${cap(C.THREATS[RA(s)].name)} ${(TH(s).won || []).some(w => w.id === RA(s) && w.at === s.turn) ? "lies at your feet. The Hollow is already reaching for what's left." : "lies in the grave where you left them. The Hollow never stopped reaching for what's left."} ${RA(s) === "wfgeneral" ? "The Order's own General, raised by the thing he hunted: there has never been an insult like it, and they will never forget it." : "You could let it."}`,
+  text: s => `${cap(C.THREATS[RA(s)].name)} ${(TH(s).won || []).some(w => w.id === RA(s) && w.at === s.turn) ? "lies at your feet. The Hollow is already reaching for what's left." : "lies where you buried what was left. The Hollow never stopped reaching for what's left."} ${RA(s) === "wfgeneral" ? "The Order's own General, raised by the thing he hunted: there has never been an insult like it, and they will never forget it." : "You could let it."}`,
   choices: s => { const id = RA(s), R = C.THR_RAISE[id], dom = C.CREATURES.fallenlegend.dom; return [
     { t: "Raise them", hint: `40 mana and ${dom} room. A fallen legend, strength ${R.pw}: ${C.FL_KINDS ? C.FL_KINDS[R.kind].name : R.kind}.${id === "wfgeneral" ? " Suspicion +15, and the Order's next witchfinder comes sooner." : " Suspicion +9."}`,
       req: s2 => BL.artRank(s2) < 2 ? "Needs necromancy C." : s2.hero.mana < 40 ? "Needs 40 mana." : BL.dominion && BL.hollowUsed && BL.dominion(s2) - BL.hollowUsed(s2) < dom ? `Needs ${dom} room in the Hollow.` : null,
@@ -144,7 +144,7 @@ ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).r
         if (!(s2.crown && s2.crown.revealed)) out += ` ${h.gain(s2, { suspicion: id === "wfgeneral" ? 15 : 9 })}.`;
         if (id === "wfgeneral") { const W = s2.wf || (s2.wf = { n: 0, hist: [], mem: 0 }); W.mem = Math.min(2, (W.mem || 0) + 1); out += " Somewhere, the Grey Candle writes your house's name in a new book."; }
         return out; } },
-    { t: "Not now", go() { return "You have them buried where you can find them again. The grave will keep: it's with your dead on Home."; } }]; } });
+    { t: "Not now", go() { return "The grave will keep. It's with your dead on Home."; } }]; } });
 
 // v2.6.4 (Renzio: "can't the Witchfinder-General be captain of the Unburied?" and "humanoid warrior death knights and
 // greater should be able to, sovereigns too"): the Marshal can be a death knight, a fallen legend, a revenant who could

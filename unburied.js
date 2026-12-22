@@ -241,7 +241,7 @@ ev({ id: "tame_cage_back", manual: 1, valid: s => !s.wolf, title: "The kitten in
     { t: "Let him sell it", go: () => "A spice merchant from the south buys it that afternoon. You don't see it again." }
   ] });
 ev({ id: "tame_egg", cd: 24, w: 2, when: s => land("bogdrakes")(s) && s.renown >= 10, title: "A gift from the fen",
-  text: "Fen-folk from {fen} come to your door with something wrapped in wet moss: a drake's egg, warm and leathery. The water is rising in the nesting reeds and this one would have drowned. A drake raised by a lord, they say, is a drake that won't take their children.",
+  text: "Fen-folk from {fen} come to your door with something wrapped in wet moss: a drake's egg, warm and leathery. The water is rising in the nesting reeds and this one would have drowned. A drake raised by hand, they say, is a drake that won't take their children.",
   choices: [
     { t: "Accept it", hint: "Hatch it yourself. A bog drake grows for years and only ever knows one master.", go(s) { takeBeast(s, "bogdrakes"); return "You keep it by the fire. Three nights later it hatches and bites the dog." + NAMEIT; } },
     { t: "Send it back with thanks", go: () => "They carry it back into the reeds, disappointed. Something will hatch out there, one day." }
