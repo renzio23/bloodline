@@ -354,7 +354,7 @@ BL.captainsAfterBattle = function (s, b) {
   for (const v of (s.realm && s.realm.standouts) || []) if (!before.has(v.id) && !isSer(v)) list.push("vet:" + v.id);
   if (!list.length) return;
   if (FE(s).fieldT != null && s.turn - FE(s).fieldT < 8) return;   // v2.7.5 (Renzio: fewer repeats): a field knighting at most every two years
-  FE(s).fieldT = s.turn; FE(s).field = { t: s.turn, name: b.name, list: list.slice(0, 8), n: 0 };
+  FE(s).fieldT = s.turn; FE(s).field = { t: s.turn, name: /^(Run|Clear|Break|Hunt|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Ride|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save)\b/.test(b.name) ? `the fight to ${b.name.charAt(0).toLowerCase()}${b.name.slice(1)}` : b.name, list: list.slice(0, 8), n: 0 };
   if (!s.queue.includes("fe_field")) s.queue.push("fe_field");
 };
 const fieldWho = (s, ref) => BL.dubTarget ? BL.dubTarget(s, ref) : null;
