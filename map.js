@@ -84,7 +84,7 @@ const roofD = (x, y, s) => `M${x - s},${y + s * .8} V${y - s * .1} L${x},${y - s
 function holdSigns(s, id) {
   const r = s.realm.hold[id], out = [], W = r.work, fallen = BL.isFallen && BL.isFallen(s, id);
   if ((r.scar || 0) >= 0.08) out.push("burnt"); if (s.realm.threats.some(t => t.id === id) || (s.siege && s.siege.target === id)) out.push("smoke");
-  if (!fallen && ((W && !W.done && !W.hold) || Object.values(r.build || {}).some(b => b && b.left))) out.push("building"); if (W && W.done && !fallen) out.push("great"); if (fallen) out.push("frost");
+  if (!fallen && r.liege === "you" && ((W && !W.done && !W.hold) || Object.values(r.build || {}).some(b => b && b.left))) out.push("building"); if (W && W.done && !fallen) out.push("great"); if (fallen) out.push("frost");
   if (C.HOLDINGS[id].seat && C.HOUSES[r.liege]) { const h = r.liege; if (s.realm.houses[h] && s.realm.houses[h].war) out.push("war"); else if (BL.isAlly && BL.isAlly(s, h)) out.push("ally"); }
   return out;
 }

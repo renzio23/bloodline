@@ -526,7 +526,7 @@ function wildsCard(s) {
 // v5.5.0: who believes it, and what can be done before it comes
 function northRow(s) {
   if (!BL.nthOpen || !s.realm || s.title < 4 || !(BL.nthOpen(s) || BL.gloamActive(s))) return ""; const H = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length), y = H.filter(h => BL.belief(s, h) >= 2).length, J = s.nth && s.nth.job;
-  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${y} of ${H.length} great houses believe in it${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
+  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${H.length ? `${y} of ${H.length} great houses believe in it` : "No great house has a wall left but yours"}${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
 }
 function sheetNorth(s) {
   const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, Z = s.nth || { done: {} }, H = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).sort((a, b) => BL.belief(s, b) - BL.belief(s, a)), open = BL.nthOpen(s), who = BL.nthWho(s), w = who.find(p => String(p.id) === String(V.nthWho)) || who[0], pick = V.nthDo && C.NTH[V.nthDo] && !BL.nthWhy(s, V.nthDo) ? V.nthDo : null;

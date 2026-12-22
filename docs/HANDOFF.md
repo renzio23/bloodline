@@ -2,6 +2,15 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.6.0 • A map that changes with the world (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+
+Save schema stays at 2. No new rule modules; contains 5.3.0 to 5.5.0. No major art: that's Renzio's.
+
+- **The map shows what happened** (`map.js` `holdSigns`, `wideSigns`, `signKey`), small, in the map's own ink, same layout: burnt fields (fading as they mend), siege smoke, a crane where your masons work, a spire for a great work, frost where the dead hold, crossed swords on a seat at war with you, a clasped ring on an ally's, the pass if you brought it down, a light beyond the Teeth. The legend names only what's on it now. What another house is building isn't shown.
+- **Usability**: keeps and towns in Find; a line saying when this life last left the phone (`s.bkp`, kept in the save); a repeated action says why it stopped and after how many seasons; Seek lore from the rank lock on Necromancy and the Mind; section pills and "i" buttons answer over 44 px and look the same; "swords" beside each house's number; list text no longer touches its red line; two ranks gained at once are one card.
+- Not needed: a recap when you come back (2.7.7 has it), Chronicle filters (5.1.0 has them).
+- Test: `tests/worldmap.js` (phone, in the gate).
+
 ## v5.5.0 • The North, a lent crown, the dead at the door (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. Five new rule modules, last in load order: `lent north shade steel home`. Contains 5.3.0, 5.3.1 and 5.4.0.

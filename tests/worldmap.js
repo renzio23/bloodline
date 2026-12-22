@@ -20,6 +20,8 @@ const ok = (t, v, more = "") => { n++; if (!v) errors.push(`${t} ${more}`); };
   ok("burnt fields", /burnt/.test(m.at.ashford)); ok("masons", /building/.test(m.at[d[0][0]])); ok("a great work", /great/.test(m.at[d[0][1]])); ok("a siege", /smoke/.test(m.at[d[0][2]])); ok("a seat at war", /war/.test(m.at[d[1]]), m.at[d[1]]);
   ok("the pass and the light", m.wide.includes("rocks") && m.wide.includes("light"), m.wide.join()); ok("the key says seven things", m.key.length === 7 || (m.key.length === 8 && m.key.some(k => /ally/.test(k))), m.key.join()); ok("no broken numbers", !m.bad);
   ok("fire is only where it burned", Object.values(m.at).filter(x => /burnt/.test(x)).length === 1);
+  await start(L, CLEAN + `const o = Object.keys(s.realm.hold).find(id => s.realm.hold[id].liege !== "you"); window.__o = o; s.realm.hold[o].build = { walls: { left: 2 } };`); m = await signs(); ok("what another house builds isn't given away", !/building/.test(m.at[await ev(() => window.__o)]));
+  await start(L, CLEAN + `s.realm.hold.ashford.scar = 0.3;`);
   // rebuilding takes the mark away
   await ev(() => { window.__BL_UI.S.realm.hold.ashford.scar = 0; }); m = await signs(); ok("a mended field loses its mark", !/burnt/.test(m.at.ashford));
   // a keep's own mark never takes the tap from the keep
@@ -37,5 +39,6 @@ const ok = (t, v, more = "") => { n++; if (!v) errors.push(`${t} ${more}`); };
   ok("the file knows it too", JSON.parse(fs.readFileSync(file, "utf8")).bkp || /"bkp"/.test(fs.readFileSync(file, "utf8"))); await ev(() => { window.__BL_UI.S.turn += 5; }); ok("five seasons later", /5 seasons ago/.test(await line()));
   // why a repeated action stopped, and lore from the lock
   await start(L, `s.hero.necro = 99999; s.hero.lore = 1;`); await ev(() => { const U = window.__BL_UI; U.V.tab = "hero"; U.V.sec = { hero: "arts" }; U.render(); }); ok("the lore lock has its road", await page.locator('[data-a="act"][data-id="seek"]').count() >= 1);
+  const two = await ev(() => { const s = window.__BL_UI.S, B = window.BL; s.hero.necro = 99999; s.hero.lore = 4; delete s.ar; B.ariseCheck(s); s.ar.nr = 3; s.arise = []; B.ariseCheck(s); s.hero.lore = 5; B.ariseCheck(s); return s.arise.filter(a => a.kind === "necro"); }); ok("two ranks at once are one card, from the first to the last", two.length === 1 && two[0].from === "B" && two[0].to === "S", JSON.stringify(two));
   console.log(errors.length ? errors.join("\n") : `worldmap: ${n} checks passed, no page errors`); await br.close(); srv.close(); process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.log(e.stack); process.exit(1); });

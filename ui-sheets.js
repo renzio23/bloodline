@@ -230,7 +230,7 @@ function renderSheet(name) {
     ${S ? `<div class="card"><h2>This life</h2><button class="btn" data-a="sheet" data-s="saves"><b>Saves and backups</b><span>Save to a slot, export a backup file, import one.</span></button><button class="btn" data-a="totitle"><b>Back to the title screen</b><span>Your progress is autosaved every season.</span></button></div>` : ""}
     <div class="card"><h2>About</h2><p class="small muted" style="margin:0">Bloodline ${APP_VERSION}. A free, unofficial, text-only game. Install it to your home screen from your browser's share menu to play offline.</p></div>${close}`;
   } else if (name === "saves") {
-    h = `<h2>Saves</h2><p class="muted small">The game autosaves every season. Slots keep a copy you can go back to. Browsers can clear their storage, so export a backup now and then for a long campaign.</p>
+    h = `<h2>Saves</h2><p class="muted small">The game autosaves as you play. A slot is a copy to go back to. Phones can clear their storage: export a backup now and then.</p>
     ${[1, 2, 3].map(n => { const m = V.slots?.[n]; return `<div class="card"><h2>Slot ${n}</h2><p class="small muted" style="margin:0 0 4px">${m ? `${esc(m.name)}, ${esc(m.title)} · ${esc(m.date)}${m.dead ? " · dead" : ""}` : "Empty"}</p><div class="row">${S ? `<button class="btn center" data-a="slotsave" data-n="${n}"><b>${m?"Replace slot "+n:"Save here"}</b></button>` : ""}${m ? `<button class="btn center" data-a="slotload" data-n="${n}"><b>Load</b></button>` : ""}</div></div>`; }).join("")}
     <div class="card"><h2>Backup file</h2>
       ${S ? `<p class="small" data-bkp="1" style="margin:0 0 6px">${bkpLine(S)}</p>` : ""}
