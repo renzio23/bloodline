@@ -1,7 +1,7 @@
-owner: claude
-state: active
+owner: codex
+state: handed-off
 turn: 0
-since: 2026-12-22T12:00Z
+since: 2026-12-22T11:52Z
 
 # Now
 
