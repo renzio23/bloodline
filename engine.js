@@ -1712,7 +1712,9 @@ function endSeason(s) {
   if (w > 0) {
     if (s.gold + due >= w) { s.gold -= w; s.owedRents = due > 0 ? 1 : 0; say(s, `Wages: -${fmt(w)} gold${due > 0 ? " (part from this season's rents)" : ""}.`); }
     else {
-      const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
+      // v5.7.0: short is short, not nothing: the rents on the road pay what they can (the season's meals first), and men leave in proportion. It counted only the gold in the chest
+      const I = s.title >= 4 && s.realm && BL.realmIncome ? BL.realmIncome(s) : null, meals = I && s.orders.autobuy ? Math.ceil(Math.max(0, BL.foodNeed(s) - s.food) * BL.foodPrice(s)) : 0;
+      const paid = Math.max(Math.max(0, s.gold), Math.min(w, Math.floor(s.gold + (I ? I.gold - I.wages - meals : 0)))), frac = 1 - paid / w; s.gold -= paid; if (s.gold < 0) s.owedRents = 1;
       const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
       for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert * (c.house ? 0.5 : 1)));
       s.companies = s.companies.filter(c => c.men > 0);

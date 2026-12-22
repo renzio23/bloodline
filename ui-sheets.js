@@ -548,9 +548,9 @@ function coinCard(s) {
   const say = goldBad ? `${F.goldRuns < 1 ? "Your gold won't last the season" : `Gold lasts about ${F.goldRuns} season${F.goldRuns === 1 ? "" : "s"}`}. ${big ? `${big[0]} take${/s$/.test(big[0]) && big[0] !== "The Lantern Watch" ? "" : "s"} ${fmt(big[1])}.` : ""}` : thin ? "You can pay your way, but one bad season would empty the chest." : F.net < 0 ? `You spend more than you earn, with gold for about ${F.goldRuns} seasons.` : "Your steady income covers your costs.";
   const R = (goldBad || thin ? BL.remedies(s, "gold").slice(0, 2) : []).concat(foodBad ? BL.remedies(s, "food").slice(0, 1) : []);
   const tap = r => `<button class="btn" ${Object.entries(r.tap).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}><b>${esc(r.title)}</b><span>${esc(r.line)}</span></button>`;
-  return `<div class="card" data-coin="${F.net}"><h2>Next season</h2><p class="small muted" style="margin:0 0 4px">Now: <b style="color:var(--ink)">${fmt(s.gold)}</b> gold, <b style="color:var(--ink)">${fmt(s.food)}</b> food</p>
-    <table class="estate"><thead><tr><th></th><th>Likely</th>${lord ? "<th>A bad one</th>" : ""}</tr></thead><tbody>
-      <tr><th scope="row">Gold</th><td>${sg(F.net)}</td>${lord ? `<td>${sg(F.bad.net)}</td>` : ""}</tr><tr><th scope="row">Food</th><td>${sg(F.food)}</td>${lord ? `<td>${sg(F.bad.food)}</td>` : ""}</tr></tbody></table>
+  return `<div class="card" data-coin="${F.net}"><h2>Next season</h2>
+    <table class="estate"><thead><tr><th></th><th>Now</th><th>Likely</th>${lord ? "<th>A bad one</th>" : ""}</tr></thead><tbody>
+      <tr><th scope="row">Gold</th><td>${fmt(s.gold)}</td><td>${sg(F.net)}</td>${lord ? `<td>${sg(F.bad.net)}</td>` : ""}</tr><tr><th scope="row">Food</th><td>${fmt(s.food)}</td><td>${sg(F.food)}</td>${lord ? `<td>${sg(F.bad.food)}</td>` : ""}</tr></tbody></table>
     <p class="small" style="margin:6px 0 0">${esc(say)}${foodBad ? ` Food lasts ${F.foodRuns < 1 ? "less than a season" : `${F.foodRuns} season${F.foodRuns === 1 ? "" : "s"}`}.` : ""}</p>
     ${lord ? `<p class="tiny dim" style="margin:4px 0 0">A bad one: ${esc(F.bad.why.join(", "))}. Not counting war or loot.${BL.lastGold(s) != null ? ` Last season: ${BL.lastGold(s) >= 0 ? "+" : "−"}${fmt(Math.abs(BL.lastGold(s)))} all in.` : ""}</p>` : ""}
     ${R.length ? `<div style="margin-top:8px">${R.map(tap).join("")}</div>` : ""}</div>`;

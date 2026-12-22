@@ -2,6 +2,28 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.7.0 • Two lives, played by hand (finished 22 Dec 2026, waiting for Renzio's "push it")
+Two lives played by hand through the real screens: a founder from nobody to warlord (six years), and a boy of seven who inherits a High Lord's realm and comes of age after it breaks. Everything below was found that way. No prices or income changed.
+**New**
+- **Let sellswords go.** The Treasury had advised it since 5.2 and nothing did it. Now a page (Treasury, or the company's own row): slide how many, see the gold and food saved a season. Free and at once; officers stay with ten men and the standard; hiring back costs the usual fee. `BL.letGo`, army.js.
+- **Home shows the next rank's needs** under the chapter goal until you're a lord, and "Next season" sits on the last action's result page.
+- Escorts also show the odds if they *are* attacked: an "Easy" escort was 74% in the fight itself, a "Likely" one 48%.
+**A child on the throne**
+- A ruler under 16 never fights: the best sword in the house goes instead (`BL.standIn`, trials.js), in every scene, and a threat's odds are that champion's.
+- The Envoy's bargain waits until they're grown. The great houses give the northern command to the house, and the regent signs.
+- What the last ruler did is told as theirs: old court cases, grudges, songs, officers' memories, council quarrels (`BL.ruledThen`, dynasty.js).
+- The funeral of a ruler buried with a named blade played up to three times. Once now.
+- The succession page says that half the renown was the old ruler's.
+**Money and food, fairly timed**
+- Food and healers are paid from the rents due that season, as wages were since 2.8.23. A lord with 3,000 gold of rents coming no longer starves his men for the timing.
+- Hunger and short wages cost men in proportion: it was 15% for one missing sack, and about 19% for being 7% short on wages.
+- The Treasury's "last season, all in" was wrong unless you'd done nothing that season (since 1.3.8).
+- Its advice on sellswords promised 7,414 gold off a wage bill of 7,125 (it counted brotherhoods who serve for nothing). It names what the page can save. The table shows what you have now beside what is coming.
+**Words that didn't match**
+- The eight court cases have titles, answers and results for each telling (a girl called Edda was "the boy"). Three captains no longer say the same sentence. Beasts don't hold people to ransom. One word for one chance everywhere. A trophy's button shows the renown it really pays.
+**Tests**: new `tests/plain.js` (22 rules from the two lives), one more each in `tests/steel.js` and `tests/cases.js`. Results in `docs/shared/NOW.md`.
+**For Renzio**: about 1 season in 4 brings four or more scenes in a row to a High Lord or King (1 in 11 for a captain). Left alone: is that rich, or too much?
+
 ## v5.6.0 • A map that changes with the world (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. No new rule modules; contains 5.3.0 to 5.5.0. No major art: that's Renzio's.
