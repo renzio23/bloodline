@@ -472,7 +472,7 @@ function succeed(s, k, cause, title, retire) {
   if (BL.onSucceed) BL.onSucceed(s, lines);   // v1.8.3: puppets wake, or wait for the heir's touch
   D.lastSucc = { lines, from: oldName, title, to: k.name };
   // clear the stage, as death does
-  s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$)/.test(q)); s.plan = null;
+  s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$|kept_heir)/.test(q)); s.plan = null;
   if (s.flow === "dead") s.flow = "act";
   X.openEvent(s, "succeeded");
   s.stop = s.stop || "event";
@@ -558,7 +558,7 @@ BL.courtSeason = function (s) { if (_cos) _cos(s); dynSeason(s); };
 BL.dynSeason = dynSeason;
 // a lord with a child in your hall won't rise against you
 const _troubleOk = BL.startTrouble;
-if (_troubleOk) BL.startTrouble = function (s, id, kind) { if (kind === "rebel" && s.dyn && s.dyn.wards.some(w => w.from === id)) return; return _troubleOk(s, id, kind); };
+if (_troubleOk) BL.startTrouble = function (s, id, kind) { const r = s.realm.hold[id]; if (kind === "rebel" && !r.unseating && (s.dyn && s.dyn.wards.some(w => w.from === id) || BL.quiet(s, r.lord))) return; return _troubleOk(s, id, kind); };
 
 /* ================= events ================= */
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
@@ -674,7 +674,7 @@ BL.breakBetrothal = function (s, id) {
   if (s.dyn.ties) s.dyn.ties = s.dyn.ties.filter(x => x !== h || BL.kids(s).some(y => y.married && y.married.house === h) || BL.kids(s).some(y => y.spouse && y.spouse.house === h));
   if (!W) return "The promise is broken."; W.op = clamp(W.op - 35, -100, 100); s.infamy += 3;
   chron(s, `Broke ${k.name}'s betrothal to House ${C.HOUSES[h].name}.`, true);
-  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.4 && chance(s, 0.3) && BL.declareWar) { BL.declareWar(s, h); return `You break the promise. House ${C.HOUSES[h].name} calls it what it is, an insult, and calls its banners.`; }
+  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.4 && !BL.bound(s, h) && chance(s, 0.3) && BL.declareWar) { BL.declareWar(s, h); return `You break the promise. House ${C.HOUSES[h].name} calls it what it is, an insult, and calls its banners.`; }
   return `You break the promise. House ${C.HOUSES[h].name} won't forget it (-35). +3 infamy.`;
 };
 function betrothWed(s, k) {

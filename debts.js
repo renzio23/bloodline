@@ -5,7 +5,7 @@
    cheaper. It can be called in for men, a peace, a silence or a voice instead of gold. It outlives both of you: heirs inherit
    what was signed. And your own paper can be bought by someone who hates you.
    No endless money: one loan a borrower, a few pages in the book, a flat fee, and nobody borrows without a need.
-   State: s.debts = { next, notes[], past[], cool{}, claims[], raised[], kind[], asked, matched, paper }. Optional on old saves. */
+   State: s.debts = { next, notes[], past[], cool{}, claims[], raised[], kind[], asked, matched }. Optional on old saves. */
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap } = X;
@@ -47,7 +47,7 @@ B.debtNeed = function (s, key) {
   const foe = p.h && (R.aiwars || []).map(w => w[0] === p.h ? w[1] : w[1] === p.h ? w[0] : null).find(Boolean);
   const broken = ids.find(id => (hold(id).scar || 0) >= 0.12), trouble = !p.h && hold(p.id).trouble;
   const poor = ids.filter(id => B.prosOf(s, id) < 35)[0];
-  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && s.year - k.born >= 16 && s.year - k.born < 40);
+  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 16 && s.year - k.born < 40);
   const turn = hash(key + Math.floor(s.turn / 8)) % 5;   // what a house wants changes every two years
   let k, why;
   if (foe) { k = "war"; why = `men and iron for the war with House ${HN(foe)}`; }
@@ -73,7 +73,7 @@ B.borrowers = s => B.debtKeys(s).filter(k => !busy(s, k)).map(k => B.debtNeed(s,
 B.debtRoom = s => C.DEBT.pages - peek(s).notes.length;
 B.lendWhy = (s, n) => B.debtRoom(s) <= 0 ? `Your clerks keep ${C.DEBT.pages} debts at a time. Settle one first.` : s.gold < n.ask ? `They need ${fmt(n.ask)} gold.` : "";
 const pledge = (s, p) => p.h ? landsOf(s, p).filter(id => !HD(id).seat && s.realm.hold[id].lord).sort((a, b) => B.steadyRent(s, b) - B.steadyRent(s, a))[1] || landsOf(s, p).find(id => !HD(id).seat && s.realm.hold[id].lord) : p.mine ? null : p.id;
-const youngest = (s, p) => p.h && !p.royal ? B.houseFamily(s, p.h).filter(k => /child|heir/.test(k.role) && !k.wed && s.year - k.born >= 5 && s.year - k.born < 16).sort((a, b) => b.born - a.born)[0] : null;
+const youngest = (s, p) => p.h && !p.royal ? B.houseFamily(s, p.h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 5 && s.year - k.born < 16).sort((a, b) => b.born - a.born)[0] : null;
 B.debtSecs = function (s, n) {
   const p = n.p, out = ["word"], kp = pledge(s, p), kid = youngest(s, p);
   if (kp) out.push("keep"); if (kid) out.push("child");
@@ -102,7 +102,8 @@ const noteOf = (s, id) => peek(s).notes.find(n => n.id === +id);
 function close(s, n, how, text) {
   const K = D(s); K.notes = K.notes.filter(x => x !== n); K.cool[n.key] = s.turn + C.DEBT.cool;
   K.past.unshift({ who: n.who, of: n.of, amt: n.amt, how, date: B.date(s), maker: n.maker, text: text || "" }); if (K.past.length > 16) K.past.pop();
-  if (n.kid) { const old = K.raised.find(x => x.name === n.kid.name && x.born === n.kid.born); if (s.turn - n.at >= 4 && !old) K.raised.push({ ...n.kid, h: n.h, kept: how === "kept" ? 1 : 0, by: s.hero.name }); }
+  if (n.kid) { const old = K.raised.find(x => x.name === n.kid.name && x.born === n.kid.born); if (how === "kept") { const c = old || (K.raised.push({ ...n.kid, h: n.h }), K.raised.at(-1)); Object.assign(c, { kept: 1, by: s.hero.name, at: s.turn, owed: n.owed, bond: 30 + Math.min(12, s.turn - n.at) }); delete c.over; }   // v5.2.1: a person from here on (kept.js)
+    else if (s.turn - n.at >= 4 && !old) K.raised.push({ ...n.kid, h: n.h, kept: 0, by: s.hero.name }); }
 }
 
 /* ================= will they pay? ================= */
@@ -121,7 +122,7 @@ B.debtOdds = function (s, n, secret) {
   return clamp(x, 0.05, 0.94);
 };
 B.debtWord = x => x >= 0.85 ? "Good for it" : x >= 0.65 ? "Likely to pay" : x >= 0.45 ? "Could go either way" : x >= 0.25 ? "Doubtful" : "Unlikely to pay";
-B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !n.kid && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
+B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !n.kid && !B.bound(s, p.h) && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
 
 /* ================= leverage: what a debt can be turned into ================= */
 B.debtCalls = function (s, n) {
@@ -131,10 +132,10 @@ B.debtCalls = function (s, n) {
   if (p.h) {
     const foe = (R.aiwars || []).map(w => w[0] === p.h ? w[1] : w[1] === p.h ? w[0] : null).find(Boolean);
     if (foe) add("cease", `Make them leave House ${HN(foe)} alone`, `Strike out ${fmt(half)}. The war stops, and both houses know who stopped it.`);
-    if (!p.royal) add("men", "Take it in men", `Strike out ${fmt(half)}. Their levies answer your banners for a year.`);
+    if (!p.royal) add("men", "Take it in men", `Strike out ${fmt(half)}. About ${fmt(Math.round(B.houseStrength(s, p.h) * 0.06))} of their men answer your banners for a year.`);
     if (!p.royal && s.title < 6 && s.dep && !(s.dep.acclaim && s.dep.acclaim[p.h])) add("voice", "Take it in a voice", `Strike out all of it. They'll name you when the realm picks a king.`, p.op < 0 ? "They'd need to dislike you less (opinion 0)." : "");
     const ally = B.alliesOf(s, p.h).find(a => R.houses[a] && R.houses[a].war);
-    if (ally) add("break", `End their alliance with House ${HN(ally)}`, `Strike out ${fmt(half)}. Your enemy stands alone.`);
+    if (ally) add("break", `End their alliance with House ${HN(ally)}`, `Strike out ${fmt(half)}. Your enemy loses them.`);
   } else if (p.mine) {
     add("men", "Take it in men", `Strike out ${fmt(half)}. Every man answers for a year, whatever ${he(p)} thinks of you.`);
     add("quiet", `Buy ${his(p)} silence`, `Strike out ${fmt(half)}. No demands, no plots, for three years.`);
@@ -167,7 +168,7 @@ function forgive(s, n) {
   return `You burn the page in front of ${n.who}. For a moment ${he(n)} can't find a word. ${cap(his(n))} children will hear about this.`;
 }
 // the pledge falls due: by law it's yours, but a proud house may still make you come and take it
-B.pledgeResist = function (s, n) { const p = B.debtor(s, n.key); if (!p) return 0; const their = p.h ? B.houseStrength(s, p.h) : s.realm.hold[p.id].levy, you = B.yourStrength(s); return clamp(0.12 + 0.55 * their / Math.max(1, their + you) - p.op / 300, 0.05, 0.75); };
+B.pledgeResist = function (s, n) { const p = B.debtor(s, n.key); if (!p || (p.h && B.bound(s, p.h))) return 0; const their = p.h ? B.houseStrength(s, p.h) : s.realm.hold[p.id].levy, you = B.yourStrength(s); return clamp(0.12 + 0.55 * their / Math.max(1, their + you) - p.op / 300, 0.05, 0.75); };
 function takePledge(s, n) {
   const r = s.realm.hold[n.keep], p = B.debtor(s, n.key), h = r && C.HOUSES[r.liege] ? r.liege : null;
   if (!r || !r.lord || r.liege === "you" || (n.h && r.liege !== n.h)) { close(s, n, "lost"); return `${hm(n.keep)} has changed hands since the ink dried. The pledge is worth nothing now.`; }
@@ -210,7 +211,7 @@ B.defenders = function (s, id) {
 };
 
 /* ================= a match of your making ================= */
-const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && s.year - k.born >= 16 && s.year - k.born < 50 && !k.fate);
+const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 16 && s.year - k.born < 50 && !k.fate);
 B.matchCost = (s, a, b) => Math.round((300 + (B.houseStrength(s, a) + B.houseStrength(s, b)) * 0.012) / 50) * 50;
 B.matchPairs = function (s) {
   if (!s.realm || !B.greatTrade(s)) return [];
@@ -277,7 +278,7 @@ function claimsSeason(s) {
       else { r.lord.owes = { to: s.house ? s.house.name : B.heroName(s), at: s.turn }; news(s, `${r.lord.name} takes ${hm(c.id)} from ${his(c)} own kin. House ${HN(c.h)} shrugs, and accepts ${his(c)} oath.`); chron(s, `Put ${r.lord.name} in ${hm(c.id)}, quietly.`); say(s, `${r.lord.name} holds ${hm(c.id)} now, sworn to House ${HN(c.h)}. A small wrapped key arrives with no letter.`); }
     } else {
       const known = chance(s, c.term === "friend" ? 0.35 : 0.65); news(s, `A rising of kin at ${hm(c.id)} is put down.`);
-      if (known) { W.op = clamp(W.op - 22, -100, 100); if (!W.war && !(W.truce > s.turn) && s.realm.liege !== c.h && chance(s, 0.25)) { W.war = 1; W.weary = 0; s.stop = s.stop || "war"; } }
+      if (known) { W.op = clamp(W.op - 22, -100, 100); if (!W.war && !(W.truce > s.turn) && !B.bound(s, c.h) && s.realm.liege !== c.h && chance(s, 0.25)) { W.war = 1; W.weary = 0; s.stop = s.stop || "war"; } }
       if (chance(s, 0.5) && s.realm.standouts && s.realm.standouts.length < 4) { const v = B.newCaptain(s, { bond: 55, skill: 5 }); v.name = c.name; v.sex = c.sex; v.ser = 1; s.realm.standouts.push(v); say(s, `${c.name} failed at ${hm(c.id)} and rode through the night to your gate with an arrow in the saddle. A sword for your service, if you want one.${known ? ` House ${HN(c.h)} knows who paid.` : ""}`); }
       else say(s, `${c.name} died under the gate of ${hm(c.id)}.${known ? ` House ${HN(c.h)} found your gold in ${his(c)} saddlebags${W.war ? ", and has gone to war over it" : ""}.` : " Nobody has asked where the gold came from."}`);
     }
@@ -298,7 +299,7 @@ function notesSeason(s) {
 }
 // A child raised at your table grows up, and one day sits in the high seat
 function raisedSeason(s) {
-  for (const c of s.debts.raised) { if (c.done || !c.h || !s.realm.houses[c.h]) continue; const p = B.debtor(s, "h:" + c.h); if (!p || bare(p.name) !== bare(c.name)) continue; c.done = 1; like(s, p, 35); say(s, `${p.name} rules House ${HN(c.h)} now. ${cap(he(p))} learned to read in your hall, and still writes the way your clerks taught ${him(p)}. (Opinion +35.)`); chron(s, `${p.name}, raised in this house for a debt, became head of House ${HN(c.h)}.`, true); }
+  for (const c of s.debts.raised) { if (c.done || c.kept || !c.h || !s.realm.houses[c.h]) continue; const p = B.debtor(s, "h:" + c.h); if (!p || bare(p.name) !== bare(c.name)) continue; c.done = 1; like(s, p, 35); say(s, `${p.name} rules House ${HN(c.h)} now. ${cap(he(p))} learned to read in your hall, and still writes the way your clerks taught ${him(p)}. (Opinion +35.)`); chron(s, `${p.name}, raised in this house for a debt, became head of House ${HN(c.h)}.`, true); }
 }
 const _rs = B.realmSeason;
 B.realmSeason = function (s) {
@@ -315,12 +316,12 @@ B.realmSeason = function (s) {
   }
   if (s.debts) { claimsSeason(s); notesSeason(s); raisedSeason(s); }
   // someone rides to you for gold, when there's gold to ask for
-  if (s.turn - peek(s).asked >= 6 && !s.queue.some(q => /^debt_/.test(q)) && B.debtRoom(s) > 0) {
-    const L = B.borrowers(s).filter(n => s.gold >= n.ask * 1.2); if (L.length && chance(s, 0.12)) { D(s).asked = s.turn; s.queue.push("debt_ask:" + L[hash(s.turn) % Math.min(4, L.length)].key.replace(":", "/")); }
+  if (s.turn - peek(s).asked >= 14 && !s.queue.some(q => /^(debt_|land_|kept_)/.test(q)) && B.debtRoom(s) > 0) {
+    const L = B.borrowers(s).filter(n => s.gold >= n.ask * 1.2); if (L.length && chance(s, 0.1)) { D(s).asked = s.turn; s.queue.push("debt_ask:" + L[hash(s.turn) % Math.min(4, L.length)].key.replace(":", "/")); }
   }
   // your own paper, bought by someone who'd enjoy owning you
-  if (s.dep && s.dep.loans.length && !peek(s).paper && !s.queue.some(q => /^paper_/.test(q)) && chance(s, 0.08)) {
-    const l = s.dep.loans.slice().sort((a, b) => b.owed - a.owed)[0], h = Object.keys(C.HOUSES).filter(h => B.houseHoldings(s, h).length && !s.realm.houses[h].war && s.realm.liege !== h && s.realm.houses[h].op < 5 && B.debtRents(s, { h }) > l.owed).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op)[0];
+  if (s.dep && s.dep.loans.length && !s.queue.some(q => /^paper_/.test(q)) && chance(s, 0.08)) {
+    const l = s.dep.loans.filter(l => !l.sealed).sort((a, b) => b.owed - a.owed)[0], h = l && Object.keys(C.HOUSES).filter(h => B.houseHoldings(s, h).length && !s.realm.houses[h].war && s.realm.liege !== h && s.realm.houses[h].op < 5 && B.debtRents(s, { h }) > l.owed).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op)[0];
     if (h && l.owed >= 300) s.queue.push(`paper_bought:${h}:${l.id}`);
   }
 };
@@ -343,16 +344,16 @@ const ev = o => { o.manual = 1; E.push(o); };
 const NK = s => String((s.evArg || [])[0] || "").replace("/", ":"), asked = s => B.debtNeed(s, NK(s)), due = s => noteOf(s, (s.evArg || [])[0]);
 ev({ id: "debt_ask", valid: s => { const n = asked(s); return !!n && !busy(s, NK(s)) && B.debtRoom(s) > 0 && s.gold >= n.ask; }, title: s => `${asked(s).p.name} asks for gold`,
   text: s => { const n = asked(s), p = n.p; return `${p.name} comes with only two riders, which tells you what this is about. ${cap(he(p))} needs ${fmt(n.ask)} gold: ${n.why}. "${p.royal ? "The crown never forgets a friend." : p.op >= 30 ? "I'd rather owe you than anyone." : "I've asked everyone else."}"`; },
-  choices: s => { const n = asked(s); if (!n) return [{ t: "Let it go", go: () => "" }]; return B.debtSecs(s, n).map(o => ({ t: `Lend it: ${o.name.toLowerCase()}`, hint: `${fmt(o.owed)} gold back in two years. ${o.desc}`, go: s2 => B.lend(s2, n.key, o.k) })).concat([{ t: "Send them away kindly", hint: "They'll find it somewhere else.", go: s2 => { D(s2).cool[n.key] = s2.turn + 6; like(s2, B.debtor(s2, n.key), -2); return `${n.p.name} finishes ${his(n.p)} wine, and is polite about it.`; } }]); } });
+  choices: s => { const n = asked(s); if (!n) return [{ t: "Let it go", go: () => "" }]; return B.debtSecs(s, n).map(o => ({ t: `Lend it: ${o.name.toLowerCase()}`, hint: `${fmt(o.owed)} gold back in two years. ${o.desc}`, go: s2 => B.lend(s2, n.key, o.k) })).concat([{ t: "Send them away kindly", hint: "They'll find it somewhere else.", go: s2 => { D(s2).cool[n.key] = s2.turn + 16; like(s2, B.debtor(s2, n.key), -2); return `${n.p.name} finishes ${his(n.p)} wine, and is polite about it.`; } }]); } });
 ev({ id: "debt_due", valid: s => !!due(s) && !!B.debtor(s, due(s).key) && !B.debtor(s, due(s).key).war, title: s => `${due(s).who} can't pay`,
   text: s => { const n = due(s), p = B.debtor(s, n.key), part = Math.round(n.owed * 0.4); return `${n.heir ? `"It was ${bare(n.heir)}'s debt," says ${n.who}. "Not mine."` : n.maker !== s.hero.name ? `"I owed ${n.maker}," says ${n.who}. "I don't see ${n.maker} here."` : p.op >= 30 ? `${n.who} can't look at you. "I thought the year would be better than it was."` : `${n.who} sends a clerk, and the clerk sends excuses.`} There's ${fmt(part)} gold on the table. ${cap(he(p))} owes ${fmt(n.owed)}.`; },
   choices: s => { const n = due(s); if (!n) return [{ t: "Close the book", go: () => "" }]; const p = B.debtor(s, n.key), part = Math.round(n.owed * 0.4), out = [];
     if (!n.ext) out.push({ t: "Give them a year", hint: `A tenth more, and they'll remember it kindly.`, go: s2 => { const x = noteOf(s2, n.id); x.owed = Math.round(x.owed * 1.1); x.due = s2.turn + 4; x.ext = 1; x.late = 0; like(s2, B.debtor(s2, x.key), 6); return `You push the coins back across the table. "Next year, then."`; } });
     if (n.sec === "keep") out.push({ t: `Take ${hm(n.keep)}`, hint: `It was pledged. ${B.pledgeResist(s, n) >= 0.45 ? "They may well fight for it." : B.pledgeResist(s, n) >= 0.25 ? "They might fight for it." : "They'll probably hand it over."}`, go: s2 => takePledge(s2, noteOf(s2, n.id)) });
-    if (n.sec === "child") out.push({ t: `Keep ${bare(n.kid.name).split(" ")[0]}`, hint: "The debt is closed. The child grows up yours, and their house won't dare move against you while you're both alive.", go: s2 => { const x = noteOf(s2, n.id), W = s2.realm.houses[x.h]; W.op = clamp(W.op - 15, -100, 100); W.truce = Math.max(W.truce || 0, s2.turn + 16); close(s2, x, "kept"); chron(s2, `Kept ${x.kid.name} of House ${HN(x.h)} for an unpaid debt.`, true); return `${bare(x.kid.name).split(" ")[0]} listens at the door, and doesn't cry until the horses have gone. By spring the kitchens are calling ${him(x.kid)} one of ours.`; } });
+    if (n.sec === "child") out.push({ t: `Keep ${bare(n.kid.name).split(" ")[0]}`, hint: `The debt is closed and the child is yours to raise. House ${HN(n.h)} won't go to war with you while you and ${bare(n.kid.name).split(" ")[0]} both live.`, go: s2 => { const x = noteOf(s2, n.id), W = s2.realm.houses[x.h]; W.op = clamp(W.op - 15, -100, 100); close(s2, x, "kept"); chron(s2, `Kept ${x.kid.name} of House ${HN(x.h)} for an unpaid debt.`, true); return `${bare(x.kid.name).split(" ")[0]} listens at the door, and doesn't cry until the horses have gone. By spring the kitchens are calling ${him(x.kid)} one of ours. (You'll find ${him(x.kid)} with your family, on the Court tab.)`; } });
     if (n.sec === "voice") out.push({ t: "Take their voice", hint: "They'll name you when the realm picks a king.", go: s2 => { const x = noteOf(s2, n.id); if (s2.dep) { s2.dep.acclaim = s2.dep.acclaim || {}; s2.dep.acclaim[x.h] = 1; } close(s2, x, "voice"); return `${x.who} signs a second paper, much shorter than the first.`; } });
     out.push({ t: `Take the ${fmt(part)} and close it`, hint: "Less than you gave. They go home relieved.", go: s2 => { const x = noteOf(s2, n.id); s2.gold += part; like(s2, B.debtor(s2, x.key), 8); close(s2, x, "settled"); return `+${fmt(part)} gold. You let the rest go, and see ${him(p)} breathe.`; } });
-    if (n.sec === "word") out.push({ t: "Read the name in every market", hint: "They'll hate you. Everyone else who owes you will pay.", go: s2 => { const x = noteOf(s2, n.id); D(s2).shamed = s2.turn + 12; like(s2, B.debtor(s2, x.key), -30); s2.renown += 4; s2.gold += part; close(s2, x, "shamed"); chron(s2, `Had ${x.who}'s broken word read in every market.`); news(s2, `Heralds read ${bare(x.who)}'s broken word aloud in every market.`); return `By the end of the month children are singing it. ${x.who} pays the ${fmt(part)} and doesn't speak your name again.`; } });
+    if (n.sec === "word") out.push({ t: "Read the name in every market", hint: "They'll hate you. For three years, everyone else who owes you is likelier to pay.", go: s2 => { const x = noteOf(s2, n.id); D(s2).shamed = s2.turn + 12; like(s2, B.debtor(s2, x.key), -30); s2.renown += 4; s2.gold += part; close(s2, x, "shamed"); chron(s2, `Had ${x.who}'s broken word read in every market.`); news(s2, `Heralds read ${bare(x.who)}'s broken word aloud in every market.`); return `By the end of the month children are singing it. ${x.who} pays the ${fmt(part)} and doesn't speak your name again.`; } });
     out.push({ t: "Forgive it", hint: "All of it, in front of witnesses.", go: s2 => forgive(s2, noteOf(s2, n.id)) }); return out; } });
 ev({ id: "debts_heir", valid: s => peek(s).notes.length > 0, title: "The dead hand's book",
   text: s => { const N = peek(s).notes, last = s.dyn.rulers.at(-2); return `Under ${last ? last.name.split(" ")[0] : "the old ruler"}'s pillow there was a small black book. ${N.map(n => `${n.who}: ${fmt(n.owed)} gold`).join(". ")}. ${N.length > 1 ? "All of them have" : `${bare(N[0].who)} has`} written to say how sorry they are. ${N.length > 1 ? "None of them" : "The letter doesn't"} mention${N.length > 1 ? "s" : ""} the money.`; },
@@ -361,14 +362,14 @@ ev({ id: "debts_heir", valid: s => peek(s).notes.length > 0, title: "The dead ha
     { t: "Burn the book at the funeral", hint: "Everything forgiven, in front of everyone.", go: s => { const N = s.debts.notes.slice(), t = N.reduce((a, n) => a + n.owed, 0); for (const n of N) forgive(s, n); s.renown += 10 + Math.min(20, N.length * 5); chron(s, `Burned the book of debts at the funeral: ${fmt(t)} gold.`, true); return "It burns slowly, being good paper. People who never met you will tell this story as if they'd been there."; } }] });
 const PH = s => (s.evArg || [])[0], PL = s => s.dep && s.dep.loans.find(l => l.id === +(s.evArg || [])[1]);
 const price = s => { const h = PH(s), old = B.sworn(s).find(id => s.realm.hold[id].was === h && s.realm.hold[id].lord.op < 60); return old ? { k: "keep", id: old, t: `${hm(old)} back` } : { k: "bow", t: "you, on foot, at their gate" }; };
-ev({ id: "paper_bought", valid: s => !!(PL(s) && C.HOUSES[PH(s)] && B.houseHoldings(s, PH(s)).length && !s.realm.houses[PH(s)].war), title: "Someone has bought your debt",
+ev({ id: "paper_bought", valid: s => !!(PL(s) && !PL(s).sealed && C.HOUSES[PH(s)] && B.houseHoldings(s, PH(s)).length && !s.realm.houses[PH(s)].war), title: "Someone has bought your debt",
   text: s => `A rider from House ${HN(PH(s))} asks to see you, and he's smiling. ${cap(C.BANK.name)} had a buyer for your paper. ${C.HOUSES[PH(s)].head} owns it now: ${fmt(PL(s).owed)} gold, due today. "${C.HOUSES[PH(s)].head.split(" ")[0]} ${bare(C.HOUSES[PH(s)].head).split(" ")[0]} isn't greedy," says the rider. "There's another way to settle it." They want ${price(s).t}.`,
   choices: s => { const h = PH(s), l = PL(s), P = price(s), drop = x => { x.dep.loans = x.dep.loans.filter(y => y.id !== l.id); }, W = x => x.realm.houses[h]; return [
     { t: `Pay it: ${fmt(l.owed)} gold`, req: s2 => s2.gold < l.owed ? "Not enough gold." : null, go: s2 => { s2.gold -= l.owed; drop(s2); return "You have it counted out in the smallest coins you own. It takes the rider until dark."; } },
     P.k === "keep" ? { t: `Give them ${hm(P.id)}`, hint: `${s.realm.hold[P.id].lord.name} goes with it. The debt is gone, and they're friendlier.`, go: s2 => { const r = s2.realm.hold[P.id]; r.liege = h; r.lord.opL = 60; drop(s2); W(s2).op = clamp(W(s2).op + 20, -100, 100); W(s2).truce = Math.max(W(s2).truce || 0, s2.turn + 8); chron(s2, `Gave ${hm(P.id)} back to House ${HN(h)} for a debt.`, true); return `Their banner goes up over ${hm(P.id)}. It was theirs once. That makes it worse.`; } }
       : { t: "Walk to their gate", hint: "The debt is gone, and two years' peace. The realm hears about it.", go: s2 => { const n = Math.min(12, Math.floor(s2.renown)); s2.renown -= n; drop(s2); W(s2).op = clamp(W(s2).op + 15, -100, 100); W(s2).truce = Math.max(W(s2).truce || 0, s2.turn + 8); return `It's a long road on foot, and they've told people which day. Someone's daughter gives you water. −${n} renown.`; } },
-    { t: `Buy it back through ${C.BANK.name}`, hint: `They add a quarter. Due in two years.`, go: s2 => { const x = s2.dep.loans.find(y => y.id === l.id); x.owed = Math.round(x.owed * 1.25); x.amt = x.owed; x.due = s2.turn + 8; return `The factor is terribly sorry about the misunderstanding. The new paper says it can't be sold.`; } },
-    { t: "Burn it under the rider's nose", hint: "It costs you your credit, and maybe a war. They'd be in the right.", go: (s2, H) => { drop(s2); s2.dep.credit = Math.max(0, s2.dep.credit - 30); s2.infamy += 5; W(s2).op = clamp(W(s2).op - 30, -100, 100); if (H.chance(s2, 0.4)) { W(s2).war = 1; W(s2).weary = 0; s2.stop = s2.stop || "war"; chron(s2, `House ${HN(h)} went to war over a burned debt.`, true); return "He watches it burn, bows, and goes home. The declaration arrives in the same handwriting."; } return "He watches it burn, bows, and goes home to report it. Everyone will hear about this. (+5 infamy)"; } }]; } });
+    { t: `Buy it back through ${C.BANK.name}`, hint: `They add a quarter. Due in two years, on paper that can't be sold again.`, go: s2 => { const x = s2.dep.loans.find(y => y.id === l.id); x.owed = Math.round(x.owed * 1.25); x.amt = x.owed; x.due = s2.turn + 8; x.sealed = 1; return `The factor is terribly sorry about the misunderstanding. The new paper says it can't be sold.`; } },
+    { t: "Burn it under the rider's nose", hint: B.bound(s, h) ? "It costs you your credit. They'd be in the right." : "It costs you your credit, and maybe a war. They'd be in the right.", go: (s2, H) => { drop(s2); s2.dep.credit = Math.max(0, s2.dep.credit - 30); s2.infamy += 5; W(s2).op = clamp(W(s2).op - 30, -100, 100); if (!B.bound(s2, h) && H.chance(s2, 0.4)) { W(s2).war = 1; W(s2).weary = 0; s2.stop = s2.stop || "war"; chron(s2, `House ${HN(h)} went to war over a burned debt.`, true); return "He watches it burn, bows, and goes home. The declaration arrives in the same handwriting."; } return "He watches it burn, bows, and goes home to report it. Everyone will hear about this. (+5 infamy)"; } }]; } });
 
 B._evmap = null;
 if (typeof module !== "undefined" && module.exports) module.exports = B;

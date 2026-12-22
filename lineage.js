@@ -81,7 +81,7 @@ register((s,offer)=>{
   if(s.title<4)return;
   for(const id of B.sworn(s)){
     const r=s.realm.hold[id],L=r.lord,a=L.service;
-    if(!a||a.honour||!a.battles||!home(s,id)||B.inField(s,id)||L.held)continue;
+    if(!a||a.honour||!a.battles||!home(s,id)||B.inField(s,id))continue;
     const group=`${name(id)} · ${a.depth?L.name+" brings the colours of "+a.founder:a.founder+" asks where the old company should muster"}. ${B.serviceText(a.record)}`;
     for(const muster of [true,false]){
       const cap=Math.max(0,C.HOLDINGS[id].levy-r.levy);

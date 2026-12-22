@@ -105,7 +105,7 @@ BL.realmSeason = function (s) {
   for (const h in R.houses) { const W = R.houses[h]; if (R.liege === h) continue; W.op = clamp(W.op - 0.25 * G.length, -100, 100); }
   for (const id of G) {
     if (!chance(s, 0.015)) continue;
-    const p = HD(id).prov, near = Object.keys(C.HOUSES).filter(h => { const W = R.houses[h], hp = C.HOUSES[h].prov; return W && !W.war && !(W.truce > s.turn) && R.liege !== h && !BL.crownHouse(s, h) && W.op < 10 && BL.houseStrength(s, h) > 3000 && (hp === p || (C.PROVINCES[hp] && C.PROVINCES[hp].adj.includes(p))); });
+    const p = HD(id).prov, near = Object.keys(C.HOUSES).filter(h => { const W = R.houses[h], hp = C.HOUSES[h].prov; return W && !W.war && !(W.truce > s.turn) && !BL.bound(s, h) && R.liege !== h && !BL.crownHouse(s, h) && W.op < 10 && BL.houseStrength(s, h) > 3000 && (hp === p || (C.PROVINCES[hp] && C.PROVINCES[hp].adj.includes(p))); });
     if (!near.length) continue;
     const h = near.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0], W = R.houses[h];
     W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);

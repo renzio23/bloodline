@@ -170,7 +170,7 @@ function crusadeSeason(s) {
   if (!isOpen(s) || !s.realm || s.pending) return; const U = RU(s), R = s.realm;
   if (U.crusadeT == null) U.crusadeT = s.turn;   // the clock starts at the reveal (or the first season this runs)
   if (U.crusade || s.turn - U.crusadeT < 8 || (U.crusadeBroken && s.turn < U.crusadeBroken) || !chance(s, 0.04)) return;
-  const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30); if (!join.length) return;
+  const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30 && !BL.bound(s, h)); if (!join.length) return;
   const seat = (BL.seatOf && BL.seatOf(s)) || BL.mineAll(s)[0]; if (!seat || R.threats.some(t => t.id === seat)) return;
   U.crusadeT = s.turn; for (const h of join) if (!R.houses[h].war) { R.houses[h].war = 1; R.houses[h].weary = 0; }
   const lead = join.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0], men = Math.round(join.reduce((a, h) => a + BL.houseStrength(s, h), 0) * 0.22);

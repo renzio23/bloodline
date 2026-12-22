@@ -150,7 +150,7 @@ BL.realmSeason = function (s) {
       const L = r.lord; let t = 48 + BL.lawOp(s) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
       if (L.kneeled) L.op -= 0.8;
-      if (L.op < 15 && !r.trouble && chance(s, L.kneeled ? 0.3 : 0.2)) startTrouble(s, id, "rebel");
+      if (L.op < 15 && !r.trouble && !BL.quiet(s, L) && chance(s, L.kneeled ? 0.3 : 0.2)) BL.startTrouble(s, id, "rebel");   // v5.2.1: through BL, so a ward in your hall counts here too
     }
   }
   // great houses drift toward neutral; wars wear them down
@@ -162,7 +162,7 @@ BL.realmSeason = function (s) {
   }
   const P = BL.provincesHeld(s).length, big = P + BL.mineAll(s).length / 8;
   if (big >= 1.5) for (const h in R.houses) {
-    const W = R.houses[h]; if (W.war || W.truce > s.turn || R.liege === h || C.HOUSES[h].crown) continue;
+    const W = R.houses[h]; if (W.war || W.truce > s.turn || R.liege === h || C.HOUSES[h].crown || BL.bound(s, h)) continue;
     W.op -= 0.5 * big;
     if (W.op < -40 && BL.houseStrength(s, h) > 3000 && chance(s, 0.04 * big)) { W.war = 1; W.weary = 0; news(s, `House ${C.HOUSES[h].name} declares war on ${BL.heroName(s)}.`); chron(s, `House ${C.HOUSES[h].name} declared war on you, afraid of how strong you've grown.`, true); say(s, `House ${C.HOUSES[h].name} has declared war on you. The realm is afraid of you.`); s.stop = s.stop || "war"; }
   }
@@ -187,6 +187,10 @@ function startTrouble(s, id, kind) {
   s.stop = s.stop || "trouble";
 }
 BL.startTrouble = startTrouble;
+// v5.2.1: a lord who gave their word to keep quiet (court, table, tombs, silence bought) asks for nothing, joins nothing and doesn't rise
+BL.quiet = (s, L) => !!L && L.held > s.turn;
+// ...and a house that promised never to go to war with you (kept.js fills this in)
+BL.bound = () => false; BL.boundText = () => "";
 // v2.8.24 (polish; a King with 40 sworn keeps had 7-20 troubles open at once, each waiting on him): a sworn lord rides against
 // bandits and raiders on his own land. About a third of the time a season he breaks them (sooner with more levies than they have);
 // you can still ride or send a lord to help (his opinion +6). Risings against you stay yours.
@@ -343,8 +347,10 @@ BL.defenders = function (s, id) {
   return { field, gar, q: (house ? house.q : 1) * (H.q || 1), gen: r.lord ? r.lord.gen : 5 };
 };
 BL.yourStrength = s => BL.men(s) + BL.musterTotal(s);
-function declareWar(s, h) {
+// yours: you chose this war. Without it the house is answering something, and a house bound to you doesn't (v5.2.1)
+function declareWar(s, h, yours) {
   const W = s.realm.houses[h]; if (W.war) return "";
+  if (!yours && BL.bound(s, h)) return " " + BL.boundText(s, h);
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }
   chron(s, `Went to war with House ${C.HOUSES[h].name}.`, true); news(s, `${BL.heroName(s)} goes to war with House ${C.HOUSES[h].name}.`);
@@ -399,7 +405,7 @@ ACT.trouble = function (s, o) {
 };
 ACT.war = function (s, o) {
   const id = o.target; const r = s.realm.hold[id]; if (!r || r.liege === "you") return;
-  let txt = declareWar(s, r.liege);
+  let txt = declareWar(s, r.liege, 1);
   const B = callBanners(s, !!o.pay, o.skip || null), D = BL.defenders(s, id);
   if (B.lines.length) txt += " " + B.lines.join(" ");
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
@@ -832,7 +838,7 @@ BL.sendCampaign = function (s, o) {
   if (BL.inField(s, o.lord)) return `${L.name} is already in the field.`;
   const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !BL.inField(s, id));
   if (R.campaigns.some(c => c.target.kind === o.target.kind && c.target.id === o.target.id)) return "Someone is already on that task.";
-  if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h).trim()); }
+  if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h, 1).trim()); }
   const co = o.co ? s.companies.find(c => c.id === o.co && c.captain) : null;
   const ward = o.wall && BL.wallById ? BL.wallById(s, o.wall) : null;
   if (ward && R.campaigns.some(c => c.wall === ward.id)) return `${ward.name} is already in the field.`;

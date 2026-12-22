@@ -76,14 +76,15 @@ function agendasSeason(s) {
       if (s.turn >= L.agenda.until) { L.op = clamp(L.op - 10, 0, 100); L.grudge = (L.grudge || 0) + 1; D.st.broken++; plog(s, `${L.name} gave up asking. ${cap(he(L))} won't forget.`); L.agenda = null; L.agendaCd = s.turn + 6; }
       continue;
     }
-    if ((L.agendaCd || 0) > s.turn || !chance(s, 0.025)) continue;
+    if ((L.agendaCd || 0) > s.turn || calm(s, L) || !chance(s, 0.025)) continue;
     const [kind, h] = agendaFor(s, id); L.agenda = { kind, h, at: s.turn, until: s.turn + 12 }; D.st.agendas++;
     plog(s, `${L.name} has asked for something: ${C.AGENDAS[kind].name.toLowerCase()}.`);
   }
 }
 
 /* ================= factions ================= */
-const disc = L => L.op < 42 || (L.grudge || 0) >= 2;
+const calm = (s, L) => BL.quiet(s, L);   // v5.2.1: "won't plot against you" means it
+const disc = (s, L) => !calm(s, L) && (L.op < 42 || (L.grudge || 0) >= 2);
 function factionPower(s, F) {
   const mine = BL.men(s) + BL.sworn(s).filter(id => !F.members.includes(id)).reduce((a, id) => a + (LORD(s, id).op >= 50 ? s.realm.hold[id].levy : 0), 0);
   const theirs = F.members.reduce((a, id) => a + (s.realm.hold[id] ? s.realm.hold[id].levy : 0), 0);
@@ -93,8 +94,8 @@ BL.factionPower = factionPower;
 BL.factionDemand = (s, F) => { const D = C.FACTIONS[F.kind].demand; return typeof D === "function" ? D(F.kind === "claimant" ? BL.kidById(s, F.kid) || { name: "your child" } : F.h) : D; };
 function factionsSeason(s) {
   const D = s.dep, R = s.realm;
-  D.factions = D.factions.filter(F => { F.members = F.members.filter(id => LORD(s, id) && disc(LORD(s, id)) || F.leader === id && LORD(s, id)); return F.members.length >= 2 && LORD(s, F.leader); });
-  const unhappy = BL.sworn(s).filter(id => disc(LORD(s, id)) && !D.factions.some(F => F.members.includes(id)));
+  D.factions = D.factions.filter(F => { F.members = F.members.filter(id => LORD(s, id) && (disc(s, LORD(s, id)) || F.leader === id && !calm(s, LORD(s, id)))); return F.members.length >= 2 && F.members.includes(F.leader); });
+  const unhappy = BL.sworn(s).filter(id => disc(s, LORD(s, id)) && !D.factions.some(F => F.members.includes(id)));
   if (unhappy.length >= 2 && D.factions.length < 2 && chance(s, 0.12)) {
     const kinds = [];
     if (["high", "crushing"].includes(R.laws.tax) || R.laws.levy === "heavy") kinds.push("liberty");
@@ -111,7 +112,7 @@ function factionsSeason(s) {
     }
   }
   for (const F of D.factions) {
-    for (const id of BL.sworn(s)) if (!F.members.includes(id) && disc(LORD(s, id)) && chance(s, 0.2) && !D.factions.some(G => G !== F && G.members.includes(id))) F.members.push(id);
+    for (const id of BL.sworn(s)) if (!F.members.includes(id) && disc(s, LORD(s, id)) && chance(s, 0.2) && !D.factions.some(G => G !== F && G.members.includes(id))) F.members.push(id);
     for (const id of F.members) if (id !== F.leader) LORD(s, id).op = clamp(LORD(s, id).op - 0.5, 0, 100);
     if (factionPower(s, F) >= 0.5 && s.turn - F.since >= 4 && !(F.cool > s.turn) && !s.queue.some(q => /^faction_ultimatum/.test(q))) { F.cool = s.turn + 8; s.queue.push("faction_ultimatum:" + F.id); }
   }
@@ -121,7 +122,7 @@ BL.factionsKnown = s => !!(s.court && s.court.seats.spymaster) || (s.hero.mind >
 function grantFaction(s, F) {
   const R = s.realm, D = s.dep;
   if (F.kind === "liberty") { R.laws.tax = ["high", "crushing"].includes(R.laws.tax) ? "normal" : "low"; if (R.laws.levy === "heavy") R.laws.levy = "normal"; }
-  if (F.kind === "war" && houseOk(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h);
+  if (F.kind === "war" && houseOk(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1);
   if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { BL.endWar(R.houses[F.h]); R.houses[F.h].truce = s.turn + 8; }
   if (F.kind === "claimant" && BL.kidById(s, F.kid)) BL.nameHeir(s, F.kid);
   for (const id of F.members) { const L = LORD(s, id); if (L) { L.op = clamp(L.op + 15, 0, 100); L.grudge = 0; } }

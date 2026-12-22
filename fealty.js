@@ -220,7 +220,7 @@ BL.wakePuppet = function (s, id, mode) {
     if (rem && R.houses[h] && !R.houses[h].war && !(BL.isAlly && BL.isAlly(s, h)) && chance(s, 0.5)) t += " " + BL.declareWar(s, h); }
   else if (where.go === "house") { const ids = BL.sworn(s).filter(x => R.hold[x].lord.kneeled === h).concat(id);
     for (const x of ids) { R.hold[x].liege = h; R.hold[x].lord.kneeled = 0; } L.head = h; R.houses[h].op = rem ? -50 : clamp(R.houses[h].op - 30, -100, 100);
-    if (rem || chance(s, 0.6)) { R.houses[h].war = 1; R.houses[h].weary = 0; }
+    if (!BL.bound(s, h) && (rem || chance(s, 0.6))) { R.houses[h].war = 1; R.houses[h].weary = 0; }
     t += ` ${where.t}.`; chron(s, `House ${HN(h)} broke its oath when ${L.name} woke.`, true); s.stop = s.stop || "war"; }
   else { if (K === "foe" && C.HOUSES[h]) L.wokeFrom = h; t += ` ${cap(he(L))} ${where.t}.`; }
   chron(s, `${L.name} woke${rem ? " and remembered" : ""}.`, rem);

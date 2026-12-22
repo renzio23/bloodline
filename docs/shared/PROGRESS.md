@@ -5,6 +5,7 @@
 ## Released
 - [x] **5.0.0**: honest actions and battle counts, minor rulers and inheritance fixed, portable saves, the Home seal, oaths that outlive their maker, winter petitions, regents who teach, royal service, northern aid, War and recruiting controls, searchable history, first phone redesign.
 - [x] **5.1.0**: seasonal woodcuts and heraldry, atlas lenses, Chronicle filters, grants by a child ruler, apprenticeships, a captain's company record surviving a land grant, disputed successions, postwar audience, hall endowments, the Wolfgap follow-up, inherited claims, royal guard roster.
+- [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
 
 ## 5.1.1 (released 22 Dec 2026)
 | | Built | Still to check |
@@ -25,7 +26,7 @@
 Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [x] release notes (HANDOFF), [x] changed screens at 360, 375 and 390 px, [x] full gate, [x] Renzio said "push it".
 
 ## Queue
-**5.2.0 Land, investment, rulership** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
+**5.2.0 Land, investment, rulership, released 22 Dec 2026; open boxes carry over** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
 - [x] Rent works priced by the town, about six seasons to earn back (`estates.js`). Before: median 1.8 seasons for a market, 0.1-0.2 for a mine, customs house or guild. `tests/coin.js`, `tools/coinsim.js prices`.
 - [ ] Construction, repair and inheritance hold up when owners, home or provinces change.
 - [x] Next season and a bad one in the Treasury, with reasons and up to three taps that fix it; Home warns. `tests/coin.js` (24 seasons, none off by more than 12% of the money moved), `tests/estate.js`.

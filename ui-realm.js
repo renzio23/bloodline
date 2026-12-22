@@ -125,7 +125,7 @@ function sheetKeep(s) {
   if (mine && !L && BL.seatOf && BL.seatOf(s) !== id) acts.push(`<button class="btn" data-a="moveseat" data-id="${id}"><b>Make it your seat</b><span>Your household moves here.</span></button>`);
   if (mine && !L && BL.grantables(s).includes(id)) acts.push(`<button class="btn" data-a="grantopen" data-id="${id}"><b>Grant it</b><span>To a knight of yours, a Pillar, your kin.</span></button>`);
   if(mine){
-    if(!fallen&&L?.service&&!L.service.honour&&L.service.battles&&!BL.inField(s,id)&&!L.held)acts.unshift(`<button class="btn" data-a="sheet" data-s="seal" data-shelf="Service" data-subject="${esc(HNm(id))}"><b>Decide the fate of the colours</b></button>`);
+    if(!fallen&&L?.service&&!L.service.honour&&L.service.battles&&!BL.inField(s,id))acts.unshift(`<button class="btn" data-a="sheet" data-s="seal" data-shelf="Service" data-subject="${esc(HNm(id))}"><b>Decide the fate of the colours</b></button>`);
     if(!L&&(r.foundation?.kind==="granary"||r.hall&&!r.foundation&&id===BL.seatOf(s))&&!BL.isFallen(s,id))acts.unshift(`<button class="btn" data-a="sheet" data-s="seal" data-shelf="Lands" data-subject="${esc(HNm(id))}"><b>${r.foundation?"Granary orders":"Endow the hall"}</b></button>`);
   }
   const relief=fallen&&BL.gloamActive(s)?BL.actions(s).find(x=>x.id==="gloam"):null;

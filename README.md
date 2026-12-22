@@ -1,6 +1,6 @@
 # Bloodline
 
-**v5.1.1 • Clear consequences.** Choices show what they really do before you make them. Exchange prisoners and make peace under a white flag, repair war damage, and let a master Pillar teach a junior. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
+**v5.2.0 • Money and power.** See next season's gold and food before it comes. Lend to named people and collect in more than gold. Grant land on your own terms, and build great works that bring people to your door. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
 
 A text-only medieval dynasty RPG for your phone. Start as a nobody at sixteen, make a secret pact for forbidden power, and climb from sellsword to lord to king, while an army of the dead waits in the dark for your call. When you die, you carry on as your heir. There is no ending.
 
