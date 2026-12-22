@@ -6,7 +6,7 @@
 - [x] **5.0.0**: honest actions and battle counts, minor rulers and inheritance fixed, portable saves, the Home seal, oaths that outlive their maker, winter petitions, regents who teach, royal service, northern aid, War and recruiting controls, searchable history, first phone redesign.
 - [x] **5.1.0**: seasonal woodcuts and heraldry, atlas lenses, Chronicle filters, grants by a child ruler, apprenticeships, a captain's company record surviving a land grant, disputed successions, postwar audience, hall endowments, the Wolfgap follow-up, inherited claims, royal guard roster.
 
-## 5.1.1 (in progress)
+## 5.1.1 (release candidate, waiting for Renzio)
 | | Built | Still to check |
 |---|---|---|
 | [x] | Gift and jewel previews (`arms.js` `kitWarmth`, `intrigue.js` `jewelEffect`) | closeout-phone: captains and councillors leaked a hidden greedy streak, fixed; caps hold |
@@ -22,7 +22,7 @@
 | [x] | Trial odds and stakes (`trials.js` `trialChance`, `world.js` `recordHeadFate`) | decisions covers refusal, hires, First Pillar death, stale reload, namesakes |
 | [x] | Peace under a white flag (`realm.js` `whitePeace`) | decisions + treaty passed; see NOW.md |
 
-Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [x] release notes (HANDOFF), [ ] art at 360, 375 and 390 px, [ ] full gate, [ ] permission from Renzio.
+Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [x] release notes (HANDOFF), [x] changed screens at 360, 375 and 390 px, [x] full gate, [ ] permission from Renzio.
 
 ## Queue
 **5.2.0 Land, investment, rulership** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
