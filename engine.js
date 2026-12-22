@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "5.3.0";
+BL.VERSION = "5.3.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -222,7 +222,7 @@ function afterPending(s) {
 }
 /* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
    back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
-const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "st_village", "st_watch", "hr_rival"]);
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "hr_rival"]);
 const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
 const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
 function waits(s, q) {
@@ -1140,8 +1140,9 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   // v2.8.6 (Renzio: "I knew their army was way bigger but why was the odds still even?"): weigh your men by the ground, the way the
   // battle does (cavalry at 0.7 in a pass), and their spearmen's edge against a charge in the first two rounds
   const T = C.TERRAIN[(C.PLACES[c.place] || {}).terrain] || {}, list = cos ? s.companies.filter(x => cos.includes(x.id)) : s.companies;
+  const kn = BL.jobKinds ? BL.jobKinds(c, sub * clamp(share, 0.1, 1)) : null, bn = x => kn ? BL.knackMult(x, kn) * BL.stdMult(x) : 1;   // v5.3.1
   const pOf = x => x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * C.VETERANCY[BL.vet(x)].mult * (TI[x.id] && cos ? 0.9 : 1);
-  const raw = list.reduce((a, x) => a + pOf(x), 0), ground = list.reduce((a, x) => a + pOf(x) * (T[C.UNITS[x.type].cls] || 1), 0);
+  const raw = list.reduce((a, x) => a + pOf(x), 0), ground = list.reduce((a, x) => a + pOf(x) * (T[C.UNITS[x.type].cls] || 1) * bn(x), 0);
   const cavShare = sub ? list.filter(x => C.UNITS[x.type].cls === "cav").reduce((a, x) => a + x.men, 0) / Math.max(1, list.reduce((a, x) => a + x.men, 0)) : 0;
   const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
   const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
@@ -1292,8 +1293,9 @@ BL.roundChoices = function (s) {
       add("hold_line", "Hold the line", "Let them go and keep your formation.");
       return out;
     }
-    add("commit", "Commit the reserves", "Throw everything in now. Less left for the end.");
-    add("reserve", "Hold the reserves", "Weather the clash; keep fresh men for the end.");
+    const held = b.you.units.find(u => u.back);   // v5.3.1: a company you named
+    add("commit", held ? `Send in ${held.name}` : "Commit the reserves", held ? "Everything in, now, and them with it. Less left for the end." : "Throw everything in now. Less left for the end.");
+    add("reserve", held ? `Keep ${held.name} back` : "Hold the reserves", held ? "Weather the clash without them. They come in fresh at the end, or cover you if it breaks." : "Weather the clash; keep fresh men for the end.");
     if (b.tYou === "feigned") add("feign", "Feign flight", "Your cavalry pretends to break. If they chase, turn and crush them.");
     if (!BL.minor(s) && b.them.champion && !b.duel && !b.champDead) add("duel", "Challenge their champion", `${cap(b.them.champion.name)} rides along their line. Fight them yourself.`, s.hero.hp > BL.maxHp(s) * 0.4);
   } else {
@@ -1325,11 +1327,13 @@ function sideStrength(s, b, side, who) {
   const other = who === "you" ? b.them : b.you, spear = b.round <= 2 ? 1 + 0.25 * Math.min(1, shareOf(other, "cav") / 0.3) : 1, noLine = shareOf(side, "inf") < 0.25 ? 0.8 : 1;
   for (const u of side.units) {
     if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
+    if (u.back) continue;   // v5.3.1: held in reserve, behind the hill
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
     if (u.plate && T.plate) p *= T.plate;
     if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.honour && b.start && b.start.them > b.start.you) p *= 1.08;   // v5.3.0: a company that carries a dead captain's name
-      if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; } }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
+      if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; }
+      if (BL.knackMult) p *= BL.knackMult(c, BL.battleKinds(b)) * BL.stdMult(c) * BL.lineMult(s, b, u); }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
     st += p;
   }
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
@@ -1349,6 +1353,7 @@ function resolveRound(s, b, choice) {
       notes.push(`${u.name} turn their spears on you!`);
     }
   }
+  if (b.post && b.post.res && !b.post.used && choice !== "withdraw" && (r === 3 || (r === 2 && choice === "commit"))) BL.sendReserve(s, b, r === 3 ? "late" : "");   // v5.3.1
   // their choice
   let ai = r === 1 ? (shareOf(b.them, "arch") > 0.08 && chance(s, 0.5) ? "loose" : (b.att === "you" ? "hold" : "advance")) : r === 2 ? wpick(s, [["commit", 1], ["reserve", 1]]) : "press";
   if (r === 2 && !b.theirFeint && choice !== "summon" && choice !== "duel") {
@@ -1419,7 +1424,7 @@ function resolveRound(s, b, choice) {
   // v1.5: skeletons stand in the line and take the blows meant for your men; ghouls terrify
   const R = b.summoned && b.hRole, hold = R ? clamp(R.sk / Math.max(1, sY), 0, 0.45) : 0, dread = R ? Math.min(10, 40 * R.gh / Math.max(1, sY)) : 0;
   const lY = (0.008 + 0.045 * sig(-x * 1.8)) * (1 - hold), lT = 0.008 + 0.045 * sig(x * 1.8);
-  lose(b.you, lY); lose(b.them, lT);
+  lose(b.you, lY, r); lose(b.them, lT);
   b.morale.you -= (6 + 12 * sig(-x)) * (1 - hold * 0.6); b.morale.them -= 6 + 12 * sig(x) + dread;
   const tone = x > 0.6 ? "You get much the better of it." : x > 0.1 ? "You edge it." : x > -0.1 ? "Neither side gives." : x > -0.6 ? "They edge it." : "They get much the better of it.";
   b.log.push(`${["", "The opening", "The turning point", "The decision"][r]}: ${notes.join(" ")} ${tone}`.replace(/\s+/g, " "));
@@ -1434,7 +1439,7 @@ function resolveRound(s, b, choice) {
 }
 function avgInfDiscipline(b) { const inf = b.you.units.filter(u => !u.hero && C.UNITS[u.type] && C.UNITS[u.type].cls === "inf"); if (!inf.length) return 1; return inf.reduce((a, u) => a + u.q * u.vet, 0) / inf.length; }
 function avgDiscipline(s, b) { const cav = b.you.units.filter(u => !u.hero && C.UNITS[u.type].cls === "cav"); if (!cav.length) return 1; return cav.reduce((a, u) => a + u.q * u.vet, 0) / cav.length; }
-function lose(side, frac) { for (const u of side.units) if (!u.hero) u.men = Math.max(0, Math.round(u.men * (1 - frac))); }
+function lose(side, frac, r) { for (const u of side.units) if (!u.hero && !u.back) u.men = Math.max(0, Math.round(u.men * (1 - Math.min(0.9, frac * (u.van && r <= 2 ? C.VAN_LOSS : 1))))); }
 function endBattle(s, b, res, pursue) {
   b.phase = "done"; b.result = res;
   if (res === "won") {
@@ -1445,7 +1450,9 @@ function endBattle(s, b, res, pursue) {
     if (butcher) { s.infamy += 1; b.log.push("Your butchers ride down the fleeing without mercy."); }
     b.log.push(pursue ? "They break and run. You ride them down." : "They break and run.");
   } else if (res === "lost") {
-    lose(b.you, rf(s, 0.08, 0.16) + 0.08 * Math.min(1, shareOf(b.them, "cav") / 0.25)); b.log.push("Your line breaks. Men run for their lives.");
+    const back = b.you.units.find(u => u.back), hurt = rf(s, 0.08, 0.16) + 0.08 * Math.min(1, shareOf(b.them, "cav") / 0.25);   // v5.3.1: a reserve that never fought covers the rest
+    lose(b.you, hurt * (back ? 0.4 : 1)); b.log.push("Your line breaks. Men run for their lives.");
+    if (back) { b.cover = 1; delete back.back; back.men = Math.max(1, Math.round(back.men * (1 - Math.min(0.5, hurt * 1.5)))); b.log.push(`${cap(back.name)} come down to the road and stand across it until everyone else is past.`); }
   } else if (res === "withdrew") { lose(b.you, rf(s, 0.01, 0.04)); b.log.push("You pull back in good order and leave them the field."); }
   b.pursued = !!pursue;
   finishBattle(s, b);

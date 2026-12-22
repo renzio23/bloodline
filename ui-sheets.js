@@ -657,15 +657,15 @@ function prosRow(s, id, mine) {
   return `<dt>Prosperity</dt><dd data-pros="${Math.round(p)}">${Math.round(p)} · ${esc(BL.prosTier(p))} <span class="dim">(rents ×${BL.prosMult(s, id).toFixed(2)})</span>${mine ? `<div class="small muted">${dir === "steady" ? "Steady" : `${cap1(dir)} toward ${Math.round(T)}`}: ${esc(why)}.</div>` : dir !== "steady" ? ` <span class="dim">${dir}</span>` : ""}</dd>`;
 }
 function boardLeaders(s) {
-  const L = [{ k: "you", name: BL.minor(s)?"Regency":"You", sub: s.dyn?.regent?.who||s.hero.name }];
+  const L = [{ k: "you", full: "you", name: BL.minor(s)?"Regency":"You", sub: s.dyn?.regent?.who||s.hero.name }];
   // v1.8.5 (Renzio): one style for every leader chip: the name first, then their post
-  for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) { const post = lab2(p.by); L.push({ k: "by:" + p.by, name: short(p.name), sub: /Pillar/.test(post) ? post : post.charAt(0).toLowerCase() + post.slice(1), skill: p.skill, sword: p.sword, traits: [], who: p }); }
+  for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) { const post = lab2(p.by); L.push({ k: "by:" + p.by, full: p.name, name: short(p.name), sub: /Pillar/.test(post) ? post : post.charAt(0).toLowerCase() + post.slice(1), skill: p.skill, sword: p.sword, traits: [], who: p }); }
   for (const c of freeC(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp))
-    L.push({ k: "co:" + c.id, name: shortK(c.captain.name), sub: (c.captain.acting ? "lieutenant · " : "captain · ") + (s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase()), skill: BL.cmdOf(c.captain), sword: c.captain.sword, traits: c.captain.known || [], co: c });
+    L.push({ k: "co:" + c.id, full: c.captain.name, name: shortK(c.captain.name), sub: (c.captain.acting ? "lieutenant · " : "captain · ") + (s.title >= 4 ? (c.band ? grpName(s, c.band).replace(/^the /, "") : c.house ? "household" : "sellsword") : kindName(c).toLowerCase()), skill: BL.cmdOf(c.captain), sword: c.captain.sword, traits: c.captain.known || [], co: c });
   return L;
 }
 // v1.7.8 (Renzio): lieutenants can ride as co-commanders (behind "+ lieutenants"); they lead only the men at home while their captain is out
-function boardLts(s) { const L = []; for (const c of freeC(s)) (c.lts || []).forEach((l, i) => { if (!BL.hurt(s, l)) L.push({ k: `lt:${c.id}:${i}`, name: shortK(l.name), sub: "lieutenant · " + kindName(c).toLowerCase(), skill: l.skill || 1, sword: l.sword, traits: l.known || [], lt: 1 }); }); return L; }
+function boardLts(s) { const L = []; for (const c of freeC(s)) (c.lts || []).forEach((l, i) => { if (!BL.hurt(s, l)) L.push({ k: `lt:${c.id}:${i}`, full: l.name, name: shortK(l.name), sub: "lieutenant · " + kindName(c).toLowerCase(), skill: l.skill || 1, sword: l.sword, traits: l.known || [], lt: 1 }); }); return L; }
 function boardLead(s) {
   const L = boardLeaders(s), cur = L.find(x => x.k === V.lead); if (cur) return cur;
   const first = s.contracts[0], youOk = first && !BL.canLead(s, "contracts", { id: first.id });
@@ -706,6 +706,13 @@ function jobForecast(s, c, A) {
   if (!F.men) return "";
   return `Likely ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
 }
+// v5.3.1: orders of march by name. Whoever can't go is named, with the reason, and nobody takes their place.
+function rosterRow(s) {
+  const L = BL.rosters(s), on = V.rost && L.find(r => r.n === V.rost.n);
+  return `<label class="lab" style="margin-top:10px">Orders of march</label><div class="row" style="flex-wrap:wrap;gap:6px">${L.map(r => `<button class="chip${on === r ? " on" : ""}" data-a="reuseMen" data-n="${r.n}">${esc(r.name)}</button>`).join("")}${L.length < 3 && !V.rostNew ? `<button class="chip" data-a="rostnew">Keep this one…</button>` : ""}</div>
+    ${V.rostNew ? `<div class="row" style="margin-top:6px"><input id="rostName" maxlength="24" placeholder="The wall party" aria-label="Name this order of march" style="flex:1;min-width:0"><button class="btn" data-a="rememberMen"><b>Keep</b></button></div>` : ""}
+    ${on ? `<div class="note" style="margin-top:6px">${V.rost.miss.length ? `<p class="small" style="margin:0 0 4px"><b>Not as you left it</b></p>${V.rost.miss.map(m => `<p class="small" style="margin:2px 0">${esc(cap1(m))}.</p>`).join("")}<p class="tiny dim" style="margin:4px 0 0">Nobody has been put in their place.</p>` : `<p class="small" style="margin:0">Everyone is here.</p>`}<div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-a="rememberMen" data-n="${on.n}">Change it to what's set now</button><button class="chip" data-a="rostdrop" data-n="${on.n}">Forget it</button></div></div>` : ""}`;
+}
 function contractBoard(s) {
   const A = boardArmy(s), F = freeC(s), lead = A.lead, men = Object.values(A.send).reduce((a, n) => a + n, 0);
   // v1.6.9 (Renzio: "why do the captains have archers, cavalry?"): the word is the company they captain, the number their command skill
@@ -729,7 +736,7 @@ function contractBoard(s) {
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}${k.cos.some(c => drilledFree(s, c)) ? ` <span class="dim">· drilled: short jobs only, -10%</span>` : ""}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
-  mh += `<div class="row"><button class="btn" data-a="rememberMen">Save numbers</button>${s.roster?'<button class="btn" data-a="reuseMen">Recall numbers</button>':""}</div><p class="tiny">Company headcounts only. Choose officers separately. No substitutes.</p>`;
+  mh += rosterRow(s);
   mh += `<div id="fchips">${fchips(s, A.send)}</div>`;
   mh += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const nCo = A.on.length;

@@ -74,6 +74,7 @@ function resolvePending(s, smart) {
         const pref = ["spearhead", "gravetide", "bonewall", "hammer", "feigned", "pass", "shieldwall", "line"];
         const t = smart ? pref.map(x => T.find(y => y.id === x)).find(Boolean) : pickR(T);
         BL.battleSetup(s, "tactic", t.id);
+        if (BL.lineOpen && BL.lineOpen(s) && Math.random() < (smart ? 0.3 : 0.6)) { const r = pickR(["van", "res", "same"]), L = r === "same" ? [] : BL.lineRows(s, r).filter(x => !x.why); if (r === "same") BL.sameLine(s); else if (L.length) BL.setLine(s, r, pickR(L).id); }   // v5.3.1
         if (smart || Math.random() < 0.5) BL.battleSetup(s, "scout");
         if (!smart && Math.random() < 0.05) BL.battleSetup(s, "withdraw"); else BL.battleSetup(s, "begin");
       } else if (p.phase === "done") BL.battleContinue(s);

@@ -160,7 +160,7 @@ function pBattle(s, b) {
     const opts = BL.tacticOptions(s);
     h += liveDiagram(s, b) + armies + `<div class="card"><h2>The plan <span class="dim small">· formation</span></h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}${o.ok && !b.known ? riskHint(s, b, o.id) : ""}</span></button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
       return ok.map(tb).join("") + (no.length ? fold("btac-no", `<span class="small dim">${no.length} you can't use here</span>`, no.map(tb).join(""), "row-fold") : ""); })()}</div>
-    <div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
+    ${lineCard(s, b)}<div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Learn their formation and true numbers."}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
     <button class="btn primary center" data-a="bbegin"><b>Sound the advance</b></button>`;
   } else if (b.phase === "done") {
@@ -177,6 +177,16 @@ function pBattle(s, b) {
     ${V.sumOpen === "battle" ? summonPanel(s, "battle") : ""}${V.sumOpen === "battle" ? "" : BL.roundChoices(s).map(c => `<button class="btn ${c.id === "summon" || c.id === "wraiths" ? "hollow" : c.id === "firestorm" ? "fire" : ""}" data-a="bround" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
   }
   return h;
+}
+// v5.3.1: who has the van, who waits. Naming nobody is the battle as it always was.
+function lineCard(s, b) {
+  if (!BL.lineOpen || !BL.lineOpen(s)) return ""; const P = b.post || {}, nm = id => { const c = s.companies.find(c => c.id === id); return c ? c.name : ""; };
+  // one row a company, the van and the reserve beside it, so an army of eight still fits
+  const V1 = BL.lineRows(s, "van"), R1 = BL.lineRows(s, "res"), chip = (post, r, t) => `<button class="chip${r.on ? " on" : ""}" data-a="bline" data-p="${post}" data-id="${r.id}" aria-pressed="${r.on}" ${r.why ? "disabled" : ""} style="margin:0">${t}</button>`;
+  const rows = V1.map((v, i) => { const r = R1[i], no = v.why && r.why ? v.why : v.why && /hurt|lead/i.test(v.why) ? v.why : ""; return `<div class="hrow small" style="margin:6px 0"><span class="grow"><b>${esc(v.name)}</b> <span class="dim">${fmt(v.men)}${v.who ? ` · ${esc(shortK(v.who))}` : ""}${no ? ` · ${esc(no.replace(/\.$/, "").toLowerCase())}` : v.knack ? " · born to it" : v.proud ? " · wants the van" : ""}</span></span>${chip("van", v, "Van")} ${chip("res", r, "Reserve")}</div>`; }).join("");
+  const L = !b.post && BL.lineLast(s), sum = b.post ? `${P.van ? `<b>${esc(nm(P.van))}</b> in the van` : ""}${P.van && P.res ? ", " : ""}${P.res ? `<b>${esc(nm(P.res))}</b> held back` : ""}` : `<span class="dim">everyone together</span>`;
+  return fold("bline", `<span>The line: ${sum}</span>`, `${L ? `<button class="chip" data-a="blast" style="margin-top:6px">Same as last time: ${esc([L.use.van && `${nm(L.use.van)} in the van`, L.use.res && `${nm(L.use.res)} held back`].filter(Boolean).join(", "))}</button>` : ""}
+    <p class="tiny dim" style="margin:8px 0 2px">The van hits harder and bleeds more. The reserve stays safe, and hits hardest at the end. ${ibtn("i-line")}</p>${itxt("i-line", "Van: hits a quarter harder until the end, loses nearly twice the men, and risks its captain. Proud captains mind being passed over for lesser ones. Reserve: safe until sent in. Early, they're just more men; at the end they hit nearly twice as hard. If the day is lost first, they cover the retreat.")}${rows}`, "bdfold");
 }
 function liveDiagram(s, b) {
   return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, concealed: b.phase === "setup" && !b.known, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);

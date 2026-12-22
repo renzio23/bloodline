@@ -94,7 +94,7 @@ BL.stormOdds = function (s) {
   const S2 = SI(s); if (!S2) return null; const id = S2.target, D = BL.defenders(s, id);
   const away = BL.awayCompanies ? BL.awayCompanies(s) : [];
   const q = D.q * C.WALLS[BL.wallsOf(s, id)].storm * BL.stormMult(s, id);
-  const mine = s.companies.filter(c => c.men > 0 && !away.includes(c.id)).reduce((a, c) => a + c.men * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult, 0)
+  const mine = s.companies.filter(c => c.men > 0 && !away.includes(c.id)).reduce((a, c) => a + c.men * C.UNITS[c.type].power * C.GEAR[c.gear].mult * C.VETERANCY[BL.vet(c)].mult * (BL.knackMult ? BL.knackMult(c, ["walls"]) * BL.stdMult(c) : 1), 0)
     + BL.heroWorth(s) + S2.levies.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);
   const theirs = Math.max(1, S2.gar * 0.95 * q), ratio = mine / theirs;
   const win = clamp(Math.round(100 / (1 + Math.pow(ratio * 1.147, -2.65))), 1, 99);   // fitted to the real storm (tools/oddsim.js; v5.3.0: refitted, it was 4 to 8 points too low)
