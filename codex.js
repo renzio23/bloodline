@@ -40,7 +40,9 @@ const PAGES = [
   { id: "rents", topic: "land", title: "Rents", met: lord, lines: s => [
     "A keep's rent each season = its base (its own gold, or 30-40% of its full levies) × its people (how full its levies are) × trouble × every factor below. Each keep's page shows its own sum.",
     "Factors: " + (BL.RENT || []).map(x => typeof x.name === "string" ? x.name : x.key === "land" ? "The land" : x.key === "guild" ? "A guild" : x.key === "trade" ? "A customs house or wool hall" : "Prosperity").join(", ") + ".",
-    `Your demesne: keeps you hold yourself pay half again (×${C.RENT_MULT || 1.5}). A keep under a sworn lord pays you 12% tribute, if their opinion of you is 25 or more.`] },
+    `Your demesne: keeps you hold yourself pay half again (×${C.RENT_MULT || 1.5}). A keep under a sworn lord pays you 12% tribute, if their opinion of you is 25 or more.`,
+    "Land you grant can be held on other terms. By the sword: no dues, every man. By the purse: a third of the rents, half the men. By the blood: the usual dues, and the family stands by your heir.",
+    "Markets, mines, customs houses, wool halls and the merchants' and weavers' guilds raise rents by a share, so their price grows with the town: about six seasons of what they add."] },
   { id: "opinion", topic: "court", title: "Your lords' opinion", met: s => lord(s) && BL.sworn(s).length > 0, lines: s =>
     (C.OP_TIERS || []).map(t => `${t.name}${t.at > -999 ? ` (${t.at}+)` : ""}: ${t.does}`) },
   { id: "prosper", topic: "land", title: "Prosperity", met: s => lord(s) && !!BL.prosOf, lines: s => [

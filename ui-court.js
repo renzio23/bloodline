@@ -799,6 +799,7 @@ function sheetGrant(s) {
       <p class="small" style="margin:6px 0">${esc(C.TENURES[ten].desc)}</p>
       ${estateTable(s,terms,true)}
       ${hand?`<p class="small">${hand>=5?"A gift people will talk about for years":"Your people will notice"}: +${hand} renown, and every captain and Pillar warms to you (+${hand}).</p>`:""}
+      ${ten==="sword"&&hand>=2?`<p class="small">Armed out of these rents, their men fight about ${Math.round(hand*4)}% better than ordinary levies.</p>`:""}
       <p class="small muted">The terms pass to ${selected.kind==="kin"?"your kin's":"the lord's"} heirs. Once in each lord's life you can ask for an aid in gold.</p>
       ${guard?`<p class="small">${guard.keeper?"First Pillar falls vacant. ":""}${postChange(s,guard,"release")}</p>`:""}
       <button class="btn primary center" data-a="grantseal" data-who="${esc(selected.id)}"><b>Seal the grant</b></button>

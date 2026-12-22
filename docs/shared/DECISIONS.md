@@ -26,6 +26,11 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 5.0 A charter names its ruler, holding and signatory, and ends with tenure or the first succession.
 - 5.0 Secrets are known only by real witnesses; a private memory needs a source; missing history stays unknown.
 - 5.1 Royal legends are `BL.crownLegends`; `BL.kingsWall` also holds ordinary knights. Seven seats don't mean seven legends. They can be inspected, not recruited.
+- 5.2 Works that multiply rents (market, mine, customs house, wool hall, merchants' and weavers' guilds) cost about six seasons of what they add in that town in an ordinary year. War, fire and strikes don't make them cheaper. Buildings already standing are untouched; poor keeps pay the old price.
+- 5.2 A grant has terms, and they pass to the lord's heirs: custom (12% dues), sword (no dues, every man from opinion 25, better armed the richer the land), purse (a third of rents, half the men), blood (usual dues, and they stand by your heir first). One aid in gold per lord's life. Giving away a rich keep warms every captain and Pillar.
+- 5.2 Lending is power, not income: flat fees under the bank's, one debt a borrower, four at a time, borrowers only when there's a real need. Lending flat out for 25 years makes 0-2% of rents (`tools/coinsim.js lend`). Keep it that way.
+- 5.2 Debts name their maker and borrower, and pass to both sides' heirs. A debtor thinks twice before war, unless the debt is big enough that war is cheaper.
+- 5.2 Great works give no gold and no percentage. They bring a named person or a case about once a year, and you choose.
 - 5.1.1 Gifts: ordinary +6, greedy or pragmatic +10, once a year, capped at 100. A smith's work is immediate.
 - 5.1.1 A mentor (sword A or S) teaches one junior in the yard: 14 points a season instead of 8, up to A. Pairs form by themselves, weakest first; no extra screen or fee.
 - 5.1.1 A grant shows a comparison and one seal, with a way back. Direct choices at a keep's fall stay; comparing is optional.

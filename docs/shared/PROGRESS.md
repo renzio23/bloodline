@@ -26,11 +26,11 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 
 ## Queue
 **5.2.0 Land, investment, rulership** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
-- [ ] Look at source buildings in rich keeps: +25% rents can repay in one season (customs house at Brightwater in the v1.8.32 test save: 320 gold, +2,640 a season). Existing balance, not a 5.1.1 change.
+- [x] Rent works priced by the town, about six seasons to earn back (`estates.js`). Before: median 1.8 seasons for a market, 0.1-0.2 for a mine, customs house or guild. `tests/coin.js`, `tools/coinsim.js prices`.
 - [ ] Construction, repair and inheritance hold up when owners, home or provinces change.
-- [ ] Food and gold shortfalls link straight to a remedy. Next season under current orders, plus a plausible bad one, with assumptions stated. Estate returns kept apart from wages, trade, garrisons, debt.
-- [ ] Prosperity you can see locally (Renzio, 22 Dec): what a poor or thriving town asks for or offers, not only its rent.
-- [ ] Halls with more identity; royal commissions that change opportunities. Wealth as leverage: loans, land, rebuilding, sponsorship, dowries, aid, backing a claimant. No infinite income.
+- [x] Next season and a bad one in the Treasury, with reasons and up to three taps that fix it; Home warns. `tests/coin.js` (24 seasons, none off by more than 12% of the money moved), `tests/estate.js`.
+- [ ] Prosperity you can see locally (Renzio, 22 Dec): what a poor or thriving town asks for or offers, not only its rent. Started: great works need a thriving town and bring its people to you. Not built: what a poor town asks for.
+- [x] Wealth as leverage (`debts.js`): loans, defaults, matches, claimants, rebuilding, all inherited. Great works and hall customs that open scenes (`works.js`). Terms for a grant and people who ask for land (`estates.js`). `tests/coin.js`, `tests/works.js`, `tests/estate.js`.
 - [ ] Before any new building, test the existing 19 and improve a matching one first. Candidates: infirmary, baths or wells, siege workshop, watchtowers, protected stores, officer training in barracks, fine mounts from studs, ravenry, prison tower, hidden passages, sanctuary, temple or royal court, tournament ground, merchant exchange, great forge, mausoleum, observatory. Each must add a decision, not a percentage. Seat rooms (chambers, gardens, treasury, knights' hall, throne room, crypts) share the seat view and slots.
 
 **5.3.0 War, service, command** (`army.js` `realm.js` `siege.js` `guards.js` `grudges.js` `duel.js`)

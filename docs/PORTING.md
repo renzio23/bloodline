@@ -64,6 +64,9 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
 | tales.js | Story events: long chains with choices |
 | trials.js | Trials by combat and of magic |
 | household.js | Household troops and how many your lands can keep |
+| estates.js | Next season's gold and food, prices of rent works, terms of a land grant, people who ask for land (v5.2.0) |
+| debts.js | The book of debts: lending, defaults, what a debt buys, matches, claimants, rebuilding (v5.2.0) |
+| works.js | Great works and the custom of a hall, with their scenes (v5.2.0) |
 | starfall.js | Starfall iron, blades, thieves |
 | lore.js | Learning about houses and lords |
 | unburied.js | The army of the dead: ranks, the marshal, patrols, the deep Hollow |

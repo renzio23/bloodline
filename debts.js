@@ -110,7 +110,7 @@ function close(s, n, how, text) {
 B.debtOdds = function (s, n, secret) {
   const p = B.debtor(s, n.key); if (!p) return 0;
   const R = s.realm, ids = landsOf(s, p), rents = B.debtRents(s, p);
-  let x = 0.78 + clamp(p.op, -60, 60) / 250;
+  let x = 0.66 + clamp(p.op, -60, 60) / 250;
   if (n.owed > rents * 1.2) x -= 0.2;
   if (p.h && (R.aiwars || []).some(w => w.includes(p.h))) x -= 0.2;
   if (ids.some(id => (R.hold[id].scar || 0) > 0.12 || R.hold[id].trouble)) x -= 0.1;
@@ -118,7 +118,7 @@ B.debtOdds = function (s, n, secret) {
   if (n.sec !== "word") x += 0.08; if (peek(s).shamed > s.turn) x += 0.1;
   if (p.royal) x -= 0.15;
   if (secret && p.L) { const T = p.L.traits || []; x += (T.includes("honest") || T.includes("loyal") ? 0.08 : 0) - (T.includes("greedy") ? 0.12 : 0); }
-  return clamp(x, 0.05, 0.96);
+  return clamp(x, 0.05, 0.94);
 };
 B.debtWord = x => x >= 0.85 ? "Good for it" : x >= 0.65 ? "Likely to pay" : x >= 0.45 ? "Could go either way" : x >= 0.25 ? "Doubtful" : "Unlikely to pay";
 B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !n.kid && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
@@ -222,7 +222,9 @@ B.matchPairs = function (s) {
     if (!hit || Math.abs(hit[0].born - hit[1].born) > 18) continue;
     out.push({ a, b, x: hit[0], y: hit[1], cost: B.matchCost(s, a, b), war: s.realm.aiwars.some(w => w.includes(a) && w.includes(b)) });
   }
-  return out.sort((p, q) => q.war - p.war || p.cost - q.cost).slice(0, 4);
+  // two offers a person at most, so the page isn't one lucky bachelor
+  const n = {}, ok = p => { const who = [p.x.name + p.x.born, p.y.name + p.y.born]; if (who.some(k => (n[k] || 0) >= 2)) return false; for (const k of who) n[k] = (n[k] || 0) + 1; return true; };
+  return out.sort((p, q) => q.war - p.war || p.cost - q.cost).filter(ok).slice(0, 4);
 };
 B.matchWhy = s => s.turn - peek(s).matched < 8 ? "One match every two years. Let the last bells stop first." : "";
 B.makeMatch = function (s, a, b) {

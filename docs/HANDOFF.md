@@ -2,6 +2,16 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.2.0 • Money and power (on `development`, NOT released)
+
+Save schema stays at 2. Three new rule modules, last in load order: `estates.js`, `debts.js`, `works.js`.
+
+- **Estates.** The Treasury opens with next season: gold and food, likely and in a bad season, with the reasons, and up to three taps that fix it. Home warns while there's time. Rent-multiplying works are priced by the town. Grants have terms (custom, sword, purse, blood), kept in `lord.tenure` and inherited. Someone who has earned it may ask who a rich keep is for (`land_ask`), and you can promise land and be held to it (`s.landVow`).
+- **The book of debts** (Realm, Trade; also on keep and house pages). `s.debts.notes`: lend to a named person for a real need against their word, a keep, a child or their voice. Turn a debt into men, silence, a voice, a peace, a broken alliance. Defaults, inherited debts on both sides, your own bank paper bought by an enemy. Rebuild another lord's keep and your name stays over the gate (`hold.stone`). Matches between houses. Claimants who kneel, or stay as a friend inside the walls (`lord.owes`).
+- **Great works and hall customs** (Build). `hold.work`: six payments, a named master, one choice halfway, unfinished works wait for the heir. Hall of Judgment, Great Fair, Deep Harbour, Tombs of the Line. `hold.hall.custom`: open door, high table, children's bench. Each only opens scenes.
+- Fixed: the Treasury never listed what buildings cost to keep.
+- Tests: `tests/coin.js`, `tests/works.js` (rules, every scene and choice), `tests/estate.js` (phone). Numbers: `node tools/coinsim.js [prices|grant|lend|life]`.
+
 ## v5.1.1 • Clear consequences (released 22 Dec 2026)
 
 Save schema stays at 2. No new core loop: choices now say what they cost before you make them, and the game keeps its word.
