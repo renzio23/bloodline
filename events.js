@@ -440,6 +440,7 @@ ev({ id: "besieged", manual: 1, valid: s => R(s).threats.some(t => t.id === arg(
     { t: "Send a sworn lord", show: s => RB().sworn(s).some(id => R(s).hold[id].lord.op >= 25 && !R(s).campaigns.some(c => c.lord === id)), hint: "Your strongest willing lord rides, with orders to avoid needless risks.", go(s, h) {
       const id = RB().sworn(s).filter(x => R(s).hold[x].lord.op >= 25 && !R(s).campaigns.some(c => c.lord === x)).sort((a, b) => R(s).hold[b].levy - R(s).hold[a].levy)[0];
       return RB().sendCampaign(s, { lord: id, target: { kind: "threat", id: arg(s) }, orders: "careful" }); } },
+    { t: "Send to Kingsreach", show: s => !!(RB().shieldWhy && !RB().shieldWhy(s, arg(s))), hint: "The royal host marches, as promised, and lifts the siege. Once in three years.", go: s => RB().callShield(s, arg(s)) },
     { t: "Trust the walls", go: s => `${HN(arg(s))} will have to hold on its own.` }
   ] });
 ev({ id: "peace_offer", manual: 1, valid: s => R(s).houses[arg(s)] && R(s).houses[arg(s)].war,

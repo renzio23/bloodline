@@ -206,6 +206,7 @@ BL.startSuccession = function (s) {
   K.succ = { claims, backers, left: ri(s, 8, 14) };
   BL.news(s, `War of succession: ${Object.values(claims).map(c => c.name).join(", ")} claim the throne.`);
 };
+BL.endSuccession = (s, win) => endSuccession(s, win);
 BL.backClaimant = function (s, c) {
   const K = s.crown, S = K.succ; if (!S) return "";
   K.backing = c;
