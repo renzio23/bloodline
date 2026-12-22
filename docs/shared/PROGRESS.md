@@ -29,6 +29,7 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - [ ] Look at source buildings in rich keeps: +25% rents can repay in one season (customs house at Brightwater in the v1.8.32 test save: 320 gold, +2,640 a season). Existing balance, not a 5.1.1 change.
 - [ ] Construction, repair and inheritance hold up when owners, home or provinces change.
 - [ ] Food and gold shortfalls link straight to a remedy. Next season under current orders, plus a plausible bad one, with assumptions stated. Estate returns kept apart from wages, trade, garrisons, debt.
+- [ ] Prosperity you can see locally (Renzio, 22 Dec): what a poor or thriving town asks for or offers, not only its rent.
 - [ ] Halls with more identity; royal commissions that change opportunities. Wealth as leverage: loans, land, rebuilding, sponsorship, dowries, aid, backing a claimant. No infinite income.
 - [ ] Before any new building, test the existing 19 and improve a matching one first. Candidates: infirmary, baths or wells, siege workshop, watchtowers, protected stores, officer training in barracks, fine mounts from studs, ravenry, prison tower, hidden passages, sanctuary, temple or royal court, tournament ground, merchant exchange, great forge, mausoleum, observatory. Each must add a decision, not a percentage. Seat rooms (chambers, gardens, treasury, knights' hall, throne room, crypts) share the seat view and slots.
 
@@ -43,17 +44,23 @@ Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [
 - [ ] Rival appointments, suspicious expenses, regents who disagree, spouses with money and kin, siblings and cousins with claims, children raised at real courts, ceremonies that open opportunities.
 - [ ] Two accounts of one event: public Chronicle and private family record, with who knew. Test secrecy, lost witnesses, exile.
 - [ ] Small callbacks from real history: a ward who knows a keep's paths, a mentor using a childhood name, a song from a true deed, a veteran returning a banner's ribbon. Family tree across cadet branches. Scars with a cause. Quiet reigns with achievements.
+- [ ] **Chapters rework** (Renzio, 22 Dec). Built: `chapters.js` has all five (Climb, Land, Crown, Reign, Tide) with ambitions, a pin and a page turn. Missing: every life gets the same ambitions, and a chapter closes on rank alone. Give each chapter ambitions drawn from this ruler's real promises, debts and enemies, and a closing page written from the record.
+- [ ] **Council that disagrees** (Renzio, 22 Dec). Built: one councillor proposes one thing at a time; feuds are a random event. Missing: two named councillors arguing opposite sides of the same real decision, each for their own reasons, and remembering whom you backed.
+- [ ] **Where the Church stands** (Renzio, 22 Dec). Built: a hidden-feeling opinion number, tithes, a holy war after the reveal, a line at the coronation. Missing: a Hierarch who wants something, says so, can be bargained with, dies and is replaced by someone different.
+- [ ] **Laws felt locally** (Renzio, 22 Dec). Built: laws are realm-wide sums. Missing: one keep asking for relief from a law, and what granting it says to its neighbours. (Prosperity's local effects start in 5.2.)
 
 **5.5.0 The North, the supernatural, legacy** (`darkness.js` `charters.js` `shadows.js` `deadbook.js` `unburied.js` `starfall.js` `forge.js` `heir.js`)
 - [ ] Belief, evidence, convoys, damaged passes, aid and exhaustion shape the next tide. Surviving without magic, and refusing the crown, stay interesting.
 - [ ] A council after the tide; rights after exile and restoration; places found through rumour; the named dead guarding descendants, and living kin who object.
 - [ ] Human, secret and supernatural options start from the person or place, with cost, time, visibility.
 - [ ] A blade's maker, bearers, theft, recovery, disputed inheritance, last resting place. No second pact.
+- [ ] **Does the saviour crown beat every other road?** (Renzio, 22 Dec). Offered to a Lord or High Lord with 30 credit when a tide breaks. Old sims: 9 of 30 lives crowned that way, and every bot accepts. Measure when each road to the crown arrives and what it costs, then make this one a crown with strings rather than a free one. Don't remove it.
 
 **5.6.0 Art and interaction** (see `VISUAL_SPEC.md`)
 - [ ] Section pills and "i" buttons are under the 44 px touch size everywhere (Back was fixed in 5.1.1).
 - [ ] Every screen revisited with a real task. First: Shadows, late Night, Houses, Garrisons, North, long pickers.
 - [ ] Lore route at a rank lock, reasons when repeated training stops, search by person or place, Chronicle filters, optional recap, clear save and export status.
+- [ ] **Map redraw** (Renzio, 22 Dec). Built: redrawn as a real map in v2.8.27 (coasts, terrain, roads, castle and town marks), zoom in 5.0. Missing: the map changing with the world (war damage, rebuilding, great works, allies, the Gloam). Keep the layout he likes.
 
 **5.7.0 Integration**
 - [ ] Two full critical playthroughs with matched policies, pace and recovery protected, full gate with fixtures, honest release report.
