@@ -200,7 +200,7 @@ B.remedies = function (s, kind) {
     if (s.dep && s.dep.credit >= 15 && B.loanMax(s) >= 100) add(60, `Borrow from ${C.BANK.name}`, `Up to ${fmt(B.loanMax(s))} gold at ${Math.round(C.BANK.rate * 100)}% a season`, { a: "goto", t: "realm", v: "trade" });
   }
   const hired = s.companies.filter(c => !c.house && !c.levy && c.men > 0).reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
-  if (hired > 0) add(hired, "Let sellswords go", `Yours cost ${fmt(Math.round(hired))} a season`, { a: "goto", t: "army", v: "" });
+  if (hired > 0) add(hired, "Let sellswords go", `Yours cost ${fmt(Math.round(hired))} a season`, { a: "sheet", s: "letgo" });
   return R.sort((a, b) => b.n - a.n).slice(0, 3);
 };
 

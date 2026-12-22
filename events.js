@@ -188,7 +188,7 @@ ev({ id: "grave_robbers", cd: 10, when: s => O(s), w: 1.2, title: "Grave robbers
     { t: "Kill them and keep the dead", go(s, h) { h.fight(s, "bandit", 1.1, "Their leader swings a spade at your head.", "grave_robbers"); return "You came down on the grave robbers."; } },
     { t: "Scare them off", go(s, h) { return `They run. The old bones are yours. ${h.gain(s, { necro: 15 })}.`; } }
   ],
-  after(s, h, r) { if (r !== "won") return "They got away with their spades and your pride."; const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(14, room)); s.hollow.skeleton += n; return `${n} skeletons for the Hollow, and no one left to tell. ${h.gain(s, { necro: 30 })}.`; } });
+  after(s, h, r) { if (r !== "won") return "They got away with their spades and your pride."; const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(14, room)); s.hollow.skeleton += n; return `${n ? `${n} ${n === 1 ? "skeleton" : "skeletons"} for the Hollow` : "No room in the Hollow for them"}, and no one left to tell. ${h.gain(s, { necro: 30 })}.`; } });
 ev({ id: "grieving_mother", once: 1, when: s => O(s) && root.BL.artRank(s) >= 1, w: 1, title: "A grieving mother",
   text: "A woman finds you at night. \"They say you can bring them back,\" she whispers. \"My son. Please.\"",
   choices: [

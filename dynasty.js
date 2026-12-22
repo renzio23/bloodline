@@ -450,7 +450,8 @@ function succeed(s, k, cause, title, retire) {
     s.suspicion = Math.round(s.suspicion * 0.5);
   }
   s.hero.hp = BL.maxHp(s); s.hero.mana = BL.maxMana(s);
-  s.renown = Math.round(s.renown * 0.5); s.infamy = Math.round(s.infamy * 0.5);
+  const rn0 = Math.round(s.renown); s.renown = Math.round(s.renown * 0.5); s.infamy = Math.round(s.infamy * 0.5);
+  if (rn0 >= 40) lines.push(`Half of the name was ${oldName}'s and not the house's: renown ${fmt(rn0)}, now ${fmt(s.renown)}.`);   // v5.7.0: said, not found out
   if (/Burned/.test(cause)) s.infamy += 10;
   // the spouse becomes the dowager; their house is still kin
   if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }

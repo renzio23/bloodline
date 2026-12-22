@@ -427,13 +427,13 @@ BL.act = function (s, id, opt = {}) {
 /* the companies on the job right now (null = everyone) and their men */
 BL.jobCos = s => { const U = BL.used(s); return U.cur ? s.companies.filter(c => U.cur.includes(c.id)) : null; };
 BL.jobMen = s => { const J = BL.jobCos(s); return J ? J.reduce((a, c) => a + c.men, 0) : BL.men(s); };
+BL.lastGold = s => s.ledger && s.ledger.from && s.ledger.to ? s.ledger.to.gold - s.ledger.from.gold : null;   // v5.7.0: the season page's own figures (the old mark moved only in seasons you did nothing)
 /* Next season: the night deed, an unattended siege goes on, then the season ends. */
 BL.endTurn = function (s) {
   if (s.pending || s.dead || (s.flow && s.flow !== "act")) return false;
   const U = BL.used(s);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.tier0 = BL.suspicionTier(s).at; }
   s.repDate = BL.date(s);
-  if (!U.h && !U.co || s.goldMark == null) { if (s.goldMark != null) s.goldLast = s.gold - s.goldMark; s.goldMark = s.gold; }   // v1.3.8: the Treasury's "last season, all in"
   s.flow = "ending"; s._slot2 = 0; U.cur = null;
   if (s.siege && !U.co && ACT.siege_starve) { U.co = "siege_starve"; ACT.siege_starve(s); }
   if (BL.afterDay && !s.dead) BL.afterDay(s, U.hero || "idle");

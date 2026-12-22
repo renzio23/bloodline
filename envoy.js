@@ -42,6 +42,7 @@ BL.realmSeason = function (s) {
   // after the twist, the door opens a little each season with every dead in Thalmere and every sovereign raised;
   // keeping it shut holds it, slowly; opening it for him speeds it
   if (R.b >= 3) { const push = dead(s) / 4000 + sovs(s) * 0.15; R.door = clamp(R.door + (R.side === "open" ? push * 2 : R.side === "shut" ? push * 0.5 - 0.1 : push), 0, 100); }
+  if (BL.minor && BL.minor(s)) return;   // v5.7.0: he has waited a thousand years; he can wait for a child to grow
   if (R.b >= 4 || s.queue.some(q => /^env_/.test(q)) || (R.at && s.turn - R.at < 4)) return;
   let ok = false; try { ok = READY[R.b](s); } catch (e) { ok = false; }
   if (ok) s.queue.push(IDS[R.b]);

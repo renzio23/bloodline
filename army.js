@@ -301,6 +301,26 @@ function tentSeason(s) {
 }
 { const _rsT = BL.realmSeason; BL.realmSeason = function (s) { tentSeason(s); if (_rsT) _rsT(s); }; }
 
+/* ---------- v5.7.0: letting sellswords on wages go ----------
+   The Treasury advised it and nothing did it. Free, and at once; hiring them back costs four seasons' wages, so it's no way to dodge a payday.
+   A company with officers keeps ten men, its name, its standard and everyone you've raised in it. */
+C.CADRE = 10;
+const officered = c => !!(c.captain || (c.lts || []).length);
+BL.onWages = s => s.companies.filter(c => c.men > 0 && !c.house && !c.band && !c.levy && C.UNITS[c.type] && !(BL.beastCo && BL.beastCo(c)));
+BL.letGoMax = c => Math.max(0, c.men - (officered(c) ? C.CADRE : 0));
+BL.letGoWhy = function (s, c) {
+  if (!c || !BL.onWages(s).includes(c)) return "They're not on wages.";
+  if (s.dead || s.pending) return "Not now."; if (s.siege) return "Not in the middle of a siege.";
+  if (c.splitOff || c.rejoin || s.companies.some(x => x.splitOff && x.rejoin === c.id) || (BL.awayCompanies ? BL.awayCompanies(s) : []).includes(c.id)) return "Not while they're away.";
+  return BL.letGoMax(c) < 1 ? "Only the captain's own few are left." : ""; };
+BL.letGoSaves = (c, n) => ({ gold: Math.round(n * wageOf(c.type, c.gear)), food: Math.round(n / 10) });
+BL.letGo = function (s, id, n) {
+  const c = s.companies.find(x => x.id === +id), why = BL.letGoWhy(s, c); if (why) return why;
+  n = Math.min(BL.letGoMax(c), Math.floor(+n || 0)); if (n < 1) return "";
+  const v = BL.letGoSaves(c, n), who = c.captain ? c.captain.name : (c.lts || [])[0] ? c.lts[0].name : ""; c.men -= n; if (c.men < 1) s.companies = s.companies.filter(x => x !== c);
+  if (n >= 100) chron(s, `Let ${fmt(n)} sellswords go.`);
+  return `${fmt(n)} ${n === 1 ? "sellsword takes his pay and goes" : `${C.UNITS[c.type].plural} take their pay and go`}. ${c.men < 1 ? "" : who && c.men === C.CADRE ? `${who} keeps ten, and the standard. ` : `${fmt(c.men)} stay. `}That's ${fmt(v.gold)} gold a season you won't be paying.`; };
+
 // v2.8.22: old saves' free company kinds named "the X Pennants's cavalry"
 { const _mg = BL.migrate; BL.migrate = function (s) { if (_mg) _mg(s); for (const c of s.companies || []) if (c && typeof c.name === "string") c.name = c.name.replace(/s's /, "s' "); }; }
 if (typeof module !== "undefined" && module.exports) module.exports = BL;

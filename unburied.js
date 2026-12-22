@@ -25,7 +25,7 @@ BL.setMarshal = function (s, name) {
 };
 // keep the record lined up when knights are bound or lost (the engine adds and drops names at the end)
 const _sync = BL.syncDK;
-BL.syncDK = function (s) { _sync(s); UB(s); const H0 = s.hollow; if (H0.armSk > (H0.skeleton || 0)) H0.armSk = H0.skeleton || 0; if (H0.armGh > (H0.ghoul || 0)) H0.armGh = H0.ghoul || 0; if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal}, your marshal, is gone for good.`); s.hollow.marshal = null; } };
+BL.syncDK = function (s) { _sync(s); UB(s); const H0 = s.hollow; if (H0.armSk > (H0.skeleton || 0)) H0.armSk = H0.skeleton || 0; if (H0.armGh > (H0.ghoul || 0)) H0.armGh = H0.ghoul || 0; if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal} doesn't answer you any more. Your dead have no marshal.`); s.hollow.marshal = null; } };
 // how much stronger a summon is: knights' ranks, and the marshal
 // v1.5: which knights ride out. The one you pick to lead, then the ones beside them, then the marshal, then the most blooded.
 BL.dkLeadDefault = s => { const H = UB(s); if (!H.dkNames.length) return null; const m = H.dkNames.indexOf(BL.marshal(s)); if (m >= 0) return m;
@@ -142,8 +142,8 @@ X.ACT.hollowexplore = function (s) { const why = BL.canExplore(s); if (why) { sa
 /* ================= patrols of the Unburied in the deep Hollow ================= */
 BL.postPatrol = function (s, n) {
   const H = UB(s); n = Math.round(n);
-  if (n > 0) { n = Math.min(n, H.skeleton || 0); H.skeleton -= n; H.patrol += n; return n ? `${n} skeletons walk down into the deep Hollow to keep watch.` : "You have no skeletons to spare."; }
-  n = Math.min(-n, H.patrol); H.patrol -= n; H.skeleton += n; return `${n} skeletons come back up out of the deep.`;
+  if (n > 0) { n = Math.min(n, H.skeleton || 0); H.skeleton -= n; H.patrol += n; return n ? `${n} ${n === 1 ? "skeleton walks" : "skeletons walk"} down into the deep Hollow to keep watch.` : "You have no skeletons to spare."; }
+  n = Math.min(-n, H.patrol); H.patrol -= n; H.skeleton += n; return `${n} ${n === 1 ? "skeleton comes" : "skeletons come"} back up out of the deep.`;
 };
 const _hu = BL.hollowUsed;
 BL.hollowUsed = s => _hu(s) + (s.hollow.patrol || 0);
