@@ -63,17 +63,24 @@ const _hb = BL.holdoutBonus; BL.holdoutBonus = (s, id) => (_hb ? _hb(s, id) : 0)
 function SI(s) {
   const S2 = s.siege; if (!S2) return null;
   if (S2.mor == null) S2.mor = clamp(60 + BL.wallsOf(s, S2.target) * 4 + (HD(S2.target).seat ? 8 : 0) - (s.realm.hold[S2.target].fled ? 20 : 0), 20, 90);
-  if (!S2.kn) { S2.kn = {}; S2.gar0 = S2.gar0 || S2.gar; const f = Math.max(1, Math.round(S2.food)); S2.est = [Math.max(1, f - 1), f + 1]; }
+  if (!S2.kn) { S2.kn = {}; S2.gar0 = S2.gar0 || S2.gar; const f = Math.max(1, Math.round(S2.food)); S2.est = [Math.max(1, f - 1), f + 1]; S2.eaten = 0; }
   return S2;
 }
+// What each past season took from their stores, at that season's rate. Sieges begun before v5.1.1 assume today's.
+const eaten = (s, S2) => S2.eaten != null ? S2.eaten : S2.seasons * BL.siegeDrain(s, S2);
+BL.siegeTake = function (s, S2, n) { S2.eaten = eaten(s, S2) + n; S2.food -= n; };
+BL.siegeEat = function (s, S2) { BL.siegeTake(s, S2, BL.siegeDrain(s, S2) + (S2.burned || 0)); S2.burned = 0; };
+// Food left for forecasts, lowest and highest. A granary your own people burned is already gone.
+const stores = (s, S2, known) => (known ? [S2.food] : [Math.max(0.5, S2.est[0] - eaten(s, S2)), Math.max(1, S2.est[1] - eaten(s, S2))]).map(f => f - (S2.burned || 0));
+const seasonsLeft = (s, S2, known) => stores(s, S2, known).map(f => Math.max(1, Math.ceil(f / BL.siegeDrain(s, S2) - 1e-9)));
 BL.siegeInfo = function (s) {
   const S2 = SI(s); if (!S2) return null;
   const id = S2.target, I = s.intr, h = s.realm.hold[id].liege;
   const spy = !!(I && ((I.scouted[id] || 0) > s.turn || (h && I.net && I.net[h])));
   const food = spy || !!S2.kn.food, mor = spy || !!S2.kn.mor, gate = BL.hasGate(id) && !!S2.kn.gate;
-  const drain = BL.siegeDrain(s,S2), left = S2.seasons * drain, lo = Math.max(1, Math.ceil(Math.max(.5,S2.est[0]-left)/drain)), hi = Math.max(1,Math.ceil(Math.max(1,S2.est[1]-left)/drain));
+  const [lo, hi] = seasonsLeft(s, S2, food);
   const tier = S2.mor >= 55 ? "Fresh" : S2.mor >= 30 ? "Hungry" : "Desperate";
-  return { id, food, mor, gate, spy, foodTxt: food ? `${Math.max(1, Math.ceil(S2.food/drain))} season${Math.max(1,Math.ceil(S2.food/drain)) === 1 ? "" : "s"}` : `unknown (${lo}–${hi} seasons?)`, tier: mor ? tier : "Unknown", trait: BL.keepTrait(id), sick: !!S2.sick };
+  return { id, food, mor, gate, spy, foodTxt: food ? `${lo} season${lo === 1 ? "" : "s"}` : `unknown (${lo}–${hi} seasons?)`, tier: mor ? tier : "Unknown", trait: BL.keepTrait(id), sick: !!S2.sick };
 };
 const tr = (s, id) => C.KEEP_TRAITS[BL.keepTrait(id)] ? BL.keepTrait(id) : null;
 BL.siegeDrain = (s, S2) => (tr(s, S2.target) === "sea" ? 0.5 : tr(s, S2.target) === "crowded" ? 1.25 : 1);
@@ -98,8 +105,7 @@ BL.stormOdds = function (s) {
    Unknown stores give a range. */
 BL.siegeOutlook = function (s) {
   const S2 = SI(s); if (!S2) return null; const I = BL.siegeInfo(s), dr = BL.siegeDrain(s, S2), T = tr(s, S2.target);
-  const foods = I.food ? [S2.food] : [Math.max(0.5, S2.est[0] - S2.seasons * dr), Math.max(1, S2.est[1] - S2.seasons * dr)];
-  const starve = foods.map(f => Math.max(1, Math.ceil(f / dr - 1e-9)));
+  const foods = stores(s, S2, I.food), starve = seasonsLeft(s, S2, I.food);
   const termsAt = f0 => { let m = S2.mor, f = f0; for (let n = 1; n <= 40; n++) { f -= dr; if (f <= 0) return null; m -= 6 + (f <= 1 ? 10 : f <= 2 ? 5 : 0) + (S2.sick ? 5 : 0) + (T === "crowded" ? 3 : 0) + (BL.srcMorLoss ? BL.srcMorLoss(s, S2) : 0); if (m < 30) return n; } return null; };
   const terms = S2.termsAsked ? 0 : termsAt(foods[foods.length - 1]);
   return { starve: starve[0] === starve[starve.length - 1] ? [starve[0]] : starve, known: I.food, terms: I.mor ? terms : null, asked: !!S2.termsAsked };

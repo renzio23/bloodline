@@ -273,6 +273,7 @@ BL.renameBlade = function (s, b, name) {
 BL.takeBlade = function (s, b) {
   const B = s.crown && s.crown.blades[b]; if (!B || !/^cap:/.test(B.at)) return "";
   const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === B.at);
+  if (BL.absent(k)) return `${k.name} isn't here to hand it over.`;
   B.at = "you"; if (!s.hero.blade) s.hero.blade = b;
   if (k) { k.blade = null; k.bond = clamp((k.bond || 0) - 15, 0, 100); }
   chron(s, `Took ${BL.bladeName(b)} back${k ? ` from ${k.name}` : ""}.`);
@@ -282,7 +283,7 @@ BL.takeBlade = function (s, b) {
 BL.pillarAt = (s, at) => /^pil:/.test(at || "") && s.court && (s.court.wall || []).find(w => "pil:" + w.id === at) || null;
 BL.givePillar = function (s, b, wid) {
   const B = s.crown && s.crown.blades[b], w = s.court && (s.court.wall || []).find(x => x.id === +wid);
-  if (!B || B.at !== "you" || !w || w.blade) return "";
+  if (!B || B.at !== "you" || !w || w.blade || BL.absent(w)) return "";
   B.at = "pil:" + w.id; w.blade = b; w.bond = clamp((w.bond || 50) + 25, 0, 100);
   if (s.hero.blade === b) s.hero.blade = BL.bladesAt(s, "you").find(x => x !== b) || null;
   chron(s, `Gave ${BL.bladeName(b)} to ${w.name}, of the Pillars.`);
@@ -291,7 +292,7 @@ BL.givePillar = function (s, b, wid) {
 const _tb = BL.takeBlade;
 BL.takeBlade = function (s, b) {
   const B = s.crown && s.crown.blades[b]; if (!B || !/^pil:/.test(B.at)) return _tb.apply(this, arguments);
-  const w = BL.pillarAt(s, B.at); B.at = "you"; if (!s.hero.blade) s.hero.blade = b;
+  const w = BL.pillarAt(s, B.at); if (BL.absent(w)) return `${w.name} isn't here to hand it over.`; B.at = "you"; if (!s.hero.blade) s.hero.blade = b;
   if (w) { w.blade = null; w.bond = clamp((w.bond || 50) - 15, 0, 100); }
   chron(s, `Took ${BL.bladeName(b)} back${w ? ` from ${w.name}` : ""}.`);
   return w ? `${w.name} hands ${BL.bladeName(b)} back and says nothing. It stings (-15 bond).` : `${BL.bladeName(b)} is back in your armoury.`;

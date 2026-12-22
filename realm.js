@@ -462,7 +462,7 @@ ACT.siege_night = function (s) {
 function siegeSeason(s) {
   const S2 = s.siege; if (!S2) return;
   if (S2.scouts) { if (s.gold >= 20) s.gold -= 20; else { S2.scouts = 0; say(s, "You can't pay your scouts. They ride home."); } }
-  S2.seasons++; S2.food -= (BL.siegeDrain ? BL.siegeDrain(s, S2) : 1) + (S2.burned || 0); S2.burned = 0;
+  BL.siegeEat(s, S2); S2.seasons++;
   if (S2.food <= 0) { say(s, `${hm(S2.target)} has eaten its last horse. The gates open.`); return fall(s, S2.target, "starved"); }
   if (BL.onSiegeSeason && BL.onSiegeSeason(s)) return;   // v1.8.4: spirit, sickness, sallies and terms
   // relief army? (not while a Night March keeps them guessing)
@@ -704,7 +704,7 @@ CHAIN.storm = function (s, res, b) {
   S2.gar = Math.max(0, b.them.units.reduce((a, u) => a + u.men, 0));
   for (const u of S2.levies) { const bu = b.you.units.find(x => x.from === u.from); u.men = bu ? bu.men : 0; }
   if (res === "won") { s.siegeBodies = (s.siegeBodies || 0); fall(s, S2.target, "storm"); }
-  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); S2.seasons++; S2.food -= 1; S2.mor = Math.min(100, (S2.mor || 60) + 8); if (S2.food <= 0) fall(s, S2.target, "starved"); }
+  else { say(s, `The assault on ${hm(S2.target)} failed. The siege goes on.`); BL.siegeTake(s, S2, 1); S2.seasons++; S2.mor = Math.min(100, (S2.mor || 60) + 8); if (S2.food <= 0) fall(s, S2.target, "starved"); }
 };
 CHAIN.relief = function (s, res, b) {
   const S2 = s.siege; if (!S2) return;

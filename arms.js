@@ -89,7 +89,7 @@ C.KIT_ARMOUR = [{ name: "Leather and padding", guard: 1, taken: 1 }, { name: "Ma
 BL.armourOf = p => Math.max(0, Math.min(3, (p && p.armour) || 0));
 const _sg = BL.swordGuard;
 BL.swordGuard = p => (_sg ? _sg(p) : 1) * C.KIT_ARMOUR[BL.armourOf(p)].guard;
-const giftWho = (s, ref) => (BL.household ? BL.household(s) : []).find(H => H.ref === ref);
+const giftWho = (s, ref) => (BL.household ? BL.household(s) : []).find(H => H.ref === ref && !BL.absent(H.p));
 BL.kitOpts = function (s, ref) {
   const H = giftWho(s, ref); if (!H) return [];
   const p = H.p, a = BL.armsOf(p), lvl = BL.armourOf(p), next = C.KIT_ARMOUR[lvl + 1];

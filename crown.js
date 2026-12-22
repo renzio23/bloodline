@@ -305,7 +305,7 @@ BL.findBlade = function (s, site) {
 };
 BL.wieldBlade = function (s, b) { if (s.crown.blades[b] && s.crown.blades[b].at === "you") { s.hero.blade = b; return `You carry ${C.BLADES[b].name}.`; } return ""; };
 BL.giveBlade = function (s, b, coId) {
-  const c = s.companies.find(x => x.id === coId), B = s.crown.blades[b]; if (!c || !c.captain || !B || B.at !== "you") return "";
+  const c = s.companies.find(x => x.id === coId), B = s.crown.blades[b]; if (!c || !c.captain || BL.absent(c.captain) || !B || B.at !== "you") return "";
   B.at = "cap:" + c.captain.id; c.captain.blade = b; c.captain.bond = clamp((c.captain.bond || 0) + 25, 0, 100);
   if (s.hero.blade === b) s.hero.blade = BL.bladesAt(s, "you")[0] || null;
   chron(s, `Gave ${C.BLADES[b].name} to ${c.captain.name}.`);

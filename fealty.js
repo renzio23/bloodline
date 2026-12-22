@@ -271,6 +271,7 @@ const bondT = b => BL.bondTier ? BL.bondTier(b || 0) : `bond ${Math.round(b || 0
 // v3.2.7 (Renzio: "when I give a seat, those who already have one shouldn't be among the options"): a councillor keeps his
 // chair when given land, so he showed up again for the next keep. Someone who already holds a keep of yours isn't offered.
 BL.hasLand = (s, p) => { const r = p && p.landed && s.realm && s.realm.hold[p.landed]; return !!(r && r.lord && r.liege === "you"); };
+const gone = (s, id, p) => BL.absent(p) || (/^wall:/.test(id) && BL.postOf(s, p) === "away");
 BL.householdKnights = function (s) {
   const out = [], K = s.court;
   for (const c of s.companies) { if (c.captain && isSer(c.captain)) out.push({ id: "cap:" + c.id, p: c.captain, post: `Captain of ${(C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name).toLowerCase()}`, leave: (c.lts || []).length ? "a lieutenant steps up" : "the men need a new captain" });
@@ -279,13 +280,13 @@ BL.householdKnights = function (s) {
   if (K) { for (const k in K.seats) { const c = K.seats[k]; if (c && !c.companion && isSer(c) && !BL.hasLand(s, c)) out.push({ id: "cou:" + k, p: c, post: `Your ${BL.seatName(s, k)}`, leave: "keeps the seat", bondOf: c.op }); }
     for (const w of K.wall) out.push({ id: "wall:" + w.id, p: w, post: "Of the Pillars", leave: "leaves the Pillars (a Pillar holds no land)" }); }
   if (s.realm) for (const id of BL.direct(s)) { const c = s.realm.hold[id].cast; if (c && isSer(c)) out.push({ id: "cst:" + id, p: c, post: `Castellan of ${hm(id)}`, leave: "", hold: id }); }
-  return out;
+  return out.filter(g => !gone(s, g.id, g.p));
 };
 BL.kinGrantees = function (s) {
   const out = [], D = s.dyn; if (!D) return out;
   for (const k of BL.kids(s)) if (BL.kidAge(s, k) >= C.ADULT && !k.out && !k.landed && !k.ward && !(BL.heir && BL.heir(s) === k)) out.push({ id: "kid:" + k.id, p: k, post: `Your ${k.sex === "f" ? "daughter" : "son"}, ${BL.kidAge(s, k)}` });
   for (const x of D.sibs || []) if (x.alive && !x.exiled && !x.landed && !x.out) out.push({ id: "sib:" + x.id, p: x, post: `Your ${x.sex === "f" ? "sister" : "brother"}` });
-  return out;
+  return out.filter(g => !gone(s, g.id, g.p));
 };
 const lordOp = p => clamp(Math.round(60 + (p.bond != null ? p.bond : 30) * 0.35), 60, 95);
 BL.grantees = function (s) {
@@ -300,13 +301,14 @@ const _gl = BL.grantLand;
 BL.grantLand = function (s, hid, who) {
   const R = s.realm, r = R.hold[hid]; if (!BL.grantables(s).includes(hid)) return "You can't grant that.";
   const K = s.court, [k, a, b] = String(who).split(":");
+  if (!BL.grantees(s).some(g => g.id === who)) return "They can't take land now.";
   let p = null, kin = 0, roots = 0, note = "";
   if (k === "cap") { const c = s.companies.find(x => x.id === +a); if (!c || !c.captain) return "No one there."; p = c.captain; c.captain = BL.takeLt(c) || (BL.ownCo(c) ? null : BL.newCaptain(s, { traits: 1, bond: 25 })); if (c.captain) { c.captain.since = s.turn; delete c.captain.acting; note = ` ${c.captain.name} takes ${p.sex === "f" ? "her" : "his"} place.`; } else { c.raise = 1; note = " The men need a new captain."; } }
   else if (k === "lt") { const c = s.companies.find(x => x.id === +a); p = c && (c.lts || [])[+b]; if (!p) return "No one there."; c.lts.splice(+b, 1); }
   else if (k === "vet") { p = R.standouts.find(x => x.id === +a); if (!p) return "No one there."; R.standouts = R.standouts.filter(x => x !== p); }
   else if (k === "cou") { p = K && K.seats[a]; if (!p) return "No one there."; p.landed = hid; }
   else if (k === "wall") { p = K && K.wall.find(x => x.id === +a); if (!p) return "No one there."; K.wall = K.wall.filter(x => x !== p); if (s.dep) (s.dep.fell = s.dep.fell || []).push(p.id);
-    chron(s, `${p.name} left the Pillars, given lands at ${hm(hid)}.`); if (BL.bookSync) { const B = BL.bookSync(s), pg = B.find(x => x.id === p.id); if (pg) pg.end = { d: BL.date(s), t: `Given lands at ${hm(hid)}.`, died: 0 }; } note = " The Pillars have a seat open."; }
+    chron(s, `${p.name} left the Pillars, given lands at ${hm(hid)}.`); if (BL.bookSync) { const B = BL.bookSync(s), pg = B.find(x => x.id === p.id); if (pg) pg.end = { d: BL.date(s), t: `Given lands at ${hm(hid)}.`, died: 0 }; } if (BL.arrangePosts) BL.arrangePosts(s); note = " The Pillars have a seat open."; }
   else if (k === "cst") { const r2 = R.hold[a]; p = r2 && r2.cast; if (!p) return "No one there."; r2.cast = null; if (a === hid) roots = 1; }
   else if (k === "kid") { p = BL.kidById(s, +a); if (!p) return "No one there."; p.landed = hid; kin = 1; }
   else if (k === "sib") { p = BL.sibById(s, +a); if (!p) return "No one there."; p.landed = hid; kin = 1; }

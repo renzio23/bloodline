@@ -160,6 +160,7 @@ BL.jewelEffect = function (s, J) {
 };
 BL.spouseGift = function (s, k) {
   const p = BL.spouse(s); if (!p) return ""; const J = C.JEWELS.find(x => x.k === (k || "gift")) || C.JEWELS[0];
+  if (BL.absent(p)) return `${p.name} isn't here.`;
   if (p.gift > s.turn - 4) return "You gave them something this year.";
   if (s.gold < J.cost) return `${J.name} costs ${J.cost} gold.`;
   const effect = BL.jewelEffect(s,J);
@@ -309,7 +310,7 @@ function resolveMission(s, m) {
         if (before >= cap2) { t = `${nm} was received politely at ${C.HOUSES[h].head}'s hall. Words won't carry House ${HN(h)} any further; deeds might.`; break; }
         n = Math.min(n, cap2 - Math.round(before)); R.houses[h].op = clamp(before + n, -100, 100); t = `${nm} charmed ${C.HOUSES[h].head}. House ${HN(h)}'s opinion of you +${n}.`; break; }
       case "sabotage":
-        if (m.key.startsWith("siege:") && s.siege && s.siege.target === m.key.slice(6)) { s.siege.food -= 2; t = `${nm} fired the granary of ${hm(s.siege.target)}. Two seasons' stores gone.`; }
+        if (m.key.startsWith("siege:") && s.siege && s.siege.target === m.key.slice(6)) { BL.siegeTake(s, s.siege, 2); t = `${nm} fired the granary of ${hm(s.siege.target)}. Two seasons' stores gone.`; }
         else { for (const id of BL.houseHoldings(s, h)) R.hold[id].levy = Math.round(R.hold[id].levy * 0.9); I.sab[h] = s.turn; t = `${nm} burned armouries and granaries across House ${HN(h)}'s lands. Their levies are down by a tenth, for now.`; }
         break;
       case "plant": I.net[h] = { ag: o && m.ref.startsWith("ag:") ? o.id : null, lvl: 1, since: s.turn }; if (o && m.ref.startsWith("ag:")) o.planted = h;
