@@ -134,9 +134,10 @@ BL.crownSeason = function (s) {
   for (const id in R.hold) if (R.hold[id].scar) R.hold[id].scar = Math.max(0, R.hold[id].scar - 0.03);
   // buildings
   if (s.title >= 4) {
-    for (const id of BL.direct(s)) {
-      const r = R.hold[id];
-      for (const k in r.build) { const b = r.build[k]; if (b && b.left) { b.left--; if (b.left <= 0) { if (k === "walls") { r.walls = Math.min(3, BL.wallsOf(s, id) + 1); delete r.build.walls; } else r.build[k] = 1; say(s, `${C.BUILDINGS[k].name} finished at ${hm(id)}.`); chron(s, `Built ${C.BUILDINGS[k].name.toLowerCase()} at ${hm(id)}.`); } } }
+    // v5.3.0: masons who've been paid go on working when the keep changes hands: for the lord you gave it to, or for whoever took it
+    for (const id in R.hold) {
+      const r = R.hold[id], ours = r.liege === "you"; if (BL.isFallen && BL.isFallen(s, id)) continue;
+      for (const k in r.build) { const b = r.build[k]; if (b && b.left) { b.left--; if (b.left <= 0) { if (k === "walls") { r.walls = Math.min(3, BL.wallsOf(s, id) + 1); delete r.build.walls; } else r.build[k] = 1; if (ours) { say(s, r.lord ? `${C.BUILDINGS[k].name} finished at ${hm(id)}. You'd paid for it, and ${r.lord.name} knows it.` : `${C.BUILDINGS[k].name} finished at ${hm(id)}.`); if (r.lord) r.lord.op = clamp(r.lord.op + 3, 0, 100); chron(s, `Built ${C.BUILDINGS[k].name.toLowerCase()} at ${hm(id)}.`); } else say(s, `${C.BUILDINGS[k].name} finished at ${hm(id)}, with your gold, for House ${C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : "nobody"}.`); } } }
     }
     const up = BL.upkeep(s); if (up) { s.gold = Math.max(0, s.gold - up); }
     if (BL.hasBuilding(s, "crypt")) { s.suspicion = Math.max(0, s.suspicion - 1); if (s.suspicion >= 40 && !K.revealed && chance(s, 0.03)) s.queue.push("crypt_found"); }

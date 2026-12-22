@@ -79,7 +79,7 @@ BL.provincesHeld = s => Object.keys(C.PROVINCES).filter(p => BL.provOwner(s, p) 
 BL.houseStrength = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h).reduce((a, id) => a + s.realm.hold[id].levy, 0);
 BL.houseHoldings = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h);
 // Every end to hostilities retires the messengers, including forced peace and fealty.
-BL.endWar = W => { W.war = 0; delete W.whiteFlag; };
+BL.endWar = W => { W.war = 0; delete W.whiteFlag; delete W.book; };
 BL.atWar = s => Object.keys(s.realm.houses).filter(h => s.realm.houses[h].war);
 // v3.2.7 (Renzio: "the war with House Vael is still there though I took their seat"): a house with no keeps or no swords left
 // can't fight on. Its war ends at once (after a seat falls, each season, and on load), its head still yours to judge.
@@ -157,7 +157,7 @@ BL.realmSeason = function (s) {
   BL.settleWars(s);   // v3.2.7
   for (const h in R.houses) {
     const X2 = R.houses[h]; X2.op = clamp(X2.op * 0.97 + (X2.war ? -0.5 : 0), -100, 100);
-    if (X2.war) { X2.weary += 0.6; if (X2.weary >= 9 && chance(s, 0.3)) s.queue.push("peace_offer:" + h); }
+    if (X2.war) { X2.weary += BL.warWear ? BL.warWear(s, h) : 0.6; if (X2.weary >= 9 && chance(s, 0.3)) s.queue.push("peace_offer:" + h); }
     else X2.weary = Math.max(0, X2.weary - 0.5);
   }
   const P = BL.provincesHeld(s).length, big = P + BL.mineAll(s).length / 8;
@@ -258,7 +258,7 @@ function threatsTick(s) {
   for (const h of BL.atWar(s)) {
     const W = R.houses[h]; if (R.threats.some(t => t.house === h)) continue;
     const str = BL.houseStrength(s, h); if (str < 500) continue;
-    if (!chance(s, 0.35 * (1 - Math.min(0.8, W.weary / 14)))) continue;
+    if (!chance(s, 0.35 * (1 - Math.min(0.8, W.weary / 14)) * (BL.warRaid ? BL.warRaid(s, h) : 1))) continue;
     const hp = C.HOUSES[h].prov, near = BL.mineAll(s).filter(id => HD(id).prov === hp || C.PROVINCES[HD(id).prov].adj.includes(hp) || C.PROVINCES[hp].adj.includes(HD(id).prov));
     if (!near.length) continue;
     const id = near.sort((a, b) => (R.hold[a].gar + BL.wallsOf(s, a) * 100) - (R.hold[b].gar + BL.wallsOf(s, b) * 100))[0];
@@ -349,7 +349,7 @@ BL.defenders = function (s, id) {
 BL.yourStrength = s => BL.men(s) + BL.musterTotal(s);
 // yours: you chose this war. Without it the house is answering something, and a house bound to you doesn't (v5.2.1)
 function declareWar(s, h, yours) {
-  const W = s.realm.houses[h]; if (W.war) return "";
+  const W = s.realm.houses[h]; if (W.war) { if (yours && W.book && W.book.how === "back") W.book.how = "hold"; return ""; }   // v5.3.0: marching ends "pull back"
   if (!yours && BL.bound(s, h)) return " " + BL.boundText(s, h);
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }
@@ -808,6 +808,7 @@ BL.peaceTerm = function (s, h, kind, ref) {
     return `Peace with House ${C.HOUSES[h].name}, sealed by a marriage. ${t}`; }
   return "";
 };
+BL.peaceDone = peaceDone;
 BL.swearFealty = function (s, h) {
   const W = s.realm.houses[h];
   BL.endWar(W); W.op = Math.max(W.op, 10); W.truce = s.turn + 12; s.realm.liege = h;
