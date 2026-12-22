@@ -15,6 +15,8 @@ for (const f of MODS) { if (!fs.existsSync(path.join(root, f))) { errs.push(`${f
 // it to BL.scar). These ten replace the old rule on purpose; anything new must wrap it or take another name.
 const OWN = new Set(["acclaimNeed", "bondTier", "forgeWays", "captainsAfterBattle", "bestCaptain", "grantees", "mindChance", "matchCost", "bound", "boundText"]), was = {};
 for (const f of ["engine.js"].concat(MODS)) { if (!fs.existsSync(path.join(root, f))) continue; const t = rd(f); for (const m of t.matchAll(/(?:^|[;\s{])(?:BL|B)\.(\w+) = (?:function|\(?\w*[\w, ]*\)? =>)/gm)) { const n = m[1]; if (was[n] && was[n] !== f && !OWN.has(n) && !new RegExp(`= (?:BL|B)\\.${n}\\b`).test(t)) errs.push(`${f} replaces BL.${n} from ${was[n]} without calling it`); was[n] = f; } }
+// v5.4.0: `x => old.apply(this, arguments)` passes the module's own arguments, not x (royal.js blinded the King's eye with it)
+for (const f of MODS) if (fs.existsSync(path.join(root, f))) rd(f).split("\n").forEach((l, i) => { if (/(?:BL|B)\.\w+ = (?:\w+|\([^)]*\)) => [^{;]*\barguments\)/.test(l)) errs.push(`${f}:${i + 1} an arrow function uses "arguments"`); });
 const dup = MODS.filter((f, i) => MODS.indexOf(f) !== i); if (dup.length) errs.push(`modules.js lists twice: ${dup.join(", ")}`);
 console.log(errs.length ? `modcheck FAILED:\n  ${errs.join("\n  ")}` : `modcheck: ${MODS.length} rule modules, index.html and sw.js agree`);
 process.exit(errs.length ? 1 : 0);
