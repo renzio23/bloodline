@@ -16,27 +16,45 @@ function temperRow(s) {
   const K = s.crown, M = C.KING_TEMPERS[T], dn = BL.realmDisc(s);
   return `<p class="small" style="margin:8px 0 0"><b>${esc(K.king.name)} ${esc(M.name)}.</b> <span class="muted">${esc(M.d)}</span></p><p class="tiny dim" style="margin:4px 0 0">The realm: ${BL.discWord(dn)} (${dn})${K.rebel ? `. House ${esc(C.HOUSES[K.rebel.h].name)} has risen against him${K.rebel.side === "join" ? ", and you with them" : K.rebel.side === "lead" ? ", and you lead the rising" : K.rebel.side === "loyal" ? "; you stand by the King" : ""}` : dn >= 60 ? ". A great house could rise any season" : ""}.</p>${s.title < 4 ? "" : (() => { const c = BL.cause(s); return `<p class="tiny dim" style="margin:4px 0 0">Your cause against him, if you rose: <b style="color:${c.word === "Righteous" ? "var(--good)" : c.word === "Arguable" ? "var(--gold, #d8ac3c)" : "var(--bad)"}">${c.word}</b> (${c.n}). Why, on the King's eye page.</p>`; })()}`;
 }
+// v5.4.0: the other road: standing with this King, and the offices nobody can take by force
+function kfRow(s) {
+  if (!BL.kfOn || !BL.kfOn(s)) return ""; const p = BL.protector(s), n = BL.kfN(s), q = /^Queen /.test(s.crown.king.name) ? "Queen" : "King", held = Object.keys(C.KF_POSTS).filter(k => BL.kfHas(s, k));
+  return `<button class="btn" data-a="sheet" data-s="kf" style="margin-top:8px"><b>${p ? "Lord Protector" : `Your standing with the ${q}: ${n}`}</b><span>${p ? `You hold the realm for ${esc(p.king)}` : held.length ? held.map(k => esc(C.KF_POSTS[k].name.replace("King", q))).join(", ") : "What it's made of, and what it opens"}</span></button>`;
+}
+function sheetKf(s) {
+  const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!BL.kfOn(s)) return `<h2>The King's friend</h2><p class="small muted">There's nobody on the throne to be a friend to.</p>${back}`;
+  const q = /^Queen /.test(s.crown.king.name) ? "Queen" : "King", n = BL.kfN(s), p = BL.protector(s), L = BL.kfLines(s), Z = s.kf || {}, HL = BL.kfHas(s, "leave") ? BL.leaveList(s) : [], sh = BL.kfHas(s, "shield") ? s.realm.threats.filter(t => s.realm.hold[t.id]) : [], w = Z.writ && Z.writ.until > s.turn ? Z.writ : null;
+  return `<h2>${p ? "Lord Protector" : `The ${q}'s friend`}</h2><p class="small muted" style="margin:0 0 6px">${p ? `You hold the realm for ${esc(p.king)} for ${p.until - s.turn} more season${p.until - s.turn === 1 ? "" : "s"}. Then the council comes for the crown.` : `${esc(s.crown.king.name)} ${n >= 80 ? "trusts you with things that keep them awake" : n >= 55 ? "asks where you are when you're not there" : n >= 30 ? "is glad when it's you" : n >= 10 ? "knows your face" : "couldn't pick you out of a crowd"} (${n} of 100). It's this ${q}'s standing with you, nobody else's: most of it goes when they do.`}</p>${p ? "" : bar(n, 100, "#c9a64a")}
+    ${p ? "" : `<p class="tiny dim" style="margin:6px 0 0">Meet what's asked of you, send gifts, win pass contracts, keep quiet years, stand by the crown when others rise. Going to war without asking, and saying no, cost you.</p>`}
+    ${L.length ? `<p class="tiny dim" style="margin:6px 0 0">Lately: ${L.slice(0, 4).map(esc).join("; ")}.</p>` : ""}
+    ${Object.keys(C.KF_POSTS).map(k => { const P = C.KF_POSTS[k], h = BL.kfHas(s, k); return `<p class="small" style="margin:12px 0 2px"><b>${esc(P.name.replace("King", q))}</b> <span class="dim">${h ? "yours" : `at ${P.at}`}</span></p><p class="tiny dim" style="margin:0 0 4px">${esc(P.d.replace(/King(?!sreach)/g, q))}</p>${h && k === "leave" ? (w ? `<p class="small" style="margin:0 0 4px">War with House ${esc(C.HOUSES[w.h].name)} is lawful for ${w.until - s.turn} more season${w.until - s.turn === 1 ? "" : "s"}.</p>` : fold("kf-leave", "Name a house", HL.map(x => `<button class="btn" data-a="kfleave" data-h="${x.h}" ${x.why ? "disabled" : ""}><b>House ${esc(x.name)}</b>${x.why ? `<span>${esc(x.why)}</span>` : ""}</button>`).join(""))) : ""}${h && k === "shield" ? sh.map(t => { const y = BL.shieldWhy(s, t.id); return `<button class="btn" data-a="kfshield" data-id="${t.id}" ${y ? "disabled" : ""}><b>Lift the siege of ${esc(HNm(t.id))}</b>${y ? `<span>${esc(y)}</span>` : ""}</button>`; }).join("") : ""}`; }).join("")}${back}`;
+}
 // v3.4.0: the King's Eye, one line on the throne card; the page has the why
 function keyeRow(s) {
   if (!BL.keyeOn || !BL.keyeOn(s) || !s.keye) return "";
   const K = s.keye, T = C.KEYE_TIERS[BL.keyeTier(s)], col = ["#7a9a6a", "#c9a64a", "#d08a3a", "#c0563f", "#9a2f2f"][BL.keyeTier(s)];
-  return `<button class="btn" data-a="sheet" data-s="keye" style="margin-top:8px"><b>The King's eye: ${T.name}</b><span>${Math.round(K.v)} of 100. Why, and how to ease it</span></button>${bar(K.v, 100, col)}`;
+  return `<button class="btn" data-a="sheet" data-s="keye" style="margin-top:8px"><b>The King's eye: ${T.name}</b><span>${Math.round(K.v)} of 100. Why, and how to ease it</span></button>${bar(K.v, 100, col)}${kfRow(s)}`;
 }
-function sheetKeye(s) {
+const herPage = (s, t) => !(s.crown && s.crown.king && /^Queen /.test(s.crown.king.name)) ? t : t.replace(/\bKing(?!sreach)/g, "Queen").replace(/\bHe\b/g, "She").replace(/\bhe\b/g, "she").replace(/\b(him|his)\b/g, "her");   // v5.4.0: a Queen is a she
+const sheetKeye = s => herPage(s, keyePage(s));
+function keyePage(s) {
   const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   const k = BL.kingPower(s); if (!k || !s.keye) return `<h2>The King's eye</h2><p class="small muted">No King is watching you.</p>${back}`;
   const K = s.keye, ti = BL.keyeTier(s), T = C.KEYE_TIERS[ti], parts = BL.keyeParts(s), tgt = Math.round(BL.keyeTarget(s));
   const c = BL.keyeGiftCost(s), gave = s.turn - K.gift < 4;
   const fresh = s.flags && s.flags.lordAt != null && s.turn - s.flags.lordAt < 8, note = fresh ? "You're a new lord: he only watches for now." : k.weak ? "He's dying or at war: he can only watch." : "";
   return `<h2>The King's eye</h2><p class="small muted" style="margin:0 0 6px">${esc(k.name)} watches you: <b>${T.name}</b> (${Math.round(K.v)}). ${esc(T.d)}${note ? ` ${note}` : ""}</p>${bar(K.v, 100, "#c0563f")}
-    <p class="small" style="margin:10px 0 4px"><b>What he sees</b> <span class="dim">(heading for ${tgt})</span></p>
-    <dl class="kv">${parts.map(p => `<dt>${esc(p[0])}</dt><dd style="color:${p[1] > 0 ? "var(--bad)" : "var(--good)"}">${p[1] > 0 ? "+" : ""}${p[1]}</dd>`).join("")}</dl>
+    ${(() => { const G = BL.kingGrounds(s), F = BL.kingFriends(s), hq = /^Queen /.test(k.name) ? "she" : "he";
+      return `<p class="small" style="margin:10px 0 4px"><b>What ${hq} could say out loud</b></p>${G.length ? G.map(g => { const w = g.cost ? BL.settleWhy(s, g.id) : ""; return `<p class="small muted" style="margin:0 0 4px">${esc(g.t)}</p>${g.cost ? `<button class="btn" data-a="settle" data-id="${g.id}" ${w ? "disabled" : ""}><b>Settle it with House ${esc(C.HOUSES[g.h].name)} · ${fmt(g.cost)} gold</b><span>${w ? esc(w) : `${esc(HNm(g.id))} is yours by right, and they think better of you (+12).`}</span></button>` : ""}`; }).join("") : `<p class="small muted" style="margin:0 0 4px">Nothing. ${hq === "she" ? "She" : "He"} can dislike your army, but ${hq} can't read it out in front of people.</p>`}
+      <p class="small" style="margin:10px 0 4px"><b>What ${hq} may do, and when</b></p>${BL.kingNext(s).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}
+      <p class="tiny dim" style="margin:6px 0 0">Would speak for you: ${F.for.length ? esc(F.for.join(", ")) : "nobody"}. Against: ${F.against.length ? esc(F.against.join(", ")) : "nobody"}. If you're ever summoned, it's them ${hq} looks at first.</p>`; })()}
+    ${fold("keye-see", `<b>What he sees</b> <span class="dim small">heading for ${tgt}</span>`, `<dl class="kv">${parts.map(p => `<dt>${esc(p[0])}</dt><dd style="color:${p[1] > 0 ? "var(--bad)" : "var(--good)"}">${p[1] > 0 ? "+" : ""}${p[1]}</dd>`).join("")}</dl>
     <p class="tiny dim" style="margin:6px 0 0">Demands met: ${K.met || 0}. Refused: ${K.refused || 0}${(K.refused || 0) >= 2 ? " (refuse at Summoning and he summons you)" : ""}.${K.noMatch > s.turn ? " The great houses won't marry your blood for now." : ""}</p>
-    ${K.log.length ? `<p class="tiny dim" style="margin:6px 0 0">Lately: ${K.log.slice(0, 3).map(l => esc(l[1])).join("; ")}.</p>` : ""}
+    ${K.log.length ? `<p class="tiny dim" style="margin:6px 0 0">Lately: ${K.log.slice(0, 3).map(l => esc(l[1])).join("; ")}.</p>` : ""}`)}
     ${BL.cause && BL.kingTemper && BL.kingTemper(s) ? (() => { const c = BL.cause(s), why = BL.makeCaseWhy(s);
-      return `<p class="small" style="margin:10px 0 4px"><b>Your cause against him: ${c.word}</b> <span class="dim">(${c.n})</span></p><p class="tiny dim" style="margin:0 0 4px">If you rose against him, the realm would judge you by what it can see, not by your reasons. Righteous is 40, Arguable 10. Righteous: houses that like you may rise with you. Naked ambition: infamy, every house thinks less of you, lords who don't love you go over to the King.</p>
+      return fold("keye-cause", `<b>Your cause against him: ${c.word}</b> <span class="dim small">${c.n}</span>`, `<p class="tiny dim" style="margin:0 0 4px">If you rose against him, the realm would judge you by what it can see, not by your reasons. Righteous is 40, Arguable 10. Righteous: houses that like you may rise with you. Naked ambition: infamy, every house thinks less of you, lords who don't love you go over to the King.</p>
         <dl class="kv">${c.parts.map(p => `<dt>${esc(p[0])}</dt><dd style="color:${p[1] > 0 ? "var(--good)" : "var(--bad)"}">${p[1] > 0 ? "+" : ""}${p[1]}</dd>`).join("")}</dl>
-        <button class="btn" data-a="makecase" ${why ? "disabled" : ""}><b>Spread word of his crimes · 150 gold</b><span>${why ? esc(why) : "Once a year: your agents make the case (+6, up to +18)."}</span></button>`; })() : ""}
+        <button class="btn" data-a="makecase" ${why ? "disabled" : ""}><b>Spread word of his crimes · 150 gold</b><span>${why ? esc(why) : "Once a year: your agents make the case (+6, up to +18)."}</span></button>`); })() : ""}
     <p class="small" style="margin:10px 0 4px"><b>To ease him</b></p>
     <p class="tiny dim" style="margin:0 0 6px">Gifts and obedience raise the crown's opinion of you. A royal marriage counts for a lot. A quiet stretch cools what you've done.</p>
     <button class="btn" data-a="keyegift" ${gave || s.gold < c ? "disabled" : ""}><b>Send a gift to Kingsreach · ${fmt(c)} gold</b><span>${gave ? "Sent this year." : "Once a year: the crown thinks better of you (+10)."}</span></button>${back}`;
@@ -44,7 +62,7 @@ function sheetKeye(s) {
 function lawsCard(s) {
   const L = s.realm.laws;
   return `<div class="card">${fold("laws", `<b>Your laws</b> <span class="small muted">${Object.keys(C.LAWS).map(k => { const o = C.LAWS[k].opts[L[k]].name; return k === "tax" ? `${o} taxes` : k === "levy" ? `${o} levies` : k === "justice" ? `${o} justice` : k === "witch" ? `Witch trials ${o.toLowerCase()}` : o; }).join(" · ")}</span>`, Object.keys(C.LAWS).map(k => { const law = C.LAWS[k], lock = BL.lawLocked(s, k);
-    return `<label class="lab">${esc(law.name)}${lock ? " · changed this year" : ""}</label><div class="seg">${Object.keys(law.opts).map(o => `<button data-a="law" data-k="${k}" data-v="${o}" class="${L[k] === o ? "on" : ""}" ${lock && L[k] !== o ? "disabled" : ""}>${esc(law.opts[o].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(law.opts[L[k]].desc || "")}</p>`; }).join("") + `<p class="tiny dim">Taxes and levies apply to holdings you rule directly. Each law can change once a year.</p>`)}</div>`;
+    return `<label class="lab">${esc(law.name)}${lock ? " · changed this year" : ""}</label><div class="seg">${Object.keys(law.opts).map(o => `<button data-a="law" data-k="${k}" data-v="${o}" class="${L[k] === o ? "on" : ""}" ${lock && L[k] !== o ? "disabled" : ""}>${esc(law.opts[o].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(law.opts[L[k]].desc || "")}${(() => { const R = BL.reliefs(s, k); return R.length ? ` Let off it: ${R.map(id => `${esc(HNm(id))}${BL.reliefOf(s, id).custom ? " (custom)" : ""}`).join(", ")}.` : ""; })()}</p>`; }).join("") + `<p class="tiny dim">Taxes and levies apply to holdings you rule directly. Each law can change once a year.</p>`)}</div>`;
 }
 function holdingRow(s, id) {
   const r = s.realm.hold[id], H = C.HOLDINGS[id], mine = r.liege === "you", T = BL.warTargets(s).includes(id);
@@ -229,6 +247,7 @@ function tabRealm(s) {
 // v5.3.0: who runs the town, who runs the yard, and what the people there owe you or were refused
 function townRow(s, id) {
   const r = s.realm.hold[id], t = r.town, L = [];
+  if (BL.reliefOf && BL.reliefOf(s, id)) L.push(["The law here", `${esc(BL.reliefText(s, id))}`]);
   if (r.reeve) L.push(["Reeve", `${esc(r.reeve.name)} <span class="small muted">${esc(r.reeve.was)}</span>`]);
   if (r.master) L.push(["The yard", `${esc(r.master.name)} <span class="small muted">${r.master.taught ? `${r.master.taught} officer${r.master.taught === 1 ? "" : "s"} taught` : "waiting for recruits"}</span>`]);
   if (r.ease > s.turn) L.push(["Relief", `No rents for ${r.ease - s.turn} more season${r.ease - s.turn === 1 ? "" : "s"}, by your word`]);
