@@ -1,7 +1,7 @@
 owner: codex
-state: handed-off
-turn: 0
-since: 2026-12-22T11:52Z
+state: active
+turn: 1
+since: 2026-12-22T12:08Z
 
 # Now
 
