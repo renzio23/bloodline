@@ -333,6 +333,7 @@ BL.wedKid = function (s, id, mid) {
   if (I.cost > s.gold) return `The dowry is ${fmt(I.cost)} gold.`;
   return finishMarriage(s,k,m,I);
 };
+BL.finishMarriage = (s, k, m, I) => finishMarriage(s, k, m, I);
 function finishMarriage(s,k,m,I) {
   s.gold += I.gain - I.cost; k.mx = null;
   const D = s.dyn; D.ties = D.ties || [];
