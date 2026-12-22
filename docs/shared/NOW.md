@@ -10,7 +10,7 @@ since: 2026-12-22T13:23Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**A. v5.2.1 is done** (all four jobs, `PROGRESS.md`). If he says "push it": release the commit called "v5.2.1: ready for release", not whatever 5.3 work sits on top of it. Fill in HANDOFF, README line 3 and the roadmap artifact.
+**A. v5.2.1 is done** (all four jobs, `PROGRESS.md`). If he says "push it": release the commit called "v5.2.1: ready for release", not whatever 5.3 work sits on top of it (`94c4051`). Fill in HANDOFF, README line 3 and the roadmap artifact.
 - Prices and income stay as they are until he has played.
 
 **B. v5.3.0** (`PROGRESS.md`): clearer pay, risk and war screens are the foundation. The heart is people shaped by service: captains whose deaths leave a gap, successors with their own history, an early employer who returns, veterans who remember what was asked of them. Keep the early climb fast, overwhelming wins satisfying, and his control over who goes where. Surprise him. Fit in what 5.2 left: poor towns, the existing-buildings review, construction when owners change.
@@ -23,4 +23,4 @@ since: 2026-12-22T13:23Z
 - Not tried: a real iPhone or Safari.
 
 ## Half done
-Nothing in the repo. 5.3 is started in a side copy and lands in the next checkpoint.
+v5.3.0, on top of the 5.2.1 commit. **Built**: `service.js` (what a job costs, who hired you, a captain's death and who follows, the roll, veterans' memories and promises, old captains' posts, first employers and patron, horses from the stud), `wars.js` (a page, an aim and a stance for each war), `towns.js` (what a poor town asks for and remembers), masons who finish whoever holds the keep. Tests: `tests/service.js`, `tests/wars.js`, `tests/roster.js`, `tools/jobsim.js`. All 19 buildings checked: each does what it says. **Next**: pacing sim against 5.2.1, the gate, docs.

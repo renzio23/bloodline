@@ -48,6 +48,21 @@ function findRows(s, q) {
   return L.slice(0, 25).map(x => `<button class="btn" ${x.a}><b>${esc(x.name)}</b><span>${esc(x.role)}</span></button>`).join("") + (L.length > 25 ? `<p class="tiny dim">${L.length - 25} more: type more of the name.</p>` : "");
 }
 // v3.0.7 (Renzio OK'd: "peace on terms"): gold, a keep, a hostage or a marriage
+// v5.3.0: your wars. One page each: how it stands, what it's for, how you fight it, and the two ways it ends
+function sheetWars(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, L = s.realm ? BL.atWar(s).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a)) : [];
+  if (!L.length) return `<h2>Your wars</h2><p class="small muted">Nobody is at war with you.</p>${close}`;
+  const you = BL.yourStrength(s), page = h => { const W = s.realm.houses[h], K = BL.warBook(s, h), str = BL.houseStrength(s, h), wy = W.weary || 0, eyes = BL.warEyes(s, h), T = s.realm.threats.filter(t => t.house === h), A = BL.warAims(s, h), why = BL.warAimWhy(s, h), white = BL.whitePeace(s, h), names = l => l.map(id => esc(HNm(id))).join(", ");
+    const aim = a => `<button class="btn" data-a="waraim" data-h="${h}" data-k="${a.k}" data-id="${a.id || ""}" ${why ? "disabled" : ""}><b>${esc(a.t)}</b><span>${a.id ? `${fmt(BL.defenders(s, a.id).field)} in the field, ${fmt(BL.defenders(s, a.id).gar)} on the walls` : "Hold every keep for two years"}</span></button>`;
+    return `<dl class="kv"><dt>Swords</dt><dd>${fmt(str)} against your ${fmt(you)}</dd><dt>They are</dt><dd>${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"}</dd>${K.d ? `<dt>Since</dt><dd>${esc(K.d)}${K.fights ? ` · won ${K.won} of ${K.fights} battle${K.fights === 1 ? "" : "s"}${K.late ? " since we began counting" : ""}` : ""}</dd>` : ""}${K.dead || K.slain ? `<dt>Cost</dt><dd>${fmt(K.dead)} of your men down, ${fmt(K.slain)} of theirs</dd>` : ""}${K.took.length ? `<dt>Taken</dt><dd>${names(K.took)}</dd>` : ""}${K.lost.length ? `<dt>Lost</dt><dd>${names(K.lost)}</dd>` : ""}</dl>
+      ${T.map(t => `<button class="btn" data-a="keep" data-id="${t.id}"><b>${esc(HNm(t.id))} is besieged</b><span>${fmt(t.men)} men. It can hold ${t.left} more season${t.left === 1 ? "" : "s"}.</span></button>`).join("")}${eyes ? `<button class="btn" data-a="keep" data-id="${eyes}"><b>They'd come for ${esc(HNm(eyes))}</b><span>Your weakest gate within their reach: ${fmt(s.realm.hold[eyes].gar || 0)} men on the walls.</span></button>` : ""}
+      <label class="lab">What it's for</label>${K.aim ? `<p class="small" style="margin:0 0 6px;color:var(--gold)">${esc(cap1(BL.aimText(K.aim)))}. Then you go home.</p>` : `<p class="small muted" style="margin:0 0 6px">You haven't said. Name it, stop when you have it, and your captains will remember that you did.</p>`}
+      ${why ? `<p class="tiny dim" style="margin:0 0 6px">${esc(why)}</p>` : fold("waraim-" + h, K.aim ? "Change it" : "Say what it's for", more("wara" + h, A.map(aim), 4), "row-fold")}
+      <label class="lab">How you fight it</label><div class="seg">${Object.entries(C.WAR_HOW).map(([k, o]) => `<button data-a="warhow" data-h="${h}" data-k="${k}" class="${K.how === k ? "on" : ""}" ${K.how !== k && BL.warHowWhy(s, h, k) ? "disabled" : ""}>${o.name}</button>`).join("")}</div>
+      <p class="tiny dim" style="margin:6px 0 10px">${C.WAR_HOW[K.how].desc}${K.how === "press" ? ` ${fmt(BL.warPressCost(s, h))} gold a season.` : ""}${Object.keys(C.WAR_HOW).filter(k => k !== K.how && BL.warHowWhy(s, h, k)).map(k => ` ${C.WAR_HOW[k].name}: ${esc(BL.warHowWhy(s, h, k).replace(/^./, c => c.toLowerCase()))}`).join("")}</p>
+      <div class="row">${A.some(a => a.id) && !s.siege ? `<button class="btn center" data-a="waropen" data-id="${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? K.aim.id : ""}"><b>March</b><span>${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? `On ${esc(HNm(K.aim.id))}` : "Choose a keep"}</span></button>` : ""}<button class="btn center" data-a="peace" data-h="${h}"><b>Make peace</b><span>From ${fmt(white ? white.cost : BL.peaceCost(s, h))} gold</span></button></div>`; };
+  return `<h2>${L.length > 1 ? "Your wars" : `War with House ${esc(C.HOUSES[L[0]].name)}`}</h2>${L.length > 1 ? ptabs("wars", L.map(h => [h, esc(C.HOUSES[h].name), page(h)])) : page(L[0])}${close}`;
+}
 function sheetPeace(s) {
   const h = V.peaceH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H || !W || !W.war) return `<h2>Peace</h2><p class="small muted">You're not at war with them.</p>${close}`;
@@ -256,6 +271,7 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "find") h = sheetFind(s);   // v2.7.12
+  else if (name === "wars") h = sheetWars(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7

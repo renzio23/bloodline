@@ -48,7 +48,7 @@ Object.assign(C.BUILDINGS, {
   fleet: { name: "Fishing fleet", desc: "+25% food here, and under siege it holds out another season.", cost: 300, seasons: 2, upkeep: 5, needs: ["fish"] },
   saltworks: { name: "Salt works", desc: "+50 gold a season from the salt trade, and siege hauling costs 15% less again.", cost: 300, seasons: 2, upkeep: 4, needs: ["salt"] },
   woolhall: { name: "Wool hall", desc: "+25% rents here.", cost: 280, seasons: 2, upkeep: 4, needs: ["sheep"] },
-  stud: { name: "Stud farm", desc: "Your cavalry fight 6% better.", cost: 400, seasons: 3, upkeep: 8, needs: ["horses"] }
+  stud: { name: "Stud farm", desc: "Your cavalry fight 6% better, and now and then it breeds a horse worth giving someone.", cost: 400, seasons: 3, upkeep: 8, needs: ["horses"] }
 });
 C.BUILDINGS.mine.needs = ["iron", "silver", "gold"]; C.BUILDINGS.mine.desc = "+40% rents. Needs iron, silver or gold.";
 const RN = k => (C.RESOURCES[k] ? C.RESOURCES[k].name.toLowerCase() : k);
