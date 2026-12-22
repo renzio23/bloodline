@@ -899,7 +899,7 @@ function campaignsTick(s) {
       clearTrouble(s, t.id, `by ${L.name}'s words`); R.hold[t.id].lord.op = 30; say(s, `Dispatch from ${L.name}: the rebel at ${hm(t.id)} was talked down without a blow.`); return false;
     }
     const holdBack = (c.orders === "careful" && ratio < 1.3 && !glory) || (coward && ratio < 1.6 && !minder && chance(s, 0.6));
-    if (enemy > 0 && holdBack) { say(s, `Dispatch from ${L.name}: "The enemy at ${tname} is too strong. I hold my ground and await your word."`); c.wait = (c.wait || 0) + 1; return c.wait < 3; }
+    if (enemy > 0 && holdBack) { say(s, `Dispatch from ${L.name}: "There are too many of them for me: ${tname}. I hold my ground and await your word."`); c.wait = (c.wait || 0) + 1; return c.wait < 3; }
     let won = true, lossY = 0, lossT = 0;
     if (enemy > 0) {
       const x = P.mu + gauss(s) * 0.8;   // v1.8.29: BL.campaignOdds shows exactly this roll

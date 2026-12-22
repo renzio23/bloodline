@@ -1712,7 +1712,9 @@ function endSeason(s) {
   if (w > 0) {
     if (s.gold + due >= w) { s.gold -= w; s.owedRents = due > 0 ? 1 : 0; say(s, `Wages: -${fmt(w)} gold${due > 0 ? " (part from this season's rents)" : ""}.`); }
     else {
-      const paid = s.gold, frac = 1 - paid / w; s.gold = 0;
+      // v5.7.0: short is short, not nothing: the rents on the road pay what they can (the season's meals first), and men leave in proportion. It counted only the gold in the chest
+      const I = s.title >= 4 && s.realm && BL.realmIncome ? BL.realmIncome(s) : null, meals = I && s.orders.autobuy ? Math.ceil(Math.max(0, BL.foodNeed(s) - s.food) * BL.foodPrice(s)) : 0;
+      const paid = Math.max(Math.max(0, s.gold), Math.min(w, Math.floor(s.gold + (I ? I.gold - I.wages - meals : 0)))), frac = 1 - paid / w; s.gold -= paid; if (s.gold < 0) s.owedRents = 1;
       const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
       for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert * (c.house ? 0.5 : 1)));
       s.companies = s.companies.filter(c => c.men > 0);
@@ -1723,11 +1725,11 @@ function endSeason(s) {
   const need = hired ? 1 : BL.foodNeed(s);
   if (s.orders.autobuy && s.food < BL.foodNeed(s) * 2) { const n = BL.buyFood(s, BL.foodNeed(s) * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
   // v5.7.0: food is bought before the rents come in, as wages were (v2.8.23): the order may buy this season's meals against them, so a lord with the income never starves his men for the timing
-  if (s.orders.autobuy && s.food < need && BL.foodOnRents(s) >= 0) { const n = Math.ceil(need - s.food), cost = Math.ceil(n * BL.foodPrice(s)); s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); }
+  if (s.orders.autobuy && s.food < need && s.title >= 4 && s.realm) { const short = Math.ceil(need - s.food), p = BL.foodPrice(s), n = Math.min(short, Math.floor((BL.foodOnRents(s) + Math.ceil(short * p)) / p)), cost = Math.ceil(n * BL.foodPrice(s)); if (n > 0) { s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); } }
   if (s.food >= need) s.food -= need;
   else {
-    s.food = 0;
-    if (men) { for (const c of s.companies) c.men = Math.floor(c.men * 0.85); s.companies = s.companies.filter(c => c.men > 0); say(s, "There wasn't enough food. Hungry men deserted (15%)."); s.stop = s.stop || "food"; }
+    const lack = clamp((need - s.food) / need, 0, 1), go = clamp(0.15 * lack, 0.02, 0.15), fed = Math.round((1 - lack) * 100); s.food = 0;   // v5.7.0: in proportion, as unpaid wages are; it was 15% for a single missing sack
+    if (men) { for (const c of s.companies) c.men = Math.floor(c.men * (1 - go)); s.companies = s.companies.filter(c => c.men > 0); say(s, `There wasn't enough food${fed > 0 ? `, only ${fed}% of it` : ""}. Hungry men deserted (${Math.round(go * 100)}%).`); s.stop = s.stop || "food"; }
     else { s.hero.hp = Math.max(1, s.hero.hp - 5); say(s, "You went hungry this season."); }
   }
   // recovery
