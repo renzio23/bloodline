@@ -96,7 +96,7 @@ function protect(s) {
 const PR = s => { const p = peek(s).prot; return p && s.crown && s.crown.king && s.crown.king.name === p.king && p.by === s.hero.name && s.title < 6 && !s.crown.vacant ? p : null; };
 B.protector = PR;
 const _kp = B.kingPower; B.kingPower = function (s) { const r = _kp.apply(this, arguments); if (r && PR(s)) r.weak = true; return r; };
-const _kt = B.keyeTarget; B.keyeTarget = s => PR(s) ? 0 : _kt.apply(this, arguments);
+const _kt = B.keyeTarget; B.keyeTarget = s => PR(s) ? 0 : _kt(s);   // v5.4.0: not `arguments`: an arrow has none of its own, and the King never watched anyone
 
 const WARD = [
   { t: p => `${first(p.king)} and the cook`, x: (s, p) => `A spoon has gone missing from the royal kitchen. It's gold, and it was ${first(p.king)}'s mother's. They've found it in a cook's bed, and the cook has four children, and says so. ${first(p.king)} has never sentenced anyone before. "What do I do?" ${p.sex === "f" ? "she" : "he"} says. Then, lower: "What do you do?"`,

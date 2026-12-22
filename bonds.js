@@ -125,7 +125,7 @@ const REQ = {
   family: { who: () => true, ask: (s, p) => { const V = [`${p.name} asks for leave to ride home and see ${his(p)} family, and a good horse for the road.`, `${p.name}'s sister is to be married. ${cap(he(p))} asks for leave, and something fit to give the couple.`, `${p.name}'s father is dying. ${cap(he(p))} asks for leave to be there at the end, and for a priest to go with ${him(p)}.`, `${p.name} has debts from before ${he(p)} came to you, and the man who holds them has started writing letters. ${cap(he(p))} asks you to settle them.`, `${p.name} asks for leave to walk the pilgrim road to the old shrine at Ashford, for a vow made long ago.`]; return V[(s.turn + (p.id || 0)) % V.length]; }, cost: () => 40, give: "Grant it" }
 };
 function reqSeason(s) {
-  const F = BD(s); if (s.turn - F.reqT < 8 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
+  const F = BD(s); if (s.turn - F.reqT < 12 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
   const H = BL.household(s).filter(x => x.ref.startsWith("wall") || x.ref.startsWith("cou") || x.ref.startsWith("cap")); if (!H.length) return;
   const cands = []; for (const x of H) for (const k of ["first", "cut", "shrine"]) if (REQ[k].who(x.p)) cands.push([x, k]);
   const [x, k] = cands.length ? pick(s, cands) : [pick(s, H), "family"];
