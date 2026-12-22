@@ -248,7 +248,7 @@ function botDepth(s, smart) {
   if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => BL.routeOp(s, h) >= BL.routeNeed(s, h)); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
   if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length) { const g = smart ? "merchants" : pickR(Object.keys(C.GUILDS)); if (s.gold > 600 && s.gold > BL.guildCost(s, T[0], g)) BL.charter(s, T[0], g); } }
   if (!process.env.NOCOIN && BL.borrowers) botCoin(s, smart);
-  botWars(s, smart);
+  botWars(s, smart); botLegacy(s, smart);
   for (const e of BL.lordSecrets(s)) { const L = s.realm.hold[e.hold].lord; if (L && (L.op < 30 || D.factions.some(F => F.members.includes(e.hold)))) BL.useSecret2(s, e.id, smart ? "silence" : pickR(["silence", "gold"])); }
   { const W = BL.knownWitches(s).filter(w => w.status === "free"); if (W.length && Math.random() < 0.08) BL.seekWitch(s, W[0].id); }
   if (!smart && Math.random() < 0.03 && BL.loanMax(s) > 200) BL.borrow(s, Math.round(BL.loanMax(s) / 2));
@@ -273,6 +273,15 @@ function botWars(s, smart) {
     if (!BL.warBook(s, h).aim && !BL.warAimWhy(s, h) && Math.random() < 0.3) { const A = BL.warAims(s, h); if (A.length) { const a = smart ? A.find(a => a.id) || A[0] : pickR(A); BL.setWarAim(s, h, a.k, a.id); } }
     if (Math.random() < (smart ? 0.1 : 0.2)) BL.warHow(s, h, smart ? (s.gold > BL.warPressCost(s, h) * 10 ? "press" : BL.houseStrength(s, h) > BL.yourStrength(s) * 1.5 ? "back" : "hold") : pickR(["hold", "press", "back"]));
   }
+}
+// v5.5.0: before it comes, promises on a lent crown, the dead at a child's door, a blade in the ground
+function botLegacy(s, smart) {
+  if (!s.realm || !BL.nthOpen || s.dead || s.title < 4 || process.env.NOLEG) return;
+  if (BL.nthOpen(s) && Math.random() < (smart ? 0.15 : 0.1)) { const k = pickR(Object.keys(C.NTH)); if (!BL.nthWhy(s, k) && s.gold > C.NTH[k].gold * 3) BL.nthStart(s, k, pickR(BL.nthWho(s)).id, C.NTH[k].pick ? pickR(BL.nthKeeps(s)) : null); }
+  if (s.nth && s.nth.shut && Math.random() < 0.05) BL.nthDig(s);
+  if (BL.lentOn(s) && s.lent.terms) s.lent.terms.forEach((x, i) => { if (Math.random() < (smart ? 0.12 : 0.05)) BL.lentGive(s, i); });
+  if (s.origin && s.dyn && !BL.doorDead(s) && Math.random() < 0.04) { const k = BL.heir(s), u = BL.doorDeadPick(s)[0]; if (k && u && !k.ward) BL.setDoor(s, k.id, u.name); } else if (!smart && Math.random() < 0.01 && BL.doorDead(s)) BL.setDoor(s, BL.doorDead(s).k.id, "");
+  for (const b in (s.steel && s.steel.grave) || {}) if (Math.random() < (BL.gloamActive(s) ? 0.2 : 0.02) && !BL.canUnbury(s, b)) BL.unbury(s, b);
 }
 function botDepthAction(s, has) {
   const D = s.dep; if (!D || process.env.NODEPTH) return null;

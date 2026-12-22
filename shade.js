@@ -15,7 +15,7 @@ const guard = s => { const d = peek(s).door; if (!d) return null; const u = name
 B.doorDead = guard; B.doorDeadFor = (s, k) => { const g = guard(s); return g && g.k.id === k.id ? g.u.name : ""; }; B.doorDeadPick = named;
 B.setDoor = function (s, id, name) {
   const k = B.kidById(s, +id); if (!name) { const g = guard(s); delete Z(s).door; return g ? `You tell ${N(g.u)} that it's enough. ${cap(of(g.u).he)} looks at the door for a moment, and then goes down.` : ""; }
-  if (!k || !k.alive || k.out || k.ward) return "Not that child."; const u = named(s).find(u => u.name === name); if (!u) return "Nobody by that name is in the Hollow.";
+  if (!k || !k.alive || k.out || k.ward) return "Not that child."; if (B.kidAge(s, k) >= C.ADULT) return `${first(k.name)} is grown, and can shut a door.`; const u = named(s).find(u => u.name === name); if (!u) return "Nobody by that name is in the Hollow.";
   Z(s).door = { id: k.id, kid: k.name, name: u.name, at: s.turn }; chron(s, `Set ${N(u)} to stand at ${first(k.name)}'s door.`, false); const p = of(u);
   return `${N(u)} goes up the back stairs in ${p.his} own boots, which ${p.he} has cleaned. ${cap(p.he)} stands to the left of the door, where the light doesn't reach. ${cap(p.he)} doesn't ask how long for. ${B.kidAge(s, k) < 3 ? "In the cot, somebody stops crying." : `"Good night," says ${first(k.name)}, through the door, to nobody, being polite.`}`;
 };
@@ -28,7 +28,7 @@ ev({ id: "sh_night", valid: s => !!guard(s) && !!C.HOUSES[P(s)[0]], title: "They
     { t: "Carry him down yourself, and say nothing", hint: open(s) ? "Nobody has to know." : "Somebody will still wonder about the hair. Suspicion +3.", go: (s2, H) => { chron(s2, `${N(u)} stopped an assassin at ${first(k.name)}'s door.`, false); return `${N(u)} takes the feet. It's the first time that the two of you have carried anything together since ${p.he} died, and ${p.he} still goes down stairs backwards, the way ${p.he} was taught.${open(s2) ? "" : ` ${H.gain(s2, { suspicion: 3 })}.`}`; } }]; } });
 
 /* ================= the child asks ================= */
-ev({ id: "sh_ask", wait: 1, valid: s => { const g = guard(s); return !!g && B.kidAge(s, g.k) >= 4; }, title: "Who doesn't blink",
+ev({ id: "sh_ask", wait: 1, valid: s => { const g = guard(s); return !!g && B.kidAge(s, g.k) >= 4 && B.kidAge(s, g.k) < 13; }, title: "Who doesn't blink",
   text: s => { const { u, k } = guard(s), p = of(u), a = B.kidAge(s, k); return `${k.name} is ${a}, and has something to say, and has waited until you're both by yourselves.\n\n"${cap(p.he)} doesn't blink," says ${first(k.name)}. "I did a test. I did it for the whole of a candle." ${a < 8 ? `There's a pause. "I gave ${p.him} my blanket, because ${p.he} was cold. ${cap(p.he)} said thank you. ${cap(p.he)}'s still cold."` : `There's a pause. "I'm not frightened. I just think that somebody ought to have told me."`}`; },
   choices: s => { const { u, k } = guard(s), p = of(u), L = [];
     if (!k.knows) L.push({ t: `"${cap(p.he)} was called ${N(u)}. ${cap(p.he)} died."`, hint: `${first(k.name)} will know the secret, and could inherit it. Loves you more for it.`, go: s2 => { k.knows = 1; k.love = clamp((k.love || 50) + 10, 0, 100); Z(s2).door.asked = 1; chron(s2, `Told ${k.name} who stands at the door.`, true); return `"Oh," says ${first(k.name)}, and thinks about it for as long as it needs. "Does it hurt?" You say that you've never asked. ${first(k.name)} looks at you as though you'd forgotten to feed a horse, and goes and asks. It's a long talk, on ${k.sex === "f" ? "her" : "his"} side. It doesn't hurt. It's more like being in the next room.`; } });
@@ -68,7 +68,7 @@ B.shadeSeason = function (s) {
     // the knife that was coming for that child
     const i = s.queue.findIndex(x => /^assassin_kin:[a-z]+:heir$/.test(x)), hr = B.heir(s); if (i >= 0 && hr && hr.id === g.k.id) s.queue[i] = `sh_night:${s.queue[i].split(":")[1]}`;
     if (!open(s) && s.season === 0) { s.suspicion = clamp((s.suspicion || 0) + 2, 0, 100); }
-    if (!d.asked && B.kidAge(s, g.k) >= 4 && s.turn - d.at >= 3 && B.doorFree(s) && chance(s, 0.12)) { B.doorTake(s); s.queue.push("sh_ask"); } }
+    if (!d.asked && B.kidAge(s, g.k) >= 4 && B.kidAge(s, g.k) < 13 && s.turn - d.at >= 3 && B.doorFree(s) && chance(s, 0.12)) { B.doorTake(s); s.queue.push("sh_ask"); } }
   if (z.own) { const i = s.queue.findIndex(x => /^assassin:/.test(x)); if (i >= 0) { const h = s.queue[i].split(":")[1]; s.queue.splice(i, 1); say(s, `${N(z.own)} stopped somebody on the back stairs, with House ${(C.HOUSES[h] || {}).name || "somebody"}'s money in his shirt. In the morning there's nobody by your door, and the lantern has been put out, properly, and hung up.`); chron(s, `${N(z.own)} kept the ruler's door once more, and then went to rest.`, true); lay(s, z.own.name); delete Z(s).own; } }
   const w = knew(s); if (w && B.doorFree(s) && chance(s, 0.07)) { B.doorTake(s); s.queue.push(`sh_knew:${w.u.name}`); }
 };
