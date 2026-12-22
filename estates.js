@@ -16,11 +16,14 @@ C.RENT_WORKS = { market: 0.2, mine: 0.4, customs: 0.25, woolhall: 0.25 };
 C.RENT_GUILDS = { merchants: 0.25, weavers: 0.15 };
 // What the place earns in an ordinary year. War, fire, strikes and a bad harvest don't make masons cheaper.
 const PASSING = ["harvest", "scar", "burnt", "fallen", "pledged"];
-B.steadyRent = function (s, id) {
+// Your seat's mill and tolls are a flat sum (C.SEAT_GOLD), so its multiplier moves with war and harvest: add the sum itself, last.
+const steady = function (s, id, more) {
   const H = HD(id), base = H.gold || Math.round(H.levy * (H.kind === "town" || H.kind === "city" ? 0.4 : 0.3));
-  return Math.round(B.rentParts({ ...s }, id).reduce((a, p) => PASSING.includes(p.key) || (p.key === "guild" && !p.x) ? a : a * p.x, base));
+  let seat = 0; const g = B.rentParts({ ...s }, id).reduce((a, p) => { if (p.key === "seat") { seat = p.x > 1; return a; } return PASSING.includes(p.key) || (p.key === "guild" && !p.x) ? a : a * p.x; }, base * (1 + (more || 0)));
+  return g + (seat ? Math.min(C.SEAT_GOLD, g * (C.SEAT_MULT - 1)) : 0);
 };
-B.rentWork = (s, id, rate) => round10(B.steadyRent(s, id) * rate * 4 * C.WORK_YEARS);
+B.steadyRent = (s, id) => Math.round(steady(s, id));
+B.rentWork = (s, id, rate) => round10((steady(s, id, rate) - steady(s, id)) * 4 * C.WORK_YEARS);
 const _bc = B.buildCost;
 B.buildCost = function (s, id, k) {
   const c = _bc(s, id, k), rate = C.RENT_WORKS[k];

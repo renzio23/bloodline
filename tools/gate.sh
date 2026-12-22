@@ -8,7 +8,7 @@ run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo 
 run ui crown intrigue darkness tales forge siege > /tmp/gA.log &
 run realm court dynasty depth replay fealty bonds length estate > /tmp/gB.log &
 wait; cat /tmp/gA.log /tmp/gB.log
-for t in coin works; do echo "$t $(node tests/$t.js 2>&1 | tail -n1)"; done   # v5.2.0: rule tests, seconds each
+for t in decisions land lineage ultimate closeout coin works; do echo "$t $(node tests/$t.js 2>&1 | tail -n1)"; done   # rule tests (v5.2.0: all of them), seconds each
 node tools/play.js fuzz 120 > /tmp/gf1.log 2>&1 & LORD=1 node tools/play.js fuzz 120 > /tmp/gf2.log 2>&1 & wait
 tail -n1 /tmp/gf1.log; tail -n1 /tmp/gf2.log
 # v2.7.10: an error inside an event choice is caught and printed, not counted by fuzz: count those too (must be 0)
