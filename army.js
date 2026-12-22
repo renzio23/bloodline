@@ -256,9 +256,11 @@ BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
   const U = BL.used(s), TI = U.tired || {}, long = BL.shortJob && !BL.shortJob(s, "contracts", { id: c.id });
   send = Object.fromEntries(Object.entries(send).filter(([id]) => !(long && U.cos && U.cos[id] === "drill")));
   const men = s.companies.reduce((a, x) => a + Math.min(x.men, Math.max(0, +(send[x.id] || 0))), 0);
-  const pw = s.companies.reduce((a, x) => { const o = {}; o[x.id] = send[x.id] || 0; return a + BL.sendPower(s, o) * (TI[x.id] ? 0.9 : 1); }, 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1));
-  const win = Math.round(100 / (1 + Math.pow(ratio, -2.2))), diff = BL.oddsLabel ? BL.oddsLabel(win) : ratio > 1.4 ? "Easy" : ratio > 1.05 ? "Even" : ratio > 0.8 ? "Hard" : "Deadly";
-  return { diff, ratio, win, men };
+  // v5.3.0: the ground and their spears count here too, as they do in the battle (the board used to leave them out)
+  const T = C.TERRAIN[(C.PLACES[c.place] || {}).terrain] || {}, n = x => Math.min(x.men, Math.max(0, +(send[x.id] || 0))), cls = x => C.UNITS[x.type].cls, cav = s.companies.filter(x => cls(x) === "cav").reduce((a, x) => a + n(x), 0) / Math.max(1, men);
+  const pw = s.companies.reduce((a, x) => a + BL.sendPower(s, { [x.id]: send[x.id] || 0 }) * (T[cls(x)] || 1) * (TI[x.id] ? 0.9 : 1), 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * (1 + 0.1 * Math.min(1, cav / 0.3)));
+  const fight = BL.jobWin(ratio, !heroLeads), win = BL.jobDoneOdds(c, fight), diff = BL.oddsLabel(win);
+  return { diff, ratio, win, fight, men };
 };
 
 /* v1.7.3 (Renzio's pick, "like Rise of Kingdoms"): healers' tents. Four in ten of your fallen are only wounded.

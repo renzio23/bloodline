@@ -214,13 +214,25 @@ function push(s, p) { if (s.pending) s.stack.push(s.pending); s.pending = p; }
 function pop(s) { s.pending = s.stack.length ? s.stack.pop() : null; }
 function settle(s) { if (!s.pending && !s.dead) afterPending(s); }
 BL.settle = settle;
+BL.skipScene = s => { if (s.pending) { pop(s); settle(s); } };   // v5.3.0: a scene that can't be drawn or answered is put away and the season goes on
 function afterPending(s) {
   if (s.flow === "action") { s.flow = "act"; return; }          // back to the season: more to do, or Next season
   if (s.flow === "ending") { s.flow = "events"; endSeason(s); }
   if (s.flow === "events") nextQueued(s);
 }
+/* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
+   back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "st_village", "st_watch", "hr_rival"]);
+const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
+const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
+function waits(s, q) {
+  const D = door(s); if (s.flow !== "events" || s.title < 4 || (D.k < 2 && !D.rest)) { delete s.door.old[q]; return false; }
+  if (!canWait(q)) return false;
+  const since = s.door.old[q] ?? s.turn; if (s.turn - since >= 3) { delete s.door.old[q]; return false; }
+  s.door.old[q] = since; const L = s.later || (s.later = []); if (!L.includes(q)) L.push(q); return true;
+}
 function nextQueued(s) {
-  while (!s.pending && s.queue.length) openEvent(s, s.queue.shift());
+  while (!s.pending && s.queue.length) { const q = s.queue.shift(); if (waits(s, q)) continue; openEvent(s, q); if (s.pending) s.door.k++; }
   if (!s.pending && s.flow === "events") { s.flow = "act"; }
 }
 
@@ -1086,7 +1098,7 @@ function makeContract(s, kind, men, i, n) {
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
   const pay = Math.round((25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1)) * (s.title >= 1 && s.title <= 3 ? 1.25 : 1));   // v2.8.13 (Renzio: Lord sooner): sellsword years pay a quarter more
   const ratio = pw / (enemyMen * powPerMan);
-  const diff = BL.oddsLabel(Math.round(100 / (1 + Math.pow(ratio, -2.2))));
+  const diff = BL.oddsLabel(BL.jobWin(ratio));
   const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
   if (s.title >= 4 && BL.makeDeed) BL.makeDeed(s, c, i);   // v1.8.39: deeds (prosper.js)
   BL.tollJob(s,c);
@@ -1115,6 +1127,12 @@ const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 };
 /* v3.2.0 (Renzio: "I find myself losing easy battles too often"): the shown odds were honest, but "Easy" covered fights won only
    ~68-88% of the time. The words now follow the chance: Easy is 78%+, and a new "Likely" covers 60-77%. */
 BL.oddsLabel = w => w >= 90 ? "Very easy" : w >= 78 ? "Easy" : w >= 60 ? "Likely" : w >= 45 ? "Even" : w >= 25 ? "Hard" : "Deadly";
+// v5.3.0 (Renzio): what really happens, not a formula. Strength against theirs, and the fights won in 100: led by you, and by a captain
+// (who does better than you'd fear when outnumbered). Measured by tools/jobsim.js, which fails if these drift from the battles.
+C.JOB_WIN = [[0.15, 2, 10], [0.25, 3, 15], [0.38, 10, 22], [0.53, 24, 33], [0.67, 39, 43], [0.82, 53, 56], [0.97, 61, 68], [1.12, 66, 74], [1.3, 75, 79], [1.55, 84, 85], [1.9, 91, 89], [2.5, 95, 95], [3.8, 98, 98], [6, 99, 99]];
+BL.jobWin = function (r, cap) { const T = C.JOB_WIN, k = cap ? 2 : 1; if (!(r > T[0][0])) return T[0][k]; for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const a = T[i - 1], b = T[i]; return Math.round(a[k] + (b[k] - a[k]) * (r - a[0]) / (b[0] - a[0])); } return T[T.length - 1][k]; };
+// a caravan meets nobody four times in ten (genContracts), so the job is likelier done than the fight is won
+BL.jobDoneOdds = (c, w) => c.kind === "escort" ? Math.round(100 - 0.6 * (100 - w)) : w;
 BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const U = BL.used(s), TI = U.tired || {};
   if (cos && LONG_JOB[c.kind]) cos = cos.filter(id => !U.cos[id]);   // v1.8.37: drilled men stay home from a long job, and fight tired on a short one
@@ -1128,8 +1146,8 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
   const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
   const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
-  const win = Math.round(100 / (1 + Math.pow(ratio, -2.2))), diff = BL.oddsLabel(win);
-  return { diff, ratio, win, men: Math.round(sub * clamp(share, 0.1, 1)) };
+  const fight = BL.jobWin(ratio, led), win = BL.jobDoneOdds(c, fight), diff = BL.oddsLabel(win);
+  return { diff, ratio, win, fight, men: Math.round(sub * clamp(share, 0.1, 1)) };
 };
 function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
@@ -1766,9 +1784,14 @@ function rollEvents(s) {
   const forced = elig.filter(([e]) => e.force);
   for (const [e] of forced) s.queue.push(e.id);
   const pool = elig.filter(([e]) => !e.force);
+  if (s.later && s.later.length) { for (const q of s.later) if (!s.queue.includes(q)) s.queue.push(q); s.later = []; }
   let n = chance(s, 0.6) ? 1 : chance(s, 0.35) ? 2 : 0; if (s.turn < 3) n = Math.max(n, 1);
+  const D = door(s); D.rest = s.title >= 4 && D.run >= 3 && s.queue.every(canWait);
+  if (s.title >= 4) n = D.rest || s.queue.length >= 2 ? 0 : chance(s, 0.75) ? Math.min(n, 1) : 0;   // v5.3.0: a passer-by doesn't knock when there's already a line at the door
   for (let i = 0; i < n && pool.length; i++) { const e = wpick(s, pool); s.queue.push(e.id); pool.splice(pool.findIndex(([x]) => x === e), 1); }
 }
+// v5.3.0: a scene that comes round again says it another way: the nth time you meet it, the nth of these
+BL.voice = (s, id, L) => L[Math.max(0, ((s.seen || {})[id] || 1) - 1) % L.length];
 function openEvent(s, full) {
   const [id, ...arg] = String(full).split(":");
   const e = EVMAP()[id]; if (!e) return;

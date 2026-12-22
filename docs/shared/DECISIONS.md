@@ -10,6 +10,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - Balance: good rule should still make him rich. Prefer costs and ambitions that grow with a town over cutting income. Granting a rich keep is a real sacrifice, worth making for loyalty, levies, service or legacy.
 - A promise on a button is a promise in the rules (Renzio, 22 Dec 2026). If the rule is smaller than the words, fix the rule or the words, and test it (`tests/promises.js`). A promise binds the one who made it, never the player's own choices.
 - 22 Dec 2026 (5.3.0): a forecast is measured before it is shown, and its simulator stays in `tools/` with an exit code. Officers remember only what the record shows was asked of them. A war's aim is said by the player, never guessed, and stopping when you said you would is what earns loyalty.
+- 22 Dec 2026 (5.3.0, overnight): a ruler has a door. Two scenes a season, then whoever can wait waits, three seasons at most; after three busy seasons it stays shut for one. A scene that costs you something if missed never waits. New scene ids that can wait go in `CAN_WAIT` (`engine.js`) or carry `wait:1`.
+- 22 Dec 2026: a scene that comes round again says it another way (`BL.voice`) or remembers the last time. Measure with `tools/echo.js`.
 
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.

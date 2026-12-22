@@ -998,7 +998,7 @@ ev({ id: "speaking_bones", cd: 24, when: s => ART(s) && s.hollow.skeleton >= 10,
   text: "One of your skeletons stopped in the yard today and said a name, very clearly: \"Ellin.\" Then it went on with its work.",
   choices: [
     { t: "Find out who Ellin was", go(s, h) { return `A widow in Kettlecross, still alive. Her husband went to the war and didn't come home. ${h.gain(s, { lore: 1 })}.`; } },
-    { t: "Let it go", go(s, h) { s.hollow.skeleton -= 1; return `You release it. It falls into a pile of bones, and is at peace. ${h.gain(s, { mana: 5 })}.`; } },
+    { t: "Let it go", go(s, h) { s.hollow.skeleton -= 1; return `You release it. It falls into a pile of bones, and is at peace.${(g => g ? ` ${g}.` : "")(h.gain(s, { mana: 5 }))}`; } },
     { t: "Bind it tighter", go(s, h) { return `${h.gain(s, { necro: 20, mana: -5 })}. It doesn't speak again.`; } }
   ] });
 ev({ id: "plague_pit", cd: 40, when: s => ART(s) && ARTR(s) >= 2, title: "The plague pit",

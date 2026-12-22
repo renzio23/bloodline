@@ -7,17 +7,18 @@
 - [x] **5.1.0**: seasonal woodcuts and heraldry, atlas lenses, Chronicle filters, grants by a child ruler, apprenticeships, a captain's company record surviving a land grant, disputed successions, postwar audience, hall endowments, the Wolfgap follow-up, inherited claims, royal guard roster.
 - [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
 
-## 5.2.1 (ready 22 Dec 2026, waiting for "push it")
+## 5.2.1 (released 22 Dec 2026)
 - [x] A debt bought back and sealed can't be sold again (`debts.js`).
 - [x] A kept pledged child (`kept.js`): their house can't go to war with the ruler who kept them while both live, by any road; and the child has a place, a marriage, a claim and two loyalties. Children kept in 5.2.0 are found again from the Chronicle.
 - [x] Scene balance: loans about half as often, land about three times as often, never nagging (`debts.js`, `estates.js`).
 - [x] Every 5.2 choice checked against its code; `lord.held` was written in four files and read by nothing. `tests/promises.js`, in the gate.
 
-## 5.3.0 (built 22 Dec 2026, waiting for "push it")
+## 5.3.0 (second candidate ready, waiting for "push it")
 - [x] What a job is likely to cost and clear, live on the board (`service.js` `jobForecast`, measured by `tools/jobsim.js`); who hired you, and first employers who return.
 - [x] A captain's death: who follows, what they learned, the empty saddle, the roll. Veterans' memories, promises, old captains' posts, the captains and the heir.
 - [x] A page for every war with an aim and hold, press or pull back (`wars.js`); what a march risks (`tools/marchsim.js`).
 - [x] From 5.2: what a poor town asks for (`towns.js`), masons who finish whoever holds the keep (`crown.js`), the 19 existing buildings reviewed; barracks and stud improved with people.
+- [x] Overnight: measured win chances, a ruler's door (quiet seasons), freeze checks (`tests/frozen.js`), scenes that vary when they come back.
 
 ## 5.1.1 (released 22 Dec 2026)
 | | Built | Still to check |

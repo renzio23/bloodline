@@ -28,26 +28,31 @@ const DB = {
       try {
         const r = indexedDB.open("bloodline", 1);
         r.onupgradeneeded = () => r.result.createObjectStore("saves");
-        r.onsuccess = () => { this.db = r.result; done(this.db); };
+        r.onsuccess = () => { this.db = r.result; this.db.onclose = () => { this.db = null; }; done(this.db); };
         r.onerror = () => done(null);
       } catch (e) { done(null); }
     });
   },
   async get(k) {
-    const db = await this.open();
-    if (!db) return load("bl-save-" + k);
-    return new Promise(res => { try { const q = db.transaction("saves").objectStore("saves").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(load("bl-save-" + k)); } });
+    const db = await this.open(), spare = load("bl-save-" + k); if (!db) return spare;
+    const v = await new Promise(res => { try { const q = db.transaction("saves").objectStore("saves").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { this.db = null; res(null); } });
+    return spare && (!v || ((spare.meta || {}).at || 0) > ((v.meta || {}).at || 0)) ? spare : v;   // v5.3.0: the spare copy is newer when the phone dropped the database mid-game
   },
-  async set(k, v) {
-    const db = await this.open();
-    if (!db) return store("bl-save-" + k, v);
-    return new Promise(res => { try { const t = db.transaction("saves", "readwrite"); t.objectStore("saves").put(v, k); t.oncomplete = () => res(true); t.onerror = () => { store("bl-save-" + k, v); res(false); }; } catch (e) { store("bl-save-" + k, v); res(false); } });
+  // v5.3.0: a phone can drop the database while the app sleeps. Open it again once, and only then use the spare copy
+  async set(k, v, again) {
+    const db = await this.open(); if (!db) return store("bl-save-" + k, v);
+    const ok = await new Promise(res => { try { const t = db.transaction("saves", "readwrite"); t.objectStore("saves").put(v, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } });
+    if (ok) { try { localStorage.removeItem("bl-save-" + k); } catch (e) {} return true; }
+    this.db = null; if (!again) return this.set(k, v, true); store("bl-save-" + k, v); return false;
   },
   async del(k) { const db = await this.open(); if (!db) { try { localStorage.removeItem("bl-save-" + k); } catch (e) {} return; } try { db.transaction("saves", "readwrite").objectStore("saves").delete(k); } catch (e) {} }
 };
 const meta = s => ({ season:s.season, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
 let saveTimer = null;
-function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
+const saveNow = () => { if (!S || !saveTimer) return; clearTimeout(saveTimer); saveTimer = null; const v = { meta: meta(S), json: BL.serialize(S) }; store("bl-save-auto", v); DB.set("auto", v); };   // the spare copy first: it's written before the page can be closed
+// v5.3.0: leaving the app within a quarter of a second of a tap lost that tap
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); }); window.addEventListener("pagehide", saveNow);
+function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
 
 /* ---------- sound: synthesized with Web Audio, no files ---------- */
 const SFX = {
@@ -616,7 +621,8 @@ const opBar = op => `<div class="opbar"><i style="width:${Math.max(3, Math.min(1
 const legP = l => ({ name: l.name, sex: l.sex, sword: l.sword, legend: l.key || l.id });   // v3.2.9: the first ten keep their weapons and builds by key
 
 // v1.8.29 (Renzio): the odds of storming, and how long waiting takes
-const stormPill = O => `<span class="pill ${O.diff === "Easy" ? "good" : O.diff === "Even" ? "" : "bad"}" data-odds="${O.win}">${O.diff}${pn(O.win)}</span>`;
+const oddCls = d => /easy|likely/i.test(d) ? "good" : d === "Even" ? "" : "bad";   // v5.3.0: one colour for one chance, on every page
+const stormPill = O => `<span class="pill ${oddCls(O.diff)}" data-odds="${O.win}">${O.diff}${pn(O.win)}</span>`;
 /* folding sections that remember whether they're open */
 const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
@@ -779,7 +785,7 @@ function popBar(h) {
 const isProvSeat = id => Object.values(C.PROVINCES).some(p => p.seat === id);
 // v1.8.29 (Renzio): Send a lord shows its odds like the contract board, worked out the way the season rolls it (BL.campaignOdds)
 const sendArgs = (O, t) => ({ lord: O.lord, with: (O.lords || []).slice(1), target: t, orders: O.orders || "careful", co: O.co ? +O.co : null, cos: O.co ? [+O.co] : [], wall: O.wall ? +O.wall : null });
-const sendPill = (s, O, t) => { const A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, t)); return A ? `<span class="pill ${A.diff === "Easy" ? "good" : A.diff === "Even" ? "" : "bad"}" data-sodds="${A.win}">${A.diff}${pn(A.win)}</span>` : ""; };
+const sendPill = (s, O, t) => { const A = BL.campaignOdds && BL.campaignOdds(s, sendArgs(O, t)); return A ? `<span class="pill ${oddCls(A.diff)}" data-sodds="${A.win}">${A.diff}${pn(A.win)}</span>` : ""; };
 /* v0.7.6: each company does one job a season; pick who goes */
 // v1.8.37: on a short job (the contract board, trouble) drilled companies are free too; a long contract leaves them home
 const freeC = s => BL.freeCos(s, V.pick === "contracts" || V.pick === "trouble");
@@ -801,7 +807,7 @@ let ROWSUB = 0;
    only hard stop is hiring men you'd be unable to pay and feed through next season. */
 // v1.3.4: training asks first: where you stand, what this season gives, and Confirm / Cancel
 const TRAIN_ASK = { train_sword: 1, train_art: 1, train_mind: 1, train_fire: 1, seek: 1 };
-const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${/easy|likely/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
+const oddsPill = (s, c, sh) => { const O = BL.contractOdds(s, c, sh, false, selCos(s).map(x => x.id)); return `<span class="pill ${oddCls(O.diff)}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 /* v1.4 (Renzio): the contract board. Pick who leads (you, your Marshal, the First Pillar or any captain), who rides with
    them as co-commanders, and how many of each kind go from your household, each free company and your other sellswords. */
 const grpOf = (s, c) => s.title < 4 ? "you" : c.levy ? "levy" : c.band ? c.band : c.house ? "house" : "wage";
@@ -811,7 +817,7 @@ const kindTwin = (s, c) => { if (s.title < 4) return coLabel(s, c); const tw = s
 const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pillar:") ? "Pillar" : BL.seatName(S, "marshal");
 const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
 const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };
-const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${/easy|likely/i.test(O.diff) ? "good" : O.diff === "Even" ? "" : "bad"}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
+const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${oddCls(O.diff)}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 
 /* ---------- master render ---------- */
 /* v3.1.2 (Renzio: tapping "Beside them" in a summon glitched): the pop-up has a backdrop blur, which pins position:fixed children to the
@@ -834,7 +840,11 @@ function renderAll() {
   if (V.screen === "create") { renderCreate(); sh.hidden = true; unlockScroll(); return; }
   renderGame();
   if (S.dead) { renderDeath(S); return; }
-  if (S.pending) { V.sheet = null; renderPending(S); topIfNew("p:" + S.pending.type + ":" + (S.pending.id || "")); return; }
+  if (S.pending) { V.sheet = null;
+    try { renderPending(S); } catch (e) {   // v5.3.0: a scene that can't be drawn must not trap you, now or after a reload
+      V.lastErr = `${APP_VERSION} scene ${S.pending.type} ${S.pending.id || ""}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e);
+      sh.innerHTML = `<div class="wrap fade"><div class="pop">${errCard()}<button class="btn primary center" data-a="skipscene"><b>Close this and go on</b></button></div></div>`; sh.hidden = false; lockScroll(); }
+    topIfNew("p:" + S.pending.type + ":" + (S.pending.id || "")); return; }
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
@@ -869,8 +879,14 @@ function changed(o = {}) {
 }
 
 /* ---------- taps ---------- */
+/* v5.3.0: a double tap on a choice used to press whatever came up under the finger (the result's Continue, the next round of a battle).
+   A second touch in the same place within a third of a second only counts if the same button is still there. */
+let lastTap = { t: 0, x: 0, y: 0, k: "" }, byTouch = false;
+document.addEventListener("pointerdown", e => { byTouch = e.pointerType === "touch"; }, true);
+const tapTwice = (e, el) => { const k = JSON.stringify(Object.assign({}, el.dataset)), n = Date.now(), L = lastTap, stray = byTouch && e.isTrusted && n - L.t < 350 && Math.abs(e.clientX - L.x) < 32 && Math.abs(e.clientY - L.y) < 32 && k !== L.k; if (!stray) lastTap = { t: n, x: e.clientX, y: e.clientY, k }; return stray; };
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+  if (tapTwice(e, el)) return;
   const a = el.dataset.a, d = el.dataset;
   SFX.ready();
   try { handle(a, d, el); } catch (err) { console.error(err); toast("Something went wrong. Your game was saved."); }
@@ -1091,6 +1107,7 @@ function handle(a, d, el) {
       runAction(d.id, o, d.id === "study" ? V.repeat : 1); return;
     }
     // events and fights
+    case "skipscene": BL.skipScene(s); changed(); return;
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
     case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); } BL.eventContinue(s); changed(); return;
     case "beastren": V.beastRen = !V.beastRen; rerender(); return;
