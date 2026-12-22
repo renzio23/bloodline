@@ -95,20 +95,26 @@ BL.kitOpts = function (s, ref) {
   const p = H.p, a = BL.armsOf(p), lvl = BL.armourOf(p), next = C.KIT_ARMOUR[lvl + 1];
   return [
     { k: "blade", t: "Master-forge their weapon", cost: 450, d: `A mastercrafted ${a.kind}, with a name of its own. In the yard +4${/^cap:/.test(ref) ? "; their company fights a little harder (+2%)" : ""}.`, why: a.q !== "common" ? `${BL.armsText(a)} is already ${a.q === "starfall" ? "starfall steel" : "mastercrafted"}.` : s.gold < 450 ? "450 gold." : "" },
-    next ? { k: "armour", t: `${next.name}`, cost: next.cost, d: `In battle, ${Math.round((1 - next.guard) * 100)}% less likely to die (on top of their sword). Now: ${C.KIT_ARMOUR[lvl].name.toLowerCase()}.`, why: s.gold < next.cost ? `${next.cost} gold.` : "" }
+    next ? { k: "armour", t: `${next.name}`, cost: next.cost, d: `Battle death risk from armour · ${Math.round(C.KIT_ARMOUR[lvl].guard * 100)}% → ${Math.round(next.guard * 100)}% of unarmoured risk.`, why: s.gold < next.cost ? `${next.cost} gold.` : "" }
       : { k: "armour", t: "Master plate", cost: 0, d: "", why: "The finest armour in your hall already." }
   ];
+};
+BL.kitWarmth = function (s, H) {
+  const p = H.p, before = p[H.key] || 0;
+  const wait = p.giftT == null ? 0 : Math.max(0, p.giftT + 4 - s.turn);
+  const n = ["greedy", "pragmatic"].includes(BL.temper(p)) ? 10 : 6;
+  return { wait, before, after: wait ? before : clamp(before + n, 0, 100) };
 };
 BL.kitGift = function (s, ref, k) {   // v3.3.3: was BL.gift, which overwrote the gift to a sworn lord (realm.js)
   const H = giftWho(s, ref); if (!H) return "They're not here.";
   const o = BL.kitOpts(s, ref).find(x => x.k === k); if (!o) return ""; if (o.why) return o.why;
   const p = H.p; s.gold -= o.cost; let t = "";
   if (k === "blade") { const a = BL.armsOf(p), nm = pk(rng("gift:" + p.name + s.turn), W1) + pk(rng("gift2:" + p.name + s.turn), W2);
-    p.arms = { name: nm, kind: a.kind, q: "master" }; t = `The smith takes a season. ${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;
+    p.arms = { name: nm, kind: a.kind, q: "master" }; t = `${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;
     if (BL.bookDeed && /^wall:/.test(ref)) BL.bookDeed(s, p, `Given ${nm}, a mastercrafted ${a.kind}, by ${BL.heroName(s)}.`); }
   else { p.armour = BL.armourOf(p) + 1; t = `${p.name.replace(/,.*$/, "")} is fitted for ${C.KIT_ARMOUR[p.armour].name.toLowerCase()}.`; }
-  const warm = p.giftT == null || s.turn - p.giftT >= 4, T = BL.temper ? BL.temper(p) : "";
-  if (warm) { const n = T === "greedy" || T === "pragmatic" ? 10 : 6; p[H.key] = clamp((p[H.key] || 0) + n, 0, 100); p.giftT = s.turn; t += ` ${H.key === "op" ? "Opinion" : "Bond"} +${n}.`; }
+  const { before, after, wait } = BL.kitWarmth(s,H);
+  if (!wait) { p[H.key] = after; p.giftT = s.turn; t += ` ${H.key === "op" ? "Opinion" : "Bond"} ${Math.round(before)} → ${Math.round(after)}.`; }
   return `${t} −${fmt(o.cost)} gold.`;
 };
 

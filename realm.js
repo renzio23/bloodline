@@ -427,7 +427,8 @@ BL.siegeActions = function (s) {
   add("siege_starve", "Starve them out", `They can hold about ${Math.max(0, S2.food)} more season${S2.food === 1 ? "" : "s"}. Your ${S2.supply === "haul" ? "wagons feed" : "foragers feed"} the camp.`);
   add("siege_storm", "Storm the walls", `${fmt(S2.gar)} defenders behind ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}. Bloody, and fast.`);
   if (s.origin && BL.hollowCount(s) >= 25) add("siege_night", "Send the dead over the walls", "Tonight, while your own camp sleeps. If it works, no defender lives to talk. Your men will wonder.", s.hero.mana >= 12, "Needs 12 mana.");
-  add("siege_supply", S2.supply === "haul" ? "Switch to foraging" : "Switch to hauling supplies", S2.supply === "haul" ? "Free, but the land suffers and winter bites." : "Feed the camp from your stores.");
+  const supply=BL.campSupply(s);
+  add("siege_supply", S2.supply === "haul" ? "Switch to foraging" : "Switch to hauling supplies", S2.supply === "haul" ? `At current strength, lose ${fmt(supply.menLost)} men and scar the land. Saves ${fmt(supply.need)} extra food.${supply.winter?" Winter losses apply.":""}` : `${fmt(supply.need)} extra food for the banners. Avoid foraging losses if supplied.`);
   add("siege_lift", "Lift the siege", "March home. Your banners go back to their fields.");
   return A;
 };
@@ -485,14 +486,22 @@ BL.reliefRiders = function (s, id) {
 };
 const reliefWho = Rf => [Rf.h].concat(Rf.with || []).map(x => `House ${C.HOUSES[x].name}`).join(" and ");
 BL.reliefWho = reliefWho;
+BL.campSupply = function(s) {
+  const S2=s.siege;
+  if(!S2)return null;
+  const winter=s.season===3, T=HD(S2.target).terrain;
+  const need=Math.ceil(S2.levies.reduce((a,u)=>a+u.men,0)/10*(BL.direct(s).length>2?1:1.2)*BL.haulMult(s));
+  const loss=((winter ? .07 : .03)+(T==="marsh" ? .02 : 0))*(BL.forageMult?BL.forageMult(s,S2.target):1);
+  const menLost=s.companies.concat(S2.levies).reduce((n,c)=>n+c.men-Math.floor(c.men*(1-loss)),0);
+  return {need,loss,menLost,winter};
+};
 function siegeSupply(s) {
-  const S2 = s.siege, men = BL.men(s) + S2.levies.reduce((a, u) => a + u.men, 0), winter = s.season === 3;
+  const S2 = s.siege, {need,loss,winter} = BL.campSupply(s);
   if (S2.supply === "haul") {
-    const need = Math.ceil(S2.levies.reduce((a, u) => a + u.men, 0) / 10 * (BL.direct(s).length > 2 ? 1 : 1.2) * BL.haulMult(s));
     if (s.food >= need) { s.food -= need; say(s, `Supply wagons fed the siege camp: -${fmt(need)} food.`); return; }
     say(s, "Your stores ran dry; the camp had to forage."); S2.supply = "forage";
   }
-  const T = HD(S2.target).terrain, loss = ((winter ? 0.07 : 0.03) + (T === "marsh" ? 0.02 : 0)) * (BL.forageMult ? BL.forageMult(s, S2.target) : 1);
+
   BL.scar(s, S2.target, 0.12);
   for (const c of s.companies) c.men = Math.floor(c.men * (1 - loss));
   for (const u of S2.levies) u.men = Math.floor(u.men * (1 - loss));
@@ -570,7 +579,7 @@ BL.fallChoices = function (s) {
   } else if (L) {
     out.push({ id: "oath", name: `Take ${L.name}'s oath`, desc: `${L.name} keeps ${hm(p.id)} as your sworn lord. Resentful at first.` });
     const bl = BL.bladesAt ? BL.bladesAt(s, p.id).filter(b => !C.BLADES[b].halloran) : [];
-    if (bl.length) out.push({ id: "oathblade", name: `Take his oath, and ${C.BLADES[bl[0]].name}`, desc: `He keeps ${hm(p.id)} but gives up his house's starfall blade. He'll hate you for it.` });
+    if (bl.length) out.push({ id: "oathblade", name: `Take ${L.name}’s oath and ${C.BLADES[bl[0]].name}`, desc: `${L.name} keeps ${hm(p.id)} but will resent losing the house’s starfall blade.` });
     out.push({ id: "hold", name: `Hold ${hm(p.id)} yourself`, desc: `${L.name} is ransomed back to House ${C.HOUSES[p.from].name} for about ${fmt(H.levy * 0.4)} gold. The rents and levies are yours.` });
     if (BL.addPrisoner) out.push({ id: "cells", name: `Hold it, and throw ${L.name} in your cells`, desc: `Judge ${L.sex === "f" ? "her" : "him"} later: ransom, release or the block. House ${C.HOUSES[p.from].name} won't forget it.` });
     out.push({ id: "execute", name: `Execute ${L.name}`, desc: "Infamy, and fear. The holding is yours." });
@@ -734,9 +743,11 @@ BL.suePeace = function (s, h) {
 };
 function peaceDone(s, h, how) {
   const W = s.realm.houses[h]; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -20);
+  const relieved = new Set(s.realm.threats.filter(t=>t.house===h).map(t=>t.id));
+  delete W.whiteFlag;
   s.realm.threats = s.realm.threats.filter(t => t.house !== h);
   if (s.siege && s.realm.hold[s.siege.target].liege === h) endSiege(s, false);
-  s.realm.campaigns = s.realm.campaigns.filter(c => !(c.target.kind === "holding" && s.realm.hold[c.target.id] && s.realm.hold[c.target.id].liege === h) && !(c.target.kind === "threat"));
+  s.realm.campaigns = s.realm.campaigns.filter(c => !(c.target.kind === "holding" && s.realm.hold[c.target.id] && s.realm.hold[c.target.id].liege === h) && !(c.target.kind === "threat" && relieved.has(c.target.id)));
   chron(s, `Made peace with House ${C.HOUSES[h].name}${how === "keep" ? ", at the price of a keep" : how === "hostage" ? ", and gave a hostage" : how === "wed" ? ", sealed by a marriage" : ""}.`); news(s, `Peace between ${BL.heroName(s)} and House ${C.HOUSES[h].name}.`);
 }
 /* v3.0.7 (Renzio OK'd, 20 Dec: "peace on terms"): suing for peace offers four prices. Gold (as before); a keep on the border
@@ -748,11 +759,34 @@ BL.peaceKeep = function (s, h) {
   const seat = BL.seatOf ? BL.seatOf(s) : null;
   return BL.mineAll(s).filter(id => id !== seat && !HD(id).seat && id !== "kingsreach" && near.has(HD(id).prov) && !s.realm.threats.some(t => t.id === id)).sort((a, b) => HD(a).levy - HD(b).levy)[0] || null;
 };
-BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => !k.ward && !k.out && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
-BL.peaceWeds = s => s.dyn ? BL.kids(s).filter(k => !k.ward && !k.out && !k.spouse && BL.heir(s) !== k && BL.kidAge(s, k) >= C.ADULT).concat((s.dyn.sibs || []).filter(x => x.alive && !x.out && !x.spouse && !x.landed && !x.ward)) : [];
+BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => !k.held && !k.betrothed && !k.ward && !k.out && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
+BL.peaceWeds = s => {
+  if (!s.dyn) return [];
+  const eligible=k=>k.alive && !k.held && !k.ward && !k.out && !k.spouse && !k.betrothed && BL.kidAge(s,k)>=C.ADULT;
+  return BL.kids(s).filter(k=>eligible(k)&&BL.heir(s)!==k).concat((s.dyn.sibs||[]).filter(k=>eligible(k)&&!k.landed));
+};
+// The messengers who carried the white flag will reopen talks for one year.
+// Nobody is released until all terms have been checked again at signature.
+BL.whitePeace = function(s,h) {
+  const W=s.realm?.houses[h], a=W?.whiteFlag;
+  if (!W?.war || !a || a.until<=s.turn || s.pending || s.tbc || s.tbcAsk) return null;
+  const ours=(s.held||[]).filter(c=>c.house===h && BL.heldWho(s,c)?.held===c.id);
+  const theirs=(s.court?.prisoners||[]).filter(p=>p.house===h);
+  return {a,ours,theirs,cost:Math.ceil(BL.peaceCost(s,h)*.75)};
+};
 BL.peaceTerm = function (s, h, kind, ref) {
   const W = s.realm.houses[h]; if (!W || !W.war) return "";
   if (kind === "gold") return BL.suePeace(s, h);
+  if (kind === "white") {
+    const pact=BL.whitePeace(s,h);
+    if (!pact || String(pact.a.cid)!==String(ref) || s.gold<pact.cost) return "";
+    s.gold-=pact.cost;
+    for (const p of pact.theirs) BL.judge(s,p.id,"exchange");
+    for (const c of pact.ours) BL.freeCaptive(s,c,"the peace of the white flag");
+    peaceDone(s,h,"white");
+    const t=`The white flag that brought ${pact.a.name} and ${pact.a.other} home now hangs in the rafters at ${hm(pact.a.at)}. House ${C.HOUSES[h].name} has made peace. ${pact.ours.length+pact.theirs.length} more freed. −${fmt(pact.cost)} gold.`;
+    chron(s,t,true);return t;
+  }
   if (kind === "keep") { const id = BL.peaceKeep(s, h); if (!id || id !== ref) return "That keep can't be given now.";
     peaceDone(s, h, "keep"); const r = s.realm.hold[id]; loseHolding(s, id, h, `${hm(id)} passes to House ${C.HOUSES[h].name} as the price of peace.`); r.lord.op = 30; W.op = clamp(W.op + 10, -100, 100);
     return `Peace with House ${C.HOUSES[h].name}. ${hm(id)} is theirs now; they think better of you for it (+10).`; }

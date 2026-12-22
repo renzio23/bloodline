@@ -261,6 +261,19 @@ function bladeHolders(s) { const at = new Set(Object.values((s.crown && s.crown.
   for (const c of s.companies) if (c.captain && (c.captain.blade || at.has("cap:" + c.captain.id))) names.add(c.captain.name);
   for (const w of (s.court && s.court.wall) || []) if (w.blade || at.has("pil:" + w.id)) names.add(w.name);
   return names; }
+function bladeTrade(s, b) {
+  const next = { ...s, hero: { ...s.hero, blade: b } };
+  const rank = BL.swordRank(s);
+  const move = state => {
+    const k = BL.wkind(state), base = C.TECH[k];
+    const t = state.hero.blade && C.STAR_TECH[k] || base;
+    return `${t.name} (${rank < base.rank ? "needs " + C.RANKS[base.rank] : t.cost + "◆"})`;
+  };
+  const old = move(s), now = move(next);
+  const hands = state => BL.twoHanded(state) ? "Two hands" : BL.shieldOn(state) ? "Shield up" : "One hand";
+  const diff = (a,b) => a === b ? a + " unchanged" : a + " → " + b;
+  return `<p class="small muted" data-compare>${esc(diff(old, now))}<br>${esc(diff(hands(s),hands(next)))}</p>`;
+}
 function sheetBlade(s) {
   const b = V.bladeId, B = s.crown && s.crown.blades[b], D = C.BLADES[b], back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!B || !D) return `<h2>Gone</h2><p class="small muted">That blade isn't yours any more.</p>${back}`;
@@ -268,7 +281,7 @@ function sheetBlade(s) {
   const where = carried ? "You carry it." : mine ? "In your armoury." : capK ? `Carried by ${capK.name}.` : "Not in your hands.";
   const HB = bladeHolders(s), caps = mine ? s.companies.filter(c => c.captain && !HB.has(c.captain.name)) : [], melt = mine && BL.canMelt ? BL.canMelt(s, b) : "x";
   let acts = "";
-  if (mine && !carried) acts += `<button class="btn center primary" data-a="wield" data-b="${esc(b)}"><b>Carry it</b></button>`;
+  if (mine && !carried) acts += bladeTrade(s,b) + `<button class="btn center primary" data-a="wield" data-b="${esc(b)}"><b>Carry it</b></button>`;
   if (caps.length) acts += `<label class="lab">Give it to a captain ${ibtn("i-giveb")}</label>${itxt("i-giveb", "Their company fights 8% harder, and it binds them to you (+25 bond). A starfall blade nobody has seen before makes men wonder where it came from.")}<div class="row" style="flex-wrap:wrap;gap:6px">${caps.map(c => `<button class="chip" data-a="giveblade" data-b="${esc(b)}" data-co="${c.id}">${esc(c.captain.name)}</button>`).join("")}</div>`;
   const pils = mine && s.court ? (s.court.wall || []).filter(w => !HB.has(w.name)) : [];   // v2.6.3 (Renzio): Pillars can carry starfall too
   if (pils.length) acts += `<label class="lab">Give it to a Pillar</label><div class="row" style="flex-wrap:wrap;gap:6px">${pils.map(w => `<button class="chip" data-a="givepil" data-b="${esc(b)}" data-w="${w.id}">${esc(w.name)}${w.keeper ? ' <span class="dim">First Pillar</span>' : ""}</button>`).join("")}</div><p class="tiny dim" style="margin:2px 0 6px">They fight harder as champions in your battles (+5) and love you for it (+25 bond). Pillars who already carry a blade aren't listed.</p>`;
@@ -286,7 +299,7 @@ function heroBlades(s) {
   // v1.6.0 (Renzio: screens too wordy): the blade you carry stays open; the rest fold to one line
   const pills = b => `<span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}`;
   const body = b => `${bladeSvg(b)}<p class="small muted" style="margin:2px 0 6px">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain && !bladeHolders(s).has(c.captain.name)).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>`;
+    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? bladeTrade(s,b) + `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain && !bladeHolders(s).has(c.captain.name)).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>`;
   const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
   // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
   const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
@@ -373,7 +386,7 @@ function siegeCard(s) {
   const rk = BL.mindRank(s), mind = I && rk >= 0 ? `<div class="row" style="margin-top:6px"><button class="btn center hollow" data-a="siegemind" data-p="0" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 0) ? "disabled" : ""}><b>Parley: read the lord</b><span>${BL.mindCost(s, 0)} mana · their spirit</span></button>${rk >= 1 ? `<button class="btn center hollow" data-a="siegemind" data-p="1" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 1) ? "disabled" : ""}><b>Parley: his memories</b><span>${BL.mindCost(s, 1)} mana · stores, any hidden gate</span></button>` : ""}</div>` : "";
   return `<div class="card alert"><h2>Siege of ${esc(HNm(id))} <span class="pill bad">Season ${S.seasons + 1}</span></h2>
     ${S.relief ? siegeRelief(s) : ''}${siegeAdvice(s)}
-    <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men${lev ? ` + ${fmt(lev)} from your banners` : ""}</dd><dt>Supply</dt><dd>${S.supply === "haul" ? "Wagons from home" : "Foraging"}</dd>${oddsRows(s)}</dl>
+    <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men${lev ? ` + ${fmt(lev)} from your banners` : ""}</dd><dt>Supply</dt><dd>${S.supply === "haul" ? `Wagons · +${fmt(BL.campSupply(s).need)} food for banners` : `Foraging · about ${fmt(BL.campSupply(s).menLost)} men lost at current strength`}</dd>${oddsRows(s)}</dl>
     ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${S.relief ? '' : siegeRelief(s)}${siegeBanners(s)}${mind}${terms}</div>`;
 }
 // v3.0.3 (Renzio): scouts and a warning, the lords at the siege and who could come, the oath he'd swear

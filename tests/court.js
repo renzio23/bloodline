@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8773/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v5.1.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v5.1.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, strong in the art
@@ -107,7 +107,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // grants and wardens
     await ev(() => { const s = window.__BL_UI.S, R = s.realm; for (const id of ["highgate", "harrowgate"]) { R.hold[id].liege = "you"; R.hold[id].lord = null; } R.hold.redford.liege = "you"; if (!R.hold.redford.lord) R.hold.redford.lord = { name: "Lord Test", sex: "m", traits: ["proud"], gen: 3, op: 50, opL: 50, house: "Test" }; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="army"]');
-    if (await need('[data-a="grantopen"]', "grant button")) { await tap('[data-a="grantopen"]'); await shot("12-grant"); await tap('[data-a="grant"]'); }
+    if (await need('[data-a="grantopen"]', "grant button")) { await tap('[data-a="grantopen"]'); await shot("12-grant"); await tap('[data-a="grant"]'); await tap('[data-a="grantseal"]'); }
     await tap('[data-a="tab"][data-t="court"]'); await has('details[data-k^="lord-"]'); await page.evaluate(() => { const d = document.querySelector('details[data-k^="lord-"]'); if (d) { d.open = true; d.scrollIntoView(); } }); await shot("13-lord-warden");
     if (await need('[data-a="warden"]', "warden button")) await tap('[data-a="warden"]');
     // Night March

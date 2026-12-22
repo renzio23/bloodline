@@ -56,11 +56,30 @@ BL.onBattleStart = function (s, b) {
 };
 /* ---------- the yard ---------- */
 const NEED = r => 60 + 40 * r;
+// Pair the yard before any ranks change. One senior sword takes one pupil.
+BL.pillarLessons = function (s) {
+  const yard = BL.onPost(s, "yard").filter(w => !w.held);
+  const teachers = yard.filter(w => w.sword >= 4).sort((a,b) => b.sword - a.sword || a.id - b.id);
+  return yard.filter(w => (w.sword || 0) < 4).sort((a,b) => (a.sword || 0) - (b.sword || 0) || a.id - b.id)
+    .map((pupil,i) => ({ pupil, teacher: teachers[i], points: teachers[i] ? 14 : 8, need: NEED(pupil.sword || 0) }));
+};
+BL.drillPillars = function (s) {
+  for (const {pupil, teacher, points, need} of BL.pillarLessons(s)) {
+    pupil.spx = (pupil.spx || 0) + points;
+    if (pupil.spx < need) continue;
+    pupil.spx = 0;
+    pupil.sword = (pupil.sword || 0) + 1;
+    const rank = C.RANKS[pupil.sword];
+    say(s, `${pupil.name} reached sword ${rank} in the yard${teacher ? " under " + teacher.name : ""}.`);
+    BL.bookDeed(s, pupil, `Rose to sword ${rank} in the yard${teacher ? " under " + teacher.name : ""}.`);
+    if (teacher) BL.bookDeed(s, teacher, `Trained ${pupil.name} to sword ${rank} in the yard.`);
+  }
+};
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) {
   if (_rs) _rs.apply(this, arguments);
   const K = K_(s); if (!K || s.dead) return; BL.arrangePosts(s);
-  for (const w of BL.onPost(s, "yard")) { if ((w.sword || 0) >= 4) continue; w.spx = (w.spx || 0) + 8; if (w.spx >= NEED(w.sword || 0)) { w.spx = 0; w.sword = (w.sword || 0) + 1; say(s, `${w.name} has drilled in the yard all year: sword ${C.RANKS[w.sword]} now.`); if (BL.bookDeed) BL.bookDeed(s, w, `Rose to sword ${C.RANKS[w.sword]} in the yard.`); } }
+  BL.drillPillars(s);
 };
 const _ho = BL.holdout;
 BL.holdout = function (s, id) { const r = s.realm && s.realm.hold[id], base = _ho(s, id); if (!r || r.liege !== "you" || r.lord) return base; const y = BL.onPost(s, "yard").length; return base + Math.min(2, y); };

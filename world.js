@@ -234,11 +234,24 @@ BL.fallChoose = function (s, choice) {
   return out;
 };
 // executing the head from your cells later: the family remembers
+BL.recordHeadFate = function (s,P,how) {
+  if (!P || P.kind!=="head" || !P.house) return;
+  const heads=(s.realm.houses[P.house]?.fam || []).filter(x=>x.fate==="cells");
+  const hd=heads.find(x=>x.name===P.name) || (heads.length===1 && heads[0]);
+  if (!hd) return;
+  const death=how==="execute" || how==="condemned";
+  hd.fate=death?"dead":"free";
+  if (death) {
+    hd.dead=1;
+    hist(s,P.house,how==="condemned"?`${hd.name} died after a trial by combat.`:`${hd.name} was executed in ${BL.heroName(s)}'s cells.`);
+    const f=BL.fallenOf(s,P.house);
+    if (f) { f.grudge+=2; f.harsh=(f.harsh||0)+1; }
+  } else hist(s,P.house,`${hd.name} came home from ${BL.heroName(s)}'s cells.`);
+};
 const _jd = BL.judge;
 BL.judge = function (s, id, how) {
   const P = s.court && s.court.prisoners.find(x => x.id === id), out = _jd.apply(this, arguments);
-  if (P && P.kind === "head" && P.house && out) { const F = s.realm.houses[P.house] && s.realm.houses[P.house].fam, hd = F && F.find(x => x.fate === "cells");
-    if (hd) { hd.fate = how === "execute" ? "dead" : "free"; if (how === "execute") { hd.dead = 1; hist(s, P.house, `${hd.name} was executed in ${BL.heroName(s)}'s cells.`); const f = BL.fallenOf(s, P.house); if (f) { f.grudge += 2; f.harsh = (f.harsh || 0) + 1; } } else hist(s, P.house, `${hd.name} came home from ${BL.heroName(s)}'s cells.`); } }
+  if (out) BL.recordHeadFate(s,P,how);
   return out;
 };
 // who of yours the heir could marry: an unmarried grown child of the other sex who stays in your hall

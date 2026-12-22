@@ -18,8 +18,25 @@ function renderPending(s) {
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${h}</div></div>`;
   sh.hidden = false; lockScroll();
 }
+function trialFrieze(death) {
+  const side=mirror=>`<g transform="${mirror?"translate(320) scale(-1 1)":""}">
+    <path fill="#271924" d="M0 0h146Q67 8 43 52H0Z"/>
+    <path d="M0 6h86Q37 24 29 52M44 0v52M4 4l23 41M74 7H12l16 28" fill="none" stroke="#85553c"/>
+    <path fill="#992f39" stroke="#d59f61" d="M49 1h21v36l-10 10-11-10Z"/>
+    <path fill="#f0bf73" d="M60 8l5 10-5 4-5-4ZM59 25h2v11h-2Z"/>
+    <g fill="#211821" stroke="#cd9d67" stroke-width=".75">
+      <path d="M87 51l3-9 13-7 1-11 8-7 9 3 4 9-6 8 11 7 4 7"/>
+      <path fill="#70616a" d="M101 35l2-13 11-7 9 5 4 12-9 7-3-8-10 1Z"/>
+      <path d="M113 17l3 12 9-3m-24 9 17 6-9 9m7-10 12 5"/>
+      <path fill="#c7b3a1" d="M134 39l47-34-4 8-41 28Z"/><path stroke-width="2.5" d="M126 32l15 16m-5-9-16 11"/>
+    </g></g>`;
+  return `<svg aria-hidden="true" viewBox="0 0 320 52" class="landscape">
+    <rect width="320" height="52" fill="${death?"#743443":"#765345"}"/>
+    <path d="M74 52Q160 -20 246 52Z" fill="#ad7651"/><circle cx="160" cy="25" r="16" fill="#f5ce84"/>
+    ${side(false)}${side(true)}<path d="M0 51h320" stroke="#deaf68"/></svg>`;
+}
 function pEvent(s, p) {
-  return `<h2>${esc(p.title)}</h2><p style="font-size:16px">${esc(p.text)}</p>
+  return `<h2>${esc(p.title)}</h2>${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}<p style="font-size:16px">${esc(p.text)}</p>
   ${p.result != null ? `<div class="card" style="border-color:#6d5a2a"><p style="margin:0">${esc(p.result)}</p></div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("")}`;
 }
@@ -165,9 +182,18 @@ function liveDiagram(s, b) {
   return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, concealed: b.phase === "setup" && !b.known, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);
 }
 function pFall(s, p) {
+  const choices=BL.fallChoices(s);
+  const key=V.weighLand?.event===p && V.weighLand.choice;
+  const offer=choices.find(o=>o.id===key && !o.no);
+  const terms=offer && BL.landTerms(s,p.id,key);
+  if (terms) return `<h2>${esc(HNm(p.id))}</h2>${estateSeal(s,p.id)}<h3 class="sub">${esc(offer.name)}</h3>
+    ${estateTable(s,terms,false)}<p class="small muted">${esc(offer.desc)}</p>
+    <button class="btn primary center" data-a="fall" data-id="${esc(key)}"><b>Confirm · ${esc(offer.name)}</b></button>
+    <button class="btn center" data-a="weighland"><b>Back to all terms</b></button>`;
   return `<h2>${esc(HNm(p.id))} is yours</h2><p>${p.how === "night" ? "The gates stand open. Nobody inside is left to argue." : p.how === "starved" ? "The garrison marches out, thin and silent." : p.how === "terms" ? (s.pendingTerms && s.pendingTerms.kind !== "yield" ? "The gates open on the terms you agreed. Everyone inside walked out alive. You gave your word." : "The gates open, and they trust to your mercy. You promised nothing.") : "Your men are over the walls."} What becomes of ${p.seat && !s.realm.hold[p.id].lord ? esc(C.HOUSES[p.from].head) : s.realm.hold[p.id].lord ? esc(s.realm.hold[p.id].lord.name) : "the place"}?</p>
   <p class="small muted">${fmt(s.realm.hold[p.id].levy)} levies · ${Math.round(s.realm.hold[p.id].pros||0)} prosperity. A sworn lord may ask for winter relief. Your heir inherits the answer.</p>
-  ${BL.fallChoices(s).map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
+  <details class="fold"><summary>Compare land and income</summary>${choices.filter(c=>!c.no).map(c=>`<button class="btn" data-a="weighland" data-id="${esc(c.id)}"><b>${esc(c.name)} ›</b></button>`).join("")}</details>
+  ${choices.map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
 }
 function pMask(s) {
   if (V.mask == null) V.mask = "";

@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8789/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v5.1.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v5.1.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a knighted lord with the Mind at B
@@ -60,7 +60,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       await page.evaluate(id => { const b = document.createElement("button"); b.dataset.a = "grantopen"; b.dataset.id = id; b.id = "tgrant"; document.body.appendChild(b); }, P1[0]);
       await page.locator("#tgrant").click(); await page.waitForTimeout(150); await shot("08-grant");
       const g = await page.locator("#sheet").innerText(), gs = await ev(() => document.querySelector("#sheet").textContent); if (!/Your knights/.test(g) || !(await page.locator('#sheet [data-a="ptab"][data-k="grant"][data-v="stranger"]').count())) errors.push(`${tag}: grant sheet missing knights or the stranger (v1.8.34: pages)`);
-      await page.locator('#sheet [data-a="grant"][data-who^="vet:"]').first().click(); await page.waitForTimeout(200);
+      await page.locator('#sheet [data-a="grant"][data-who^="vet:"]').first().click(); await page.locator('#sheet [data-a="grantseal"]').click(); await page.waitForTimeout(200);
       const L = await ev(id => { const r = window.__BL_UI.S.realm.hold[id]; return r.lord ? { name: r.lord.name, gap: r.rootGap || 0 } : null; }, P1[0]);
       if (!L || !L.gap) errors.push(`${tag}: knight not granted, or no roots gap (${JSON.stringify(L)})`); await shot("09-granted");
     }
@@ -108,7 +108,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         await tap(`[data-a="unseatopen"][data-id="${ids[1]}"]`); await page.waitForTimeout(150);
         if (!(await has('#sheet [data-a="unseat"][data-k="buy"]:not([disabled])'))) errors.push(`${tag}: can't buy a lord out`);
         else { await tap('#sheet [data-a="unseat"][data-k="buy"]'); await page.waitForTimeout(150); await shot("14-grant-after");
-          if (!(await page.locator('#sheet [data-a="grant"]').count())) errors.push(`${tag}: no grant sheet after unseating`); else { await page.locator('#sheet [data-a="grant"]').first().click(); await page.waitForTimeout(150); }
+          if (!(await page.locator('#sheet [data-a="grant"]').count())) errors.push(`${tag}: no grant sheet after unseating`); else { await page.locator('#sheet [data-a="grant"]').first().click(); await page.locator('#sheet [data-a="grantseal"]').click(); await page.waitForTimeout(150); }
           if (!(await ev((id) => !!window.__BL_UI.S.realm.hold[id].lord, ids[1]))) errors.push(`${tag}: the keep wasn't granted`); } } }
     // v1.8.32 (Renzio): the living world. A lord dies and his heir takes the keep; a great seat falls and its family is yours to decide;
     // a house's lord rises and you back him; houses marry and ally

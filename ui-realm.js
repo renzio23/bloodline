@@ -124,6 +124,7 @@ function sheetKeep(s) {
   return `<h2>${esc(HNm(id))}${fallen?'<span class="pill bad">Fallen</span>':""}${H.seat ? ' <span class="pill gold">Province seat</span>' : ""}${r.trouble ? ' <span class="pill bad">Trouble</span>' : ""}</h2>${woodcut(s,id)}
     ${fallen?`<p class="ledger-note">${mine?"Your land":"Land of House "+esc(hs.name)} before the fall. It gives no rents, food or levies while the Gloamed hold it.</p>${relief?`<button class="btn primary" data-a="gloamgo" data-o="${id}" ${relief.ok?"":"disabled"}><b>Plan the relief of ${esc(HNm(id))}</b><span>${relief.ok?"Review the northern front":esc(relief.why||"No forces available")}</span></button>`:""}`:""}
     ${r.hall?`<p class="ledger-note">Great hall · ${esc(r.hall.name)} · ${esc(r.hall.date)}${r.foundation?`<br>${esc(r.foundation.name)} · ${esc(r.foundation.patron)} · ${esc(r.foundation.date)}${mine&&!L&&r.foundation.kind==="granary"?` · ${r.foundation.stock}/300 food`:""}`:""}</p>`:""}
+    ${r.restoration?`<p class="ledger-note">${r.restoration.method==="masons"?"Masons’ marks in the stone":"Roofs raised by the neighbours"} · ${esc(r.restoration.patron)} · ${esc(r.restoration.date)}</p>`:""}
     ${r.northHouse?`<p class="ledger-note">The street of the old keys · ${esc(r.northHouse.date)}</p>`:""}
     ${L?.service?`<p class="ledger-note">${esc(BL.lineText(L))}</p>`:""}
     <p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>

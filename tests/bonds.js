@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     const ev = (f, a) => page.evaluate(f, a);
     const back = async () => { for (let i = 0; i < 4 && (await page.locator("#sheet:not([hidden])").count()); i++) { const c = page.locator('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); } };
     await page.goto("http://localhost:8793/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v5.1.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v5.1.1"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.renown = 300; s.gold = 9000; s.food = 900; BL.found(s, "the Grey Lances", null); s.title = 4; s.flags.landWon = "service";
@@ -118,7 +118,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (!/You sparred with/.test(await ev(() => window.__BL_UI.S.report.join(" ")))) errors.push(`${tag}: sparring from the Pillar card didn't happen`);
       for (let i = 0; i < 3 && (await page.locator('#sheet:not([hidden])').count()); i++) { const c = page.locator('#sheet [data-a="close"], #sheet [data-a="cresok"], #sheet [data-a="evcont"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(100); } }
     // a duel with a legend starts a fight
-    await tap('[data-a="wallopen"]'); await ev(() => { const U = window.__BL_UI; U.V.ptab = U.V.ptab || {}; U.V.ptab.wall = "leg"; U.render(); }); const lg = page.locator('#sheet [data-a="legend"]').first(); if (await lg.count()) { await lg.scrollIntoViewIfNeeded(); await lg.click(); await page.waitForTimeout(200); } const dl = page.locator('#sheet [data-a="legduel"]:not([disabled])').first(); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }   // v3.2.9: legends are the realm's pool now (numeric ids)
+    await tap('[data-a="wallopen"]'); await ev(() => { const U = window.__BL_UI; U.V.ptab = U.V.ptab || {}; U.V.ptab.wall = "leg"; U.render(); });
+    const royal = await ev(() => BL.crownLegends(__BL_UI.S)[0]?.id);
+    if (royal != null) {
+      await tap(`#sheet [data-a="legend"][data-id="${royal}"]`);
+      if (await has('#sheet [data-a="legduel"], #sheet [data-a="legask"]') || !/Crownguard/.test(await page.locator("#sheet").innerText())) errors.push(tag + ": royal oath missing or breakable");
+      await tap('#sheet [data-a="close"]');
+    }
+    const opponent = await ev(() => BL.legendKnights(__BL_UI.S).find(l => !__BL_UI.S.court.wallC.some(w => w.poolId === l.id))?.id);
+    const lg = page.locator(`#sheet [data-a="legend"][data-id="${opponent}"]`); if (await lg.count()) { await lg.scrollIntoViewIfNeeded(); await lg.click(); await page.waitForTimeout(200); } const dl = page.locator('#sheet [data-a="legduel"]:not([disabled])').first(); if (await dl.count()) { await dl.scrollIntoViewIfNeeded(); await dl.click(); await page.waitForTimeout(250); }   // v3.2.9: legends are the realm's pool now (numeric ids)
     await shot("04-duel");
     if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: challenging a legend didn't start a fight`);
     // honour at a feast

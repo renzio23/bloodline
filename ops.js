@@ -143,6 +143,28 @@ BL.ransomCost = function (s, c) {
   const base = c.kind === "cap" ? 120 + 40 * ((BL.cmdOf ? BL.cmdOf(p || {}) : (p && p.skill)) || 3) : c.kind === "wall" ? 300 + 120 * ((p && p.sword) || 2) : c.kind === "kid" ? 500 : 650;
   return Math.round(base * (W && W.war ? 1.5 : 1) * (s.title >= 6 ? 2 : 1) / 10) * 10;
 };
+BL.exchangeOffers = function (s, cid) {
+  const c = (s.held || []).find(x => x.id === +cid);
+  if (!c || !s.court || s.pending || !live(s,c.house) || BL.heldWho(s,c)?.held !== c.id) return [];
+  const ransom = BL.ransomCost(s,c);
+  return s.court.prisoners.filter(p => p.house === c.house && p.val > 0 && p.id !== s.tbcAsk?.pid && p.id !== s.tbc?.pid)
+    .map(p => ({ id:p.id, name:p.name, value:p.val, cost:Math.max(0,ransom-p.val) }))
+    .sort((a,b)=>a.cost-b.cost || a.value-b.value);
+};
+BL.exchangeCaptive = function (s,cid,pid) {
+  const offer=BL.exchangeOffers(s,cid).find(o=>o.id===+pid);
+  if (!offer || s.gold<offer.cost) return "";
+  const c=s.held.find(x=>x.id===+cid), person=BL.heldWho(s,c);
+  if (!BL.judge(s,offer.id,"exchange")) return "";
+  s.gold-=offer.cost;
+  BL.freeCaptive(s,c,`exchanged for ${offer.name}`);
+  if (c.kind==="wall") BL.bookDeed(s,person,`Came home from ${hm(c.at)} in exchange for ${offer.name}.`);
+  const war=s.realm.houses[c.house].war;
+  if (war) s.realm.houses[c.house].whiteFlag={cid:c.id,at:c.at,name:c.name,other:offer.name,until:s.turn+4};
+  const line=`Outside the gates of ${hm(c.at)}, ${c.name} and ${offer.name} passed one another under a white flag.${offer.cost?` House ${HN(c.house)} took ${X.fmt(offer.cost)} gold as well.`:""}`;
+  chron(s,line,true);
+  return line+(war?" For four seasons you can sue for peace under that flag at a quarter off the price if both sides empty their cells.":"");
+};
 BL.ransom = function (s, cid) {
   const c = H(s).find(x => x.id === +cid); if (!c) return "";
   const cost = BL.ransomCost(s, c); if (s.gold < cost) return `They want ${X.fmt(cost)} gold.`;

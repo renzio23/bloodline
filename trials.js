@@ -31,6 +31,10 @@ BL.trialChamps = function (s) {
   return out;
 };
 function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
+const trialChance=(c,t)=>clamp(sigm((c.rank - foeRank(t)) * 1.1), 0.08, 0.92);
+function stakesText(t) {
+  return t.stakes==="death" ? "A defeated champion dies." : "Even at yield, a defeated champion has a 15% chance of dying.";
+}
 // open a trial. o: { kind: "magic" | "prisoner", pid, pname, pkind, stakes }
 BL.callTrial = function (s, o) {
   s.tbc = Object.assign({ stakes: "yield", foe: o.kind === "magic" ? pick(s, C.CHURCH_CHAMPS) : null }, o);
@@ -53,6 +57,10 @@ function champWon(s, key) {
 function verdict(s, won, o = {}) {
   const t = T(s); if (!t) return ""; s.tbc = null;
   const death = t.stakes === "death", lines = [];
+  if (o.champ?.startsWith("wall:")) {
+    const w=BL.wallById(s,+o.champ.slice(5));
+    if (w && won) BL.bookDeed(s,w,`Defeated ${t.foe} in trial by combat for ${BL.heroName(s)}.`);
+  }
   if (o.champ) { if (won) champWon(s, o.champ); else if (death || chance(s, 0.15)) lines.push(champDies(s, o.champ)); }
   if (t.kind === "magic") {
     if (o.caught) { s.suspicion = 100; s.flags.outed = 1; s.queue.unshift("trial"); chron(s, "Used the dead art in the middle of a trial by combat, before a crowd.", true); return `${lines.join(" ")} The crowd saw grave-cold leave your hand. The trial is lost, and so is every doubt. ${gain(s, { infamy: 10 })}.`.trim(); }
@@ -69,32 +77,33 @@ function verdict(s, won, o = {}) {
   }
   // a prisoner's trial
   const K = s.court, p = K && K.prisoners.find(x => x.id === t.pid);
+  if (p) BL.recordHeadFate(s,p,won?"condemned":"cleared");
   if (won) {
     if (p) K.prisoners = K.prisoners.filter(x => x !== p);
     favour(s, 2); chron(s, `${t.pname} lost a trial by combat and died for it.`);
-    lines.unshift(`${cap(t.pname)} is ${death ? "dead on the sand" : "beaten, and goes to the block with no one left to argue"}. ${gain(s, { renown: 3 })}. The lords call it fair.`);
+    lines.unshift(`${cap(t.pname)} goes to the block after the champion’s defeat. ${gain(s, { renown: 3 })}. The lords call it fair.`);
   } else {
-    if (p) { K.prisoners = K.prisoners.filter(x => x !== p); const W = p.house && s.realm.houses[p.house]; if (W) W.op = clamp(W.op + 10, 0, 100); }
+    if (p) { K.prisoners = K.prisoners.filter(x => x !== p); const W = p.house && s.realm.houses[p.house]; if (W) W.op = clamp(W.op + 10, -100, 100); }
     lines.unshift(`${cap(t.pname)} wins, and walks out of your hall free, as the old law says. ${gain(s, { renown: -3 })}.`);
   }
   return lines.join(" ").trim();
 }
 ev({ id: "tbc_champ", title: "Trial by combat",
   text: s => { const t = T(s); if (!t) return "The trial is over.";
-    if (t.kind === "crown") return `You stand accused of treason before the King's court, and you have claimed the oldest right there is. The King names his champion: ${t.foe}. Win and the gods have cleared you before the realm. Lose, and the King's justice takes its price. Name your champion.`;   // v3.4.3
-    return t.kind === "magic" ? `You have called for trial by combat. The Church names its champion: ${t.foe}. Magic is a crime, so none may be used in the circle. Win and you are cleared before the realm. Name your champion, and whether it ends when one side yields or when one side dies.`
-      : `${cap(t.pname)} has demanded trial by combat, and you have granted it. ${cap(t.foe)} will fight for ${t.pname}. Name your champion.`; },
+    if (t.kind === "crown") return `You stand accused of treason before the King's court, and you have claimed the oldest right there is. The King names his champion: ${t.foe}. Win and the gods have cleared you before the realm. Lose, and the King's justice takes its price. ${stakesText(t)}`;   // v3.4.3
+    return t.kind === "magic" ? `You have called for trial by combat. The Church names its champion: ${t.foe}. Magic is a crime, so none may be used in the circle. Win and you are cleared before the realm. ${stakesText(t)}`
+      : `${t.foe===t.pname?cap(t.pname)+" will fight in person.":cap(t.foe)+" enters the circle."} Win and ${t.ev?"your sentence stands":t.pname+" goes to the block"}. Lose and the accused walks free. ${stakesText(t)}`; },
   choices: s => {
     const t = T(s); if (!t) return [{ t: "Leave", go: () => "" }];
-    const stakes = t.kind === "magic" ? [{ t: `Stakes: ${t.stakes === "death" ? "to the death" : "until one yields"}. Change it`, hint: t.stakes === "death" ? "Yield: the loser lives, and a win clears you a little less." : "To the death: more is cleared if you win, and the loser dies.", go(s, h, p) { t.stakes = t.stakes === "death" ? "yield" : "death"; X.pop(s); X.openEvent(s, "tbc_champ"); return ""; } }] : [];
+    const stakes = t.kind === "magic" ? [{ t: `Stakes: ${t.stakes === "death" ? "to the death" : "until one yields"}. Change it`, hint: t.stakes === "death" ? "Yield · a win removes up to 30 suspicion. A defeated champion can still die." : "To the death · a win removes up to 45 suspicion. A defeated champion dies.", go(s, h, p) { t.stakes = t.stakes === "death" ? "yield" : "death"; X.pop(s); X.openEvent(s, "tbc_champ"); return ""; } }] : [];
     const you = { t: "Fight it yourself", hint: t.kind === "magic" ? "No magic. A Grave Touch is possible, but if anyone sees it, you lose and are exposed." : "Your sword, your name.", go(s, h) {
       const scale = foeRank(t) / 3.6 * (t.kind === "magic" && s.title >= 5 ? 1.1 : 1);
       X.pop(s);   // the champion choice is done; the fight takes its place
       BL.startFight(s, X.foeFrom(s, t.kind === "magic" ? "holyknight" : "knight", scale), { kind: "trial", trial: 1, witnesses: true, flee: false, summon: false, yield: t.stakes !== "death", risk: t.stakes === "death" ? 0.55 : 0.08, done: "trialFight", data: {} }, `The circle is drawn in the sand. ${cap(t.foe)} steps into it.`);
       return ""; } };
-    const champs = BL.trialChamps(s).map(c => ({ t: cap(c.name), hint: `${cap(c.why)}.`, req: s => c.cost && s.gold < c.cost ? "Not enough gold." : null, go(s) {
+    const champs = BL.trialChamps(s).map(c => ({ t: cap(c.name), hint: `${Math.round(100*trialChance(c,t))}% to win · ${cap(c.why)}.`, req: s => c.cost && s.gold < c.cost ? "Not enough gold." : null, go(s) {
       if (c.cost) s.gold -= c.cost;
-      const p = clamp(sigm((c.rank - foeRank(t)) * 1.1), 0.08, 0.92), won = chance(s, p);
+      const p = trialChance(c,t), won = chance(s, p);
       return `${cap(c.name)} fights for you against ${t.foe}. ${won ? "Your champion stands at the end." : "Your champion goes down."} ${verdict(s, won, { champ: c.key })}`; } }));
     return [...stakes, ...(BL.minor(s) ? [] : [you]), ...champs];
   } });
@@ -133,14 +142,17 @@ BL.judge = function (s, id, how) {
 ev({ id: "tbc_demand", title: "Trial by combat",
   text: s => { const a = s.tbcAsk || {}; if (a.ev) return `Before you can pass sentence, ${a.pname} calls out the old words: trial by combat. The hall goes quiet. By custom you may grant it. You may also refuse, and everyone will remember that you did.`; return `As the guards take ${a.pname || "the prisoner"} to the block, ${a.pname || "they"} shout${a.pname ? "s" : ""} the old words: trial by combat. The hall goes quiet. By custom you may grant it. You may also refuse, and everyone will remember that you did.`; },
   choices: [
-    { t: "Grant it: until one yields", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "yield" }); return ""; } },
-    { t: "Grant it: to the death", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "death" }); return ""; } },
-    { t: s => (s.tbcAsk || {}).ev ? "Refuse, and pass sentence" : "Refuse, and send them to the block", hint: s => (s.tbcAsk || {}).ev ? "A little renown." : "Renown, and your lords' good opinion.", go(s, h) {
+    { t: "Grant it: until one yields", hint:"A champion who loses has a 15% risk of death.", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "yield" }); return ""; } },
+    { t: "Grant it: to the death", hint:"A champion who loses dies.", go(s) { const a = s.tbcAsk; s.tbcAsk = null; X.pop(s); BL.callTrial(s, { kind: "prisoner", ...a, stakes: "death" }); return ""; } },
+    { t: s => (s.tbcAsk || {}).ev ? "Refuse, and pass sentence" : "Refuse, and send them to the block", hint: s => (s.tbcAsk || {}).ev ? "Lose 2 renown and 1 public favour." : "Lose 4 renown and 2 public favour, plus the consequences of execution.", go(s, h) {
       const a = s.tbcAsk || {}; s.tbcAsk = null; const big = ["head", "lord"].includes(a.pkind);
       if (a.ev) { favour(s, -1); return `${sentence(s, a, h)} You denied the old law. ${gain(s, { renown: -2 })}.`.trim(); }
       if (big && s.realm) for (const k of BL.sworn(s)) { const L = s.realm.hold[k].lord; L.op = clamp(L.op - 4, 0, 100); }
       favour(s, -2);
-      return `${_judge(s, a.pid, "execute")} You denied the old law. ${gain(s, { renown: -4 })}.${big ? " Your lords wonder if they'd be refused too." : ""}`; } }
+      const prisoner=s.court.prisoners.find(x=>x.id===a.pid);
+      const outcome=_judge(s, a.pid, "execute");
+      if(outcome) BL.recordHeadFate(s,prisoner,"execute");
+      return `${outcome} You denied the old law. ${gain(s, { renown: -4 })}.${big ? " Your lords wonder if they'd be refused too." : ""}`; } }
   ] });
 /* v3.3.5 (Renzio: "I want trial by combat more often when I judge someone, a lord's son or a bandit, but not too often").
    Before: only a prisoner sent to the block could ask (70% a lord or chief, 40% others), and nothing ever put a bandit chief

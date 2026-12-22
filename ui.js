@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.1.0";              // keep in step with sw.js
+const APP_VERSION = "v5.1.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -290,8 +290,9 @@ function weaponSvg(kind, o = {}) {
 // Small woodcuts use stable geography and the current season. Never roll game dice.
 function woodcut(s, id, mast=false) {
   const h=C.HOLDINGS[id], r=s.realm?.hold[id], night=V.night && V.tab==="home";
-  const wall=r?.hall, winter=s.season===3;
-  const [deep,sky,lit,far,near]=night?["#111328","#47547a","#eee9ff","#242848","#15172c"]:[
+  const wall=r?.hall, winter=s.season===3, region=h?.prov;
+  const fallen=!!(h && r && BL.isFallen(s,id));
+  const [deep,sky,lit,far,near]=fallen?["#110f25","#775c88","#c6edfa","#493b63","#241c39"]:night?["#111328","#47547a","#eee9ff","#242848","#15172c"]:[
     ["#222131","#d6a587","#ffdeb0","#785660","#372934"],
     ["#19333b","#d69b64","#fff2ba","#885844","#432a30"],
     ["#422039","#c8794c","#ffdf96","#86443a","#3f222c"],
@@ -304,23 +305,46 @@ function woodcut(s, id, mast=false) {
     <path fill="${near}" d="M0 1h${w*.42}v60H0Z"/>
     <path fill="${ink}" stroke="${trim}" stroke-width=".55" d="${roof?`M-2 1L${w/2} -16L${w+2} 1`:`M-1 3v-6h3v3h3v-3h3v3h3v-3h${w-10}v6`}"/>
     <path stroke="${lit}" d="M3 6v3m${w-6} -3v3M4 16v2"/><path stroke="${ink}" d="M${w/2} ${roof?-16:-3}v-12"/>
-    <path fill="#ae3840" d="M${w/2} ${roof?-28:-15}q5 -2 13 1l-5 1 3 2 -11 1Z"/></g>`;
+    <path fill="${fallen?"#282136":"#ae3840"}" d="M${w/2} ${roof?-28:-15}q5 -2 13 1l-5 1 3 2 -11 1Z"/></g>`;
   const clouds=Array.from({length:13},(_,i)=>`M${(key+i*113)%366} ${7+i*3}h${10+i%4*9}`).join("");
   const trees=Array.from({length:28},(_,i)=>tree((i*47+key)%380,68+(i%11),.38+(i%4)/6)).join("");
   const city=h?.kind==="city"||h?.kind==="town";
+  const pine=region==="winter"||region==="spine", water=region==="salt"||region==="dusk";
+  const ridge=pine ? "M0 43L30 21 47 33 86 6 128 41 156 17 199 48 230 32 292 51 316 16 380 51V82H0Z"
+    : region==="kess" ? "M0 43Q40 11 104 40T214 37T380 44V82H0Z"
+    : "M0 48L40 28 61 44 74 38 91 47 136 19 173 41 191 32 220 47 259 38 285 49 341 22 380 43V82H0Z";
+  const landmark=()=>{
+    const sails=Array.from({length:4},(_,i)=>`<path transform="rotate(${i*90+25} 92 43)" d="M92 43V21l5 2v15h-5" stroke="${ink}" stroke-width="1" fill="${near}"/>`).join("");
+    switch(region){
+      case "kess": return `<path d="M82 62l3-19 7-8 7 8 3 19z" fill="${ink}"/>${sails}<circle cx="92" cy="43" r="2" fill="${lit}"/><path d="M90 58v-5h3v5" fill="${lit}"/>`;
+      case "spine": return `<path d="M0 35l48 19 21-8 13 36H0ZM133 82l14-35 42-14 33 49" fill="${near}"/><path d="M56 49V40m104 7v-9M56 48Q100 73 160 46M56 41Q100 66 160 39M69 47v7m14-3v7m14-5v7m14-7v7m14-9v7m14-12v7" fill="none" stroke="${ink}" stroke-width="2"/>`;
+      case "winter": return `<g fill="${ink}">${[8,20,36,56,66,115,131,146,157,183].map((x,i)=>tree(x,64+i%3*3,.68+i%4*.25)).join("")}</g>${Array.from({length:52},(_,i)=>`<circle cx="${(i*47+key)%380}" cy="${(i*i*5+key+i)%74}" r=".8" fill="${lit}"/>`).join("")}`;
+      case "river": return `<path fill="${ink}" d="M58 54h136v14h-10a12 11 0 0 0-24 0h-6a12 11 0 0 0-24 0h-6a12 11 0 0 0-24 0h-6a12 11 0 0 0-24 0H58Z"/><path stroke="${trim}" d="M58 54h136"/>`;
+      case "salt": return `<g fill="${ink}"><path d="M62 52h63l-10 8H77ZM90 52V13h2v39ZM94 19q25 11 24 29H94ZM86 23L66 48h20Z"/><path d="M91 14l18 3-18 2Z" fill="#c65b42"/></g>`;
+      case "dusk": return `<path stroke="${ink}" stroke-width="4" fill="none" d="M65 74l7-27-15-19m15 19 10-28m-13 36 25-14 3-10M77 34 66 21M61 34l-15-3"/><path d="M0 43q60-6 180 2T380 41M0 53q132 9 215-3" stroke="${lit}" opacity=".35" stroke-width="4" fill="none"/>`;
+      case "sun": return `<path fill="#cf9146" d="M0 56Q57 40 148 60L116 82H0Z"/><path stroke="${near}" stroke-width="2" d="M76 54L8 75M86 55 38 79M99 56 70 79M112 57 96 80M124 58 113 80"/>`;
+      case "crown": return tower(146,44,10,true)+tower(160,35,13,true)+tower(176,48,12)+tower(191,43,14,true);
+      default: return "";
+    }
+  };
+  const town=city||region==="crown";
   return `<svg aria-hidden="true" class="${mast?"skyline":"landscape"}" viewBox="0 0 380 82" preserveAspectRatio="xMidYMid slice">
     <defs><linearGradient id="${uid}" x2="0" y2="1"><stop stop-color="${deep}"/><stop offset=".66" stop-color="${sky}"/><stop offset="1" stop-color="${lit}"/></linearGradient></defs>
-    <rect width="380" height="82" fill="url(#${uid})"/><circle cx="${mast?219:78}" cy="31" r="16" fill="${lit}"/>
+    <rect width="380" height="82" fill="url(#${uid})"/><circle cx="${mast?219:pine?140:region==="kess"?50:78}" cy="31" r="16" fill="${lit}"/>
     <path d="${clouds}" stroke="${lit}" opacity=".46" stroke-width=".6"/>
-    <path fill="${far}" d="M0 48L40 28 61 44 74 38 91 47 136 19 173 41 191 32 220 47 259 38 285 49 341 22 380 43V82H0Z"/>
-    <path fill="${trim}" opacity=".65" d="M112 34l24-15 20 12-16-6 4 5-11-6zM321 32l20-10 14 8-12-4-4 3 1-4Z"/>
+    <path fill="${far}" d="${ridge}"/>
+    ${pine?`<path fill="${lit}" d="M59 25 86 6 109 25 88 16 94 23 80 16ZM134 36 156 17 180 34 156 25 161 32 149 26Z"/>`:""}
     <path fill="${near}" d="M0 46Q48 37 83 58T186 56Q260 32 308 51L380 34V82H0Z"/>
     <path fill="${sky}" d="M102 57Q190 54 162 63T254 82H90Q180 77 144 69T128 61Z"/>
-    <g fill="${ink}">${trees}</g>
+    ${water ? `<path fill="${sky}" d="M0 51h209v31H0Z"/><path stroke="${lit}" d="M5 58h42m62 7h50M60 63h22m-3 5h38m-24 4h55m5-15h25"/>` : ""}
+    <g fill="${ink}">${water?"":trees}</g>${landmark()}
     <path fill="${ink}" d="M203 69v-19l114-3v25ZM0 65Q49 58 132 82H0ZM177 82Q258 47 380 53V82Z"/>
     ${tower(222,43,13)}${tower(239,32,17,true)}${tower(256,21,19)}${tower(279,41,13,true)}${tower(303,42,13)}
-    ${city?tower(208,46,11,true)+tower(326,40,14,true):""}
-    ${wall?`<path fill="${near}" stroke="${trim}" d="M233 64V48l18-11 18 11v16Z"/><path stroke="${lit}" stroke-width="3" d="M240 51v5m7-5v5m8-5v5m7-5v5"/>`:""}
+    ${town?tower(208,46,11,true)+tower(326,40,14,true):""}
+    ${fallen ? `<path d="M0 82V67l67 8 76-8 82 6 90-15 65 8v16" fill="#171123"/><path d="M0 68Q48 56 124 71T265 66Q323 48 380 59V74H0Z" fill="#a6badc" opacity=".25"/>
+      <path stroke="#bcddff" fill="none" d="M248 74q-8-13 2-25t0-29M258 72q16-10 9-23t10-31M296 68q-6-7 2-15" opacity=".48"/>
+      <path d="M244 73q-6-9 5-18-2 6 5 10 7-4 7-13 9 12 2 20" fill="#99d4f6" opacity=".7"/>`:""}
+    ${wall&&!fallen?`<path fill="${near}" stroke="${trim}" d="M233 64V48l18-11 18 11v16Z"/><path stroke="${lit}" stroke-width="3" d="M240 51v5m7-5v5m8-5v5m7-5v5"/>`:""}
     <path stroke="${ink}" fill="none" stroke-width="1.4" d="M170 21q4 -1 6 3 1 -5 5 -5m4 -6q3 0 4 3 2 -4 5 -3m-42 11q3 0 4 3 2 -4 5 -3"/>
     </svg>`;
 }
@@ -927,6 +951,7 @@ function handle(a, d, el) {
       if(BL.intakeOrder(s,d.id,d.reset?null:vals)){changed({keep:true});toast("Recruiting orders saved.");}
       return;
     }
+    case "restore": deedRes("Reconstruction",()=>BL.restoreSite(s,V.buildId,d.k));return;
     case "estate": deedRes("The estate",()=>BL.estate(s,V.buildId,d.k));return;
     case "chfind": V.regn=$("#regn").value; V.mention=$("#mention").value; V.chronQuery=$("#chfind").value.trim(); V.chronN=12; rerender();return;
     case "shelf": V.sealShelf=d.k; V.sealSubject=null; rerender();return;
@@ -1150,7 +1175,8 @@ function handle(a, d, el) {
     case "warnight": V.warNight = +d.v; rerender(true); return;
     case "wargo": { const t = V.warT; V.sheet = null; V.pick = null; SFX.horn(); buzz(20, 2); cresSnap(S, "March to war", "deed"); runAction("war", { target: t, supply: V.warSup, pay: !!V.warPay, night: !!V.warNight, skip: (V.warSkip || []).slice() }, 1); V.warSkip = []; V.warNight = 0; if (S.pending) V.cres = null; return; }   // v2.8.10 (Renzio: "Sounding the march doesnt do anything"): when they shut the gates, say so
     case "schemeopen": V.audOnly = d.id || null; V.audBack = d.id ? V.sheet : null; V.pick = "scheme"; V.sheet = "pick"; rerender(); return;   // 16 Dec (Renzio): from a keep, just that lord
-    case "fall": BL.fallChoose(s, d.id); SFX.level(); changed(); return;
+    case "weighland": V.weighLand = d.id ? {event:s.pending, choice:d.id} : null; rerender(); return;
+    case "fall": V.weighLand=null; BL.fallChoose(s, d.id); SFX.level(); changed(); return;
     case "maskpick": V.mask = d.w; rerender(true); return;
     case "maskdone": BL.maskDone(s, (V.mask || "").trim() || C.MASK_NAMES[0]); V.mask = null; SFX.spell(); changed(); return;
     case "nightopen": V.nightDeed = null; V.sheet = "night"; rerender(); return;
@@ -1190,6 +1216,7 @@ function handle(a, d, el) {
     case "ldenvoy": V.mis = { type: "envoy", key: "h:" + d.h }; V.sheet = "mission"; rerender(); return;   // v3.0.2: from a house's page
     case "misopen": V.mis = {}; V.sheet = "mission"; rerender(); return;
     case "heldmis": V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
+    case "exchange": deedRes("Under a white flag", () => BL.exchangeCaptive(s,d.id,d.pid)); return;
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;
     case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
     case "shmode": { const m = BL.setShadowMode(s, d.v); if (m) toast(m); rerender(true); return; }
@@ -1312,7 +1339,7 @@ function handle(a, d, el) {
     case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
-    case "grantopen": V.grantId = d.id; V.sheet = "grant"; rerender(); return;
+    case "grantopen": V.grantPick = null; V.grantId = d.id; V.sheet = "grant"; rerender(); return;
     case "unseatopen": V.unseatId = d.id; V.sheet = "unseat"; rerender(); return;
     case "legend": V.legBack = V.sheet; V.legBackY = V.sheet ? $("#sheet").scrollTop : null; V.legId = d.id; V.sheet = "legend"; rerender(); return;
     case "keep": { V.keepBack = V.sheet === "build" && V.buildBack ? V.keepBack : V.sheet && V.sheet !== "keep" ? V.sheet : null; V.buildBack = 0; /* v1.8.30: back from Build keeps the keep page's own Back */ V.keepId = d.id; if (!V.keepBack && C.HOLDINGS[d.id]) V.prov = C.HOLDINGS[d.id].prov; V.sheet = "keep"; SFX.click(); rerender(); return; }
@@ -1325,10 +1352,12 @@ function handle(a, d, el) {
     case "advkey": V.advKey = d.k || null; rerender(); return;
     case "fallen": deedRes("Their fate", () => BL.fallenDo(s, d.h, d.i, d.k)); return;   // v1.8.32
     case "backrise": deedRes("The rising", () => BL.backRising(s, d.id, d.k)); return;
-    case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }
+    case "unseat": { const r = BL.unseat(s, d.id, d.k); toast(r); const free = !s.realm.hold[d.id].lord && s.realm.hold[d.id].liege === "you"; if (free && BL.grantables(s).includes(d.id)) { V.grantPick = null; V.grantId = d.id; V.sheet = "grant"; } else V.sheet = null; changed({ keep: true }); return; }
     case "swapseat": { toast(BL.swapSeat(s, d.id)); V.sheet = null; changed({ keep: true }); return; }
     case "moveseat": { toast(BL.moveSeat(s, d.id)); changed({ keep: true }); return; }
-    case "grant": if (!window.confirm || window.confirm("Grant this holding away?")) { deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
+    case "grant": V.grantPick=d.who; rerender(); $("#sheet").scrollTop=0; return;
+    case "grantcancel": V.grantPick=null; rerender(); return;
+    case "grantseal": if (V.sheet==="grant" && V.grantPick===d.who && BL.grantees(s).some(g=>g.id===d.who)) { V.grantPick=null; deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who)); V.sheet = null; changed({ keep: true }); } return;
     case "build": deedRes("Building", () => BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "law": toast(BL.setLaw(s, d.k, d.v) || "No change."); changed({ keep: true }); return;
     case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;

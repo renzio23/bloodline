@@ -340,5 +340,81 @@ register((s,offer)=>{
 });
 
 
+// A local change can affect rents beyond this holding. Compare the two
+// realm totals with the same harvest, troops and laws, excluding trade.
+function withSite(s,id,site) {
+  return {...s,realm:{...s.realm,hold:{...s.realm.hold,[id]:site}}};
+}
+B.landYield = function(s) {
+  // Rent factors lazily initialise household favour on early saves.
+  const I=B.realmIncome({...s});
+  return { net:I.gold-I.wages-B.upkeep(s), food:I.food };
+};
+B.worksYield = function(s,id,k) {
+  const site=s.realm.hold[id], build={...site.build}, alternate={...site,build};
+  const built=build[k]===1;
+  if(k==="walls") {
+    alternate.walls=Math.min(3,B.wallsOf(s,id)+1);
+    delete build.walls;
+  } else if(built) delete build[k];
+  else build[k]=1;
+  const base=B.landYield(s), other=B.landYield(withSite(s,id,alternate)), sign=built?-1:1;
+  return {gold:(other.net-base.net)*sign || 0, food:(other.food-base.food)*sign || 0};
+};
+// The household can pay masons immediately or provision a local work party.
+// Ordinary recovery continues without either order.
+B.repairOffers = function(s,id) {
+  const r=s.realm?.hold[id];
+  if(!r || s.title<4 || r.lord || !home(s,id) || (r.scar||0)<.059999 ||
+     r.restoration?.turn===s.turn || s.realm.threats.some(x=>x.id===id)) return [];
+  const wait=Math.ceil((r.scar-1e-8)/.03), before=B.landYield(s);
+  return ["masons","neighbours"].map(k=>{
+    const rapid=k==="masons", cost=rapid?wait*55:Math.min(160,wait*20);
+    const site={...r,scar:rapid?0:r.scar/2};
+    const pros=rapid?0:change(site,Math.min(5,wait));
+    return {k,wait,scar:site.scar,pros,cost,resource:rapid?"gold":"food",
+      gain:B.landYield(withSite(s,id,site)).net-before.net,
+      ok:(rapid?s.gold:s.food)>=cost};
+  });
+};
+B.restoreSite = function(s,id,key) {
+  const order=B.repairOffers(s,id).find(x=>x.k===key);
+  if(!order?.ok)return "";
+  const r=s.realm.hold[id];
+  s[order.resource]-=order.cost;
+  r.scar=order.scar;
+  if(order.pros)change(r,order.pros);
+  r.restoration={turn:s.turn,date:B.date(s),patron:B.heroName(s),method:key};
+  const text=key==="masons"?`${r.restoration.patron} hired masons to rebuild ${name(id)}. The masons left their marks on the new stone.`:
+    `${r.restoration.patron} opened the stores of ${name(id)}. Families took turns roofing each other’s houses.`;
+  chron(s,text,true);
+  return `${text} −${order.cost} ${order.resource}.`;
+};
+
+// Run one selected disposition against an isolated copy. Report only public
+// consequences, never generated names, oath sincerity or pending encounters.
+B.landTerms = function(s,id,choice,grant=false) {
+  if (!s.realm?.hold[id]) return null;
+  const c=JSON.parse(JSON.stringify(s));
+  if (grant) {
+    if (!B.grantables(c).includes(id) || !B.grantees(c).some(g=>g.id===choice)) return null;
+  } else if (c.pending?.type!=="fall" || c.pending.id!==id ||
+             !B.fallChoices(c).some(o=>o.id===choice && !o.no)) return null;
+  const read=state=>{
+    const r=state.realm.hold[id];
+    return { ...B.landYield(state), muster:B.musterRoom(state),
+      local:r.levy, opinion:r.lord?.op, sworn:B.sworn(state).length,
+      seats:B.provincesHeld(state).length };
+  };
+  const before=read(c);
+  if (grant) B.grantLand(c,id,choice);
+  else B.fallChoose(c,choice);
+  const after=read(c);
+  if (grant && !c.realm.hold[id].lord) return null;
+  const proud=B.sworn(s).filter(k=>s.realm.hold[k].lord.op>=25 && c.realm.hold[k].lord?.op<25);
+  const captain=grant && choice.startsWith("cap:") && c.companies.find(x=>x.id===+choice.slice(4));
+  return {before,after, lostDues:proud.map(name), command:captain ? (captain.captain ? "Relief captain takes command" : "Company left without a captain") : ""};
+};
+
 if(typeof module!=="undefined"&&module.exports)module.exports=B;
 })(typeof window!=="undefined"?window:globalThis);

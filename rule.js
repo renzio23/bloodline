@@ -36,6 +36,10 @@ BL.fallChoices = function (s) {
     out.push({ id: "break", name: `Break House ${HN(p.from)}`, desc: `Every keep of theirs is yours, their lords sworn to you, sullenly. The family goes into exile, alive.` });
     const g = giftee(s); if (g) out.push({ id: "give", name: `Give the seat to ${g.p.name}`, desc: `${g.post}. A new house at ${hm(p.id)}, sworn to you and grateful.` });
   }
+  for (const o of out) {
+    if (["give","break","example"].includes(o.id))
+      o.desc = BL.promiseText(s,o.id==="example"?"execute":"hold") + o.desc;
+  }
   return out;
 };
 function giftee(s) { const L = (BL.kinGrantees ? BL.kinGrantees(s) : []).concat(BL.householdKnights ? BL.householdKnights(s).filter(x => !/^wall/.test(x.id)) : []); return L[0] || null; }

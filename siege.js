@@ -71,9 +71,9 @@ BL.siegeInfo = function (s) {
   const id = S2.target, I = s.intr, h = s.realm.hold[id].liege;
   const spy = !!(I && ((I.scouted[id] || 0) > s.turn || (h && I.net && I.net[h])));
   const food = spy || !!S2.kn.food, mor = spy || !!S2.kn.mor, gate = BL.hasGate(id) && !!S2.kn.gate;
-  const left = S2.seasons, lo = Math.max(0, S2.est[0] - left), hi = Math.max(1, S2.est[1] - left);
+  const drain = BL.siegeDrain(s,S2), left = S2.seasons * drain, lo = Math.max(1, Math.ceil(Math.max(.5,S2.est[0]-left)/drain)), hi = Math.max(1,Math.ceil(Math.max(1,S2.est[1]-left)/drain));
   const tier = S2.mor >= 55 ? "Fresh" : S2.mor >= 30 ? "Hungry" : "Desperate";
-  return { id, food, mor, gate, spy, foodTxt: food ? `${Math.max(0, Math.round(S2.food * 10) / 10)} season${Math.round(S2.food) === 1 ? "" : "s"}` : `unknown (${lo}–${hi} seasons?)`, tier: mor ? tier : "Unknown", trait: BL.keepTrait(id), sick: !!S2.sick };
+  return { id, food, mor, gate, spy, foodTxt: food ? `${Math.max(1, Math.ceil(S2.food/drain))} season${Math.max(1,Math.ceil(S2.food/drain)) === 1 ? "" : "s"}` : `unknown (${lo}–${hi} seasons?)`, tier: mor ? tier : "Unknown", trait: BL.keepTrait(id), sick: !!S2.sick };
 };
 const tr = (s, id) => C.KEEP_TRAITS[BL.keepTrait(id)] ? BL.keepTrait(id) : null;
 BL.siegeDrain = (s, S2) => (tr(s, S2.target) === "sea" ? 0.5 : tr(s, S2.target) === "crowded" ? 1.25 : 1);
@@ -192,20 +192,27 @@ function surrender(s, kind, by) {
 // which choices keep the word you gave
 const keeps = (kind, c) => kind === "yield" ? true : kind === "generous" ? (c === "oath" || c === "kneel") : (c === "hold" || c === "oath" || c === "kneel");
 const keepsS = (s, T, c) => keeps(T.kind, c) || (T.kind === "generous" && c === "hold" && BL.oathNature && BL.oathNature(s, T.id) === "refuse");   // v3.0.3: he wouldn't kneel; letting him walk keeps your word
+BL.promiseText = function(s,choice) {
+  const T=s.pendingTerms;
+  if(!T || s.pending?.id!==T.id || T.kind==="yield") return "";
+  return keepsS(s,T,choice) ? "Keeps your word (+2 renown). " : "Breaks your word (+8 infamy, −5 opinion with sworn lords). ";
+};
 const _fc = BL.fallChoices;
 BL.fallChoices = function (s) {
   const out = _fc(s), T = s.pendingTerms, p = s.pending; if (!T || !p || p.id !== T.id || T.kind === "yield") return out;
-  for (const o of out) if (!keepsS(s, T, o.id)) o.desc = `Breaks your word. ${o.desc}`; else o.desc = `Keeps your word. ${o.desc}`;
+  for (const o of out) o.desc = BL.promiseText(s,o.id) + o.desc;
   return out.sort((a, b) => keepsS(s, T, b.id) - keepsS(s, T, a.id));
 };
 const _fch = BL.fallChoose;
 BL.fallChoose = function (s, choice) {
   const T = s.pendingTerms, p = s.pending, id = p && p.id;
   const r = T && id === T.id && s.realm.hold[id];
+  // Taking direct control removes the refusing lord. Resolve the promise first.
+  const honoured = r && keepsS(s, T, choice);
   _fch(s, choice);
   if (!T || id !== T.id) return; s.pendingTerms = null;
   const N = NAME(s);
-  if (T.kind !== "yield" && !keepsS(s, T, choice)) {
+  if (T.kind !== "yield" && !honoured) {
     N.broke++; s.infamy += 8; for (const x of BL.sworn(s)) s.realm.hold[x].lord.op = clamp(s.realm.hold[x].lord.op - 5, 0, 100);
     say(s, `You broke the terms you gave at ${hm(id)}. Every castle in Thalmere will hear of it, and the next one will fight to the last man. +8 infamy.`); chron(s, `Broke the terms given at ${hm(id)}.`, true);
   } else if (T.kind !== "yield") {

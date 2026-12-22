@@ -258,6 +258,8 @@ BL.judge = function (s, id, how) {
   const K = s.court, p = K.prisoners.find(x => x.id === id); if (!p) return "";
   K.prisoners = K.prisoners.filter(x => x !== p);
   const W = p.house && s.realm.houses[p.house];
+  // A reciprocal exchange grants neither the ransom nor a favour for mercy.
+  if (how === "exchange") return `${p.name} walks free under the flag of truce.`;
   if (how === "ransom") { if (W) W.op += 5; return `${p.name} is ransomed home. ${gain(s, { gold: p.val })}.`; }
   if (how === "release") { if (W) W.op += 12; for (const k of BL.sworn(s)) s.realm.hold[k].lord.op = clamp(s.realm.hold[k].lord.op + 1, 0, 100); return `${p.name} walks free. ${gain(s, { renown: p.kind === "head" ? 8 : 3 })}.`; }
   if (how === "execute") {

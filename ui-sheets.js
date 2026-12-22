@@ -50,14 +50,16 @@ function findRows(s, q) {
 function sheetPeace(s) {
   const h = V.peaceH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H || !W || !W.war) return `<h2>Peace</h2><p class="small muted">You're not at war with them.</p>${close}`;
+  const white=BL.whitePeace(s,h);
   const cost = BL.peaceCost(s, h), keep = BL.peaceKeep(s, h), hs = BL.peaceHostages(s), ws = BL.peaceWeds(s), age = k => BL.kidAge(s, k);
   const who = k => k.sib ? (k.sex === "f" ? "your sister" : "your brother") : (k.sex === "f" ? "your daughter" : "your son");
   const opt = (k, ref, title, line, ok = true) => `<button class="btn" data-a="peaceterm" data-k="${k}" data-ref="${ref}" ${ok ? "" : "disabled"}><b>${title}</b><span>${line}</span></button>`;
   return `<h2>Peace with House ${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(H.head)} will hear terms. Each side keeps what it holds, and a truce of three years follows. Choose the price.</p>
+    ${white?opt("white",white.a.cid,`The white flag · ${fmt(white.cost)} gold`,`After ${esc(white.a.name)}’s exchange · ${white.a.until-s.turn} season${white.a.until-s.turn===1?"":"s"} left. ${white.ours.length?"Bring home "+esc(white.ours.map(x=>x.name).join(", "))+". ":""}${white.theirs.length?"Release "+esc(white.theirs.map(x=>x.name).join(", "))+" without ransom.":"No one in your cells to release."}`,s.gold>=white.cost):""}
     ${opt("gold", "", `Gold · ${fmt(cost)}`, s.gold >= cost ? "Paid now. Nothing else changes." : `You have ${fmt(Math.floor(s.gold))}.`, s.gold >= cost)}
-    ${keep ? opt("keep", keep, `A keep · ${esc(HNm(keep))}`, `Theirs from now on, its lord and levies with it (${fmt(C.HOLDINGS[keep].levy)}). They think better of you for it.`) : `<p class="tiny dim" style="margin:6px 0">No keep of yours near their lands to give.</p>`}
-    ${hs.length ? `<label class="lab">A hostage</label><p class="tiny dim" style="margin:0 0 4px">A child of yours grows up in their hall, a ward, and comes home grown. Break the peace and their life is in House ${esc(H.name)}'s hands.</p>${hs.slice(0, 3).map(k => opt("hostage", k.id, esc(k.name), `${who(k)}, ${age(k)}`)).join("")}` : ""}
-    ${ws.length ? `<label class="lab">A marriage</label><p class="tiny dim" style="margin:0 0 4px">Into House ${esc(H.name)}, no dowry. Kin from then on.</p>${ws.slice(0, 3).map(k => opt("wed", k.id, esc(k.name), `${who(k)}, ${age(k)}${k.sib ? "" : k.sex === "f" ? ": goes to live as one of them" : ": the bride comes to your hall"}`)).join("")}` : ""}
+    ${keep ? opt("keep", keep, `A keep · ${esc(HNm(keep))}`, `Theirs from now on, its lord and levies with it (${fmt(s.realm.hold[keep].levy)}). They think better of you for it.`) : `<p class="tiny dim" style="margin:6px 0">No keep of yours near their lands to give.</p>`}
+    ${hs.length ? `<label class="lab">A hostage</label><p class="tiny dim" style="margin:0 0 4px">A child of yours grows up in their hall, a ward, and comes home grown. Break the peace and their life is in House ${esc(H.name)}'s hands.</p>${hs.map(k => opt("hostage", k.id, esc(k.name), `${who(k)}, ${age(k)}`)).join("")}` : ""}
+    ${ws.length ? `<label class="lab">A marriage</label><p class="tiny dim" style="margin:0 0 4px">Into House ${esc(H.name)}, no dowry. Kin from then on.</p>${ws.map(k => opt("wed", k.id, esc(k.name), `${who(k)}, ${age(k)}${k.sib ? "" : k.sex === "f" ? ": goes to live as one of them" : ": the bride comes to your hall"}`)).join("")}` : ""}
     ${close}`;
 }
 function sheetFind(s) {
@@ -691,13 +693,51 @@ function contractBoard(s) {
       <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${lead.k === "you" ? (n > 1 ? "both actions" : "one action") : "your actions stay free"}</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`; }).join("");   // v2.8.23: one line unless there's a reason it can't go
   return h;
 }
+// Copperplate marks for the building ledger. Line drawings stay readable in large type.
+function worksMark(k) {
+  const marks={
+    walls:"M3 25V6h5v5h5V6h6v5h5V6h5v19H3Zm10 0v-5a3 3 0 0 1 6 0v5",
+    mill:"M10 27l2-13h8l2 13ZM16 14 8 3 4 6l12 8 11-8-3-3-8 11-9 7 3 3 6-10 9 8 2-4Z",
+    market:"M4 15v12h24V15M3 13l5-9h16l5 9q-2 5-6 1-3 4-7 0-4 4-7 0-4 4-6-1ZM12 4l-3 10m7-10v10m4-10 3 10M5 22h22",
+    granary:"M4 13L16 4l12 9M7 12v15h18V12M12 27V15h8v12l-8-12m8 0-8 12",
+    barracks:"M8 4l16 21m-5 0 5-5M24 4 8 25m0-5 5 5M6 10l2-6 6 1m4 0 6-1 2 6",
+    road:"M5 28q24-11 9-15Q2 9 16 4m0 0Q9 9 22 12q14 4-3 16M4 16h7m12-9h5",
+    library:"M16 10Q9 5 3 7v18q6-2 13 3 7-5 13-3V7q-6-2-13 3v18M7 13l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1",
+    crypt:"M4 27h24M7 27V14a9 9 0 0 1 18 0v13m-13 0V16a4 4 0 0 1 8 0v11"
+  };
+  return `<svg class="works-mark" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="${marks[k]||"M16 3 28 16 16 29 4 16ZM16 9l5 7-5 7-5-7Z"}"/></svg>`;
+}
+function worksLedger(s,id) {
+  const opts=BL.buildOptions(s,id), signed=n=>(n>0?"+":"")+fmt(n);
+  const yieldText=(k,remove=false)=>{
+    const d=BL.worksYield(s,id,k), m=remove?-1:1;
+    return [d.gold?`${signed(d.gold*m)} gold`:"",d.food?`${signed(d.food*m)} food`:""].filter(Boolean).join(" · ") || "No change to rents or food";
+  };
+  const clear=opts.filter(o=>o.built && o.id!=="walls");
+  const repair=BL.repairOffers(s,id);
+  const orders=repair.length?`<details class="fold"><summary>Rebuild · ${Math.round(s.realm.hold[id].scar*100)}% war damage</summary>
+    <p class="small">Repairs finish in ${repair[0].wait} seasons if left alone. One order per season.</p>
+    ${repair.map(o=>`<button class="btn" data-a="restore" data-k="${o.k}" ${o.ok?"":"disabled"}><b>${o.k==="masons"?"Hire masons":"Feed a work party"} · ${o.cost} ${o.resource}</b><span>${o.k==="masons"?"Repair all damage":"Halve damage"}${o.pros?` · +${Math.round(o.pros)} prosperity`:""} · ${signed(o.gain)} gold per season at current rents</span></button>`).join("")}</details>`:"";
+  const demolish=clear.length?`<details class="fold"><summary>Clear a plot · 50 gold</summary><p class="small">Lose its effects immediately. No refund.</p>${clear.map(o=>`<button class="btn" data-a="estate" data-k="${o.id}" ${s.gold<50?"disabled":""}><b>Demolish ${esc(o.name)}</b><span>${yieldText(o.id,true)} per season</span></button>`).join("")}</details>`:"";
+  const group=o=>o.built||s.realm.hold[id].build[o.id]?.left ? 0 : o.ok||o.why==="Not enough gold." ? 1 : 2;
+  const rows=i=>opts.filter(o=>group(o)===i).map(o=>{
+      const current=s.realm.hold[id].build[o.id], active=current?.left;
+      const tag=o.built?"built":active?`${active} season${active===1?"":"s"} left`:`${fmt(o.cost)} gold`;
+      const effect=o.built||active||o.ok||o.why==="Not enough gold.";
+      return `<button class="btn works-row ${i===0?"standing":""} ${o.hidden?"hollow":""}" data-a="build" data-k="${o.id}" ${o.ok?"":"disabled"}>${worksMark(o.id)}<b>${esc(o.name)} · ${tag}${o.own?' <span class="pill gold">Its source</span>':""}</b>
+        ${effect?`<span style="color:var(--gold)">${!active&&!o.built?o.seasons+" seasons · ":""}${yieldText(o.id)}</span>`:""}
+        <span>${esc(o.built||active||o.ok?o.desc:o.why)}</span></button>`;
+    }).join("");
+  const standing=rows(0), proposed=rows(1), locked=rows(2);
+  return orders+`<p class="small muted">Net per season after upkeep at today’s harvest. Trade and discounts are separate.</p>`+
+    standing+demolish+proposed+(locked?`<details class="fold"><summary>Unavailable here</summary>${locked}</details>`:"");
+}
 function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
   return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
   ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||r.pros<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(r.pros)} now) · permanent extra plot</span></button>`:""}
-  <details><summary>Clear a plot · 50 gold</summary><p>Lose the building and its effects immediately. No refund.</p>${Object.keys(r.build).filter(k=>k!=="walls"&&r.build[k]===1).map(k=>`<button class="btn" data-a="estate" data-k="${k}" ${s.gold<50?"disabled":""}>Demolish ${esc(C.BUILDINGS[k].name)} · save ${C.BUILDINGS[k].upkeep} per season</button>`).join("")}</details>
-  ${BL.buildOptions(s, id).map(o => `<button class="btn ${o.hidden ? "hollow" : ""}" data-a="build" data-k="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.built ? " · built" : ` · ${fmt(o.cost)} gold`}${o.own ? ' <span class="pill gold">Its source</span>' : ""}</b><span>${esc(o.why && !o.ok ? o.why : `${o.desc} ${o.seasons} seasons, then ${o.upkeep} a season.`)}</span></button>`).join("")}${close2}`;
+  ${worksLedger(s,id)}${close2}`;
 }
 function sheetCastellan(s) {
   const id = V.castId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
