@@ -98,7 +98,7 @@ function alliancesSeason(s) {
     const cand = a ? hs.filter(h => h !== a && !R.aiwars.some(w => w.includes(a) && w.includes(h))) : [];
     const b = cand.find(h => pa.adj.includes(C.HOUSES[h].prov)) || (cand.length ? pick(s, cand) : null);
     if (a && b) {
-      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && s.year - p.born >= 16 && !p.wed), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && s.year - p.born >= 16 && !p.wed && (!fa || p.sex !== fa.sex));
+      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && s.year - p.born >= 16 && !p.wed && !p.kept), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && s.year - p.born >= 16 && !p.wed && !p.kept && (!fa || p.sex !== fa.sex));
       const na = fa ? fa.name : `a ${chance(s, 0.5) ? "daughter" : "son"} of House ${HN(a)}`, nb = fb ? fb.name : `the heir of House ${HN(b)}`;
       if (fa) fa.wed = b; if (fb) fb.wed = a;
       R.alliances.push({ a, b, since: s.turn });
@@ -119,7 +119,7 @@ function alliancesSeason(s) {
   }
   // ...and against you
   for (const h of BL.atWar ? BL.atWar(s) : []) for (const al of BL.alliesOf(s, h)) {
-    const W = R.houses[al]; if (!W || W.war || W.truce > s.turn || R.liege === al || (BL.isAlly && BL.isAlly(s, al)) || !live(s, al)) continue;
+    const W = R.houses[al]; if (!W || W.war || W.truce > s.turn || R.liege === al || (BL.isAlly && BL.isAlly(s, al)) || !live(s, al) || BL.bound(s, al)) continue;
     if (!chance(s, 0.08)) continue;
     W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30); tally(s, "joins");
     say(s, `House ${HN(al)} stands with its ally, House ${HN(h)}: they are at war with you too.`); chron(s, `House ${HN(al)} went to war with you beside its ally, House ${HN(h)}.`, true);
@@ -180,7 +180,7 @@ function risingsSeason(s) {
       news(s, `House ${HN(x.house)} crushed ${L.name}'s rising at ${hm(x.id)}. ${r.lord.name} holds it now.`); hist(s, x.house, `Put down ${L.name}'s rising at ${hm(x.id)}.`);
       if (backed) { const W = R.houses[x.house], found = chance(s, x.men ? 0.8 : 0.5);
         say(s, `${L.name}'s rising at ${hm(x.id)} failed.${found ? ` House ${HN(x.house)} knows who paid for it.` : " Nobody has traced it back to you, yet."}`);
-        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && chance(s, 0.3)) { W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
+        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && !BL.bound(s, x.house) && chance(s, 0.3)) { W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
     }
     if (x.gold || x.men) tally(s, "backed");
     return false;
@@ -209,7 +209,7 @@ function fallenFamily(s, h, seat, how) {
     const captive=s.court?.prisoners.findLast(p=>p.kind==="head" && p.house===h && p.from===seat && p.since===s.turn);
     if(captive) captive.headBorn=head.born;
   } }
-  let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: "" }));
+  let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }
   const line=BL.nextKin(s.realm.houses[h].fam,head);
   if(line){
@@ -343,7 +343,8 @@ function fallenSeason(s) {
       continue;
     }
     if (!heir || heir.fate !== "claimant" || pAge(s, heir) < 16) continue;
-    const old = Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.liege === "you" && !r.trouble && (r.was === f.h || (r.lord && r.lord.kneeled === f.h)); });
+    if (BL.bound(s, f.h)) continue;   // v5.2.1: one of theirs sits at your table
+    const old = Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.liege === "you" && !r.trouble && !BL.quiet(s, r.lord) && (r.was === f.h || (r.lord && r.lord.kneeled === f.h)); });
     if (!old.length) continue;
     const restless = old.filter(id => !s.realm.hold[id].lord || s.realm.hold[id].lord.op < 30).length;
     const p = (0.006 + 0.004 * f.grudge + 0.003 * restless) * (hostages ? 0.5 : 1);

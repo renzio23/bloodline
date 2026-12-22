@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.2.0";              // keep in step with sw.js
+const APP_VERSION = "v5.2.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1263,6 +1263,12 @@ function handle(a, d, el) {
     case "foster": deedRes("Fostered", () => BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;
     case "recallward": deedRes("Brought home", () => BL.recallWard(s, +d.id)); changed({ keep: true }); return;
     case "wardopen": V.sheet = "ward"; rerender(); return;
+    case "keptopen": V.keptH = d.h; V.keptN = d.n; V.keptAsk = null; V.sheet = "kept"; rerender(); $("#sheet").scrollTop = 0; return;   // v5.2.1
+    case "keptask": V.keptAsk = d.k; rerender(true); return;
+    case "keptpost": deedRes("A place in your service", () => BL.keptPost(s, d.n, d.h, d.k)); return;
+    case "keptwed": V.keptAsk = null; deedRes("A marriage", () => BL.keptWed(s, d.n, d.h, +d.k)); return;
+    case "keptclaim": V.keptAsk = null; deedRes("A claim", () => BL.keptClaim(s, d.n, d.h)); return;
+    case "kepthome": V.keptAsk = null; deedRes("Sent home", () => BL.keptHome(s, d.n, d.h)); return;
     case "takeward": deedRes("A ward", () => BL.takeWard(s, d.id)); V.sheet = null; changed({ keep: true }); return;
     case "returnward": deedRes("Sent home", () => BL.returnWard(s, +d.id)); changed({ keep: true }); return;
     case "callfav": deedRes("A favour", () => BL.callFavour(s, d.id, d.k)); changed({ keep: true }); return;

@@ -235,11 +235,11 @@ function squireOffer(s) {
   const camp = s.title < 4 && BL.isKnight && BL.isKnight(s);   // v1.5.6: a knighted sellsword can take one (a commoner)
   if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || (s.sqOfferT != null && s.turn - s.sqOfferT < 8) || !chance(s, 0.35)) return;   // v2.7.5: two years between offers
   const sex = chance(s, 0.2) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 10, 12), rank: 0, habits: [], knight: null, deed: 0 };
-  const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); });
+  const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); });
   const sworn = BL.sworn(s);
   const roll = X.rnd(s);
   if (camp) Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
-  else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered);
+  else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept);
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, from: "lord:" + id }); }
   else Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
@@ -334,13 +334,13 @@ BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) retur
   if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
   s.wardAsk = s.wardAsk || {}; if (s.wardAsk[W.from] != null && s.turn - s.wardAsk[W.from] < 4) return "You asked them this year.";
   if (W.k) { const Wh = s.realm.houses[W.k]; if (Wh.war) return "You're at war with them."; if (Wh.op < 40) return `House ${HN(W.k)} would need to like you more (opinion ${Math.round(Wh.op)} of 40).`;
-    if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered)) return "They have no child of the right age (9 to 13)."; }
+    if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept)) return "They have no child of the right age (9 to 13)."; }
   else if ((W.L.op || 0) < 30) return `${W.L.name} would need to like you more (opinion ${Math.round(W.L.op || 0)} of 30).`;
   if (s.gold < BL.wardCost(s, id)) return `The gift that goes with the asking costs ${BL.wardCost(s, id)} gold.`;
   return ""; };
 BL.askWard = function (s, id) { const why = BL.canAskWard(s, id); if (why) return why; const W = BL.wardSource(s, id); s.wardAsk[W.from] = s.turn; s.gold -= BL.wardCost(s, id);
   const sex = chance(s, 0.25) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 9, 13), rank: 0, habits: [], knight: null, deed: 0, ward: 1 };
-  if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered); p.fostered = 1;
+  if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); p.fostered = 1;
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + W.k, heir: p.role === "heir" }); s.realm.houses[W.k].op = clamp(s.realm.houses[W.k].op + 8, -100, 100); }
   else { const sur = W.L.house || W.L.name.split(" ").slice(-1)[0]; Object.assign(o, { name: `${pick(s, C.NAMES[sex])} ${sur}`, from: "lord:" + id }); if (/^Halloran$/.test(sur)) o.halloran = 1; W.L.op = clamp((W.L.op || 0) + 6, 0, 100); }
   BL.sqTalent(s, o); SQ(s).push(o); chron(s, `${o.name} came to your hall as a ward.`);

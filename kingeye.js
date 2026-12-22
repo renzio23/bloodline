@@ -163,7 +163,7 @@ BL.keyeAct2 = function (s, t) {
   if (t < 3 || s.turn - (K.scheme || -99) < 8 || !chance(s, 0.3)) { if (BL.keyeAct3) BL.keyeAct3(s, t); return; }
   K.scheme = s.turn; const opts = [];
   const atWar = Object.keys(C.HOUSES).filter(h => h !== k.h && R.houses[h] && R.houses[h].war && BL.houseStrength(s, h) > 0);
-  const haters = Object.keys(C.HOUSES).filter(h => h !== k.h && R.houses[h] && !R.houses[h].war && R.houses[h].op < -20 && !(R.houses[h].truce > s.turn) && BL.houseStrength(s, h) >= BL.yourStrength(s) * 0.3 && !(BL.isAlly && BL.isAlly(s, h)));
+  const haters = Object.keys(C.HOUSES).filter(h => h !== k.h && R.houses[h] && !R.houses[h].war && R.houses[h].op < -20 && !(R.houses[h].truce > s.turn) && !BL.bound(s, h) && BL.houseStrength(s, h) >= BL.yourStrength(s) * 0.3 && !(BL.isAlly && BL.isAlly(s, h)));
   const fallen = (R.fallen || []).filter(f => f.ppl && f.ppl.some(q => q.fate === "claimant"));
   if (atWar.length) opts.push("silver"); else if (haters.length) opts.push("push");
   if (fallen.length) opts.push("claim");
@@ -232,9 +232,9 @@ BL.keyeTraitor = function (s) {
   const lines = [`You send the herald back without an answer. ${k.name} names you a traitor.`];
   if (BL.declareWar) { const w = BL.declareWar(s, k.h); if (w && w.trim()) lines.push(w.trim()); }
   const cz = BL.takeCause(s).trim(); if (cz) lines.push(cz);
-  for (const al of BL.alliesOf ? BL.alliesOf(s, k.h) : []) { const W = R.houses[al]; if (W && !W.war && !(BL.isAlly && BL.isAlly(s, al))) { W.war = 1; W.weary = 0; lines.push(`House ${HN(al)} stands with the crown.`); } }
+  for (const al of BL.alliesOf ? BL.alliesOf(s, k.h) : []) { const W = R.houses[al]; if (W && !W.war && !(BL.isAlly && BL.isAlly(s, al)) && !BL.bound(s, al)) { W.war = 1; W.weary = 0; lines.push(`House ${HN(al)} stands with the crown.`); } }
   const gone = [];
-  for (const id of BL.sworn(s)) { const r = R.hold[id], L = r.lord; if (!L) continue; if (chance(s, clamp((50 - L.op) / 100, 0, 0.6))) { r.liege = k.h; L.op = 30; gone.push(L.name); } }
+  for (const id of BL.sworn(s)) { const r = R.hold[id], L = r.lord; if (!L || BL.quiet(s, L)) continue; if (chance(s, clamp((50 - L.op) / 100, 0, 0.6))) { r.liege = k.h; L.op = 30; gone.push(L.name); } }
   if (gone.length) lines.push(`${gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`} go${gone.length === 1 ? "es" : ""} over to the King.`); else lines.push("The lords still sworn to you stay.");
   chron(s, `Refused the King's summons and was named a traitor.${gone.length ? ` ${gone.length} sworn lord${gone.length === 1 ? "" : "s"} went over to the crown.` : ""}`, true); s.stop = s.stop || "war";
   return lines.join(" ");
@@ -323,11 +323,11 @@ ev({ id: "king_rising", valid: s => !!(s.crown && s.crown.rebel && !s.crown.rebe
     return `House ${HN(h)} has raised its banners against ${K.king.name} ${T.name.replace(/^the /, "the ")}. Riders come to every hall in the realm, yours included: who do you stand with? The King's strength is about ${fmt(BL.houseStrength(s, K.house))}; House ${HN(h)}'s, about ${fmt(BL.houseStrength(s, h))}; yours, about ${fmt(BL.yourStrength(s))}.`; },
   choices: s => { const K = s.crown, h = K.rebel.h, canLead = BL.yourStrength(s) >= BL.houseStrength(s, h);
     return [
-      { t: "Join the rising", hint: `War with the crown, beside House ${HN(h)}. Win and they owe you; lose and the King won't forget. The realm will call your cause ${BL.cause(s).word.toLowerCase()}.`, go(s2) { const K2 = s2.crown; K2.rebel.side = "join"; s2.realm.houses[h].op = clamp(s2.realm.houses[h].op + 20, -100, 100); const w = BL.declareWar ? BL.declareWar(s2, K2.house) : ""; return `You send your banner to House ${HN(h)}. ${w ? w.trim() : ""}${BL.takeCause(s2)}`.trim(); } },
+      { t: "Join the rising", hint: `War with the crown, beside House ${HN(h)}. Win and they owe you; lose and the King won't forget. The realm will call your cause ${BL.cause(s).word.toLowerCase()}.`, go(s2) { const K2 = s2.crown; K2.rebel.side = "join"; s2.realm.houses[h].op = clamp(s2.realm.houses[h].op + 20, -100, 100); const w = BL.declareWar ? BL.declareWar(s2, K2.house, 1) : ""; return `You send your banner to House ${HN(h)}. ${w ? w.trim() : ""}${BL.takeCause(s2)}`.trim(); } },
       { t: "Lead it", hint: canLead ? `You're stronger than they are: the rising becomes yours, and the houses that like you come too. The realm will call your cause ${BL.cause(s).word.toLowerCase()}.` : "You'd need to be stronger than House " + HN(h) + ".", req: () => canLead ? null : "Not strong enough to lead.", go(s2) { const K2 = s2.crown, R = s2.realm; K2.rebel.side = "lead"; R.houses[h].op = clamp(R.houses[h].op + 25, -100, 100);
         const more = Object.keys(C.HOUSES).filter(x => x !== h && x !== K2.house && R.houses[x] && R.houses[x].op >= 30 && !R.houses[x].war && !R.aiwars.some(w => w.includes(x)) && BL.houseHoldings(s2, x).length);
         for (const x of more) R.aiwars.push([x, K2.house, ri(s2, 8, 14)]);
-        const w = BL.declareWar ? BL.declareWar(s2, K2.house) : ""; chron(s2, `Took the lead of the rising against ${K2.king.name}.`, true);
+        const w = BL.declareWar ? BL.declareWar(s2, K2.house, 1) : ""; chron(s2, `Took the lead of the rising against ${K2.king.name}.`, true);
         return `The rising is yours now.${more.length ? ` ${more.map(x => `House ${HN(x)}`).join(", ")} ${more.length === 1 ? "rides" : "ride"} with you.` : ""} ${w ? w.trim() : ""} Take Kingsreach and the crown could be yours.${BL.takeCause(s2)}`.trim(); } },
       { t: "Stand by the King", hint: "If he wins, he remembers. If he loses, the new King remembers too.", go(s2) { s2.crown.rebel.side = "loyal"; crownOp(s2, 10); s2.realm.houses[h].op = clamp(s2.realm.houses[h].op - 15, -100, 100); return `You send word to Kingsreach: your banners are the King's. House ${HN(h)} takes note.`; } },
       { t: "Keep out of it", hint: "Nobody thanks you, nobody blames you.", go(s2) { s2.crown.rebel.side = "out"; return "You keep your banners at home and your gates shut, and wait to see who wins."; } }]; } });
@@ -380,7 +380,7 @@ BL.causeApply = function (s) {
     out.push(`The realm calls your cause just.${join.length ? ` ${join.map(h => `House ${HN(h)}`).join(" and ")} ${join.length === 1 ? "rises" : "rise"} with you.` : ""} Your sworn lords stand firmer.`); }
   else if (c.word === "Arguable") { s.infamy = (s.infamy || 0) + 3; out.push("The realm argues over your cause. Some call it just; some call it ambition."); }
   else { s.infamy = (s.infamy || 0) + 10; if (s.dyn) s.dyn.usurp = 1; for (const h in C.HOUSES) if (R.houses[h] && h !== K.house) R.houses[h].op = clamp(R.houses[h].op - 10, -100, 100);
-    const gone = []; for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (!L) continue; L.op = clamp(L.op - 10, 0, 100); if (L.op < 40 && chance(s, (40 - L.op) / 100)) { R.hold[id].liege = K.house; gone.push(L.name); } }
+    const gone = []; for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (!L) continue; L.op = clamp(L.op - 10, 0, 100); if (L.op < 40 && !BL.quiet(s, L) && chance(s, (40 - L.op) / 100)) { R.hold[id].liege = K.house; gone.push(L.name); } }
     out.push(`The realm sees nothing but naked ambition. Every house thinks less of you.${gone.length ? ` ${gone.join(", ")} won't follow you against the crown: ${gone.length === 1 ? "he goes" : "they go"} over to the King.` : ""}`); }
   chron(s, `Rose against ${K.king.name}. The realm called the cause: ${c.word.toLowerCase()}.`, true);
   return out.join(" ");

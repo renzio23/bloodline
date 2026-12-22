@@ -43,8 +43,8 @@ B.charter = function (s, id, g) {
 /* ================= the terms of a grant ================= */
 C.TENURES = {
   custom: { name: "By custom", desc: "The usual dues, 12% of the rents. Men according to how well the lord likes you." },
-  sword: { name: "By the sword", desc: "No dues. Every man, whenever you call, even angry with you. The richer the land, the better they're armed." },
-  purse: { name: "By the purse", desc: "A third of the rents every season. Half the men at best." },
+  sword: { name: "By the sword", desc: "No dues. Every man, whenever you call, from 25 opinion up. The richer the land, the better they're armed." },
+  purse: { name: "By the purse", desc: "A third of the rents every season, from 25 opinion up. Half the men at best." },
   blood: { name: "By the blood", desc: "The usual dues and men. The family swears to your children too: when your heir rules, they stand by them first." }
 };
 const lordAt = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.liege === "you" ? r.lord : null; };
@@ -62,9 +62,9 @@ const _mu = B.muster;
 B.muster = function (s) {
   const out = _mu(s);
   for (const m of out) {
-    const L = m.lord && lordAt(s, m.from); if (!L || !["comes", "half", "price"].includes(m.answer)) continue;
+    const L = m.lord && lordAt(s, m.from); if (!L || !["comes", "half", "price", "refuses"].includes(m.answer)) continue;
     const k = B.tenureOf(s, m.from); if (k === "sword") m.q *= B.swordArms(L.tenure.worth || 0);
-    if (L.op >= 25 && (k === "sword" || L.answers > s.turn)) Object.assign(m, { men: m.full, answer: "comes", turn: 0 });
+    if (L.answers > s.turn || (L.op >= 25 && k === "sword")) Object.assign(m, { men: m.full, answer: "comes", turn: 0 });
     else if (k === "purse" && m.men > m.full / 2) Object.assign(m, { men: Math.round(m.full / 2), answer: "half" });
   }
   return out;
@@ -115,20 +115,22 @@ B.onSucceed = function (s, lines) {
 
 /* ================= the people who earned it ================= */
 // Rule a rich keep yourself for long enough and someone with scars will ask who it's for. Refusing is free, once.
-const RICH = 2500;
+const RICH = 1400;   // v5.2.1: was 2,500, which only a quarter of rulers with a keep to spare ever held
 const claimantFor = (s, who) => { const g = B.householdKnights(s).find(g => g.id === who); return g ? { id: g.id, name: g.p.name, sex: g.p.sex, p: g.p } : null; };
 B.landAsk = function (s) {
   if (!s.realm || s.title < 4 || (s.landVow && s.landVow.by >= s.turn)) return null;
   const id = B.grantables(s).filter(id => !s.realm.hold[id].trouble && !B.isFallen(s, id)).map(id => [id, B.steadyRent(s, id)]).filter(x => x[1] >= RICH).sort((a, b) => b[1] - a[1])[0];
-  const ok = new Set(B.grantees(s).map(g => g.id)), g = id && B.householdKnights(s).filter(g => ok.has(g.id) && !g.id.startsWith("wall:") && (g.p.battles || 0) >= 5 && (g.p.bond || 0) >= 45).sort((a, b) => (b.p.battles || 0) * (b.p.bond || 0) - (a.p.battles || 0) * (a.p.bond || 0))[0];
+  const ok = new Set(B.grantees(s).map(g => g.id)), g = id && B.householdKnights(s).filter(g => ok.has(g.id) && !g.id.startsWith("wall:") && (g.p.battles || 0) >= 5 && (g.p.bond || 0) >= 45 && !(g.p.landNo > s.turn)).sort((a, b) => (b.p.battles || 0) * (b.p.bond || 0) - (a.p.battles || 0) * (a.p.bond || 0))[0];
   return g ? { id: id[0], who: g.id } : null;
 };
+// the promise was made to a person, wherever they serve by now
+const vowed = (s, V) => { const g = B.householdKnights(s).find(g => g.p.name === V.name); return g ? { id: g.id, name: g.p.name, sex: g.p.sex, p: g.p } : null; };
 const warm = (p, n) => { if (p) p.bond = clamp((p.bond || 0) + n, 0, 100); };
 const _rs = B.realmSeason;
 B.realmSeason = function (s) {
   _rs.apply(this, arguments); if (!s.realm || s.title < 4 || s.dead) return;
-  const V = s.landVow; if (V && s.turn >= V.by) { delete s.landVow; const c = claimantFor(s, V.who); if (c && c.name === V.name) { warm(c.p, -35); s.renown = Math.max(0, s.renown - 6); say(s, `You promised ${V.name} land, and the day has come and gone. ${c.sex === "f" ? "She" : "He"} doesn't mention it. Everyone else does. (Bond −35, renown −6.)`); } }
-  if (s.turn - (s.landAsked ?? -99) < 10 || s.queue.length || !B._.chance(s, 0.15)) return;
+  const V = s.landVow; if (V && s.turn >= V.by) { delete s.landVow; const c = vowed(s, V); if (c) { warm(c.p, -35); s.renown = Math.max(0, s.renown - 6); say(s, `You promised ${V.name} land, and the day has come and gone. ${c.sex === "f" ? "She" : "He"} doesn't mention it. Everyone else does. (Bond −35, renown −6.)`); } }
+  if (s.turn - (s.landAsked ?? -99) < 16 || s.queue.some(q => /^(land_|debt_|kept_)/.test(q)) || !B._.chance(s, 0.12)) return;   // one asker at a time, four years apart
   const a = B.landAsk(s); if (a) { s.landAsked = s.turn; s.queue.push(`land_ask:${a.id}:${a.who}`); }
 };
 const EV = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
@@ -138,11 +140,11 @@ EV.push({ id: "land_ask", manual: 1, valid: s => !!LA(s), title: s => `Who is ${
   choices: s => { const a = LA(s); if (!a) return [{ t: "Not now", go: () => "" }]; const gold = Math.round(B.steadyRent(s, a.id) / 10) * 10, give = k => s2 => { delete s2.landVow; return B.grantLand(s2, a.id, a.who, k); }; return [
     { t: `"It's yours. Hold it by the sword."`, hint: C.TENURES.sword.desc, go: give("sword") }, { t: `"It's yours. Hold it by the purse."`, hint: C.TENURES.purse.desc, go: give("purse") }, { t: `"It's yours, and your children's."`, hint: C.TENURES.blood.desc, go: give("blood") },
     { t: `"You'll have land within two years."`, hint: "Any keep will do. A promise like that is worth something, until it isn't.", go: s2 => { s2.landVow = { who: a.who, name: a.name, by: s2.turn + 8 }; warm(claimantFor(s2, a.who).p, 8); return `${a.name} nods, once. By supper everyone knows the date.`; } },
-    { t: `A season's rent from ${hm(a.id)}: ${fmt(gold)} gold`, hint: "Generous, and not what was asked.", req: s2 => s2.gold < gold ? "Not enough gold." : null, go: s2 => { s2.gold -= gold; warm(claimantFor(s2, a.who).p, 5); return `${a.name} looks at it for a while. "That's a great deal of money," ${a.sex === "f" ? "she" : "he"} says, and it isn't quite thanks.`; } },
-    { t: `"It's mine."`, hint: "True. The one behind the door will tell the others.", go: s2 => { const me = claimantFor(s2, a.who).p; warm(me, -14); for (const g of B.householdKnights(s2)) if (g.p !== me) warm(g.p, -3); return `"Then that's what I'll tell them," says ${a.name}.`; } }]; } });
+    { t: `A season's rent from ${hm(a.id)}: ${fmt(gold)} gold`, hint: "Generous, and not what was asked.", req: s2 => s2.gold < gold ? "Not enough gold." : null, go: s2 => { s2.gold -= gold; const me = claimantFor(s2, a.who).p; warm(me, 5); me.landNo = s2.turn + 24; return `${a.name} looks at it for a while. "That's a great deal of money," ${a.sex === "f" ? "she" : "he"} says, and it isn't quite thanks.`; } },
+    { t: `"It's mine."`, hint: "True. The one behind the door will tell the others.", go: s2 => { const me = claimantFor(s2, a.who).p; warm(me, -14); me.landNo = s2.turn + 32; for (const g of B.householdKnights(s2)) if (g.p !== me) warm(g.p, -3); return `"Then that's what I'll tell them," says ${a.name}.`; } }]; } });
 B._evmap = null;
 const _gl2 = B.grantLand;
-B.grantLand = function (s, id, who, terms) { const V = s.landVow, out = _gl2(s, id, who, terms); if (V && V.who === who && lordAt(s, id)) delete s.landVow; return out; };
+B.grantLand = function (s, id, who, terms) { const V = s.landVow, c = V && vowed(s, V), out = _gl2(s, id, who, terms); if (c && c.id === who && lordAt(s, id)) delete s.landVow; return out; };
 
 /* ================= the forecast ================= */
 const tradeOf = s => s.dep && s.dep.routes && B.routeIncome ? Object.keys(s.dep.routes).map(h => [h, B.routeIncome(s, h)]) : [];
