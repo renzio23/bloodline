@@ -88,7 +88,7 @@ B.bookSeason = function (s) {
   for (const r of lies(s)) { if (s.turn - r.at < 3 || s.queue.some(q => /^truth_out/.test(q))) continue; const o = loose(s, r).find(o => chance(s, o.p)); if (o) { s.queue.push(`truth_out:${r.n}:${r.who.indexOf(o.w)}`); break; } }
   if (s.turn - b.at < 8) return;
   for (const e of (s.chronicle || []).slice(-40)) { if ((e.n ?? -1) < s.turn - 1 || b.list.some(r => r.t === e.t)) continue; const z = match(s, e.t); if (!z || b.list.some(r => r.k === z.d.k && s.turn - r.at < 24)) continue;   // not the same thing again for six years
-    const q = K(s), r = { n: ++q.n, k: z.d.k, t: e.t, at: s.turn, d: e.d, by: s.hero.name, h: houseOf(e.t), who: witnesses(s, z.d), how: "", st: "" }; q.list.push(r); if (q.list.length > 24) q.list.shift(); q.at = s.turn; if (q.gen == null && D) q.gen = D.gen; s.queue.push(`clerk_asks:${r.n}`); break; }
+    const q = K(s), r = { n: ++q.n, k: z.d.k, t: e.t, at: s.turn, d: e.d, by: s.hero.name, h: houseOf(e.t), who: witnesses(s, z.d), how: "", st: "" }; q.list.push(r); if (q.list.length > 24) q.list.shift(); q.at = s.turn; if (q.gen == null && D) q.gen = D.gen; B.doorTake(s); s.queue.push(`clerk_asks:${r.n}`); break; }
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { _rs.apply(this, arguments); if (!s.dead && s.title >= 4 && s.realm) B.bookSeason(s); };
 B._evmap = null;

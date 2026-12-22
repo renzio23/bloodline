@@ -93,7 +93,7 @@ B.hierSeason = function (s) {
   if (h.vote && !s.queue.includes("conclave") && !s.queue.some(q => /^conclave/.test(q)) && (open(s) || s.title < 4)) { say(s, seatIt(s, ri(s, 0, 2), null)); return; }
   if (!h.vote && chance(s, h.age > 60 ? (h.age - 59) * 0.0045 : 0.001)) { const ks = KINDS.filter(k => k !== h.k); h.vote = [cand(s, ks), cand(s, ks), cand(s, ks)]; for (let i = 1; i < 3; i++) for (let j = 0; j < i; j++) if (h.vote[i].name === h.vote[j].name) h.vote[i].name = pick(s, C.NAMES[h.vote[i].sex].filter(n => !h.vote.some(v => v.name === n)));
     if (s.title >= 4 && !open(s)) s.queue.push("conclave"); else say(s, seatIt(s, ri(s, 0, 2), null)); return; }
-  if (s.title >= 4 && !open(s) && !h.vote && s.turn - h.at >= 12 && (h.owes || 0) < 2 && chance(s, 0.12) && C.HIER[h.k].ask(s) && !s.queue.some(q => /^hier_/.test(q))) { h.at = s.turn; s.queue.push("hier_wants"); }
+  if (B.doorFree(s) && s.title >= 4 && !open(s) && !h.vote && s.turn - h.at >= 14 && (h.owes || 0) < 2 && chance(s, 0.12) && C.HIER[h.k].ask(s) && !s.queue.some(q => /^hier_/.test(q))) { h.at = s.turn; B.doorTake(s); s.queue.push("hier_wants"); }
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { _rs.apply(this, arguments); if (!s.dead && s.crown && s.realm) B.hierSeason(s); };
 const _mig = B.migrate; B.migrate = function (s) { if (_mig) _mig.apply(this, arguments); if (s.crown && s.hero) H(s); };

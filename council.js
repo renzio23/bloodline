@@ -118,6 +118,8 @@ B.argued = function (s, day, w) {
 const _odw = B.onDeclareWar; B.onDeclareWar = function (s, h) { const out = _odw ? _odw.apply(this, arguments) : undefined; for (const r of book(s).log) if (!r.res && r.x === h && (r.k === "border" || r.k === "war")) r.struck = 1; return out; };   // you struck first: that settles nothing
 const T_ = s => book(s).log.find(r => r.n === +(s.evArg || [])[0]) || null, right = r => r.res === "a" ? r.a : r.b, wrong = r => r.res === "a" ? r.b : r.a;
 B.argueText = (s, r) => C.ARGUE[r.k].told[r.res] ? cap(C.ARGUE[r.k].told[r.res](s, r)) : "";
+// v5.4.0: the new scenes share one door: never two of them within half a year, whichever system they come from
+B.doorFree = s => s.turn - (s.door ?? -9) >= 3 && s.queue.length < 2; B.doorTake = s => { s.door = s.turn; };
 B.argueSeason = function (s) {
   const K = book(s);
   for (const r of K.log) if (!r.res) {
@@ -128,9 +130,9 @@ B.argueSeason = function (s) {
     if (r.took === v) { if (w) w.op = clamp(w.op + 4, 0, 100); say(s, `${B.argueText(s, r)}. ${right(r).name} said it would be, and has been unbearable about it.`.replace("said it would be", "had said as much")); }
     else if (w) s.queue.push(`council_told:${r.n}`); else say(s, `${B.argueText(s, r)}. ${right(r).name} told you that, in ${r.d.toLowerCase()}, and isn't here to say it.`);
   }
-  if (s.turn - K.at < 6 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
+  if (!B.doorFree(s) || s.turn - K.at < 7 || s.queue.some(q => /^council_/.test(q)) || !chance(s, 0.3)) return;
   // whatever they haven't fought over for longest
-  const age = k => { const r = K.log.filter(r => r.k === k).pop(); return r ? r.at : -99; }, M = B.argueLive(s).sort((a, b) => age(a[0]) - age(b[0])); if (!M.length) return; const [k, x] = M[0]; open(s).at = s.turn; s.queue.push(`council_argue:${k}:${x}`);
+  const age = k => { const r = K.log.filter(r => r.k === k).pop(); return r ? r.at : -99; }, M = B.argueLive(s).sort((a, b) => age(a[0]) - age(b[0])); if (!M.length) return; const [k, x] = M[0]; open(s).at = s.turn; B.doorTake(s); s.queue.push(`council_argue:${k}:${x}`);
 };
 ev({ id: "council_told", wait: 1, valid: s => { const r = T_(s); return !!(r && r.res && r.res !== "void" && !r.told && who(s, right(r))); }, title: s => `${right(T_(s)).name} was right`,
   text: s => { const r = T_(s), c = who(s, right(r)), o = who(s, wrong(r)), y = Math.max(1, Math.round((s.turn - r.at) / 4)), q = o ? two(c, o) : [first(c.name), ""]; return `${B.argueText(s, r)}. ${YR(y)} ${c.name} stood in this room and told you so, and you went with ${wrong(r).name}. ${c.traits.includes("ambitious") && c.known.includes("ambitious") ? `${cap(he(c))} has worn ${his(c)} good coat.` : c.traits.includes("discreet") ? `${cap(he(c))} hasn't mentioned it. ${cap(he(c))} has asked if you'd like the window shut.` : c.traits.includes("honest") ? `"I'd rather have been wrong," ${he(c)} says, and seems to mean it.` : `${cap(he(c))} is reading a letter very carefully. It's upside down.`}${o ? ` ${q[1]} has found something to look at in the yard.` : ""}`; },

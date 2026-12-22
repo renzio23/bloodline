@@ -63,7 +63,7 @@ ev({ id: "kin_wants", wait: 1, valid: s => !!asking(s), title: s => { const a = 
 /* ================= a husband or wife has a chest, and a brother ================= */
 const brother = s => { const p = spouse(s), h = p && p.house, F = h && s.realm.houses[h] && s.realm.houses[h].fam; return !F ? null : F.find(f => !f.dead && !f.withYou && f.sex === "m" && f.name !== p.name && !["head", "heir", "spouse"].includes(f.role) && s.year - f.born >= 17 && s.year - f.born < 40) || null; };
 const broke = s => s.gold < 100 && B.coinForecast(s).net < 0;
-B.purseOf = s => { const p = spouse(s); return !p ? 0 : Math.round((400 + (p.dowry || 0) * 2 + (p.house ? B.houseStrength(s, p.house) * 0.04 : 0) + B.steadyRent(s, B.seatOf(s)) * 2) / 50) * 50; };
+B.purseOf = s => { const p = spouse(s); return !p ? 0 : Math.round((400 + (p.dowry || 0) * 2 + (p.house ? B.houseStrength(s, p.house) * 0.04 : 0) + (B.seatOf(s) && s.realm.hold[B.seatOf(s)] ? B.steadyRent(s, B.seatOf(s)) * 2 : 0)) / 50) * 50; };
 ev({ id: "kin_purse", valid: s => !!spouse(s) && broke(s) && !(s.kin && s.kin.purse === spouse(s).name), title: s => `${spouse(s).name}'s chest`,
   text: s => { const p = spouse(s); return `You've been through the books three times, and they say the same thing each time. ${p.name} watches you do it. Then ${he(p)} goes upstairs, and comes down with a chest you've dusted round for ${Math.max(1, Math.floor((s.turn - (p.since || s.turn)) / 4))} year${Math.floor((s.turn - (p.since || s.turn)) / 4) > 1 ? "s" : ""}. "It's mine," ${he(p)} says. "It came with me. You never asked, and I noticed you never asked." ${cap(he(p))} puts the key on top of the ledger. "I'd want to be asked, after this. About things."`; },
   choices: s => { const p = spouse(s), n = B.purseOf(s); return [
@@ -130,12 +130,12 @@ B.kinSeason = function (s) {
   if (!quiet) return; if (RS(s) && s.turn - ((z.reg && z.reg.t) ?? -99) >= 6 && chance(s, 0.35)) { s.queue.push("kin_regents"); return; } if (B.minor(s)) return;
   const r = bro(s); if (r && !r.b.torn && s.realm.houses[r.b.house] && s.realm.houses[r.b.house].war) { s.queue.push("kin_torn"); return; }
   if (broke(s) && spouse(s) && z.purse !== spouse(s).name && s.turn - (spouse(s).since || 0) >= 4) { s.queue.push("kin_purse"); return; }
-  if (s.turn - z.at < 7 || !chance(s, 0.14)) return;
+  if (!B.doorFree(s) || s.turn - z.at < 7 || !chance(s, 0.14)) return;
   const c = TRE(s), opts = []; if (brother(s) && !z.bro && s.turn - (spouse(s).since || 0) >= 6) opts.push(["kin_brother", 1]);
   if (c && !z.books && !c.kin && s.turn - (c.since || 0) >= 12 && !(z.bookAt && s.turn - z.bookAt < 60)) opts.push(["books", c.stolen > 80 ? 1.5 : 0.4]);
   if (z.w.length < 2) for (const [ref, p] of FOLK(s)) { if (z.w.some(w => w.ref === ref) || (p.askedAt != null && s.turn - p.askedAt < 24)) continue; for (const k in W) { if ((z.said || {})[`${ref}.${k}`]) continue; const x = W[k].can(s, ref, p); if (x) opts.push([`kin_wants:${ref}:${k}`, { love: 3, cloth: 2, peace: 3, home: 1.5, land: 1, seat: 1 }[k], p, `${ref}.${k}`]); } }
   if (!opts.length) return; let t = X.rf(s, 0, opts.reduce((a, o) => a + o[1], 0)), o = opts[0]; for (const q of opts) { t -= q[1]; if (t <= 0) { o = q; break; } }
-  z.at = s.turn; if (o[2]) { o[2].askedAt = s.turn; (z.said = z.said || {})[o[3]] = 1; }
+  z.at = s.turn; B.doorTake(s); if (o[2]) { o[2].askedAt = s.turn; (z.said = z.said || {})[o[3]] = 1; }
   if (o[0] === "books") { const y = Math.min(6, Math.floor((s.turn - (c.since || 0)) / 4)), th = c.stolen > 80; z.bookAt = s.turn; const f = FELL(s); z.books = { name: c.name, truth: th ? "theft" : "alms", per: th ? Math.max(5, Math.round(c.stolen / Math.max(1, s.turn - (c.since || 0)) / 3)) : 12, yrs: y, who: th || !f ? null : f.name, t: s.turn }; s.queue.push("kin_books"); return; }
   s.queue.push(o[0]);
 };
