@@ -2,6 +2,19 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.5.0 • The North, a lent crown, the dead at the door (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+
+Save schema stays at 2. Five new rule modules, last in load order: `lent north shade steel home`. Contains 5.3.0, 5.3.1 and 5.4.0.
+
+- **The saviour's crown is lent** (`lent.js`, `s.lent`). It takes most of a war to be offered (`C.SAVIOUR` 120, about ten battles won). Up to three houses with real grievances ask for something first: a keep home, a marriage, taxes, the Watch paid, three years' peace. Take it with your word, take it and promise nothing, or say no. When you die the great houses look at your heir and vote. Say no, and the next time the chair is empty they come to you first. Sheet: the throne card.
+- **Before it comes** (`north.js`, `s.nth`). Each great house believes in the Gloam or doesn't, for reasons it can point at; belief changes what it sends. Four things can be done between tides, one at a time, each with somebody away, a cost and a price: bring one south in a cart, bring down Wolfgap, fill a keep with bread, bring the villages away. The Ninth Tower. A keep that fell has to belong to somebody afterwards.
+- **The dead at a child's door** (`shade.js`, `s.shade`). A named dead stops the first assassin who comes for that child. The child asks. When the child rules, he's still there, or there's a pair of boots. An officer who served under a man you've since raised may meet him on the wall.
+- **A blade's life** (`steel.js`, `s.steel`). Who carried it, battles won in whose hand, who took it from whom, from now on. Someone whose family it was may come and ask (one a ruler, three tellings). It can be buried with a ruler, and dug up again.
+- **Home again** (`home.js`, `s.home`). A keep you held, lost and won back asks who opened the gate. Losing the last one now has a scene in front of 5.1's exile (same houses, same terms, one record), and the hills are lit when you've a roof again.
+- Numbers: roads to the crown over 16 lives of 100 years: offered to 10, crowned for it 10, crowned another way 3; three promises each; at the first vote on the heir 6 kept it and 2 gave it back. Scenes a year 9.8 as a lord and 10.6 as king (5.4: 9.5-10.5 and 8.7-11.2); 13% of seasons with nothing at all. Climb over 10 lives: lord by season 21, high lord by 28-34.
+- **Old bugs found, live since before 5.2.1:** winning battles against the Gloam earned no credit (the line had been swallowed by a comment since v2.8.30); "Summon the Unburied" could be offered when the only dead left were wounded or away, and then did nothing, and a battle they fought without you was left half finished (`tests/summon.js` fails on 5.2.1, passes here).
+- Tests: `tests/lent.js north.js shade.js steel.js home.js summon.js` (rules), `tests/legacy.js` (phone).
+
 ## v5.4.0 • Politics, households, story (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. Eleven new rule modules, last in load order: `council life accounts hierarch royal locals kin echoes cases retold rites`. Contains 5.3.0 and 5.3.1.

@@ -58,6 +58,7 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - `node tests/coin.js`, `node tests/works.js` and `node tests/promises.js` (v5.2 rule tests, seconds each; in the gate; promises: what a button says is what the rules do), and the phone test `tests/estate.js`
 - `node tests/service.js`, `node tests/wars.js`, `node tests/command.js` (v5.3 rule tests, in the gate) and the phone test `tests/roster.js`
 - `node tests/NAME.js` for `council life accounts hierarch royal locals kin echoes cases retold rites` (v5.4 rule tests, seconds each, in the gate) and the phone test `tests/politics.js`
+- the same for `lent north shade steel home summon` (v5.5) and the phone test `tests/legacy.js`
 - `node tools/jobsim.js 10 3` and `node tools/marchsim.js 6 2` (v5.3.0: do the job board and the march page tell the truth; exit 1 if not; `FROM=n` starts at another seed)
 - `node tools/linesim.js` (v5.3.1: what the van and the reserve win and cost against the same battle without them)
 - `node tests/frozen.js [crawl|play|real]` (v5.3.0 phone test, in the gate: dead buttons, traps, blank pages, slow seasons, double taps, reloads; `FROZEN_SAVES=a,b`, `FROZEN_PORT=n` to run parts side by side)
