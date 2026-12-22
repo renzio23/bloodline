@@ -9,6 +9,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const ROOT = path.join(__dirname, ".."), LIST = path.join(__dirname, "lengths.json");
 const BUDGET = Math.round(844 * 1.5), GROW = 1.1;
+const PORT = +process.env.LENGTH_PORT || 8780;   // so parts can run side by side: LENGTH_SAVES=a,b LENGTH_PORT=8781
 const SAVES = (process.env.LENGTH_SAVES || "v1.8.32-world-1,v1.8.32-world-2,v1.8.13-lord-1205,v1.8.23-held-1,v1.8.2-5,v1.5.0-3,v1.1.0-2").split(",");
 // buttons never tapped: they leave the game, change settings, or only move between tabs and sections (measured anyway)
 const SKIP = new Set(["tab", "sec", "close", "endturn", "endforce", "new", "continue", "export", "exportauto", "import", "copyerr", "del", "delete", "quit", "title", "info", "sound", "motion", "set", "font", "repeat", "chpin", "nstep", "rtype", "rinto", "bset", "brandom", "habit", "tile"]);
@@ -18,7 +19,7 @@ const server = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html";
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
-}).listen(8780);
+}).listen(PORT);
 
 (async () => {
   const browser = await chromium.launch();
@@ -28,7 +29,7 @@ const server = http.createServer((q, r) => {
   require("./phone.js")(page, { fold: 1 });
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   page.on("dialog", d => d.dismiss());
-  await page.goto("http://localhost:8780/"); await page.waitForSelector("text=New life");
+  await page.goto(`http://localhost:${PORT}/`); await page.waitForSelector("text=New life");
   await page.evaluate(() => { window.confirm = () => false; window.__V0 = JSON.stringify(window.__BL_UI.V); });   // every tap starts from a fresh view too
   const seen = {};   // key -> { h, where }
   const note = (key, h, where) => { if (!seen[key] || h > seen[key].h) seen[key] = { h, where }; };

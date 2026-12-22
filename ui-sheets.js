@@ -539,7 +539,7 @@ function treasurySheet(s) {
   const army = s.companies.filter(c => c.men > 0);
   // v3.2.0: household men at home cost 60%; the line says what a fighting season costs
   const hw = c => BL.homeWage ? BL.homeWage(s, c) : 1, full = BL.wagesFull ? BL.wagesFull(s) : BL.wages(s), atHome = BL.wages(s);
-  if (army.length) row(out, "Army wages", atHome, (army.length < 5 ? army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).slice(0, 6).join(" · ") : "") + (full - atHome > 1 ? ` · household at home, fed from your kitchens; a season they fight costs ${fmt(Math.round(full))}` : ""));
+  if (army.length) row(out, "Army wages", atHome, (army.length < 3 ? army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).slice(0, 6).join(" · ") : "") + (full - atHome > 1 ? `${army.length < 3 ? " · " : ""}household at home; ${fmt(Math.round(full))} in a season they fight` : ""));
   if (BL.councilWages && BL.councilWages(s)) row(out, "Council", BL.councilWages(s));
   if (BL.watchWages && BL.watchWages(s)) row(out, "The Lantern Watch", BL.watchWages(s));
   const need = BL.foodNeed(s), grow = I ? I.food : 0, buy = Math.max(0, need - grow) * BL.foodPrice(s);
@@ -570,7 +570,7 @@ function treasurySheet(s) {
   return `<h2>Treasury</h2>${coinCard(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
-    <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>${army.length > 4 ? fold("tr-army", "<b>Each company</b>", `<p class="small muted" style="margin:0">${army.filter(c => !c.band).map(c => `${esc(coLabel(s, c))} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).join(" · ")}</p>`) : ""}` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
+    <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>${army.length > 2 ? fold("tr-army", "<b>Each company</b>", `<p class="small muted" style="margin:0">${army.filter(c => !c.band).map(c => `${esc(coLabel(s, c))} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).join(" · ")}</p>`) : ""}` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
     ${gap}`;
 }
 function recruitPreview(s, t, n) {
