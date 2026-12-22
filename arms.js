@@ -103,7 +103,9 @@ BL.kitWarmth = function (s, H) {
   const p = H.p, before = p[H.key] || 0;
   const wait = p.giftT == null ? 0 : Math.max(0, p.giftT + 4 - s.turn);
   const n = ["greedy", "pragmatic"].includes(BL.temper(p)) ? 10 : 6;
-  return { wait, before, after: wait ? before : clamp(before + n, 0, 100) };
+  // Do you know their temper well enough to be told the exact number? A councillor's hidden streak has no "?" on screen, so it stays a range.
+  const known = p.known || [], sure = p.con ? !!p.conKnown : H.key === "op" ? known.includes("greedy") : !!p.known && (p.traits || []).every(t => known.includes(t));
+  return { wait, before, sure, after: wait ? before : clamp(before + n, 0, 100) };
 };
 BL.kitGift = function (s, ref, k) {   // v3.3.3: was BL.gift, which overwrote the gift to a sworn lord (realm.js)
   const H = giftWho(s, ref); if (!H) return "They're not here.";

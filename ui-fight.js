@@ -191,7 +191,7 @@ function pFall(s, p) {
     <button class="btn primary center" data-a="fall" data-id="${esc(key)}"><b>Confirm · ${esc(offer.name)}</b></button>
     <button class="btn center" data-a="weighland"><b>Back to all terms</b></button>`;
   return `<h2>${esc(HNm(p.id))} is yours</h2><p>${p.how === "night" ? "The gates stand open. Nobody inside is left to argue." : p.how === "starved" ? "The garrison marches out, thin and silent." : p.how === "terms" ? (s.pendingTerms && s.pendingTerms.kind !== "yield" ? "The gates open on the terms you agreed. Everyone inside walked out alive. You gave your word." : "The gates open, and they trust to your mercy. You promised nothing.") : "Your men are over the walls."} What becomes of ${p.seat && !s.realm.hold[p.id].lord ? esc(C.HOUSES[p.from].head) : s.realm.hold[p.id].lord ? esc(s.realm.hold[p.id].lord.name) : "the place"}?</p>
-  <p class="small muted">${fmt(s.realm.hold[p.id].levy)} levies · ${Math.round(s.realm.hold[p.id].pros||0)} prosperity. A sworn lord may ask for winter relief. Your heir inherits the answer.</p>
+  <p class="small muted">${fmt(s.realm.hold[p.id].levy)} levies · ${Math.round(BL.prosOf(s,p.id))} prosperity. A sworn lord may ask for winter relief. Your heir inherits the answer.</p>
   <details class="fold"><summary>Compare land and income</summary>${choices.filter(c=>!c.no).map(c=>`<button class="btn" data-a="weighland" data-id="${esc(c.id)}"><b>${esc(c.name)} ›</b></button>`).join("")}</details>
   ${choices.map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
 }

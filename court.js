@@ -300,7 +300,7 @@ BL.vetWall = function (s, cid, how) {
   return `Old comrades talk about ${w.name}: ${C.CONSCIENCE[w.con].name.toLowerCase()}${w.flawKnown ? `, ${w.flaw === "none" ? "nothing worse" : C.FLAWS[w.flaw].name.toLowerCase()}` : ""} (-40 gold).`;
 };
 BL.wallGift = function (s, id) {
-  const w = BL.wallById(s, +id); if (!w) return "";
+  const w = BL.wallById(s, +id); if (!w || BL.absent(w)) return "";
   if (w.gift > s.turn - 4) return "You gave them something this year.";
   if (s.gold < 60) return "A fitting gift costs 60 gold.";
   s.gold -= 60; w.gift = s.turn; w.bond = clamp(w.bond + (w.flaw === "greedy" ? 10 : 6), 0, 100); return `${w.name} accepts a fine horse and harness (-60 gold).`;

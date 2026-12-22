@@ -103,7 +103,7 @@ options.push((s,offer)=>{
     }
     if(c.inherited||c.reply||s.seals.lastWinter===s.turn||s.season!==3||s.turn<=c.at||s.turn-c.at>20||B.inField(s,c.id)||r.levy<25)continue;
     const n=Math.min(50,Math.floor(r.levy/2)),grain=2*n;
-    if(!r.trouble && r.pros>=80 && r.levy>=C.HOLDINGS[c.id].levy)continue;
+    if(!r.trouble && (r.pros??50)>=80 && r.levy>=C.HOLDINGS[c.id].levy)continue;
     const group=`Winter at ${keep(c.id)} · ${L.name} asks to keep ${n} hands at the mills`;
     function answer(id,title,detail,why,fn){
       offer(id+c.mark,group,title,detail,why,()=>{
@@ -113,7 +113,7 @@ options.push((s,offer)=>{
       });
     }
     answer("spare","Send the levy home",`${n} out of muster · prosperity +8 · trust +10`,"",()=>{
-      r.levy-=n;r.pros=clamp((r.pros||0)+8,0,100);opinion(L,10);return "kept the millers home by your leave";
+      r.levy-=n;r.pros=clamp((r.pros??50)+8,0,100);opinion(L,10);return "kept the millers home by your leave";
     });
     answer("grain","Open your stores",`${grain} food · keep the levy · trust +14`,s.food<grain?"Short of grain":"",()=>{
       s.food-=grain;opinion(L,14);return "received grain under the charter";
@@ -122,7 +122,7 @@ options.push((s,offer)=>{
       s.gold-=n*4;opinion(L,8);return "hired hands on your silver";
     });
     answer("press",c.forced?"Invoke the sword oath":"Break the promise",`Take ${n} food · trust −18 · prosperity −10 · a debt for your heir`,"",()=>{
-      s.food+=n;r.pros=Math.max(0,(r.pros||0)-10);opinion(L,-18);c.broken=true;return "delivered the millers’ grain under protest";
+      s.food+=n;r.pros=Math.max(0,(r.pros??50)-10);opinion(L,-18);c.broken=true;return "delivered the millers’ grain under protest";
     });
     break;
   }
@@ -249,7 +249,7 @@ function tollSeason(s){
   }else if(s.turn>=52){
     f.closed=true;
     const winner=a.gen>=b.gen?f.a:f.b, loser=winner===f.a?f.b:f.a;
-    const r=s.realm.hold[loser];r.pros=Math.max(0,(r.pros||0)-6);
+    const r=s.realm.hold[loser];r.pros=Math.max(0,(r.pros??50)-6);
     say(s,sign(s,`${s.realm.hold[winner].lord.name} won the mill toll. The carts bypass ${keep(loser)} now.`));
   }
 }
@@ -262,7 +262,7 @@ options.push((s,offer)=>{
   for(const mode of ["free","split"])offer("bridge"+mode,group,mode==="free"?"Buy perpetual passage":"Split the toll",
     mode==="free"?"150 gold · both villages +10 prosperity":"Both lords +6 opinion · uphold the toll",mode==="free"&&s.gold<150?"Need 150 gold":"",()=>{
       f.closed=true;f.open=mode==="free";
-      if(f.open){s.gold-=150;for(const id of [f.a,f.b]){const r=s.realm.hold[id];r.pros=clamp((r.pros||0)+10,0,100)}}
+      if(f.open){s.gold-=150;for(const id of [f.a,f.b]){const r=s.realm.hold[id];r.pros=clamp((r.pros??50)+10,0,100)}}
       else {opinion(a,6);opinion(b,6)}
       return f.open?`${s.hero.name} bought the bridge. The millers broke the bar for firewood.`:`${a.name} and ${b.name} set two locks on one toll chest. Each keeps one key.`;
     });

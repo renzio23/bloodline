@@ -66,7 +66,7 @@ assert(B.takeCaptive(s, { kind: "kid", id: 42, house: enemy }) && B.takeCaptive(
 s.court.wall[1].away = 7;
 const still = f => { const a = B.serialize(s); f(); assert.equal(B.serialize(s), a); };
 for (const w of ["kid:42", "wall:1", "wall:2", "cap:" + co.id, "kid:41", "kid:999", ""]) { assert(!ids().includes(w), w); still(() => B.grantLand(s, keep, w)); assert.equal(B.landTerms(s, keep, w, true), null); }
-still(() => { B.kitGift(s, "wall:1", "armour"); B.kitGift(s, "wall:2", "blade"); B.kitGift(s, "cap:" + co.id, "armour"); B.spouseGift(s, "fine"); B.giveBlade(s, blade, co.id); B.givePillar(s, blade, 1); B.givePillar(s, blade, 2); });
+still(() => { B.kitGift(s, "wall:1", "armour"); B.wallGift(s, 1); B.kitGift(s, "wall:2", "blade"); B.kitGift(s, "cap:" + co.id, "armour"); B.spouseGift(s, "fine"); B.giveBlade(s, blade, co.id); B.givePillar(s, blade, 1); B.givePillar(s, blade, 2); });
 B.givePillar(s, blade, 3); s.court.wall[2].away = 7; { const a = s.crown.blades[blade].at; B.takeBlade(s, blade); assert.equal(s.crown.blades[blade].at, a); } s.court.wall[2].away = null; B.takeBlade(s, blade); assert.equal(s.crown.blades[blade].at, "you");
 for (const c of [...s.held]) B.freeCaptive(s, c); s.court.wall[1].away = null;
 for (const w of ["kid:42", "wall:1", "wall:2", "sib:47", "cap:" + co.id]) { assert(ids().includes(w), w);   // home again: each grant matches its preview, once
@@ -75,3 +75,23 @@ for (const w of ["kid:42", "wall:1", "wall:2", "sib:47", "cap:" + co.id]) { asse
 { const before = B.wallById(s, 1), a = clone(s); a.court.wall.forEach(w => { w.postSet = 0; }); B.arrangePosts(a); const guard = B.onPost(a, "you")[0]; B.grantLand(a, keep, "wall:" + guard.id); assert(B.onPost(a, "you").length, "another Pillar takes the post at once"); assert(before); }
 { const a = clone(s); a.realm.hold[keep].cast = { name: "Ser Cast", skill: 3, ser: 1, bond: 60 }; const c = "cst:" + keep; if (B.grantees(a).some(g => g.id === c)) { a.realm.hold[keep].cast = null; const x = B.serialize(a); B.grantLand(a, keep, c); assert.equal(B.serialize(a), x); } }   // the castellan died between the choice and the seal
 console.log("Grants, gifts and blades: held, away, stale and repeated orders refused");
+
+/* A keep from an old save has no prosperity counted yet: it is 50, not nothing. */
+{ const s = fresh(), id = B.seatOf(s) || Object.keys(s.realm.hold)[0]; Object.assign(s.realm.hold[id], { liege: "you", lord: null }); delete s.realm.hold[id].pros; s.realm.seat = s.realm.seat || id;
+  const seat = B.seatOf(s); if (seat) { delete s.realm.hold[seat].pros; const a = B.serialize(s); B.estate(s, seat, "hall"); assert.equal(B.serialize(s), a, "the ancestral hall needs 70 prosperity"); s.realm.hold[seat].pros = 70; assert(B.estate(s, seat, "hall")); } }
+console.log("Uncounted prosperity reads as 50");
+
+/* Captives: one homecoming, whoever sets out for them. */
+{ const s = lineS(), W = s.realm.houses, enemy = Object.keys(W).find(h => B.houseHoldings(s, h).length > 1); s.gold = 9000;
+  s.intr.agents = [1, 2].map(id => ({ id, name: "Agent " + id, kind: "spy", skill: 6, sex: "f", loyal: 80, done: 0, cover: "a pedlar" })); s.intr.nid = 50;
+  assert(B.takeCaptive(s, { kind: "kid", id: 42, house: enemy })); const c = s.held[0], key = B.missionTargets(s, "rescue")[0].key;
+  for (const id of [1, 2]) assert(B.sendMission(s, "rescue", "ag:" + id, key), "sent"); assert.equal(s.intr.missions.length, 2);
+  const x = reload(s), k = () => x.dyn.kids.find(k => k.id === 42), paid = x.gold - B.ransomCost(x, x.held[0]);
+  assert(B.ransom(x, c.id)); assert.equal(x.gold, paid); assert(!k().held); const love = k().love;
+  for (let i = 0; i < 4; i++) { const g = x.gold; assert.equal(B.ransom(x, c.id), ""); assert.equal(B.exchangeCaptive(x, c.id, 1), ""); assert.equal(x.gold, g); }
+  const op = W[enemy].op; for (const m of x.intr.missions) m.left = 1; const op0 = x.realm.houses[enemy].op, war = x.realm.houses[enemy].war;
+  B.intrigueSeason(x); assert.equal(x.intr.missions.length, 0); assert(x.intr.agents.every(a => !a.away) && x.intr.agents.length === 2, "both come home from an empty cell");
+  assert.equal(k().love, love); assert.equal(x.realm.houses[enemy].war, war);
+  const y = reload(s); for (const h of B.houseHoldings(y, enemy)) y.realm.hold[h].liege = "you"; const g = y.gold;   // the captor has no keep left
+  assert.equal(B.ransom(y, c.id), ""); assert.deepEqual(B.exchangeOffers(y, c.id), []); assert.equal(B.missionTargets(y, "rescue").length, 0); assert.equal(y.gold, g); }
+console.log("Captives: paid once, rescuers turned back, a captor without a keep can't be paid");

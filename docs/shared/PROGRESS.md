@@ -9,16 +9,16 @@
 ## 5.1.1 (in progress)
 | | Built | Still to check |
 |---|---|---|
-| [~] | Gift and jewel previews (`arms.js` `kitWarmth`, `intrigue.js` `jewelEffect`) | no hidden flaw leaks; caps at 100 |
-| [~] | Blade swap preview (`ui-home.js` `bladeTrade`) | both Carry paths; never equips |
-| [~] | Pillar mentoring (`guards.js` `pillarLessons`, `drillPillars`) | high ranks, old saves |
-| [~] | Post changes and release cost (`ui-court.js` `postChange`, `releaseCost`) | away, held, on a mission, sole family guard, First Pillar leaving; farming by switching back and forth |
+| [x] | Gift and jewel previews (`arms.js` `kitWarmth`, `intrigue.js` `jewelEffect`) | closeout-phone: captains and councillors leaked a hidden greedy streak, fixed; caps hold |
+| [x] | Blade swap preview (`ui-home.js` `bladeTrade`) | closeout-phone: looking never equips, the named move and grip are what you get. The second Carry path only shows if `renameBlade` is missing |
+| [x] | Pillar mentoring (`guards.js` `pillarLessons`, `drillPillars`) | decisions: high ranks, held, away; 66 old saves load and play on |
+| [x] | Post changes and release cost (`ui-court.js` `postChange`, `releaseCost`) | closeout-phone + decisions: sole guard warns, away locked, switching gains nothing |
 | [x] | Grant and settlement comparison (`lineage.js` `landTerms`, `landYield`; `estateSeal`, `estateTable`) | closeout: siblings, stale and repeated orders; held or away people refused (`BL.absent`) |
-| [~] | Construction ledger (`worksYield`, `worksLedger`) | folded, length passed v1.1.0-2; full plots, walls, seat and non-seat |
-| [~] | War damage repairs (`repairOffers`, `restoreSite`) | fractional prosperity, keep lost and regained, empty stores, prices |
+| [x] | Construction ledger (`worksYield`, `worksLedger`) | closeout-phone: empty, busy, full, walled, seat and not, at 360/375/390 |
+| [x] | War damage repairs (`repairOffers`, `restoreSite`) | land + closeout-phone: empty stores show the price, can't buy. Prices await Renzio's feel |
 | [x] | Siege supply (`realm.js` `campSupply`, `siege.js` `siegeOutlook`, `siegeEat`) | closeout: 1,056 forecasts hold after burning, raids, assaults, reload |
 | [x] | Kept surrender terms no longer cost infamy (`siege.js`, `promiseText`) | closeout: 36 choices match their labels |
-| [~] | Prisoner exchange and captive routes (`ops.js`, `captiveRoutes`) | rescue under way when freed, dead spouse, captor without a keep, no double spending |
+| [x] | Prisoner exchange and captive routes (`ops.js`, `captiveRoutes`) | decisions + closeout: paid once, two rescuers turned back, captor without a keep |
 | [x] | Trial odds and stakes (`trials.js` `trialChance`, `world.js` `recordHeadFate`) | decisions covers refusal, hires, First Pillar death, stale reload, namesakes |
 | [x] | Peace under a white flag (`realm.js` `whitePeace`) | decisions + treaty passed; see NOW.md |
 
@@ -26,6 +26,7 @@ Then: launch and storage check, no stale cache, art at 360, 375 and 390 px, rele
 
 ## Queue
 **5.2.0 Land, investment, rulership** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
+- [ ] Look at source buildings in rich keeps: +25% rents can repay in one season (customs house at Brightwater in the v1.8.32 test save: 320 gold, +2,640 a season). Existing balance, not a 5.1.1 change.
 - [ ] Construction, repair and inheritance hold up when owners, home or provinces change.
 - [ ] Food and gold shortfalls link straight to a remedy. Next season under current orders, plus a plausible bad one, with assumptions stated. Estate returns kept apart from wages, trade, garrisons, debt.
 - [ ] Halls with more identity; royal commissions that change opportunities. Wealth as leverage: loans, land, rebuilding, sponsorship, dowries, aid, backing a claimant. No infinite income.
@@ -50,6 +51,7 @@ Then: launch and storage check, no stale cache, art at 360, 375 and 390 px, rele
 - [ ] A blade's maker, bearers, theft, recovery, disputed inheritance, last resting place. No second pact.
 
 **5.6.0 Art and interaction** (see `VISUAL_SPEC.md`)
+- [ ] Section pills and "i" buttons are under the 44 px touch size everywhere (Back was fixed in 5.1.1).
 - [ ] Every screen revisited with a real task. First: Shadows, late Night, Houses, Garrisons, North, long pickers.
 - [ ] Lore route at a rank lock, reasons when repeated training stops, search by person or place, Chronicle filters, optional recap, clear save and export status.
 

@@ -32,6 +32,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 
 - A new exchange replaces the last white flag for that house. One four-season invitation per war at a time, no stacked discounts. Ending the war retires the flag even by fealty.
 - Someone in an enemy cell or out on a mission can't be given land, gifts, jewels or a blade, or have one taken back, until they return.
+- Gift previews show a range (+6 to +10) until you truly know the person's temper. A councillor always shows the range unless known to be greedy, so the page never hints at a secret.
 - First Pillar is a once-per-person bond honour. Reappointment is always possible when present, but cannot farm loyalty. Existing incumbents count as honoured. Unknown old appointments are not invented.
 
 ## Interface

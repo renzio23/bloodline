@@ -78,7 +78,7 @@ BL.estate=function(s,id,k){
   if(!BL.direct(s).includes(id))return "";
   const r=s.realm.hold[id];
   if(k==="hall"){
-    if(r.hall||BL.seatOf(s)!==id||s.gold<800||r.pros<70)return "";
+    if(r.hall||BL.seatOf(s)!==id||s.gold<800||BL.prosOf(s,id)<70)return "";
     s.gold-=800;r.hall={name:s.hero.name,date:BL.date(s)};
     const line=`${s.hero.name} raised the ancestral hall at ${hm(id)}. A new plot lies behind it.`;
     chron(s,line,true);return line;

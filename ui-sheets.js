@@ -747,7 +747,7 @@ function sheetBuild(s) {
   const id = V.buildId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
   return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
-  ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||r.pros<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(r.pros)} now) · permanent extra plot</span></button>`:""}
+  ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||BL.prosOf(s,id)<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(BL.prosOf(s,id))} now) · permanent extra plot</span></button>`:""}
   ${worksLedger(s,id)}${close2}`;
 }
 function sheetCastellan(s) {
