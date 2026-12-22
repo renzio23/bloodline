@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.7.0 • Two lives, played by hand (finished 22 Dec 2026, waiting for Renzio's "push it")
+## v5.7.0 • Two lives, played by hand (released 22 Dec 2026, `83ecbac`)
 Two lives played by hand through the real screens: a founder from nobody to warlord (six years), and a boy of seven who inherits a High Lord's realm and comes of age after it breaks. Everything below was found that way. No prices or income changed.
 **New**
 - **Let sellswords go.** The Treasury had advised it since 5.2 and nothing did it. Now a page (Treasury, or the company's own row): slide how many, see the gold and food saved a season. Free and at once; officers stay with ten men and the standard; hiring back costs the usual fee. `BL.letGo`, army.js.

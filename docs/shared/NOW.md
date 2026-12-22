@@ -5,12 +5,12 @@ since: 2026-12-22T13:23Z
 
 # Now
 
-**Live game: v5.6.0** (`72a8d24` on `main`; Renzio said "Push it all", 22 Dec 2026; that covers 5.3.0 to 5.6.0 and nothing later). Save schema 2. All 99 served files checked against the commit.
+**Live game: v5.7.0** (`83ecbac` on `main`; Renzio said "Push it", 22 Dec 2026; that covers 5.7.0 and nothing later). Save schema 2. All 99 served files checked against the commit.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**5.7.0 is finished on `development` and waits for Renzio's "push it".** Two lives played by hand (a founder; a child heir) and everything they showed fixed; notes at the top of `docs/HANDOFF.md`. When he says so: fast-forward `main`, check the live files, then README, HANDOFF, PROGRESS, roadmap and its artifact. Prices and income are untouched, waiting for his verdict. Asked of him: are four or more scenes in one season (1 in 4 for High Lords and Kings) rich or too much?
+**Nothing in progress.** The planned Ultimate Update (5.1 to 5.7) is released. Waiting for Renzio: how prices and income feel, whether four or more scenes in one season (1 in 4 for High Lords and Kings) is rich or too much, and what comes next. Major art changes are his, with before-and-after screenshots. Not done: a king played by hand, a real iPhone or Safari.
 
 ## Last tests (22 Dec 2026)
 - v5.7.0: full gate on the candidate: 20 phone suites (`length` first failed, the Treasury was 12 px over; shortened, then passed), 29 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,541 taps, nothing froze; `tests/upgrade.js` from 5.6.0 passed; `oddsim` matches. Climb, 50 lives each: reached lord 44 (live 44) at season 28 (live 31), dead 9 (live 9). Money over whole lives level with live (`coinsim life`, only 6 lives). Seasons no slower than live (5 to 10 ms).
