@@ -2,6 +2,16 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.1.1 • Clear consequences (release candidate, not live)
+
+Save schema stays at 2. No new core loop: choices now say what they cost before you make them, and the game keeps its word.
+
+- **See it first.** Gifts, jewels, blades, posts, land grants, surrender terms, buildings, repairs, siege supply, ransoms and trials show their real effect. Looking never changes anything. A secret stays a secret: an unknown temper shows a range.
+- **New choices.** Exchange a prisoner for one of yours. In wartime that raises a white flag: four seasons to make peace for a quarter less, both cells emptied. Repair a war-damaged keep with masons (gold) or a work party (food). A Pillar at sword A or S teaches a junior in the yard.
+- **Fixed.** Letting a refusing lord walk on generous terms no longer counts as breaking your word. Siege forecasts stay right after you burn their stores, raid or assault. Anyone in an enemy cell or away on a mission can't be given land, gifts or a blade. First Pillar's bond bonus is once per person. Old saves no longer show "NaN" prosperity on Build. An order that went stale never spends.
+- Rule tests: decisions, land, lineage, ultimate, closeout. Phone tests: treaty, closeout-phone, upgrade (live version to this one, save kept, offline).
+- Not tried: a real iPhone or Safari.
+
 ## v5.1.0 • Oaths and inheritances
 
 - Look under the Home seal for conditional decisions. A child ruler can direct a limited grant. Heirs can learn from a household, and a captain’s company record can follow them onto land. Losing a final keep in war can leave an inherited claim.

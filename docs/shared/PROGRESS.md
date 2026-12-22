@@ -22,7 +22,7 @@
 | [x] | Trial odds and stakes (`trials.js` `trialChance`, `world.js` `recordHeadFate`) | decisions covers refusal, hires, First Pillar death, stale reload, namesakes |
 | [x] | Peace under a white flag (`realm.js` `whitePeace`) | decisions + treaty passed; see NOW.md |
 
-Then: launch and storage check, no stale cache, art at 360, 375 and 390 px, release notes, stop for permission.
+Then: [x] launch, storage and cache (`tests/upgrade.js`, live v5.1.0 to this), [x] release notes (HANDOFF), [ ] art at 360, 375 and 390 px, [ ] full gate, [ ] permission from Renzio.
 
 ## Queue
 **5.2.0 Land, investment, rulership** (`crown.js` `prosper.js` `sources.js` `lineage.js` `household.js`)
