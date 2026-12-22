@@ -169,7 +169,7 @@ BL.holdout = function (s, id) { const v = _ho.apply(this, arguments), r = s.real
 function crusadeSeason(s) {
   if (!isOpen(s) || !s.realm || s.pending) return; const U = RU(s), R = s.realm;
   if (U.crusadeT == null) U.crusadeT = s.turn;   // the clock starts at the reveal (or the first season this runs)
-  if (U.crusade || s.turn - U.crusadeT < 8 || (U.crusadeBroken && s.turn < U.crusadeBroken) || !chance(s, 0.04)) return;
+  if (U.crusade || s.turn - U.crusadeT < 8 || (U.crusadeBroken && s.turn < U.crusadeBroken) || !chance(s, 0.04 * (BL.hier && ["scholar", "peace"].includes(BL.hier(s).k) ? 0.4 : 1))) return;   // v5.4.0: a scholar or a peacemaker is slower to call one
   const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30 && !BL.bound(s, h)); if (!join.length) return;
   const seat = (BL.seatOf && BL.seatOf(s)) || BL.mineAll(s)[0]; if (!seat || R.threats.some(t => t.id === seat)) return;
   U.crusadeT = s.turn; for (const h of join) if (!R.houses[h].war) { R.houses[h].war = 1; R.houses[h].weary = 0; }

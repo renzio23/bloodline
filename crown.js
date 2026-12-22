@@ -116,7 +116,7 @@ BL.churchOp = s => Math.round(s.crown.church.op);
 BL.tithe = function (s, n) {
   if (s.gold < n) return "Not enough gold.";
   s.gold -= n; s.crown.church.gift += n / 15;
-  return `${fmt(n)} gold to the Church. ${C.CHURCH.head} blesses your name.`;
+  return `${fmt(n)} gold to the Church. ${BL.hierarch ? BL.hierarch(s) : C.CHURCH.head} blesses your name.`;
 };
 
 /* ================= each season ================= */
@@ -253,7 +253,7 @@ BL.becomeKing = function (s, self) {
   }
   const lady = s.hero.sex === "f";
   sys(s, `[SYSTEM] Title gained: ${lady ? "Queen" : "King"} of Thalmere.`);
-  chron(s, `Crowned ${lady ? "Queen" : "King"} of Thalmere ${self ? `by ${lady ? "her" : "his"} own hand` : `by ${C.CHURCH.head}`}.`, true);
+  chron(s, `Crowned ${lady ? "Queen" : "King"} of Thalmere ${self ? `by ${lady ? "her" : "his"} own hand` : `by ${BL.hierarch ? BL.hierarch(s) : C.CHURCH.head}`}.`, true);
   BL.news(s, `${BL.heroName(s)} is crowned.`); s.milestones.v02b = 1; s.stop = s.stop || "title";
 };
 

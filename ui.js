@@ -1412,6 +1412,7 @@ function handle(a, d, el) {
     case "grantseal": if (V.sheet==="grant" && V.grantPick===d.who && BL.grantees(s).some(g=>g.id===d.who)) { V.grantPick=null; const tn=V.grantTerms; V.grantTerms=null; deedRes("Land granted", () => BL.grantLand(s, V.grantId, d.who, tn)); V.sheet = null; changed({ keep: true }); } return;
     case "build": deedRes("Building", () => BL.build(s, V.buildId, d.k)); SFX.coin(); changed({ keep: true }); return;
     case "law": toast(BL.setLaw(s, d.k, d.v) || "No change."); changed({ keep: true }); return;
+    case "hiercall": deedRes(BL.hierarch(s), () => BL.hierCall(s, d.k)); changed({ keep: true }); return;   // v5.4.0
     case "tithe": deedRes("The tithe", () => BL.tithe(s, +d.n)); SFX.coin(); changed({ keep: true }); return;
     case "back": deedRes("A claimant", () => BL.backClaimant(s, d.c)); SFX.horn(); changed({ keep: true }); return;
     case "wield": toast(BL.wieldBlade(s, d.b)); changed({ keep: true }); return;

@@ -552,9 +552,9 @@ ev({ id: "acclamation", manual: 1, valid: s => K(s).vacant && s.title >= 5 && s.
   ] });
 ev({ id: "coronation", manual: 1, valid: s => s.title < 6,
   title: "The coronation",
-  text: s => { const op = K(s).church.op; return `The crown of Thalmere waits in the cathedral at Kingsreach. ${C2().CHURCH.head} ${K(s).revealed ? "has fled the city rather than crown a necromancer." : op >= 0 && s.suspicion < 60 ? "is ready to anoint you." : `refuses: ${s.suspicion >= 60 ? "there are too many whispers about what you are" : "the Church does not trust you"}.`}`; },
+  text: s => { const op = K(s).church.op; return `The crown of Thalmere waits in the cathedral at Kingsreach. ${RB().hierarch(s)} ${K(s).revealed ? "has fled the city rather than crown a necromancer." : (op >= 0 || RB().hierWillCrown(s)) && s.suspicion < 60 ? "is ready to anoint you." : `refuses: ${s.suspicion >= 60 ? "there are too many whispers about what you are" : "the Church does not trust you"}.`}`; },
   choices: [
-    { t: "Be crowned by the Hierarch", req: s => K(s).revealed || K(s).church.op < 0 || s.suspicion >= 60 ? "The Church won't crown you." : null, go(s, h) { RB().becomeKing(s, false); return `The realm has a new ${s.hero.sex === "f" ? "queen" : "king"}. ${h.gain(s, { renown: 30 })}.`; } },
+    { t: "Be crowned by the Hierarch", req: s => K(s).revealed || (K(s).church.op < 0 && !RB().hierWillCrown(s)) || s.suspicion >= 60 ? "The Church won't crown you." : null, go(s, h) { RB().becomeKing(s, false); return `The realm has a new ${s.hero.sex === "f" ? "queen" : "king"}. ${h.gain(s, { renown: 30 })}.`; } },
     { t: "Crown yourself", hint: "Lift it off the altar with your own hands. The Church will never forgive it.", go(s, h) { RB().becomeKing(s, true); K(s).church.op -= 30; for (const id of RB().sworn(s)) s.realm.hold[id].lord.op -= 10; return `You set the crown on your own head. ${h.gain(s, { infamy: 20, renown: 15 })}.`; } },
     { t: "Not yet", go(s) { K(s).offered = 0; K(s).offerAt = s.turn + 4; return "The crown can wait a little longer."; } }
   ] });
