@@ -199,7 +199,7 @@ B.serviceSeason = function (s) {
     if (h.reeve && h.pros < 55) h.pros = Math.min(55, h.pros + 1.2); }
   for (const { k } of officers(s)) if (k.horse && s.turn - k.horse.n > 48 && chance(s, 0.08)) { say(s, `${k.horse.name} died in the night, of being old. ${k.name} asked for the morning off.`); delete k.horse; }
   if (!quiet(s)) return;
-  { const S = studs(s); if (S.length && s.turn - (r.stud ?? -99) >= 10 && riders(s).length && chance(s, 0.2)) { r.stud = s.turn; const used = officers(s).map(o => o.k.horse && o.k.horse.name), N = NAGS.filter(n => !used.includes(n)); r.foal = { name: N[Math.floor(X.rf(s, 0, N.length - 0.001))] || NAGS[0], sex: chance(s, 0.5) ? "f" : "m" }; s.queue.push(`stud_foal:${S[0]}`); return; } }
+  { const S = studs(s); if (S.length && s.turn - (r.stud ?? -99) >= 10 && riders(s).length && chance(s, 0.45)) { r.stud = s.turn; const used = officers(s).map(o => o.k.horse && o.k.horse.name), N = NAGS.filter(n => !used.includes(n)); r.foal = { name: N[Math.floor(X.rf(s, 0, N.length - 0.001))] || NAGS[0], sex: chance(s, 0.5) ? "f" : "m" }; s.queue.push(`stud_foal:${S[0]}`); return; } }
   const V = officers(s).filter(o => B.officerHard(o.k) >= 3 && !o.k.vow && (o.k.bond || 0) >= 20).sort((a, b) => B.officerHard(b.k) - B.officerHard(a.k))[0];
   if (V && s.turn - (r.word ?? -99) >= 12 && chance(s, 0.2)) { r.word = s.turn; s.queue.push(`vet_word:${V.k.id}`); return; }
   if (B.firstPatron(s) && chance(s, 0.08)) { s.queue.push("patron_back"); return; }

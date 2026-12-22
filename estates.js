@@ -130,7 +130,7 @@ const _rs = B.realmSeason;
 B.realmSeason = function (s) {
   _rs.apply(this, arguments); if (!s.realm || s.title < 4 || s.dead) return;
   const V = s.landVow; if (V && s.turn >= V.by) { delete s.landVow; const c = vowed(s, V); if (c) { warm(c.p, -35); s.renown = Math.max(0, s.renown - 6); say(s, `You promised ${V.name} land, and the day has come and gone. ${c.sex === "f" ? "She" : "He"} doesn't mention it. Everyone else does. (Bond −35, renown −6.)`); } }
-  if (s.turn - (s.landAsked ?? -99) < 16 || s.queue.some(q => /^(land_|debt_|kept_)/.test(q)) || !B._.chance(s, 0.12)) return;   // one asker at a time, four years apart
+  if (s.turn - (s.landAsked ?? -99) < 16 || s.queue.some(q => /^(land_|debt_|kept_)/.test(q)) || !B._.chance(s, 0.2)) return;   // one asker at a time, four years apart
   const a = B.landAsk(s); if (a) { s.landAsked = s.turn; s.queue.push(`land_ask:${a.id}:${a.who}`); }
 };
 const EV = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);

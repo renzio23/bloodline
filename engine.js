@@ -220,8 +220,19 @@ function afterPending(s) {
   if (s.flow === "ending") { s.flow = "events"; endSeason(s); }
   if (s.flow === "events") nextQueued(s);
 }
+/* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
+   back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "st_village", "st_watch", "hr_rival"]);
+const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
+const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
+function waits(s, q) {
+  const D = door(s); if (s.flow !== "events" || s.title < 4 || (D.k < 2 && !D.rest)) { delete s.door.old[q]; return false; }
+  if (!canWait(q)) return false;
+  const since = s.door.old[q] ?? s.turn; if (s.turn - since >= 3) { delete s.door.old[q]; return false; }
+  s.door.old[q] = since; const L = s.later || (s.later = []); if (!L.includes(q)) L.push(q); return true;
+}
 function nextQueued(s) {
-  while (!s.pending && s.queue.length) openEvent(s, s.queue.shift());
+  while (!s.pending && s.queue.length) { const q = s.queue.shift(); if (waits(s, q)) continue; openEvent(s, q); if (s.pending) s.door.k++; }
   if (!s.pending && s.flow === "events") { s.flow = "act"; }
 }
 
@@ -1773,7 +1784,10 @@ function rollEvents(s) {
   const forced = elig.filter(([e]) => e.force);
   for (const [e] of forced) s.queue.push(e.id);
   const pool = elig.filter(([e]) => !e.force);
+  if (s.later && s.later.length) { for (const q of s.later) if (!s.queue.includes(q)) s.queue.push(q); s.later = []; }
   let n = chance(s, 0.6) ? 1 : chance(s, 0.35) ? 2 : 0; if (s.turn < 3) n = Math.max(n, 1);
+  const D = door(s); D.rest = s.title >= 4 && D.run >= 3 && s.queue.every(canWait);
+  if (s.title >= 4) n = D.rest || s.queue.length >= 2 ? 0 : chance(s, 0.75) ? Math.min(n, 1) : 0;   // v5.3.0: a passer-by doesn't knock when there's already a line at the door
   for (let i = 0; i < n && pool.length; i++) { const e = wpick(s, pool); s.queue.push(e.id); pool.splice(pool.findIndex(([x]) => x === e), 1); }
 }
 function openEvent(s, full) {
