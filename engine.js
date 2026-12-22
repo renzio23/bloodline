@@ -676,7 +676,7 @@ BL.fightMoves = function (s) {
   if (r >= 0) M.push({ id: "spell", name: "Grave Touch", desc: `Drain that ignores guards (6 mana).${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 6 });
   // v1.8.42 (Renzio: "let them take the hit"): your dead in front of you, or at your side. Changing it costs no exchange.
   if (f.allies && f.allies.hp > 0) M.push(f.stance === "side" ? { id: "front", name: "Dead: step in front", desc: "They take every blow meant for you and hit a little softer. Free." } : { id: "side", name: "Dead: to your side", desc: "They hit harder and only sometimes catch a blow. Free." });
-  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the Unburied", desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.summonPreset(s, "all", "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
+  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the Unburied", desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "fight"), "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
   if (f.ctx.flee) M.push({ id: "flee", name: "Flee", desc: "Run for it." });
   if (f.ctx.yield) M.push({ id: "yield", name: "Yield", desc: "Concede the fight." });
   return M.map(m => ({ ok: true, ...m }));
@@ -1215,7 +1215,7 @@ function autoBattle(s, b) {
     else if (b.round === 2) c = ids.includes("pursue_feint") ? (b.known && b.tThem === "feigned" || L.trait === "cautious" ? "hold_line" : "pursue_feint") : ids.includes("feign") ? "feign" : L.trait === "bold" ? "commit" : "reserve";
     else c = ids.includes("pursue") && L.trait !== "cautious" ? "pursue" : "press";
     if (!ids.includes(c)) c = ids[0];
-    if (b.hollowHost && !b.summonSel && BL.roundChoices(s).some(x => x.id === "summon" && x.ok)) c = "summon";   // v1.6.8: a death knight leading your dead brings them all
+    if (b.hollowHost && !b.summonSel && !b.sumTried && BL.roundChoices(s).some(x => x.id === "summon" && x.ok)) { c = "summon"; b.sumTried = 1; }   // v5.5.0: asked once, or a host nobody can answer never ends. v1.6.8: a death knight leading your dead brings them all
     BL.battleRound(s, c);
   }
   if (s.pending === b && b.phase === "done") { b.pendingRaise = null; BL.battleContinue(s); }
@@ -1304,7 +1304,7 @@ BL.roundChoices = function (s) {
     if (b.mom > 0) add("pursue", "Press and pursue", "Win, then ride down the routed: more dead, fewer survivors.");
     add("withdraw", "Sound the retreat", "Save your men. Lose the field.");
   }
-  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. ${b.hollowHost ? "In the Hollow they come free, and nothing living sees." : "Anyone who survives will talk."}`, (() => { const p = BL.summonPreset(s, "all", "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
+  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. ${b.hollowHost ? "In the Hollow they come free, and nothing living sees." : "Anyone who survives will talk."}`, (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "battle"), "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
   return out;
 };
 BL.battleRound = function (s, choice, arg) {
