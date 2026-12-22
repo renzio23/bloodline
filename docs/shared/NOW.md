@@ -5,24 +5,12 @@ since: 2026-12-22T13:23Z
 
 # Now
 
-**Live game: v5.2.1** (`94c4051` on `main`; Renzio said "push 5.2.1", 22 Dec 2026; that covers 5.2.1 only). Save schema 2.
-
-| Version | State | Release commit |
-|---|---|---|
-| **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | `5577354` |
-| **5.3.1** | ready, waiting for "push it" (contains 5.3.0) | `4387c93` |
-| **5.4.0** | ready, waiting for "push it" (contains both) | `d67efdd` |
-| **5.5.0** | ready, waiting for "push it" (contains all three) | `c2ecca7` |
-| **5.6.0** | ready, waiting for "push it" (contains all four) | `72a8d24` |
+**Live game: v5.6.0** (`72a8d24` on `main`; Renzio said "Push it all", 22 Dec 2026; that covers 5.3.0 to 5.6.0 and nothing later). Save schema 2. All 99 served files checked against the commit.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
-## Tonight (22-23 Dec, Renzio asleep, his orders)
-Work through 5.3.0 fixes, 5.3.1, 5.4, 5.5, then 5.6 usability, in that order, each finished before the next. No release, `main` untouched, no questions: best reversible choice, noted. Each version gets a marked candidate commit. Prices and income stay. Full gate once per candidate.
-
 ## Exact next task
-1. **If he says "push it" for a version**: release that commit exactly, then HANDOFF, README line 3, roadmap (tick its items) and its artifact.
-2. Otherwise wait: every version up to 5.6.0 is ready. Next build is **5.7.0** (`PROGRESS.md`): two full critical playthroughs and whatever Renzio finds when he plays. Prices and income are still untouched, waiting for him.
+Wait for Renzio to play 5.6.0. Then **5.7.0** (`PROGRESS.md`): two full critical playthroughs and whatever he finds. Prices and income are untouched, waiting for his verdict. Major art is his to decide. Bump 5.6.0 to 5.7.0 before the first change.
 
 ## Last tests (22 Dec 2026)
 - v5.6.0: full gate on the candidate: 21 phone suites, 28 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,475 taps, nothing froze; `tests/upgrade.js` from 5.2.1 passed. Seasons 6.6/4.6/8.3/4.2 ms against live 6.2/4.1/7.7/3.6. Climb, 50 lives each: reached lord 40 (live 41) at season 22-30 (live 27-38), dead 13 (live 10).
@@ -35,8 +23,6 @@ Work through 5.3.0 fixes, 5.3.1, 5.4, 5.5, then 5.6 usability, in that order, ea
 
 ## Known and minor
 - A hopeless job (strength under 0.8 of theirs) still shows "clears about" 15-25% too high. The chance beside it is right.
-
-- Fixed only from 5.5.0 on, so still in live and in 5.3.0-5.4.0: "Summon the Unburied" can be offered when nobody can answer (does nothing; every other button works), and battles won against the Gloam earn no credit. Also a stray "a son,," and "0 of your men" in 5.4.0.
 
 ## Half done
 Nothing.

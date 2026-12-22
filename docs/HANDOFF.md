@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.6.0 • A map that changes with the world (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.6.0 • A map that changes with the world (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. No new rule modules; contains 5.3.0 to 5.5.0. No major art: that's Renzio's.
 
@@ -11,7 +11,7 @@ Save schema stays at 2. No new rule modules; contains 5.3.0 to 5.5.0. No major a
 - Not needed: a recap when you come back (2.7.7 has it), Chronicle filters (5.1.0 has them).
 - Test: `tests/worldmap.js` (phone, in the gate).
 
-## v5.5.0 • The North, a lent crown, the dead at the door (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.5.0 • The North, a lent crown, the dead at the door (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Five new rule modules, last in load order: `lent north shade steel home`. Contains 5.3.0, 5.3.1 and 5.4.0.
 
@@ -25,7 +25,7 @@ Save schema stays at 2. Five new rule modules, last in load order: `lent north s
 - Found by reading four lives before release: a child ruler told about "when you were a child" (the dead one now waits until they're grown), "0 of your men", "a son,,", empty rents ending ": .", titles starting in small letters. `talecheck` now fails on the first four kinds.
 - Tests: `tests/lent.js north.js shade.js steel.js home.js summon.js` (rules), `tests/legacy.js` (phone).
 
-## v5.4.0 • Politics, households, story (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.4.0 • Politics, households, story (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Eleven new rule modules, last in load order: `council life accounts hierarch royal locals kin echoes cases retold rites`. Contains 5.3.0 and 5.3.1.
 
@@ -45,7 +45,7 @@ Save schema stays at 2. Eleven new rule modules, last in load order: `council li
 - Bugs found and fixed before anyone met them: the King's eye read zero for everyone; burnt farmland stopped being recorded; the shared limit used a name the door already had. `tools/modcheck.js` now fails on the first two kinds. Paragraph breaks in scenes now show (they'd never shown).
 - Tests: a rule test per module (`tests/NAME.js`), `tests/politics.js` (phone).
 
-## v5.3.1 • Who stands where (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.3.1 • Who stands where (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. One new rule module, last in load order: `command.js`. Goes out after 5.3.0, or instead of it (it contains it).
 
@@ -58,7 +58,7 @@ Save schema stays at 2. One new rule module, last in load order: `command.js`. G
 - Also fixed (both live too): "50 seasons" spilling out of the Food tile, a missing space after a legend's name.
 - Tests: `tests/command.js` (rules, in the gate), seven new screens in `tests/roster.js`, `tools/linesim.js`.
 
-## v5.3.0 • People shaped by service (second candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+## v5.3.0 • People shaped by service (released 22 Dec 2026 as part of 5.6.0, `72a8d24`)
 
 Save schema stays at 2. Three new rule modules, last in load order: `service.js`, `wars.js`, `towns.js`.
 
