@@ -1,16 +1,14 @@
 # Bloodline: instructions for Claude
 
-This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Pages: https://renzio23.github.io/bloodline/). He may work on it from more than one Claude account, so **this repo is the single source of truth**. Chats don't share memory; only what's committed here carries over.
+@AGENTS.md
+
+**`AGENTS.md` (above) holds the shared rules for Codex and Claude, and wins wherever this file disagrees.** You are `claude` in the relay. This file adds Claude's own workflow and the test commands. Live game: https://renzio23.github.io/bloodline/
 
 **Visiting from another project (for example a Roblox port)?** This repo is a read-only reference for you: don't push here, and skip the workflow below (it's Renzio's routine for this repo). Read `README.md`, `docs/DESIGN.md` and then `docs/PORTING.md`, which maps every system to its files and explains how modules wrap each other (`node tools/wrapmap.js`).
 
 ## Start of every session
-1. Read `docs/HANDOFF.md` (where we are, what's built, numbers, what's next). It's newer than anything else.
-2. Read `docs/DESIGN.md` for the full plan and every design decision.
-2b. **Bloodline 2.0 is under way: read `docs/V2_PLAN.md`.** Renzio approved it on 17 Dec 2026 and gave Claude complete control and creative freedom over it; no feature he likes is removed without his OK.
-2c. Read `docs/TASTE.md`: what Renzio wants, drawn from his playtest notes. Judge every screen and idea against it.
-3. Check `git log --oneline -5` to confirm the last version matches the handoff.
-4. Give Renzio a short summary before building anything big.
+Follow "Start here" in `AGENTS.md`. The session hook has already run `relay.sh status`. If the work isn't yours, stand by. If this session started from `main`, first run `git fetch origin development && git switch development` (or `git switch -c development origin/development`).
+Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-development` while you're the active developer. They are a safety net, not a replacement for `relay.sh save`. Log: `.git/relay-log`.
 
 ## Workflow (Renzio's rules)
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
@@ -25,7 +23,7 @@ This is Renzio's own text-only medieval dynasty RPG (a static PWA on GitHub Page
     - **Scale the count, not a flat number (Renzio, 21 Dec 2026):** start with the smallest run that covers the risk (e.g. `fuzz 40` each). If it comes back clean, stop: don't repeat it or run 120 "to be sure". Go bigger only when the change is risky (save format, the season flow, many systems) or a run finds a bug, and then only where the bug was.
   - **The full gate:** all 15 phone tests (v2.0.0: + `tests/length.js`, page lengths), `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (66 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds length), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
-- **Push only when he says "push it"** (or clearly asks to push). Unpushed work is lost when a chat ends.
+- **Checkpoints go to `development` with `relay.sh save`. A release (`main`) goes out only when he says "push it".**
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
 - A new rule module (v2.8.0): add it to `modules.js` (load order), a `<script>` tag in index.html in the same place, and sw.js `SHELL`; `node tools/modcheck.js` (in the gate) checks they agree. To prove a change plays exactly the same (refactors), `node tools/samecheck.js record /tmp/same.json` before and `check /tmp/same.json` after.
 - Helpers: `sh tools/bump.sh OLD NEW` bumps every version declaration below; `sh tools/gate.sh` runs the full gate (add `talecheck` when events changed). Run the gate with a long timeout or in the background (it takes ~8-10 minutes).

@@ -1,5 +1,7 @@
 # Bloodline: handoff
 
+> History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
+
 ## v5.1.0 • Oaths and inheritances
 
 - Look under the Home seal for conditional decisions. A child ruler can direct a limited grant. Heirs can learn from a household, and a captain’s company record can follow them onto land. Losing a final keep in war can leave an inherited claim.

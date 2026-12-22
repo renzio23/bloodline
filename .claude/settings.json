@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" status", "timeout": 60 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|Bash", "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap", "async": true, "timeout": 120 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap force", "async": true, "timeout": 120 }] }
+    ],
+    "StopFailure": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tools/relay.sh\" snap force", "timeout": 120 }] }
+    ]
+  }
+}

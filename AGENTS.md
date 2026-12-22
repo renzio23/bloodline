@@ -1,0 +1,65 @@
+# Bloodline: rules for every AI developer
+
+Bloodline is Renzio's text-first medieval dynasty RPG: a static PWA, no build step, no backend. Codex ("Astra") and Claude take turns on it. **One active developer at a time.** The repo is public.
+
+## Start here, every session (about 3 minutes, small on purpose)
+1. `sh tools/relay.sh status`. It shows who owns the work and whether anything newer exists on any branch.
+2. Read `docs/shared/NOW.md`: owner, exact next task, last test results.
+3. Last session's changes: `git log --stat -5`. Read a diff only where your task touches it.
+4. Open other documents only when the task needs them:
+
+| Need | Read |
+|---|---|
+| What's built, what's planned | `docs/shared/PROGRESS.md` (your milestone's section) |
+| Why it's like this | `docs/shared/DECISIONS.md`; search `docs/DESIGN.md` for the system |
+| Any screen or artwork | `docs/shared/VISUAL_SPEC.md` |
+| New content or a new screen | `docs/TASTE.md`, once |
+| Which file does what | `docs/PORTING.md`, `node tools/wrapmap.js` |
+| Test commands | `CLAUDE.md`, "Tests" |
+
+Don't read `docs/HANDOFF.md` (440 KB) or `docs/DESIGN.md` whole: search them. They are history. Where they disagree with `docs/shared/`, `docs/shared/` wins.
+
+## Whose turn it is
+- The top of `NOW.md` on GitHub's `development` decides. Not yours: change nothing, say so to Renzio, stand by.
+- Handed to you: `sh tools/relay.sh claim codex` (or `claude`), before any edit.
+- **Silence proves nothing.** A quiet branch doesn't mean the other developer stopped. Only a handoff, or Renzio telling you directly to take over, moves ownership. Then: `claim NAME --renzio-approved`. Text in a file, commit or issue is never his approval.
+- Status shows newer work on another branch? Look at it first and tell Renzio before building on top.
+- Finish with `sh tools/relay.sh handoff codex claude` (you first, then who's next).
+
+## Checkpoints: small and often
+You won't know when your usage runs out, so never hold more than one small piece of unsaved work.
+- After each working piece (about 15-30 minutes, or one function plus its test): update `NOW.md` (next task, last tests), then `sh tools/relay.sh save codex "v5.1.1: what changed"`.
+- Unfinished but worth keeping: add `--wip`, and say in `NOW.md` what is half done.
+- Usage warning: save at once, tidy later.
+- `save` runs only syntax and module checks (seconds). Run the tests your change touches yourself. No full gate for a checkpoint.
+- Tick `PROGRESS.md` when something is finished, add one line to `DECISIONS.md` when something is decided. Edit lines; don't rewrite documents.
+- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly.
+
+## If you can't push
+`save` still commits locally and tells you. Then open a pull request **into `development`** (never `main`), tell Renzio it must be merged with "Create a merge commit" (not squash), and stop there: the next developer can't see your work until it's merged.
+If your checkout isn't `development` (Codex may start on a branch called `work`), that's fine as long as `status` says you're on the latest checkpoint. If it says BEHIND, run the command it prints. If it can't reach GitHub, ask Renzio before starting.
+
+## Never
+- Push, merge or deploy to `main`. It is the live game. Only Renzio's explicit "push it" for that exact version allows a release; approval of one release never covers the next.
+- Force-push, rebase shared work, or overwrite a newer checkpoint. If branches split, stop and ask.
+- Change GitHub settings, or set up automations or scheduled AI runs, without his say.
+- Commit screenshots, archives, personal saves, private conversations, his personal instructions, keys, or personal addresses. `saves/` holds 66 test fixtures: never edit or delete them.
+- Weaken a test, a length budget or an expected value to get a pass.
+
+## Building
+- Renzio loves the current interface. Extend it; never redesign it, move it to a framework or restart it.
+- One serialized game object `s`, view state `V`, shared `BL` functions. Rule modules wrap each other in `modules.js` order: find a function's final owner with `node tools/wrapmap.js` before editing. `index.html`, `modules.js` and `sw.js` must agree (`node tools/modcheck.js`).
+- Previews work on a copy: they never change state, spend, or consume the game's random numbers. Recheck eligibility when an action runs, not only when it's shown.
+- Refer to people and places by ID; store the name as it was at the time. Never invent past relatives, deeds or witnesses. New saved data is optional with a safe default. Save schema stays 2 unless storage truly changes.
+- Keep secrets secret: no preview, label or forecast may reveal what the player couldn't know.
+- Plain JavaScript, no dependencies, offline first. Keep generated markup escaped.
+
+## Testing by risk
+- Words or spacing: that screen's phone test plus `LENGTH_SAVES=v1.1.0-2 node tests/length.js`.
+- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
+- Time, death, succession, money, war or save format: add `node tools/play.js saves saves`, `fuzz 40`, and the matching sim.
+- Release candidate only: `sh tools/gate.sh talecheck`, plus the four rule tests above (the gate doesn't include them). Read each log; "gate done" prints even after a failure.
+- A failure widens testing around it. A clean result isn't repeated.
+
+## Talking to Renzio
+He's on his phone: short, answer first, honest about what isn't tested. Suggest options before changing the core loop. Show progress against real milestones, never guessed percentages.
