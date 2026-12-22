@@ -45,8 +45,16 @@ const CASE = {
     p => `${p.name} told a man the day he'd die, and he died on it. He was eighty-one, she says, and he'd asked. Then she says, quite pleasantly, "You haven't asked." The whole hall's gone quiet.`]
 };
 const SEX = { court_witch: "f", court_deserter: "m", court_duel: "m" }, KEYS = Object.keys(CASE), WHOIS = (s, k) => WHO(s, k, SEX[k] || (k === "court_thief" && visit(s, k) % 4 === 0 ? "m" : k === "court_widow" && visit(s, k) % 4 === 0 ? "m" : k === "court_thief" && visit(s, k) % 4 === 2 ? "f" : null));
-for (const e of E) if (CASE[e.id] && !e.cased) { const k = e.id, T = CASE[k], ch = e.choices; e.cased = 1; e.text = s => T[visit(s, k) % T.length](WHOIS(s, k));
-  e.choices = s => (typeof ch === "function" ? ch(s) : ch).map((o, i) => Object.assign({}, o, { go(s2, h) { const p = WHOIS(s2, k), v = visit(s2, k) % T.length, r = o.go.apply(o, arguments), L = s2.cases = s2.cases || []; L.push({ n: (L.length ? L[L.length - 1].n : 0) + 1, k, v, name: p.name, sex: p.sex, c: i, t: s2.turn, d: B.date(s2) }); while (L.length > 24) L.shift(); return r; } })); }
+// v5.7.0: the title, the answers and what comes of them follow the telling too; they were all still about the first one
+const SAID = {
+  court_land: { t: () => null, c: () => [null, "Favour the side your lord vouches for"], r: x => x.replace("Neither family is", "Neither side is") },
+  court_thief: { t: v => ["Bread from the granary", "Bacon off the hook", "Milk in the night", "Your own firewood"][v], c: p => [`Let ${him(p)} go, with something to eat`, null, `The law is the law: ${his(p)} hand`], r: x => x },
+  court_widow: { t: v => ["A widow's son", "The heir to the mill", "Two wills", "The partner's farm"][v], c: (p, v) => [`Protect ${first(p)}'s inheritance`, `Side with ${["the brother", "the uncle", "your lord's friend", "the partner"][v]}`], r: (x, p, v) => x.replace("The brother keeps", `${["The brother", "The uncle", "The friend", "The partner"][v]} keeps`) },
+  court_deserter: { t: v => ["A deserter", "The bridge", "Asleep on watch", "A brother carried off"][v], c: () => [], r: x => x },
+  court_tithe: { t: v => v === 3 ? "A bill for a roof" : null, c: () => [], r: (x, p) => p.sex === "f" ? x.replace("on his way out", "on her way out").replace(/^He leaves/, "She leaves") : x }
+};
+for (const e of E) if (CASE[e.id] && !e.cased) { const k = e.id, T = CASE[k], ch = e.choices; e.cased = 1; const W = SAID[k], ti = e.title; if (W) e.title = s => W.t(visit(s, k) % T.length) || (typeof ti === "function" ? ti(s) : ti); e.text = s => T[visit(s, k) % T.length](WHOIS(s, k));
+  e.choices = s => (typeof ch === "function" ? ch(s) : ch).map((o, i) => Object.assign({}, o, { t: W && W.c(WHOIS(s, k), visit(s, k) % T.length)[i] || o.t, go(s2, h) { const p = WHOIS(s2, k), v = visit(s2, k) % T.length, r0 = o.go.apply(o, arguments), r = W && typeof r0 === "string" ? W.r(r0, p, v) : r0, L = s2.cases = s2.cases || []; L.push({ n: (L.length ? L[L.length - 1].n : 0) + 1, k, v, name: p.name, sex: p.sex, c: i, t: s2.turn, d: B.date(s2) }); while (L.length > 24) L.shift(); return r; } })); }
 
 /* ================= and then they come back =================
    by case and by what you said: [title, what happens, [choice, hint, effect, result], ...]. Years are counted from the day you said it. */

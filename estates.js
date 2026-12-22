@@ -160,7 +160,7 @@ B.coinForecast = function (s0) {
   if (s.dep) put(out, "Loans due", s.dep.loans.filter(l => l.due <= s.turn).reduce((a, l) => a + l.owed + Math.round(l.amt * C.BANK.rate), 0));
   if (lord) for (const f of B.forecastExtras) for (const [k, n] of f(s)) put(n < 0 ? out : inn, k, Math.abs(n));
   const need = B.foodNeed(s), auto = s.orders && s.orders.autobuy && s.food < need * 2 ? Math.max(0, need * 2 - s.food) : 0;
-  put(out, "Food bought", Math.min(auto * B.foodPrice(s), Math.max(0, s.gold)));
+  const meals = Math.max(0, need - s.food) * B.foodPrice(s); put(out, "Food bought", Math.min(auto * B.foodPrice(s), Math.max(0, s.gold, lord && B.foodOnRents(s) >= B.wages(s) ? meals : 0)));
   const sum = L => L.reduce((a, x) => a + x[1], 0), bought = sum(out.filter(x => x[0] === "Food bought")) / B.foodPrice(s);
   const net = sum(inn) - sum(out), food = Math.round(I.food - need + bought);
   // A bad season, not the worst: outlaws at your richest keep, your best route shut, and a poor harvest if one is due.
@@ -200,7 +200,7 @@ B.remedies = function (s, kind) {
     if (s.dep && s.dep.credit >= 15 && B.loanMax(s) >= 100) add(60, `Borrow from ${C.BANK.name}`, `Up to ${fmt(B.loanMax(s))} gold at ${Math.round(C.BANK.rate * 100)}% a season`, { a: "goto", t: "realm", v: "trade" });
   }
   const hired = s.companies.filter(c => !c.house && !c.levy && c.men > 0).reduce((a, c) => a + c.men * (C.UNITS[c.type].wage + C.GEAR[c.gear].wage), 0);
-  if (hired > 0) add(hired, "Let sellswords go", `Yours cost ${fmt(Math.round(hired))} a season`, { a: "goto", t: "army", v: "" });
+  if (hired > 0) add(hired, "Let sellswords go", `Yours cost ${fmt(Math.round(hired))} a season`, { a: "sheet", s: "letgo" });
   return R.sort((a, b) => b.n - a.n).slice(0, 3);
 };
 

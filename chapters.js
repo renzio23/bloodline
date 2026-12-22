@@ -130,8 +130,8 @@ BL.chapCheck = function (s) {
   const c = P.cur;
   for (const a of BL.chapAmbitions(s, c)) if (!c.done[a.id] && a.now >= a.of) {
     c.done[a.id] = 1; if (a.own) (c.kept = c.kept || []).push(a.name);
-    say(s, `Ambition fulfilled: ${a.name.toLowerCase()}. ${gain(s, { renown: 5 })}.`);
-    chron(s, `Ambition fulfilled: ${a.name.toLowerCase()}.`);
+    say(s, `Ambition fulfilled: ${a.name[0].toLowerCase() + a.name.slice(1)}. ${gain(s, { renown: 5 })}.`);
+    chron(s, `Ambition fulfilled: ${a.name[0].toLowerCase() + a.name.slice(1)}.`);
   }
   if (c.gen !== gen(s) || c.ruler !== ruler(s)) { close(s, `${c.ruler || "the ruler"} died`); open(s, BL.chapWant(s)); return; }
   const want = BL.chapWant(s);

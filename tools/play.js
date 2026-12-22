@@ -434,6 +434,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
       const terms = C.BAND_TERMS.map(x => x.k), o = BL.bandOffers(s)[0], tm = smart ? "year" : pickR(terms);
       if (o && BL.canHireBand(s, o.id, tm) === "" && s.gold > BL.bandCost(o.price, tm) * (smart ? 3 : 1.2) && Math.random() < (smart ? 0.15 : 0.2)) BL.hireBand(s, o.id, tm);
       for (const id of Object.keys(BL.bands(s))) if (BL.canRenewBand(s, id, tm) === "" && s.gold > BL.bandCost(BL.bandRenewPrice(s, id), tm) * 2 && Math.random() < 0.5) BL.renewBand(s, id, tm);
+      if (!smart && Math.random() < 0.02 && BL.onWages) { const W = BL.onWages(s), c = W[Math.floor(Math.random() * W.length)]; if (c) BL.letGo(s, c.id, Math.ceil(Math.random() * c.men)); }   // v5.7.0
       if (!smart && Math.random() < 0.01) { const id = Object.keys(BL.bands(s))[0]; if (id) BL.releaseBand(s, id); }
       // v1.4.1: call up your own levies now and then (MUSTER=0 turns it off)
       if (process.env.MUSTER !== "0" && BL.canMuster(s) === "" && Math.random() < (smart ? (s.siege ? 0.3 : 0.04) : 0.15)) BL.musterLevies(s, Math.round(BL.musterRoom(s) * (smart ? 0.5 : Math.random())));

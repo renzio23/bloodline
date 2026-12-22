@@ -915,6 +915,7 @@ document.addEventListener("input", e => {
   if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); if(K&&$("#localOrders"))$("#localOrders").innerHTML=intakeRows(S,K); autosave(); return; }
+  if (t.dataset && t.dataset.letgo) { const id = +t.dataset.letgo, c = S.companies.find(x => x.id === id); if (!c) return; V.letgo = Object.assign({}, V.letgo, { [id]: +t.value }); const l = $("#golab_" + id), b = document.querySelector(`[data-a="letgo"][data-id="${id}"]`); if (l) l.textContent = goLab(c, +t.value); if (b) b.disabled = !+t.value; return; }   // v5.7.0
   if (t.id === "musterN") { V.musterN = +t.value; const l = $("#mustlab"); if (l) l.textContent = `${fmt(V.musterN)} of ${fmt(BL.musterRoom(S))} · ${fmt(BL.musterCost(V.musterN))} gold`; const b = document.querySelector('[data-a="muster"]'); if (b) b.disabled = !(V.musterN > 0 && S.gold >= BL.musterCost(V.musterN)); return; }
   if (t.dataset && t.dataset.send) {   // v1.6.5: one slider can stand for several companies of a kind; fill them in order
     const ids = t.dataset.send.split(",").map(Number), cos = ids.map(id => S.companies.find(x => x.id === id)).filter(Boolean), tot = cos.reduce((a, c) => a + c.men, 0);
@@ -1065,6 +1066,7 @@ function handle(a, d, el) {
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;
     case "grp": V.grpK = d.k; V.tile = null; V.sheet = "acts"; rerender(); return;
+    case "letgo": { const n = (V.letgo || {})[d.id] || 0; V.letgo = null; deedRes("Let go", () => BL.letGo(s, d.id, n)); changed({ keep: true }); return; }   // v5.7.0
     case "cosworn": deedRes("Into your service", () => BL.takeIntoService(s, +d.id)); changed({ keep: true }); return;
     case "fkind": V.forgeKind = d.id; rerender(true); return;
     case "hiresmith": deedRes("A smith", () => d.id === "halloran" ? BL.hireHalloran(s) : BL.hireMaster(s)); changed({ keep: true }); return;

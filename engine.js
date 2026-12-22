@@ -427,13 +427,13 @@ BL.act = function (s, id, opt = {}) {
 /* the companies on the job right now (null = everyone) and their men */
 BL.jobCos = s => { const U = BL.used(s); return U.cur ? s.companies.filter(c => U.cur.includes(c.id)) : null; };
 BL.jobMen = s => { const J = BL.jobCos(s); return J ? J.reduce((a, c) => a + c.men, 0) : BL.men(s); };
+BL.lastGold = s => s.ledger && s.ledger.from && s.ledger.to ? s.ledger.to.gold - s.ledger.from.gold : null;   // v5.7.0: the season page's own figures (the old mark moved only in seasons you did nothing)
 /* Next season: the night deed, an unattended siege goes on, then the season ends. */
 BL.endTurn = function (s) {
   if (s.pending || s.dead || (s.flow && s.flow !== "act")) return false;
   const U = BL.used(s);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.tier0 = BL.suspicionTier(s).at; }
   s.repDate = BL.date(s);
-  if (!U.h && !U.co || s.goldMark == null) { if (s.goldMark != null) s.goldLast = s.gold - s.goldMark; s.goldMark = s.gold; }   // v1.3.8: the Treasury's "last season, all in"
   s.flow = "ending"; s._slot2 = 0; U.cur = null;
   if (s.siege && !U.co && ACT.siege_starve) { U.co = "siege_starve"; ACT.siege_starve(s); }
   if (BL.afterDay && !s.dead) BL.afterDay(s, U.hero || "idle");
@@ -608,6 +608,7 @@ BL.buyHeroGear = (s, slot) => {
   s.gold -= cost; s.hero[slot]++; return true;
 };
 BL.buyFood = (s, n) => { const p = BL.foodPrice(s); n = Math.min(n, Math.floor(s.gold / p)); if (n <= 0) return 0; s.gold -= Math.ceil(n * p); s.food += n; return n; };
+BL.foodOnRents = s => { if (s.title < 4 || !s.realm || !BL.realmIncome) return -1; const I = BL.realmIncome(s), n = Math.max(0, BL.foodNeed(s) - s.food); return s.gold + I.gold - I.wages - Math.ceil(n * BL.foodPrice(s)); };   // what's left of gold and rents after this season's meals; below 0 = can't
 BL.buyBook = (s, b) => { if (!s.market.books.includes(b) || s.books.includes(b)) return false; const p = C.BOOKS[b].price; if (s.gold < p) return false; s.gold -= p; s.books.push(b); s.market.books = s.market.books.filter(x => x !== b); s.report.push(`Bought ${C.BOOKS[b].name}.`); return true; };
 BL.setOrder = (s, k, v) => { s.orders[k] = v; };
 BL.setPlan = (s, id, opt, seasons) => { s.plan = seasons > 1 ? { id, opt: opt || {}, left: seasons } : null; };
@@ -865,10 +866,10 @@ const DONE = {
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
-    const e = EVMAP()[d.ev]; if (!e || !e.after || s.dead) return;
+    const e = EVMAP()[d.ev]; if (!e || !e.after || s.dead) return; const nm = s.pending && s.pending.id === d.ev ? s.pending.title : "";   // v5.7.0: titles that change with the telling are named too
     const t = clean(e.after(s, H, r, d) || ""); if (s.dead) return;
     const p = s.pending; if (p && p.type === "event" && p.id === d.ev) p.result = t || p.result;
-    if (t) say(s, `${e.title && typeof e.title === "string" ? e.title : "Outcome"}: ${t}`);
+    if (t) say(s, `${typeof e.title === "string" && e.title || nm || "Outcome"}: ${t}`);
   }
 };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -1721,6 +1722,8 @@ function endSeason(s) {
   // food
   const need = hired ? 1 : BL.foodNeed(s);
   if (s.orders.autobuy && s.food < BL.foodNeed(s) * 2) { const n = BL.buyFood(s, BL.foodNeed(s) * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
+  // v5.7.0: food is bought before the rents come in, as wages were (v2.8.23): the order may buy this season's meals against them, so a lord with the income never starves his men for the timing
+  if (s.orders.autobuy && s.food < need && BL.foodOnRents(s) >= 0) { const n = Math.ceil(need - s.food), cost = Math.ceil(n * BL.foodPrice(s)); s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); }
   if (s.food >= need) s.food -= need;
   else {
     s.food = 0;

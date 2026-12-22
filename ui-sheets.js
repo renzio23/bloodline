@@ -185,6 +185,8 @@ function renderSheet(name) {
   } else if (name === "vetres") {   // v1.3.8: what your spymaster, the gossip or their mind turned up
     const R = V.vetRes || { title: "", text: "" };
     h = `<h2>${esc(R.title)}</h2><p style="font-size:16px">${esc(R.text)}</p><p class="tiny dim">Kept in their file under About them.</p><div class="row"><button class="btn center" data-a="cand" data-kind="wall" data-id="${R.id}"><b>About them</b></button><button class="btn primary center" data-a="vetback"><b>Back</b></button></div>`;
+  } else if (name === "letgo") {
+    h = letGoSheet(s) + close;
   } else if (name === "treasury") {
     h = treasurySheet(s) + close;
   } else if (name === "trainok") {   // v1.3.4 (Renzio): what training gives, before you commit the season
@@ -550,7 +552,7 @@ function coinCard(s) {
     <table class="estate"><thead><tr><th></th><th>Likely</th>${lord ? "<th>A bad one</th>" : ""}</tr></thead><tbody>
       <tr><th scope="row">Gold</th><td>${sg(F.net)}</td>${lord ? `<td>${sg(F.bad.net)}</td>` : ""}</tr><tr><th scope="row">Food</th><td>${sg(F.food)}</td>${lord ? `<td>${sg(F.bad.food)}</td>` : ""}</tr></tbody></table>
     <p class="small" style="margin:6px 0 0">${esc(say)}${foodBad ? ` Food lasts ${F.foodRuns < 1 ? "less than a season" : `${F.foodRuns} season${F.foodRuns === 1 ? "" : "s"}`}.` : ""}</p>
-    ${lord ? `<p class="tiny dim" style="margin:4px 0 0">A bad one: ${esc(F.bad.why.join(", "))}. Not counting war or loot.${s.goldLast != null ? ` Last season: ${s.goldLast >= 0 ? "+" : "−"}${fmt(Math.abs(s.goldLast))} all in.` : ""}</p>` : ""}
+    ${lord ? `<p class="tiny dim" style="margin:4px 0 0">A bad one: ${esc(F.bad.why.join(", "))}. Not counting war or loot.${BL.lastGold(s) != null ? ` Last season: ${BL.lastGold(s) >= 0 ? "+" : "−"}${fmt(Math.abs(BL.lastGold(s)))} all in.` : ""}</p>` : ""}
     ${R.length ? `<div style="margin-top:8px">${R.map(tap).join("")}</div>` : ""}</div>`;
 }
 /* v1.3.8 (Renzio: "how do I check the income my lands bring in?"): every coin in and out, per season */
