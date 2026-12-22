@@ -92,3 +92,92 @@ for(let seed=0;seed<16 && verdicts.size<2;seed++){
 }
 assert.equal(verdicts.size,2);
 console.log("Both verdicts reconciled with family and relations");
+
+// Talks belong to this war and this exchange, even across a reload.
+assert(!s.realm.houses[house].whiteFlag);
+const reload=t=>B.load(B.serialize(t));
+const war=reload(s);
+war.gold=5000;
+war.realm.houses[house].war=war.realm.houses[other].war=1;
+function swap(t,id,name){
+  assert(B.takeCaptive(t,{kind:"wall",id,house}));
+  const n=B.wallById(t,id).held;
+  B.addPrisoner(t,{name,house,val:9999});
+  assert(B.exchangeCaptive(t,n,t.court.prisoners.at(-1).id));
+  return n;
+}
+const flag=swap(war,a.id,"Lady Green");
+assert(B.takeCaptive(war,{kind:"spouse",house}));
+B.addPrisoner(war,{name:"Ser Grey",house,val:800});
+const [one,two,both]=Object.keys(war.realm.hold);
+war.realm.threats=[{id:one,house},{id:two,house:other},{id:both,house},{id:both,house:other}];
+war.realm.campaigns=[one,two,both].map(id=>({target:{kind:"threat",id},stage:"march"}));
+const terms=reload(war);
+const price=B.whitePeace(terms,house).cost;
+function refuse(t,ref=flag){
+  const before=B.serialize(t);
+  assert.equal(B.peaceTerm(t,house,"white",ref),"");
+  assert(B.serialize(t)===before);
+}
+refuse(terms,flag+1);
+refuse({...terms,gold:price-1});
+refuse({...terms,turn:terms.turn+4});
+refuse({...terms,tbcAsk:{pid:1}});
+refuse({...terms,tbc:{pid:1}});
+const second=reload(terms);
+swap(second,b.id,"Lady Gold");
+refuse(second);
+const bent=reload(terms);
+B.swearFealty(bent,house);
+bent.realm.houses[house].war=1;
+assert(!B.whitePeace(bent,house),"An old exchange survived fealty");
+const treaty=reload(terms);
+treaty.turn+=3;
+const at=B.whitePeace(treaty,house).a.at;
+treaty.siege={target:at,levies:[],seasons:1};
+const initial=treaty.gold;
+assert.match(B.peaceTerm(treaty,house,"white",String(flag)),/2 more freed/);
+assert.equal(treaty.gold,initial-price);
+assert.equal(treaty.dep?.st?.favours,favours);
+assert.equal(treaty.realm.houses[house].truce,treaty.turn+12);
+assert(!treaty.intr.spouse.held && !treaty.siege);
+assert.deepEqual(treaty.court.prisoners.map(p=>p.name),["Ser Alder"]);
+assert.deepEqual(treaty.realm.campaigns.map(c=>c.target.id),[two,both]);
+assert(treaty.realm.houses[other].war);
+refuse(treaty);
+const empty=reload(war);
+empty.realm.houses[house].weary=100;
+empty.held=[]; empty.court.prisoners=[];
+assert.equal(B.whitePeace(empty,house).cost,60);
+assert.doesNotMatch(B.peaceTerm(empty,house,"white",flag),/0 more freed/);
+console.log("White flag, two wars, shared relief, truce and reload passed");
+const family=reload(terms);
+const child=(id,age,props={})=>({id,born:family.turn-4*age,alive:1,name:"Ash"+id,sex:"f",...props});
+Object.assign(family.dyn,{heir:41,kids:[child(41,20),child(42,15),child(43,16),
+  child(44,17,{held:1}),child(45,14,{betrothed:1}),child(46,19,{ward:house})],
+  sibs:[child(47,20,{sib:1,landed:1}),child(48,18,{sib:1,sex:"m",way:"out"})]});
+assert.deepEqual(B.peaceHostages(family).map(k=>k.id),[42]);
+assert.deepEqual(B.peaceWeds(family).map(k=>k.id),[43,48]);
+for(const [kind,id] of [["wed",42],["wed",44],["hostage",45],["wed",46],["wed",47],["wed",999]]){
+  const before=B.serialize(family);
+  assert(!B.peaceTerm(family,house,kind,id));
+  assert(B.serialize(family)===before);
+}
+for(const [kind,id] of [["wed",43],["wed",48],["hostage",42]]){
+  const t=reload(family), gold=t.gold;
+  assert(B.peaceTerm(t,house,kind,id));
+  assert(!t.realm.houses[house].war);
+  assert.equal(t.gold,gold);
+  const k=B.kidById(t,id)||B.sibById(t,id);
+  assert.equal(id===42?k.ward:id===43?k.wedHouse:k.spouse.house,house);
+}
+const extinct=reload(terms);
+for(const id of B.houseHoldings(extinct,house)) extinct.realm.hold[id].liege=other;
+assert(!B.whitePeace(extinct,house));
+B.settleWars(extinct);
+assert(!extinct.realm.houses[house].whiteFlag);
+const royal=reload(terms);
+royal.realm.houses[house].op=30;
+B.becomeKing(royal,true);
+assert(!royal.realm.houses[house].whiteFlag);
+console.log("Kin eligibility, marriage, hostage, royal peace and defeated house passed");

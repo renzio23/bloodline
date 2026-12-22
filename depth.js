@@ -122,7 +122,7 @@ function grantFaction(s, F) {
   const R = s.realm, D = s.dep;
   if (F.kind === "liberty") { R.laws.tax = ["high", "crushing"].includes(R.laws.tax) ? "normal" : "low"; if (R.laws.levy === "heavy") R.laws.levy = "normal"; }
   if (F.kind === "war" && houseOk(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h);
-  if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { R.houses[F.h].war = 0; R.houses[F.h].truce = s.turn + 8; }
+  if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { BL.endWar(R.houses[F.h]); R.houses[F.h].truce = s.turn + 8; }
   if (F.kind === "claimant" && BL.kidById(s, F.kid)) BL.nameHeir(s, F.kid);
   for (const id of F.members) { const L = LORD(s, id); if (L) { L.op = clamp(L.op + 15, 0, 100); L.grudge = 0; } }
   D.factions = D.factions.filter(x => x !== F); D.st.granted++;
@@ -163,7 +163,7 @@ BL.callFavour = function (s, eid, how) {
   const h = e.house, W = s.realm.houses[h]; e.used = 1; s.dep.st.called++;
   if (how === "gold") { const g = BL.favourGold(s, h); s.gold += g; return `House ${HN(h)} pays what it owes: ${fmt(g)} gold.`; }
   if (how === "men") { s.dep.lent = s.dep.lent || {}; s.dep.lent[h] = s.turn + 4; return `House ${HN(h)} will send men to your banners for a year.`; }
-  if (how === "peace" && W.war) { W.war = 0; W.truce = s.turn + 8; return `House ${HN(h)} honours the debt and makes peace.`; }
+  if (how === "peace" && W.war) { BL.endWar(W); W.truce = s.turn + 8; return `House ${HN(h)} honours the debt and makes peace.`; }
   if (how === "acclaim") { s.dep.acclaim = s.dep.acclaim || {}; s.dep.acclaim[h] = 1; return `House ${HN(h)} will name you, when the time comes.`; }
   e.used = 0; return "";
 };

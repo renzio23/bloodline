@@ -168,7 +168,7 @@ function dominateHead(s, p) {
   const seat = hs.find(id => HD(id).seat) || hs[0], S = R.hold[seat];
   S.lord = Object.assign(S.lord || {}, { name: p.name, sex: p.sex || "m", head: h, house: HN(h), banner: C.HOUSES[h].banner, opL: 0 }); S.lord.traits = S.lord.traits || []; S.lord.gen = S.lord.gen || 4;
   Object.assign(S.lord, { dominated: 1, domT: s.turn, domKind: "head", domFrom: h, opB: 20, op: 100, kneeled: h });
-  R.houses[h].war = 0; chron(s, `${p.name} went home from your cells and House ${HN(h)} knelt.`, true); BL.checkHighLord(s);
+  BL.endWar(R.houses[h]); chron(s, `${p.name} went home from your cells and House ${HN(h)} knelt.`, true); BL.checkHighLord(s);
   return `You send ${p.name} home with your will where ${his(p)} own used to be. Within the month, House ${HN(h)} kneels to you.`;
 }
 

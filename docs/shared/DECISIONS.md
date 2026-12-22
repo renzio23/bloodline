@@ -30,6 +30,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 5.1.1 A release improves a hostile house's opinion by 10; it doesn't reset it to neutral.
 - 5.1.1 White flag (untested): after an exchange in wartime, four seasons to make peace at 75% of the price, both sides emptying their cells.
 
+- A new exchange replaces the last white flag for that house. One four-season invitation per war at a time, no stacked discounts. Ending the war retires the flag even by fealty.
+
 ## Interface
 - Six tabs stay: Home, Hero, Army, Court, Realm, Chronicle. No universal dashboard, no compulsory tutorial.
 - Extend the current look. The later art pass unifies it; it isn't a redesign.

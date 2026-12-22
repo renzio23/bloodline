@@ -245,7 +245,7 @@ BL.becomeKing = function (s, self) {
     const W = R.houses[h]; const hs = BL.houseHoldings(s, h); if (!hs.length) continue;
     if (W.war && W.op < -20) continue;  // still in arms against you
     for (const id of hs) { const r = R.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: C.HOUSES[h].head, sex: /^Lady /.test(C.HOUSES[h].head) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: C.HOUSES[h].name, banner: C.HOUSES[h].banner, head: h }; r.lord.op = clamp(40 + W.op / 2, 10, 70); r.lord.kneeled = h; }
-    W.war = 0; W.truce = s.turn + 8;
+    BL.endWar(W); W.truce = s.turn + 8;
   }
   const lady = s.hero.sex === "f";
   sys(s, `[SYSTEM] Title gained: ${lady ? "Queen" : "King"} of Thalmere.`);

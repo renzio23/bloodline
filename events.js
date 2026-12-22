@@ -446,7 +446,7 @@ ev({ id: "peace_offer", manual: 1, valid: s => R(s).houses[arg(s)] && R(s).house
   title: s => `An envoy from House ${HO(arg(s)).name}`,
   text: s => `House ${HO(arg(s)).name} is tired of this war. Their envoy offers peace, each side keeping what it holds, and a truce of three years.`,
   choices: [
-    { t: "Accept", go(s, h) { const W = R(s).houses[arg(s)]; W.war = 0; W.truce = s.turn + 12; W.op = Math.max(W.op, -10); R(s).threats = R(s).threats.filter(t => t.house !== arg(s)); h.chron(s, `Made peace with House ${HO(arg(s)).name}.`); return `Peace with House ${HO(arg(s)).name}. ${h.gain(s, { renown: 3 })}.`; } },
+    { t: "Accept", go(s, h) { const W = R(s).houses[arg(s)]; root.BL.endWar(W); W.truce = s.turn + 12; W.op = Math.max(W.op, -10); R(s).threats = R(s).threats.filter(t => t.house !== arg(s)); h.chron(s, `Made peace with House ${HO(arg(s)).name}.`); return `Peace with House ${HO(arg(s)).name}. ${h.gain(s, { renown: 3 })}.`; } },
     { t: "Refuse: you're winning", go: s => `The envoy rides home. The war goes on.` }
   ] });
 ev({ id: "liege_call", manual: 1, valid: s => R(s).liege === arg(s),
