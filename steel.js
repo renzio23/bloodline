@@ -61,7 +61,7 @@ B.unbury = function (s, b) {
 B.steelSeason = function (s) {
   if (!s.crown || !s.crown.blades || !s.realm) return; const z = Z(s), me = s.hero.name, full = B.heroName(s);
   // a ruler has died with it on
-  if (z.hand && z.hand.name !== me && s.crown.blades[z.hand.b] && s.crown.blades[z.hand.b].at === "you") { const R = s.dyn && s.dyn.rulers || [], o = R[R.length - 2]; if (o && o.name === z.hand.name && o.died !== "Stepped down" && s.turn - (o.to || 0) <= 2) { s.queue.push(`st_rest:${z.hand.b}`); z.keep = s.turn; } }
+  if (z.hand && !z.hand.asked && z.hand.name !== me && s.crown.blades[z.hand.b] && s.crown.blades[z.hand.b].at === "you") { const R = s.dyn && s.dyn.rulers || [], o = R[R.length - 2]; if (o && o.name === z.hand.name && o.died !== "Stepped down" && s.turn - (o.to || 0) <= 2) { z.hand.asked = 1; s.queue.push(`st_rest:${z.hand.b}`); z.keep = s.turn; } }
   watch(s);
   if (!s.queue.some(q => /^st_rest/.test(q))) z.hand = s.hero.blade && s.crown.blades[s.hero.blade] && s.crown.blades[s.hero.blade].at === "you" ? { b: s.hero.blade, name: me, full, sex: s.hero.sex } : null;
   if (z.asked !== me && !(s.turn - z.askAt < 40)) for (const b in z.p) { const p = z.p[b]; if (p.from && !p.ask && p.from.lord && s.crown.blades[b] && s.crown.blades[b].at === "you" && s.turn - p.from.at >= 12 && B.doorFree(s) && chance(s, 0.08)) { B.doorTake(s); p.ask = kin(s, p.from); p.ask.v = (z.asks || 0) % 3; z.asks = (z.asks || 0) + 1; z.asked = me; z.askAt = s.turn; s.queue.push(`st_claim:${b}`); break; } }

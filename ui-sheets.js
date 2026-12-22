@@ -718,7 +718,7 @@ function jobForecast(s, c, A) {
   const F = BL.jobForecast && BL.jobForecast(s, c, A); if (!F) return "";
   if (!F.men) return "";
   const O = c.kind === "escort" ? BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs) : null, W = O && BL.oddsLabel(O.fight);   // v5.7.0: an escort's word counts the roads where nobody comes
-  return `${W && W !== O.diff ? `Attacked 6 times in 10, and then it's <b>${W}</b>${pn(O.fight)}<br>` : ""}Likely ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
+  return `${W && W !== O.diff ? `<b>${W}</b>${pn(O.fight)} if they're attacked (6 in 10) · ` : ""}${W && W !== O.diff ? "likely" : "Likely"} ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
 }
 // v5.3.1: orders of march by name. Whoever can't go is named, with the reason, and nobody takes their place.
 function rosterRow(s) {
