@@ -360,7 +360,7 @@ function needsYou(s, lands) {
   const th = BL.threat && BL.threat(s);
   // v2.8.26 (polish): a threat you'd likely lose to isn't a red call to action: it says grow stronger first, and the button is quiet
   const weak = th && th.odds < 30;
-  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${th.odds >= 55 ? "good" : th.odds >= 30 ? "" : "bad"}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : weak ? " · grow stronger first" : ""}`, `<button class="go" data-a="thrface"${weak ? ' style="background:var(--panel2);color:var(--soft)"' : ""}>${weak ? "Look" : "Face"}</button>`);
+  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${oddCls(th.word)}">${th.word}</span>`, `Theirs ${fmt(th.them)} · yours ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : weak ? " · grow stronger first" : ""}`, `<button class="go" data-a="thrface"${weak ? ' style="background:var(--panel2);color:var(--soft)"' : ""}>${weak ? "Look" : "Face"}</button>`);
   const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);
   return (n ? `<h3 class="sect">Needs you · ${n}</h3>` : "") + lands + C2.join("");
 }

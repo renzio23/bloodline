@@ -10,7 +10,7 @@ since: 2026-12-22T13:23Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-Wait for Renzio to play 5.6.0. Then **5.7.0** (`PROGRESS.md`): two full critical playthroughs and whatever he finds. Prices and income are untouched, waiting for his verdict. Major art is his to decide. Bump 5.6.0 to 5.7.0 before the first change.
+**5.7.0, in progress** (Renzio said "Go", 22 Dec). Life 1 (a founder, nobody to warlord, six years, played by hand on a phone screen) is done and its findings are fixed: `tests/plain.js`. Now life 2, a later ruler, from an old save. Then the full gate and the release notes. Prices and income are untouched, waiting for his verdict.
 
 ## Last tests (22 Dec 2026)
 - v5.6.0: full gate on the candidate: 21 phone suites, 28 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,475 taps, nothing froze; `tests/upgrade.js` from 5.2.1 passed. Seasons 6.6/4.6/8.3/4.2 ms against live 6.2/4.1/7.7/3.6. Climb, 50 lives each: reached lord 40 (live 41) at season 22-30 (live 27-38), dead 13 (live 10).

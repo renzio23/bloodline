@@ -220,7 +220,7 @@ B.tollJob=(s,c)=>{
   if(!f||f.closed||f.hired||c.kind!=="escort")return;
   const [a,b]=litigants(s,f);
   if(a?.name!==f.first||b?.name!==f.second)return;
-  c.toll=f.a;c.desc+=` ${a.name} pays for passage. ${b.name} claims the toll. Escorting these carts takes a side.`;
+  c.toll=f.a;c.desc+=` It takes ${a.name}'s side against ${b.name}'s toll.`;
   c.name+=" · disputed toll";
 };
 B.tollAccept=(s,c)=>{

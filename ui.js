@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.6.0";              // keep in step with sw.js
+const APP_VERSION = "v5.7.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -582,10 +582,16 @@ const groupLines = BL.groupLines, lineSum = BL.lineSum;
 // one grouped line as HTML; f(t) draws a single line's text
 const groupHtml = (g, f, cls = "") => g.t != null ? `<p class="${cls}${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}">${f(g.t)}</p>` : `<details class="grp ${cls}" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${f(g.sum)}` : ""}</summary>${g.items.map(t => `<p class="${/^\[SYSTEM\]/.test(t) ? "sys" : ""}">${f(t)}</p>`).join("")}</details>`;
 // v1.8.43 (Renzio: "I barely feel any sense of direction"): the chapter you're in, and the ambition you're chasing
+// v5.7.0: chasing a title? What it takes, and how much of it you have, right under its name
+const RUNG = { captain: [0, 1], warlord: [2], land: [3] };
+function rungChips(s, a) {
+  if (!RUNG[a.id] || !RUNG[a.id].includes(s.title)) return ""; const tp = BL.titleProgress(s); if (!tp.next || !tp.reqs.length) return "";
+  return `<div class="row" style="margin:6px 0 2px">${s.title === 0 ? `<span class="tiny dim" style="flex-basis:100%">First, a company of your own:</span>` : ""}${tp.reqs.map((r, i) => `<button class="chip ${r.ok ? "ok" : "no"}" data-a="reqhow" data-i="${i}">${r.ok ? "✓" : "·"} ${esc(r.t)} <b>${esc(r.v)}</b></button>`).join("")}</div>`;
+}
 function chapLine(s) {
   const c = s.chap && s.chap.cur; if (!c || !BL.chapPinned) return "";
   const a = BL.chapPinned(s);
-  return `<div class="card chapline" data-chap="${c.n}"><p class="tiny dim" style="margin:0">Chapter ${c.n} · ${esc(c.name)}</p>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${bar(a.now, a.of, "var(--gold)")}` : `<p class="small" style="margin:4px 0 0">Every ambition of this chapter is done.</p>`}<button class="link small" data-a="tab" data-t="chron">${esc(BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide" ? "Done: the next chapter opens when this season ends." : C.CHAPTERS[c.kind].goal)} Chronicle ›</button></div>`;
+  return `<div class="card chapline" data-chap="${c.n}"><p class="tiny dim" style="margin:0">Chapter ${c.n} · ${esc(c.name)}</p>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<p class="small" style="margin:4px 0 0">Every ambition of this chapter is done.</p>`}<button class="link small" data-a="tab" data-t="chron">${esc(BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide" ? "Done: the next chapter opens when this season ends." : C.CHAPTERS[c.kind].goal)} Chronicle ›</button></div>`;
 }
 // v5.4.0: the small book with the lock. What the Chronicle says, and what happened, and who knows
 function bookCard(s) {
@@ -1044,7 +1050,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
@@ -1080,6 +1086,7 @@ function handle(a, d, el) {
     case "tile": case "sugt": V.tile = V.tile === d.id ? null : d.id; rerender(); return;   // v2.2.0: sugt = a suggestion on Home
     case "nightview": V.night = 1; V.nightTurn = s.turn; V.tile = null; rerender(); window.scrollTo(0, 0); return;   // v2.7.2: Day and Night
     case "dayview": V.night = 0; V.tile = null; rerender(); window.scrollTo(0, 0); return;
+    case "cresend": V.cres = null; V.pick = null; // falls through: v5.7.0, straight on from the last result
     case "endforce": V.sheet = null; // falls through: end the season anyway
     case "endturn": {
       // v1.5.7 (Renzio): ask first if you still have actions this season

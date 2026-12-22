@@ -123,7 +123,7 @@ ev({ id: "dying_enemy", cd: 10, when: s => s.wins > 0, title: "On the field afte
 ev({ id: "flux", cd: 14, when: s => T(s) >= 1 && co(s) && s.season !== 3, title: "The flux",
   text: "Bad water at the last camp. A third of the men are squatting in ditches, and some of them won't get up.",
   choices: [
-    { t: "Pay a physician", hint: s => `${fmt(g(s, 12))} gold.`, req: pay(s => g(s, 12)), go(s, h) { const n = loseMen(s, 0.01); return `He boils everything, including the cook. ${fmt(n)} die anyway. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
+    { t: "Pay a physician", hint: s => `${fmt(g(s, 12))} gold.`, req: pay(s => g(s, 12)), go(s, h) { const n = loseMen(s, 0.01); return `He boils everything, including the cook. ${n ? `${fmt(n)} ${n === 1 ? "dies" : "die"} anyway` : "Nobody else dies"}. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
     { t: "March on", go(s, h) { const n = loseMen(s, 0.07); return `You leave ${fmt(n)} graves along the road.`; } },
     { t: "Rest for a month", go(s, h) { const n = loseMen(s, 0.025); return `${fmt(n)} die. The rest recover, slowly. ${h.gain(s, { food: -30 })}.`; } }
   ] });
@@ -134,11 +134,11 @@ ev({ id: "village_plea", cd: 14, when: s => T(s) <= 3, title: "No coin, only bre
     { t: "Send the eggs back", go: () => "There's no money in it. You tell yourself that twice." }
   ],
   after: (s, h, r) => r === "won" ? `You bring her home. Hollin will sing about you for a generation. ${h.gain(s, { renown: 5, food: 10 })}.` : `They beat you off. The girl is never seen again. ${h.gain(s, { renown: -1 })}.` });
-ev({ id: "relic_seller", cd: 18, when: s => s.gold >= 10, title: "A saint's finger",
+ev({ id: "relic_seller", cd: 18, when: s => s.gold >= 10 && !s.flags.finger, title: "A saint's finger",
   text: "A pardoner on the road sells you the true finger of Saint Odile, who stopped a plague in Harrowgate. It's in a little glass box with gold wire.",
   choices: [
     { t: "Buy it", hint: s => `${fmt(g(s, 6))} gold.`, req: pay(s => g(s, 6)), go(s, h) { if (h.chance(s, 0.25)) { church(s, 3); return `A priest at the next chapel weeps when he sees it. It's real. ${h.gain(s, { gold: -g(s, 6), renown: 2, suspicion: -3 })}.`; } return `A chicken bone. Of course. ${h.gain(s, { gold: -g(s, 6) })}.`; } },
-    { t: "Ask which hand", hint: "Cunning.", go(s, h) { return h.chance(s, 0.3 + st(s, "cunning") * 0.03) ? "He says left. Last week, at Ashford, it was the right. He runs." : "He says left, without blinking. You still don't buy it."; } }
+    { t: "Ask which hand", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.3 + st(s, "cunning") * 0.03)) { s.flags.finger = 1; return "He says left. Last week, at Ashford, it was the right. He runs."; } return "He says left, without blinking. You still don't buy it."; } }
   ] });
 ev({ id: "last_letter", cd: 20, when: s => T(s) >= 1 && s.wins > 0, title: "A letter for Reedwick",
   text: s => `${nm(s, 1, "m")}, one of yours, won't last the night. He gives you a letter for his mother in Reedwick. It's a long way out of your road.`,

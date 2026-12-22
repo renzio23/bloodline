@@ -233,8 +233,8 @@ BL.captainsAfterBattle = function (s, b) {
     } else if (r === "hurt") { p.hurt = s.turn + 4; say(s, `${p.name} was badly wounded ${at}. Out for a year.`); }
   }
   if (won && s.realm && s.realm.standouts && chance(s, 0.35) && s.realm.standouts.length < 4) {
-    const v = BL.newCaptain(s, { bond: ri(s, 35, 55), skill: ri(s, 3, 7) }); v.from = b.name; s.realm.standouts.push(v);
-    say(s, `${v.name} stood out at ${b.name}. Someone to remember when a company needs a captain.`);
+    const v = BL.newCaptain(s, { bond: ri(s, 35, 55), skill: ri(s, 3, 7) }); v.from = BL.fieldName(b); s.realm.standouts.push(v);
+    say(s, `${v.name} stood out at ${BL.fieldName(b)}. Someone to remember when a company needs a captain.`);
   }
 };
 // a wounded seat holder can't lead

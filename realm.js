@@ -979,8 +979,8 @@ BL.captainsAfterBattle = function (s, b) {
     } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) { k.skill++; }
   }
   if (won && s.realm && chance(s, 0.35) && s.realm.standouts.length < 4) {
-    const v = BL.newCaptain(s, { bond: ri(s, 35, 55), skill: ri(s, 3, 7) }); v.from = b.name; s.realm.standouts.push(v);
-    say(s, `${v.name} stood out at ${b.name}. Someone to remember when a company needs a captain.`);
+    const v = BL.newCaptain(s, { bond: ri(s, 35, 55), skill: ri(s, 3, 7) }); v.from = BL.fieldName(b); s.realm.standouts.push(v);
+    say(s, `${v.name} stood out at ${BL.fieldName(b)}. Someone to remember when a company needs a captain.`);
   }
 };
 function captainsSeason(s) {

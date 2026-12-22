@@ -20,12 +20,14 @@ const he = p => p && p.sex === "f" ? "she" : "he", him = p => p && p.sex === "f"
 const foeName = f => f.foe.name.replace(/^an? /, "the ");
 
 // what could be lost: [kind, weight]
-function options(s) {
-  const o = [];
+// v5.7.0: an eel can't hold a man to ransom. Beasts and the unburied kill and break; only people take and bargain
+const mindless = f => !!f && (!!C.CREATURES[f.foe.key] || /^(skeleton|wight|crawler|ghast|guardian|wildalpha|boar|hollow|barrowking|gloamcaptain|firstknight|thane|sov_)/.test(f.foe.key || ""));
+function options(s, f) {
+  const o = [], beast = mindless(f);
   if ((s.companies || []).some(c => c.captain && !c.band && c.men > 0 && !c.captain.held)) o.push(["captain", 35]);
-  if (s.hero.blade && s.crown && s.crown.blades && s.crown.blades[s.hero.blade] && !L(s).blade) o.push(["blade", 30]);
-  else if (s.hero.weapon > 0) o.push(["steel", 20]);
-  if (!L(s).kin && (kinPick(s))) o.push(["kin", 20]);
+  if (!beast && s.hero.blade && s.crown && s.crown.blades && s.crown.blades[s.hero.blade] && !L(s).blade) o.push(["blade", 30]);
+  else if (s.hero.weapon > 0 && !(beast && s.hero.blade)) o.push(["steel", 20]);
+  if (!beast && !L(s).kin && (kinPick(s))) o.push(["kin", 20]);
   o.push(["purse", 15]);
   return o;
 }
@@ -36,12 +38,13 @@ function kinPick(s) {
   return all.length ? pick(s, all) : null;
 }
 BL.lossCost = function (s, f) {
-  const k = wpick(s, options(s)), by = foeName(f), key = f.foe.key; L(s).n++;
+  const k = wpick(s, options(s, f)), by = foeName(f), key = f.foe.key; L(s).n++;
   if (k === "captain") {
     const c = pick(s, s.companies.filter(c => c.captain && !c.band && c.men > 0 && !c.captain.held)), p = c.captain;
     c.captain = null; c.raise = 1; c.vacant = 1;
     X.chron(s, `${p.name} fell covering ${BL.heroName(s)}'s retreat from ${by}.`, true);
-    return `${p.name} stood over you while you got up, and didn't get up again. ${cap(he(p))} bought your life with ${p.sex === "f" ? "hers" : "his"}.`;
+    if (BL.officerFell) BL.officerFell(s, c, p, `the fight with ${by}`);   // v5.7.0: the gap a captain leaves (v5.3.0), whichever way they went
+    return `${p.name}${f.ctx.kind === "hunt" && !f.ctx.witnesses ? " had followed you out, against orders. He".replace("He", cap(he(p))) : ""} stood over you while you got up, and didn't get up again. ${cap(he(p))} bought your life with ${p.sex === "f" ? "hers" : "his"}.`;
   }
   if (k === "blade") {
     const b = s.hero.blade; s.crown.blades[b].at = "taken"; s.hero.blade = null;
@@ -50,7 +53,7 @@ BL.lossCost = function (s, f) {
     s.queue.push("loss_blade");
     return `When you come to, ${BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name} is gone. ${cap(by)} took it.`;
   }
-  if (k === "steel") { s.hero.weapon = Math.max(0, s.hero.weapon - 1); return `${cap(by)} took your sword as a trophy. You'll fight with worse steel until you buy better.`; }
+  if (k === "steel") { s.hero.weapon = Math.max(0, s.hero.weapon - 1); return `${mindless(f) ? `Your sword broke on ${by}.` : `${cap(by)} took your sword as a trophy.`} You'll fight with worse steel until you buy better.`; }
   if (k === "kin") {
     const q = kinPick(s); if (!q) return lossPurse(s);
     q.p.taken = 1; L(s).kin = { kind: q.kind, id: q.kind === "kid" ? q.p.id : 0, name: q.p.name, by, key, sc: f.foe.max / Math.max(1, (C.FOES[key] || C.CREATURES[key] || { hp: f.foe.max }).hp) };
@@ -94,7 +97,7 @@ BL.realmSeason = function (s) { if (_rs) _rs.apply(this, arguments); const K = s
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending, r = _fi.apply(this, arguments);
-  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && f.ctx.data.noCost)) { f.ctx.costed = 1; f.log.push(BL.lossCost(s, f)); }
+  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && f.ctx.data.noCost)) { f.ctx.costed = 1; const t = BL.lossCost(s, f); f.log.push(t); X.say(s, t); }   // v5.7.0: on the result page and in the season's report too
   return r;
 };
 

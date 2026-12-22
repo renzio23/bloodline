@@ -454,23 +454,23 @@ C.LORD_TRAITS = {
   glory: { name: "Glory-hound", desc: "Fights at any odds." },
   coward: { name: "Cautious", desc: "Holds back when it gets bloody." },
   cruel: { name: "Cruel", desc: "Burns villages in your name." },
-  ambitious: { name: "Ambitious", desc: "Wants more land for himself." },
+  ambitious: { name: "Ambitious", desc: "Wants more land." },
   honest: { name: "Honest", desc: "Sends true reports." },
   able: { name: "Able", desc: "A good commander." }
 };
 
 // Captains of your companies.
 C.CAPTAIN_TRAITS = {
-  steady: { name: "Steady", desc: "His company holds its nerve." },
-  bold: { name: "Bold", desc: "Leads from the front: a stronger company, and he takes more risks." },
-  cautious: { name: "Cautious", desc: "Keeps his men alive: fewer losses." },
-  drillmaster: { name: "Drillmaster", desc: "Drilling his company costs half." },
+  steady: { name: "Steady", desc: "The company holds its nerve." },
+  bold: { name: "Bold", desc: "Leads from the front: a stronger company, and more risk." },
+  cautious: { name: "Cautious", desc: "Keeps the men alive: fewer losses." },
+  drillmaster: { name: "Drillmaster", desc: "Drilling the company costs half." },
   scout: { name: "Scout", desc: "Better scouting before a battle." },
-  loyal: { name: "Loyal", desc: "His bond with you grows faster." },
+  loyal: { name: "Loyal", desc: "The bond with you grows faster." },
   butcher: { name: "Butcher", desc: "Ruthless in a rout: more enemy dead, more infamy." },
   veteran: { name: "Old soldier", desc: "Seen it all: +1 command." },
   proud: { name: "Proud", desc: "Bristles when passed over." },
-  greedy: { name: "Greedy", desc: "Skims from the pay chest. As a castellan, he can be bought.", hidden: 1 }
+  greedy: { name: "Greedy", desc: "Skims from the pay chest. As a castellan, can be bought.", hidden: 1 }
 };
 C.BOND_TIERS = [{ at: 0, name: "Stranger" }, { at: 30, name: "Trusted" }, { at: 60, name: "Friend" }, { at: 85, name: "Sworn brother" }];
 

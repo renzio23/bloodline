@@ -25,7 +25,7 @@ const yes = b => [b ? 1 : 0, 1];
 // each ambition: [id, name, progress(s, ch) -> [now, of] or null when it doesn't apply]
 const AMB = {
   climb: [
-    ["bridge","Escort the disputed carts",s=>s.seals?.toll&&!s.seals.toll.closed?yes(s.seals.toll.hired):null],
+    ["bridge","Escort the disputed carts",s=>s.title>=1&&s.seals?.toll&&!s.seals.toll.closed?yes(s.seals.toll.hired):null],
     ["captain", "Rise to Captain", s => yes(s.title >= 2)],
     ["warlord", "Rise to Warlord", s => yes(s.title >= 3)],
     ["land", "Win land of your own", s => yes(s.title >= 4)],
