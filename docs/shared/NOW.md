@@ -13,7 +13,7 @@ since: 2026-12-22T13:23Z
 | **5.3.1** | ready, waiting for "push it" (contains 5.3.0) | `4387c93` |
 | **5.4.0** | ready, waiting for "push it" (contains both) | `d67efdd` |
 | **5.5.0** | ready, waiting for "push it" (contains all three) | `c2ecca7` |
-| 5.6.0 | being built | none yet |
+| **5.6.0** | ready, waiting for "push it" (contains all four) | `72a8d24` |
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
