@@ -1090,6 +1090,7 @@ function makeContract(s, kind, men, i, n) {
   const c = { id: `${s.turn}-${i}`, kind, name: P.name, desc: P.desc, place: P.place, terrain: C.PLACES[P.place].terrain, att: P.att, enemy: e, est: enemyMen, pay, diff, ambush };
   if (s.title >= 4 && BL.makeDeed) BL.makeDeed(s, c, i);   // v1.8.39: deeds (prosper.js)
   BL.tollJob(s,c);
+  if (BL.dressJob) BL.dressJob(s, c);   // v5.3.0: who is asking, by name
   return c;
 }
 function enemyLordName(s) {
@@ -1102,7 +1103,7 @@ function runContract(s, c, led, share) {
   share = clamp(+share || 1, 0.1, 1);
   const J = BL.jobCos(s), others = J ? J.filter(x => !led || x.id !== led.id).length : s.companies.length - 1, who = led ? `${led.captain.name} took ${led.name}${others > 0 ? ` and ${others === 1 ? "one more company" : `${others} more companies`}` : ""} on the contract. ` : "";
   if(c.kind!=="escort" || !c.ambush || !s.orders.retreat || c.est < BL.jobMen(s)*share*s.orders.retreat) BL.tollAccept(s,c);
-  if (c.kind === "escort" && !c.ambush) { say(s, `${who}The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: led ? 0 : 1 })}.`); return; }
+  if (c.kind === "escort" && !c.ambush) { say(s, `${who}The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: led ? 0 : 1 })}.`); if (BL.jobDone) BL.jobDone(s, c, true); return; }
   const est = c.est, mine = BL.jobMen(s) * share;
   if (s.orders.retreat && est >= mine * s.orders.retreat) { say(s, `${who}Your standing orders say not to fight at ${s.orders.retreat} to 1, so the contract was turned down at the last moment. ${gain(s, { renown: -2 })}.`); return; }
   startBattle(s, { name: `${c.name}`, place: c.place, att: c.att, enemy: c.enemy, contract: c, led, share,
@@ -1309,7 +1310,8 @@ function sideStrength(s, b, side, who) {
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
     if (u.plate && T.plate) p *= T.plate;
-    if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; } }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
+    if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.honour && b.start && b.start.them > b.start.you) p *= 1.08;   // v5.3.0: a company that carries a dead captain's name
+      if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; } }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
     st += p;
   }
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
@@ -1432,6 +1434,7 @@ function endBattle(s, b, res, pursue) {
 }
 function finishBattle(s, b) {
   const dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
+  if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);
   if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.9: fighting well under a lord's banner counts toward knighthood
   // apply losses to companies
   for (const u of b.you.units) {
@@ -1611,7 +1614,7 @@ BL.mergeKinds = function (s, all) {
     m.xp = G.reduce((a, c) => a + (c.xp || 0) * c.men, 0) / tot; m.gear = Math.round(G.reduce((a, c) => a + (c.gear || 1) * c.men, 0) / tot);
     m.fresh = G.reduce((a, c) => a + (c.fresh || 0), 0) || m.fresh; m.drills = Object.assign({}, ...G.map(c => c.drills || {}));
     { const L = (m.lts || []).concat(...G.slice(1).map(c => [c.captain].concat(c.lts || []).filter(Boolean))).sort(BL.rankCmp); m.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, m); }   // v3.2.4: past four, they go to the veterans who stood out, not nowhere
-    m.born = Math.min(...G.map(c => c.born || 0)); m.men = tot;
+    m.born = Math.min(...G.map(c => c.born || 0)); m.men = tot; { const h = G.find(c => c.honour), w = G.find(c => c.saddle); if (h) m.honour = h.honour; if (w && !m.captain) m.saddle = w.saddle; }
     for (const c of G.slice(1)) gone.add(c.id);
   }
   if (gone.size) s.companies = s.companies.filter(c => !gone.has(c.id));
@@ -1637,7 +1640,7 @@ function rejoinSplits(s) {
 BL.splitSend = function (s, c, n, leads) {
   if (!(n > 0) || n >= c.men) return null;
   const rest = newCompany(s, c.type, c.men - n, c.name);
-  Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1 });
+  Object.assign(rest, { gear: c.gear, xp: c.xp, drills: Object.assign({}, c.drills), born: c.born, house: c.house, levy: c.levy, band: c.band, offer: 0, rejoin: c.id, splitOff: 1, honour: c.honour });
   if (!leads && BL.ownCo && BL.ownCo(c)) { rest.captain = c.captain; rest.lts = c.lts || []; c.captain = null; c.lts = []; }
   else if (leads && (c.lts || []).filter(l => !(s._ltRide || []).includes(l)).length) { const k = BL.takeLt(c, s._ltRide); k.acting = 1; rest.captain = k; rest.raise = 0; }   // v1.7.8 (Renzio): the best lieutenant leads the men who stayed home, one command lower   // v1.7.6 (Renzio): only the captains who ride go; the rest stay to lead the men at home
   c.men = n; return rest;

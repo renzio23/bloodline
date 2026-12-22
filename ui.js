@@ -644,11 +644,13 @@ document.addEventListener("toggle", e => { const d = e.target; if (d.tagName ===
 let OFFSEC = 0, INFOLD = 0;
 // v1.7.9 (Renzio: captain shown once, cleaner): a Captain block and a Lieutenants block, one row per person, buttons beside who they act on
 // v1.8.0 (Renzio): under each kind a Captain row and a Lieutenants row; each opens a pop-up; one card per person
+// v5.3.0: who taught them, what they were asked, and what you promised
+const servedLines = k => { const L = BL.officerLines ? BL.officerLines(k) : [], M = (k.mem || []).slice().reverse(); return `${L.map(t => `<p class="small" style="margin:2px 0;color:var(--gold)">${esc(t)}</p>`).join("")}${M.length ? fold("mem-" + k.id, `<span class="small">What they remember</span>`, M.map(m => `<p class="small muted" style="margin:3px 0">${esc(BL.memLine(m))}</p>`).join("")) : ""}`; };
 const personCard = (s, k, chips, cls) => { const first = esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0]);
   const hurt = k.held && BL.heldBy ? `<p class="small" style="margin:2px 0;color:var(--bad)">${esc(BL.heldBy(s, k))}.</p>` : BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
   return `<div class="pcard${cls ? " " + cls : ""}"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
     <p class="small muted" style="margin:2px 0 4px">${k.age || "?"} · ${BL.buildText ? esc(BL.buildText(k)) + " · " : ""}Sword ${R[k.sword || 0]} · ${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)}) · ${k.battles || 0} battle${k.battles === 1 ? "" : "s"}</p>${hurt}
-    ${(k.known || []).map(tr => `<p class="small" style="margin:2px 0"><b>${esc(C.CAPTAIN_TRAITS[tr].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[tr].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="small dim" style="margin:2px 0">There's something about ${first} you haven't worked out yet.</p>` : ""}
+    ${(k.known || []).map(tr => `<p class="small" style="margin:2px 0"><b>${esc(C.CAPTAIN_TRAITS[tr].name)}</b> <span class="muted">${esc(C.CAPTAIN_TRAITS[tr].desc)}</span></p>`).join("")}${(k.traits || []).length > (k.known || []).length ? `<p class="small dim" style="margin:2px 0">There's something about ${first} you haven't worked out yet.</p>` : ""}${servedLines(k)}
     ${chips ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${chips}</div>` : ""}</div>`; };
 const kindOf = (s, id) => { const c = s.companies.find(x => x.id === id); if (!c) return null; const k = kindKey(c); return s.companies.filter(x => kindKey(x) === k && BL.ownCo(x) && (x.men > 0 || x.id === id)).sort((a, b) => (a.splitOff ? 1 : 0) - (b.splitOff ? 1 : 0)); };
 const ltBlock = (s, c, L) => `<div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
@@ -1183,6 +1185,7 @@ function handle(a, d, el) {
     case "nightdeed": V.nightDeed = d.d || null; rerender(); return;
     case "nightset": BL.setNight(s, d.d || null, d.t || null); V.nightDeed = null; V.sheet = null; toast(d.d ? `Tonight: ${C.NIGHT_DEEDS[d.d].name.toLowerCase()}.` : "Tonight you stay in."); changed(); return;
     case "sendopen": V.send = { lord: d.lord || null, target: d.target || null, orders: "careful", co: "" }; V.sheet = "send"; rerender(); return;
+    case "rollopen": V.sheet = "roll"; rerender(); $("#sheet").scrollTop = 0; return;
     case "sendset": if (d.k === "lord") { const a = V.send.lords || (V.send.lord ? [V.send.lord] : []); V.send.lords = a.includes(d.v) ? (a.length > 1 ? a.filter(x => x !== d.v) : a) : a.concat(d.v); V.send.lord = V.send.lords[0]; } else V.send[d.k] = d.v; rerender(true); return;
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
     case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;

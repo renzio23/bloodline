@@ -251,7 +251,7 @@ BL.courtSeason = function (s) {
     const W = R.houses[c.house];
     if (!W.war && W.op >= -30 && chance(s, 0.2)) { say(s, `House ${HN(c.house)} sends ${c.name} home with the peace. ` + BL.freeCaptive(s, c, "sent home with the peace")); continue; }
     if (W.war && (c.kind === "cap" || c.kind === "wall") && chance(s, 0.01)) { s.held = H(s).filter(x => x !== c); p.held = null;
-      if (c.kind === "wall") BL.wallFall(s, p, `in House ${HN(c.house)}'s cells`); else { const co = s.companies.find(x => x.captain === p); if (co) { co.captain = null; co.raise = 1; } chron(s, `${p.name} died in House ${HN(c.house)}'s cells.`, true); }
+      if (c.kind === "wall") BL.wallFall(s, p, `in House ${HN(c.house)}'s cells`); else { const co = s.companies.find(x => x.captain === p); if (co) { co.captain = null; co.raise = 1; if (BL.officerFell) BL.officerFell(s, co, p, `in House ${HN(c.house)}'s cells`); } chron(s, `${p.name} died in House ${HN(c.house)}'s cells.`, true); }
       say(s, `${p.name} died in House ${HN(c.house)}'s cells at ${hm(c.at)}.`); }
   }
 };

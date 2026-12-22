@@ -197,10 +197,10 @@ BL.armySetup = function (s, b, o) {
 const RISK = { cmd: { won: 0.01, lost: 0.04, rout: 0.08 }, cap: { won: 0.005, lost: 0.02, rout: 0.04 } };
 BL.captainsAfterBattle = function (s, b) {
   const won = b.result === "won", big = b.start.them >= 300, rout = !won && b.start.you > 0 && X.sumMen(b.you) < b.start.you * 0.7;
-  const at = `at ${b.name}`, key = won ? "won" : rout ? "rout" : "lost", cmdrs = b.cmdrs || [];
+  const at = `at ${C.PLACES[b.place] ? C.PLACES[b.place].name.replace(/^The /, "the ") : b.name}`, key = won ? "won" : rout ? "rout" : "lost", cmdrs = b.cmdrs || [];
   const roll = (k, tbl) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1); return chance(s, d * BL.swordGuard(k)) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };   // v3.3.0: a better sword lives longer
   for (const c of s.companies.slice()) {
-    const k = c.captain; if (!k || !k.traits) continue;
+    let fell = null; const k = c.captain; if (!k || !k.traits) continue;
     const isCmd = cmdrs.some(m => m.cap === k.id), fought = b.you.units.some(u => u.co === c.id);
     if (!fought && !isCmd) continue;
     BL.recordService(s,c,k,b);
@@ -208,13 +208,14 @@ BL.captainsAfterBattle = function (s, b) {
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && chance(s, 0.12)) { k.known.push("greedy"); say(s, `You catch ${k.name} with a hand in the pay chest. Greedy, it turns out.`); }
     const r = b.result === "declined" ? "" : roll(k, isCmd ? RISK.cmd : RISK.cap);
     if (r === "dead") {
-      say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd);
+      say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd); fell = k;
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
       const st = c.lts && c.lts.length ? BL.takeLt(c) : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.ownCo(c) ? null : BL.newCaptain(s, { bond: 20 });   // v1.7.5: your own men wait for you to raise one
       // v1.8.5 (Renzio): a lieutenant who takes over in the field leads only until they're home; then the post is yours to fill
       if (c.captain && BL.ownCo(c) && st) { c.captain.fieldUp = 1; c.raise = 1; }
       if (c.captain) say(s, `${c.captain.name} takes command of ${c.name}${c.captain.fieldUp ? " for now. Back home, the captain's post is yours to fill" : ""}.`); else { c.raise = 1; say(s, `${c.name} has no captain now. Raise one from the ranks.`); }
+      if (BL.officerFell) BL.officerFell(s, c, fell, at);   // v5.3.0
     } else if (r === "hurt") {
       k.hurt = s.turn + 4; say(s, `${k.name} was badly wounded ${at}. Out for a year: a sergeant keeps ${c.name} in order.`);
     } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) k.skill++;

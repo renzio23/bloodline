@@ -251,6 +251,7 @@ function renderSheet(name) {
   else if (name === "foster") h = sheetFoster(s);
   else if (name === "ward") h = sheetWard(s);
   else if (name === "kept") h = sheetKept(s);   // v5.2.1
+  else if (name === "roll") h = sheetRoll(s);   // v5.3.0
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
@@ -677,9 +678,15 @@ function fchips(s, send) {
 function boardLive(s) {
   const A = boardArmy(s), men = Object.values(A.send).reduce((a, n) => a + n, 0), l = $("#sndtot"); if (l) l.textContent = `${fmt(men)} men`;
   const fc = $("#fchips"); if (fc) fc.innerHTML = fchips(s, A.send);
-  for (const c of s.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = boardOdds(s, c, A); }
+  for (const c of s.contracts) { const el = document.querySelector(`[data-codds="${CSS.escape(c.id)}"]`); if (el) el.outerHTML = boardOdds(s, c, A); const f = document.querySelector(`[data-jobf="${CSS.escape(c.id)}"]`); if (f) f.innerHTML = jobForecast(s, c, A); }
 }
 // v1.7.2 (Renzio's pick): who stays home guards it; tired men fight worse
+// v5.3.0: what the job really comes to, once the dead are replaced
+function jobForecast(s, c, A) {
+  const F = BL.jobForecast && BL.jobForecast(s, c, A); if (!F) return "";
+  if (!F.men) return "";
+  return `Likely ${F.lo === F.hi ? fmt(F.hi) : `${fmt(F.lo)} to ${fmt(F.hi)}`} dead · ${F.net >= 0 ? `clears about <b style="color:var(--gold)">${fmt(F.net)}</b>` : `<b style="color:var(--bad)">costs about ${fmt(-F.net)}</b>`} once they're replaced${F.who ? ` · ${esc(F.who)} might not come back: ${F.risk}` : ""}`;
+}
 function contractBoard(s) {
   const A = boardArmy(s), F = freeC(s), lead = A.lead, men = Object.values(A.send).reduce((a, n) => a + n, 0);
   // v1.6.9 (Renzio: "why do the captains have archers, cavalry?"): the word is the company they captain, the number their command skill
@@ -717,7 +724,7 @@ function contractBoard(s) {
     const why = dr || (lead.k === "you" ? BL.canLead(s, "contracts", { id: c.id }) : ""), n = BL.leadSlots(s, "contracts", { id: c.id });
     const stay = long ? dSent.reduce((a, id) => a + (+A.send[id] || 0), 0) : 0;   // v2.6.2: say how many really go
     const note = long && stay && !dr ? `<br><b style="color:var(--warn)">Only ${fmt(men - stay)} of ${fmt(men)} go: your drilled men can't take a long job this season.</b>` : "";
-    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 2px">${esc(c.desc)}</p><p class="small" style="margin:0 0 6px">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())} · about ${fmt(c.est)} of them · <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold bounty + loot` : "loot only") : `${fmt(c.pay)} gold + loot`}</b>${c.deed ? `<br><span class="tiny dim">${esc(BL.deedAlso(s, c))}</span>` : ""}</p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
+    return `<div class="co"><div class="top"><b>${esc(c.name)}</b>${boardOdds(s, c, A)}</div><p class="small muted" style="margin:2px 0 2px">${esc(c.desc)}</p><p class="small" style="margin:0 0 6px">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())} · about ${fmt(c.est)} of them · <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold bounty + loot` : "loot only") : `${fmt(c.pay)} gold + loot`}</b>${c.deed ? `<br><span class="tiny dim">${esc(BL.deedAlso(s, c))}</span>` : ""}${c.hirer ? `<br><span class="tiny dim">${esc(BL.hirerLine(s, c))}</span>` : ""}<br><span class="small" data-jobf="${esc(c.id)}">${jobForecast(s, c, A)}</span></p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
       <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${lead.k === "you" ? (n > 1 ? "both actions" : "one action") : "your actions stay free"}</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`; }).join("");   // v2.8.23: one line unless there's a reason it can't go
   return h;
 }

@@ -909,7 +909,7 @@ function campaignsTick(s) {
     const realLoss = Math.round((r.levy / Math.max(0.01, 1 - lossY)) * lossY);
     const reported = honest ? realLoss : Math.round(realLoss * 0.55);
     const lossTxt = `${fmt(reported)} men lost${honest ? "" : " (his count)"}`;
-    if (minder && !ward && chance(s, won ? 0.03 : 0.1)) { say(s, `${minder.name}, captain of ${co.name}, fell at ${L.name}'s side.`); chron(s, `${minder.name} fell beside ${L.name}.`); co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
+    if (minder && !ward && chance(s, won ? 0.03 : 0.1)) { say(s, `${minder.name}, captain of ${co.name}, fell at ${L.name}'s side.`); chron(s, `${minder.name} fell beside ${L.name}.`); co.captain = BL.ownCo(co) && BL.weighty && BL.weighty(minder) ? null : BL.newCaptain(s, { traits: 1, bond: 25 }); if (!co.captain) { co.raise = 1; co.vacant = 1; } if (BL.officerFell) BL.officerFell(s, co, minder, `beside ${L.name}`); }
     else if (ward && chance(s, (won ? 0.02 : 0.06) * BL.swordGuard(ward))) { say(s, `${ward.name} of the Pillars fell at ${L.name}'s side.`); BL.wallFall(s, ward, `beside ${L.name}`); }
     else if (minder) bond(minder, won ? 5 : 2);
     let loot = won && enemy > 0 ? Math.round(enemy * rf(s, 0.2, 0.45)) : 0;
@@ -986,7 +986,7 @@ function captainsSeason(s) {
   for (const c of s.companies) {
     const k = c.captain; if (!k || !k.traits) continue;
     if (k.traits.includes("loyal")) bond(k, 1);
-    if (s.season === 0) { k.age++; if (k.age > 58 && chance(s, 0.25)) { say(s, `${k.name} is too old for the saddle and retires from ${c.name}.`); chron(s, `${k.name} retired from ${c.name}.`); c.captain = s.realm.standouts.shift() || BL.newCaptain(s, { bond: 20 }); } }
+    if (s.season === 0) { k.age++; if (k.age > 58 && chance(s, 0.25) && !(BL.capRetires && BL.capRetires(s, c, k))) { say(s, `${k.name} is too old for the saddle and retires from ${c.name}.`); chron(s, `${k.name} retired from ${c.name}.`); c.captain = s.realm.standouts.shift() || BL.newCaptain(s, { bond: 20 }); } }
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && s.turn - k.since >= 8 && chance(s, 0.15)) { k.known.push("greedy"); say(s, `The pay chest of ${c.name} keeps coming up short. ${k.name} is greedy.`); }
   }
 }
