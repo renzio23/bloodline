@@ -10,12 +10,16 @@ since: 2026-12-22T13:23Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**v5.2.0 is out. Start v5.3.0: war, service, command** (list in `PROGRESS.md`), unless Renzio asks for something else first.
-1. Fix anything he reports from playing 5.2.0 before building.
-2. Watch how rich rulers get: the 40-year gold numbers swing a lot (below). If he feels poor, look at prices first, not income.
-3. Left over from 5.2: what a *poor* town asks for, and checking construction and repair when owners change.
+**Renzio, 22 Dec, on 5.2: "excellent". Two jobs, in order. No release without his "push it".**
 
-What's where: `estates.js` (forecast, remedies, prices by town, terms of a grant, the aid, who asks for land), `debts.js` (the book of debts, stones, matches, claimants, bought paper), `works.js` (great works, the hall's custom). Screens: treasury and build in `ui-sheets.js`, debts in `ui-realm.js`, grant terms in `ui-court.js`.
+**A. v5.2.1 on `development`** (small; tell him when it's ready, then go straight on to B):
+1. [ ] `paper_bought`: re-bought paper "can't be sold". Mark it so that's true.
+2. [ ] A kept pledged child: their house really never goes to war with the ruler who kept them while both live. The child becomes a person in the household with a future: service, marriage, divided loyalty, a claim.
+3. [ ] Scene balance: `debt_ask` was about 60% of new scenes, `land_ask` 10 in 3,750 bot years. Loans rarer, land reachable, no nagging.
+4. [ ] Every other 5.2 hint checked against the code. Found so far: `lord.held` ("won't plot", "no demands") was written in four files and read by nothing. Tests.
+- Leave prices and income alone until he has played.
+
+**B. v5.3.0** (`PROGRESS.md`): clearer pay, risk and war screens are the foundation. The heart is people shaped by service: captains whose deaths leave a gap, successors with their own history, an early employer who returns, veterans who remember what was asked of them. Keep the early climb fast, overwhelming wins satisfying, and his control over who goes where. Surprise him. Fit in what 5.2 left: poor towns, the existing-buildings review, construction when owners change.
 
 ## Last tests (22 Dec 2026)
 - Full gate on this code: 16 phone suites pass (the Treasury was 15px too tall in one save; trimmed, then length and estate rerun clean), 7 rule tests, `talecheck 3`, `fuzz 120` from both starts (480 lives) and 66 old saves: 0 errors.
