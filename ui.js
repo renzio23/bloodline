@@ -1358,6 +1358,11 @@ function handle(a, d, el) {
     case "grant": V.grantPick=d.who; rerender(); $("#sheet").scrollTop=0; return;
     case "grantcancel": V.grantPick=null; rerender(); return;
     case "grantterms": V.grantTerms=d.k; rerender(); return;   // v5.2.0
+    case "greatopen": V.buildId = d.id; V.sheet = "great"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "customopen": V.buildId = d.id; V.sheet = "custom"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "workstart": deedRes("Ground broken", () => BL.startWork(s, d.id, d.k)); SFX.coin(); return;
+    case "workpause": toast(BL.pauseWork(s, d.id)); changed({ keep: true }); return;
+    case "hallcustom": deedRes("The custom of the hall", () => BL.hallCustom(s, d.id, d.k)); return;
     case "askaid": deedRes("The aid", () => BL.askAid(s, d.id)); SFX.coin(); return;
     case "stone": deedRes("A gift in stone", () => BL.raiseStone(s, d.id)); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;

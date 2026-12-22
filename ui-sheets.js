@@ -235,6 +235,8 @@ function renderSheet(name) {
   else if (name === "lore") h = loreSheet(s);
   else if (name === "debts") h = debtSheet(s) + close;
   else if (name === "debt") h = debtPage(s);
+  else if (name === "great") h = greatSheet(s);
+  else if (name === "custom") h = customSheet(s);
   else if (name === "claim") h = claimPage(s);
   else if (name === "match") h = sheetMatch(s);
   else if (name === "arrange") h = sheetArrange(s);
@@ -767,7 +769,29 @@ function sheetBuild(s) {
   const close2 = V.buildBack ? `<button class="btn center" data-a="keep" data-id="${id}" style="margin-top:14px"><b>Back</b></button>` : close;
   return `<h2>Build at ${esc(HNm(id))}</h2><p class="muted small">${srcPill(id)} ${esc(BL.srcText ? BL.srcText(id) : C.RESOURCES[C.HOLDING_RES[id]].name)} ${esc(C.WALLS[BL.wallsOf(s, id)].name)}. ${BL.slotsUsed(s, id)} of ${BL.buildLimit(s,id)} building slots used. Gold: ${fmt(s.gold)}.</p>
   ${r.hall?`<p class="writ">Hall of ${esc(r.hall.name)} · ${esc(r.hall.date)} · one extra plot</p>`:BL.seatOf(s)===id?`<button class="btn" data-a="estate" data-k="hall" ${s.gold<800||BL.prosOf(s,id)<70?"disabled":""}>Raise the ancestral hall<span>800 gold · requires 70 prosperity (${Math.floor(BL.prosOf(s,id))} now) · permanent extra plot</span></button>`:""}
-  ${worksLedger(s,id)}${close2}`;
+  ${greatDoor(s,id)}${worksLedger(s,id)}${close2}`;
+}
+/* v5.2.0: great works and the custom of the hall */
+function greatDoor(s, id) {
+  const r = s.realm.hold[id], c = r.hall && r.hall.custom, opts = BL.workOpts(s, id), can = opts.filter(o => !o.why), cs = r.hall && (!c || c.maker !== s.hero.name);
+  const line = r.work ? BL.workText(s, id) : can.length ? `${can.length} could be started. ${fmt(can[0].part)} gold a season, six seasons.` : opts.some(o => /prosperity/.test(o.why)) ? "Needs 60 prosperity" : opts[0] ? opts[0].why : "";
+  return (line ? `<button class="btn" data-a="greatopen" data-id="${id}"><b>${r.work && r.work.done ? "Your great work" : "Great works"}</b><span>${esc(line)}</span></button>` : "")
+    + (r.hall ? `<button class="btn${cs ? " writ" : ""}" data-a="customopen" data-id="${id}"><b>The custom of the hall</b><span>${esc(c ? `${C.HALL_CUSTOMS[c.k].name}, since ${c.first}` : "Your hall has no custom yet. Choose one.")}</span></button>` : "");
+}
+function greatSheet(s) {
+  const id = V.buildId, r = s.realm.hold[id], w = r && r.work, back = `<button class="btn center" data-a="buildopen" data-id="${id}" ${V.buildBack ? 'data-from="keep"' : ""} style="margin-top:12px"><b>Back</b></button>`;
+  if (w) { const W = C.GREAT_WORKS[w.k];
+    return `<h2>${esc(W.name)}</h2>${woodcut(s, id)}<p class="ledger-note">${esc(BL.workText(s, id))}</p><p class="small">${esc(W.desc)}</p><p class="small muted">${esc(w.master.name)}, ${esc(w.master.quirk)}.${w.done ? w.signed ? " The name over the door is the builder's." : "" : ` About ${fmt(BL.workPart(s, id))} gold a season. If the chest runs low the work waits, for you or for your heir.`}</p>
+      ${w.done ? "" : `<button class="btn" data-a="workpause" data-id="${id}"><b>${w.hold ? "Start work again" : "Stop work for now"}</b><span>${w.hold ? `${C.WORK_PARTS - w.paid} payment${C.WORK_PARTS - w.paid === 1 ? "" : "s"} to go.` : "Costs nothing. It'll stand as it is."}</span></button>`}${back}`; }
+  const O = BL.workOpts(s, id);
+  return `<h2>Great works at ${esc(HNm(id))}</h2><p class="small">One great work to a town. It earns nothing. It brings people to your door, and you decide what to do with them.</p>
+    <p class="small muted">Priced by the town: ${fmt(O.length ? O[0].part : 0)} gold a season for six seasons.</p>
+    ${O.map(o => `<button class="btn" data-a="workstart" data-id="${id}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.name)}</b><span>${esc(o.why ? `${o.why} · ` : "")}${esc(o.desc)}</span></button>`).join("")}${back}`;
+}
+function customSheet(s) {
+  const id = V.buildId, r = s.realm.hold[id], c = r.hall && r.hall.custom, set = c && c.maker === s.hero.name;
+  return `<h2>The custom of the hall</h2><p class="small">${set ? `You keep ${esc(C.HALL_CUSTOMS[c.k].name.toLowerCase())}${c.first !== s.hero.name ? `, as ${esc(c.first)} did` : ""}. Your heir may keep it or change it.` : c ? `${esc(c.first)} kept ${esc(C.HALL_CUSTOMS[c.k].name.toLowerCase())}. Will you?` : "What will people say about this house when they get home? Each ruler chooses once."}</p>
+    ${Object.entries(C.HALL_CUSTOMS).map(([k, h]) => `<button class="btn" data-a="hallcustom" data-id="${id}" data-k="${k}" ${set ? "disabled" : ""}><b>${h.name}${c && c.k === k ? " · kept now" : ""}</b><span>${esc(h.desc)}</span></button>`).join("")}<button class="btn center" data-a="buildopen" data-id="${id}" ${V.buildBack ? 'data-from="keep"' : ""} style="margin-top:12px"><b>Back</b></button>`;
 }
 function sheetCastellan(s) {
   const id = V.castId, r = s.realm.hold[id], close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;

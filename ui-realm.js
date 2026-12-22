@@ -133,6 +133,8 @@ function sheetKeep(s) {
     ${r.restoration?`<p class="ledger-note">${r.restoration.method==="masons"?"Masons’ marks in the stone":"Roofs raised by the neighbours"} · ${esc(r.restoration.patron)} · ${esc(r.restoration.date)}</p>`:""}
     ${r.northHouse?`<p class="ledger-note">The street of the old keys · ${esc(r.northHouse.date)}</p>`:""}
     ${mine&&L?.tenure?`<p class="ledger-note">${esc(BL.tenureLine(s,id))}</p>`:""}
+    ${r.work?`<p class="ledger-note">${esc(BL.workText(s,id))}</p>`:""}
+    ${r.hall?.custom?`<p class="ledger-note">${esc(C.HALL_CUSTOMS[r.hall.custom.k].name)} · kept since ${esc(r.hall.custom.first)}</p>`:""}
     ${r.stone?`<p class="ledger-note">Over the gate: ${esc(r.stone.by)} rebuilt this place · ${esc(r.stone.date)}</p>`:""}
     ${L?.service?`<p class="ledger-note">${esc(BL.lineText(L))}</p>`:""}
     <p class="small muted" style="margin:0 0 6px">${esc(desc)}</p>
@@ -282,7 +284,7 @@ function debtSheet(s) {
   const owed = K.notes.map(n => debtRow(s, n)).join("") || `<p class="small muted">Nobody owes you anything. Gold in a chest makes no friends.</p>`;
   const lend = `<p class="small muted" style="margin:0 0 6px">${room > 0 ? `Room for ${room} more debt${room === 1 ? "" : "s"}.` : "The book is full. Settle a debt first."}</p>` + more("borrow", L.map(b => `<button class="btn" data-a="debtask" data-k="${b.key}"><b>${esc(b.p.name)} · ${fmt(b.ask)} gold</b><span>${esc(cap1(b.why))}. ${esc(b.p.of)}${b.p.mine ? ", sworn to you" : ""}</span></button>`), 5);
   const match = (mw ? `<p class="small muted">${mw}</p>` : "") + M.map(m => `<button class="btn" data-a="makematch" data-x="${m.a}" data-y="${m.b}" ${mw || s.gold < m.cost ? "disabled" : ""}><b>${esc(m.x.name)} and ${esc(m.y.name)}</b><span>${fmt(m.cost)} gold for both dowries. ${m.war ? "Ends the war between their houses. " : ""}They become allies, warm to you, and would fight as one.</span></button>`).join("");
-  const claim = K.claims.map(c => `<p class="ledger-note">${esc(c.name)} is gathering friends near ${esc(HNm(c.id))}. ${c.ripe > s.turn ? `About ${c.ripe - s.turn} season${c.ripe - s.turn === 1 ? "" : "s"}.` : "Any day now."}</p>`).join("") + (K.claims.length ? "" : T.map(c => `<button class="btn" data-a="claimopen" data-id="${c.id}"><b>${esc(c.name)}, for ${esc(HNm(c.id))}</b><span>${esc(cap1(c.rel))}. ${fmt(c.cost)} gold.</span></button>`).join(""));
+  const cw = BL.claimWhy(s), claim = K.claims.map(c => `<p class="ledger-note">${esc(c.name)} is gathering friends near ${esc(HNm(c.id))}. ${c.ripe > s.turn ? `About ${c.ripe - s.turn} season${c.ripe - s.turn === 1 ? "" : "s"}.` : "Any day now."}</p>`).join("") + (K.claims.length ? "" : (cw ? `<p class="small muted">${cw}</p>` : "") + T.map(c => `<button class="btn" data-a="claimopen" data-id="${c.id}" ${cw ? "disabled" : ""}><b>${esc(c.name)}, for ${esc(HNm(c.id))}</b><span>${esc(cap1(c.rel))}. ${fmt(c.cost)} gold.</span></button>`).join(""));
   const past = K.past.map(p => `<p class="small" style="margin:6px 0"><b>${esc(p.who)}</b>, ${fmt(p.amt)} gold: ${esc({ paid: "paid in full", settled: "settled for less", forgiven: "forgiven", pledge: "took the pledge", kept: "kept the child", shamed: "shamed in the markets", voice: "gave their voice", peace: "torn up for peace", lost: "came to nothing" }[p.how] || p.how)} <span class="tiny dim">${esc(p.maker)} · ${esc(p.date)}</span></p>`).join("");
   return `<h2>The book of debts ${ibtn("i-debts")}</h2>${itxt("i-debts", "One debt each, four at a time, two years to pay. A house that owes you thinks twice before it fights you, unless it owes so much that war is cheaper. Debts pass to heirs, yours and theirs.")}
     ${ptabs("debts", [["owed", "Owed", owed, K.notes.length], ["lend", "Lend", L.length ? lend : "", L.length], ["match", "Matches", M.length ? match : "", M.length], ["claim", "Claims", claim, K.claims.length || T.length], ["past", "Past", past, null]], { first: K.notes.length ? "owed" : "lend" })}`;
@@ -307,7 +309,7 @@ function claimPage(s) {
   if (!c || (s.debts && s.debts.claims.length)) return `<h2>The moment has passed</h2>${back}`;
   const r = s.realm.hold[c.id], h = r.liege;
   return `<h2>${esc(c.name)}</h2><p class="small">${esc(cap1(c.rel))}. ${c.sex === "f" ? "She" : "He"} wants ${esc(HNm(c.id))}, sworn to House ${esc(C.HOUSES[h].name)}, and needs ${fmt(c.cost)} gold for friends and horses. You'll know in three seasons.</p>
-    ${Object.entries(C.CLAIM_TERMS).map(([k, t]) => `<button class="btn" data-a="backclaim" data-id="${c.id}" data-k="${k}" ${s.gold < c.cost ? "disabled" : ""}><b>${t.name}</b><span>${chW(BL.claimOdds(s, c.id, k) * 100)}. ${t.desc}</span></button>`).join("")}
+    ${Object.entries(C.CLAIM_TERMS).map(([k, t]) => `<button class="btn" data-a="backclaim" data-id="${c.id}" data-k="${k}" ${s.gold < c.cost ? "disabled" : ""}><b>${t.name}</b><span>${CW(Math.round(BL.claimOdds(s, c.id, k) * 100))}. ${t.desc}</span></button>`).join("")}
     <p class="small muted">If it fails, House ${esc(C.HOUSES[h].name)} may find your gold in it.</p>${back}`;
 }
 function loreSheet(s) {

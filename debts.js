@@ -90,6 +90,8 @@ B.lend = function (s, key, sec) {
   const note = { id: K.next++, key, h: p.h || null, who: p.name, sex: p.sex, of: p.of, amt: n.ask, owed: S.owed, sec, why: n.why, k: n.k, at: s.turn, date: B.date(s), due: s.turn + C.DEBT.term, maker: s.hero.name, late: 0 };
   if (S.keep) note.keep = S.keep; if (S.kid) note.kid = { name: S.kid.name, born: S.kid.born, sex: S.kid.sex };
   K.notes.push(note); like(s, p, sec === "word" ? 10 : sec === "child" ? 2 : 5);
+  if (n.k === "trouble") s.realm.hold[p.id].trouble = null;   // the gold does what it was asked for
+  if (n.k === "bread") for (const id of landsOf(s, p)) s.realm.hold[id].pros = clamp(B.prosOf(s, id) + 3, 0, 100);
   if (n.k === "build" || n.k === "seed") for (const id of landsOf(s, p)) { const r = s.realm.hold[id]; if (r.scar) r.scar = Math.max(0, r.scar - 0.2); if (B.prosOf(s, id) < 50) r.pros = B.prosOf(s, id) + 6; }
   if (n.k === "war") { const w = s.realm.aiwars.find(w => w.includes(p.h)); const foe = w && (w[0] === p.h ? w[1] : w[0]); if (foe && s.realm.houses[foe]) s.realm.houses[foe].op = clamp(s.realm.houses[foe].op - 6, -100, 100); }
   chron(s, `Lent ${fmt(n.ask)} gold to ${p.name}, for ${n.why}.`); hist(s, p.h, `Borrowed ${fmt(n.ask)} gold from ${B.heroName(s)}.`);
@@ -239,13 +241,15 @@ B.claimTargets = function (s) {
   if (!s.realm || s.title < 4) return []; const R = s.realm, near = new Set(B.myProvs(s).flatMap(p => [p].concat(C.PROVINCES[p].adj || [])));
   return Object.keys(R.hold).filter(id => { const r = R.hold[id]; return HD(id) && !HD(id).seat && r.lord && C.HOUSES[r.liege] && near.has(HD(id).prov) && !r.lord.owes && !B.risingAt(s, id) && !B.isFallen(s, id) && !(s.siege && s.siege.target === id) && (r.lord.heirOf || (r.lord.opL != null && r.lord.opL < 50)); })
     .map(id => { const L = R.hold[id].lord, z = hash(L.name + id), sex = z % 4 ? "m" : "f", nm = C.NAMES[sex][z % C.NAMES[sex].length], sur = L.house || L.name.split(" ").pop();
-      return { id, name: `${sex === "f" ? "Dame" : "Ser"} ${nm} ${sur}`, sex, rel: L.heirOf ? `passed over when ${L.heirOf} died` : `${L.name}'s own ${sex === "f" ? "sister" : "brother"}, and ashamed of ${him(L)}`, cost: Math.round((250 + R.hold[id].levy * 0.12) / 10) * 10 }; })
+      return { id, name: `${sex === "f" ? "Dame" : "Ser"} ${nm} ${sur}`, sex, rel: L.heirOf ? `passed over when ${L.heirOf} died` : `${L.name}'s own ${sex === "f" ? "sister" : "brother"}, and ashamed of ${him(L)}`, cost: Math.round((250 + R.hold[id].levy * 0.12 + B.steadyRent(s, id) * 2.5) / 10) * 10 }; })
     .filter(c => !R.hold[c.id].lord.name.includes(c.name.split(" ")[1])).sort((a, b) => a.cost - b.cost).slice(0, 4);
 };
 B.claimOdds = (s, id, term) => { const r = s.realm.hold[id], L = r && r.lord; if (!L) return 0; const h = r.liege; return clamp(0.42 + (L.opL != null && L.opL < 35 ? 0.12 : 0) + (s.realm.houses[h] && s.realm.houses[h].war ? 0.12 : 0) + (B.prosOf(s, id) < 40 ? 0.08 : 0) + (term === "friend" ? 0.1 : 0) - Math.min(0.15, B.houseStrength(s, h) / 500000), 0.1, 0.8); };
+B.claimWhy = s => s.turn - (peek(s).claimed ?? -99) < 8 ? "One claimant every two years, or the realm will see your hand in all of it." : "";
 B.backClaim = function (s, id, term) {
+  const cw = B.claimWhy(s); if (cw) return cw;
   const c = B.claimTargets(s).find(x => x.id === id); if (!c || !C.CLAIM_TERMS[term]) return "That moment has passed."; if (peek(s).claims.length) return "You're already paying for one claim."; if (s.gold < c.cost) return `It takes ${fmt(c.cost)} gold.`;
-  s.gold -= c.cost; D(s).claims.push({ id, name: c.name, sex: c.sex, term, at: s.turn, ripe: s.turn + 3, cost: c.cost, lord: s.realm.hold[id].lord.name, h: s.realm.hold[id].liege });
+  s.gold -= c.cost; D(s).claimed = s.turn; D(s).claims.push({ id, name: c.name, sex: c.sex, term, at: s.turn, ripe: s.turn + 3, cost: c.cost, lord: s.realm.hold[id].lord.name, h: s.realm.hold[id].liege });
   return `${c.name} counts the gold twice and laughs. "I'd have done it for half." By next year you'll know.`;
 };
 // a friend inside the walls: the gate opens once, when you're at war with the liege
