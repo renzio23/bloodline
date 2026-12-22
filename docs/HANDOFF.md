@@ -2,6 +2,26 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v5.4.0 • Politics, households, story (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
+
+Save schema stays at 2. Eleven new rule modules, last in load order: `council life accounts hierarch royal locals kin echoes cases retold rites`. Contains 5.3.0 and 5.3.1.
+
+- **The council disagrees** (`council.js`, `s.argue`). Two named councillors argue opposite sides of one real decision (a loan, a war, an ally, a threat), each for their own reasons. The game waits to see who was right, tells you, and writes it on their page. Two arguments between the same two can become a feud.
+- **Chapters from this life** (`life.js`): ambitions from real promises, lost keeps, fallen friends; each chapter closes on a page written from the record.
+- **Two accounts** (`accounts.js`, `s.bk`): the clerk asks what to write about your worst days. The kind version goes in the Chronicle, the true one in the house book with who was there. Witnesses can die, leave, be taken, and talk. Your heir finds the book.
+- **A Hierarch who's a person** (`hierarch.js`, `s.hier`): six kinds, each wants something, can be bargained with, owes favours, grows old, dies. You can lean on the vote.
+- **The King's friend** (`royal.js`, `s.kf`): what he can say out loud about you, what he may do next and from when, who'd speak for you. Three offices for a loyal lord: his leave for a war, his shield, guardian of the heir. The last can end with you holding the realm for a child, and handing it back or not.
+- **Law felt locally** (`locals.js`): somebody from one hard-pressed keep asks to be let off. The neighbours hear.
+- **The family wants things** (`kin.js`, `s.kin`): six wants, answer now, promise (five years, with a button to keep it) or refuse. A chest you didn't know about, a brother with somewhere to go, candles in the accounts, two regents who don't agree.
+- **Callbacks** (`echoes.js`, `s.ech`): only from things that happened. Scars name who gave them. The family tree shows its branches.
+- **The people you judged** (`cases.js`): the eight court cases are now 32, with names, and every one of the 22 answers has somebody who may come back years later.
+- **Rooms with people in them** (`rites.js`): a feast can open a door. Children raised elsewhere come home different. Two on the council each speak for a candidate.
+- **Told differently** (`retold.js`): ten of the most repeated scenes, 45 tellings, same facts and numbers.
+- **One door** (`BL.doorFree`): the new scenes take turns.
+- Numbers (before → after): scenes heard word for word before 40% → 25-29%; scenes a year as a lord 9.3-9.9 → 9.5-10.5, as king 10.3-10.8 → 8.7-11.2; seasons with nobody at the door 16-19% → 14-21%.
+- Bugs found and fixed before anyone met them: the King's eye read zero for everyone; burnt farmland stopped being recorded; the shared limit used a name the door already had. `tools/modcheck.js` now fails on the first two kinds. Paragraph breaks in scenes now show (they'd never shown).
+- Tests: a rule test per module (`tests/NAME.js`), `tests/politics.js` (phone).
+
 ## v5.3.1 • Who stands where (candidate, night of 22 Dec 2026, waiting for Renzio's "push it")
 
 Save schema stays at 2. One new rule module, last in load order: `command.js`. Goes out after 5.3.0, or instead of it (it contains it).

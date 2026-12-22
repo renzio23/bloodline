@@ -11,6 +11,10 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - A promise on a button is a promise in the rules (Renzio, 22 Dec 2026). If the rule is smaller than the words, fix the rule or the words, and test it (`tests/promises.js`). A promise binds the one who made it, never the player's own choices.
 - 22 Dec 2026 (5.3.0): a forecast is measured before it is shown, and its simulator stays in `tools/` with an exit code. Officers remember only what the record shows was asked of them. A war's aim is said by the player, never guessed, and stopping when you said you would is what earns loyalty.
 - 22 Dec 2026 (5.3.0, overnight): a ruler has a door. Two scenes a season, then whoever can wait waits, three seasons at most; after three busy seasons it stays shut for one. A scene that costs you something if missed never waits. New scene ids that can wait go in `CAN_WAIT` (`engine.js`) or carry `wait:1`.
+- 22 Dec 2026 (5.4.0): the new political and family scenes share one door (`BL.doorFree`, `BL.doorTake`): never two within three seasons. A new optional scene asks it first. Council arguments may come sooner.
+- 22 Dec 2026 (5.4.0): a callback may only use something the save recorded when it happened. If it isn't recorded, start recording it; never guess it later.
+- 22 Dec 2026 (5.4.0): loyal service has its own ladder (leave, shield, guardian). It ends beside the throne, and taking the crown from a child stays the player's choice.
+- 22 Dec 2026 (5.4.0): a new module never takes the name of an existing `BL` function without calling it (`tools/modcheck.js` checks), and checks a new `s.` key isn't already used.
 - 22 Dec 2026: a scene that comes round again says it another way (`BL.voice`) or remembers the last time. Measure with `tools/echo.js`.
 
 ## The experience

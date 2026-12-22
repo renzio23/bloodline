@@ -57,6 +57,7 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - `node tools/coinsim.js prices|grant|lend|life` (v5.2.0: seasons for a rent work to earn back its price, ruling a rich keep against granting it, what lending flat out makes, whole lives; `ROOT=dir` measures another version, `NOCOIN=1` leaves the bot's new play out)
 - `node tests/coin.js`, `node tests/works.js` and `node tests/promises.js` (v5.2 rule tests, seconds each; in the gate; promises: what a button says is what the rules do), and the phone test `tests/estate.js`
 - `node tests/service.js`, `node tests/wars.js`, `node tests/command.js` (v5.3 rule tests, in the gate) and the phone test `tests/roster.js`
+- `node tests/NAME.js` for `council life accounts hierarch royal locals kin echoes cases retold rites` (v5.4 rule tests, seconds each, in the gate) and the phone test `tests/politics.js`
 - `node tools/jobsim.js 10 3` and `node tools/marchsim.js 6 2` (v5.3.0: do the job board and the march page tell the truth; exit 1 if not; `FROM=n` starts at another seed)
 - `node tools/linesim.js` (v5.3.1: what the van and the reserve win and cost against the same battle without them)
 - `node tests/frozen.js [crawl|play|real]` (v5.3.0 phone test, in the gate: dead buttons, traps, blank pages, slow seasons, double taps, reloads; `FROZEN_SAVES=a,b`, `FROZEN_PORT=n` to run parts side by side)
