@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v5.2.0 • Money and power (on `development`, NOT released)
+## v5.2.0 • Money and power (released 22 Dec 2026)
 
 Save schema stays at 2. Three new rule modules, last in load order: `estates.js`, `debts.js`, `works.js`.
 
@@ -10,6 +10,8 @@ Save schema stays at 2. Three new rule modules, last in load order: `estates.js`
 - **The book of debts** (Realm, Trade; also on keep and house pages). `s.debts.notes`: lend to a named person for a real need against their word, a keep, a child or their voice. Turn a debt into men, silence, a voice, a peace, a broken alliance. Defaults, inherited debts on both sides, your own bank paper bought by an enemy. Rebuild another lord's keep and your name stays over the gate (`hold.stone`). Matches between houses. Claimants who kneel, or stay as a friend inside the walls (`lord.owes`).
 - **Great works and hall customs** (Build). `hold.work`: six payments, a named master, one choice halfway, unfinished works wait for the heir. Hall of Judgment, Great Fair, Deep Harbour, Tombs of the Line. `hold.hall.custom`: open door, high table, children's bench. Each only opens scenes.
 - Fixed: the Treasury never listed what buildings cost to keep.
+- Numbers (v5.1.1 to v5.2.0), seasons to earn back the price: market 1.8 to 5.9, mine 0.2 to 5.7, customs house 0.1 to 5.6, guilds about 0 to 6. A rich keep: 10,074 a season ruled; 0 by the sword (men at 136%), 2,239 by the purse, 806 by custom or blood. Lending flat out for 25 years: -2% to +1% of rents. Middle ruler's gold after 40 years: about 22,600 before; 9,000 and 23,000 in two sets of 20 lives.
+- Not tried: a real iPhone or Safari; the long crown, court and siege sims. Next: v5.3.0, and what a poor town asks for.
 - Tests: `tests/coin.js`, `tests/works.js` (rules, every scene and choice), `tests/estate.js` (phone). Numbers: `node tools/coinsim.js [prices|grant|lend|life]`.
 
 ## v5.1.1 • Clear consequences (released 22 Dec 2026)
