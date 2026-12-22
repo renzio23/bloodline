@@ -73,31 +73,34 @@ BL.intakeOrder=function(s,id,values){
   const r=s.realm.hold[id];
   if(!values){delete r.intake;return true}
   const n=k=>clamp(Math.floor(Number(values[k])||0),0,999999);
-  r.intake={pause:!!values.pause,floor:n("floor"),limit:n("limit"),reserve:n("reserve"),target:n("target"),
+  r.intake={pause:!!values.pause,floor:n("floor"),limit:n("limit"),reserve:n("reserve"),target:n("target"),gar:n("gar"),
     mix:values.local?BL.barMix({barMix:{archers:n("archers"),cavalry:n("cavalry")}}):null};
   return true;
 };
 BL.barracksInfo=function(s){
   if(s.title<4||!s.realm)return null;
-  const sites=[],got={infantry:0,archers:0,cavalry:0}, base=BL.householdMen(s),room=Math.max(0,BL.householdCap(s)-base);
+  const sites=[],got={infantry:0,archers:0,cavalry:0}, _g={v:0}, base=BL.householdMen(s),room=Math.max(0,BL.householdCap(s)-base);
   let cost=0,next=0,can=0;
   for(const id of BL.direct(s)){
     if(!BL.hasBuilt(s,id,"barracks"))continue;
     const r=s.realm.hold[id], o=r.intake||{}, mix=o.mix||BL.barMix(s);
-    const max=Math.min(C.BARRACKS_TRAIN,Math.floor(r.levy*C.BARRACKS_RATE));
-    const budget=Math.min(o.limit||Infinity,s.gold-cost-(o.floor||0));
-    const available=Math.max(0,Math.floor(r.levy)-(o.reserve||0)),target=o.target?Math.max(0,o.target-base-next):Infinity;
+    const max0=Math.min(C.BARRACKS_TRAIN,Math.floor(r.levy*C.BARRACKS_RATE));
+    // v5.3.1: the garrison first, if you've asked for it (a gold a man)
+    const purse=Math.min(o.limit||Infinity,s.gold-cost-(o.floor||0)),spare=Math.max(0,Math.floor(r.levy)-(o.reserve||0));
+    const guard=o.pause||!o.gar?0:Math.max(0,Math.min(max0,Math.min(o.gar,Math.round(C.HOLDINGS[id].levy*0.5))-r.gar,spare,purse));
+    const max=max0-guard,budget=purse-guard;
+    const available=spare-guard,target=o.target?Math.max(0,o.target-base-next):Infinity;
     let n=o.pause?0:Math.min(room-next,available,max,target);
-    can+=max;
+    can+=max;cost+=guard;_g.v+=guard;
     const reason=o.pause?"Paused":n===target?"Stop target":n===room-next?"Household cap":n===available?"Levy reserve":"Training rate";
     const start=n;
     while(n>0&&BL.barracksCost({barMix:mix},n)>budget)n--;
     const split=splitMix({barMix:mix},n),paid=mixCost(split);
-    sites.push({id,n,paid,split,mix,reason:start>n?"Gold or spending limit":reason});
+    sites.push({id,n,guard,paid:paid+guard,split,mix,reason:start>n?"Gold or spending limit":reason});
     next+=n;cost+=paid;
     for(const k in got)got[k]+=split[k];
   }
-  return sites.length?{sites,n:sites.length,can,room,next,cost,got,mix:BL.barMix(s)}:null;
+  return sites.length?{sites,n:sites.length,can,room,next,cost,got,guard:_g.v,mix:BL.barMix(s)}:null;
 };
 const BAR_NAMES = { infantry: "Guard", archers: "Bows", cavalry: "Horse" };
 function barracksSeason(s) {
@@ -105,9 +108,10 @@ function barracksSeason(s) {
   if (s.title < 4 || !s.realm) return;
   if (s.flags.lordAt == null) s.flags.lordAt = s.turn;
   const plan=BL.barracksInfo(s);
-  if(!plan?.next)return;
+  if(!plan||!(plan.next||plan.guard))return;
+  if(plan.guard)say(s,`${plan.sites.filter(x=>x.guard).map(x=>`${fmt(x.guard)} new men stay on the walls at ${C.HOLDINGS[x.id].name}`).join("; ")} (-${fmt(plan.guard)} gold).`);
   const {got,next:trained,cost:paid}=plan;
-  for(const site of plan.sites)s.realm.hold[site.id].levy-=site.n;
+  for(const site of plan.sites){const r=s.realm.hold[site.id];r.levy-=site.n+site.guard;r.gar+=site.guard;}
   s.gold-=paid;
   if (!trained) return;
   s.trainedNow = (s.trainedNow || 0) + trained;   // v1.5.1: for the season ledger
@@ -115,12 +119,12 @@ function barracksSeason(s) {
   for (const t of ["infantry", "archers", "cavalry"]) {
     const k = got[t]; if (!k) continue;
     // v1.5.4 (Renzio saw "Archers 1, Archers 2"): new men join a household company of that kind you already have, the biggest
-    let co = s.companies.filter(c => c.house && c.type === t && !c.band && !c.levy).sort((a, b) => (b.trained ? 1 : 0) - (a.trained ? 1 : 0) || b.men - a.men)[0];
+    let co = (BL.fillTo && BL.fillTo(s, t)) || s.companies.filter(c => c.house && c.type === t && !c.band && !c.levy).sort((a, b) => (b.trained ? 1 : 0) - (a.trained ? 1 : 0) || b.men - a.men)[0];
     if (!co) { co = X.newCompany(s, t, 0, `the ${houseName(s)} ${BAR_NAMES[t]}`.replace(/^the the /, "the ")); co.house = 1; co.trained = 1; co.gear = 1; }
     const old = co.men; co.men += k; co.xp = co.xp * old / Math.max(1, co.men);
     parts.push(`${fmt(k)} ${C.UNITS[t].plural.toLowerCase()} into ${co.name}`);
   }
-  say(s, `Your barracks trained ${fmt(trained)} levies: ${parts.join(", ")} (-${fmt(paid)} gold).`);
+  say(s, `Your barracks trained ${fmt(trained)} levies: ${parts.join(", ")} (-${fmt(paid-plan.guard)} gold).`);
 }
 // a sellsword company that has served long and loyally may ask to swear to your house
 function offerSeason(s) {

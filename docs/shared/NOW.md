@@ -9,7 +9,7 @@ since: 2026-12-22T13:23Z
 
 | Version | State | Release commit |
 |---|---|---|
-| **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | the commit called "v5.3.0: ready for release (candidate 2)" |
+| **5.3.0** | ready, waiting for "push it" (second candidate; replaces `d7e4b17`) | `5577354` |
 | 5.3.1 | being built | none yet |
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
@@ -31,4 +31,4 @@ Work through 5.3.0 fixes, 5.3.1, 5.4, 5.5, then 5.6 usability, in that order, ea
 - A hopeless job (strength under 0.8 of theirs) still shows "clears about" 15-25% too high. The chance beside it is right.
 
 ## Half done
-Nothing on `development` until the next commit says so.
+5.3.1 is on `development`, working, not yet through its full gate. See the last commit.

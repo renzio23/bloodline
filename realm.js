@@ -860,7 +860,7 @@ function campPower(s, c) {
   else { const tr = R.hold[t.id]; if (tr.liege === "you") gone = "mine"; else { const D = BL.defenders(s, t.id); enemy = (c.stage === "siege" ? 0 : D.field * 0.9 * D.q); tname = hm(t.id); terrain = HD(t.id).terrain; } }
   const lent = (c.cos || []).map(id => s.companies.find(x => x.id === id)).filter(Boolean);
   const withIds = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you"), allies = withIds.map(id => R.hold[id]);
-  const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + withIds.reduce((a, id) => a + R.hold[id].levy * 0.85 * (HD(id).q || 1), 0) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x), 0);
+  const mine = r.levy * 0.85 * (HD(c.lord).q || 1) + withIds.reduce((a, id) => a + R.hold[id].levy * 0.85 * (HD(id).q || 1), 0) + lent.reduce((a, x) => a + x.men * C.UNITS[x.type].power * C.GEAR[x.gear].mult * BL.capMult(x) * (BL.knackMult ? BL.knackMult(x, BL.knackKinds({ att: "you", terrain, foe: t.kind === "trouble" && R.hold[t.id].trouble ? R.hold[t.id].trouble.kind : "host" })) * BL.stdMult(x) : 1), 0);
   const ratio = mine / Math.max(1, enemy), glory = L.traits.includes("glory");
   const gen = (L.gen + (minder ? (minder.skill || 0) / 3 : 0)) * 0.04;
   const mu = Math.log(Math.max(1e-6, ratio)) * 1.6 + gen + (glory ? 0.1 : 0);

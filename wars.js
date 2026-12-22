@@ -64,7 +64,7 @@ const curve = (r, i) => { const T = C.MARCH; if (r <= T[0][0]) return T[0][i]; f
 B.marchForecast = function (s, id, o = {}) {
   const r = s.realm && s.realm.hold[id]; if (!r || r.liege === "you") return null; const D = B.defenders(s, id), skip = o.skip || [];
   const M = B.muster(s).filter(m => !skip.includes(m.from)).map(m => ({ n: m.answer === "comes" || m.answer === "half" ? m.men : m.answer === "price" && o.pay ? m.full : 0, q: m.q || 1 })), men = B.men(s) + M.reduce((a, m) => a + m.n, 0);
-  const mine = X.armyPower(s) + M.reduce((a, m) => a + m.n * 0.85 * m.q, 0), x = mine / Math.max(1, D.field * D.q), out = D.field <= 0 ? 0 : D.field * 0.9 * D.q > mine / 3 ? 100 : 50, dead = men * curve(x, 2);
+  const mine = X.armyPower(s) + (B.knackExtra ? B.knackExtra(s, B.knackKinds({ att: "you", terrain: C.HOLDINGS[id].terrain })) : 0) + M.reduce((a, m) => a + m.n * 0.85 * m.q, 0), x = mine / Math.max(1, D.field * D.q), out = D.field <= 0 ? 0 : D.field * 0.9 * D.q > mine / 3 ? 100 : 50, dead = men * curve(x, 2);
   return { win: Math.round(curve(x, 1)), out, lo: Math.round(dead * 0.6), hi: Math.round(dead * 1.5), men, gar: D.gar, hold: B.holdout(s, id) }; };
 
 /* ================= the record, and the season ================= */

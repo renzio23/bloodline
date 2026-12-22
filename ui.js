@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v5.3.0";              // keep in step with sw.js
+const APP_VERSION = "v5.3.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -951,17 +951,19 @@ function handle(a, d, el) {
   const s = S;
   switch (a) {
     case "rememberMen": {
-      const send=boardSend(s);
-      s.roster=freeC(s).filter(c=>send[c.id]>0).map(c=>({id:c.id,name:c.name,n:send[c.id]}));
-      autosave();rerender(true);toast("Saved company numbers.");return;
+      const A = boardArmy(s), i = $("#rostName"), all = [A.lead].concat(A.cands), who = x => ({ k: x.k, name: x.full || x.name }), old = d.n && BL.rosters(s).find(r => r.n === +d.n);
+      const why = BL.saveRoster(s, { n: +d.n || 0, name: old ? old.name : i ? i.value : "", cos: freeC(s).filter(c => A.send[c.id] > 0).map(c => ({ id: c.id, name: c.name, n: A.send[c.id] })), lead: who(A.lead), with: A.on.map(k => all.find(x => x.k === k)).filter(Boolean).map(who) });
+      if (why) return toast(why); V.rostNew = 0; V.rost = old ? { n: old.n, miss: [] } : null; autosave(); rerender(true); toast(old ? "Changed." : "Kept."); return;
     }
     case "reuseMen": {
-      const free=freeC(s);
-      const missing=s.roster.filter(r=>!free.some(c=>c.id===r.id&&c.men>=r.n));
-      if(missing.length)return toast("Unchanged. Away or short of men: "+missing.map(r=>r.name+" ("+r.n+")").join(", "));
-      V.send=Object.fromEntries(free.map(c=>[c.id,s.roster.find(r=>r.id===c.id)?.n||0]));
-      rerender(true);toast("Numbers restored. Check officers and drilled men.");return;
+      const L = boardLeaders(s), r = BL.rosterCheck(s, +d.n, freeC(s), L.concat(boardLts(s))); if (!r) return;
+      V.send = r.send; V.co2 = r.co2; if (r.lead) V.lead = r.lead; V.rost = { n: +d.n, miss: r.miss }; rerender(true); toast(r.miss.length ? `${r.name}: ${r.miss.length} missing.` : `${r.name}: everyone's here.`); return;
     }
+    case "rostnew": V.rostNew = 1; rerender(true); { const i = $("#rostName"); if (i) i.focus(); } return;
+    case "rostdrop": BL.dropRoster(s, +d.n); V.rost = null; autosave(); rerender(true); toast("Forgotten."); return;
+    case "bline": { const why = BL.setLine(s, d.p, d.id); if (why) toast(why); SFX.click(); changed({ keep: true }); return; }
+    case "blast": { const why = BL.sameLine(s); if (why) toast(why); SFX.click(); changed({ keep: true }); return; }
+    case "fillco": toast(BL.setFill(s, d.id)); changed({ keep: true }); return;
     case "intake": {
       const vals={};
       for(const input of el.closest("details").querySelectorAll("input"))vals[input.name]=input.type==="checkbox"?input.checked:+input.value;

@@ -198,7 +198,7 @@ const RISK = { cmd: { won: 0.01, lost: 0.04, rout: 0.08 }, cap: { won: 0.005, lo
 BL.captainsAfterBattle = function (s, b) {
   const won = b.result === "won", big = b.start.them >= 300, rout = !won && b.start.you > 0 && X.sumMen(b.you) < b.start.you * 0.7;
   const at = `at ${C.PLACES[b.place] ? C.PLACES[b.place].name.replace(/^The /, "the ") : b.name}`, key = won ? "won" : rout ? "rout" : "lost", cmdrs = b.cmdrs || [];
-  const roll = (k, tbl) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1); return chance(s, d * BL.swordGuard(k)) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };   // v3.3.0: a better sword lives longer
+  const roll = (k, tbl, m = 1) => { const T = k && k.traits || []; const d = tbl[key] * (T.includes("bold") ? 1.5 : 1) * (T.includes("cautious") ? 0.5 : 1) * (big ? 1.4 : 1) * m; return chance(s, d * BL.swordGuard(k)) ? "dead" : chance(s, d * 3) ? "hurt" : ""; };   // v3.3.0: a better sword lives longer
   for (const c of s.companies.slice()) {
     let fell = null; const k = c.captain; if (!k || !k.traits) continue;
     const isCmd = cmdrs.some(m => m.cap === k.id), fought = b.you.units.some(u => u.co === c.id);
@@ -206,7 +206,7 @@ BL.captainsAfterBattle = function (s, b) {
     BL.recordService(s,c,k,b);
     k.battles = (k.battles || 0) + 1; k.bond = clamp((k.bond || 0) + (won ? 3 : 1), 0, 100);
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && chance(s, 0.12)) { k.known.push("greedy"); say(s, `You catch ${k.name} with a hand in the pay chest. Greedy, it turns out.`); }
-    const r = b.result === "declined" ? "" : roll(k, isCmd ? RISK.cmd : RISK.cap);
+    const r = b.result === "declined" ? "" : roll(k, isCmd ? RISK.cmd : RISK.cap, BL.postRisk ? BL.postRisk(b, c) : 1);
     if (r === "dead") {
       say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd); fell = k;
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
@@ -258,7 +258,8 @@ BL.sendOdds = function (s, c, send, heroLeads, champs = 0) {
   const men = s.companies.reduce((a, x) => a + Math.min(x.men, Math.max(0, +(send[x.id] || 0))), 0);
   // v5.3.0: the ground and their spears count here too, as they do in the battle (the board used to leave them out)
   const T = C.TERRAIN[(C.PLACES[c.place] || {}).terrain] || {}, n = x => Math.min(x.men, Math.max(0, +(send[x.id] || 0))), cls = x => C.UNITS[x.type].cls, cav = s.companies.filter(x => cls(x) === "cav").reduce((a, x) => a + n(x), 0) / Math.max(1, men);
-  const pw = s.companies.reduce((a, x) => a + BL.sendPower(s, { [x.id]: send[x.id] || 0 }) * (T[cls(x)] || 1) * (TI[x.id] ? 0.9 : 1), 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * (1 + 0.1 * Math.min(1, cav / 0.3)));
+  const kn = BL.jobKinds ? BL.jobKinds(c, men) : null;   // v5.3.1: what they've learned counts here too
+  const pw = s.companies.reduce((a, x) => a + BL.sendPower(s, { [x.id]: send[x.id] || 0 }) * (T[cls(x)] || 1) * (TI[x.id] ? 0.9 : 1) * (kn ? BL.knackMult(x, kn) * BL.stdMult(x) : 1), 0) + (heroLeads ? BL.heroWorth(s) : 0) + champs, ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * (1 + 0.1 * Math.min(1, cav / 0.3)));
   const fight = BL.jobWin(ratio, !heroLeads), win = BL.jobDoneOdds(c, fight), diff = BL.oddsLabel(win);
   return { diff, ratio, win, fight, men };
 };
