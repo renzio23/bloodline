@@ -247,6 +247,7 @@ function botDepth(s, smart) {
   if (Math.random() < 0.1) { const T = BL.routeTargets(s).filter(h => BL.routeOp(s, h) >= BL.routeNeed(s, h)); if (T.length && s.gold > BL.routeCost(s, T[0]) * (smart ? 2 : 1)) BL.openRoute(s, T[0]); }
   if (Math.random() < 0.05) { const T = BL.guildTowns(s).filter(id => !D.guilds[id]); if (T.length) { const g = smart ? "merchants" : pickR(Object.keys(C.GUILDS)); if (s.gold > 600 && s.gold > BL.guildCost(s, T[0], g)) BL.charter(s, T[0], g); } }
   if (!process.env.NOCOIN && BL.borrowers) botCoin(s, smart);
+  botWars(s, smart);
   for (const e of BL.lordSecrets(s)) { const L = s.realm.hold[e.hold].lord; if (L && (L.op < 30 || D.factions.some(F => F.members.includes(e.hold)))) BL.useSecret2(s, e.id, smart ? "silence" : pickR(["silence", "gold"])); }
   { const W = BL.knownWitches(s).filter(w => w.status === "free"); if (W.length && Math.random() < 0.08) BL.seekWitch(s, W[0].id); }
   if (!smart && Math.random() < 0.03 && BL.loanMax(s) > 200) BL.borrow(s, Math.round(BL.loanMax(s) / 2));
@@ -263,6 +264,14 @@ function botCoin(s, smart) {
   for (const id of Object.keys(s.realm.hold)) { if (BL.friendGate(s, id) && Math.random() < 0.5) BL.openGate(s, id); else if (Math.random() < 0.004) { const o = BL.stoneOk(s, id); if (o && o.cost < chest) BL.raiseStone(s, id); } }
   for (const id of BL.sworn(s)) { const A = BL.aidOf(s, id); if (A && !A.why && s.gold < BL.wages(s) && Math.random() < 0.3) BL.askAid(s, id); }
   for (const id of BL.direct(s)) { const r = s.realm.hold[id]; const o = BL.workOpts(s, id).filter(x => !x.why && x.part * 3 < chest); if (o.length && Math.random() < 0.15) BL.startWork(s, id, pickR(o).k); if (r.hall && (!r.hall.custom || r.hall.custom.maker !== s.hero.name)) BL.hallCustom(s, id, pickR(Object.keys(C.HALL_CUSTOMS))); }
+}
+// v5.3.0: say what each war is for, and fight it one of three ways
+function botWars(s, smart) {
+  if (s.title < 4 || !s.realm || !BL.warAims || s.dead) return;
+  for (const h of BL.atWar(s)) {
+    if (!BL.warBook(s, h).aim && !BL.warAimWhy(s, h) && Math.random() < 0.3) { const A = BL.warAims(s, h); if (A.length) { const a = smart ? A.find(a => a.id) || A[0] : pickR(A); BL.setWarAim(s, h, a.k, a.id); } }
+    if (Math.random() < (smart ? 0.1 : 0.2)) BL.warHow(s, h, smart ? (s.gold > BL.warPressCost(s, h) * 10 ? "press" : BL.houseStrength(s, h) > BL.yourStrength(s) * 1.5 ? "back" : "hold") : pickR(["hold", "press", "back"]));
+  }
 }
 function botDepthAction(s, has) {
   const D = s.dep; if (!D || process.env.NODEPTH) return null;
@@ -467,10 +476,11 @@ function life(seed, smart, maxTurns = 200, start = null) {
 
 const [mode = "", nArg = "100"] = process.argv.slice(2);
 const N = +nArg;
+const F0 = +process.env.FROM || 0;   // v5.3.0: FROM=60 fuzz 60 is the second half of fuzz 120, for running the halves side by side
 if (mode === "fuzz") {
   let err = 0;
-  for (let i = 0; i < N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) console.log("seed", 1000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
-  for (let i = 0; i < N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
+  for (let i = F0; i < F0 + N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) console.log("seed", 1000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
+  for (let i = F0; i < F0 + N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
   console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
 } else if (mode === "saves") {
   // v1.0: old saves (JSON files in a folder) must load and play on: node tools/play.js saves <dir> [seasons]
