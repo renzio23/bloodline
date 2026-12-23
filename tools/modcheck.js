@@ -8,6 +8,7 @@ const tags = [...rd("index.html").matchAll(/<script src="([^"]+\.js)"/g)].map(m 
 const head = ["content.js", "events.js", "engine.js"].concat(MODS);
 head.forEach((f, i) => { if (tags[i] !== f) errs.push(`index.html script ${i + 1} is ${tags[i] || "missing"}, expected ${f}`); });
 const shell = (rd("sw.js").match(/SHELL\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
+for (const f of [...new Set([...rd("painter.js").matchAll(/"(art-[a-z]+\.js)"/g)].map(m => m[1]))]) { if (!fs.existsSync(path.join(root, f))) errs.push(`painter.js asks for ${f}, which isn't there`); if (!shell.includes(`"${f}"`)) errs.push(`sw.js SHELL is missing ${f} (no paintings offline)`); }   // v7.0.0
 for (const f of tags) if (!shell.includes(`"${f}"`)) errs.push(`sw.js SHELL is missing ${f} (it wouldn't work offline)`);
 for (const f of MODS) { if (!fs.existsSync(path.join(root, f))) { errs.push(`${f} is listed in modules.js but doesn't exist`); continue; }
   const t = rd(f); if (/require\("\.\/(?!engine|content|events)[a-z]+\.js"\)/.test(t)) errs.push(`${f} still requires another rule module (load order lives in modules.js)`); }

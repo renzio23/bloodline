@@ -289,6 +289,8 @@ function renderSheet(name) {
     <div class="card"><h2>Settings</h2>
       <div class="seg">${[["sound", "Sound"], ["haptics", "Vibrate"], ["motion", "Motion"]].map(([k, n]) => `<button data-a="set" data-k="${k}" class="${SET[k] ? "on" : ""}">${n} ${SET[k] ? "on" : "off"}</button>`).join("")}</div>
       <p class="tiny dim" style="margin:2px 0 6px">Vibrate works only in some iOS versions. Motion is fades and pulses.</p>
+      <label class="lab">Pictures</label><div class="seg">${[["auto", "Automatic"], ["painted", "Painted"], ["simple", "Simple"]].map(([k, n]) => `<button data-a="paintset" data-v="${k}" class="${(SET.paint || "auto") === k ? "on" : ""}" aria-pressed="${(SET.paint || "auto") === k}">${n}</button>`).join("")}</div>
+      <p class="tiny dim" style="margin:2px 0 6px">${(SET.paint || "auto") === "auto" ? `Painted, and plainer by itself if this phone finds it slow.${PT.level() < 2 ? ` Now: ${PT.level() ? "lighter paint" : "simple drawings"}.` : ""}` : SET.paint === "painted" ? "Always painted, however long it takes." : "The drawings from before 7.0."}</p>
       <button class="btn" data-a="set" data-k="endwarn"><b>Ask before ending a season with actions left: ${SET.endwarn ? "On" : "Off"}</b></button>
       <button class="btn" data-a="set" data-k="exact"><b>Exact odds: ${SET.exact ? "On" : "Off"}</b><span>Adds the number to Likely, Even and Risky. Tapping a chance word does it too.</span></button>
       <button class="btn" data-a="set" data-k="sugg"><b>Suggested actions on Home: ${SET.sugg ? "On" : "Off"}</b></button>

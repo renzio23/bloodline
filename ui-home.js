@@ -209,7 +209,8 @@ function weaponStudy(s){
 }
 function bladeSvg(b) {
   const D=C.BLADES[b],d=D.design,T=D.tainted;
-  return `<div class="steel">${weaponSvg(BL.bladeKind(b),{starfall:1,tainted:T,label:D.name,seed:d?.seed||(!D.forged?D.name:b),relic:b,motif:d?.motif||(b==="nameless"?"nameless":b==="sunder"?"sun":""),gold:T?"#6c6078":null})}${d?.words?esc(d.words):""}</div>${d?`<p class="tiny">Commissioned by ${esc(d.maker)} · ${esc(d.date)}</p>`:""}`;
+  const W = v => b === "embertide" ? PT.slot("weapon", { k: "embertide" }, { w: 360, h: 100, alt: v, label: D.name }) : v;
+  return `<div class="steel">${W(weaponSvg(BL.bladeKind(b),{starfall:1,tainted:T,label:D.name,seed:d?.seed||(!D.forged?D.name:b),relic:b,motif:d?.motif||(b==="nameless"?"nameless":b==="sunder"?"sun":""),gold:T?"#6c6078":null}))}${d?.words?esc(d.words):""}</div>${d?`<p class="tiny">Commissioned by ${esc(d.maker)} · ${esc(d.date)}</p>`:""}`;
 }
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
 function forgeCard(s) {

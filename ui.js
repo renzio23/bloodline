@@ -12,10 +12,10 @@ const R = C.RANKS;
 // Leave native pinch and keyboard zoom available.
 
 /* ---------- settings and storage ---------- */
-const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true, sugg: false }, load("bl-settings") || {});
+const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true, sugg: false, paint: "auto" }, load("bl-settings") || {});
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const saveSettings = () => store("bl-settings", SET);
+const saveSettings = () => store("bl-settings", SET), PT = window.BLP.P;   // v7.0.0: the painter
 
 // IndexedDB for saves (a long campaign can outgrow localStorage); localStorage as a fallback.
 const DB = {
@@ -843,7 +843,7 @@ function render() {
   renderAll();
   const next=$("#atlas");
   if(next&&V.atlasPos)next.scrollTo(...V.atlasPos);
-   portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
+   PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -910,7 +910,7 @@ document.addEventListener("input", e => {
   if(t.id==="dedication")V.words=t.value;
   if(["dedication","bladename","fitting"].includes(t.id)){
     if(t.id==="fitting")V.fitting=t.value;
-    const box=$("#weaponStudy");if(box)box.innerHTML=weaponStudy(S);
+    const box=$("#weaponStudy");if(box){box.innerHTML=weaponStudy(S);PT.mount();}
   }
   if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
@@ -1496,6 +1496,7 @@ function handle(a, d, el) {
     case "merge": { if (BL.mergeCompany(s, +d.id, +d.into)) toast("Merged."); changed(); return; }
     case "order": { const k = d.k; let v = d.v; if (k === "retreat") v = +v; else if (k !== "prisoners" && k !== "relieve" && k !== "troubles") v = v === "1"; BL.setOrder(s, k, v); changed({ keep: true }); return; }
     // settings and saves
+    case "paintset": SET.paint = ["auto", "painted", "simple"].includes(d.v) ? d.v : "auto"; saveSettings(); if (SET.paint === "auto") PT.again(); PT.mode(SET.paint); rerender(true); return;
     case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
     case "slotsave": {
       const prior=V.slots?.[d.n];
@@ -1553,6 +1554,7 @@ async function refreshMeta() {
   V.auto = await DB.get("auto");
   for (const n of [1, 2, 3]) { const v = await DB.get("slot" + n); V.slots[n] = v ? v.meta : null; }
 }
+PT.start(SET.paint, APP_VERSION); PT.onLevel = l => { if (!l) rerender(true); };   // v7.0.0
 refreshMeta().then(render);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude/.test(location.hostname)) {
   try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}

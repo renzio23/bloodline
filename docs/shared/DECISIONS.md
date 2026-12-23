@@ -80,6 +80,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0): **the family record** (`family.js`) keeps everyone born to, married into or taken into the ruling house, once, for good. Refer to them by that number (`.f` on the game's own people) and store the name as it was. An old save is filled in only from what it holds. What the player doesn't know never goes in it.
 - 23 Dec 2026 (7.0, Renzio approved): a brother or sister takes the house when no child is left, by the same succession law, with only what's their own. **The secret goes down, never sideways:** they have it only if they know, and only if somebody they both come from made it. What the dead ruler made ends with the ruler; so does one the save can't trace. `BL.heir` still means children; ask `BL.nextInLine` who follows.
 
+- 23 Dec 2026 (7.0): paintings on canvas are allowed (`paint.js`, `painter.js`, `art-*.js`), always with today's drawing underneath, a setting to turn them off, and no portraits in 7.0. Art files are fetched when first needed, so opening the game costs nothing more.
+
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
 - 22 Dec 2026: the full brief, audit and reference screenshots stay in Renzio's private backup, never in this public repo.
