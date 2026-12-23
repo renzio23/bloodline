@@ -80,6 +80,15 @@ function sheetLand(s) {
     ${fold("landwords", `<span class="hrow" style="width:100%"><span class="grow"><b>Words said for you</b></span><span class="pill ${n >= C.LAND.words ? "good" : ""}">${n} of ${C.LAND.words}</span></span>`, L.length ? L.map(x => `<p class="small${x.w < 0 ? " muted" : ""}" style="margin:3px 0">${x.w < 0 ? "−" : "+"} ${esc(x.t)}${Math.abs(x.w) > 1 ? ` <span class="dim">(counts for ${x.w})</span>` : x.w === 0.5 ? ` <span class="dim">(half)</span>` : ""}</p>`).join("") : `<p class="small muted" style="margin:0">Nobody's said anything yet, good or bad.</p>`, "row-fold")}
     ${W.map(w => `<button class="btn${w.why ? "" : w.k === "ask" ? " primary" : ""}" data-a="landgo" data-k="${w.k}" ${w.why ? "disabled" : ""}><b>${esc(w.t)}</b><span>${esc(w.line)}${w.why ? ` <span class="dim">${esc(w.why)}</span>` : ""}</span></button>`).join("")}${close}`;
 }
+// v6.0.0: your word. Who you could send for, what's coming back, and what you've promised
+function sheetWord(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!BL.reignOpen(s)) return `<h2>Your word</h2><p class="small muted">You need a crown first.</p>${close}`;
+  const W = BL.reignWords(s), why = BL.reignWhy(s), D = BL.reignComing(s), O = BL.reignOwed(s), L = BL.reignLog(s);
+  const see = `<p class="small muted" style="margin:0 0 6px">${why ? "You've sent for somebody this season. There'll be another." : "Once a season, somebody comes because you asked. It doesn't use an action. Nobody minds if you don't."}</p>${W.map(w => `<button class="btn" data-a="word" data-k="${w.k}" ${why ? "disabled" : ""}><b>${esc(w.t)}</b><span>${esc(w.line)}</span></button>`).join("")}`;
+  const coming = D.length || L.length ? `${D.length ? D.map(d => `<div class="hrow small" style="margin:6px 0"><span class="grow">${esc(d.t)}</span><span class="dim">${esc(d.when)}</span></div>`).join("") : `<p class="small muted" style="margin:0">Nothing's on its way that you know of.</p>`}${L.length ? fold("wordlog", `<span class="small">What you've started</span>`, L.slice(0, 8).map(l => `<p class="small muted" style="margin:3px 0">${esc(l.t)} <span class="dim">${esc(l.d)}</span></p>`).join("")) : ""}` : "";
+  const owed = O.length ? O.map(o => `<button class="btn" data-a="goto" data-t="court" data-v="${o.go}"><b>${esc(o.t)}</b><span>${esc(o.who)}</span></button>`).join("") : "";
+  return `<h2>Your word</h2>${ptabs("word", [["see", "Send for", see], ["coming", "Coming", coming, D.length], ["owed", "Promised", owed, O.length]], { first: "see" })}${close}`;
+}
 // v6.0.0: your province. What its lords would say if they were asked, who can say it out loud, and who's waiting for an answer
 function sheetRegion(s) {
   const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, p = BL.homeProv(s); if (!p) return `<h2>Your province</h2><p class="small muted">You need a keep first.</p>${close}`;
@@ -318,6 +327,7 @@ function renderSheet(name) {
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);
   else if (name === "land") h = sheetLand(s);
+  else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
