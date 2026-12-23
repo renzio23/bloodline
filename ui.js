@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v6.0.0";              // keep in step with sw.js
+const APP_VERSION = "v7.0.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -382,6 +382,8 @@ function bannerSVG(b, size = 44) {
   const CH = C.CHARGES[b.charge], chs = CH && CH.s ? `<path d="${CH.s}" fill="none" stroke="${c3}" stroke-width="${CH.sw || 6}" stroke-linecap="round" stroke-linejoin="round" transform="translate(50 58) scale(.74) translate(-50 -58)"/>` : "";   // v1.3.2: line-drawn parts (a serpent's body, a kraken's arms)
   return `<svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><g clip-path="url(#${id})">${base}${ch}${chs}</g><path d="${shield}" fill="none" stroke="#d8ae68" stroke-width="3"/><path d="${shield}" transform="translate(4 4) scale(.92)" fill="none" stroke="#261524" stroke-width="3"/><path fill="#fff" opacity=".1" d="M10 10H90L12 58Z"/></svg>`;
 }
+// v7.0.0: your own device, pressed into the wax of a letter. Nobody without one has a seal of their own yet, and gets the plain cross
+const waxOf = s => { const b = s.house ? s.house.sigil : s.company ? s.company.banner : null, c = b && C.CHARGES[b.charge]; if (!c || !(c.d || c.s)) return ""; const one = (col, y) => `<g transform="translate(0 ${y})">${c.d ? `<path d="${c.d}" fill="${col}" fill-rule="${c.rule || "nonzero"}"/>` : ""}${c.s ? `<path d="${c.s}" fill="none" stroke="${col}" stroke-width="${c.sw || 6}" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</g>`; return `<svg class="wax" viewBox="0 0 100 116" aria-hidden="true">${one("#3d0a18", 5)}${one("#f0937c", 0)}</svg>`; };
 const bar = (v, max, color) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0))}%;background:${color}"></i></div>`;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
 const plural = (n, a, b) => `${fmt(n)} ${n === 1 ? a : b || a + "s"}`;

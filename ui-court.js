@@ -20,7 +20,7 @@ function tabCourt(s) {
     if (L || s.title < 6) B.crown += `<div class="card"><h2>Fealty</h2><p class="small muted" style="margin:0">${L ? `You are sworn to House ${esc(C.HOUSES[L].name)} (${esc(C.HOUSES[L].head)}). They expect men when they go to war, and they'll protect what's theirs. Attacking their lords breaks the oath.` : "You are sworn to no one. Nobody protects you, and nobody calls on you."}</p>${L ? `<button class="btn" data-a="renounce"><b>Renounce your oath</b><span>House ${esc(C.HOUSES[L].name)} will take it badly.</span></button>` : ""}</div>`;
     B.lords += lordsCard(s); B.council += councilCard(s); B.family += BL.kids(s).length ? familyCard(s) + marriageCard(s) : marriageCard(s) + familyCard(s); B.shadows += heldCard(s) + agentsCard(s) + ledgerCard(s) + prisonersCard(s) + witchCard(s); B.wall += wallCard(s);
     const audience=BL.sealChoices(s).find(o=>/^(swing:|table:)/.test(o.key));
-    if(audience)B.crown=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Court" data-subject="${esc(audience.group)}"><b>${esc(audience.group)}</b></button>`+B.crown;
+    if(audience)B.crown=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Court" data-subject="${esc(audience.group)}">${waxOf(s)}<b>${esc(audience.group)}</b></button>`+B.crown;
     B.crown = throneCard(s) + wardensCard(s) + B.crown + lawsCard(s);
     const sw = BL.sworn(s);
     B.lords += `<div class="card"><h2>Sworn lords <span class="pill">${sw.length}</span></h2>${sw.length ? (() => { const L = sw.slice().sort((a, b) => R.hold[b].levy - R.hold[a].levy), worry = L.filter(id => R.hold[id].lord.op < 40), top = L.filter((id, i) => i < 6 || worry.includes(id)), more = L.filter(id => !top.includes(id));
@@ -452,7 +452,7 @@ function familyCard(s) {
   const sibs = (D.sibs || []).filter(x => x.alive);
   const law = s.realm && s.realm.laws ? C.LAWS.succession.opts[s.realm.laws.succession || "eldest"].name.toLowerCase() : "eldest child";
   return `<div class="card" ${kids.length&&kids.length<=3 ? "data-keep=1":""}><h2>Your family <span class="pill">Generation ${D.gen}</span></h2>${tryRow}
-    ${BL.sealChoices(s).some(o=>/^(wardship|duty|homecoming|tutor|audit)/.test(o.key))?`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Family"><b>Household duties</b><span>Open family decisions · free</span></button>`:""}
+    ${BL.sealChoices(s).some(o=>/^(wardship|duty|homecoming|tutor|audit)/.test(o.key))?`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Family">${waxOf(s)}<b>Household duties</b><span>Open family decisions · free</span></button>`:""}
     ${D.regent?.mandate?`<p class="ledger-note">${esc(BL.regentLedger(D.regent.mandate))}</p>`:""}
     ${D.regent ? `<p class="small" style="color:var(--warn);margin:0 0 6px">${esc(D.regent.who)} rules as regent until you come of age.</p>` : ""}
     <p class="tiny dim" style="margin:0 0 6px">When you die, or step down once they are grown, you go on as your heir: the one you name, or by your law (${esc(law)}) ${lawH ? `: now ${esc(lawH.name)}` : ""}. A passed-over child may resent it. ${s.origin ? "Only an heir who knows the secret keeps the Hollow." : ""}</p>

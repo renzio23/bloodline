@@ -31,6 +31,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0): while a Queen has the crown, everything said about the crown says Queen (`BL.crownWord`). Books of the past keep the word that was true then.
 - 23 Dec 2026 (7.0): an invisible ring makes small pills 44 px to a finger. Don't grow the pill, and don't add a smaller one.
 - 23 Dec 2026 (7.0): the board's odds on big outnumbered jobs looked wrong in three samples and right in three others. Left alone: measure twice on fresh lives before changing a number that's shown.
+- A band nobody rides to stops at three times what the place could raise (at most 20,000 over it). It grew for ever, and a neglected keep could never be won back. Twenty to thirty seasons of neglect to get there, so no ordinary reign changes.
+- On a busy Home (three things waiting or more) the chapter is one line; with four, it waits in the Chronicle and the room is a little lower. Nothing else moves.
 
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.
