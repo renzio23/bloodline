@@ -48,11 +48,13 @@ const WHY = {
   writ: () => "You had the King's leave, in writing.",
   beside: (s, h, o) => `You stood up beside House ${HN(o.who)}.`,
   lords: () => "Your own lords asked for this one.",
+  empty: (s, h, o) => `The throne's empty. You've claimed it, and they're for ${o.who}.`,
+  side: (s, h, o) => `You've declared for ${o.who}, and they haven't.`,
   none: (s, h, o) => o.id ? `You wanted ${hm(o.id)}. They hadn't done anything.` : "They hadn't done anything."
 };
 C.WAR_WHY = Object.keys(WHY);
 // reasons other people would call a reason
-const FAIR = ["lost", "asked", "friend", "liege", "writ", "beside", "lords", "pledge"];
+const FAIR = ["lost", "asked", "friend", "liege", "writ", "beside", "lords", "pledge", "empty", "side"];
 B.whyFair = y => !y || !y.yours || FAIR.includes(y.k);
 // what could fairly be said for marching on them today, if anything
 B.yourCause = function (s, h, id) {
@@ -62,6 +64,9 @@ B.yourCause = function (s, h, id) {
   const a = z.asks[h]; if (a && a.ans === "no" && a.id && s.turn - a.at <= 12) return { k: "asked", id: a.id };
   const w = s.realm.aiwars.filter(w => w.includes(h)).map(w => w[0] === h ? w[1] : w[0]); if (w.includes(s.realm.liege)) return { k: "liege", who: s.realm.liege };
   const f = w.find(x => C.HOUSES[x] && B.isAlly(s, x)); if (f) return { k: "friend", who: f };
+  // v6.0.0: an empty throne, and you've said who should have it (a claimant's march used to be put down to wanting the keep)
+  const K = s.crown, S = K && K.vacant ? K.succ : null, on = S && K.backing && S.claims[K.backing] ? Object.keys(S.claims).find(c => c !== "you" && S.claims[c].house === h) || S.backers[h] : null;
+  if (on && on !== K.backing && S.claims[on]) return { k: K.backing === "you" ? "empty" : "side", who: S.claims[K.backing === "you" ? on : K.backing].name.replace(/,.*$/, "") };
   return { k: "none", id: id || null };
 };
 B.blame = function (s, h, k, o) {

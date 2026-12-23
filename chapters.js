@@ -41,7 +41,7 @@ const AMB = {
   ],
   crown: [
     ["accord","Win royal confirmation",s=>s.seals&&Object.values(s.seals.rights).some(c=>c.royal||c.great)?yes(Object.values(s.seals.rights).some(c=>c.confirmed)):null],
-    ["acclaim", "Houses who'd name you King", s => { if (s.title >= 6) return null; const n = BL.acclaimNeed(s, 4); return [Math.min(n, BL.acclaimers(s).length), n]; }],
+    ["acclaim", "Houses who'd give you the crown", s => { if (s.title >= 6) return null; const n = BL.acclaimNeed(s, 4); return [Math.min(n, BL.acclaimers(s).length), n]; }],
     ["kingsreach", "Take Kingsreach", s => yes(s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you")],
     ["sovereign", "Raise a sovereign", s => s.origin && BL.sovOwned ? yes(BL.sovOwned(s).length > 0) : null],
     ["thrive", "Lands that prosper (70 on average)", s => BL.prosOf ? [Math.min(70, Math.round(avgPros(s))), 70] : null]
@@ -75,7 +75,8 @@ BL.chapAmbitions = function (s, ch) {
 };
 BL.chapPinned = function (s) {
   const A = BL.chapAmbitions(s), ch = CH(s) && CH(s).cur; if (!A.length) return null;
-  return A.find(a => a.id === (ch && ch.pin) && !a.done) || A.find(a => !a.done) || null;
+  return A.find(a => a.id === (ch && ch.pin) && !a.done) || (s.crown && s.crown.succ && s.crown.backing === "you" && A.find(a => a.id === "kingsreach" && !a.done))   // v6.0.0: while you're fighting for the throne, that's what the page talks about
+    || A.find(a => !a.done) || null;
 };
 BL.chapPin = function (s, id) { const ch = CH(s) && CH(s).cur; if (!ch) return ""; ch.pin = id; return ""; };
 const nameOf = (s, kind) => kind === "tide" && s.dark && s.dark.kind && C.TIDES && C.TIDES[s.dark.kind] ? C.TIDES[s.dark.kind].name.replace(/\b(?!of\b|your\b)\w/g, x => x.toUpperCase()) : C.CHAPTERS[kind].name;

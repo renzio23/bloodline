@@ -876,6 +876,7 @@ const DONE = {
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*[.,]\s*/, "").replace(/:\s*\./g, ".").trim();   // v2.8.24: a gain of nothing at the start (". The clerk writes...") or after a colon
 BL.clean = clean;
+const aTac = k => `${/^[aeiou]/i.test(C.TACTICS[k].name) ? "an" : "a"} ${C.TACTICS[k].name.toLowerCase()}`;
 const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1");   // "the" and then a name that starts with "the"
 const up1 = t => t.replace(/^(["“]?)([a-z])/, (m, q, c) => q + c.toUpperCase());
 
@@ -1282,11 +1283,11 @@ BL.battleSetup = function (s, cmd, val) {
   if (cmd === "tactic") { const o = BL.tacticOptions(s).find(x => x.id === val); if (o && o.ok) b.tYou = val; }
   else if (cmd === "scout" && !b.scouted) {
     b.scouted = 1;
-    if (chance(s, 0.45 + s.hero.stats.cunning * 0.025 + (b.them.gen < 3 ? 0.1 : 0) + (s.companies.some(c => ctr(c, "scout")) ? 0.12 : 0))) { b.known = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem].name.toLowerCase()}. True numbers: ${fmt(b.start.them)}.`); }
+    if (chance(s, 0.45 + s.hero.stats.cunning * 0.025 + (b.them.gen < 3 ? 0.1 : 0) + (s.companies.some(c => ctr(c, "scout")) ? 0.12 : 0))) { b.known = 1; b.log.push(`Your scouts got close. ${b.tThem === "fabian" ? "They mean to keep out of your reach" : `They'll fight in ${aTac(b.tThem)}`}. True numbers: ${fmt(b.start.them)}.`); }
     else b.log.push("Your scouts came back with nothing useful.");
   }
   else if (cmd === "withdraw") { b.phase = "done"; b.result = "declined"; b.log.push("You refuse the fight and march away."); finishBattle(s, b); }
-  else if (cmd === "begin") { b.phase = "r1"; b.round = 1; b.log.push(`You form up in a ${C.TACTICS[b.tYou].name.toLowerCase()}.`); }
+  else if (cmd === "begin") { b.phase = "r1"; b.round = 1; b.log.push(b.tYou === "fabian" ? "You keep out of their reach." : `You form up in ${aTac(b.tYou)}.`); }
 };
 BL.roundChoices = function (s) {
   const b = s.pending; if (!b || b.type !== "battle" || !/^r/.test(b.phase)) return [];

@@ -54,9 +54,10 @@ BL.houseHist = hist;
 function teachHeads(s) {
   if (!s.realm) return;
   for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F) continue; const h = F.find(p => p.role === "head" && !p.dead), K = s.crown;
-    if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && !K.vacant && K.king) C.HOUSES[k].head = K.king.name; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
+    if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && K.king) C.HOUSES[k].head = !K.vacant && !K.succ ? K.king.name : K.heir && !K.heirDead ? K.heir : h && !h.king ? `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}` : C.HOUSES[k].head; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
     if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
 }
+BL.teachHeads = teachHeads;
 // the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
 function syncRoyals(s) {
   const K = s.crown, F = s.realm.houses.caddoc && s.realm.houses.caddoc.fam; if (!K || !F) return;

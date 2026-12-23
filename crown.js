@@ -170,7 +170,7 @@ BL.crownSeason = function (s) {
 function throneSeason(s) {
   const K = s.crown, R = s.realm;
   if (s.title >= 6) return;
-  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; s.queue.unshift("king_dies"); }
+  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; if (BL.teachHeads) BL.teachHeads(s); s.queue.unshift("king_dies"); }
   const S = K.succ;
   if (S) {
     S.left--;
@@ -250,7 +250,7 @@ BL.becomeKing = function (s, self) {
   for (const h in C.HOUSES) {
     const W = R.houses[h]; const hs = BL.houseHoldings(s, h); if (!hs.length) continue;
     if (W.war && W.op < -20) continue;  // still in arms against you
-    for (const id of hs) { const r = R.hold[id]; r.liege = "you"; if (!r.lord) { const nm = C.HOUSES[h].head.replace(/^King /, "Lord ").replace(/^Queen /, "Lady "); r.lord = { name: nm, sex: /^Lady /.test(nm) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: C.HOUSES[h].name, banner: C.HOUSES[h].banner, head: h }; } r.lord.op = clamp(40 + W.op / 2, 10, 70); r.lord.kneeled = h; }
+    for (const id of hs) { const r = R.hold[id]; r.liege = "you"; if (!r.lord) { const nm = C.HOUSES[h].head.replace(/^(King|Prince) /, "Lord ").replace(/^(Queen|Princess) /, "Lady ").replace(/^(\w+ \w+)$/, `$1 ${C.HOUSES[h].name}`); r.lord = { name: nm, sex: /^Lady /.test(nm) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: C.HOUSES[h].name, banner: C.HOUSES[h].banner, head: h }; } r.lord.op = clamp(40 + W.op / 2, 10, 70); r.lord.kneeled = h; }
     BL.markHead(s, h); BL.endWar(W); W.truce = s.turn + 8;
   }
   const lady = s.hero.sex === "f";

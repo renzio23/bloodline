@@ -189,7 +189,7 @@ BL.armySetup = function (s, b, o) {
   b.perks = P; b.champPow = cm.reduce((a, m) => a + BL.champWorth(m), 0);
   b.morale.you += Math.round(8 * (P.steady || 0) + 4 * (P.loyal || 0));
   if (P.veteran) b.you.gen = Math.min(10, b.you.gen + Math.round(P.veteran));
-  if (P.scout && !b.known && chance(s, Math.min(0.9, 0.5 * P.scout))) { b.known = 1; b.scouted = 1; b.log.push(`Your scouts got close. They'll fight in a ${C.TACTICS[b.tThem] ? C.TACTICS[b.tThem].name.toLowerCase() : "line"}. True numbers: ${fmt(b.start.them)}.`); }
+  if (P.scout && !b.known && chance(s, Math.min(0.9, 0.5 * P.scout))) { b.known = 1; b.scouted = 1; b.log.push(`Your scouts got close. ${b.tThem === "fabian" ? "They mean to keep out of your reach" : `They'll fight in ${C.TACTICS[b.tThem] ? (/^[AEIOU]/.test(C.TACTICS[b.tThem].name) ? "an " : "a ") + C.TACTICS[b.tThem].name.toLowerCase() : "a line"}`}. True numbers: ${fmt(b.start.them)}.`); }
   const co2 = cm.filter(m => m.w < 1);
   if (co2.length) b.log.push(`${co2.map(m => m.name).join(" and ")} ride${co2.length === 1 ? "s" : ""} with the army.`);
 };
