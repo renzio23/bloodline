@@ -486,8 +486,8 @@ const ACT = {
   hunt(s, o) { startHunt(s, o.lair || Object.keys(s.lairs).find(k => s.lairs[k] === 1), o.party || 0); },
   drill(s, o) {
     const t = o.tactic; if (!t || !s.tactics[t]) return;
-    const J = BL.jobCos(s), cos = (J || s.companies).filter(c => drillable(c, t)); let cost = 0;
-    for (const c of cos) { c.drills[t] = 1; cost += Math.ceil(c.men * 0.3 * (ctr(c, "drillmaster") ? 0.5 : 1)); }
+    const J = BL.jobCos(s), cos = (J || s.companies).filter(c => drillable(c, t)), cost = BL.drillCost(s, cos);
+    for (const c of cos) c.drills[t] = 1;
     s.gold = Math.max(0, s.gold - cost);
     say(s, cos.length ? `You drilled ${cos.map(c => c.name).join(", ")} in the ${C.TACTICS[t].name.toLowerCase()}. ${cost ? `-${fmt(cost)} gold.` : ""}` : `None of your companies can drill the ${C.TACTICS[t].name.toLowerCase()}.`);
     if (cos.length) { for (const c of cos) c.xp += 0.5; addGen(s, 6); }
@@ -586,6 +586,7 @@ BL.recruit = function (s, type, n, coId, force) {
 };
 const drillable = (c, t) => { const k = C.UNITS[c.type].cls; return (t === "shieldwall" || t === "pass" || t === "rotation") ? k === "inf" : (t === "hammer" || t === "envelop") ? (k === "inf" || k === "cav") : t === "feigned" ? k === "cav" : t === "longbow" ? k === "arch" : (t === "oblique" || t === "pikering") ? k === "inf" : t === "night" ? (k === "inf" || k === "cav") : false; };
 BL.drillable = drillable;
+BL.drillCost = (s, cos) => cos.reduce((a, c) => a + Math.ceil(c.men * 0.3 * (ctr(c, "drillmaster") ? 0.5 : 1)), 0);
 BL.renameCompany = (s, id, name) => { const c = s.companies.find(x => x.id === id); if (c && name) c.name = String(name).slice(0, 32); };
 BL.disband = (s, id) => { s.companies = s.companies.filter(c => c.id !== id); };
 BL.mergeCompany = (s, from, into) => {
@@ -1461,12 +1462,13 @@ function lose(side, frac, r) { for (const u of side.units) if (!u.hero && !u.bac
 function endBattle(s, b, res, pursue) {
   b.phase = "done"; b.result = res;
   if (res === "won") {
+    const horse = b.you.units.some(u => !u.hero && C.UNITS[u.type] && C.UNITS[u.type].cls === "cav" && u.men > 0), dead = b.summoned && !b.you.units.some(u => !u.hero && u.men > 0);   // v7.0.0: "You ride them down", with nobody on a horse
     const butcher = pursue && (s.companies.some(c => ctr(c, "butcher")) || (b.perks && b.perks.butcher));
     const chase = 0.08 * Math.min(1, shareOf(b.you, "cav") / 0.25) * (pursue ? 2 : 1)   // v1.4: horse runs down the beaten
       + (b.summoned && b.hRole ? 0.1 * Math.min(1, b.hRole.ghShare / 0.2) : 0);   // v1.5: ghouls never tire of the chase
     lose(b.them, rf(s, 0.08, 0.15) + (pursue ? rf(s, 0.12, 0.22) : 0) + (butcher ? 0.05 * Math.max(1, (b.perks && b.perks.butcher) || 0) : 0) + chase); lose(b.you, rf(s, 0, 0.015));
-    if (butcher) { s.infamy += 1; b.log.push("Your butchers ride down the fleeing without mercy."); }
-    const but = ((b.rounds[b.rounds.length - 1] || {}).x || 0) <= -0.1 ? "But they've had enough: they" : "They"; b.log.push(`${but} break and run.${pursue ? " You ride them down." : ""}`);   // v5.7.0: a last round they won, and still ran
+    if (butcher) { s.infamy += 1; b.log.push(`Your butchers ${horse ? "ride" : "cut"} down the fleeing without mercy.`); }
+    const but = ((b.rounds[b.rounds.length - 1] || {}).x || 0) <= -0.1 ? "But they've had enough: they" : "They"; b.log.push(`${but} break and run.${!pursue ? "" : horse ? " You ride them down." : dead ? " The dead go after them, and don't get tired." : " You go after them on foot, as far as the men can run."}`);   // v5.7.0: a last round they won, and still ran
   } else if (res === "lost") {
     const back = b.you.units.find(u => u.back), hurt = rf(s, 0.08, 0.16) + 0.08 * Math.min(1, shareOf(b.them, "cav") / 0.25);   // v5.3.1: a reserve that never fought covers the rest
     lose(b.you, hurt * (back ? 0.4 : 1)); b.log.push(`${((b.rounds[b.rounds.length - 1] || {}).x || 0) >= 0.1 ? "But your men have taken too much, and the" : "Your"} line breaks. Men run for their lives.`);

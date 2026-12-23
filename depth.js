@@ -656,7 +656,7 @@ ev({ id: "hunt_boar", valid: s => !!s.dep, title: "The boar",
   after: (s, h, r) => r === "won" ? `The boar dies on your spear. Your guest won't stop talking about it. ${h.gain(s, { renown: 3 })}.` : `It gores your horse and you go down hard. ${h.gain(s, { hp: -10 })}.` });
 ev({ id: "guild_demand", valid: s => !!(s.dep && s.dep.guilds[arg(s)]), title: s => `The ${C.GUILDS[s.dep.guilds[arg(s)]].name.toLowerCase()} of ${hm(arg(s))}`,
   text: s => `The masters of the ${C.GUILDS[s.dep.guilds[arg(s)]].name.toLowerCase()} come to you in their best robes. They want ${pick(s, ["a monopoly on the river trade", "their dues halved", "the right to try their own in their own court", "a seat at your table"])}. If not, they'll close their workshops.`,
-  choices: s => [{ t: "Grant it", hint: "150 gold a year in lost dues, but they love you.", go(s2) { s2.gold = Math.max(0, s2.gold - 150); return "They thank you and go back to work, richer."; } },
+  choices: s => [{ t: "Grant it", hint: `${Math.min(150, s.gold)} gold in lost dues, once, and the workshops stay open.`, go(s2) { s2.gold = Math.max(0, s2.gold - 150); return "They thank you and go back to work, richer."; } },
     { t: "Refuse", go(s2) { s2.dep.strike = arg(s2); return `${hm(arg(s2))}'s workshops close for a season. No rents from it this time.`; } },
     { t: "Revoke their charter", go(s2) { delete s2.dep.guilds[arg(s2)]; return "You take back the charter. They'll remember."; } }] });
 const LOAN = s => s.dep.loans.find(l => l.id === +arg(s));

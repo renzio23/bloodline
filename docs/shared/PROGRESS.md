@@ -16,7 +16,9 @@
 - [x] The realm map: painted land at four zooms, rivers and wild places named, war, season and the Gloam on it, what happened where, and standing on the ground at any place (`atlas.js`, `art-land.js`, `art-seats.js`, `art-ground.js`, `marks.js`).
 - [x] Battles: the field on the battle page with the orders on it, a film of every battle told from its record alone, siege walls, the Chronicle's old battles too (`film.js`, `art-field.js`, `stage.js`, `tests/battle.js`).
 - [x] Home: a painted room for wherever you live, read from the purse and the keep; mourning; the travelling chest; the family tree and a page a life; what lasts, for late wealth (`art-rooms.js`, `keepsake.js`, `ui-family.js`, `lasting.js`, `tests/homeart.js`).
-- [ ] Ceremonies and sound - [ ] The quiet pass - [ ] Release candidate and independent review
+- [x] Ceremonies and sound: nine moments of a life painted from its own facts, the whole page the first time and a strip after, one tap and never a timer; the sound of a place, made in the browser, a few seconds at a time (`moments.js`, `art-rites.js`, `ui-rites.js`, `tests/moments.js`, `tests/ceremony.js`).
+- [~] The quiet pass. Done in it: the consistency hunt (`HUNT.md`). Left: page lengths on the biggest save, scenes heard before, tourneys and house talks, words on Home and Realm, the look of the same thing everywhere.
+- [ ] Release candidate and independent review
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).

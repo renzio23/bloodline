@@ -3,11 +3,11 @@
 Renzio, 23 Dec 2026, from five minutes as king on a save carried through several updates: five things are wrong, assume many more. Fix these, then hunt every bug of the same kinds over the whole game, in new lives **and** old saves. No release without his "push it".
 
 ## Found by him (confirm each cause first)
-- [ ] 1. **Watch commander.** `BL.watchReplace` takes 100 gold for a random person and hides whether they're honest. A few named candidates: skill, background, what's known or rumoured of their honesty. Reopening mustn't reroll them for free.
-- [ ] 2. **Embertide vanishes.** A beaten Starbearer joins the Pillars (`bonds.js` `joinLegend`) with random arms while `crown.blades.embertide.at` stays "starcrest"; only the legend page hard-codes it. He brings the real blade and every page agrees. Check every way he can join, leave or die.
-- [ ] 3. **The Red Spear vanished after an offered seat.** In `legend_free` a refusal (about 1 in 5) is easy to miss and permanent. Make the outcome unmistakable and recorded. A legend who accepts mustn't retire the next season, or be said to have served "years" when he hasn't.
-- [ ] 4. **Legends still the King's Crownguard after you're crowned.** `kw_kneel` comes 1 to 4 seasons late and `changeSeason` skips it if `kc.house` was never set. Settle it at the coronation, and once for old saves.
-- [ ] 5. **The Red Spear carries a sword.** `newLegend` sets `l.spear`, `BL.armsOf` ignores it and hashes the name; `joinWall` puts the epithet in the name, so the weapon changes again. Store a legend's weapon once and carry it through every role: legend, free, Pillar, duel, battle champion, tournament, gift, death. It agrees with the epithet, the deed, the spear mark and how they fight: every named legend, every generated epithet.
+- [x] 1. **Watch commander.** `BL.watchReplace` takes 100 gold for a random person and hides whether they're honest. A few named candidates: skill, background, what's known or rumoured of their honesty. Reopening mustn't reroll them for free.
+- [x] 2. **Embertide vanishes.** A beaten Starbearer joins the Pillars (`bonds.js` `joinLegend`) with random arms while `crown.blades.embertide.at` stays "starcrest"; only the legend page hard-codes it. He brings the real blade and every page agrees. Check every way he can join, leave or die.
+- [x] 3. **The Red Spear vanished after an offered seat.** In `legend_free` a refusal (about 1 in 5) is easy to miss and permanent. Make the outcome unmistakable and recorded. A legend who accepts mustn't retire the next season, or be said to have served "years" when he hasn't.
+- [x] 4. **Legends still the King's Crownguard after you're crowned.** `kw_kneel` comes 1 to 4 seasons late and `changeSeason` skips it if `kc.house` was never set. Settle it at the coronation, and once for old saves.
+- [x] 5. **The Red Spear carries a sword.** `newLegend` sets `l.spear`, `BL.armsOf` ignores it and hashes the name; `joinWall` puts the epithet in the name, so the weapon changes again. Store a legend's weapon once and carry it through every role: legend, free, Pillar, duel, battle champion, tournament, gift, death. It agrees with the epithet, the deed, the spear mark and how they fight: every named legend, every generated epithet.
 
 ## Hunt by kind
 A. Stale world: after a crowning, abdication, succession, marriage, death, a house falling or a keep changing hands, every page, title, office, oath and scene agrees.
@@ -20,10 +20,34 @@ G. No two pages with different facts about the same thing.
 H. An offer's promised result happens.
 
 ## How
-- [ ] An automatic check for A, B, C, D and G, every season over many long lives (kings and heirs too) and over all old saves.
-- [ ] Then play as a sellsword, a lord, a king and a second-generation heir, reading every screen.
+- [x] An automatic check for A, B, C, D and G, every season over many long lives (kings and heirs too) and over all old saves.
+- [x] Then play as a sellsword, a lord, a king and a second-generation heir, reading every screen.
 - Every real bug gets a test that fails before the fix. No test is weakened. Causes, not symptoms. No new systems, balance changes or removed features.
 - Old saves: repair only what the save proves. Keep the weapon a person visibly has unless it contradicts who they are; never swap one the player gave.
 - [ ] A report at the end: found, fixed, left alone and why.
 
-## Log (what, cause, test)
+## The checks (run them again after any change to people, names, blades or offices)
+- `node tests/truth.js`: 42 checks, one per bug found. `ROOT=dir` runs it on another version; 40 of the 42 fail on the version before the hunt.
+- `node tools/truthcheck.js [lives] [seasons]` (`LORD=1`, `FROM=n`, `SAVES=saves`): kinds A, B, C, D and G after every season. In the gate.
+- `node tools/blindcheck.js [lives] [seasons]`: kind E, what a button took without saying so. `KEPT=1`: kind H, whether the numbers on a button happen.
+- Kind F has no machine: every screen read as a sellsword, a lord, a king and a child heir.
+
+## Found and mended (what, cause)
+**People.** The weapon, build and height came from the name on the page, so a knighthood, an epithet or a new job changed them (`BL.nameKey`, `BL.carry`, `BL.legendKit` in `people.js`). A captain made councillor or Pillar lost years, sword rank, wounds. Lieutenants and veterans never aged. Two of your people could share a name. A rider from the lists could be hired twice. A champion of the lists joined with another weapon than the realm's page gave. A knighthood ended a marriage and wiped a yard record, both kept by name (`BL.sameFolk`). A size that scared the enemy was read from the name.
+**Leaving.** Veterans, hired officers, agents and Pillars could go without a word. Everyone who goes is said and in the Chronicle (`BL.whoLeft`, `BL.legendsLeft`).
+**Blades.** A blade went "home, whoever carried it is gone" when its captain had only changed jobs. Embertide was in two places.
+**The crown and the realm.** White cloaks knelt a year late or never. Legends served houses with no hall. What you knew about a dead lord still worked on the next one. Whoever led against you could be a lord who had sworn to you, or died.
+**Words the save contradicts.** The Book of the Dead made up lives for people you knew: your wife was "a hedge knight", a champion you cut down "died of a fever". Oswin the Barrow-King could be destroyed twice, once while he was your marshal. A five-year-old ruler was knighted for holding a line, knighted others and was credited with battles. "You ride them down" with no horses. "0 against 1,526" when only the dead fought. Pillars "rode" in the deep Hollow. A councillor of your own blood "was lost on a mission" and was home. A battle in the last season of a chapter was in two chapters. Castle descriptions named owners of year 1.
+**Buttons.** About 70 hints added where a choice took something and didn't say so. 36 scenes took "210 gold" from a purse with 63 in it and gave you all of it: now paid in full or refused. The watch commander's candidates.
+
+## Left alone, and why
+- Two people who already share a name in an old save: nothing in the save says which should change.
+- Years a lieutenant didn't age in an old save: nothing says how many.
+- Old Chronicle lines stay as they were written, wrong or not.
+- What a house thinks of you and what its lord does are two numbers on purpose; both are labelled.
+- The Chronicle and the house book disagree where you chose to write a lie.
+- Scenes with a surprise that costs little (under about 4 renown or half a percent of your gold) keep it.
+
+## For Renzio to look at
+- Councillors over 72 and officers over 64 now go home (one in four a year). They used to serve for ever, because they never aged.
+- Brought in with it: a payment you can't afford is greyed out with the reason, where you used to pay what you had.

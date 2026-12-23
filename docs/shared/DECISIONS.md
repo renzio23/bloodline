@@ -90,6 +90,10 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0): **the chest holds one thing for each generation**, picked by rule from the family record (`keepsake.js`), stored as written, worth nothing. The player never chooses it.
 - 23 Dec 2026 (7.0): **late wealth goes into what lasts** (`lasting.js`): new stone, fields won, graves, blades, one gift to a child, the first hall. Paid once, no upkeep, no way of making more, never asked for. Income wasn't cut. A quiet reign that uses it ends with about two years' income in the chest; one that doesn't still piles it up, and that's allowed.
 - 23 Dec 2026 (7.0): the family tree runs the ruling line straight down the left, with the others branching right, at one size of text: it scrolls, and never shrinks to fit.
+- 23 Dec 2026 (7.0): **a moment has the whole page once in each life**, then a strip. One tap goes on, never a timer, and it's remembered for each ruler, so an heir gets their own.
+- 23 Dec 2026 (7.0): **who somebody is never comes from the name on the page** (`people.js`). Weapon, build, height and what's kept about them hang on the first name they had and move with them (`BL.carry`). New code that gives a person a new job calls it.
+- 23 Dec 2026 (7.0): a scene's price is paid in full or the button is refused with the reason. Losses and taxes say what they'll really take.
+- 23 Dec 2026 (7.0): councillors over 72 and officers over 64 go home, one in four a year, and say so (they'd never aged before). Renzio to look at.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.

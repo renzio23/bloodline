@@ -13,13 +13,14 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. **Ceremonies and sound** (Home, the chest, the tree and what lasts are done).
-2. **The quiet pass, with `HUNT.md` inside it:** Renzio's five finds of 23 Dec and the hunt for every bug of the same kinds. Must be finished before the release candidate.
+1. ~~Ceremonies and sound~~ done.
+2. **The quiet pass.** The consistency hunt inside it is done (`HUNT.md`: checks, found, left alone). Next: page lengths with `v3.2.9-lord-2` (drill, contracts, Pillars and blade pages over 1,266 px), then `length.js` with that save in its default list and an empty allowance list; scenes heard before (`tools/echo.js 4 160 5`); tourneys and house talks (`tools/scenesim.js 6 160 7`); words on Home and Realm; "Still to draw".
 3. The release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, ceremonies and the hunt**: `truth` 42 (40 of them fail on the version before), `moments` 18, `ceremony` 197 at 390 and 360; `truthcheck` 68 new lives and 66 old saves, 0 finds; `blindcheck KEPT=1` about 2,000 promises pressed; all 49 rule tests, 40 fuzz lives (+ 40 as a lord), 66 old saves, 0 errors.
 - **7.0, Home**: all 47 rule tests (`lasting` 15, `keepsake` 17, `facts` 38); 24 phone suites (`homeart` 152 checks at 390 and 360); page lengths on 7 saves; 160 fuzz lives and 66 old saves, 0 errors; 3 lives play the same as before but for the chest. A quiet rich reign that spends on what lasts ends with about two years of income (median pile 221,821 against 597,957 without; income untouched). Somebody who had never seen the game put five homes in order of money from the pictures alone, 5 of 5, the penniless king fourth. `frozen` found a real crash (leaving a battle before its art had arrived): mended, tested in `tests/replay.js`.
 - **7.0, battles**: all 45 rule tests (`tests/battle.js`: 200 to 400 battles against their films); 22 phone suites and page lengths on 7 saves; 140 fuzz lives and 66 old saves, 0 errors; 4 lives play the same as before battles but for what the record now keeps. Slowed four times the film steps itself down and holds 34 to 40 frames a second. Somebody who had never seen the game told five battles apart without words, 5 of 5.
 - **7.0, the realm map**: all 44 rule tests; `tests/geography.js` 21, `facts` 29, `marks` 12, `worldmap` 54, `painter` 23; 18 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 6 lives play the same as before the map but for the marks it keeps. Somebody who had never seen the game matched 8 of 8 unlabelled close views to their provinces and named every ruler at Fit. Slowed four times: the map opens in 0.2 s once the game has had a few seconds, 2.4 to 4 s straight from a cold start (the old map shows meanwhile), no painting step over 45 ms.
