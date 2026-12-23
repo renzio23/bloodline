@@ -11,14 +11,13 @@ since: 2026-12-23T05:11Z
 
 ## Exact next task
 **6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. A, B and C are built and Gate 1 passed (`GATES.md`). D is built (`lists.js`, `hearth.js`). E is built and being checked (`pledge.js`: "Who's coming", the council, what each house promises and does). In this order:
-1. Two errors that random lives hit now and then, both listed under "Half done".
-2. Finish checking E: every rule test, `fuzz 40` twice, `play.js saves saves`, then the phone suites `darkness realm ui court depth tales replay living crown`, `frozen`, and the new pages at 360 px.
-3. Tick D1 to D7 and E1 to E8 in `LIVING_REALM.md`, each only with its evidence.
-4. Gate 2: the five reigns again (as in `GATES.md`), eight seasons each on the phone, judged by somebody who didn't build it.
-5. Stage F.
+1. Finish checking E: every rule test, `fuzz 40` twice, `play.js saves saves`, then the phone suites `darkness realm ui court depth tales replay living crown`, `frozen`, and the new pages at 360 px.
+2. Tick D1 to D7 and E1 to E8 in `LIVING_REALM.md`, each only with its evidence.
+3. Gate 2: the five reigns again (as in `GATES.md`), eight seasons each on the phone, judged by somebody who didn't build it.
+4. Stage F.
 
 ## Last tests (23 Dec 2026)
-- 6.0 stages D and E, up to `17e3bba` and the masons after it: all rule tests; `tests/pledge.js` 30; fuzz 80 + LORD 160 lives, 1 error, then 160 more, 0 errors; 66 old saves twice, 1 error each time (see "Half done"); full phone suite on D (`2a5fe16`) passed after three fixes; `length` on 7 saves.
+- 6.0 stages D and E, up to `17e3bba` and the masons after it: all rule tests; `tests/pledge.js` 30; fuzz 80 + LORD 160 lives, 1 error, then 160 more, 0 errors; 66 old saves twice, 1 error each time. Both kinds of error are found, fixed and tested (`tests/region.js`, `tests/reign.js`): a house tied to yours by a child's match when you've no spouse, and a scene whose every answer costs more than you have; full phone suite on D (`2a5fe16`) passed after three fixes; `length` on 7 saves.
 - Relay: `sh tools/relaytest.sh`, 80 checks on a pretend repository.
 - 6.0 stages B and C: all rule tests; `living` phone test at 390; `crowncheck` 62 realms unmoved; 66 old saves at `05a0b71`; fuzz 56 lives, 0 errors. `length`, `frozen` and most phone suites not run since stage C.
 - 6.0 stage A: `tests/standing.js` 15, all other rule tests, `crowncheck check` against 5.7 (62 realms, nothing moved), 66 old saves, fuzz 80 lives + LORD 80, 0 errors. Phone tests not yet run on it.
@@ -35,10 +34,8 @@ since: 2026-12-23T05:11Z
 - A hopeless job (strength under 0.8 of theirs) still shows "clears about" 15-25% too high. The chance beside it is right.
 
 ## Half done
-- `rn_back` (`reign.js`): one old save (`v1.8.2-9`) once ended in "stuck pending event". Six more tries were clean. Find out whether it's a loop or just a long queue.
-- `region.js:234` (`realmSeason`): one error in about 200 random lives, the start of its message not kept. Run `LORD=1 fuzz` and keep the whole trace.
-- D and E aren't ticked in `LIVING_REALM.md` yet. New tools and tests (`lists hearth pledge`, `listsim`, `pledgesim`, `campaigns`) aren't in `CLAUDE.md`'s list yet.
-- Reviewer findings from Gate 1 still open: some lines repeat between reigns; a winning king can't dictate the peace; calling one lord's banners takes too many taps; small text slips.
+- D and E aren't ticked in `LIVING_REALM.md` yet.
+- Reviewer findings from Gate 1 still open: some lines repeat between reigns. (Mended since: terms for a war you're winning, one lord's banners in two taps, a lord who's been fighting alone too long.)
 
 ## Tests still to run on 6.0
 Phone suites since `17e3bba` (all of them), `frozen`, `crowncheck`, `LAND=lists` pacing, `scenesim`, Gate 2, and the whole of stage F's gate. Never tried: a real iPhone or Safari.

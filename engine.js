@@ -1826,14 +1826,18 @@ function openEvent(s, full) {
 }
 function evChoices(s, e) {
   const ch = typeof e.choices === "function" ? e.choices(s, H) : e.choices;
-  return ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t), hint: c.hint ? BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
+  const L = ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t), hint: c.hint ? BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
+  // v6.0.0: a scene never keeps you in it because you can't afford any of the answers
+  if (L.length && !L.some(c => c.ok)) L.push({ i: L.length, t: "You can't do any of that", hint: "It goes by without you.", ok: true, why: "", out: 1 });
+  return L;
 }
 BL.choose = function (s, i) {
   const p = s.pending; if (!p || p.type !== "event") return;
   if (p.result != null) { pop(s); settle(s); return; }
   const e = EVMAP()[p.id]; s.evArg = p.arg || [];
   const ch = (typeof e.choices === "function" ? e.choices(s, H) : e.choices).filter(c => !c.show || c.show(s, H));
-  const c = ch[i]; if (!c) return; if (c.req && c.req(s, H)) return;
+  const c = ch[i]; if (!c) { const o = p.choices.find(x => x.i === i); if (o && o.out && !evChoices(s, e).some(x => x.ok && !x.out)) { pop(s); settle(s); } else p.choices = evChoices(s, e); return; }
+  if (c.req && c.req(s, H)) { p.choices = evChoices(s, e); return; }   // what you could afford when it opened, you may not be able to now
   const depth = s.stack.length;
   let res = "";
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }

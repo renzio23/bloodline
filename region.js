@@ -106,7 +106,7 @@ function family(s, z, p) {
   const h = hold(s, C.PROVINCES[p].seat).liege; if (!C.HOUSES[h] || h === "you" || B.houseStand(s, h) !== "free" || s.title >= 5) return; const q = headP(s, h); if (!q) return;
   if (z.left && (s.turn - z.left.at > 12 || z.left.h !== h)) delete z.left; if (z.left) return; const seen = z.fam || (z.fam = {}), a = ageP(s, q), key = h + ":" + q.name;
   if (seen[key] || !fond(s, h)) return;
-  if (a < 16) z.left = { k: "child", h, p, who: q.name, at: s.turn }; else if (a >= 48 && B.isAlly(s, h) && B.spouse(s).since != null && s.turn - B.spouse(s).since >= 6 && chance(s, 0.12)) z.left = { k: "will", h, p, who: q.name, at: s.turn, heir: (((s.realm.houses[h].fam || []).find(x => x.role === "heir" && !x.dead)) || {}).name || "" }; else return;
+  if (a < 16) z.left = { k: "child", h, p, who: q.name, at: s.turn }; else if (a >= 48 && B.isAlly(s, h) && (B.spouse(s) || {}).since != null && s.turn - B.spouse(s).since >= 6 && chance(s, 0.12)) z.left = { k: "will", h, p, who: q.name, at: s.turn, heir: (((s.realm.houses[h].fam || []).find(x => x.role === "heir" && !x.dead)) || {}).name || "" }; else return;
   seen[key] = s.turn; if (!s.queue.includes("region_family")) s.queue.push("region_family");
 }
 ev({ id: "region_family", valid: s => { const L = Z0(s).left; return !!L && !L.yes && s.title === 4; }, title: s => Z0(s).left.k === "child" ? "The big chair" : "Silver, province, dogs",
