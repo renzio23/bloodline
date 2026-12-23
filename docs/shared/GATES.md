@@ -74,3 +74,18 @@ The two natural deaths were found by trying different dice for the same winter. 
 - Names of one region said in another; "0 men and 5,000 levies"; the same words for four guards in a row, for souls just gone, and for people who come back.
 
 **Left alone, on purpose.** A quiet, rich crown still piles up gold (Adela 627,000). Prices and incomes are out of bounds for 6.0. It's the first thing to look at after it.
+
+## F3, a hostile read (23 Dec 2026): SELF-REVIEW, independent review still open
+
+By the session that took over after stage E. It built none of D or E, but it mended a lot since, so this isn't an independent review. Renzio said "push it" knowing the review was the session's own. Astra's review is still wanted.
+
+| The complaint | Tried against it | Verdict |
+|---|---|---|
+| A crown leaves you powerless | 5.7 and 6.0 rulers side by side: seasons with nothing in them 12% then, 1% now; unasked scenes 9.0 a year then, 6.2 now | holds |
+| You must attack a neighbour to rise | twelve lives on each road alone; nine of 12 became lords with no fight over 150 men | holds |
+| Wars start for no reason | a cause is written before every war, over every source (`tests/cause.js`) | holds |
+| Kneeling wipes a house out | 62 coronations, 5-6 houses with a voice a generation later | holds |
+| The Gloam is a number | **rejected at first:** a ruler who broke it quickly wasn't offered the crown, 4 crowned of 40 against 18 in 5.7 | mended, 20 of 40 |
+| It breaks if you live oddly | **rejected at first:** a rival rode up to the gate of a lord with no home, and the scene crashed; the fuzz printed it but didn't count it | mended, tested |
+
+**Weak spots left in.** Tournaments and the council talks are most of what a busy auto-player sees; a person can skip them. Rich quiet reigns pile up gold. `hh_supper`, `hh_table`, `witch_meet`, `hh_honour` and `adv_peril` could use more tellings. A ruler with no child has no brother or sister to follow them. No real iPhone or Safari was tried.

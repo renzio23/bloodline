@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "5.7.0";
+BL.VERSION = "6.0.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -877,7 +877,7 @@ const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*[.,]\s*/, "").replace(/:\s*\./g, ".").trim();   // v2.8.24: a gain of nothing at the start (". The clerk writes...") or after a colon
 BL.clean = clean;
 const aTac = k => `${/^[aeiou]/i.test(C.TACTICS[k].name) ? "an" : "a"} ${C.TACTICS[k].name.toLowerCase()}`;
-const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1");   // "the" and then a name that starts with "the"
+const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]?) \.(?=\s|$)/g, "$1").replace(/(^|[^\d,.])1 (year|season|day|battle)s\b/g, "$11 $2");   // "the" and then a name that starts with "the"
 const up1 = t => t.replace(/^(["“]?)([a-z])/, (m, q, c) => q + c.toUpperCase());
 
 /* ---------- dungeons ---------- */

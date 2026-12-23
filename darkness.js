@@ -99,10 +99,12 @@ function initDark(s) {
 function ebb(s, old) {
   if (BL.nthEbb) BL.nthEbb(s);
   const D = s.dark; D.tide = (D.tide || 0) + 1; D.last = D.kind || "grey"; D.kind = null;
-  D.broken = 0; D.come = 0; D.host = 0; D.host0 = 0; D.council = 0; D.turnWarned = 0; D.credit = Math.round((D.credit || 0) * 0.3);
+  D.broken = 0; D.come = 0; D.host = 0; D.host0 = 0; D.share = 0; D.council = 0; D.turnWarned = 0; D.credit = Math.round((D.credit || 0) * 0.3);
   D.quiet = s.turn; D.at = s.turn + (old ? ri(s, 16, 60) : ri(s, 40, 88)); D.risen = 0; D.grumble = 0; D.brink = 0; D.lost = 0;
 }
 BL.gloamEbb = ebb;
+// v6.0.0: whose war it was. Battles won, and the share of the host you broke yourself: counting battles alone, whoever brought the realm together and won in two years was never offered its crown
+BL.northPart = s => (s.dark.credit || 0) + Math.round(C.SAVIOUR * 1.35 * Math.min(1, s.dark.share || 0));
 BL.initDark = initDark;
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initDark(s); };
@@ -383,6 +385,7 @@ X.CHAIN.gloam = function (s, res, b) {
     const met = b.start.them, H0 = D.host, iron = BL.gcIron && BL.gcIron(s); D.st.won++; D.host = w.how === "all" ? 0 : Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : iron ? 0.8 : 0.6) + Math.max(0, met - killed) * 0.2 + D.host * 0.02));
     say(s, w.how === "all" ? `There isn't any more of it.` : `That's ${fmt(H0 - D.host)} fewer. There are ${fmt(D.host)} left${D.host0 ? `, of the ${fmt(D.host0)} that came` : ""}.`); if (w.id) dlog(s, `Won at ${hm(w.id)}: ${fmt(H0)} down to ${fmt(D.host)}.`);
     D.credit += 3 + Math.min(9, Math.round(killed / 500));   // v5.5.0: this line had been swallowed by the comment above it since v2.8.30: winning battles earned no name
+    if (D.host0) D.share = (D.share || 0) + (H0 - D.host) / D.host0;   // v6.0.0: how much of it you broke yourself (see BL.northPart)
     if (w.how === "retake" && D.fallen.includes(w.id)) BL.retake(s, w.id, "by your hand");
     if (w.how === "defend") say(s, `${hm(w.id)} stands. ${cap(C.DARK_NAME)} pulls back into the north to gather again.`);
     if (b.summoned && !(s.crown && s.crown.revealed) && !D.revealAsked && D.credit >= 12) { D.revealAsked = 1; s.queue.push("gloam_reveal"); }
@@ -540,7 +543,7 @@ ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `$
       chron(s2, `${cap(C.DARK_NAME)} was broken.`, true);
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
-      if (credit >= C.SAVIOUR && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
+      if (BL.northPart(s2) >= C.SAVIOUR && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
       BL.afterBurial(s2);
       if(s2.seals?.aid?.tide===D.tide)s2.seals.aid.due=true;
       const n = D.tide; ebb(s2); if (BL.tideGeneral) BL.tideGeneral(s2, D.last);   // v1.8.13: its general can be faced, and raised
