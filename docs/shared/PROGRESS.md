@@ -8,11 +8,11 @@
 - [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
 - [x] **5.3.0 to 5.6.0**: released together as 5.6.0 (`72a8d24`), 22 Dec 2026.
 
-## 6.0 The Living Realm (in progress; stages, checks and gates in `LIVING_REALM.md`)
+## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).
 - [x] B: roads to land without the war (`grants.js`), High Lord without a seat (`region.js`), who saw grave work (`traces.js`), why wars start and end (`cause.js`).
 - [x] C: your word (`reign.js`), and Gate 1 (`GATES.md`).
-- [x] D: tourneys, home, people, fewer unasked scenes. - [x] E: council, Gloam, dawn, Gate 2. - [ ] F: whole-game checks and the candidate.
+- [x] D: tourneys, home, people, fewer unasked scenes. - [x] E: council, Gloam, dawn, Gate 2. - [x] F: whole-game checks; the independent review is still open.
 
 ## 5.2.1 (released 22 Dec 2026)
 - [x] A debt bought back and sealed can't be sold again (`debts.js`).

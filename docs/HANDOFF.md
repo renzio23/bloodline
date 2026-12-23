@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v6.0.0 • The Living Realm (candidate, not released; built 23 Dec 2026)
+## v6.0.0 • The Living Realm (released 23 Dec 2026)
 Lordship without a war, a crown that has something to do, tournaments, a home, and a Gloam where you can name who came. Roadmap with the evidence for each line: `docs/shared/LIVING_REALM.md`. Playtests: `docs/shared/GATES.md`. Save schema stays at 2; old saves load and carry on. Prices and incomes unchanged.
 **The realm stays alive**
 - A great house that kneels stays a house: it lends, marries, quarrels, advises and rises again (`standing.js`). In 5.7 a coronation took seven houses with a voice down to none. Money, men and command don't move (`tools/crowncheck.js`, 62 realms).
@@ -17,6 +17,9 @@ Lordship without a war, a crown that has something to do, tournaments, a home, a
 **The Gloam**
 - Seven houses, each its own bargain. Belief, goodwill and means are three things. A promise says who, what, where and when; heirs keep it or don't; afterwards the list is read out (`pledge.js`).
 **Found by playing** (Gate 2 and F1): see `GATES.md`. Fight odds now say what they count on; a ruler's death reads as three parts; a claim to an empty throne is a cause for war; kings aren't talked to like captains.
+**Last fixes before release**: whoever breaks the Gloam in a short war is offered its crown again (`BL.northPart`: battles, and the share of the host you broke); nobody comes to ride at the gate of a lord with no home (it crashed the scene).
+**Numbers**: 40 lives to season 160 crowned 18 on 5.7 and 20 on 6.0. Ruling, 5.6-6.2 unasked scenes a year (5.7: 8.7-9.0), and 1% of seasons with nothing in them (5.7: 12%).
+**Open**: Astra's independent review. The last review was the builder's own.
 **Left alone on purpose**: quiet, rich reigns still pile up gold (up to 627,000 in one long test). Not tried: a real iPhone or Safari.
 **Tools**: `tools/onefile.js OUT.html` puts the whole game in one file, to play a candidate without deploying it.
 

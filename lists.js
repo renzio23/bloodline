@@ -103,7 +103,7 @@ X.ACT.lists = function (s) { const c = B.listsOn(s); if (!c || c.why || c.kind =
 function begin(s, c) { const t = T(s); t.went = s.turn; if (c.kind !== "barn") t.had = { kind: c.kind, name: c.name || "Your tourney", disc: c.disc, at: c.at, h: c.h, n: c.n, yearly: c.yearly }; regs(s); t.cur = Object.assign({}, c, { field: null, br: [], rd: 0, st: "open", who: me(s), y: s.year, i: (t.i = (t.i || 0) + 1), beat: [], mine: "", lines: [] }); delete t.cur.why; if (c.kind !== "own" || c.yearly) t.cur.field = draw(s, t.cur); X.openEvent(s, c.kind === "own" && !c.yearly ? "ty_host" : "ty_open"); }
 
 // one ride behind the barn with somebody who's come a long way for it (hearth.js). It's between the two of you
-B.listsMeet = function (s, r) { const t = T(s), p = rider2(r); p.r = Math.round(rate(s, p, "joust") * 10) / 10; t.cur = { kind: "barn", name: "behind the barn", disc: "joust", at: B.hearth ? B.hearth(s).id : B.seatOf(s), n: 2, field: [p], br: [], st: "open", who: me(s), y: s.year, i: (t.i = (t.i || 0) + 1), beat: [], mine: "", lines: [] };
+B.listsMeet = function (s, r) { if (B.hearth && !B.hearth(s)) return "There's no barn to go behind."; const t = T(s), p = rider2(r); p.r = Math.round(rate(s, p, "joust") * 10) / 10; t.cur = { kind: "barn", name: "behind the barn", disc: "joust", at: B.hearth ? B.hearth(s).id : B.seatOf(s), n: 2, field: [p], br: [], st: "open", who: me(s), y: s.year, i: (t.i = (t.i || 0) + 1), beat: [], mine: "", lines: [] };
   const c = t.cur; c.field.push({ k: YOU, name: me(s), sex: s.hero.sex, r: youR(s, "joust"), you: 1, age: s.hero.age }); c.mine = YOU; c.me = 1; c.st = "on"; c.hp0 = s.hero.hp; c.w0 = s.hero.wounds || 0; seed(s, c); step(s, c); };
 
 /* ================= yours ================= */
