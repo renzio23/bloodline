@@ -375,10 +375,11 @@ ev({ id: "farm_family", cd: 12, when: s => s.hero.bg === "farmhand" && s.gold >=
   choices: [{ t: "Send 20 gold", go(s, h) { return `${h.gain(s, { gold: -20, renown: 1 })}. They'll eat this winter.`; } }, { t: "You can't spare it", go: () => "You burn the letter." }] });
 
 /* ================= Lord Vane and the road to land ================= */
+const knows = s => !!(s.land && s.land.tr && (s.land.tr.done || []).length);   // v6.0.0: you've already done {him} a turn, face to face
 ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitation to {patronHold}",
-  text: "{patron} has heard of your company. {He} invites you to dine at {patronHold}.",
+  text: s => !knows(s) ? "{patron} has heard of your company. {He} invites you to dine at {patronHold}." : `{patronShort} has had you at {patronHold} often enough, on {his} business. This time you're asked to come in by the front, and there's a place laid.`,
   choices: [
-    { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `{patronShort} laughs at your stories and remembers your name. ${h.gain(s, { renown: 5 })}.`; } return "You spill wine on {his} steward. {He} forgets you by morning."; } },
+    { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `{patronShort} laughs at your stories${knows(s) ? ", and tells them one of {his}, about you. It's nearly right" : " and remembers your name"}. ${h.gain(s, { renown: 5 })}.`; } return knows(s) ? "You spill wine on {his} steward. {He} says it's all right. {He} says it twice." : "You spill wine on {his} steward. {He} forgets you by morning."; } },
     { t: "Decline politely", go: () => "Lords can wait." }
   ] });
 ev({ id: "vane_war", force: 1, cd: 2, when: s => T(s) === 3 && s.renown >= 120 && root.BL.men(s) >= 500 && !s.flags.vaneWar && !s.flags.landWon && (!s.flags.vaneRetry || s.turn >= s.flags.vaneRetry), w: 50, title: "{patronShort}'s war",
