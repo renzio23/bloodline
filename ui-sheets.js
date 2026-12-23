@@ -86,7 +86,7 @@ function sheetHearth(s) {
     ${T.length ? fold("hhwall", `<span class="hrow" style="width:100%"><span class="grow"><b>On the wall, and about the place</b></span><span class="pill">${T.length}</span></span>`, more("hhthings", T.map(t => li(`${esc(t.t)}.${t.y ? ` <span class="dim">Year ${t.y}</span>` : ""}`)), 8), "row-fold") : `<p class="small muted">There's nothing on the walls yet. It's quite a good wall.</p>`}
     ${kids.length ? fold("hhdoor", `<span class="hrow" style="width:100%"><span class="grow"><b>The kitchen door</b></span><span class="pill">${M.length} mark${M.length === 1 ? "" : "s"}</span></span>`, kids.slice(-8).map(n => li(`<b>${esc(n)}</b> <span class="muted">${M.filter(m => m.n === n).map(m => `at ${m.a}`).join(", ")}</span>`)).join(""), "row-fold") : ""}
     ${D.length ? fold("hhdays", `<span class="hrow" style="width:100%"><span class="grow"><b>Nights people still talk about</b></span><span class="pill">${D.length}</span></span>`, D.slice(0, 8).map(d => li(`${esc(d.t.replace(/\.$/, ""))}: ${esc(d.how)}. <span class="dim">Year ${d.y}</span>`)).join(""), "row-fold") : ""}`;
-  return `<h2>${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(BL.hearthLine(s))}</p>${ptabs("hearth", [["night", C1.length ? `Tonight · ${C1.length}` : "Tonight", night], ["people", "People", people], ["house", "The house", house]], { first: "night" })}${close}`;
+  return `<h2>${esc(H.name)}</h2>${H.mine && !H.dead ? `<div class="room in">${roomPic(s, homeFacts(s, "hearth"), H.name)}</div>` : ""}<p class="small muted" style="margin:0 0 8px">${esc(BL.hearthLine(s))}</p>${ptabs("hearth", [["night", C1.length ? `Tonight · ${C1.length}` : "Tonight", night], ["people", "People", people], ["house", "The house", house]], { first: "night" })}${close}`;
 }
 // v6.0.0: the lists. What's on, how you've done, who you keep meeting, and the roll of your own
 function sheetLists(s) {
@@ -356,6 +356,7 @@ function renderSheet(name) {
   else if (name === "land") h = sheetLand(s);
   else if (name === "lists") h = sheetLists(s);
   else if (name === "hearth") h = sheetHearth(s);
+  else if (name === "chest") h = sheetChest(s);
   else if (name === "table") h = sheetTable(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);

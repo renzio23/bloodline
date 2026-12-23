@@ -13,12 +13,13 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. **Battles.** Nearly done: `film.js` (the script, from the record alone), `art-field.js` (paints a moment of it), `stage.js` (the stage on the battle page, the Chronicle and "What happened here", orders on the field), siege walls and `tests/battle.js` are in and work. Left: `tests/replay.js` for the stage, the other phone suites, a reader who has never seen it, short films for lords sent out and tourney melees. `engine.js` keeps a little more of each new battle (`filmOf`: season, who chased whom, van, reserve, walls, and per round the dead called up, a duel, turncoats, a feint). The old drawn replay (`map.js`) stays: it is what Simple pictures shows.
-2. Then home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
+1. **Home.** The home page, the chest, the family tree and what wealth looks like (read the brief's HOME part, and the family tree's drawing). Not started. Battles are done: `film.js` (script), `art-field.js` (paint), `stage.js` (page); `map.js` keeps the plain replay for Simple pictures.
+2. Then ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, battles**: all 45 rule tests (`tests/battle.js`: 200 to 400 battles against their films); 22 phone suites and page lengths on 7 saves; 140 fuzz lives and 66 old saves, 0 errors; 4 lives play the same as before battles but for what the record now keeps. Slowed four times the film steps itself down and holds 34 to 40 frames a second. Somebody who had never seen the game told five battles apart without words, 5 of 5.
 - **7.0, the realm map**: all 44 rule tests; `tests/geography.js` 21, `facts` 29, `marks` 12, `worldmap` 54, `painter` 23; 18 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 6 lives play the same as before the map but for the marks it keeps. Somebody who had never seen the game matched 8 of 8 unlabelled close views to their provinces and named every ruler at Fit. Slowed four times: the map opens in 0.2 s once the game has had a few seconds, 2.4 to 4 s straight from a cold start (the old map shows meanwhile), no painting step over 45 ms.
 - **7.0, weapons**: all 42 rule tests; `tests/facts.js` 21, `tests/steelart.js` 15, `tests/painter.js` 21; 12 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 24 lives play the same as before the weapons but for one mended bug (below).
 - **7.0, the painter**: `tests/painter.js` 17 checks; weapon strips paint in 12 ms steps at most with the processor slowed four times; menu opens in the same time as 6.0.
