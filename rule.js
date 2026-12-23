@@ -194,7 +194,7 @@ BL.realmSeason = function (s) { _rs2.apply(this, arguments); try { deadGarLost(s
 BL._evmap = null;
 /* ---------- v3.1.3 (Renzio): the year past. Once a year, a card of what went on without you: your Wardens' work, betrothals
    kept or broken, the children you raised by hand, fear fading, the dead on your walls. State: s.rule.yr (this year),
-   s.yearCard (shown once, cleared by the card's Continue). ---------- */
+   s.yearCard (v7.0.0: behind "The year past" in the season report, all spring; the next year's takes its place). ---------- */
 const YR = s => { const R = RU(s); return R.yr || (R.yr = { notes: [], w: {}, hand: {} }); };
 BL.yearNote = (s, k, t) => { try { const Y = YR(s); if (Y.notes.length < 30) Y.notes.push({ k, t }); } catch (e) { /* never breaks a season */ } };
 BL.yearWarden = (s, id, what, name, q) => { try { const W = YR(s).w, o = W[id] || (W[id] = { n: name, q, clr: 0, rode: 0 }); o[what]++; o.n = name; } catch (e) { } };

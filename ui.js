@@ -580,17 +580,28 @@ function digestStrip(s) {
   return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
 function seasonDigest(s) {
+  const go = lineDoors(s);
   const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)));
   const li = x => x.t != null ? `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}">${paintLine(x.t)}</li>` : `<li class="${x.items.every(y => /^\[SYSTEM\]/.test(y)) ? "sys" : ""}"><details class="grp" data-n="${x.n}"><summary><b>${esc(x.label)}</b>${x.sum ? `: ${paintLine(x.sum)}` : ""}</summary>${x.items.map(y => `<p>${paintLine(y)}</p>`).join("")}</details></li>`;
   const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
   return `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
     ${L.from ? digestStrip(s) : ""}
-    ${D.top.length ? `<div class="lt-sec">What matters</div><ul class="lt-log dg-top">${D.top.map(li).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}
+    ${D.top.length ? `<div class="lt-sec">What matters</div><ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(x.t)}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
     ${topics ? `<div class="lt-sec">Everything else</div>${topics}` : ""}`;
 }
 // v2.0.0: groupLines and lineSum moved to digest.js
 const groupLines = BL.groupLines, lineSum = BL.lineSum;
 // one grouped line as HTML; f(t) draws a single line's text
+/* v7.0.0: a line that matters is a door. It opens the battle, the person or the place it's about, and otherwise the page where that kind of thing lives.
+   The people and places are Find anyone's own list, so a line never knows of somebody you couldn't look up */
+const LINE_PAGE = { war: `data-a="goto" data-t="army" data-v="forces"`, money: `data-a="sheet" data-s="treasury"`, family: `data-a="goto" data-t="court" data-v="family"`, court: `data-a="goto" data-t="court" data-v="lords"`, growth: `data-a="goto" data-t="hero" data-v="you"` };
+const lineDoors = s => { let L = null; const at = (t, n) => { const i = t.indexOf(n); return i >= 0 && !/[\wÀ-ÿ]/.test(t[i + n.length] || " ") && !/[\wÀ-ÿ]/.test(t[i - 1] || " ") ? i : -1; };
+  return t => { t = String(t); const k = BL.digestTopic(t), B = batsOf(s, "day"), W = isNightLine(t) && hasNight(s) ? batsOf(s, "night") : B;
+    if (W.length && (W.some(b => t.includes(b.name)) || /^(Victory|Defeat|Retreat) at /.test(t))) return `data-a="batopen" data-v="${W === B ? "day" : "night"}"`;
+    L = L || findPeople(s); let best = null; for (const p of L) if (p.name && p.name.length > 3) { const i = at(t, p.name); if (i >= 0 && (!best || i < best.i || i === best.i && p.name.length > best.p.name.length)) best = { i, p }; }
+    return best ? best.p.a : k === "war" && B.length ? `data-a="batopen" data-v="day"` : k === "dark" ? hasNight(s) ? `data-a="goto" data-t="army" data-v="hollow"` : `data-a="ledgeropen"` : s.title >= 4 || !/^(court|family|money)$/.test(k) ? LINE_PAGE[k] || `data-a="ledgeropen"` : `data-a="ledgeropen"`; }; };
+const yearDoor = s => s.yearCard && s.season === 0 ? `<button class="link small" data-a="yearopen">The year past ›</button>` : "";
+const topHtml = (s, D) => { const go = lineDoors(s); return D.top.map(g => g.t == null ? groupHtml(g, esc, "fade") : `<button class="linego fade${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}" ${go(g.t)}><span>${esc(g.t)}</span><i aria-hidden="true">›</i></button>`).join(""); };
 const groupHtml = (g, f, cls = "") => g.t != null ? `<p class="${cls}${/^\[SYSTEM\]/.test(g.t) ? " sys" : ""}">${f(g.t)}</p>` : `<details class="grp ${cls}" data-n="${g.n}"><summary><b>${esc(g.label)}</b>${g.sum ? `: ${f(g.sum)}` : ""}</summary>${g.items.map(t => `<p class="${/^\[SYSTEM\]/.test(t) ? "sys" : ""}">${f(t)}</p>`).join("")}</details>`;
 // v1.8.43 (Renzio: "I barely feel any sense of direction"): the chapter you're in, and the ambition you're chasing
 // v5.7.0: chasing a title? What it takes, and how much of it you have, right under its name
@@ -873,7 +884,6 @@ function renderAll() {
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
-  if (S.yearCard && !V.sheet && !V.wantLedger) V.sheet = "year";   // v3.1.3: the year past, after the season's report
   if (BL.ariseNext && !V.sheet && BL.ariseNext(S)) V.sheet = "arise";   // v2.5.0: a jump in power stops the game for a moment (found at the season's end, after its report)
   if (V.sheet) { try { renderSheet(V.sheet); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
   sh.hidden = true; sh.innerHTML = ""; unlockScroll(); shownKey = "";
@@ -1039,7 +1049,8 @@ function handle(a, d, el) {
     case "sheet": if(d.s==="seal"){ V.sealShelf=d.shelf;V.sealSubject=d.subject; } V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "moment": { const m = momentHere(s); if (m) BL.momentShown(s, m); SFX.click(); changed({ keep: true }); return; }
-    case "yeardone": BL.yearCardDone(S); V.sheet = null; changed(); return;
+    case "yearopen": V.yearBack = V.sheet === "season" ? 1 : 0; V.sheet = "year"; rerender(); return;   // v7.0.0: it waits in the season report until spring is over; it used to stop the game
+    case "yeardone": V.sheet = V.yearBack ? "season" : null; V.yearBack = 0; rerender(); return;
     // v3.2.0: the proving ground
     case "yardopen": V.sheet = "yard"; V.yShow = 0; V.yPick = null; if (d.r) { V.yA = d.r; V.yB = null; } rerender(); return;
     case "ypick": V.yPick = d.k || null; rerender(true); return;
@@ -1065,7 +1076,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
+    case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;

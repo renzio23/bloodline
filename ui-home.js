@@ -20,7 +20,7 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
-    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "day")}</div>`;
+    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
     if (seasonBusy(s)) { h += rep; rep = ""; }   // this season's lines stay with the season; last season's go under it
   }
   // free actions: small tiles, no words beyond the name
@@ -483,7 +483,7 @@ function nightLog(s) {
   const L = (s.sys || []).concat((s.report || []).filter(Boolean)).filter(isNightLine), B = batsOf(s, "night");
   if (!L.length && !B.length) return "";
   const D = BL.digest(L), rest = D.topics.reduce((a, g) => a + g.n, 0);
-  return `<div class="card log nightbox"><h2>${seasonBusy(s) ? "Tonight so far" : s.repDate ? `Last night <span class="pill">${esc(s.repDate)}</span>` : "The night"}</h2>${D.top.map(g => groupHtml(g, esc, "fade")).join("") || `<p class="small dim" style="margin:0">Only fighting tonight.</p>`}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "night")}</div>`;
+  return `<div class="card log nightbox"><h2>${seasonBusy(s) ? "Tonight so far" : s.repDate ? `Last night <span class="pill">${esc(s.repDate)}</span>` : "The night"}</h2>${topHtml(s, D) || `<p class="small dim" style="margin:0">Only fighting tonight.</p>`}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "night")}</div>`;
 }
 function sheetBattles(s) {
   const half = V.batHalf || "day", B = batsOf(s, half).slice().reverse();

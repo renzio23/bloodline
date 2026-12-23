@@ -42,6 +42,7 @@ function findPeople(s) {
   for (const u of (BL.dbUniques ? BL.dbUniques(s) : [])) add(u.name, `${u.kind}, one of your dead`, `data-a="sheet" data-s="deadbook"`);
   // v3.0.4 (Renzio: "Tobias Orrin was not in Find anyone"): the Pillars who left, and your rivals
   if (BL.bookSync && s.court) for (const pg of BL.bookSync(s)) if (pg.end && !(s.court.wall || []).some(w => w.id === pg.id)) add(pg.name, `once of your Pillars: ${(pg.end.t || "gone").replace(/\.$/, "").toLowerCase()}`, `data-a="sheet" data-s="book"`);
+  for (const w of (s.dep && s.dep.witches) || []) if (w.known && w.status === "free") add(w.name, `a witch, near ${HNm(w.where)}`, go("court", "shadows"));   // v7.0.0
   for (const r of (s.dep && s.dep.rivals) || []) if (!r.done) add(r.name, "your rival (the ledger)", go("court", "shadows"));
   const seen = new Set(); return out.filter(x => { const k = x.name + "|" + x.role; if (seen.has(k)) return false; seen.add(k); return true; });
 }
@@ -982,5 +983,5 @@ function yearSheet(s) {
   const hRows = (Y.hand || []).map(k => `<b>${esc(k.n)}</b>: ${Object.entries(k.c).map(([kind, n]) => `${HK[kind] || kind} ${n === 1 ? "once" : n + " times"}`).join(", ")}.`).concat(notes("hand"));
   const body = sec("Your Wardens", wRows) + sec("Raised by your hand", hRows) + sec("Promises", notes("betroth")) + sec("The realm", notes("fear").concat(notes("dead")));
   return `<h2>The year past</h2><p class="small muted" style="margin:0 0 4px">Year ${Y.year}: what went on while you ruled.</p>${body}
-    <button class="btn primary center" data-a="yeardone" style="margin-top:14px"><b>Continue</b></button>`;
+    <button class="btn primary center" data-a="yeardone" style="margin-top:14px"><b>Back</b></button>`;
 }

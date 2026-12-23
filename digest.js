@@ -54,7 +54,7 @@ const WEIGHT = [
   [92, /\b(deserted|couldn't pay|could not pay|starv|famine|no food|riot|hostage|in .+'s cells|captured|taken prisoner)\b/i],
   [93, /\bis lost: .+ betrayed you\b/i],
   [82, /^Dispatch from .+ beaten (at|by) /i],
-  [90, /\b(born|twins|crowned|you are now|became (Lord|High Lord|King|Queen)|a new chapter|ambition fulfilled|is yours|kneels|knighted|knights you|rises again)\b/i],
+  [90, /\b(born|twins|is sixteen|word comes of|names? .+ a demon|crowned|you are now|became (Lord|High Lord|King|Queen)|a new chapter|ambition fulfilled|is yours|kneels|knighted|knights you|rises again)\b/i],
   [80, /\b[A-S] → [A-S]\b|\bis now (a|an|the)\b/],
   [74, /^(Defeat at|Retreat at)|\b(was beaten|were thrown back|nearly killed|badly wounded|went badly)\b/i],
   [66, /\b(tide is broken|broke the host|Victory at|victory)\b/i],

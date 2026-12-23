@@ -293,7 +293,7 @@ ev({ id: "hard_winter", cd: 8, when: s => s.season === 3 && root.BL.men(s) >= 20
 ev({ id: "lair_rumour", cd: 6, when: s => Object.keys(root.BLC.CREATURES).some(k => !s.lairs[k]), w: 1.4, title: "A rumour of a beast",
   text: "A trapper in the tavern swears he's seen something enormous in the hills.",
   choices: [{ t: "Ask where", go(s, h) { return h.lair(s) || "His directions make no sense."; } }, { t: "Ignore him", go: () => "Trappers lie." }] });
-ev({ id: "wolves_return", cd: 12, when: s => s.lairs.direwolves === 2, w: 1, title: "Wolves in Greywood",
+ev({ id: "wolves_return", news: 1, cd: 12, when: s => s.lairs.direwolves === 2, w: 1, title: "Wolves in Greywood",
   text: "A new pack of dire wolves has taken the old den in Greywood.", choices: [{ t: "Noted", go(s) { s.lairs.direwolves = 1; return "You can hunt them again."; } }] });
 ev({ id: "wounded_stranger", cd: 10, when: s => s.turn >= 2, w: 1, title: "A wounded stranger",
   text: "A man lies bleeding by the road, an adventurer by his gear.",
@@ -417,7 +417,7 @@ ev({ id: "starfall_song", once: 1, when: s => s.turn >= 16, w: 1.2, title: "A so
 ev({ id: "north_omen", once: 1, when: s => s.turn >= 24, w: 1, title: "A village gone",
   text: "Traders say a whole village beyond the Teeth is empty: doors open, fires cold, and tracks in the snow leading north. Too many tracks.",
   choices: [{ t: "Listen", go(s, h) { s.flags.omen = 1; h.chron(s, "Heard of a village beyond the Teeth emptied in a night."); return "Something is moving in the north. Not your problem. Not yet."; } }] });
-ev({ id: "great_houses", cd: 16, when: s => s.turn >= 8 && s.title < 4, w: 0.7, title: "News from beyond the hills",
+ev({ id: "great_houses", news: 1, cd: 16, when: s => s.turn >= 8 && s.title < 4, w: 0.7, title: "News from beyond the hills",
   text: s => `Merchants bring news of the great houses beyond the hills: marriages, feuds, ${!s.crown || s.crown.house === "caddoc" && !s.crown.vacant ? "a king who coughs blood" : "a king nobody's used to yet"}. None of it touches {region}. Yet.`,
   choices: [{ t: "Interesting", go: () => "" }] });
 
@@ -511,11 +511,11 @@ ev({ id: "unmasked", manual: 1, valid: s => N(s).trail >= 100,
       return `Nobody quite believes you. ${h.gain(s, { suspicion: 30, infamy: N(s).creed <= -30 ? 10 : 3 })}.`; } },
     { t: "Silence the witnesses", hint: "It works. It's also exactly what the rider would do.", go(s, h) { N(s).trail = 25; return `The stable boy and the widow are gone by morning. ${h.gain(s, { suspicion: 10, infamy: 8 })}.`; } }
   ] });
-ev({ id: "rider_offerings", once: 1, when: s => N(s).unlocked && N(s).legend >= 35 && N(s).creed >= 30, w: 3,
+ev({ id: "rider_offerings", news: 1, once: 1, when: s => N(s).unlocked && N(s).legend >= 35 && N(s).creed >= 30, w: 3,
   title: "Offerings on the road",
   text: s => `Bread, candles and a clay figure of a masked rider, left at a crossroads. The villages have started praying to ${N(s).name}.`,
   choices: [{ t: "Leave them be", go: (s, h) => `${h.gain(s, { food: 20 })}. The poor are on your side, if they only knew it.` }] });
-ev({ id: "rider_church", once: 1, when: s => N(s).unlocked && N(s).legend >= 60, w: 4,
+ev({ id: "rider_church", news: 1, once: 1, when: s => N(s).unlocked && N(s).legend >= 60, w: 4,
   title: s => `The Church names ${N(s).name} a demon`,
   text: s => `From every pulpit in {region}: ${N(s).name} is a creature of the pit, and anyone who shelters it will burn. The inquisitors have a new quarry, and it isn't you. Not by name.`,
   choices: [{ t: "Good", go(s, h) { N(s).trail = Math.min(100, N(s).trail + 10); return `The hunt for the rider sharpens (+10 trail), but eyes slide off you. ${h.gain(s, { suspicion: -8 })}.`; } }] });
