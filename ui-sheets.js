@@ -355,6 +355,7 @@ function renderSheet(name) {
   else if (name === "land") h = sheetLand(s);
   else if (name === "lists") h = sheetLists(s);
   else if (name === "hearth") h = sheetHearth(s);
+  else if (name === "table") h = sheetTable(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
