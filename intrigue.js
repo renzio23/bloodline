@@ -9,6 +9,8 @@ root.BLIN = 1;
 const HD = id => C.HOLDINGS[id];
 const hm = id => HD(id).name.replace(/^the /, "The ");
 const HN = h => C.HOUSES[h].name;
+// v6.0.0: a spy never has the name of somebody already in your house
+const fresh = s => { const all = JSON.stringify([s.dyn && s.dyn.wards, s.court && s.court.wall, s.companies && s.companies.map(c => c.captain)]); let n = ""; for (let i = 0; i < 6; i++) { n = `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`; if (!all.includes(n)) break; } return n; };
 const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
 const nm1 = n => n.replace(/^(Ser|Lord|Lady|Prince|Princess) /, "").split(" ")[0];
 
@@ -607,7 +609,7 @@ function intrigueSeason(s) {
     }
     // their spies in your court
     const hostile = Object.keys(C.HOUSES).filter(h => houseLive(s, h) && (R.houses[h].war || R.houses[h].op < -20) && !I.moles.some(m => m.house === h));
-    if (hostile.length && chance(s, 0.05 + hostile.length * 0.01)) { const h = pick(s, hostile); I.moles.push({ id: nid(s), house: h, since: s.turn, name: `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`, cover: pick(s, C.AGENT_COVERS) }); }
+    if (hostile.length && chance(s, 0.05 + hostile.length * 0.01)) { const h = pick(s, hostile); I.moles.push({ id: nid(s), house: h, since: s.turn, name: fresh(s), cover: pick(s, C.AGENT_COVERS) }); }
     for (const m of I.moles.slice()) {
       const p = BL.spouse(s), catchP = clamp(0.08 + (s.court && s.court.seats.spymaster ? BL.seatWork(s, "spymaster") * 0.035 : 0) + (p && p.focus === "shadows" ? BL.spouseSkill(s) * 0.02 : 0) + (BL.watcher && BL.watcher(s) ? 0.06 + BL.watcher(s).skill * 0.01 : 0), 0.05, 0.7);
       if (chance(s, catchP)) { I.st.moles++; I.moles = I.moles.filter(x => x !== m); s.queue.push("mole_caught:" + m.id); I.caught = I.caught || []; I.caught.push(m); }

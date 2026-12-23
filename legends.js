@@ -200,7 +200,7 @@ X.DONE.battleDuel = function (s, r, d) {
 // when a seat falls to you, its legend is free; when the crown changes hands, the King's Pillars kneel or scatter
 function changeSeason(s) {
   if (!s.legends || !s.realm) return;
-  for (const l of s.legends) if (l.alive && l.at.startsWith("h:")) { const H = C.HOUSES[l.at.slice(2)]; if (H && s.realm.hold[H.seat] && s.realm.hold[H.seat].liege === "you") free(s, l, `With ${H.name} fallen, ${l.name}, ${l.epithet}, has no lord.`); }
+  for (const l of s.legends) if (l.alive && l.at.startsWith("h:")) { const H = C.HOUSES[l.at.slice(2)]; if (H && s.realm.hold[H.seat] && s.realm.hold[H.seat].liege === "you") free(s, l, `With ${C.HOLDINGS[H.seat].name.replace(/^the /, "the ")} in your hands, ${l.name}, ${l.epithet}, has no lord.`); }
   const K = s.crown; if (!K) return;
   if (s.kc && s.kc.house !== K.house) {
     const was = s.kc.house; s.kc.house = K.house;

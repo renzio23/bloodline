@@ -16,7 +16,7 @@ C.CHAPTERS = {
   climb: { name: "The Climb", goal: "Ends when you hold land of your own." },
   land: { name: "Land", goal: "Ends when you're High Lord: by the castle, or by the word of the people who live round it." },
   crown: { name: "The Crown", goal: "Wear the crown, or keep your own court and defend the realm." },
-  reign: { name: "The Reign", goal: "Ends when your reign does." },
+  reign: { name: "The Reign", goal: "It runs as long as you do, unless the north comes first." },
   tide: { name: "The Tide", goal: "Ends when the tide breaks, or you do." }
 };
 const has = (s, f) => { try { return f(s); } catch (e) { return null; } };

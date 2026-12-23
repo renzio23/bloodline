@@ -479,7 +479,7 @@ C.WALLS = [{ name: "None", hold: 1, storm: 1 }, { name: "Palisade", hold: 2, sto
 C.TROUBLES = {
   bandits: { name: "Bandits", text: "Outlaws are robbing the roads near {h}.", enemy: "bandits", size: [0.25, 0.5], cut: 0.25 },
   raiders: { name: "Raiders", text: "Raiders are burning farms around {h}.", enemy: "raiders", size: [0.35, 0.7], cut: 0.35 },
-  rebel: { name: "A rebel lord", text: "{l} has stopped paying his dues and calls up his men at {h}.", enemy: "host", size: [0.8, 1], cut: 0.5 }
+  rebel: { name: "A rebel lord", text: ["{l} has stopped paying {his} dues and calls up {his} men at {h}.", "The gates of {h} are shut. {l} calls up {his} men, and says that they'll open for whoever comes after you.", "{l} has sent your charter back in two pieces, and calls up {his} men at {h}.", "Your tax man is home from {h} without his horse. {l} calls up {his} men."], enemy: "host", size: [0.8, 1], cut: 0.5 }
 };
 C.ORDERS = {
   crush: { name: "Crush them", desc: "Attack whatever the odds." },

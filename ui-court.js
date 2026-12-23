@@ -364,7 +364,7 @@ function sibRow(s, x) {
   if (x.landed || x.out || pil || s.title < 4) return `<p class="small" style="margin:3px 0"><b>${esc(x.name)}</b> <span class="muted">${st}</span></p>`;
   const G = BL.grantables ? BL.grantables(s).slice(0, 4) : [];
   const grant = G.length ? `<label class="lab">Grant ${x.sex === "f" ? "her" : "him"} a keep</label><p class="tiny dim" style="margin:0 0 4px">A cadet branch of your house: loyal, and grateful.</p>${G.map(id => `<button class="chip" data-a="sibgrant" data-id="${id}" data-who="sib:${x.id}" style="margin:0 6px 6px 0">${esc(HNm(id))}</button>`).join("")}` : "";
-  const kn = K && !x.knighted && !cand ? `<button class="btn" data-a="sibknight" data-id="${x.id}"><b>Knight ${x.sex === "f" ? "her" : "him"}</b><span>A candidate for your Pillars: kin swear at once.</span></button>` : cand ? `<p class="tiny dim" style="margin:4px 0">Knighted: among your Pillars' candidates.</p>` : "";
+  const kn = K && !x.knighted && !cand && BL.kidAge(s, x) >= 16 ? `<button class="btn" data-a="sibknight" data-id="${x.id}"><b>Knight ${x.sex === "f" ? "her" : "him"}</b><span>A candidate for your Pillars: kin swear at once.</span></button>` : cand ? `<p class="tiny dim" style="margin:4px 0">Knighted: among your Pillars' candidates.</p>` : "";
   return fold("sib-" + x.id, `<span class="small"><b>${esc(x.name)}</b> <span class="muted">${st}</span></span>`, `${wedBlock(s, x, false)}${grant}${kn}`);
 }
 // v3.1.0 (Renzio: "Raise your heir by hand")
@@ -526,7 +526,7 @@ function wildsCard(s) {
 // v5.5.0: who believes it, and what can be done before it comes
 function northRow(s) {
   if (!BL.nthOpen || !s.realm || s.title < 4 || !(BL.nthOpen(s) || BL.gloamActive(s))) return ""; const H = BL.voices(s), y = H.filter(h => BL.belief(s, h) >= 2).length, J = s.nth && s.nth.job;
-  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${H.length ? `${y} of ${H.length} great houses believe in it` : "No great house has a wall left but yours"}${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
+  return `<button class="btn" data-a="sheet" data-s="north" style="margin-top:8px"><b>${BL.gloamActive(s) ? "Who believes it" : "Before it comes"}</b><span>${H.length ? BL.gloamActive(s) ? `${y} of ${H.length} great houses believe it's their fight too` : `${y} of ${H.length} great houses believe in it` : "No great house has a wall left but yours"}${J ? ` · ${esc(J.who)}, back in ${Math.max(1, J.back - s.turn)}` : ""}</span></button>`;
 }
 function sheetNorth(s) {
   const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, Z = s.nth || { done: {} }, H = BL.voices(s).sort((a, b) => BL.belief(s, b) - BL.belief(s, a)), open = BL.nthOpen(s), who = BL.nthWho(s), w = who.find(p => String(p.id) === String(V.nthWho)) || who[0], pick = V.nthDo && C.NTH[V.nthDo] && !BL.nthWhy(s, V.nthDo) ? V.nthDo : null;

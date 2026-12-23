@@ -176,7 +176,8 @@ function startTrouble(s, id, kind) {
   const r = s.realm.hold[id], T = C.TROUBLES[kind];
   const men = kind === "rebel" ? Math.round(r.levy * rf(s, ...T.size)) : Math.max(30, Math.round(HD(id).levy * rf(s, ...T.size)));
   r.trouble = { kind, men, since: s.turn };
-  say(s, T.text.replace("{h}", hm(id)).replace("{l}", r.lord ? r.lord.name : "A lord"));
+  const tx = Array.isArray(T.text) ? T.text[(s.turn + Object.keys(s.realm.hold).indexOf(id)) % T.text.length] : T.text;
+  say(s, tx.replace("{h}", hm(id)).replace("{l}", r.lord ? r.lord.name : "A lord").replace(/\{his\}/g, r.lord && r.lord.sex === "f" ? "her" : "his"));
   news(s, `${T.name} at ${hm(id)}.`);
   if (r.liege === "you" && s.orders.troubles === "lord" && BL.autoSend(s, { kind: "trouble", id })) return;
   s.stop = s.stop || "trouble";
@@ -289,7 +290,7 @@ BL.muster = function (s) {
 const r_trouble = (s, id) => !!s.realm.hold[id].trouble;
 BL.musterTotal = s => BL.muster(s).reduce((a, m) => a + m.men, 0);
 function callBanners(s, pay, skip) {
-  const M = BL.muster(s), lines = [];
+  const M = BL.muster(s), lines = [], unpaid = [];
   for (const m of M) {
     if (skip && skip.includes(m.from)) { m.men = 0; m.answer = "home"; continue; }   // v2.8.10 (Renzio: "I should be able to choose which banners i want to call"): left home, no goodwill spent
     if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; lines.push(`${m.lord} came once paid (${fmt(m.cost)} gold).`); }
@@ -300,9 +301,10 @@ function callBanners(s, pay, skip) {
     else if (m.answer === "half") lines.push(`${m.lord} sent half ${L && L.sex === "f" ? "her" : /^Lady /.test(m.lord || "") ? "her" : "his"} strength.`);
     else if (m.answer === "away") { if (m.lord) lines.push(`${m.lord} is already in the field.`); }
     else if (m.answer === "shut") lines.push(m.lord ? `${m.lord} is shut in ${hm(m.from)}, besieged.` : `${hm(m.from)}'s levies are shut in behind its walls, besieged.`);
-    else if (m.answer === "busy") lines.push(`${m.lord} is fighting troubles at home.`);
-    else if (m.answer === "price" && !pay) lines.push(`${m.lord} wanted paying first. You didn't.`);
+    else if (m.answer === "busy") lines.push((s.realm.hold[m.from].trouble || {}).kind === "rebel" ? `${m.lord} is in revolt, and isn't coming.` : `${m.lord} is fighting troubles at home.`);
+    else if (m.answer === "price" && !pay) unpaid.push(m);
   }
+  if (unpaid.length) lines.push(unpaid.length < 3 ? `${unpaid.map(m => m.lord).join(" and ")} won't march without silver first, and stayed at home.` : `${unpaid[0].lord}, ${unpaid[1].lord} and ${unpaid.length - 2} more won't march without silver first (${fmt(unpaid.reduce((a, m) => a + m.cost, 0))} gold between them), and stayed at home.`);
   return { units: M.filter(m => m.men > 0).map(m => ({ name: m.name, type: "host", men: m.men, q: m.q, from: m.from, turn: m.op >= 100 ? 0 : m.turn })), lines };
 }
 BL.callBanners = callBanners;
@@ -714,6 +716,7 @@ BL.onBattleEnd = function (s, b) {
     if (enemyHouse && enemyHouse !== "you") { r.liege = enemyHouse; r.lord.op = 0; chron(s, `${r.lord.name} betrayed you in battle and went over to House ${C.HOUSES[enemyHouse].name}.`, true); news(s, `${r.lord.name} turns his cloak.`); }
     else { r.lord.op = 0; startTrouble(s, id, "rebel"); }
   }
+  { const T = (b.turned || []).filter(id => s.realm.hold[id] && s.realm.hold[id].lord); if (T.length && s.title >= 4 && !s.queue.some(q => /^lord_turned/.test(q))) s.queue.unshift("lord_turned:" + T[0] + ":" + (T[1] || "")); }   // v6.0.0: it was one line in a battle report
   if (!s.siege && !s.warp) for (const u of b.you.units) if (u.ally && u.from && s.realm.hold[u.from]) { const r = s.realm.hold[u.from]; r.levy = Math.max(0, r.levy - Math.max(0, (u.m0 || u.men) - u.men)); }
   const won = b.result === "won";
   for (const id of BL.sworn(s)) if (b.you.units.some(u => u.from === id)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + (won ? 4 : -4), 0, 100);
@@ -889,7 +892,7 @@ function campaignsTick(s) {
     }
     const realLoss = Math.round((r.levy / Math.max(0.01, 1 - lossY)) * lossY);
     const reported = honest ? realLoss : Math.round(realLoss * 0.55);
-    const lossTxt = `${fmt(reported)} men lost${honest ? "" : " (his count)"}`;
+    const lossTxt = `${fmt(reported)} men lost${honest ? "" : ` (${L.sex === "f" ? "her" : "his"} count)`}`;
     if (minder && !ward && chance(s, won ? 0.03 : 0.1)) { say(s, `${minder.name}, captain of ${co.name}, fell at ${L.name}'s side.`); chron(s, `${minder.name} fell beside ${L.name}.`); co.captain = BL.ownCo(co) && BL.weighty && BL.weighty(minder) ? null : BL.newCaptain(s, { traits: 1, bond: 25 }); if (!co.captain) { co.raise = 1; co.vacant = 1; } if (BL.officerFell) BL.officerFell(s, co, minder, `beside ${L.name}`); }
     else if (ward && chance(s, (won ? 0.02 : 0.06) * BL.swordGuard(ward))) { say(s, `${ward.name} of the Pillars fell at ${L.name}'s side.`); BL.wallFall(s, ward, `beside ${L.name}`); }
     else if (minder) bond(minder, won ? 5 : 2);

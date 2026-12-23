@@ -223,7 +223,7 @@ function afterPending(s) {
 }
 /* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
    back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
-const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "st_petition", "st_hierarch", "st_heavy", "kw_kneel", "hr_rival"]);
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "st_petition", "st_hierarch", "st_heavy", "kw_kneel", "lord_turned", "hr_rival"]);
 const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
 const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
 function waits(s, q) {
@@ -1497,7 +1497,7 @@ function finishBattle(s, b) {
     if (c && c.deed && BL.deedReward) { const service=BL.royalService(s,c);if(service)lines.push(service); const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
     if (b.start.them >= 200) s.flags.bigWin = 1;   // v2.8.13: 300 -> 200
     // prisoners
-    const pris = HH ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
+    const pris = HH || b.soulless ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
     if (pris > 0) {
       const pn = `${fmt(pris)} prisoner${pris === 1 ? "" : "s"}`;
       if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${pn}. ${gain(s, { gold: pris * 2 })}.`);

@@ -101,7 +101,7 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
   choices: [
     { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
       go(s, h) { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); return BL.minor(s) ? "" : "Then it's now."; } },
-    { t: "Pay them to go quiet", hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
+    { t: "Pay them to go quiet", show: s => !C.THREATS[TH(s).cur.id].foe.undead, hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
       go(s) { s.gold -= g(s, 20); const c = TH(s).cur; c.left = s.turn + 12; c.nx = s.turn + 12; return `The gold buys silence, for now. ${cap(C.THREATS[c.id].name)} will be back.`; } },
     { t: "Not yet", go(s) { return "You'll be stronger. You have to be."; } }],
   after(s, h, r, d) {
