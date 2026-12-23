@@ -1,6 +1,7 @@
 /* v7.0.0: what lasts. A house that's done well has more gold than it can use, and nowhere to put it. This is somewhere, and it's never needed:
    a place raised in new stone, a stone on a field you won, a grave worth walking to, gold on an old blade, one real gift to a child, the first
-   hall put back as it was. Each is paid once. Nothing here has an upkeep, brings gold in, or is ever asked for. Each leaves something you can
+   hall put back as it was. Each is paid once. Nothing here has an upkeep, is a way of making more (a lord who's pleased pays
+   a little better, and that's all), or is ever asked for. Each leaves something you can
    see (the map, the blade, the tree, the room) and a line saying who paid for it.
    State, all optional: hold.raised = { n, by: [{ n, w, f, d }], go: { n, left, w, f } }; mark.mon = { z, w, f, d }; an entry's tomb = { z, w, d, at }
    and got = [{ t, w, d }]; kid.gave = 1; a "gilt" or "gems" line on a blade's page; s.hh.kept = { w, f, d }. */
@@ -11,9 +12,9 @@ const HD = id => C.HOLDINGS[id], hm = id => HD(id) ? HD(id).name.replace(/^the /
 const by = s => ({ w: B.heroName(s), ...(s.hero.f ? { f: s.hero.f } : {}), d: B.date(s) }), fav = (s, n) => { if (s.pop && s.pop.fav != null) s.pop.fav = clamp(s.pop.fav + n, 0, 100); }, bond = (s, n) => { if (s.pop && s.pop.bond != null) s.pop.bond = clamp(s.pop.bond + n, -100, 100); };
 const L = C.LASTING = {
   place: [
-    { n: "New stone", yr: 1.5, min: 2000, t: 2, d: "The timber comes down and the stone goes up. The masons' children carry the water.", floor: 40, fav: 2, op: 8, ren: 3 },
-    { n: "Towers and a paved street", yr: 4, min: 8000, t: 4, d: "Water that comes to the house, and a gate you'd want to be seen riding through.", floor: 55, fav: 3, op: 12, ren: 8 },
-    { n: "The best in the realm", yr: 8, min: 24000, t: 6, d: "People will walk for a week to see it, and lie about having been.", floor: 70, fav: 5, op: 18, ren: 20 } ],
+    { n: "New stone", yr: 1.5, min: 2000, max: 30000, t: 2, d: "The timber comes down and the stone goes up. The masons' children carry the water.", floor: 40, fav: 2, op: 8, ren: 3 },
+    { n: "Towers and a paved street", yr: 4, min: 8000, max: 90000, t: 4, d: "Water that comes to the house, and a gate you'd want to be seen riding through.", floor: 55, fav: 3, op: 12, ren: 8 },
+    { n: "The best in the realm", yr: 8, min: 24000, max: 240000, t: 6, d: "People will walk for a week to see it, and lie about having been.", floor: 70, fav: 5, op: 18, ren: 20 } ],
   field: [
     { n: "A stone", c: 1500, d: "With the names cut in it, as many as would fit.", bond: 3, ren: 2, x: "A stone with the names cut in it" }, { n: "A pillar", c: 15000, d: "White, and tall enough to be sworn at by carters.", bond: 6, ren: 6, x: "A white pillar" },
     { n: "A tower with a lamp", c: 75000, d: "Somebody climbs up every night and lights it. You can see it from three other places.", bond: 10, ren: 15, x: "A tower, and a lamp that's lit every night" } ],
@@ -25,7 +26,7 @@ const L = C.LASTING = {
   hall: [ { n: "Put it back as it was", c: 9000, d: "The old beams, the old hearth, and the step everybody tripped on. They found the man who'd made it." } ]
 };
 const near = (s, id) => B.isFallen && B.isFallen(s, id) ? "It has fallen." : (s.realm.threats || []).some(t => t.id === id) ? "There's an army outside it." : (s.realm.hold[id].scar || 0) >= 0.1 ? "It's still mending." : "";
-B.raiseCost = (s, id, n) => { const o = L.place[n - 1]; return o ? Math.max(o.min, r100(B.steadyRent(s, id) * 4 * o.yr)) : 0; };
+B.raiseCost = (s, id, n) => { const o = L.place[n - 1]; return o ? Math.min(o.max, Math.max(o.min, r100(B.steadyRent(s, id) * 4 * o.yr))) : 0; };
 B.raised = (s, id) => { const r = s.realm && s.realm.hold[id]; return r && r.raised ? r.raised.n || 0 : 0; };
 const poor = (s, c) => s.gold < c ? `Needs ${fmt(c)} gold.` : "";
 // a year of what comes in, for a sense of size
@@ -54,7 +55,7 @@ B.lastDo = function (s, g, id, z) {
 // the work goes on by itself, and a place that's been raised doesn't stay down for long
 B.lastSeason = function (s) {
   if (s.realm) for (const id in s.realm.hold) { const r = s.realm.hold[id], R = r.raised; if (!R) continue;
-    if (R.go) { if (r.liege !== "you" || B.isFallen && B.isFallen(s, id)) { delete R.go; continue; } if (!near(s, id) && --R.go.left <= 0) { const o = L.place[R.go.n - 1], G = R.go; R.n = G.n; R.by.push({ n: G.n, w: G.w, ...(G.f ? { f: G.f } : {}), d: B.date(s) }); delete R.go; fav(s, o.fav); s.renown += o.ren; if (r.lord) r.lord.op = clamp(r.lord.op + o.op, 0, 100); say(s, `${hm(id)}: ${o.n.toLowerCase()}, finished. ${R.n === 3 ? "They've opened the gate, and people are just walking about in it with their mouths open." : "The masons have gone, and it's very quiet."}`); chron(s, R.n === 3 ? `Rebuilt ${lo(id)} from the ground up, the best in the realm.` : R.n === 2 ? `Gave ${lo(id)} towers and a paved street.` : `Raised ${lo(id)} in new stone.`, R.n > 1); } }
+    if (R.go) { if (r.liege !== "you" || B.isFallen && B.isFallen(s, id)) { delete R.go; continue; } if (!near(s, id) && --R.go.left <= 0) { const o = L.place[R.go.n - 1], G = R.go; R.n = G.n; R.by.push({ n: G.n, w: G.w, ...(G.f ? { f: G.f } : {}), d: B.date(s) }); delete R.go; fav(s, o.fav); s.renown += o.ren; if (r.lord) r.lord.op = clamp(r.lord.op + o.op, 0, 100); say(s, `${hm(id)}: ${o.n.toLowerCase()}, finished. ${R.n === 3 ? "They've opened the gate, and people are just walking about in it with their mouths open." : "The masons have gone, and it's very quiet."}`); chron(s, R.n === 3 ? `Rebuilt ${lo(id)} from the ground up, the best in the realm.` : R.n === 2 ? `Gave ${lo(id)} towers and a paved street.` : `Raised ${lo(id)} in new stone.`, R.n > 2); } }
     const fl = R.n && L.place[R.n - 1].floor; if (fl && r.liege === "you" && !near(s, id) && B.prosOf(s, id) < fl) r.pros = Math.min(fl, B.prosOf(s, id) + 4); }
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (!s.dead && s.realm) B.lastSeason(s); return r; };

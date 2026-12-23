@@ -85,7 +85,7 @@ function sheetHearth(s) {
   const house = `${F.length ? `<h3 class="sub" style="margin-top:0">Who's in</h3>${more("hhfolk", F.map(f => li(`<b>${esc(f.n)}.</b> <span class="muted">${esc(f.d)}</span>`)), 4)}` : ""}
     ${T.length ? fold("hhwall", `<span class="hrow" style="width:100%"><span class="grow"><b>On the wall, and about the place</b></span><span class="pill">${T.length}</span></span>`, more("hhthings", T.map(t => li(`${esc(t.t)}.${t.y ? ` <span class="dim">Year ${t.y}</span>` : ""}`)), 8), "row-fold") : `<p class="small muted">There's nothing on the walls yet. It's quite a good wall.</p>`}
     ${kids.length ? fold("hhdoor", `<span class="hrow" style="width:100%"><span class="grow"><b>The kitchen door</b></span><span class="pill">${M.length} mark${M.length === 1 ? "" : "s"}</span></span>`, kids.slice(-8).map(n => li(`<b>${esc(n)}</b> <span class="muted">${M.filter(m => m.n === n).map(m => `at ${m.a}`).join(", ")}</span>`)).join(""), "row-fold") : ""}
-    ${D.length ? fold("hhdays", `<span class="hrow" style="width:100%"><span class="grow"><b>Nights people still talk about</b></span><span class="pill">${D.length}</span></span>`, D.slice(0, 8).map(d => li(`${esc(d.t.replace(/\.$/, ""))}: ${esc(d.how)}. <span class="dim">Year ${d.y}</span>`)).join(""), "row-fold") : ""}`;
+    ${D.length ? fold("hhdays", `<span class="hrow" style="width:100%"><span class="grow"><b>Nights people still talk about</b></span><span class="pill">${D.length}</span></span>`, D.slice(0, 8).map(d => li(`${esc(d.t.replace(/\.$/, ""))}: ${esc(d.how)}. <span class="dim">Year ${d.y}</span>`)).join(""), "row-fold") : ""}${lastLink(s)}`;
   return `<h2>${esc(H.name)}</h2>${H.mine && !H.dead ? `<div class="room in">${roomPic(s, homeFacts(s, "hearth"), H.name)}</div>` : ""}<p class="small muted" style="margin:0 0 8px">${esc(BL.hearthLine(s))}</p>${ptabs("hearth", [["night", C1.length ? `Tonight · ${C1.length}` : "Tonight", night], ["people", "People", people], ["house", "The house", house]], { first: "night" })}${close}`;
 }
 // v6.0.0: the lists. What's on, how you've done, who you keep meeting, and the roll of your own
@@ -358,6 +358,7 @@ function renderSheet(name) {
   else if (name === "hearth") h = sheetHearth(s);
   else if (name === "chest") h = sheetChest(s);
   else if (name === "life") h = sheetLife(s);
+  else if (name === "lasting") h = sheetLasting(s);
   else if (name === "table") h = sheetTable(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
@@ -682,7 +683,7 @@ function treasurySheet(s) {
     const [t0, ...rest] = tips;
     gap = fold("tr-gap", "<b>Why your wages are high</b>", [t0, ...rest].map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join(""), "row-fold");
   }
-  return `<h2>Treasury</h2>${coinCard(s)}
+  return `<h2>Treasury</h2>${coinCard(s)}${lastLink(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>${army.length > 2 ? fold("tr-army", "<b>Each company</b>", `<p class="small muted" style="margin:0">${army.filter(c => !c.band).map(c => `${esc(coLabel(s, c))} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).join(" · ")}</p>`) : ""}` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>

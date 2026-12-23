@@ -73,7 +73,7 @@ F.ground = (L, id, o = {}) => {
 /* ================= home: where you live tonight, and what's really in it =================
    What the place is comes from what you hold and where you are. What's in it comes from the purse, how the keep is doing and what's been built, and
    never from the title. The Hollow, a crypt and the pact aren't here, and nor is anybody the household doesn't talk about */
-F.COMFORT = ["bare boards", "not much in it", "comfortable enough", "well kept", "rich", "splendid"];
+F.COMFORT = ["bare", "plain", "comfortable", "well kept", "rich", "splendid"];
 F.wealth = (s, id) => { const g = s.gold, r = id && s.realm && s.realm.hold[id], P = r && B.prosOf ? B.prosOf(s, id) : 50, W = s.hh && s.hh.works || {}; let w = g < 40 ? 0 : g < 300 ? 1 : g < 1500 ? 2 : g < 7000 ? 3 : g < 35000 ? 4 : 5; w += (P >= 80 ? 0.4 : P < 25 ? -0.4 : 0) + (r && r.hall ? 0.3 : 0) + (r && r.raised && r.raised.n ? 0.2 + r.raised.n * 0.1 : 0) + (Object.keys(W).length > 2 ? 0.3 : 0); return Math.max(0, Math.min(5, Math.floor(w + 0.35))); };
 // somebody close who died, and how many seasons ago. A year of it, and then the chair's just a chair
 F.grief = s => {

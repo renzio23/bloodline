@@ -1,5 +1,5 @@
 /* v7.0.0: a ruler who earns well and spends little, because the ordinary bot spends what it has and hides the question.
-   node tools/quietsim.js [reigns] [seasons] [first seed]     ROOT=dir measures another version, SPEND=1 lets them use what there is to spend it on (BL.legacyWays, if this version has it)
+   node tools/quietsim.js [reigns] [seasons] [first seed]     ROOT=dir measures another version, SPEND=1 lets them use what there is to spend it on (BL.lastWays, if this version has it)
    Lords and crowned heads from the old saves, played on: no wars begun, peace asked for, pay and bread met, people's evenings kept, nothing built that isn't asked for.
    Prints the pile at the end, what a year brings in, and how many years of that the pile is. */
 process.env.FOCUS = 1; const path = require("path"), fs = require("fs"), Z = require("zlib"), R = process.env.ROOT ? path.resolve(process.env.ROOT) : path.join(__dirname, "..");
@@ -19,7 +19,7 @@ for (let i = 0; i < N; i++) { const name = FIX[i % FIX.length]; Math.random = se
       if (s.flow === "act" && !s.dead) B.endTurn(s); P.resolvePending(s, true);
       ys.push(s.gold - last); last = s.gold; }
     const inc = ys.slice(-40).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(40, ys.length)) * 4;
-    out.push({ name, title: s.title, t, g0, g: s.gold, inc: B.landIncome ? 0 : 0, yr: inc, spent, gen: s.dyn && s.dyn.gen, keeps: B.direct(s).length + B.sworn(s).length, dead: !!s.dead, s }); } catch (e) { err++; log("error", name, e.stack.split("\n").slice(0, 3).join(" ")); } }
+    out.push({ name, title: s.title, t, g0, g: s.gold, inc: B.landIncome ? 0 : 0, yr: inc, spent, net: s.realm && s.title >= 4 && B.realmIncome ? (B.realmIncome(s).gold - (B.realmIncome(s).wages || 0)) * 4 : 0, gen: s.dyn && s.dyn.gen, keeps: B.direct(s).length + B.sworn(s).length, dead: !!s.dead, s }); } catch (e) { err++; log("error", name, e.stack.split("\n").slice(0, 3).join(" ")); } }
 console.log = log; const f = n => Math.round(n).toLocaleString("en-US");
-for (const o of out) log(`${o.name.padEnd(18)} ${["nobody", "captain", "captain", "captain", "lord", "high lord", "crowned"][o.title].padEnd(9)} ${String(o.t).padStart(4)} seasons, gen ${o.gen}, ${String(o.keeps).padStart(2)} keeps${o.dead ? ", the line ended" : ""}: ${f(o.g0)} to ${f(o.g)} gold, ${f(o.yr)} a year lately${o.spent ? `, ${f(o.spent)} spent on what lasts` : ""}`);
+for (const o of out) log(`${o.name.padEnd(18)} ${["nobody", "captain", "captain", "captain", "lord", "high lord", "crowned"][o.title].padEnd(9)} ${String(o.t).padStart(4)} seasons, gen ${o.gen}, ${String(o.keeps).padStart(2)} keeps${o.dead ? ", the line ended" : ""}: ${f(o.g0)} to ${f(o.g)} gold, ${o.net > 0 ? `${(o.g / o.net).toFixed(1)} years of what the lands bring (${f(o.net)}), ` : ""}${f(o.yr)} a year lately${o.spent ? `, ${f(o.spent)} spent on what lasts` : ""}`);
 const G = out.map(o => o.g).sort((a, b) => a - b); log(`${R.split("/").pop()}: ${out.length} reigns, median pile ${f(G[G.length >> 1] || 0)}, biggest ${f(G[G.length - 1] || 0)}, ${err} errors`);
