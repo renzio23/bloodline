@@ -158,7 +158,7 @@ function sideList(units, est) {
 }
 function pBattle(s, b) {
   const T = C.TERRAIN[b.terrain], P = C.PLACES[b.place];
-  let h = `<h2>${esc(b.name)}</h2><p class="small muted" style="margin:0">${esc(P.name.replace(/^the /, "The "))} · <span class="pill">${esc(T.name)}</span> · ${b.att === "you" ? "You attack" : "You defend"}</p>${b.phase === "setup" ? `<p class="small muted" style="margin:6px 0 0">${esc(T.note)}</p>` : ""}`;
+  let h = `<h2>${esc(b.name)}</h2><p class="small muted" style="margin:0">${esc(P.name.replace(/^the /, "The "))} · <span class="pill">${esc(T.name)}</span> · ${b.att === "you" ? "You attack" : "You defend"}</p>${b.phase === "setup" ? `<p class="small muted" style="margin:2px 0 0">${esc(T.note)}</p>` : ""}`;
   const armies = `<div class="armies" style="margin-top:10px"><div class="side"><h3>Yours</h3><div>${esc(s.hero.name)} (worth ~${fmt(BL.heroWorth(s))} men)</div>${sideList(b.you.units)}${b.summoned ? `<div style="color:#cfc4ff">The Hollow: ${fmt(BL.hollowCount(s))} dead</div>` : ""}<div style="margin-top:4px;color:var(--ink)">Morale ${Math.max(0, Math.round(b.morale.you))}</div></div>
     <div class="side"><h3>Theirs</h3>${sideList(b.them.units, !b.known && b.phase === "setup")}<div>Commander: generalship ${b.them.gen}</div><div style="margin-top:4px;color:var(--ink)">Morale ${Math.max(0, Math.round(b.morale.them))}</div></div></div>`;
   if (b.phase === "setup") {

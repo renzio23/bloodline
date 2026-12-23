@@ -84,6 +84,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 
 - 23 Dec 2026 (7.0): paintings on canvas are allowed (`paint.js`, `painter.js`, `art-*.js`), always with today's drawing underneath, a setting to turn them off, and no portraits in 7.0. Art files are fetched when first needed, so opening the game costs nothing more.
 - 23 Dec 2026 (7.0): **the realm map is painted** from facts anyone could read on a keep's page (`facts.js`), over the same coordinates: no holding, border, road or journey moved. Names of waters and wild places live in `geo.js`. At Fit only your own shields, province seats and at most four signs show; the Houses lens shows every shield. What happened somewhere (great battles, keeps the Gloam took, towns burnt and rebuilt) is kept in `s.marks`, 40 at most, the least important fading first.
+- 23 Dec 2026 (7.0): **a battle's film only tells what its record says** (`film.js`, from `BLF.film`): men left each round, orders, who gave ground, who broke, who went after them and with what. Nothing in the rules changed. Old records without a fact go without it. Watching, skipping or never looking leaves the same game. Lengths: a scuffle 4-8 s, a slaughter 8-15, a battle 12-20, a great one 20-30. The old drawn replay stays as Simple pictures.
+- 23 Dec 2026 (7.0): battles fought by a lord you sent get no film: they're settled by one roll and keep no rounds, so a film would have to make them up.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
