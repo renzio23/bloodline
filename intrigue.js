@@ -99,6 +99,7 @@ function newMatch(s, house, o = {}) {
   return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${surname}`, sex, age: ri(s, 17, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
     dowry: H ? Math.round(150 + str * 0.012) : 60, bond: ri(s, 25, 45), knows: 0, known: [] }, o);
 }
+X.newMatch = newMatch;
 function refreshMatches(s) {
   const I = s.intr, out = [];
   if (s.title < 4 || I.spouse) { I.matches = []; return; }

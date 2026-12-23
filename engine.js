@@ -62,7 +62,7 @@ BL.home = s => { const K = BL.start(s), R = s && s.realm, lordOf = id => R && R.
   const P = lordOf(K.patron), E = lordOf(K.enemy), short = L => L ? L.name.replace(/ "[^"]*"/, "").replace(/^(Lord|Lady) .* (\S+)$/, "$1 $2") : "the lord";
   return { K, town: BL.placeName(K.town), fen: BL.placeName(K.fen), hills: BL.placeName(K.hills), forest: BL.placeName(K.forest), pass: BL.placeName(K.pass), crags: BL.placeName(K.crags),
     battle: BL.placeName(K.battle), grant: BL.placeName(K.grant), patronHold: BL.placeName(K.patron), enemyHold: BL.placeName(K.enemy), river: K.river, region: K.name, short: K.short,
-    patron: P ? P.name : "the lord", patronShort: short(P), patronSex: P && P.sex === "f" ? "f" : "m", patronFamily: P ? P.name.replace(/ "[^"]*"/, "").split(" ").slice(-1)[0] : "", he: P && P.sex === "f" ? "she" : "he", He: P && P.sex === "f" ? "She" : "He", his: P && P.sex === "f" ? "her" : "his", him: P && P.sex === "f" ? "her" : "him", enemy: E ? E.name : "a rival lord", enemyShort: short(E), house: C.HOUSES[K.house].name }; };
+    patron: P ? P.name : "the lord", patronShort: short(P), patronSex: P && P.sex === "f" ? "f" : "m", patronFamily: P ? P.name.replace(/ "[^"]*"/, "").split(" ").slice(-1)[0] : "", he: P && P.sex === "f" ? "she" : "he", He: P && P.sex === "f" ? "She" : "He", his: P && P.sex === "f" ? "her" : "his", His: P && P.sex === "f" ? "Her" : "His", him: P && P.sex === "f" ? "her" : "him", enemy: E ? E.name : "a rival lord", enemyShort: short(E), house: C.HOUSES[K.house].name }; };
 BL.perk = (s, k) => (s && s.start) === k;
 // {town}, {fen}, {hills}, {forest}, {pass}, {river}, {region}, {patron}, {patronShort}, {patronHold}, {grant}, {battle}, {enemy}, {enemyShort}, {house}
 BL.htext = (s, t) => { if (typeof t !== "string" || t.indexOf("{") < 0) return t; const H = BL.home(s); return t.replace(/\{(\w+)\}/g, (m, k) => { if (H[k] != null && typeof H[k] !== "object") return H[k]; const b = k.slice(0, -1); return /N$/.test(k) && typeof H[b] === "string" ? H[b].replace(/^the /, "") : m; }); };
@@ -721,7 +721,7 @@ BL.fight = function (s, move, arg) {
     s.hero.mana -= 6; dealt = (4 + s.hero.stats.arcana * 0.5 + BL.artRank(s) * 3) * roll() * (foe.holy ? 0.6 : 1);
     taken = i === "guard" ? 0 : intentDmg * 0.8; line = "Grave cold pours from your hand into them.";
     addNecro(s, 3);
-    if (f.ctx.witnesses) { const g = gain(s, { suspicion: f.ctx.kind === "pit" ? 10 : 7 }); line += ` Someone saw. ${g}.`; }
+    if (f.ctx.witnesses) { const g = gain(s, { suspicion: f.ctx.kind === "pit" ? 10 : 7 }); line += ` Someone saw. ${g}.`; } else if (f.ctx.data) f.ctx.data.shown = 1;
   } else if (move === "summon") {
     if (f.allies) return;
     const sel = BL.clampSummon(s, arg || BL.summonPreset(s, "all", "fight"), "fight"), cost = BL.summonCost(s, sel, "fight");
@@ -1014,7 +1014,9 @@ BL.trophy = function (s, id) {
 };
 
 /* ---------- raising the dead ---------- */
-function raisePending(s, o) { return { type: "raise", arm: Math.min(Math.round(o.bodies), Math.round(o.arm || 0)), bodies: Math.round(o.bodies), champions: o.champions || [], where: o.where, witnesses: o.witnesses || 0, done: 0 }; }
+function raisePending(s, o) { return { type: "raise", arm: Math.min(Math.round(o.bodies), Math.round(o.arm || 0)), bodies: Math.round(o.bodies), champions: o.champions || [], where: o.where, witnesses: o.witnesses || 0, men: o.men, place: o.place, done: 0 }; }
+const graveOf = (s, p, n, base) => ({ men: p.men == null ? BL.men(s) : p.men, n, place: p.place, base });
+BL.graveOf = graveOf;
 BL.raiseInfo = function (s) {
   const p = s.pending; if (!p || p.type !== "raise") return null;
   const r = BL.artRank(s), room = BL.dominion(s) - BL.hollowUsed(s), perMana = C.RAISE_MANA[Math.max(0, r)];
@@ -1022,8 +1024,8 @@ BL.raiseInfo = function (s) {
   const maxSk = Math.max(0, Math.min(p.bodies, room, byMana));
   const maxGh = r >= 1 ? Math.max(0, Math.min(p.bodies, Math.floor(room / 2), byMana)) : 0;
   const dk = r >= 2 && p.champions.length && room >= 10 && s.hero.mana >= 10;
-  const risk = p.witnesses ? Math.round(susp(s, 3 + maxSk / 40)) : 0;
-  return { r, room, maxSk, maxGh, dk, risk, perMana };
+  const G = p.witnesses && BL.graveOdds ? BL.graveOdds(s, { men: p.men == null ? BL.men(s) : p.men, n: maxSk }) : { pct: 0, sus: 0 };   // v6.0.0: somebody has to be there to see it (traces.js)
+  return { r, room, maxSk, maxGh, dk, risk: G.sus, seen: G.pct, perMana };
 };
 BL.raise = function (s, kind, n) {
   const p = s.pending; if (!p || p.type !== "raise") return;
@@ -1034,7 +1036,7 @@ BL.raise = function (s, kind, n) {
     // v1.5.9 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
     const dkn = s.hollow.dkNames[s.hollow.dkNames.length - 1];
     sys(s, `[SYSTEM] ${cap(dkn)} rises again as a death knight, yours now.`); chron(s, `Bound ${dkn} as a death knight.`, true);
-    if (p.witnesses) say(s, `It was done at night, away from camp. ${gain(s, { suspicion: 4 })}.`);
+    if (p.witnesses && BL.graveWork) { const t = BL.graveWork(s, graveOf(s, p, 1)); if (t) say(s, t); }
     if (!p.bodies && !p.champions.length) { pop(s); settle(s); }
     return;
   }
@@ -1044,7 +1046,7 @@ BL.raise = function (s, kind, n) {
   s.hollow[kind === "ghoul" ? "ghoul" : "skeleton"] += n; p.bodies -= n; p.arm = (p.arm || 0) - an; if (an) s.hollow[kind === "ghoul" ? "armGh" : "armSk"] = (s.hollow[kind === "ghoul" ? "armGh" : "armSk"] || 0) + an;
   s.hero.mana = Math.max(0, s.hero.mana - Math.ceil(n * I.perMana)); addNecro(s, Math.min(60, n * 0.8 + 4));
   let t = `You raised ${fmt(n)} ${kind === "ghoul" ? "ghoul" : "skeleton"}${n === 1 ? "" : "s"} into the Hollow${an ? `, ${fmt(an)} of them still in their mail` : ""}.`;
-  if (p.witnesses) t += ` Grave work at night near your own camp. ${gain(s, { suspicion: 3 + n / 40 })}.`;
+  if (p.witnesses && BL.graveWork) t = `${t} ${BL.graveWork(s, graveOf(s, p, n))}`.trim();
   say(s, t);
   if (!p.champions.length || !BL.raiseInfo(s).dk) { pop(s); settle(s); }
 };
@@ -1548,7 +1550,7 @@ function closeBattle(s, b, bodies, champs = []) {
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
   b.closed = 1;
-  b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1 }) : null;
+  b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1, men: b.summoned ? 0 : b.you.units.reduce((n, u) => n + (u.hero ? 0 : u.men), 0), place: `at ${C.PLACES[b.place].name}` }) : null;   // v6.0.0: once the dead have fought in front of them, there is nothing left to see
   b.after = chain;
 }
 // v1.6.8 (Renzio): which dead stood on the field, for the battle pictures (and the death knight at their head)
@@ -1858,7 +1860,7 @@ const H = {
   fight(s, key, scale, intro, ev, data) {
     // v5.7.0: a child doesn't duel grown men (seen: a lord of eight answering an insult at dawn): the best sword in the house goes instead, and it's settled at once
     if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}) }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
-    startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: true, flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+    startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: !(data && data.unseen), flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {
@@ -1905,7 +1907,7 @@ BL.foundHouse = function (s, name, words, sigil) {
   if (BL.onLord) BL.onLord(s);
   if (BL.knightAtLordship) BL.knightAtLordship(s);
   sys(s, `[SYSTEM] Title gained: Lord. House ${s.house.name} is founded.`);
-  chron(s, `Became Lord of Ashford and founded House ${s.house.name}. Words: "${s.house.words}"`, true);
+  chron(s, `Became ${s.hero.sex === "f" ? "Lady" : "Lord"} of ${BL.home(s).grant} and founded House ${s.house.name}. Words: "${s.house.words}"`, true);
   s.milestones.v01 = 1;
 };
 BL.randomBanner = s => {

@@ -151,9 +151,7 @@ BL.realmSeason = function (s) {
   if (own.length && chance(s, 0.04) && !s.queue.some(q => /^sov_counsel/.test(q))) s.queue.push("sov_counsel:" + pick(s, own));
   if (own.length >= 2 && chance(s, 0.025) && !s.queue.some(q => /^sov_quarrel/.test(q))) { const a = pick(s, own), b2 = pick(s, own.filter(x => x !== a)); s.queue.push(`sov_quarrel:${a}:${b2}`); }
 };
-// Sexton halves the suspicion of raising near camp: the raise's witnesses count for less
-const _ri = BL.raiseInfo;
-BL.raiseInfo = function (s) { const I = _ri.apply(this, arguments); if (I && BL.sovHas(s, "sexton")) I.risk = Math.round(I.risk / 2); return I; };
+// Sexton halves the chance of being seen at grave work near camp (traces.js, graveOdds)
 // your heir must hold them
 const _od = BL.onDeath;
 BL.onDeath = function (s, cause) {

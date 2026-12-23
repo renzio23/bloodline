@@ -9,6 +9,22 @@ const BL = require(path.join(__dirname, "../engine.js"));
 function rand(n) { return Math.floor(Math.random() * n); }
 function pickR(a) { return a[rand(a.length)]; }
 
+function fightMove(s, smart) {
+      const p = s.pending;
+      const M = BL.fightMoves(s).filter(m => m.ok && m.id !== "yield" && (!smart || m.id !== "flee" || s.hero.hp < BL.maxHp(s) * 0.25));
+      let m = pickR(M).id;
+      if (smart) {
+        const shown = /guard|waits|defensive|watching|hunkers|coils|crouches behind|paces|beats its wings/i.test(p.tell) ? "guard" : /heavy|crush|winds|high|rears|rises|lifts|arches|glow|spring|everything/i.test(p.tell) ? "heavy" : "attack";
+        m = shown === "guard" ? "feint" : shown === "heavy" ? "parry" : "parry";
+        if (p.foe.hp < BL.swordPow(s) * 1.1 && shown !== "guard") m = "strike";
+        if (s.hero.mana >= 6 && BL.artRank(s) >= 1 && !p.ctx.witnesses && Math.random() < 0.4) m = "spell";
+        if (M.find(x => x.id === "summon") && !p.ctx.witnesses) m = "summon";
+        if (/reels/.test(p.tell)) m = "strike";   // v2.4.0: momentum techniques
+        const T = M.filter(x => x.tech && x.ok); if (T.find(x => x.id === "t_finish")) m = "t_finish"; else if (T.find(x => x.id !== "t_read" && x.id !== "t_finish") && Math.random() < 0.7) m = T.find(x => x.id !== "t_read" && x.id !== "t_finish").id;
+        if (s.hero.hp < BL.maxHp(s) * 0.2 && p.ctx.flee) m = "flee";
+      }
+      BL.fight(s, m);
+}
 // Resolve whatever is pending. smart=true plays sensibly.
 function resolvePending(s, smart) {
   let guard = 0;
@@ -22,7 +38,7 @@ function resolvePending(s, smart) {
       if (smart) {
         // avoid obviously ruinous choices: prefer the first "safe" one for suspicion events
         if (p.id === "trial") c = ok.find(x => /Open/.test(x.t)) || ok.find(x => /Cut/.test(x.t)) || c;
-        if (p.id === "vane_war") c = ok.find(x => /Redford/.test(x.t)) || c;
+        if (p.id === "vane_war" && process.env.LAND) c = ok.find(x => /Not yet/.test(x.t)) || c; else if (p.id === "vane_war") c = ok.find(x => /Redford/.test(x.t)) || c;
         if (p.id === "sov_rise") c = ok.find(x => /^Raise/.test(x.t)) || ok.find(x => /Not yet/.test(x.t)) || c;   // v1.8.13
         if (p.id === "sov_found") c = ok.find(x => /Face/.test(x.t)) || ok.find(x => /Not yet/.test(x.t)) || c;
         if (p.id === "accused") c = ok.find(x => /Flee/.test(x.t)) || c;
@@ -47,19 +63,7 @@ function resolvePending(s, smart) {
       BL.choose(s, c.i);
     } else if (p.type === "fight") {
       if (p.over) { BL.fightContinue(s); continue; }
-      const M = BL.fightMoves(s).filter(m => m.ok && m.id !== "yield" && (!smart || m.id !== "flee" || s.hero.hp < BL.maxHp(s) * 0.25));
-      let m = pickR(M).id;
-      if (smart) {
-        const shown = /guard|waits|defensive|watching|hunkers|coils|crouches behind|paces|beats its wings/i.test(p.tell) ? "guard" : /heavy|crush|winds|high|rears|rises|lifts|arches|glow|spring|everything/i.test(p.tell) ? "heavy" : "attack";
-        m = shown === "guard" ? "feint" : shown === "heavy" ? "parry" : "parry";
-        if (p.foe.hp < BL.swordPow(s) * 1.1 && shown !== "guard") m = "strike";
-        if (s.hero.mana >= 6 && BL.artRank(s) >= 1 && !p.ctx.witnesses && Math.random() < 0.4) m = "spell";
-        if (M.find(x => x.id === "summon") && !p.ctx.witnesses) m = "summon";
-        if (/reels/.test(p.tell)) m = "strike";   // v2.4.0: momentum techniques
-        const T = M.filter(x => x.tech && x.ok); if (T.find(x => x.id === "t_finish")) m = "t_finish"; else if (T.find(x => x.id !== "t_read" && x.id !== "t_finish") && Math.random() < 0.7) m = T.find(x => x.id !== "t_read" && x.id !== "t_finish").id;
-        if (s.hero.hp < BL.maxHp(s) * 0.2 && p.ctx.flee) m = "flee";
-      }
-      BL.fight(s, m);
+      fightMove(s, smart);
     } else if (p.type === "dungeon") {
       const ch = BL.dungeonChoices(s).filter(c => c.ok);
       let c = pickR(ch);
@@ -292,6 +296,24 @@ function botDepthAction(s, has) {
   return null;
 }
 // v6.0.0: the province. The smart bot answers well when it can afford to, and asks to be named; the fuzz answers anything
+// v6.0.0: LAND=family|wed|village|ask|debt|lists|any plays one road to land without the war; the fuzz tries anything. DARK=1 answers with the dead or the Mind when it can, DARK=0 never
+const LANDPICK = {
+  land_gate: [/roof/], land_family: [/something to say/, /Mend it/, /winter/, /^Ask him$/, /Ask about/, /put in a word/, /Walk the walls/, /Leave/], land_brother: [/He told me/],
+  land_books: [/Look at/, /clerk who/, /kitchen/, /Sit up/, /Leave/], land_books2: [/everything/], land_ford: [/dead in/, /drink/, /Ride with/, /Leave/], land_ford2: [/my men/], land_boy: [/Watch/, /Dine/, /Pay/, /Leave/],
+  land_lists: [/Put your name/, /Leave/], land_last: [/Watch/, /killed/, /Ride/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
+  land_debt: [/partner/, /Look at/, /Buy/, /Leave/], land_debt2: [/Offer/], land_note: [/fire/], land_threat: [/who else/, /apart/, /company/, /paper/, /Stand/], land_petition: [/Make up/, /Leave/], land_ask: [/wet keep/, /Alric/, /Leave/] };
+const DARKPICK = /^Ask him$|clerk who|dead in|doesn't tire|partner|who else|killed here|^Look at|^Watch|a little apart/;
+function botLand(s, smart, way) {
+  if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
+  if (!way) { if (Math.random() < 0.35) { BL.landGo(s, pickR(W).k); resolvePending(s, smart); } return; }
+  const order = { family: ["family"], wed: ["family"], village: ["village"], lists: ["lists", "trouble", "family", "beast"], debt: ["debt"], ask: ["ask", "debt", "trouble", "family", "beast", "village"], any: ["ask", "village", "family", "trouble", "debt", "lists", "beast"] }[way] || [way], w = order.map(k => W.find(x => x.k === k)).find(Boolean); if (!w) return;
+  BL.landGo(s, w.k); let g = 0;
+  while (s.pending && s.pending.type === "event" && /^land_/.test(s.pending.id) && g++ < 12) { const p = s.pending; if (p.result != null) { BL.eventContinue(s); continue; } if (p.id === "land_given") break; const ok = p.choices.filter(c => c.ok && !(process.env.DARK === "0" && DARKPICK.test(c.t)));
+    let P = LANDPICK[p.id] || [/./]; if (way === "wed" && p.id === "land_family") P = [/to marry/, /Walk the walls/, /Mend it/].concat(P); if (way === "debt") { if (p.id === "land_note") P = [/I'd take/, /Keep it/]; if (p.id === "land_debt") P = [/Buy/, /Look at/, /Leave/]; } if (process.env.DARK === "1") P = [DARKPICK].concat(P);
+    const c = P.map(r => ok.find(c => r.test(c.t))).find(Boolean) || ok[ok.length - 1] || p.choices[0]; BL.choose(s, c.i); if (s.pending && s.pending.type === "fight") { fightOnly(s, smart); } }
+  resolvePending(s, smart);
+}
+const fightOnly = (s, smart) => { let g = 0; while (s.pending && s.pending.type === "fight" && !s.dead && g++ < 80) { if (s.pending.over) { BL.fightContinue(s); return; } fightMove(s, smart); } };
 function botRegion(s, smart) {
   // v6.0.0: quarrels, settlements and the host in the valley: the fuzz tries anything on offer
   if (!smart && BL.hostTerms && s.title >= 4 && !s.pending && s.flow === "act" && !s.dead) for (const h of Object.keys(s.realm.houses)) { if (s.pending || s.dead) break;
@@ -466,6 +488,8 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDynasty(s, false);
     if (!smart) botDark(s, false);
     if (!smart) botDepth(s, false);
+    if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
+    if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }

@@ -72,6 +72,14 @@ function sheetWars(s) {
       <div class="row">${A.some(a => a.id) && !s.siege ? `<button class="btn center" data-a="waropen" data-id="${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? K.aim.id : ""}"><b>March</b><span>${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? `On ${esc(HNm(K.aim.id))}` : "Choose a keep"}</span></button>` : ""}<button class="btn center" data-a="peace" data-h="${h}"><b>Make peace</b><span>From ${fmt(white ? white.cost : BL.peaceCost(s, h))} gold</span></button></div>`; };
   return `<h2>${L.length > 1 ? "Your wars" : `War with House ${esc(C.HOUSES[L[0]].name)}`}</h2>${L.length > 1 ? ptabs("wars", L.map(h => [h, esc(C.HOUSES[h].name), page(h)])) : page(L[0])}${close}`;
 }
+// v6.0.0: the empty keep, who'd speak for you, and every way to it
+function sheetLand(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, H = BL.home(s), W = BL.landWays(s); if (!W.length) return `<h2>${esc(H.grant)}</h2><p class="small muted">${s.title >= 4 ? "It has a lord." : "It isn't to be had just now."}</p>${close}`;
+  const L = BL.landWords(s), n = BL.landCount(s);
+  return `<h2>${esc(H.grant)}</h2><p class="small muted" style="margin:0 0 6px">A keep with no lord, in ${esc(H.patronShort)}'s gift. None of these ways needs a war.${s.title === 3 ? " The war's another way, and so is a ladder." : ""}</p>
+    ${fold("landwords", `<span class="hrow" style="width:100%"><span class="grow"><b>Words said for you</b></span><span class="pill ${n >= C.LAND.words ? "good" : ""}">${n} of ${C.LAND.words}</span></span>`, L.length ? L.map(x => `<p class="small${x.w < 0 ? " muted" : ""}" style="margin:3px 0">${x.w < 0 ? "−" : "+"} ${esc(x.t)}${Math.abs(x.w) > 1 ? ` <span class="dim">(counts for ${x.w})</span>` : x.w === 0.5 ? ` <span class="dim">(half)</span>` : ""}</p>`).join("") : `<p class="small muted" style="margin:0">Nobody's said anything yet, good or bad.</p>`, "row-fold")}
+    ${W.map(w => `<button class="btn${w.why ? "" : w.k === "ask" ? " primary" : ""}" data-a="landgo" data-k="${w.k}" ${w.why ? "disabled" : ""}><b>${esc(w.t)}</b><span>${esc(w.line)}${w.why ? ` <span class="dim">${esc(w.why)}</span>` : ""}</span></button>`).join("")}${close}`;
+}
 // v6.0.0: your province. What its lords would say if they were asked, who can say it out loud, and who's waiting for an answer
 function sheetRegion(s) {
   const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, p = BL.homeProv(s); if (!p) return `<h2>Your province</h2><p class="small muted">You need a keep first.</p>${close}`;
@@ -309,6 +317,7 @@ function renderSheet(name) {
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);
+  else if (name === "land") h = sheetLand(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
@@ -446,6 +455,7 @@ function reqHow(s, r) {
   if (/ men$/.test(T)) return P(s.title >= 4 ? "Hire sellswords on the Army tab, sign free companies, raise household men in your barracks, or muster your levies." : "Recruit on the Army tab (Recruit). Watch the wages and food: you need to pay them through next season. Winning contracts brings in the gold.");
   if (/Win a battle/.test(T)) return P("Take a contract with 200 or more enemies and win it. The contract board shows each job's size and odds; lead it yourself or send a captain.");
   if (/Win land/.test(T)) return P(`Around 120 renown and 500 men, a summons comes: ${esc(BL.home(s).patronShort)}'s war. Win it for them and ${esc(BL.home(s).grant)} is yours, or take ${esc(BL.home(s).grant)} by storm. If you lose, another chance comes later.`);
+  if (/^Or: another way to/.test(T)) return P(`${esc(BL.home(s).grant)} has had no lord for eleven years, and ${esc(BL.home(s).patronShort)} can give it to anybody ${esc(BL.home(s).he)} likes. You can be useful to ${esc(BL.home(s).him)}, or go round ${esc(BL.home(s).him)}: the old family, the summer lists, a debt, a village nobody lives in. No army needed, at any title from Sellsword up.`) + `<button class="btn primary center" data-a="sheet" data-s="land"><b>Ways to ${esc(BL.home(s).grant)}</b></button>`;
   if (/^Or: speak for/.test(T)) return P("There's a way to be High Lord with one keep. When most of a province's lords would say your name, the Crown can put it in writing, or the great house that holds the castle can say it for you. If nearly all of them say it, they don't need anybody's leave. Nobody loses a gate.") + P("The lords go by what you've done for them: bread in a bad year, a ride when the farms are burning, a fair answer over somebody's will. Trade routes, loans, a marriage into their house and a clean name help. Taking keeps nearby doesn't.") + `<button class="btn primary center" data-a="sheet" data-s="region"><b>Your province</b></button>`;
   if (/province seat/.test(T)) {
     const seats = (BL.warTargets ? BL.warTargets(s) : []).filter(id => isProvSeat(id)), D = id => BL.defenders(s, id);

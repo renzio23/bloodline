@@ -143,7 +143,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${landTile(S)}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
 }
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
@@ -336,6 +336,8 @@ function sheetLegend(s) {
 }
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
    top of Home, at most a few cards, each a title, one line and one button. Your lands, the chapter's threat, food, wages. */
+// v6.0.0: before you've land of your own, the empty keep is one of the things you can do with a season
+function landTile(s) { if (!BL.landOpen(s) || !(s.land && s.land.seen)) return ""; const W = BL.landWays(s), n = W.filter(w => !w.why).length; return `<button class="tile grpt${n ? "" : " no"}" data-a="sheet" data-s="land"><b>The keep at ${esc(BL.home(s).grant)}</b><i class="dim">${n ? `${n} of ${W.length} ways` : "next season"}</i></button>`; }
 function needsYou(s, lands) {
   const C2 = [], card = (cls, title, line, btn) => C2.push(`<div class="card need ${cls}"><div class="nrow"><div class="ntx"><b>${title}</b><span>${line}</span></div>${btn}</div></div>`);
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
@@ -347,6 +349,7 @@ function needsYou(s, lands) {
   if (wages > 0 && s.gold + rentsDue < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}${rentsDue ? ` and ${fmt(rentsDue)} in rents coming` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
   // v3.2.0 (Renzio: a lord's wages outran his rents and it snuck up on him): a lord whose costs outrun his lands is told while there's time
   else if (s.title >= 4 && s.realm) { const F = BL.coinForecast(s), big = F.out.slice().sort((a, b) => b[1] - a[1])[0]; if (F.net < 0 && F.goldRuns < 4) card(F.goldRuns < 1 ? "bad" : "warn", "Gold is running short", `About ${fmt(-F.net)} short next season, and ${F.goldRuns < 1 ? "it won't last the season" : `gold for ${F.goldRuns}`}. ${big ? `Most of it goes on ${esc(big[0].toLowerCase())}.` : ""}`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }
+  { const L = BL.landNews(s); if (L) card("", esc(L.t), `${esc(L.line)}${/[.!?]$/.test(L.line) ? "" : "."}`, `<button class="go" data-a="landgo" data-k="${L.k}">Go</button>`); }   // v6.0.0: the empty keep
   for (const a of BL.regionAsks(s)) card("", esc(a.t), `${esc(a.line)}. ${a.left} season${a.left === 1 ? "" : "s"} left.`, `<button class="go" data-a="regionask" data-i="${a.i}">Hear it</button>`);   // v6.0.0: a neighbour is asking
   if (s.title === 4 && BL.homeProv(s) && !BL.regionWhy(s)) { const n = BL.regionNamers(s, BL.homeProv(s)).find(x => x.ok); if (n) card("", `They'd say your name`, `Enough lords in ${esc(C.PROVINCES[BL.homeProv(s)].name)} would have you speak for them.`, `<button class="go" data-a="regionwho">Who says it</button>`); }
   // v3.0.4 (play-as-Renzio pass): at war, Home says with whom and how it goes; Sue for peace is one tap (it was in Realm > Houses)

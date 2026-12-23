@@ -933,7 +933,7 @@ ev({ id: "first_dream", once: 1, when: s => ART(s) && ARTR(s) >= 2, title: "The 
 ev({ id: "barrow_tomb", cd: 30, when: s => ART(s) && T(s) >= 1, title: "A barrow on the Downs",
   text: "Ploughmen broke into a barrow on the Downs and fled. Inside, a king's bones in rusted mail, and a sword across his chest.",
   choices: [
-    { t: "Wake him and make him kneel", hint: "A fight.", go(s, h) { h.fight(s, "wight", 1, "The old king sits up and draws his sword.", "barrow_tomb"); return ""; } },
+    { t: "Wake him and make him kneel", hint: "A fight.", go(s, h) { h.fight(s, "wight", 1, "The old king sits up and draws his sword.", "barrow_tomb", { unseen: 1 }); return ""; } },
     { t: "Take the sword and seal it", go(s, h) { return `Bronze, with gold wire on the hilt. ${h.gain(s, { gold: g(s, 8) })}.`; } },
     { t: "Seal it with the sword inside", go(s, h) { return "Some things should sleep."; } }
   ],

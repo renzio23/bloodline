@@ -75,7 +75,7 @@ BL.bindDead = function (s, kind) {
   else { const B = C.BIND[kind]; p.bodies -= B.bodies; p.arm = Math.min(p.arm || 0, p.bodies); s.hero.mana -= B.mana; X.addNecro(s, B.xp); nm = nameFor(s, kind); }
   H(s).creatures.push({ key: kind, name: nm });
   sys(s, `[SYSTEM] Bound ${kind === "wight" ? nm : `${o.one}: ${nm}`}.`); chron(s, `Bound ${kind === "wight" ? nm : `${o.one}, ${nm},`} into the Hollow.`, kind === "bonegiant" || kind === "wight");
-  if (p.witnesses) say(s, `It took most of the night. ${gain(s, { suspicion: kind === "bonegiant" ? 8 : 3 })}.`);
+  if (p.witnesses && BL.graveWork) say(s, `It took most of the night. ${BL.graveWork(s, BL.graveOf(s, p, kind === "bonegiant" ? 120 : 10, kind === "bonegiant" ? 12 : 8))}`.trim());
   if (!p.bodies && !(p.champions || []).length) { X.pop(s); X.settle(s); }
   return nm;
 };

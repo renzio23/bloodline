@@ -238,7 +238,7 @@ BL.fight = function (s, move, arg) {
     const taken = f.intent === "guard" ? 0 : Math.max(1, Math.round(f.foe.atk * (f.intent === "heavy" ? 1.8 : 1) * 0.7 - 2));
     s.hero.hp = Math.max(0, s.hero.hp - taken);
     let line = `Fire leaps from your hand${f.foe.undead ? " and they go up like dry thatch" : ""}. You deal ${dmg}.${taken ? ` You take ${taken}.` : ""}`;
-    if (f.ctx.witnesses) line += fireSeen(s, 6);
+    if (f.ctx.witnesses) line += fireSeen(s, 6); else if (f.ctx.data) f.ctx.data.shown = 1;
     f.log.push(line); f.turn++;
     if (f.foe.hp <= 0) return X.endFight(s, f, "won");
     if (s.hero.hp <= 0) return X.endFight(s, f, "lost", taken);
