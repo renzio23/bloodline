@@ -229,6 +229,8 @@ function lordSecretsSeason(s) {
 }
 
 /* ================= rivals who come back ================= */
+// v6.0.0: your own daughter, let go from the council, isn't a stranger who comes back to the gate on foot
+const ofHouse = (s, n) => !!s.house && String(n || "").endsWith(" " + s.house.name);
 function addRival(s, o) {
   initDepth(s); if (s.dep.rivals.some(r => r.name === o.name && !r.done)) return;
   s.dep.rivals.push(Object.assign({ id: nid(s), at: s.turn, back: s.turn + ri(s, 8, 24), grudge: 50, knows: 0, done: 0 }, o)); s.dep.st.rivals++;
@@ -240,7 +242,7 @@ function rivalsSeason(s) {
   const snap = { wall: K ? K.wall.map(w => ({ id: w.id, name: w.name, sex: w.sex, knows: w.knows, bond: w.bond, con: w.con })) : [], seats: K ? Object.values(K.seats).filter(c => c && !c.companion).map(c => ({ id: c.id, name: c.name, sex: c.sex, knows: c.knows, op: c.op })) : [] };
   if (D.snap) {
     for (const w of D.snap.wall) if (!snap.wall.some(x => x.id === w.id) && !(D.fell || []).includes(w.id) && !(s.hollow.dkNames || []).includes(w.name)) addRival(s, { name: w.name, sex: w.sex, from: "wall", knows: w.knows ? 1 : 0, grudge: clamp(70 - w.bond, 10, 90) });
-    for (const c of D.snap.seats) if (!snap.seats.some(x => x.id === c.id) && !(K.prisoners || []).some(p => p.name === c.name)) addRival(s, { name: c.name, sex: c.sex, from: "council", knows: c.knows ? 1 : 0, grudge: clamp(80 - c.op, 10, 90) });
+    for (const c of D.snap.seats) if (!ofHouse(s, c.name) && !snap.seats.some(x => x.id === c.id) && !(K.prisoners || []).some(p => p.name === c.name)) addRival(s, { name: c.name, sex: c.sex, from: "council", knows: c.knows ? 1 : 0, grudge: clamp(80 - c.op, 10, 90) });
   }
   D.snap = snap;
   for (const x of (s.dyn && s.dyn.sibs) || []) if (x.exiled && !x.rivalled) { x.rivalled = 1; addRival(s, { name: x.name, sex: x.sex, from: "sibling", knows: x.knows ? 1 : 0, grudge: 60 + (x.resent || 0) / 4 }); }
@@ -593,7 +595,7 @@ ev({ id: "wall_redline", valid: s => !!WW(s) && s.infamy >= 20, title: s => `${W
     { t: "Remind them of their oath", hint: "It works on some.", go(s2, h) { if (h.chance(s2, w.bond / 40 + 0.15)) { w.bond = clamp(w.bond + 5, 0, 100); return `${w.name} lowers ${his(w)} eyes. "An oath is an oath." But something has gone out of ${him(w)}.`; } s2.court.wall = s2.court.wall.filter(x => x !== w); addRival(s2, { name: w.name, sex: w.sex, from: "wall", knows: w.knows, grudge: 70 }); return `"Then I'm forsworn," ${w.name} says, and leaves. ${w.knows ? "And " + he(w) + " knows what you are." : ""}`; } },
     { t: "Release them", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w); addRival(s2, { name: w.name, sex: w.sex, from: "wall", knows: w.knows, grudge: 25 }); return `${w.name} goes with your leave. ${h.gain(s2, { renown: -2 })}.`; } }]; } });
 const RV = s => BL.rivalById(s, arg(s));
-ev({ id: "rival_back", valid: s => !!(RV(s) && !RV(s).done), title: s => `${RV(s).name} is back`,
+ev({ id: "rival_back", valid: s => !!(RV(s) && !RV(s).done && !(RV(s).from === "council" && ofHouse(s, RV(s).name))), title: s => `${RV(s).name} is back`,
   text: s => { const r = RV(s), met = s.rn && s.rn.who && s.rn.who[r.name] != null, was = `${r.name}, who ${C.RIVAL_FROM[r.from] || "left"} ${Math.round((s.turn - r.at) / 4)} years ago${met ? " and has sat in a room with you since" : ""},`;
     return r.as === "sword" ? `${was} comes back with a company of sellswords at ${pick(s, ["Redford", "the Greywood", "the edge of your lands"])}, and a grudge. They're burning farms and waiting for you.` :
       r.as === "house" ? `${was} sits at the right hand of House ${HN(r.house)} now, and pours poison in their ear about you.` :
