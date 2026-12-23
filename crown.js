@@ -317,6 +317,17 @@ BL.giveBlade = function (s, b, coId) {
 };
 
 /* ================= standing orders for your lands ================= */
+// v6.0.0: one lord for each thing that's wrong, all at once: the smallest host that's likely to win, so the big ones stay free. Looking sends nobody
+BL.sendPlan = function (s) {
+  if (!s.realm) return []; const R = s.realm, on = t => R.campaigns.some(c => c.target.kind === t.kind && c.target.id === t.id) || (t.kind === "trouble" && BL.lordOwnFight && BL.lordOwnFight(s, t.id));
+  const free = BL.sworn(s).filter(id => R.hold[id].lord.op >= 25 && !BL.inField(s, id) && !R.hold[id].trouble && !R.threats.some(t => t.id === id)), out = [];
+  const T = R.threats.map(t => ({ kind: "threat", id: t.id, men: t.men, left: t.left })).concat(BL.troubles(s).map(id => ({ kind: "trouble", id, men: R.hold[id].trouble.men, left: 9 }))).filter(t => !on(t)).sort((a, b) => a.left - b.left || b.men - a.men);
+  for (const t of T) { let best = null;
+    for (const id of free.slice().sort((a, b) => R.hold[a].levy - R.hold[b].levy)) { const A = BL.campaignOdds(s, { lord: id, target: { kind: t.kind, id: t.id }, orders: "careful" }); if (!A || A.wait || A.coward) continue; if (A.win >= 75) { best = { lord: id, win: A.win }; break; } if (A.win >= 60 && (!best || A.win > best.win)) best = { lord: id, win: A.win }; }
+    if (best) { free.splice(free.indexOf(best.lord), 1); out.push({ lord: best.lord, win: best.win, target: { kind: t.kind, id: t.id } }); } }
+  return out;
+};
+BL.sendAll = function (s) { const P = BL.sendPlan(s); for (const p of P) BL.sendCampaign(s, { lord: p.lord, target: p.target, orders: "careful" }); return P.length ? `${P.length === 1 ? "One lord rides" : `${P.length} lords ride`} out. They'll write.` : "Nobody you could spare is likely to win."; };
 BL.autoSend = function (s, target) {
   const R = s.realm, id = BL.sworn(s).filter(x => R.hold[x].lord.op >= 25 && !R.campaigns.some(c => c.lord === x)).sort((a, b) => R.hold[b].levy - R.hold[a].levy)[0];
   if (!id) return false;

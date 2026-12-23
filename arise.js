@@ -9,7 +9,8 @@ const BL = root.BL || require("./engine.js");
 const C = BL._.C, X = BL._;
 root.BLRISE = 1;
 // one number for how dangerous you are in a fight: blows × body
-BL.strength = s => Math.round(Math.sqrt(Math.max(1, BL.swordPow(s)) * Math.max(1, BL.maxHp(s))) * 2);
+// v6.0.0: a shield counts for what it stops too (measured with tools/threatsim.js: it wins 2 more fights in 100, and used to read as four points weaker)
+BL.strength = s => Math.round(Math.sqrt(Math.max(1, BL.swordPow(s)) * Math.max(1, BL.maxHp(s))) * 2 * (BL.shieldOn && BL.shieldOn(s) ? 1.08 : 1));
 const great = c => !c.sov && C.CREATURES[c.key] && (c.pw || C.CREATURES[c.key].power) >= 50;   // a great beast (a wyvern, not a wolf pack)
 const snap = s => ({ sw: BL.swordRank(s), nr: BL.artRank(s), title: s.title, dk: (s.hollow && s.hollow.deathknight) || 0,
   cre: (s.hollow && s.hollow.creatures || []).filter(great).length, sov: (s.hollow && s.hollow.creatures || []).filter(c => c.sov).length });

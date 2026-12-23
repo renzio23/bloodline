@@ -9,6 +9,8 @@ root.BLIN = 1;
 const HD = id => C.HOLDINGS[id];
 const hm = id => HD(id).name.replace(/^the /, "The ");
 const HN = h => C.HOUSES[h].name;
+// v6.0.0: a spy never has the name of somebody already in your house
+const fresh = s => { const all = JSON.stringify([s.dyn && s.dyn.wards, s.court && s.court.wall, s.companies && s.companies.map(c => c.captain)]); let n = ""; for (let i = 0; i < 6; i++) { n = `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`; if (!all.includes(n)) break; } return n; };
 const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
 const nm1 = n => n.replace(/^(Ser|Lord|Lady|Prince|Princess) /, "").split(" ")[0];
 
