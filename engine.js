@@ -1356,11 +1356,11 @@ function sideStrength(s, b, side, who) {
 }
 function resolveRound(s, b, choice) {
   const r = b.round, T = C.TERRAIN[b.terrain];
-  let mY = 1, mT = 1; const notes = [];
+  let mY = 1, mT = 1; const notes = [], film = {};   // v7.0.0, film: what the picture of it needs and the numbers don't say
   if (r === 2 && !b.turnChecked) {
-    b.turnChecked = 1; b.turned = b.turned || [];
+    b.turnChecked = 1; b.turned = b.turned || []; const foot = b.you.units.filter(u => !u.hero);
     if (!b.gloam) for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn * (BL.turnMult ? BL.turnMult(s) : 1))) {
-      b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.turnMen = (b.turnMen || 0) + u.men; b.morale.you -= 15;
+      b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.turnMen = (b.turnMen || 0) + u.men; b.morale.you -= 15; (film.turn = film.turn || []).push(foot.indexOf(u));
       notes.push(`${u.name} turn their spears on you!`);
     }
   }
@@ -1373,7 +1373,7 @@ function resolveRound(s, b, choice) {
   }
   // your choice
   if (choice === "summon") {
-    b.summoned = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
+    b.summoned = 1; film.sum = 1; const hp = b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
     b.hollowShare = hp / (sideStrength(s, b, b.you, "you"));
     const sc = b.summonSel ? BL.summonCount(b.summonSel) : BL.hollowCount(s);
     b.start.dead = sc;   // v1.7.4: the results header counts your dead too
@@ -1398,17 +1398,18 @@ function resolveRound(s, b, choice) {
   if (choice === "commit") { mY *= 1.2; b.reserve = "spent"; } if (choice === "reserve") { mY *= 0.94; b.reserve = "fresh"; }
   if (r === 3 && b.reserve === "fresh") { mY *= 1.12; notes.push("Your fresh reserves crash in."); } if (r === 3 && b.reserve === "spent") mY *= 0.95;
   if (ai === "commit") mT *= 1.2; if (ai === "reserve") mT *= 0.94;
-  if (choice === "duel") { if (b.duel === "won") { mY *= 1.45; b.morale.them -= 20; notes.push(`Their champion is dead. Their line wavers.`); } else { mY *= 0.72; b.morale.you -= 15; b.heroDown = 1; notes.push("Your men saw you fall. Their heart goes out of them."); } }
+  if (choice === "duel") { film.duel = b.duel === "won" ? 1 : 0; if (b.duel === "won") { mY *= 1.45; b.morale.them -= 20; notes.push(`Their champion is dead. Their line wavers.`); } else { mY *= 0.72; b.morale.you -= 15; b.heroDown = 1; notes.push("Your men saw you fall. Their heart goes out of them."); } }
   if (r === 2 && b.tYou === "envelop" && avgInfDiscipline(b) < 1.15 && chance(s, 0.18)) { mY *= 0.75; b.morale.you -= 12; notes.push("Your centre gives ground, and keeps giving: it breaks for real."); }
   if (r === 2 && b.tThem === "envelop" && chance(s, 0.12)) { mT *= 0.8; notes.push("Their centre breaks too early; the trap never closes."); }
   if (r === 3 && b.tYou === "rotation") { mY *= 1.12; notes.push("Fresh lines step forward."); }
   if (r === 3 && b.tThem === "rotation") mT *= 1.12;
   if (choice === "feign") {
     const disc = avgDiscipline(s, b);
-    if (chance(s, disc < 1.15 ? 0.22 : 0.06)) { mY *= 0.55; b.morale.you -= 20; notes.push("The feint turns real: your green riders keep running."); }
-    else if (chance(s, clamp(0.68 - 0.06 * (b.them.gen - 1), 0.25, 0.75))) { mY *= 1.45; b.morale.them -= 15; notes.push("They took the bait and chased. Your riders wheel and smash into their broken ranks."); }
+    if (chance(s, disc < 1.15 ? 0.22 : 0.06)) { film.fg = "ran"; mY *= 0.55; b.morale.you -= 20; notes.push("The feint turns real: your green riders keep running."); }
+    else if (chance(s, clamp(0.68 - 0.06 * (b.them.gen - 1), 0.25, 0.75))) { film.fg = "bit"; mY *= 1.45; b.morale.them -= 15; notes.push("They took the bait and chased. Your riders wheel and smash into their broken ranks."); }
     else { mY *= 0.88; notes.push("They didn't follow. Your riders come back sheepish."); }
   }
+  if (choice === "pursue_feint" || choice === "hold_line") film.fake = b.fakeFlight ? 1 : 0;
   if (choice === "pursue_feint") {
     if (b.fakeFlight) { mT *= 1.45; b.morale.you -= 15; notes.push("A trap! Their horse wheels round and hits your strung-out pursuers."); }
     else { mY *= 1.35; b.morale.them -= 20; notes.push("It was a real rout. You cut them down as they run."); }
@@ -1440,7 +1441,7 @@ function resolveRound(s, b, choice) {
   const tone = x > 0.6 ? "You get much the better of it." : x > 0.1 ? "You edge it." : x > -0.1 ? "Neither side gives." : x > -0.6 ? "They edge it." : "They get much the better of it.";
   b.log.push(`${["", "The opening", "The turning point", "The decision"][r]}: ${notes.join(" ")} ${tone}`.replace(/\s+/g, " "));
   b.rounds.push({ r, you: choice, them: ai, x: +x.toFixed(2), mom: +b.mom.toFixed(2), menYou: sumMen(b.you), menThem: sumMen(b.them), mY: Math.round(b.morale.you), mT: Math.round(b.morale.them),
-    uY: b.you.units.filter(u => !u.hero).map(u => u.men), uT: b.them.units.map(u => u.men) });   // v1.1: each unit's men, for replays
+    uY: b.you.units.filter(u => !u.hero).map(u => u.men), uT: b.them.units.map(u => u.men), ...film });   // v1.1: each unit's men, for replays
   // end conditions
   if (choice === "withdraw") return endBattle(s, b, "withdrew");
   if (r >= 2 && (b.mom < -2.4 || b.morale.you < 15)) return endBattle(s, b, "lost");
@@ -1466,6 +1467,8 @@ function endBattle(s, b, res, pursue) {
     if (back) { b.cover = 1; delete back.back; back.men = Math.max(1, Math.round(back.men * (1 - Math.min(0.5, hurt * 1.5)))); b.log.push(`${cap(back.name)} come down to the road and stand across it until everyone else is past.`); }
   } else if (res === "withdrew") { lose(b.you, rf(s, 0.01, 0.04)); b.log.push("You pull back in good order and leave them the field."); }
   b.pursued = !!pursue;
+  // v7.0.0: who went after the beaten, from the same men the losses above were counted by. Nobody does after a retreat in good order
+  { const side = res === "won" ? b.you : res === "lost" ? b.them : null; b.chase = !side ? 0 : shareOf(side, "cav") > 0 ? { by: "horse" } : pursue || (b.summoned && b.hRole && b.hRole.ghShare > 0 && res === "won") ? { by: "foot" } : 0; }
   finishBattle(s, b);
 }
 function finishBattle(s, b) {
@@ -1546,10 +1549,14 @@ function finishBattle(s, b) {
   b.armBodies = b.soulless ? 0 : Math.min(bodies, armOf(b.them) + (won ? armOf(b.you, 1) : 0));
   closeBattle(s, b, bodies, champs);
 }
+// v7.0.0: what a new battle also remembers, for its picture. Old ones never get these made up
+const filmOf = (s, b) => { const L = b.you.units.filter(u => !u.hero), at = id => L.findIndex(u => u.co === id && !u.ally), P = b.post || {}, v = P.van ? at(P.van) : -1, q = P.res ? at(P.res) : -1;
+  return { season: s.season, pursue: b.chase, ...(b.big ? { big: 1 } : {}), ...(v >= 0 ? { van: v } : {}), ...(q >= 0 ? { res: q, resIn: P.used || 0 } : {}), ...(b.war && b.war.kind === "storm" ? { walls: BL.wallsOf ? BL.wallsOf(s, b.war.id) : 2 } : {}), ...(b.nightMarch || b.tYou === "night" ? { dark: 1 } : {}) }; };
 function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, ...(s.hero.f ? { f: s.hero.f } : {}), name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
     start: b.start, ...(b.turnMen ? { turnMen: b.turnMen } : {}), end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
     you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null,
+    ...(b.chase == null ? {} : filmOf(s, b)),
     night: b.hollowHost || b.terrain === "hollow" || (b.war && /hollow|dark|gloam|threat/i.test(b.war.kind || "")) || /Gloam|Hollow|the grey/.test(b.name || "") ? 1 : 0 });   // v2.8.18: the Night page's battles
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;

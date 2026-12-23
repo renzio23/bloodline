@@ -83,6 +83,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0, Renzio approved): a brother or sister takes the house when no child is left, by the same succession law, with only what's their own. **The secret goes down, never sideways:** they have it only if they know, and only if somebody they both come from made it. What the dead ruler made ends with the ruler; so does one the save can't trace. `BL.heir` still means children; ask `BL.nextInLine` who follows.
 
 - 23 Dec 2026 (7.0): paintings on canvas are allowed (`paint.js`, `painter.js`, `art-*.js`), always with today's drawing underneath, a setting to turn them off, and no portraits in 7.0. Art files are fetched when first needed, so opening the game costs nothing more.
+- 23 Dec 2026 (7.0): **the realm map is painted** from facts anyone could read on a keep's page (`facts.js`), over the same coordinates: no holding, border, road or journey moved. Names of waters and wild places live in `geo.js`. At Fit only your own shields, province seats and at most four signs show; the Houses lens shows every shield. What happened somewhere (great battles, keeps the Gloam took, towns burnt and rebuilt) is kept in `s.marks`, 40 at most, the least important fading first.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
