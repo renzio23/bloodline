@@ -82,7 +82,7 @@ ev({ id: "pact_favour", cd: 8, when: s => O(s) === "pact" && s.turn >= 3, w: 3, 
 ev({ id: "pact_price", once: 1, when: s => O(s) === "pact" && s.turn >= 18 && s.companies.length > 0 && !!(s.companies[0] && s.companies[0].captain), w: 4, valid: s => !!(s.companies[0] && s.companies[0].captain), title: "The patron's price",
   text: s => `"My master has been patient," says the Envoy. "Now he wants a life of value. ${s.companies[0].captain.name}, perhaps. Your loyal captain."`,
   choices: [
-    { t: "Give him the captain", go(s, h) { const c = s.companies[0]; h.chron(s, `Gave ${c.captain.name} to the patron.`); c.captain = RB().newCaptain(s, { traits: 1, bond: 12 }); return `${s.companies[0].name} wake to find their captain gone, and never learn why. ${h.gain(s, { necro: 220, infamy: 6 })}.`; } },
+    { t: s => `Give him ${(s.companies[0].captain || {}).name}`, show: s => !!(s.companies[0] && s.companies[0].captain), hint: "You'd not see your captain again.", go(s, h) { const c = s.companies[0]; h.chron(s, `Gave ${c.captain.name} to the patron.`); c.captain = RB().newCaptain(s, { traits: 1, bond: 12 }); return `${s.companies[0].name} wake to find their captain gone, and never learn why. ${h.gain(s, { necro: 220, infamy: 6 })}.`; } },
     { t: "Give him a prisoner instead", hint: "Presence: will he accept?", go(s, h) { if (h.chance(s, 0.35 + st(s, "presence") * 0.025)) return `The Envoy tastes the air. "Acceptable." ${h.gain(s, { necro: 120, infamy: 3 })}.`; s.hero.wounds = Math.min(3, s.hero.wounds + 1); return "\"No.\" Something reaches inside you and squeezes. You wake bleeding. (A wound.)"; } },
     { t: "Refuse him", go(s, h) { s.hero.wounds = Math.min(3, s.hero.wounds + 2); h.bond(s, -30); return "The Envoy bows and leaves. For a month you cough blood. (Two wounds.)"; } }
   ] });
@@ -149,7 +149,7 @@ ev({ id: "accused", cd: 6, when: s => s.suspicion >= 85 && s.suspicion < 100, w:
   text: "A priest stands on the steps of the {town} church and names you a necromancer before half the town.",
   choices: [
     { t: "Answer him before the crowd", hint: "Presence.", go(s, h) { if (h.chance(s, 0.25 + st(s, "presence") * 0.03 + (h.has(s, "silver") ? 0.15 : 0))) return `You laugh, and the crowd laughs with you. ${h.gain(s, { suspicion: -18 })}.`; return `The crowd isn't laughing. ${h.gain(s, { suspicion: 6 })}.`; } },
-    { t: "Flee with what you can carry", go(s, h) { s.gold = Math.floor(s.gold / 2); for (const c of s.companies) c.men = Math.floor(c.men * 0.7); return `You ride out at night. Half your gold and a third of your men stay behind. ${h.gain(s, { suspicion: -25, renown: -5 })}.`; } },
+    { t: "Flee with what you can carry", hint: "Half your gold and a third of your men stay behind.", go(s, h) { s.gold = Math.floor(s.gold / 2); for (const c of s.companies) c.men = Math.floor(c.men * 0.7); return `You ride out at night. Half your gold and a third of your men stay behind. ${h.gain(s, { suspicion: -25, renown: -5 })}.`; } },
     { t: "Demand trial by combat", go(s, h) { h.fight(s, "inquisitor", 1.15, "The Church sends its champion into the square.", "accused"); return "You demanded trial by combat."; } }
   ],
   after(s, h, r) { if (r === "won") return `God, it seems, is on your side. ${h.gain(s, { suspicion: -30, renown: 5 })}.`; return `You lost, and lived. The Church takes that as proof. ${h.gain(s, { suspicion: 10 })}.`; } });
@@ -249,7 +249,7 @@ ev({ id: "thieves", cd: 10, when: s => root.BL.men(s) >= 30, w: 1.2, title: "Thi
   choices: [
     { t: "Hang them", go(s, h) { return `The company watches in silence. Nobody steals again. ${h.gain(s, { infamy: 2 })}.`; } },
     { t: "Flog them", go(s, h) { return "A dozen lashes each. Grumbling, but discipline holds."; } },
-    { t: "Let it go", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
+    { t: "Let it go", hint: "25 gold, and word gets round.", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
   ] });
 ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && T(s) < 4 && s.turn >= 4, w: 2, title: "Varn the Red",
   text: "Varn the Red, captain of the Crimson Spears, laughs at your banner in the market square. \"A child's company,\" he says. \"Come and work for me.\"",
@@ -268,7 +268,7 @@ ev({ id: "camp_fever", cd: 16, when: s => root.BL.men(s) >= 50, w: 1, title: "Ca
   text: "Fever runs through the camp. Men are dying in their tents.",
   choices: [
     { t: "Pay for physicians", hint: "Costs gold.", go(s, h) { const g = Math.min(s.gold, Math.ceil(root.BL.men(s) * 0.4)); return `Most of them live. ${h.gain(s, { gold: -g })}.`; } },
-    { t: "Ride it out", go(s, h) { let lost = 0; for (const c of s.companies) { const d = Math.floor(c.men * 0.1); c.men -= d; lost += d; } s._feverDead = lost; return `${h.fmt(lost)} men die.`; } }
+    { t: "Ride it out", hint: "About one in ten will die.", go(s, h) { let lost = 0; for (const c of s.companies) { const d = Math.floor(c.men * 0.1); c.men -= d; lost += d; } s._feverDead = lost; return `${h.fmt(lost)} men die.`; } }
   ] });
 ev({ id: "hungry_village", cd: 10, when: s => root.BL.men(s) >= 40, w: 1, title: "A starving village",
   text: "Your column passes through a village where the children are thin as sticks.",
@@ -287,7 +287,7 @@ ev({ id: "harvest_fair", cd: 8, when: s => s.season === 2, w: 1.5, title: "The h
 ev({ id: "hard_winter", cd: 8, when: s => s.season === 3 && root.BL.men(s) >= 20, w: 1.5, title: "A hard winter",
   text: "Snow closes the roads. The stores go fast.",
   choices: [
-    { t: "Tighten belts", go(s, h) { const f = Math.ceil(root.BL.foodNeed(s) * (h.has(s, "hardy") ? 0.3 : 0.6)); return `${h.gain(s, { food: -Math.min(f, s.food) })}.`; } },
+    { t: "Tighten belts", hint: s => `${RB().fmt(Math.min(Math.ceil(root.BL.foodNeed(s) * (root.BL._.has(s, "hardy") ? 0.3 : 0.6)), s.food))} food.`, go(s, h) { const f = Math.ceil(root.BL.foodNeed(s) * (h.has(s, "hardy") ? 0.3 : 0.6)); return `${h.gain(s, { food: -Math.min(f, s.food) })}.`; } },
     { t: "Raid a granary", go(s, h) { return `${h.gain(s, { food: root.BL.foodNeed(s), infamy: 2 })}.`; } }
   ] });
 ev({ id: "lair_rumour", cd: 6, when: s => Object.keys(root.BLC.CREATURES).some(k => !s.lairs[k]), w: 1.4, title: "A rumour of a beast",
@@ -298,7 +298,7 @@ ev({ id: "wolves_return", cd: 12, when: s => s.lairs.direwolves === 2, w: 1, tit
 ev({ id: "wounded_stranger", cd: 10, when: s => s.turn >= 2, w: 1, title: "A wounded stranger",
   text: "A man lies bleeding by the road, an adventurer by his gear.",
   choices: [
-    { t: "Help him", go(s, h) { if (h.chance(s, 0.75)) return `He was hunting monsters. He tells you where. ${h.lair(s) || h.gain(s, { gold: 10 })}`; return `He robs you while you bandage him and runs. ${h.gain(s, { gold: -Math.min(s.gold, 12) })}.`; } },
+    { t: "Help him", hint: "You don't know who he is.", go(s, h) { if (h.chance(s, 0.75)) return `He was hunting monsters. He tells you where. ${h.lair(s) || h.gain(s, { gold: 10 })}`; return `He robs you while you bandage him and runs. ${h.gain(s, { gold: -Math.min(s.gold, 12) })}.`; } },
     { t: "Ride on", go: () => "Not your problem." }
   ] });
 ev({ id: "old_soldier", once: 1, when: s => T(s) >= 1 && !s.books.includes("vegetius") && !s.tactics.shieldwall, w: 2, title: "An old soldier's book",
@@ -322,7 +322,7 @@ ev({ id: "book_seller", cd: 8, when: s => T(s) >= 1, w: 1, title: "A travelling 
 ev({ id: "captains_feud", cd: 12, when: s => s.companies.length >= 2 && !!s.companies[0].captain && !!s.companies[1].captain, valid: s => s.companies.length >= 2 && !!s.companies[0].captain && !!s.companies[1].captain, w: 1, title: "Captains at odds",
   text: s => `${s.companies[0].captain.name} and ${s.companies[1].captain.name} are at each other's throats over the last share-out.`,
   choices: [
-    { t: "Side with the first", go(s, h) { const c = s.companies[1]; c.men = Math.floor(c.men * 0.9); return `${c.name} sulks; a tenth of them drift away.`; } },
+    { t: s => `Side with ${s.companies[0].captain.name}`, hint: s => `${s.companies[1].captain.name}'s men won't like it. Some will leave.`, go(s, h) { const c = s.companies[1]; c.men = Math.floor(c.men * 0.9); return `${c.captain ? c.captain.name : "The other"}'s men sulk; a tenth of them drift away.`; } },
     { t: "Make them settle it in the yard", go(s, h) { return "A bloody nose each, and a drink after. Peace, for now."; } },
     { t: "Pay them both off", hint: "20 gold.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `${h.gain(s, { gold: -20 })}.`; } }
   ] });
@@ -506,7 +506,7 @@ ev({ id: "unmasked", manual: 1, valid: s => N(s).trail >= 100,
   title: s => `${N(s).name.replace(/^./, c => c.toUpperCase())} has a face`,
   text: s => `A stable boy saw you come home before dawn, smelling of grave dirt. A widow remembers your voice. Someone has put it together: ${N(s).name} is ${root.BL.heroName(s)}.`,
   choices: [
-    { t: "Deny everything", go(s, h) { const prot = N(s).creed >= 30; N(s).trail = 40;
+    { t: "Deny everything", hint: s => N(s).creed >= 30 ? "Suspicion, about +18. The people you saved will say it wasn't you." : "Suspicion, about +30. Nobody quite believes it.", go(s, h) { const prot = N(s).creed >= 30; N(s).trail = 40;
       if (prot) return `The common folk won't hear a word against the rider who saved them, or against you. ${h.gain(s, { suspicion: 18, renown: 3 })}.`;
       return `Nobody quite believes you. ${h.gain(s, { suspicion: 30, infamy: N(s).creed <= -30 ? 10 : 3 })}.`; } },
     { t: "Silence the witnesses", hint: "It works. It's also exactly what the rider would do.", go(s, h) { N(s).trail = 25; return `The stable boy and the widow are gone by morning. ${h.gain(s, { suspicion: 10, infamy: 8 })}.`; } }

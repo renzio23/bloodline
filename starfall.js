@@ -79,7 +79,7 @@ ev({ id: "blade_thief", manual: 1, title: "A thief in the hall",
       const b = s.sfThief; s.sfThief = null; const w = s.court.wall.slice().sort((a, c) => c.sword - a.sword)[0];
       if (chance(s, clamp(0.35 + w.sword * 0.1, 0.4, 0.85))) { w.bond = clamp(w.bond + 6, 0, 100); return `${w.name} comes back at dawn with ${BL.bladeName(b)} and a cut on ${w.sex === "f" ? "her" : "his"} cheek. The thief won't steal again.`; }
       loseBlade(s, b); return `${w.name} lost them in the alleys. ${BL.bladeName(b)} is gone.`; } },
-    { t: "Let it go", go(s) { const b = s.sfThief; s.sfThief = null; loseBlade(s, b); return `${BL.bladeName(b)} is gone. ${gain(s, { renown: -3 })}.`; } }
+    { t: "Let it go", hint: s => `You'd not see ${BL.bladeName(s.sfThief)} again.`, go(s) { const b = s.sfThief; s.sfThief = null; loseBlade(s, b); return `${BL.bladeName(b)} is gone. ${gain(s, { renown: -3 })}.`; } }
   ],
   after(s, h, r) { const b = s.sfThief; s.sfThief = null; if (!b) return ""; if (r === "won") return `You walk home with ${BL.bladeName(b)} in your hand. ${h.gain(s, { renown: 2 })}.`; loseBlade(s, b); return `The thief is over the wall with ${BL.bladeName(b)}.`; } });
 

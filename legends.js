@@ -421,7 +421,7 @@ ev({ id: "squire_post", manual: 1, valid: s => !!sqPend(s) && BL.postSpots(s).le
     go(s2) { s2.sqPostCo = c.id; s2.queue.unshift("squire_role"); return ""; } })) });
 ev({ id: "squire_role", manual: 1, valid: s => !!sqPend(s) && BL.postSpots(s).some(c => c.id === s.sqPostCo), title: "Captain or lieutenant",
   text: s => { const q = sqPend(s), c = s.companies.find(x => x.id === s.sqPostCo); return `${q.sex === "f" ? "Dame" : "Ser"} ${q.name} joins ${c.name}. ${c.captain ? `${c.captain.name} captains them now (command ${c.captain.skill || 1}).` : "They have no captain."}`; },
-  choices: s => { const q = sqPend(s), c = s.companies.find(x => x.id === s.sqPostCo), full = (c.lts || []).length >= 4;
+  choices: s => { const q = sqPend(s), c = s.companies.find(x => x.id === s.sqPostCo); if (!q || !c) return [{ t: "Another company", go(s2) { s2.sqPostCo = null; s2.queue.unshift("squire_post"); return ""; } }]; const full = (c.lts || []).length >= 4;
     const place = role => s2 => { const k = sqKnightOf(s2, q), r = BL.placeOfficer(s2, k, c.id, role); if (!r) return "They can't serve there now.";
       q.done = 1; q.went = "company"; delete q.knightPend; s2.sqPost = null; s2.sqPostCo = null;
       chron(s2, `Knighted ${q.name}, ${role === "lt" ? "a lieutenant" : "captain"} of ${c.name}.`); return `${r} Army tab, ${c.name}.`; };

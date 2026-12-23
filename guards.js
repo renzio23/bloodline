@@ -103,7 +103,7 @@ ev({ id: "assassin_kin", valid: s => !!(C.HOUSES[AR(s)[0]] && who(s, AR(s)[1])),
     ...(g ? [{ t: `${g.name} is with them`, hint: `${Math.round(odds * 100)}% ${g.sex === "f" ? "she" : "he"} stops it.`, go(s2, h2) {
       if (h2.chance(s2, odds)) { g.bond = clamp((g.bond || 0) + 4, 0, 100); if (BL.bookDeed) BL.bookDeed(s2, g, `Killed an assassin of House ${C.HOUSES[h].name} sent for ${who(s2, t).name}.`); s2.realm.houses[h].op -= 5; return `${g.name} saw the groom's hands and knew. It's over in a breath. ${who(s2, t).name} never even saw the knife.`; }
       return hurt(s2, h, t, h2, `He gets past ${g.name}, but not far. `); } }] : []),
-    { t: g ? "Trust the house guards instead" : "Hope the house guards are enough", hint: g ? "" : "No Pillar is guarding your family.", go(s2, h2) { if (h2.chance(s2, 0.45)) return "The house guards catch him in the stable yard. Lucky."; return hurt(s2, h, t, h2, ""); } }
+    { t: g ? "Trust the house guards instead" : "Hope the house guards are enough", hint: `${g ? "" : "No Pillar is guarding your family. "}Worse than even odds.`, go(s2, h2) { if (h2.chance(s2, 0.45)) return "The house guards catch him in the stable yard. Lucky."; return hurt(s2, h, t, h2, ""); } }
   ]; } });
 function hurt(s, h, t, h2, lead) {
   const p = who(s, t); s.realm.houses[h].op -= 5;

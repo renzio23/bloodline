@@ -59,19 +59,19 @@ module.exports = function phone(page, opt = {}) {
   // v7.0.0: the first time something great happens in a life there's a picture over the page. One tap and it's gone, as a player would
   const goOn = async () => { for (let i = 0; i < 4 && (await loc('#sheet:not([hidden]) .moment').count()); i++) { await loc('#sheet .moment button').first().click(); await page.waitForTimeout(80); } };
   const tap = async sel => {
-    await goOn(); await find(sel);
+    await goOn(); await find(sel); await goOn();   // putting one page away can bring the next great moment up
     const m = typeof sel === "string" && sel.match(ACT);
     if (m) {
       // v1.7.4: a results pop-up's Back can reopen the list it came from; shut it if the tile we want isn't in it
       for (let i = 0; i < 4 && (await loc("#sheet:not([hidden])").count()) && !(await loc("#sheet").locator(`[data-a="tile"][data-id="${m[1]}"], [data-a="act"][data-id="${m[1]}"]`).count()); i++) { const c = loc('#sheet [data-a="close"]'); if (!(await c.count())) break; await c.first().click(); await page.waitForTimeout(80); }
       if (!(await loc(`.tile.on[data-id="${m[1]}"]`).count())) { await loc(`[data-a="tile"][data-id="${m[1]}"]`).first().click(); await page.waitForTimeout(60); }
       await loc(`[data-a="act"][data-id="${m[1]}"]`).first().click();
-    } else { await shutSheet(sel); const el = loc(sel).first(); if (await el.count()) await el.evaluate(e => { for (let d = e.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; }); await el.click(); }   // v1.6.0: buttons can sit in a folded card
+    } else { await shutSheet(sel); await goOn(); const el = loc(sel).first(); if (await el.count()) await el.evaluate(e => { for (let d = e.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; }); await el.click(); }   // v1.6.0: buttons can sit in a folded card
     await page.waitForTimeout(120);
     // v1.5.7: "end the season with actions left?" asks first; the tests mean it
     if (typeof sel === "string" && sel.includes('"endturn"') && (await loc('#sheet [data-a="endforce"]').count())) { await loc('#sheet [data-a="endforce"]').first().click(); await page.waitForTimeout(120); }
   };
   // has() only looks: it shuts any group pop-up it opened
   const has = async sel => { await goOn(); const r = await find(sel); if (typeof sel === "string" && ACT.test(sel) && (await loc("#sheet:not([hidden])").count())) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); } return r; };
-  return { tap, has };
+  return { tap, has, goOn };
 };

@@ -101,7 +101,7 @@ ev({ id: "grudge_back", valid: s => !!(GR(s) && !GR(s).done && GR(s).kid), title
           h.battle(s2, { name: `${k.name}'s grudge`, place: C.PLACES[d.hold] ? d.hold : "redford", att: "them", enemy: h.enemy(s2, "raiders", n), enemyName: `${k.name}'s riders`, chain: "event", intro: `${k.name} waits for you with ${fmt(n)} hired swords under the ${d.fam} banner.` }); return "You ride out."; } },
       { t: "Pay them to go", hint: "250 gold. The grudge stays.", req: s2 => s2.gold < 250 ? "Not enough gold." : null,
         go(s2) { s2.gold -= 250; again(s2, d, 5, "duel"); return `The sellswords take your gold and ride off. ${k.name} rides with them, looking back the whole way.`; } },
-      { t: "Let them burn", go(s2) { end(s2, d); const f = Math.round(s2.food * 0.15); s2.food -= f; for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; if (L) L.op = clamp(L.op - 4, 0, 100); }
+      { t: "Let them burn", hint: "About a seventh of your food, and your lords think less of you.", go(s2) { end(s2, d); const f = Math.round(s2.food * 0.15); s2.food -= f; for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; if (L) L.op = clamp(L.op - 4, 0, 100); }
         return `They burn what they can reach and go home with their pride mended. ${f ? `${fmt(f)} food lost. ` : ""}Your lords wonder why you sat still: every sworn lord −4.`; } }];
     if (d.as === "plot") return [
       { t: "Turn it back on them", hint: "Cunning. Feed their friends lies.", go(s2, h) { end(s2, d);
