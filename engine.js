@@ -1480,6 +1480,7 @@ function finishBattle(s, b) {
   }
   s.companies = s.companies.filter(x => x.men > 0);
   const dY = Math.max(0, b.start.you - sumMen(b.you));
+  const ownGone = b => b.you.units.filter(u => !u.ally).reduce((a, u) => a + Math.max(0, (u.m0 || u.men) - u.men), 0);   // v6.0.0: the levies' dead are counted too, and said apart
   if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
   if (BL.onBattleEnd) BL.onBattleEnd(s, b);
   if (s.siege && b.war?.kind==="storm" && b.war.id===s.siege.target && won)
@@ -1492,7 +1493,7 @@ function finishBattle(s, b) {
     const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
     const pay = c ? c.pay : 0, loot = HH ? 0 : Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = HH ? 0 : Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
     if (HH) lines.push(`${b.led && !/\byour dead\b/i.test(b.led.name) ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
-    else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${dY ? `${fmt(dY)} ${dY === 1 ? "man" : "men"}` : "nobody"}; they lost ${fmt(dT)}.`);
+    else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${dY ? `${fmt(dY)} ${dY === 1 ? "man" : "men"}` : "nobody"}${dY > 0 && !b.led && ownGone(b) < dY ? ` (${fmt(ownGone(b))} of them your own)` : ""}; they lost ${fmt(dT)}.`);
     if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (c && c.deed && BL.deedReward) { const service=BL.royalService(s,c);if(service)lines.push(service); const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
     if (b.start.them >= 200) s.flags.bigWin = 1;   // v2.8.13: 300 -> 200

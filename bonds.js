@@ -262,7 +262,7 @@ function genLegend(s, toKing) {
   else if (r < 0.7 && smalls.length) { const id = pick(s, smalls); at = `m:${id}`; banner = C.HOLDINGS[id].minor; name = `${pre} ${first} ${banner}`; }
   else { at = "hedge"; name = `${pre} ${first} ${pick(s, C.MINOR_SURNAMES)}`; }
   const sw = chance(s, 0.3) ? 5 : 4, ep = pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright", "the Wanderer", "Oakhand", "the Grey"]).filter(e => !used.includes(e)).concat(["the Younger"]));
-  const deed = pick(s, C.LEGEND_DEEDS), whence = at === "king" ? "Sworn to the King's Crownguard." : at === "hedge" ? `A hedge knight who owes no lord.` : /^m:/.test(at) ? `Of House ${banner} of ${C.HOLDINGS[at.slice(2)].name}, a small house.` : `Of House ${C.HOUSES[at.slice(2)].name}${name.endsWith(C.HOUSES[at.slice(2)].name) ? ", a cousin of the lord" : ", a sworn sword"}.`;
+  const deed = BL.freshDeed(s), whence = at === "king" ? "Sworn to the King's Crownguard." : at === "hedge" ? `A hedge knight who owes no lord.` : /^m:/.test(at) ? `Of House ${banner} of ${C.HOLDINGS[at.slice(2)].name}, a small house.` : `Of House ${C.HOUSES[at.slice(2)].name}${name.endsWith(C.HOUSES[at.slice(2)].name) ? ", a cousin of the lord" : ", a sworn sword"}.`;
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name, sex, born: s.year - ri(s, 22, 34), sword: sw, skill: ri(s, 3, 7), con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.25) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
     epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 };
   P.push(l);

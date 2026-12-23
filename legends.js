@@ -22,7 +22,7 @@ const knightName = (s, sex) => `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAME
 function newLegend(s, o) {
   const sex = o.sex || (chance(s, 0.15) ? "f" : "m"), used = (s.legends || []).map(l => l.epithet);
   const ep = o.epithet || pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
-  const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: pick(s, C.LEGEND_DEEDS), alive: 1, courted: -99 }, o);
+  const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: BL.freshDeed(s), alive: 1, courted: -99 }, o);
   if (l.spear == null && chance(s, l.at === "h:aurel" ? 0.8 : 0.1)) l.spear = 1;   // v1.1.1: Sunvale's great warriors are mostly spearmen
   return l;
 }
@@ -90,6 +90,8 @@ function free(s, l, why) {
   if (s.court && BL.wallSeats(s) > s.court.wall.length && s.renown >= 120 && !s.queue.includes("legend_free")) { s.legendOffer = l.id; s.queue.push("legend_free"); }
 }
 BL.freeLegend = free;
+// v6.0.0: nobody living shares a deed while there's another to tell. One roll, as before
+BL.freshDeed = s => { const L = C.LEGEND_DEEDS, d = pick(s, L), has = d => (s.legends || []).some(l => l.alive && l.deed === d); if (!has(d)) return d; const i = L.indexOf(d); for (let n = 1; n < L.length; n++) { const x = L[(i + n) % L.length]; if (!has(x)) return x; } return d; };
 // you, or your heir: the realm gives you a name when you've earned it
 function heroLegend(s) {
   const mine = s.legends.find(l => l.alive && l.at === "hero");
@@ -133,7 +135,7 @@ function joinWall(s, l, t) {
 }
 ev({ id: "legend_free", manual: 1, valid: s => { const l = (s.legends || []).find(x => x.id === s.legendOffer); return !!(l && l.alive && l.at === "free"); },
   title: "A legend without a lord",
-  text: s => { const l = s.legends.find(x => x.id === s.legendOffer); return `${l.name}, ${l.epithet}, the knight who ${l.deed}, has no oath to keep any more. ${l.sex === "f" ? "She" : "He"} is ${BL.legendAge(s, l)}, slower than once, and still better than anyone you have. Half the realm is sending letters.`; },
+  text: s => { const l = s.legends.find(x => x.id === s.legendOffer); return `${l.name}, ${l.epithet}, the knight who ${l.deed}, has no oath to keep any more. ${l.sex === "f" ? "She" : "He"} is ${BL.legendAge(s, l)}${BL.legendAge(s, l) >= 45 ? ", slower than once," : ""} and still better than anyone you have. Half the realm is sending letters.`; },
   choices: [
     { t: "Offer a seat among your Pillars", hint: "A legend at your side: renown, and the people love it.", req: s => s.court && BL.wallSeats(s) > s.court.wall.length ? null : "Your Pillars have no open seat.", go(s) { const l = s.legends.find(x => x.id === s.legendOffer); s.legendOffer = null;
       if (!chance(s, s.renown >= 300 ? 0.8 : 0.55)) { l.at = "gone"; l.alive = 0; return `${l.name} goes to someone else, or nowhere: there were older friends with better offers.`; }
@@ -200,7 +202,7 @@ X.DONE.battleDuel = function (s, r, d) {
 // when a seat falls to you, its legend is free; when the crown changes hands, the King's Pillars kneel or scatter
 function changeSeason(s) {
   if (!s.legends || !s.realm) return;
-  for (const l of s.legends) if (l.alive && l.at.startsWith("h:")) { const H = C.HOUSES[l.at.slice(2)]; if (H && s.realm.hold[H.seat] && s.realm.hold[H.seat].liege === "you") free(s, l, `With ${C.HOLDINGS[H.seat].name.replace(/^the /, "the ")} in your hands, ${l.name}, ${l.epithet}, has no lord.`); }
+  for (const l of s.legends) if (l.alive && l.at.startsWith("h:")) { const H = C.HOUSES[l.at.slice(2)]; if (H && s.realm.hold[H.seat] && s.realm.hold[H.seat].liege === "you") free(s, l, BL.houseStand && BL.houseStand(s, l.at.slice(2)) !== "gone" && BL.houseHoldings && BL.headSits && BL.headSits(s, l.at.slice(2)) ? `House ${H.name} kneels to you now, and ${l.name}, ${l.epithet}, has asked leave to choose who to serve next.` : `With ${C.HOLDINGS[H.seat].name.replace(/^the /, "the ")} in your hands, ${l.name}, ${l.epithet}, has no lord.`); }
   const K = s.crown; if (!K) return;
   if (s.kc && s.kc.house !== K.house) {
     const was = s.kc.house; s.kc.house = K.house;
@@ -218,7 +220,7 @@ ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house 
         K.wall.push({ id: K.next++, name: x.name, sex: /^Dame/.test(x.name) ? "f" : "m", age: s.year - x.born, sword: x.sword, skill: ri(s, 3, 6), con: pick(s, ["honourable", "honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: ri(s, 5, 15), knows: 0, since: s.turn, src: "a knight of the old King's Crownguard", capId: null, battles: 0 }); n++; }
       for (const l of s.legends) if (l.alive && l.at === "king") { l.at = "gone"; l.alive = 0; }
       s.kc.wall = []; return `${n} of them take your oath. The rest hand back their cloaks and ride home.`; } },
-    { t: "Dismiss them all", hint: "A new reign, new swords. They'll remember it.", go(s) { for (const l of s.legends) if (l.alive && l.at === "king") free(s, l, `${l.name}, ${l.epithet}, has been dismissed from the Crownguard.`); s.kc.wall = []; return "They hand back their white cloaks and go. Some of them go to your enemies."; } }
+    { t: "Dismiss them all", hint: "A new reign, new swords. They'll remember it.", go(s) { for (const l of s.legends) if (l.alive && l.at === "king") { l.sent = s.turn; free(s, l, `${l.name}, ${l.epithet}, has been dismissed from the Crownguard.`); } s.queue = s.queue.filter(q => q !== "legend_free"); s.kc.wall = []; return "They hand back their white cloaks and go. Some of them go to your enemies."; } }
   ] });
 
 /* ================= squires (Renzio's calls) ================= */
