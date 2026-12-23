@@ -685,6 +685,10 @@ BL.watchHire = function (s, name) {
 // what you know of the one you have: never what you haven't been told
 BL.watchWord = c => !c ? "" : c.known ? "Takes bribes" : c.word || `Nobody's caught ${c.sex === "f" ? "her" : "him"} at anything. Nobody's looked.`;
 function watchSeason(s) {
+  // v7.0.0: the Watch goes with the city. It used to leave you without a word, commander and all
+  const Q = s.court && s.court.watch, on = BL.watchOn(s), lost = s.realm && s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege !== "you";
+  if (Q && Q.cmd && !on && !Q.away) { Q.away = 1; const w = lost ? `The Lantern Watch stays with Kingsreach, and ${Q.cmd.name} with it.` : `The Lantern Watch answers to the crown, and ${Q.cmd.name} with it.`; say(s, w); chron(s, w); }
+  else if (Q && Q.away && on) { delete Q.away; if (Q.cmd) { const w = `The Lantern Watch is yours again. ${Q.cmd.name} hands you the keys.`; say(s, w); chron(s, w); } }
   const W = BL.watch(s); if (!W) return; const K = s.court;
   const w = BL.watchWages(s);
   if (s.gold >= w) s.gold -= w; else { s.gold = 0; if (W.cmd) W.cmd.op -= 6; W.men = Math.max(100, Math.round(W.men * 0.9)); say(s, "The Lantern Watch went unpaid. Some watchmen didn't come back."); }
