@@ -71,6 +71,17 @@ function sheetWars(s) {
       <div class="row">${A.some(a => a.id) && !s.siege ? `<button class="btn center" data-a="waropen" data-id="${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? K.aim.id : ""}"><b>March</b><span>${K.aim && K.aim.id && A.some(a => a.id === K.aim.id) ? `On ${esc(HNm(K.aim.id))}` : "Choose a keep"}</span></button>` : ""}<button class="btn center" data-a="peace" data-h="${h}"><b>Make peace</b><span>From ${fmt(white ? white.cost : BL.peaceCost(s, h))} gold</span></button></div>`; };
   return `<h2>${L.length > 1 ? "Your wars" : `War with House ${esc(C.HOUSES[L[0]].name)}`}</h2>${L.length > 1 ? ptabs("wars", L.map(h => [h, esc(C.HOUSES[h].name), page(h)])) : page(L[0])}${close}`;
 }
+// v6.0.0: your province. What its lords would say if they were asked, who can say it out loud, and who's waiting for an answer
+function sheetRegion(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, p = BL.homeProv(s); if (!p) return `<h2>Your province</h2><p class="small muted">You need a keep first.</p>${close}`;
+  const P = C.PROVINCES[p], seat = P.seat, h = s.realm.hold[seat].liege, N = BL.regionCount(s, p), n = BL.regionOf(s), A = BL.regionAsks(s), why = BL.regionWhy(s), cl = { with: "good", unsure: "", against: "bad" }, wd = { with: "Would say your name", unsure: "Not yet", against: "Wouldn't" };
+  const row = v => fold("voice-" + v.id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(v.name)}</b> <span class="small dim">${esc(HNm(v.id))}</span></span><span class="pill ${cl[v.side]}">${wd[v.side]}</span></span>`, `${v.good.slice(0, 3).map(t => `<p class="small" style="margin:3px 0">+ ${esc(t)}</p>`).join("")}${v.bad.slice(0, 3).map(t => `<p class="small muted" style="margin:3px 0">− ${esc(t)}</p>`).join("")}<button class="btn" data-a="keep" data-id="${v.id}"><b>${esc(HNm(v.id))}</b></button>`, "row-fold");
+  const voices = `<p class="small muted" style="margin:0 0 8px">${N.with} of ${N.of} lords would say your name${n || s.title >= 5 ? "" : `; ${N.need} is enough`}. They go by what you've done for them. Trade, loans and a good word from their house count too.</p>${more("voices", N.V.sort((a, b) => b.x - a.x).map(row), 6)}`;
+  const asks = A.length ? A.map(a => `<button class="btn" data-a="regionask" data-i="${a.i}"><b>${esc(a.t)}</b><span>${esc(a.line)}. ${a.left} season${a.left === 1 ? "" : "s"} left.</span></button>`).join("") : `<p class="small muted" style="margin:0">Nobody is asking for anything. It happens.</p>`;
+  const say = why ? "" : `<p class="small muted" style="margin:0 0 8px">${h !== "you" && C.HOUSES[h] ? `House ${esc(C.HOUSES[h].name)} holds ${esc(HNm(seat))}, and would go on holding it.` : ""} High Lord is a word. Somebody has to say it.</p>${BL.regionNamers(s, p).map(x => `<button class="btn${x.ok ? " primary" : ""}" data-a="regionname" data-k="${x.k}" ${x.ok ? "" : "disabled"}><b>${esc(x.name)}${x.cost && x.ok ? ` · ${fmt(x.cost)} gold` : ""}</b><span>${esc(x.ok ? `${x.say} ${x.after}` : x.why)}</span></button>`).join("")}`;
+  const cur = n ? `<p class="small" style="margin:0 0 8px;color:var(--gold)">You speak for ${esc(P.name)}, by ${n.by === "crown" ? `${esc(n.who)}'s writ` : n.by === "house" ? `${esc(n.who)}'s leave` : "the word of its lords"}, since ${esc(n.d)}. When you ride to a siege here, they come too.</p>` : "";
+  return `<h2>${esc(P.name.replace(/^the /, "The "))}</h2>${cur}${ptabs("region", [["asks", "Asking", asks, A.length], ["voices", "The lords", voices, N.with], say ? ["name", "Who says it", say] : null], { always: 1, first: A.length ? "asks" : "voices" })}${close}`;
+}
 function sheetPeace(s) {
   const h = V.peaceH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H || !W || !W.war) return `<h2>Peace</h2><p class="small muted">You're not at war with them.</p>${close}`;
@@ -287,6 +298,7 @@ function renderSheet(name) {
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
+  else if (name === "region") h = sheetRegion(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7
@@ -423,6 +435,7 @@ function reqHow(s, r) {
   if (/ men$/.test(T)) return P(s.title >= 4 ? "Hire sellswords on the Army tab, sign free companies, raise household men in your barracks, or muster your levies." : "Recruit on the Army tab (Recruit). Watch the wages and food: you need to pay them through next season. Winning contracts brings in the gold.");
   if (/Win a battle/.test(T)) return P("Take a contract with 200 or more enemies and win it. The contract board shows each job's size and odds; lead it yourself or send a captain.");
   if (/Win land/.test(T)) return P(`Around 120 renown and 500 men, a summons comes: ${esc(BL.home(s).patronShort)}'s war. Win it for them and ${esc(BL.home(s).grant)} is yours, or take ${esc(BL.home(s).grant)} by storm. If you lose, another chance comes later.`);
+  if (/^Or: speak for/.test(T)) return P("There's a way to be High Lord with one keep. When most of a province's lords would say your name, the Crown can put it in writing, or the great house that holds the castle can say it for you. If nearly all of them say it, they don't need anybody's leave. Nobody loses a gate.") + P("The lords go by what you've done for them: bread in a bad year, a ride when the farms are burning, a fair answer over somebody's will. Trade routes, loans, a marriage into their house and a clean name help. Taking keeps nearby doesn't.") + `<button class="btn primary center" data-a="sheet" data-s="region"><b>Your province</b></button>`;
   if (/province seat/.test(T)) {
     const seats = (BL.warTargets ? BL.warTargets(s) : []).filter(id => isProvSeat(id)), D = id => BL.defenders(s, id);
     return P("Each of the 8 provinces has one seat, the great house's castle (Highgate for Kessmoor, Greyhelm for the Wintermarch and so on). Take one and you hold that province.") +

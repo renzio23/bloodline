@@ -291,6 +291,24 @@ function botDepthAction(s, has) {
   if (has("tourney") && s.turn - (D.last.tourney || -99) >= 12 && s.gold > BL.tourneyCost(s) * 4 && Math.random() < 0.15) return ["tourney"];
   return null;
 }
+// v6.0.0: the province. The smart bot answers well when it can afford to, and asks to be named; the fuzz answers anything
+function botRegion(s, smart) {
+  if (!BL.regionAsks || s.title < 4 || s.title > 5 || s.pending || s.flow !== "act" || s.dead) return;
+  for (const q of BL.regionAsks(s)) { if (!smart && Math.random() < 0.6) continue; const a = s.region.asks.find(a => a.i === q.i); if (!a || !BL.regionOpen(s, a.i)) continue; const P = s.pending, ok = i => P.choices[i] && P.choices[i].ok;
+    let i = P.choices.length - 1;
+    if (!smart) { const O = P.choices.filter(c => c.ok); i = pickR(O).i; }
+    else if (a.k === "bread") i = ok(0) && s.food > BL.foodNeed(s) * 3 ? 0 : ok(1) && s.food > BL.foodNeed(s) * 2 ? 1 : i;
+    else if (a.k === "raid") i = ok(0) && BL.armyPower(s) > a.men * 1.1 && !s.siege ? 0 : ok(1) && s.gold > 500 ? 1 : i;
+    else if (a.k === "heir") i = a.w ? 0 : 1;
+    else if (a.k === "feud") i = ok(1) && s.gold > 900 ? 1 : 0;
+    else if (a.k === "road") i = ok(0) && s.gold > 1500 ? 0 : ok(1) && s.gold > 700 ? 1 : i;
+    BL.choose(s, i); resolvePending(s, smart); if (s.pending || s.dead || s.flow !== "act") return; }
+  // the other things a neighbour does: trade, a loan, an envoy to whoever has to say it
+  if (smart && s.title === 4 && BL.homeProv(s) && Math.random() < 0.5) { const p = BL.homeProv(s), T = BL.routeTargets(s).filter(k => /^l:/.test(k) && C.HOLDINGS[k.slice(2)].prov === p); if (T.length && s.gold > BL.routeCost(s, T[0]) * 3) BL.openRoute(s, T[0]);
+    const Q = BL.borrowers(s).filter(b => /^l:/.test(b.p.key) && C.HOLDINGS[b.p.key.slice(2)].prov === p)[0]; if (Q && s.gold > 1200) { try { BL.lend(s, Q.p.key, "word"); } catch (e) { throw e; } }
+    const w = BL.regionNamers(s, p).find(n => n.k !== "lords" && /opinion/.test(n.why)), h = w && (w.h || s.crown.house), a = BL.operatives(s, "envoy")[0]; if (h && a && s.gold > BL.missionCost(s, "envoy", "h:" + h) * 3 && !s.intr.missions.some(m => m.key === "h:" + h)) BL.sendMission(s, "envoy", a.ref, "h:" + h); }
+  if (!BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok); if (N.length && (smart || Math.random() < 0.3)) { BL.regionAsk(s, (smart ? N[0] : pickR(N)).k); resolvePending(s, smart); } }
+}
 function botDynasty(s, smart) {
   const D = s.dyn; if (!D || process.env.NODYN) return;
   const kids = BL.kids(s);
@@ -444,6 +462,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDynasty(s, false);
     if (!smart) botDark(s, false);
     if (!smart) botDepth(s, false);
+    if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
