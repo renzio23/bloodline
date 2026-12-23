@@ -343,7 +343,7 @@ BL.routeTargets = s => { const P = BL.myProvs(s), out = [];
   for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headAt(s, h) === id)) out.push(lordKey(id));
   return out; };
 BL.openRoute = function (s, h) {
-  initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds a province seat.";
+  initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds or speaks for a province.";
   if (Object.keys(s.dep.routes).length >= BL.routeCap(s)) return `You can keep ${BL.routeCap(s)} trade routes at your rank.`;
   if (BL.routeOp(s, h) < BL.routeNeed(s, h)) return `${BL.routeName(s, h)} won't trade with you (opinion ${BL.routeOp(s, h)} of ${BL.routeNeed(s, h)}).`;
   const c = BL.routeCost(s, h); if (s.gold < c) return `Opening the route costs ${fmt(c)} gold.`;

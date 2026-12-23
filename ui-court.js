@@ -606,7 +606,7 @@ function tradeCard(s) {
   const one = h => { const op = BL.routeOp(s, h), need = BL.routeNeed(s, h), ok = op >= need && s.gold >= BL.routeCost(s, h); return `<button class="btn" data-a="openroute" data-h="${h}" ${ok ? "" : "disabled"}><b>${esc(BL.routeName(s, h))}</b><span>${fmt(BL.routeCost(s, h))} gold. About ${fmt(BL.routeIncome(s, h))} a season. Opinion ${op}${need ? ` (needs ${need})` : ""}.${op < need ? " A gift, a feast or a marriage would warm them." : ""}</span></button>`; };
   const GT = T.filter(h => !/^l:/.test(h)), LT = T.filter(h => /^l:/.test(h));
   const open = n < cap2 && T.length ? fold("routeopen", "<b>Open a trade route</b>", (GT.length ? `<h3 class="sub">The great houses</h3>${GT.map(one).join("")}` : "") + (LT.length ? `<h3 class="sub">Lords of your region</h3>${LT.map(one).join("")}` : ""), "row-fold") : "";
-  const gnote = BL.greatTrade(s) ? "" : `<p class="tiny dim" style="margin:6px 0 0">The great houses trade with High Lords, or with whoever holds a province seat. Until then, trade with the lords of your own region.</p>`;
+  const gnote = BL.greatTrade(s) ? "" : `<p class="tiny dim" style="margin:6px 0 0">The great houses trade with High Lords, or with whoever holds or speaks for a province. Until then, trade with the lords of your own region.</p>`;
   const towns = BL.guildTowns(s);
   const guilds = towns.map(id => D.guilds[id] ? `<p class="small" style="margin:3px 0"><b>${esc(HNm(id))}</b>: ${esc(C.GUILDS[D.guilds[id]].name)}. <span class="muted">${esc(C.GUILDS[D.guilds[id]].desc)}</span></p>` : fold("gu-" + id, `<b>Charter a guild in ${esc(HNm(id))}</b>`, Object.keys(C.GUILDS).map(g => `<button class="btn" data-a="charter" data-id="${id}" data-k="${g}" ${s.gold >= BL.guildCost(s, id, g) ? "" : "disabled"}><b>${esc(C.GUILDS[g].name)}</b><span>${fmt(BL.guildCost(s, id, g))} gold. ${esc(C.GUILDS[g].desc)}</span></button>`).join(""), "row-fold")).join("");
   const max = BL.loanMax(s);
@@ -821,7 +821,7 @@ function estateTable(s,t,grant) {
   ${rows.map(([label,k])=>`<tr><th scope="row">${label}</th><td>${fmt(a[k])}</td><td class="${b[k]>a[k]?"gain":b[k]<a[k]?"loss":""}">${fmt(b[k])}</td></tr>`).join("")}</tbody></table>
   <p class="small muted">Seasonal income after garrison pay and upkeep, excluding trade.</p>
   ${b.opinion!=null ? `<p class="small">Opinion ${Math.round(b.opinion)}${b.opinion<25?" · No dues until 25 opinion":""}.</p>` : ""}
-  ${s.title===4?`<p class="small">High Lord · ${b.seats?"Seat held":"Need a province seat"} · ${b.sworn}/3 sworn.</p>`:""}
+  ${s.title===4?`<p class="small">High Lord · ${b.seats?"Seat held":"Need a province seat"} · ${b.sworn}/3 sworn. Or be asked for by its lords (Realm, Houses).</p>`:""}
   ${t.lostDues.length?`<p class="small" style="color:var(--warn)">Dues stop at ${esc(t.lostDues.join(", "))}.</p>`:""}
   ${t.command?`<p class="small">${t.command}.</p>`:""}`;
 }

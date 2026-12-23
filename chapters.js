@@ -14,7 +14,7 @@ root.BLCH = 1;
 
 C.CHAPTERS = {
   climb: { name: "The Climb", goal: "Ends when you hold land of your own." },
-  land: { name: "Land", goal: "Ends when you're High Lord: a province seat and three sworn lords." },
+  land: { name: "Land", goal: "Ends when you're High Lord: by the castle, or by the word of the people who live round it." },
   crown: { name: "The Crown", goal: "Wear the crown, or keep your own court and defend the realm." },
   reign: { name: "The Reign", goal: "Ends when your reign does." },
   tide: { name: "The Tide", goal: "Ends when the tide breaks, or you do." }
@@ -36,7 +36,7 @@ const AMB = {
     ["promise","Answer a winter appeal",s=>s.seals&&Object.keys(s.seals.rights).length?yes(Object.values(s.seals.rights).some(c=>c.reply)):null],
     ["keeps", "Hold three keeps", s => [Math.min(3, BL.direct(s).length), 3]],
     ["sworn", "Three lords sworn to you", s => [Math.min(3, BL.sworn(s).length), 3]],
-    ["seat", "Take a province seat", s => yes(BL.provincesHeld(s).length > 0)],
+    ["seat", "Speak for a province", s => yes(BL.provincesHeld(s).length > 0 || !!(BL.regionOf && BL.regionOf(s)))],
     ["prosper", "A prosperous keep", s => BL.prosOf ? [Math.min(60, Math.round(Math.max(0, ...BL.direct(s).map(id => BL.prosOf(s, id))))), 60] : null]
   ],
   crown: [
