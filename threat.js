@@ -112,7 +112,8 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
       if (s.origin && C.THR_RAISE[id]) s.queue.push("thr_raise:" + id);   // v2.6.2 (Renzio): a necromancer can raise what he kills
       return `${cap(D.name)} is dead.${was ? BL.minor(s) ? "" : " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
     if (BL.minor(s)) return `${cap(D.name)} doesn't ask who you are. ${cap(D.name)} asks how old.`;
-    if (r === "fled") return `You get away. ${cap(D.name)} lets you go, laughing.`;
+    if (r === "fled") { const n = 4 * Math.max(1, s.title); s.renown = Math.max(0, s.renown - n); if (T.cur) { T.cur.ran = (T.cur.ran || 0) + 1; T.cur.nx = Math.max(s.turn + 1, Math.min(T.cur.nx, s.turn + 2)); } if (s.title >= 4) X.chron(s, `${BL.heroName(s)} fought ${D.name}, and rode away from it.`, true);   // v6.0.0: people hear
+      return `You get away. ${cap(D.name)} lets you go, laughing. ${s.title >= 6 ? "There were eleven people there, and by Sunday it's four hundred. Nobody mentions it to you. They ask how the horse is." : s.title >= 4 ? "Your men say nothing about it, all the way home." : "It'll be all round the inns by the end of the week."} Renown −${n}, and ${D.foe.undead ? "it" : "they"}'ll be back sooner for it.`; }
     return `You live. ${cap(D.name)} doesn't bother to finish it: you weren't worth it. Yet.`;
   } });
 

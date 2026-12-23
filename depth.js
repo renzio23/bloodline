@@ -162,7 +162,7 @@ function courtSeason2(s) {
   if (dInf >= 4) for (const w of K.wall) {
     const loss = w.con === "honourable" ? dInf * 1.6 : w.con === "pragmatic" ? dInf * 0.6 : 0;
     w.bond = clamp(w.bond - loss, 0, 100);
-    if (w.con === "honourable" && w.bond < 12 && !w.redAsked && !s.queue.some(q => /^wall_redline/.test(q))) { w.redAsked = 1; s.queue.push("wall_redline:" + w.id); }
+    if (w.con === "honourable" && w.bond < 12 && s.infamy >= 20 && !w.redAsked && !s.queue.some(q => /^wall_redline/.test(q))) { w.redAsked = 1; s.queue.push("wall_redline:" + w.id); }
   }
 }
 
@@ -598,7 +598,7 @@ ev({ id: "council_feud", valid: s => !!(s.court && s.court.seats[arg(s, 0)] && s
     return [{ t: `Side with ${a.name}`, go: side(a, b) }, { t: `Side with ${b.name}`, go: side(b, a) },
       { t: "Knock their heads together", hint: "Presence.", go(s2, h) { s2.dep.st.feuds++; if (h.chance(s2, 0.3 + s2.hero.stats.presence * 0.025)) { a.op = clamp(a.op + 4, 0, 100); b.op = clamp(b.op + 4, 0, 100); return "You make them shake hands in front of the whole court. Somehow, it holds."; } a.op -= 6; b.op -= 6; return "They shake hands and go on hating each other. Now they both resent you too."; } }]; } });
 const WW = s => BL.wallById(s, +arg(s));
-ev({ id: "wall_redline", valid: s => !!WW(s), title: s => `${WW(s).name} can't stomach it`,
+ev({ id: "wall_redline", valid: s => !!WW(s) && s.infamy >= 20, title: s => `${WW(s).name} can't stomach it`,
   text: s => { const w = WW(s); return `${w.name} swore to guard you, not what you've been doing. ${cap(he(w))} asks to speak to you alone. "I took an oath to a lord," ${he(w)} says. "Not to this."`; },
   choices: s => { const w = WW(s); return [
     { t: "Ask forgiveness, and mean it", hint: "200 gold to the temples, Presence. Less infamy if it works.", req: s2 => s2.gold < 200 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 200; if (h.chance(s2, 0.35 + s2.hero.stats.presence * 0.025)) { w.bond = clamp(w.bond + 20, 0, 100); w.redAsked = 0; s2.infamy = Math.max(0, s2.infamy - 3); return `You pay for masses and walk barefoot to the temple. ${w.name} walks beside you. Infamy −3.`; } s2.court.wall = s2.court.wall.filter(x => x !== w); addRival(s2, { name: w.name, sex: w.sex, from: "wall", knows: w.knows, grudge: 45 }); return `${w.name} watches you do it and doesn't believe a word. ${cap(he(w))} leaves your service.`; } },
