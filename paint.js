@@ -52,6 +52,11 @@ const MARK = {
     for (let i = 0; i < n; i++) { const p = P[Math.max(0, i - 1)], p2 = P[Math.min(n - 1, i + 1)], dx = p2[0] - p[0], dy = p2[1] - p[1], l = Math.hypot(dx, dy) || 1, t = i / (n - 1), k = w / 2 * (Math.min(1, a0 + t / 0.25) * Math.min(1, a1 + (1 - t) / 0.35)) * (1 - jit + 2 * jit * r()); L.push([P[i][0] - dy / l * k, P[i][1] + dx / l * k]); R.push([P[i][0] + dy / l * k, P[i][1] - dx / l * k]); }
     x.globalAlpha = al; x.fillStyle = col; x.fill(K.path(L.concat(R.reverse()))); x.globalAlpha = 1;
   },
+  // light or shade falling across what's already painted: made apart, so its ragged edge isn't laid on twice
+  over(x, r, q, P, col, al, mode) {
+    const m = x.getTransform(), k = 0.5, o = document.createElement("canvas"); o.width = Math.ceil(x.canvas.width * k); o.height = Math.ceil(x.canvas.height * k); const y = o.getContext("2d"); y.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); MARK.tone(y, r, q, P, col, { dir: 0.9, len: 90, w: 5, d: 3.2 });
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = mode; x.globalAlpha = al; x.drawImage(o, 0, 0, x.canvas.width, x.canvas.height); x.restore(); o.width = o.height = 0;
+  },
   // a contour that is heavy on the shadow side and nearly gone on the lit side
   edge(x, r, q, P, w, col, { sh = [0.6, 0.8], min = 0.18 }) {
     const n = P.length; let area = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
@@ -89,6 +94,7 @@ K.open = (seed, W, H, q = 1) => {
   T.ink = (P, w, col, o = {}) => mark("ink", P, w, C(col), o);
   T.curve = (P, w, col, o) => T.ink(K.cr(P, false, 8), w, col, o);
   T.edge = (P, w, col, o = {}) => mark("edge", P, w, C(col), o);
+  T.over = (P, col, a, mode) => mark("over", P, C(col), a, mode);
   T.within = (P, f, rule) => { T.x.save(); T.x.clip(P, rule || "nonzero"); f(); T.x.restore(); };
   T.at = (tx, ty, rot, s, f) => { T.x.save(); T.x.translate(tx, ty); T.x.rotate(rot); T.x.scale(s, s); f(); T.x.restore(); };
   T.do = f => L.push(f);   // anything else, straight on the canvas when its turn comes

@@ -10,7 +10,7 @@
 "use strict";
 const BLP = G.BLP, K = BLP.K, P = BLP.P = {}, MB = 1048576, KEY = "bl-paint";
 // kind → { files, limit: ms of work before it counts as slow, group, ratio, seed(facts) }. The art file adds draw(T, facts, W, H, o) with P.art
-P.kinds = { weapon: { files: ["art-arms.js"], limit: 700 } };
+P.kinds = { weapon: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, arms: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, steel: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 1600 }, gear: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 500 } };
 P.art = (kind, draw) => { P.kinds[kind].draw = draw; };
 P.files = {};   // art file → promise
 P.budget = 10; P.keep = 64 * MB; P.keepMap = 40 * MB; P.most = 16e6;
@@ -61,7 +61,8 @@ const cancel = () => { if (!job) return; if (job.c) job.c.width = job.c.height =
 const stop = () => { queue.length = 0; cancel(); };
 const go = () => { if (!frame && (job || queue.length)) frame = G.requestAnimationFrame(tick); };
 P.busy = () => !!(job || queue.length);
-P.need = files => Promise.all((files || []).map(f => P.files[f] || (P.files[f] = new Promise((ok, no) => { const e = document.createElement("script"); e.src = f; e.onload = ok; e.onerror = () => { delete P.files[f]; e.remove(); no(new Error("no " + f)); }; document.head.appendChild(e); }))));
+// one after another: each may lean on the one before it, and a phone can finish fetching them in any order (or lose one, and try again later)
+P.need = files => (files || []).reduce((q, f) => q.then(() => P.files[f] || (P.files[f] = new Promise((ok, no) => { const e = document.createElement("script"); e.src = f; e.onload = ok; e.onerror = () => { delete P.files[f]; e.remove(); no(new Error("no " + f)); }; document.head.appendChild(e); }))), Promise.resolve());
 function tick() {
   frame = 0; if (!job && queue.length) { const w = job = queue.shift(); if (!w.D.draw || w.D.files && !w.D.ready) { w.wait = 1; P.need(w.D.files).then(() => { w.D.ready = 1; w.wait = 0; go(); }, () => fail(w)); } }
   const w = job; if (!w || w.wait) return;

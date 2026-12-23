@@ -88,6 +88,7 @@ const slot=()=>cr(mir([[0,176,1],[7,230],[9.5,310],[8.5,400],[0,500,1]]));
 const mcOut=()=>{const L=[[0,14]];const R=[[31,14],[33,58],[46,92,1],[31,98],[31,122],[42,154,1],[29.5,160],[28.5,300],[25,430],[22,600],[11,730],[0,802,1]];return cr(mir(R),true,8)};
 const mpom=[[16,-196],[21,-216],[25,-240],[19,-262],[2,-276],[-18,-279],[-36,-272],[-48,-264],[-70,-262],[-90,-250],[-106,-228,1],[-88,-234],[-66,-236],[-46,-234],[-40,-226],[-50,-212,1],[-33,-217],[-37,-202,1],[-22,-208],[-18,-196]];
 A.mourncallParts=()=>{const p=K.path(mcOut());p.addPath(K.path(slot().slice().reverse()));return p};
+A.MC=MC;A.mourncallPolys=()=>{const f=(L,s)=>cr(L.map(p=>[s*p[0],p[1],p[2]]));const wing=[[0,-20],[62,-22],[112,-2],[122,40],[124,200],[106,254,1],[92,200],[87,212,1],[74,160],[68,172,1],[56,120],[49,136,1],[36,60],[0,30]];return[mcOut(),f(wing,1),f(wing,-1),cr(mpom),body(()=>14,-200,-10)]};
 A.mourncallShade=(T,dx,dy,al=.5)=>{T.x.save();T.x.translate(dx,dy);T.x.globalAlpha=al;T.x.fillStyle=T.C('#07060c');T.x.fill(A.mourncallParts(),'evenodd');for(const P of[cr(mir([[0,-20],[62,-22],[112,-2],[122,40],[124,200],[106,254,1],[92,200],[87,212,1],[74,160],[68,172,1],[56,120],[49,136,1],[36,60],[0,30]])),cr(mpom),body(()=>14,-200,-10)])T.fill(P,'#07060c');T.x.restore()};
 A.mourncall=T=>{const x=T.x,P=mcOut(),S=slot(),pp=new Path2D();pp.addPath(K.path(P));pp.addPath(K.path(S));const st={d:'#0f0c15',s:'#211d2b',m:'#383345',l:'#5f5872',h:'#a79fb8'};
  x.save();x.clip(pp,'evenodd');T.fill(P,st.s);
@@ -157,24 +158,8 @@ A.spear=T=>{const w={d:'#3c2318',s:'#6a4227',m:'#94633a',l:'#c79a5f'},S=body(()=
 const bowMid=t=>[118-236*Math.pow(Math.abs(t),2)*(1-.12*Math.abs(t))*.5-(Math.abs(t)>.93?-(Math.abs(t)-.93)*150:0),t*560];
 const bowW=t=>13*(1-.62*Math.pow(Math.abs(t),1.6));
 const bowPoly=(k0=-1,k1=1)=>{const L=[],R=[];for(let i=0;i<=80;i++){const t=-1+i/40,p=bowMid(t);L.push([p[0]+bowW(t)*k0,p[1]]);R.push([p[0]+bowW(t)*k1,p[1]])}return L.concat(R.reverse())};
-A.bowOut=()=>{const p=new Path2D();p.addPath(K.path(bowPoly()));return p};
+A.bowPoly=bowPoly;A.bowOut=()=>{const p=new Path2D();p.addPath(K.path(bowPoly()));return p};
 A.bow=T=>{const w={d:'#3a1f18',s:'#6e3c22',m:'#9a5a2d',l:'#d9a765'},P=bowPoly(),a=bowMid(-.965),b=bowMid(.965);T.curve([[a[0],a[1]],[(a[0]+b[0])/2,0],[b[0],b[1]]],4.2,'#e9dcc0',{a0:1,a1:1});T.curve([[a[0]+2,a[1]],[(a[0]+b[0])/2+2,0],[b[0]+2,b[1]]],1.4,INK,{a0:1,a1:1,al:.7});
  T.fill(P,w.s);T.within(P,()=>{T.tone(bowPoly(-1,-.05),w.l,{dir:PI/2,len:34,w:1.4,d:5});T.tone(bowPoly(-.15,.35),w.m,{dir:PI/2,len:34,w:1.4,d:5});T.streak([-20,-560,140,560],[w.d,w.l],{n:260,len:60,w:1,a:.3,j:.1})});T.edge(P,4.5,INK);
  T.at(bowMid(0)[0],0,0,1,()=>{A.grip(T,()=>15.5,-62,62,{s:'#33201f',m:'#6b2f2b',l:'#a4523c'},{turns:11,sl:5})});for(const t of[-.965,.965]){const p=bowMid(t);T.at(p[0],p[1],0,1,()=>A.metal(T,cr([[-8,-9,1],[8,-9,1],[8,9,1],[-8,9,1]]),{d:'#4a3a2c',s:'#9a8562',m:'#cbb88f',l:'#efe3c2',h:'#fff8e4'},{w:3,n:6}))}for(const t of[-.5,.5]){const p=bowMid(t);T.at(p[0],p[1],0,1,()=>{for(let i=-2;i<3;i++)T.curve([[-13,i*5+1],[13,i*5-1]],3.4,i%2?'#a4523c':'#6b2f2b',{a0:1,a1:1})})}};
-})(window);// Whole weapons, lying the way the game has always shown them: hilt left, point right, nothing cut off.
-(function(G){"use strict";const BLP=G.BLP,K=BLP.K,A=BLP.arms,PI=Math.PI;const S=BLP.strip={};
-// for each weapon: how far it reaches along its length, how far to each side, and how to draw it
-const D=S.def={embertide:{y:[-266,764],x:[-141,133],f:T=>A.embertide(T,{age:'new'}),sh:(T,a,b,o)=>A.embertideShade(T,a,b,o)},
-service:{y:[-266,764],x:[-141,133],f:T=>A.embertide(T,{age:'service'}),sh:(T,a,b,o)=>A.embertideShade(T,a,b,o)},
-mourncall:{y:[-284,806],x:[-126,126],f:T=>A.mourncall(T),sh:(T,a,b,o)=>A.mourncallShade(T,a,b,o)},
-soldier:{y:[-236,644],x:[-128,128],f:T=>A.soldier(T),o:'soldierOut'},axe:{y:[-226,728],x:[-54,176],flip:1,f:T=>A.axe(T),o:'axeOut'},spear:{y:[-1234,236],x:[-34,34],f:T=>A.spear(T),o:'spearOut'},bow:{y:[-566,566],x:[-20,134],f:T=>A.bow(T),o:'bowOut'}};
-// background: one quiet painted ground per weapon, dark enough that steel always reads
-const BG={embertide:['#2b1a22','#3a222b'],service:['#2a2022','#382b2a'],mourncall:['#3a3a4e','#4b4b62'],soldier:['#23252d','#30333d'],axe:['#262329','#35302f'],spear:['#24262a','#33353a'],bow:['#262a26','#343a32']};
-S.draw=(T,name,W,H,o={})=>{const d=D[name];const yy=d.y,xx=d.x,L=yy[1]-yy[0],B=xx[1]-xx[0],pad=o.pad??.035,k=Math.min(W*(1-2*pad)/L,H*(1-2*(o.padv??.05))/B);const x=T.x;
-if(!o.bare){const g=BG[name];T.fill([[0,0],[W,0],[W,H],[0,H]],g[0]);T.within([[0,0],[W,0],[W,H],[0,H]],()=>{T.tone(K.cr([[W*.1,H*.12],[W*.5,-H*.1],[W*.93,H*.1],[W*.88,H*.8],[W*.45,H*1.05],[W*.08,H*.8]]),g[1],{dir:.05,len:W*.09,w:H*.03,d:H*.03});T.streak([0,0,W,H],[g[0],g[1]],{dir:.04,n:60,len:W*.2,w:H*.02,a:.35})})}
-// the weapon runs along y in the drawings: turn it so the point is to the right
-const cx=(yy[0]+yy[1])/2,cy=(xx[0]+xx[1])/2;const put=(ox,oy,f)=>{x.save();x.translate(W/2+ox,H/2+oy);x.scale(k,k);x.rotate(d.flip?PI/2:-PI/2);x.translate(-cy,-cx);f();x.restore()};
-const sx=H*.022/k,sy=H*.045/k;const f=d.flip?-1:1;put(0,0,()=>{if(d.sh)d.sh(T,-sy,sx,.55);else{x.save();x.translate(-sy*f,sx*f);x.globalAlpha=.55;x.fillStyle='#0c070e';x.fill(A[d.o]());x.restore()}});put(0,0,()=>d.f(T));return{marks:T.n,k}};
-BLP.P.art("weapon",(T,f,W,H,o)=>S.draw(T,f.k,W,H,o));
-BLP.P.kinds.weapon.samples=()=>Object.keys(D).map(k=>({f:{k},w:720,h:200}));
 })(window);

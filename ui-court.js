@@ -34,8 +34,8 @@ function tabCourt(s) {
   if (s.title < 4) B.wall += `<div class="card"><h2>The Pillars</h2><p class="small muted" style="margin:0">The finest swords in the realm, sworn for life. When you hold land you'll choose your first three, and your council.</p></div>`;
   if (s.title < 4) B.family += familyCard(s);
   B.shadows = wfCard(s) + B.shadows + errandsCard(s);   // v2.3.0: the witchfinder hunting you   // v2.1.1: adventurers are hired from the Errands board
-  if (s.house) B.circle += `<div class="card"><h2>House ${esc(s.house.name)}</h2><div class="banner-preview">${bannerSVG(s.house.sigil, 96)}</div><p style="text-align:center;font-family:var(--head);margin:4px 0 0">"${esc(s.house.words)}"</p></div>`;
-  else if (s.company) B.circle += `<div class="card"><h2>${esc(s.company.name)}</h2><div class="banner-preview">${bannerSVG(s.company.banner, 96)}</div><p class="small muted" style="text-align:center;margin:0">When you become a lord, this banner can become your house sigil.</p></div>`;
+  if (s.house) B.circle += `<div class="card"><h2>House ${esc(s.house.name)}</h2><div class="banner-preview">${bannerPic(s.house.sigil, 96)}</div><p style="text-align:center;font-family:var(--head);margin:4px 0 0">"${esc(s.house.words)}"</p></div>`;
+  else if (s.company) B.circle += `<div class="card"><h2>${esc(s.company.name)}</h2><div class="banner-preview">${bannerPic(s.company.banner, 96)}</div><p class="small muted" style="text-align:center;margin:0">When you become a lord, this banner can become your house sigil.</p></div>`;
   return sections(s, "court", [["council", "Council", B.council], ["lords", "Lords", B.lords], ["family", "Family", B.family], ["shadows", "Shadows", B.shadows], ["wall", "Pillars", B.wall], ["crown", "Crown", B.crown], ["circle", "Yours", B.circle]]);
 }
 function asksCard(s) {
@@ -679,6 +679,7 @@ function candFile(s) {
 }
 // v1.8.15 (Renzio): a Pillar's own page: who they are now, their weapon, what they did before, and their time in your Pillars
 /* v3.3.2 (Renzio: "buy things for my people"): a gift for one of your household, and jewellery for your spouse */
+const giftLine = o => `<b>${esc(o.t)}${o.cost ? ` · ${fmt(o.cost)} gold` : ""}</b><span>${esc(o.why && !/gold\.$/.test(o.why) ? o.why : o.d + (o.why ? ` Needs ${o.why}` : ""))}</span>`;
 function sheetGift(s) {
   const H = (BL.household ? BL.household(s) : []).find(x => x.ref === V.giftRef && !BL.absent(x.p)), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H) return `<h2>Gifts</h2><p class="small muted">They're not here now.</p>${back}`;
@@ -687,8 +688,8 @@ function sheetGift(s) {
   const effect = wait ? `${label} unchanged. Next bonus in ${wait} season${wait === 1 ? "" : "s"}.`
     : !sure ? `${label} ${Math.round(before)} → ${Math.min(100,Math.round(before)+6)}${before<94?"–"+Math.min(100,Math.round(before)+10)+", depending on temperament":""}.`
     : `${label} ${Math.round(before)} → ${Math.round(after)}.`;
-  return `<h2>A gift for ${esc(p.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(cap1(H.post))}. Carries ${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span>; wears ${esc(C.KIT_ARMOUR[BL.armourOf(p)].name.toLowerCase())}. ${effect}</p>${armsSvg(a)}
-    ${O.map(o => `<button class="btn" data-a="giftdo" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.t)}${o.cost ? ` · ${fmt(o.cost)} gold` : ""}</b><span>${esc(o.why && !/gold\.$/.test(o.why) ? o.why : o.d + (o.why ? ` Needs ${o.why}` : ""))}</span></button>`).join("")}${back}`;
+  return `<h2>A gift for ${esc(p.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(cap1(H.post))}. Carries ${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span>; wears ${esc(C.KIT_ARMOUR[BL.armourOf(p)].name.toLowerCase())}. ${effect}</p>${armsPic(a, s.house && s.house.sigil || s.company && s.company.banner, /^cap:/.test(H.ref || "") ? "cap" : "pil", p.name)}
+    ${O.map(o => `<button class="btn" data-a="giftdo" data-k="${o.k}" ${o.why ? "disabled" : ""}>${o.k === "armour" ? geared("coat", BL.armourOf(p) + 1, giftLine(o)) : giftLine(o)}</button>`).join("")}${back}`;
 }
 function sheetJewels(s) {
   const p = BL.spouse && BL.spouse(s), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!p) return `<h2>Gifts</h2>${back}`;
@@ -728,7 +729,7 @@ function sheetPillar(s) {
   if (!w) return `<h2>The Pillars</h2><p class="muted small">They're no longer among your Pillars.</p>${back}`;
   const a = BL.armsOf(w), pg = BL.bookPageOf ? BL.bookPageOf(s, w) : null;   // v1.8.16 (Renzio): deeds live in the Book, not on the page
   return `<h2>${esc(w.name)}</h2><p class="small muted" style="margin:0 0 8px">${w.keeper ? "First Pillar. " : ""}${BL.wallTier(w.bond)}${w.knows ? ". Knows what you are" : ""}.</p>${bar(w.bond, 100, "#d8ac3c")}
-    ${ptabs("pillar", [["who", "Who", `    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd>${BL.buildText ? `<dt>Build</dt><dd>${esc(BL.buildText(w))}${C.BUILDS[BL.buildOf(w)].desc ? ` <span class="dim small">· ${esc(C.BUILDS[BL.buildOf(w)].desc)}</span>` : ""}</dd>` : ""}<dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span>${armsSvg(a)}</dd>${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd><dt>Armour</dt><dd>${esc(C.KIT_ARMOUR ? C.KIT_ARMOUR[BL.armourOf(w)].name : "")}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
+    ${ptabs("pillar", [["who", "Who", `    <dl class="kv"><dt>Sword</dt><dd>${C.RANKS[w.sword]}</dd>${BL.buildText ? `<dt>Build</dt><dd>${esc(BL.buildText(w))}${C.BUILDS[BL.buildOf(w)].desc ? ` <span class="dim small">· ${esc(C.BUILDS[BL.buildOf(w)].desc)}</span>` : ""}</dd>` : ""}<dt>Weapon</dt><dd>${esc(BL.armsText(a))} <span class="dim">· ${esc(BL.armsTag(a))}</span></dd></dl>${armsPic(a, s.house && s.house.sigil, "pil", w.name)}<dl class="kv">${a.note ? `<dt></dt><dd class="small muted">${esc(a.note)}</dd>` : ""}<dt>Command</dt><dd>${w.skill}</dd><dt>Bond</dt><dd>${Math.round(w.bond)} (${BL.wallTier(w.bond)})</dd><dt>Conscience</dt><dd>${w.conKnown ? esc(C.CONSCIENCE[w.con].name) : "unknown"}</dd><dt>Flaw</dt><dd>${w.flawKnown ? esc(C.FLAWS[w.flaw].name) : "unknown"}</dd><dt>Armour</dt><dd>${C.KIT_ARMOUR ? gearPic("coat", BL.armourOf(w)) + esc(C.KIT_ARMOUR[BL.armourOf(w)].name) : ""}</dd>${w.age ? `<dt>Age</dt><dd>${w.age}</dd>` : ""}</dl>
     <button class="btn" data-a="giftopen" data-r="wall:${w.id}" ${BL.absent(w) ? "disabled" : ""}><b>A gift from your purse</b><span>${BL.absent(w) ? "Once they return" : "A master-forged weapon, better armour"}</span></button>
     ${BL.postOf ? (() => { const cur = BL.postOf(s, w), kp = BL.keeperOf(s), fam = BL.hasFamily(s);
       return `<h3 class="sub" style="margin-top:16px">Post ${ibtn("i-post")}</h3>${itxt("i-post", "At your side they ride with you in battle and stop knives. With your family they guard your heir and spouse. In the yard they drill (slow sword progress) and your own keep holds out longer under siege. Your First Pillar arranges the posts unless you set one yourself.")}<p class="small muted" style="margin:0 0 6px">${cur === "away" ? "Away on your business." : `${esc(C.POSTS[cur].name)}${w.postSet ? ", where you put them" : `, where ${kp && !w.keeper ? esc(kp.name) : "the Pillars"} put them`}.`}</p>
