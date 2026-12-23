@@ -290,20 +290,23 @@ BL.muster = function (s) {
 const r_trouble = (s, id) => !!s.realm.hold[id].trouble;
 BL.musterTotal = s => BL.muster(s).reduce((a, m) => a + m.men, 0);
 function callBanners(s, pay, skip) {
-  const M = BL.muster(s), lines = [], unpaid = [];
+  const M = BL.muster(s), lines = [], unpaid = [], same = { no: [], half: [], away: [], busy: [], shut: [] }, some = (L, one, many) => { if (L.length < 3) lines.push(...L.map(one)); else lines.push(`${L[0]}, ${L[1]} and ${L.length - 2} more ${many}`); };   // v6.0.0: twenty lords refusing is one line
   for (const m of M) {
     if (skip && skip.includes(m.from)) { m.men = 0; m.answer = "home"; continue; }   // v2.8.10 (Renzio: "I should be able to choose which banners i want to call"): left home, no goodwill spent
     if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; lines.push(`${m.lord} came once paid (${fmt(m.cost)} gold).`); }
     const L = m.lord && s.realm.hold[m.from].lord;
     if (m.harvest && m.men > 0) BL.scar(s, m.from, 0.06);
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
-    if (m.answer === "refuses") { lines.push(`${m.lord} refused your summons.`); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
-    else if (m.answer === "half") lines.push(`${m.lord} sent half ${L && L.sex === "f" ? "her" : /^Lady /.test(m.lord || "") ? "her" : "his"} strength.`);
-    else if (m.answer === "away") { if (m.lord) lines.push(`${m.lord} is already in the field.`); }
-    else if (m.answer === "shut") lines.push(m.lord ? `${m.lord} is shut in ${hm(m.from)}, besieged.` : `${hm(m.from)}'s levies are shut in behind its walls, besieged.`);
-    else if (m.answer === "busy") lines.push((s.realm.hold[m.from].trouble || {}).kind === "rebel" ? `${m.lord} is in revolt, and isn't coming.` : `${m.lord} is fighting troubles at home.`);
+    if (m.answer === "refuses") { same.no.push(m.lord); if (L) L.refused = s.turn; }   // v1.8.19: a cause to unseat him
+    else if (m.answer === "half") same.half.push(m.lord);
+    else if (m.answer === "away") { if (m.lord) same.away.push(m.lord); }
+    else if (m.answer === "shut" && m.lord) same.shut.push(m.lord);
+    else if (m.answer === "shut") lines.push(`${hm(m.from)}'s levies are shut in behind its walls, besieged.`);
+    else if (m.answer === "busy") { if ((s.realm.hold[m.from].trouble || {}).kind === "rebel") lines.push(`${m.lord} is in revolt, and isn't coming.`); else same.busy.push(m.lord); }
     else if (m.answer === "price" && !pay) unpaid.push(m);
   }
+  some(same.no, n => `${n} refused your summons.`, "refused your summons."); some(same.half, n => `${n} sent half ${/^Lady /.test(n) ? "her" : "his"} strength.`, "sent half their strength.");
+  some(same.away, n => `${n} is already in the field.`, "are already in the field."); some(same.shut, n => `${n} is shut in at home, besieged.`, "are shut in at home, besieged."); some(same.busy, n => `${n} is fighting troubles at home.`, "are fighting troubles at home.");
   if (unpaid.length) lines.push(unpaid.length < 3 ? `${unpaid.map(m => m.lord).join(" and ")} won't march without silver first, and stayed at home.` : `${unpaid[0].lord}, ${unpaid[1].lord} and ${unpaid.length - 2} more won't march without silver first (${fmt(unpaid.reduce((a, m) => a + m.cost, 0))} gold between them), and stayed at home.`);
   return { units: M.filter(m => m.men > 0).map(m => ({ name: m.name, type: "host", men: m.men, q: m.q, from: m.from, turn: m.op >= 100 ? 0 : m.turn })), lines };
 }
@@ -899,7 +902,7 @@ function campaignsTick(s) {
     let loot = won && enemy > 0 ? Math.round(enemy * rf(s, 0.2, 0.45)) : 0;
     const greedy = L.traits.includes("greedy") && !minder, cruel = L.traits.includes("cruel") && !minder;
     for (const h of allies) h.lord.op = clamp(h.lord.op + (won ? 3 : -4), 0, 100);
-    if (!won) { L.op = clamp(L.op - 6, 0, 100); say(s, `Dispatch from ${L.name}: beaten at ${tname}. ${lossTxt}.`); return false; }
+    if (!won) { L.op = clamp(L.op - 6, 0, 100); say(s, `Dispatch from ${L.name}: beaten ${t.kind === "holding" ? "at" : "by"} ${tname}. ${lossTxt}.`); return false; }
     if (t.kind === "trouble") { clearTrouble(s, t.id, `by ${L.name}`); }
     if (t.kind === "threat") { const th = R.threats.find(x2 => x2.id === t.id); if (th) { R.houses[th.house].weary += 2; R.threats = R.threats.filter(x2 => x2 !== th); } }
     if (t.kind === "holding") {

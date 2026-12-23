@@ -205,7 +205,7 @@ options.push((s,offer)=>{
   if(b?.regency){
     const a=b.regency;
     for(const [id,label,detail] of [["gift","Reward the service","100 gold · 10 renown"],["retain","Keep as adviser","Learn from the old court · +12 generalship XP"],["audit","Examine the accounts",a.mandate?.paid?"Guild match · "+Math.min(40,Math.floor(a.mandate.paid/4))+" gold":"+4 generalship XP"],["dismiss","Return the seal","End the regency quietly"]]){
-      offer(id,"Of age · "+a.who+" · "+a.seasons+" seasons · "+B.regentLedger(a.mandate),label,detail,id==="gift"&&s.gold<100?"Need 100 gold":"",()=>{
+      offer(id,["Of age",a.who,a.seasons+" seasons",B.regentLedger(a.mandate)].filter(Boolean).join(" · "),label,detail,id==="gift"&&s.gold<100?"Need 100 gold":"",()=>{
         delete b.regency;
         const result=id==="gift"?B.gain(s,{gold:-100,renown:10}):id==="retain"?B.gain(s,{gen:12}):id==="audit"?B.regentAudit(s,a):"The seal is yours.";
         return `${a.who} delivered the seal. ${result}`;

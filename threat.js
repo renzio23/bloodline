@@ -68,9 +68,11 @@ BL.foeStrength = (s, foe) => { const raw = Math.sqrt(Math.max(1, foe.atk) * Math
 // the odds of winning a fight to the end, from strengths (a smooth guess, checked against the sim)
 BL.threatOdds = (s, foe) => { const r = BL.strength(s) * 1.05 / Math.max(1, BL.foeStrength(s, foe)); return clamp(Math.round(100 / (1 + Math.pow(r, -C.THR_P))), 2, 98); };
 C.THR_P = 8.2;   // v3.3.4: refit (x1.05, 5.5 -> 8.2) once momentum came quicker; threatsim mean miss 9.8 -> ~6
+// v6.0.0: that chance is for somebody who spends their momentum. Reading every tell but never using it wins far less (measured on six crowned lives: 85% shown is 54%, 74% is 50%)
+BL.threatBare = (s, foe) => { const p = BL.threatOdds(s, foe) / 100; return clamp(Math.round(100 / (1 + (1 - p) / p * Math.exp(1.3))), 1, 97); };
 BL.oddsWord = p => BL.oddsLabel(p);   // v5.7.0: the same word for the same chance as the job board
 BL.threat = s => { const T = TH(s), c = T.cur; if (!c) return null; const D = C.THREATS[c.id], foe = BL.threatFoe(s, c.id), kid = BL.minor(s) && BL.standBest ? BL.standBest(s) : null, odds = kid ? Math.round(kid.odds(foe) * 100) : BL.threatOdds(s, foe);   // v5.7.0: a child doesn't face it; the best sword in the house does
-  return { id: c.id, name: D.name, who: D.who, by: kid ? kid.name : "", you: kid ? kid.str : BL.strength(s), them: BL.foeStrength(s, foe), odds, word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };
+  return { id: c.id, name: D.name, who: D.who, by: kid ? kid.name : "", you: kid ? kid.str : BL.strength(s), them: BL.foeStrength(s, foe), odds, bare: kid ? odds : BL.threatBare(s, foe), word: BL.oddsWord(odds), quiet: c.left && c.left > s.turn ? c.left - s.turn : 0 }; };
 
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) {
@@ -108,7 +110,7 @@ ev({ id: "thr_taken", valid: s => !!(TH(s).cur && TH(s).cur.id === s.evArg[0] ||
 ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s).cur.id].name}`,
   text: s => `${strLine(s)} ${BL.minor(s) ? "Whoever goes may not come back in one piece." : "This is a real fight: if you lose, you may die. You can still run or yield once it starts."}`,
   choices: [
-    { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
+    { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win if you read them and spend your momentum (◆)${t.bare < t.odds - 7 ? `, ${t.bare}% if you only trade blows` : ""}. About ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
       go(s, h) { fightIt(s, h); return BL.minor(s) ? "" : "Then it's now."; } },
     { t: "Pay them to go quiet", show: s => !C.THREATS[TH(s).cur.id].foe.undead, hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
       go(s) { s.gold -= g(s, 20); const c = TH(s).cur; c.left = s.turn + 12; c.nx = s.turn + 12; return `The gold buys silence, for now. ${cap(C.THREATS[c.id].name)} will be back.`; } },

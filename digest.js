@@ -12,11 +12,12 @@ const fmt = BL.fmt;
 /* v1.8.29 (Renzio, 17 Dec): a busy season folds repeated kinds of line into one, with a count and the totals; tap to see each.
    groupLines(lines) -> [{ t } | { n, label, sum, items }] in the order each kind first appeared. */
 const GROUPS = [
-  [/^\[SYSTEM\]/, "sys", n => `${n} system notes`],
+  [/^\[SYSTEM\]/, "sys", n => `You learned ${n} things`],
   [/^(Victory at |.+ led your companies to victory at |.+ and your dead broke the host|Your dead broke the host)/, "won", n => `${n} victories`],
-  [/^(Defeat at |Retreat at |.+ was beaten at |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
+  [/^(Defeat at |Retreat at |.+ was beaten (at|by) |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
   [/ approved of the victory\.?$/, "approve", n => `${n} times your people approved`],
-  [/^Dispatch from (?!.*\bbeaten at)/, "dispatch", n => `${n} dispatches from your lords`],
+  [/^Dispatch from (?!.*\bbeaten (at|by)\b)/, "dispatch", n => `${n} dispatches from your lords`],
+  [/^Your share of the loot: /, "loot", n => `Your share of the loot, ${n} times`],
   [/^You raised \d[\d,]* (skeletons|ghouls)/, "raise", n => `${n} raisings`],
   [/^.+ took .+ on the contract\. /, "contract", n => `${n} contracts`],
   [/^You turned down .+ at the last moment/, "declined", n => `${n} contracts turned down`]
@@ -52,7 +53,7 @@ const WEIGHT = [
   [94, /\b(declared war on you|rose against you|rebels?\b|rebellion|stopped paying his dues|stopped paying her dues|calls up (his|her) men|betray|turned on you|plotting)\b/i],
   [92, /\b(deserted|couldn't pay|could not pay|starv|famine|no food|riot|hostage|in .+'s cells|captured|taken prisoner)\b/i],
   [93, /\bis lost: .+ betrayed you\b/i],
-  [82, /^Dispatch from .+ beaten at/i],
+  [82, /^Dispatch from .+ beaten (at|by) /i],
   [90, /\b(born|twins|crowned|you are now|became (Lord|High Lord|King|Queen)|a new chapter|ambition fulfilled|is yours|kneels|knighted|knights you|rises again)\b/i],
   [80, /\b[A-S] → [A-S]\b|\bis now (a|an|the)\b/],
   [74, /^(Defeat at|Retreat at)|\b(was beaten|were thrown back|nearly killed|badly wounded|went badly)\b/i],
