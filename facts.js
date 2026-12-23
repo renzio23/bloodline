@@ -33,5 +33,21 @@ F.wear = (s, b) => { const at = s && s.crown && s.crown.blades && s.crown.blades
    and a captain with a good year behind them has good cloth */
 F.place = (s, who) => { if (who === "grave") return "tomb"; if (who === "cap") return "camp"; if (who === "pil") return "board"; const roof = !!(s.realm && B.direct && B.direct(s).length); if (s.siege && s.siege.you !== 0 && roof && s.gold < 1500 || roof && s.gold < 200) return "candle"; return !roof ? "camp" : s.gold >= 3000 ? "cloth" : "board"; };
 F.PLACES = { camp: "On a camp blanket, in the straw.", candle: "By one candle. There's no money for a second.", board: "On the table, with the letters pushed back.", cloth: "On good cloth. There's money for it.", tomb: "On the lid of a tomb, where it was left." };
+
+/* ================= the realm: only what the ruler can already read on a keep's page or in the news ================= */
+// colour(liege) gives the banner's colour. What a neighbour is building is the neighbour's business and isn't here
+F.land = (s, colour) => {
+  const h = {}, R = s.realm, N = s.nth || {}, camp = B.gcList ? B.gcList(s).filter(p => p.st === "here").map(p => p.id) : [];
+  for (const id in R.hold) {
+    const r = R.hold[id], W = r.work, f = !!(B.isFallen && B.isFallen(s, id)), T = R.threats.find(t => t.id === id), us = s.siege && s.siege.target === id, q = h[id] = { c: f ? "#5c636b" : colour(r.liege), p: Math.round((B.prosOf ? B.prosOf(s, id) : 50) / 20) * 20, wl: B.wallsOf(s, id) };
+    const sc = Math.round((r.scar || 0) * 10) / 10; if ((r.scar || 0) >= 0.08) q.sc = Math.max(0.1, sc); if (f) { q.f = 1; continue; }
+    if (us || T) { q.si = 1; q.fo = colour(us ? "you" : T.house); } if (r.liege === "you" && ((W && !W.done && !W.hold) || Object.values(r.build || {}).some(b => b && b.left))) q.b = 1;
+    if (W && W.done) q.g = 1; if (camp.includes(id)) q.t = 1; if (r.restoration || r.stone) q.r = 1;
+  }
+  const w = (N.shut ? ["rocks"] : []).concat(N.light && (N.light.st === "left" || N.light.st === "sent") ? ["light"] : []);
+  return { se: s.season, h, ...(s.dark && s.dark.come && !s.dark.broken ? { dark: 1 } : {}), ...(w.length ? { w } : {}) };
+};
+// what one stretch of it needs to know: the places near enough to show in it, so a change at one keep repaints only its own country
+F.tile = (L, v, z) => { const h = {}; for (const id in L.h) { const H = C.HOLDINGS[id], m = L.h[id].f ? 36 : 26; if (H.x > v[0] - m && H.x < v[0] + v[2] + m && H.y > v[1] - m && H.y < v[1] + v[3] + m) h[id] = L.h[id]; } return { ...L, h, v, z }; };
 if (typeof module !== "undefined" && module.exports) module.exports = F;
 })(typeof window !== "undefined" ? window : globalThis);

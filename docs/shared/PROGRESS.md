@@ -12,7 +12,8 @@
 - [x] Ground: 6.0 reviewed by a session that built none of it, its findings mended, the numbers to beat written down (`BASELINE7.md`).
 - [x] The family record (`family.js`): everybody once, for good; old saves filled in only from what they hold. A brother or sister may inherit (`BL.nextInLine`).
 - [x] The painter: brushes, a service with short steps, a cache and a way back, the Pictures setting (`tests/painter.js`).
-- [ ] Weapons - [ ] The realm map - [ ] Battles - [ ] Home, chest, family tree, wealth
+- [x] Weapons: every kind, every great blade and everything forged, painted; marks with a line in the record; the larger view; gear icons (`art-arms.js`, `art-smith.js`, `art-steel.js`, `facts.js`).
+- [ ] The realm map (the land and its places are painted; not on the page yet) - [ ] Battles - [ ] Home, chest, family tree, wealth
 - [ ] Ceremonies and sound - [ ] The quiet pass - [ ] Release candidate and independent review
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)

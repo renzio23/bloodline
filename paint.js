@@ -98,6 +98,8 @@ K.open = (seed, W, H, q = 1) => {
   T.within = (P, f, rule) => { T.x.save(); T.x.clip(P, rule || "nonzero"); f(); T.x.restore(); };
   T.at = (tx, ty, rot, s, f) => { T.x.save(); T.x.translate(tx, ty); T.x.rotate(rot); T.x.scale(s, s); f(); T.x.restore(); };
   T.do = f => L.push(f);   // anything else, straight on the canvas when its turn comes
+  // many small strokes at once, a whole field of them: [x, y, x, y, x, y, width, colour], from one end through the middle to the other. No dice of their own
+  T.dabs = D => { const D2 = T.map ? D.map(d => [...d.slice(0, 7), C(d[7])]) : D; for (let i = 0; i < D2.length; i += 48) { const P = D2.slice(i, i + 48); L.push(c => { for (const [a, b, m, n, e, f, w, col] of P) { const dx = e - a, dy = f - b, l = Math.hypot(dx, dy) || 1, u = -dy / l * w / 2, v = dx / l * w / 2; c.fillStyle = col; c.beginPath(); c.moveTo(a - u * 0.5, b - v * 0.5); c.lineTo(m - u, n - v); c.lineTo(e - u * 0.42, f - v * 0.42); c.lineTo(e + u * 0.42, f + v * 0.42); c.lineTo(m + u, n + v); c.lineTo(a + u * 0.5, b + v * 0.5); c.fill(); } }); } };
   T.grain = (a = 0.5) => L.push(c => K.grain(c, W, H, a));
   return T;
 };
@@ -116,7 +118,7 @@ K.work = (ctx, draw, facts, W, H, o = {}) => {
   return { T, get done() { return !!done; }, marks: () => T.n,
     step(until) { do { if (i < L.length) { L[i++](ctx); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
       if (!begun) { begun = 1; const g = draw(T, facts, W, H, o); gen = g && typeof g.next === "function" ? g : null; if (!gen && !L.length) done = 1; } else if (gen) { if (gen.next().done) gen = null; } else done = 1;
-    } while (!done && now() < until); return !done; } };
+    } while (!done && now() < until); if (o.flush) ctx.getImageData(0, 0, 1, 1); return !done; } };   // flush: a browser may save marks up and paint them all at once, later, in one long wait. Reading a point makes it paint them now
 };
 K.all = (ctx, draw, facts, W, H, o) => { const w = K.work(ctx, draw, facts, W, H, o); while (w.step(Infinity)); return w; };   // at one go: small icons, and tests
 if (typeof module !== "undefined" && module.exports) module.exports = BLP;

@@ -10,7 +10,7 @@
 "use strict";
 const BLP = G.BLP, K = BLP.K, P = BLP.P = {}, MB = 1048576, KEY = "bl-paint";
 // kind → { files, limit: ms of work before it counts as slow, group, ratio, seed(facts) }. The art file adds draw(T, facts, W, H, o) with P.art
-P.kinds = { weapon: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, arms: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, steel: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 1600 }, gear: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 500 } };
+P.kinds = { weapon: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, arms: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, steel: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 1600 }, gear: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 500 }, land: { files: ["art-seats.js", "art-land.js"], limit: 1200, group: "map", flush: 1 } };
 P.art = (kind, draw) => { P.kinds[kind].draw = draw; };
 P.files = {};   // art file → promise
 P.budget = 10; P.keep = 64 * MB; P.keepMap = 40 * MB; P.most = 16e6;
@@ -25,11 +25,11 @@ P.again = () => { lv = 2; n = slow = 0; write(); };
 
 /* ================= asking for a picture ================= */
 const asks = new Map();
-// facts: plain numbers, words and lists, only what changes the picture. alt: what shows until it's done, and instead of it. label: one sentence for a screen reader; without one it's decoration
+// facts: plain numbers, words and lists, only what changes the picture. alt: what shows until it's done, and instead of it. label: one sentence for a screen reader; without one it's decoration. px: paint it for this width, however wide it's shown
 P.slot = (kind, facts, o = {}) => {
   const alt = o.alt || "", at = P.kinds[kind]; if (!at || at.bad > 2 || P.level() === 0) return alt;
   const key = kind + ":" + K.hash(kind + JSON.stringify(facts)).toString(36) + (o.w && o.h ? `:${o.w}x${o.h}` : ""); asks.set(key, { kind, facts, w: o.w || 1, h: o.h || 1 });
-  return `<div class="pnt ${o.cls || ""}" data-p="${key}" style="aspect-ratio:${o.w || 1}/${o.h || 1};${o.style || ""}" ${o.label ? `role="img" aria-label="${String(o.label).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"` : 'aria-hidden="true"'}><div class="pnt-alt">${alt}</div></div>`;
+  return `<div class="pnt ${o.cls || ""}" data-p="${key}"${o.px ? ` data-px="${o.px}"` : ""} style="aspect-ratio:${o.w || 1}/${o.h || 1};${o.style || ""}" ${o.label ? `role="img" aria-label="${String(o.label).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"` : 'aria-hidden="true"'}><div class="pnt-alt">${alt}</div></div>`;
 };
 
 /* ================= finished pictures ================= */
@@ -48,7 +48,7 @@ function place(el, k, c) {
   const was = el.querySelector(":scope>canvas"); if (was === q) return; if (was) was.remove(); q.setAttribute("aria-hidden", "true"); el.appendChild(q); el.dataset.pk = k; el.classList.add("on");
 }
 const queue = []; let job = null, frame = 0;
-const wanted = el => { const A = asks.get(el.dataset.p); if (!A) return null; const D = P.kinds[A.kind], L = P.level(), wd = el.clientWidth || 0; if (!D || !L || wd < 8) return null; let r = Math.min(L === 1 ? 1 : D.ratio || 2, G.devicePixelRatio || 1); if (L === 2) r = Math.max(1, r); let W = Math.round(wd * r), H = Math.round(W * A.h / A.w); const over = W * H / P.most; if (over > 1) { W = Math.floor(W / Math.sqrt(over)); H = Math.floor(H / Math.sqrt(over)); } return { k: `${el.dataset.p}@${W}x${H}.${L}`, A, D, W, H, L }; };
+const wanted = el => { const A = asks.get(el.dataset.p); if (!A) return null; const D = P.kinds[A.kind], L = P.level(), wd = +el.dataset.px || el.clientWidth || 0; if (!D || !L || wd < 8) return null; let r = Math.min(L === 1 ? 1 : D.ratio || 2, G.devicePixelRatio || 1); if (L === 2) r = Math.max(1, r); let W = Math.round(wd * r), H = Math.round(W * A.h / A.w); const over = W * H / P.most; if (over > 1) { W = Math.floor(W / Math.sqrt(over)); H = Math.floor(H / Math.sqrt(over)); } return { k: `${el.dataset.p}@${W}x${H}.${L}`, A, D, W, H, L }; };
 P.mount = () => {
   if (P.level() === 0) return stop(); const want = new Set(), H = G.innerHeight || 800, L = [];
   for (const el of document.querySelectorAll("[data-p]")) { const w = wanted(el); if (!w || w.D.bad > 2) continue; if (el.dataset.pk === w.k && el.querySelector(":scope>canvas")) { look(w.k); continue; } const c = look(w.k); if (c) { place(el, w.k, c); continue; } want.add(w.k); const y = el.getBoundingClientRect().top; L.push([y < 0 ? 1e5 - y : y > H ? 1e4 + y : y, w]); }
@@ -67,7 +67,7 @@ function tick() {
   frame = 0; if (!job && queue.length) { const w = job = queue.shift(); if (!w.D.draw || w.D.files && !w.D.ready) { w.wait = 1; P.need(w.D.files).then(() => { w.D.ready = 1; w.wait = 0; go(); }, () => fail(w)); } }
   const w = job; if (!w || w.wait) return;
   try {
-    if (!w.work) { if (!w.D.draw) throw new Error("no painter for " + w.A.kind); w.c = document.createElement("canvas"); w.c.width = w.W; w.c.height = w.H; w.ms = 0; w.work = K.work(w.c.getContext("2d"), w.D.draw, w.A.facts, w.W, w.H, { seed: w.D.seed ? w.D.seed(w.A.facts) : 11, q: w.L === 1 ? 0.6 : 1, lite: w.L === 1, r: w.W / Math.max(1, w.W / (G.devicePixelRatio || 1)) }); }
+    if (!w.work) { if (!w.D.draw) throw new Error("no painter for " + w.A.kind); w.c = document.createElement("canvas"); w.c.width = w.W; w.c.height = w.H; w.ms = 0; w.work = K.work(w.c.getContext("2d", { willReadFrequently: !!w.D.flush }), w.D.draw, w.A.facts, w.W, w.H, { seed: w.D.seed ? w.D.seed(w.A.facts) : 11, q: w.L === 1 ? 0.6 : 1, lite: w.L === 1, flush: w.D.flush, r: w.W / Math.max(1, w.W / (G.devicePixelRatio || 1)) }); }
     const t0 = performance.now(), more = w.work.step(t0 + P.budget), t = performance.now() - t0; w.ms += t; st.steps++; st.busy += t; if (t > st.longest) { st.longest = t; st.at = w.A.kind; } w.top = Math.max(w.top || 0, t);
     if (!more) { job = null; st.done++; st.last = { kind: w.A.kind, ms: Math.round(w.ms), marks: w.work.marks(), W: w.W, H: w.H }; store(w.k, w.c, w.D.group); for (const el of document.querySelectorAll(`[data-p="${w.A.key || w.k.split("@")[0]}"]`)) { const v = wanted(el); if (v && v.k === w.k) place(el, w.k, w.c); } timed(w); if (P.onDone) P.onDone(w); }
   } catch (e) { fail(w, e); }

@@ -24,6 +24,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (6.0): every war keeps its reason and what would end it. Quarrels heal.
 - 23 Dec 2026 (6.0): a crowned head starts one thing a season with one person, free, and never has to. What comes of it comes back later and says so. No list to clear.
 - 23 Dec 2026 (6.0): a scene you started can lead straight to the next with `X.then(s, "id:arg")` (`grants.js`).
+- 23 Dec 2026 (7.0): a mark on a painted blade is there because the blade's record says so, and the record keeps that line for good. Paint never shows what a page doesn't say.
+- 23 Dec 2026 (7.0): a longsword or axe forged from now on fights as what it is. Before, every forged blade counted as an arming sword without saying so; those already made keep it.
 
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.

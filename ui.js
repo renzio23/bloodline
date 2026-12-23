@@ -129,8 +129,9 @@ function armsSvg(a) { if (!a || a.q === "common") return ""; return weaponSvg(a.
    f: facts from facts.js; o: alt (today's drawing), name, where, who, marks */
 const LAID = {};
 function weaponPic(f, o = {}) {
-  const pic = PT.slot("weapon", f, { w: 360, h: 100, alt: o.alt, label: `${o.name}, ${o.what || "a weapon"}, lying flat` }); if (PT.level() === 0 || o.still) return pic;
+  const pic = PT.slot("weapon", f, { w: 360, h: 100, alt: o.alt, label: `${o.name}, ${o.what || "a weapon"}, lying flat` }); if (PT.level() === 0 || o.still) return o.text || pic;
   const id = "w" + BLF.hash(JSON.stringify([f, o.name, o.where])).toString(36); LAID[id] = { f, name: o.name, what: o.what, where: o.where, who: o.who, marks: o.marks || [], note: o.note, cloth: o.cloth }; const K = Object.keys(LAID); if (K.length > 60) delete LAID[K[0]];
+  if (o.text) return `<button class="laylink" data-a="lay" data-id="${id}">${o.text}</button>`;   // where there's no room for the strip, the name is the way in
   return `<button class="armbtn" data-a="lay" data-id="${id}" aria-label="Look closer at ${esc(o.name)}">${pic}</button>`;
 }
 // somebody's own weapon. Plain steel is worth a picture too, now that it has one
