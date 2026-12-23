@@ -13,12 +13,13 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. The map is on the Realm page (`atlas.js`: pieces, four zooms, the Land lens, "Which one?"), and `marks.js` keeps what happened where. Half done: `art-ground.js`, the view from the ground ("Stand here" in a place's pop-up; battles will use the same grounds). Then its tests (`tests/geography.js`, `worldmap`, `facts`), the phone tests that touch the map, fuzz and the old saves.
-2. Then battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
+1. **Battles.** Half done: `engine.js` keeps a little more of each new battle (`filmOf`: season, who chased whom, van, reserve, walls, and per round the dead called up, a duel, turncoats, a feint). Next: `art-field.js` (the script of a battle from its record, where everyone is at any moment, and drawing it), the stage on the battle page with the orders on it, siege walls, `tests/battle.js`.
+2. Then home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, the realm map**: all 44 rule tests; `tests/geography.js` 21, `facts` 29, `marks` 12, `worldmap` 54, `painter` 23; 18 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 6 lives play the same as before the map but for the marks it keeps. Somebody who had never seen the game matched 8 of 8 unlabelled close views to their provinces and named every ruler at Fit. Slowed four times: the map opens in 0.2 s once the game has had a few seconds, 2.4 to 4 s straight from a cold start (the old map shows meanwhile), no painting step over 45 ms.
 - **7.0, weapons**: all 42 rule tests; `tests/facts.js` 21, `tests/steelart.js` 15, `tests/painter.js` 21; 12 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 24 lives play the same as before the weapons but for one mended bug (below).
 - **7.0, the painter**: `tests/painter.js` 17 checks; weapon strips paint in 12 ms steps at most with the processor slowed four times; menu opens in the same time as 6.0.
 - **7.0, the family record and the next in line**: all 41 rule tests (`sh tools/rules.sh`, a minute); `tests/nextinline.js` 25, `tests/family.js` over 20 lives of 100 years (nobody lost, 7 to 10 KB a century); 100 lives where brothers and sisters keep inheriting; 24 lives play exactly as in 6.0 (`IGNORE=fam,f,originBy node tools/samecheck.js`); 66 saves written by 7.0 open and play on in 6.0.0 (`tools/oldopen.js`).

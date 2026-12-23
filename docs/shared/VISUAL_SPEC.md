@@ -28,6 +28,7 @@ The page feels like a small book a household has kept for centuries. The emotion
 
 ## Painting and drawing (all in code: canvas or SVG, no image files, offline)
 - **The hand (7.0).** Flat paint, dry ragged edges along the brush, streaks, a dark line heavier on the shadow side, a little paper grain. No models, no worked-out light: each highlight is a shape somebody chose. `paint.js` holds the brushes, and every painted thing uses them.
+- **The country (7.0).** Each province keeps its own earth, plants, stone and one landmark (`art-land.js`), and the same ones when you stand in it (`art-ground.js`). Season, war, damage and the Gloam come from real records only. Names stand where they cover the fewest places.
 - **The service.** `painter.js` owns every canvas. A page calls `PT.slot(kind, facts, { w, h, alt, label })`: `alt` is the plain drawing that shows until the painting is ready, and instead of it. Work goes in short steps and stops when the page is left. New art goes in an `art-*.js` file, fetched when first needed, listed in `sw.js`, with `samples` so `tests/painter.js` can try it.
 - **Facts, not the save.** A painter is given only what changes the picture. `facts.js` works that out and is the one place a secret could leak, so it never says what the player doesn't know.
 - The same facts always give the same picture. No `Math.random`, none of the game's dice.
