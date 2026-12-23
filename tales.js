@@ -125,7 +125,7 @@ ev({ id: "flux", cd: 14, when: s => T(s) >= 1 && co(s) && s.season !== 3, title:
   choices: [
     { t: "Pay a physician", hint: s => `${fmt(g(s, 12))} gold.`, req: pay(s => g(s, 12)), go(s, h) { const n = loseMen(s, 0.01); return `He boils everything, including the cook. ${n ? `${fmt(n)} ${n === 1 ? "dies" : "die"} anyway` : "Nobody else dies"}. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
     { t: "March on", go(s, h) { const n = loseMen(s, 0.07); return `You leave ${fmt(n)} graves along the road.`; } },
-    { t: "Rest for a month", go(s, h) { const n = loseMen(s, 0.025); return `${fmt(n)} die. The rest recover, slowly. ${h.gain(s, { food: -30 })}.`; } }
+    { t: "Rest for a month", hint: "30 food, and the weakest won't get up.", go(s, h) { const n = loseMen(s, 0.025); return `${fmt(n)} die. The rest recover, slowly. ${h.gain(s, { food: -30 })}.`; } }
   ] });
 ev({ id: "village_plea", cd: 14, when: s => T(s) <= 3, title: "No coin, only bread",
   text: "The headman of Hollin brings you a loaf and a basket of eggs. That's all they have. Bandits come every harvest, and this year they took his daughter.",

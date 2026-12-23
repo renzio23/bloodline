@@ -482,7 +482,8 @@ BL.onBattleStart = function (s, b) {
   if (_obs) _obs(s, b);
   const K = s.court; if (!K || b.led || !K.wall.length) return;
   const bonus = Math.min(20, K.wall.length * 4) + (K.wall.some(w => w.keeper) ? 4 : 0);
-  b.morale.you += bonus; b.wallsworn = K.wall.map(w => w.id);
+  b.morale.you += bonus; if (b.hollowHost) return;   // v7.0.0: nothing living follows you down there
+  b.wallsworn = K.wall.map(w => w.id);
   b.log.push(`The Pillars ride at your side: ${K.wall.map(w => w.name).join(", ")}.`);
 };
 const _obe = BL.onBattleEnd;

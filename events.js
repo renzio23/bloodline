@@ -249,7 +249,7 @@ ev({ id: "thieves", cd: 10, when: s => root.BL.men(s) >= 30, w: 1.2, title: "Thi
   choices: [
     { t: "Hang them", go(s, h) { return `The company watches in silence. Nobody steals again. ${h.gain(s, { infamy: 2 })}.`; } },
     { t: "Flog them", go(s, h) { return "A dozen lashes each. Grumbling, but discipline holds."; } },
-    { t: "Let it go", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
+    { t: "Let it go", hint: "25 gold, and word gets round.", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
   ] });
 ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && T(s) < 4 && s.turn >= 4, w: 2, title: "Varn the Red",
   text: "Varn the Red, captain of the Crimson Spears, laughs at your banner in the market square. \"A child's company,\" he says. \"Come and work for me.\"",
@@ -287,7 +287,7 @@ ev({ id: "harvest_fair", cd: 8, when: s => s.season === 2, w: 1.5, title: "The h
 ev({ id: "hard_winter", cd: 8, when: s => s.season === 3 && root.BL.men(s) >= 20, w: 1.5, title: "A hard winter",
   text: "Snow closes the roads. The stores go fast.",
   choices: [
-    { t: "Tighten belts", hint: s => `${fmt(Math.min(Math.ceil(root.BL.foodNeed(s) * (root.BL._.has(s, "hardy") ? 0.3 : 0.6)), s.food))} food.`, go(s, h) { const f = Math.ceil(root.BL.foodNeed(s) * (h.has(s, "hardy") ? 0.3 : 0.6)); return `${h.gain(s, { food: -Math.min(f, s.food) })}.`; } },
+    { t: "Tighten belts", hint: s => `${RB().fmt(Math.min(Math.ceil(root.BL.foodNeed(s) * (root.BL._.has(s, "hardy") ? 0.3 : 0.6)), s.food))} food.`, go(s, h) { const f = Math.ceil(root.BL.foodNeed(s) * (h.has(s, "hardy") ? 0.3 : 0.6)); return `${h.gain(s, { food: -Math.min(f, s.food) })}.`; } },
     { t: "Raid a granary", go(s, h) { return `${h.gain(s, { food: root.BL.foodNeed(s), infamy: 2 })}.`; } }
   ] });
 ev({ id: "lair_rumour", cd: 6, when: s => Object.keys(root.BLC.CREATURES).some(k => !s.lairs[k]), w: 1.4, title: "A rumour of a beast",

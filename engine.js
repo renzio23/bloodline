@@ -863,7 +863,7 @@ const DONE = {
   battleDuel(s, r, d) {
     const b = s.pending; if (!b || b.type !== "battle") return;
     b.duel = r;
-    if (r === "won") { b.champDead = 1; chron(s, `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
+    if (r === "won") { b.champDead = 1; chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
@@ -1120,7 +1120,7 @@ function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
   const K = BL.start(s), provs = K.prov === "kess" ? ["winter", "spine", "dusk"] : C.PROVINCES[K.prov].adj.filter(p => C.PROVINCES[p].house !== K.house);
   const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you" && !(BL.houseSworn && BL.houseSworn(s, s.realm.hold[id].liege)));   // v6.0.0: nor a house that has knelt
-  return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
+  return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.landless);   // v7.0.0: with nobody left to name it was a lord who'd sworn to you, or died
 }
 function runContract(s, c, led, share) {
   share = clamp(+share || 1, 0.1, 1);
@@ -1538,7 +1538,7 @@ function finishBattle(s, b) {
   }
   b.summary = lines.join(" ");
   say(s, b.summary);
-  if (b.big || b.start.them >= 300) chron(s, `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${fmt(b.start.you)} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);
+  if (b.big || b.start.them >= 300) chron(s, b.hollowHost ? `${won ? "Broke" : "Fell back from"} a host of ${fmt(b.start.them)} in the deep Hollow, with nobody but the dead.` : `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${b.start.you ? fmt(b.start.you) : "nobody but the dead"} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);   // v7.0.0: "0 against 1,526"
   // bodies to raise: anyone with a soul, whoever killed them (your own destroyed dead are gone for good)
   const deaths = Math.max(0, dY - (b.wHeld || 0));
   const bodies = won ? deaths + (b.soulless ? 0 : dT + (b.extraBodies || 0)) : 0;   // v0.5: the Gloamed have no souls

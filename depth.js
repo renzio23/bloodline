@@ -171,7 +171,9 @@ function ledger(s, o) { initDepth(s); const e = Object.assign({ id: nid(s), at: 
 BL.ledger = ledger;
 BL.favoursOwed = s => s.dep ? s.dep.ledger.filter(e => e.kind === "favour" && !e.used) : [];
 BL.debts = s => s.dep ? s.dep.ledger.filter(e => e.kind === "debt" && !e.used) : [];
-BL.lordSecrets = s => s.dep ? s.dep.ledger.filter(e => e.kind === "secret" && !e.used && LORD(s, e.hold)) : [];
+// v7.0.0: a secret is somebody's. When they die or lose the keep it goes with them, and the next lord hasn't done anything yet
+const itsHis = (e, L) => !!L && (BL.bareName ? BL.bareName(e.desc).startsWith(BL.bareName(L.name)) : 1);
+BL.lordSecrets = s => s.dep ? s.dep.ledger.filter(e => e.kind === "secret" && !e.used && itsHis(e, LORD(s, e.hold))) : [];
 BL.callOptions = (s, e) => { const h = e.house; if (!h || !houseOk(s, h)) return []; const W = s.realm.houses[h]; const out = [{ id: "gold", name: "Gold", desc: `${fmt(BL.favourGold(s, h))} gold from their treasury.` }, { id: "men", name: "Men", desc: BL.houseSworn(s, h) ? "Every lord of theirs answers your banners for a year." : "Their levies march with you for a year." }];
   if (W.war) out.unshift({ id: "peace", name: "Peace", desc: "They end the war, and keep a truce." }); else if (s.title < 6) out.push({ id: "acclaim", name: "Their voice", desc: "They'll speak for you when the realm picks a king." }); return out; };
 BL.favourGold = (s, h) => Math.round(150 + BL.houseMen(s, h) * 0.02);
@@ -221,7 +223,7 @@ BL.gloamOwed = function (s, B) { if (s.dep) for (const u of B.units) { const h =
 function lordSecretsSeason(s) {
   const K = s.court; if (!K || !K.seats.spymaster) return;
   if (!chance(s, 0.04 + BL.seatWork(s, "spymaster") * 0.01)) return;
-  const L = BL.sworn(s).filter(id => !s.dep.ledger.some(e => e.kind === "secret" && e.hold === id && !e.used)); if (!L.length) return;
+  const L = BL.sworn(s).filter(id => !BL.lordSecrets(s).some(e => e.hold === id)); if (!L.length) return;
   const id = pick(s, L), lord = LORD(s, id);
   const what = pick(s, ["has been skimming the King's tolls", "keeps a second family in Harrowgate", "wrote to House " + HN(pick(s, Object.keys(C.HOUSES))) + " about changing sides", "killed his brother on a hunt, and called it an accident", "owes the moneylenders more than his lands are worth"]);
   ledger(s, { kind: "secret", hold: id, desc: `${lord.name} ${lord.sex === "f" ? what.replace(/\bhis\b/g, "her") : what}.` });

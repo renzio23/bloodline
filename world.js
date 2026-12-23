@@ -50,11 +50,12 @@ function heirOf(s, id, L) {
 function lordDies(s, id, how) {
   const R = s.realm, r = R.hold[id], L = r.lord; if (!L) return;
   const n = heirOf(s, id, L), age = BL.lordAge(s, L), mine = r.liege === "you";
+  const knew = mine && BL.lordSecrets && BL.lordSecrets(s).some(e => e.hold === id);
   r.lord = n; tally(s, "deaths"); if (mine) tally(s, "yours");
   const cause = how || (age >= 60 ? "of old age" : pick(s, ["of a fever", "in a fall from his horse", "of a winter cough", "in his sleep"]).replace("his", his(L)));
   const tone = n.op >= 55 ? `${he(n)} admires you` : n.op >= 30 ? `${he(n)} will wait and see what you're like` : `${he(n)} never liked you`;
   if (mine) {
-    say(s, `${L.name} of ${hm(id)} died ${cause}, aged ${age}. ${L.dominated ? `Your hold on ${his(L)} mind died with ${him(L)}. ` : ""}${his(L).replace(/^./, c => c.toUpperCase())} ${n.sex === "f" ? "daughter" : "son"}, ${n.name}, holds ${hm(id)} now, and ${tone} (${n.traits.map(t => C.LORD_TRAITS[t] ? C.LORD_TRAITS[t].name.toLowerCase() : t).join(", ")}).`);
+    say(s, `${L.name} of ${hm(id)} died ${cause}, aged ${age}. ${L.dominated ? `Your hold on ${his(L)} mind died with ${him(L)}. ` : ""}${his(L).replace(/^./, c => c.toUpperCase())} ${n.sex === "f" ? "daughter" : "son"}, ${n.name}, holds ${hm(id)} now, and ${tone} (${n.traits.map(t => C.LORD_TRAITS[t] ? C.LORD_TRAITS[t].name.toLowerCase() : t).join(", ")}).${knew ? ` What you knew about ${L.name} is worth nothing now.` : ""}`);
     chron(s, `${L.name} of ${hm(id)} died; ${n.name} took ${his(L)} keep.`);
   }
   news(s, `${L.name} of ${hm(id)} is dead. ${n.name} holds it now.`);

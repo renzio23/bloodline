@@ -366,7 +366,7 @@ function finishMarriage(s,k,m,I) {
   if (I.way === "out") {
     k.out = 1; k.wedHouse = m.house || null; k.wedName = m.house ? null : m.surname; k.married = { name: m.name, house: m.house || null, lord: m.lord || null, since: s.turn };
     if (D.heir === k.id) D.heir = null;
-    t = `${k.name} marries ${m.name}${m.rel ? `, ${m.rel}` : ""}, and goes to live as one of them (dowry -${fmt(I.cost)} gold). ${cap(he(k))} leaves your line of succession, but not your heart.`;
+    t = `${k.name} marries ${m.name}${m.rel ? `, ${m.rel}` : ""}, and goes to live as one of them ${I.cost > 0 ? ` (dowry -${fmt(I.cost)} gold)` : ""}. ${cap(he(k))} leaves your line of succession, but not your heart.`;
   } else {
     k.spouse = { id: m.id, name: m.name, sex: m.sex, age: m.age, house: m.house || null, traits: m.traits, skill: m.skill, bond: m.bond, knows: 0, known: [], since: s.turn, focus: "court" };
     t = `${m.name}${m.rel ? `, ${m.rel},` : ""} marries ${k.name} and comes to live in your hall${I.gain ? ` (dowry +${fmt(I.gain)} gold)` : ""}${I.cost ? ` (-${fmt(I.cost)} gold to smooth it)` : ""}.`;
