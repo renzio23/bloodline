@@ -210,7 +210,7 @@ function changeSeason(s) {
   }
 }
 ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house === "you" && BL.kingsWall(s).length), title: "The Crownguard kneels",   // v2.8.24: not when none are left (": ." in the text); v3.2.9: the title was stuck inside this comment
-  text: s => { const w = BL.kingsWall(s); return `The white cloaks of the old King's Crownguard stand in the throne room: ${w.map(x => x.name).slice(0, 3).join(", ")}${w.length > 3 ? ` and ${w.length - 3} more` : ""}. They swore to guard the King. You are the King now. They wait to hear what you'll do with them.`; },
+  text: s => { const w = BL.kingsWall(s); return `The white cloaks of the old King's Crownguard stand in the throne room: ${w.map(x => x.name).slice(0, 3).join(", ")}${w.length > 3 ? ` and ${w.length - 3} more` : ""}. They swore to guard the King. You are the ${s.hero.sex === "f" ? "Queen" : "King"} now. They wait to hear what you'll do with them.`; },
   choices: [
     { t: "Keep the best of them", hint: "They fill your Pillars' open seats. Their hearts are their own: look into them.", go(s) {
       const K = s.court, w = BL.kingsWall(s); let n = 0;
