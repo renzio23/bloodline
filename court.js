@@ -651,7 +651,7 @@ C.WATCH = { name: "the Lantern Watch", head: "Lord Commander of the Lantern Watc
   gangs: ["the Tallow Men", "the Knives of the Low Quay", "the Grey Hands", "the Rook's Nest", "the Bell Street crew", "the Nine Fingers", "the Mudlark boys", "the Saltgate smugglers"],
   cmdFrom: ["a sergeant of the old watch", "a knight from the Kingsreach garrison", "a reformed thief-taker", "a sworn lord's bastard", "a veteran of your companies", "a magistrate's son"] };
 BL.watchOn = s => !!(s.court && s.title >= 6 && s.realm && s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you");
-function newWatchCmd(s) { const sex = chance(s, 0.25) ? "f" : "m"; return { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, skill: ri(s, 3, 7), op: ri(s, 50, 65), honest: chance(s, 0.75) ? 1 : 0, src: pick(s, C.WATCH.cmdFrom), since: s.turn }; }
+function newWatchCmd(s) { const sex = chance(s, 0.25) ? "f" : "m"; return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, skill: ri(s, 3, 7), op: ri(s, 50, 65), honest: chance(s, 0.75) ? 1 : 0, src: pick(s, C.WATCH.cmdFrom), since: s.turn }; }
 function initWatch(s) { const K = s.court; if (!K.watch) K.watch = { cmd: newWatchCmd(s), men: 400, crime: 45, log: [] }; return K.watch; }
 BL.watch = s => BL.watchOn(s) ? initWatch(s) : null;
 BL.watchWages = s => { const W = s.court && s.court.watch; return BL.watchOn(s) && W ? Math.round(W.men * 0.5 + (W.cmd ? 20 + W.cmd.skill * 8 : 0)) : 0; };
@@ -662,10 +662,27 @@ BL.watchMen = function (s, d) {
   if (d > 0) { if (s.gold < 200) return "Not enough gold."; s.gold -= 200; W.men += 100; return "100 more lanterns on the streets (-200 gold)."; }
   if (W.men <= 100) return "The watch can't get smaller."; W.men -= 100; return "100 watchmen let go.";
 };
-BL.watchReplace = function (s) {
-  const W = BL.watch(s); if (!W) return ""; if (s.gold < 100) return "Not enough gold.";
-  s.gold -= 100; const old = W.cmd; W.cmd = newWatchCmd(s); return `${old ? `${old.name} is relieved. ` : ""}${W.cmd.name}, ${W.cmd.src}, takes the lantern (-100 gold).`;
+/* v7.0.0 (Renzio: "it hides whether they're honest"): three people want the lantern, and they're the same three all year, however often you look.
+   No dice: who they are comes from the year. What you hear of their honesty is what your Justice or your spymaster can swear to, or talk, or nothing;
+   and talk is sometimes wrong. */
+BL.watchCands = function (s) {
+  const K = s.court, W = K && K.watch; if (!W || !BL.watchOn(s)) return []; const had = W.had && W.had.y === s.year ? W.had.n : [], out = [], eyes = Math.max(BL.seatWork(s, "justice"), BL.seatWork(s, "spymaster")), who = BL.seatWork(s, "justice") >= BL.seatWork(s, "spymaster") ? "justice" : "spymaster";
+  for (let i = 0; i < 3; i++) {
+    let h = Math.imul((s.seed ^ Math.imul(s.year * 3 + i + 1, 2654435761)) >>> 0, 1597334677) >>> 0; const r = () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, of = L => L[Math.floor(r() * L.length)];
+    const sex = r() < 0.25 ? "f" : "m", skill = 3 + Math.floor(r() * 5), op = 50 + Math.floor(r() * 16), honest = r() < 0.75 ? 1 : 0, src = of(C.WATCH.cmdFrom.filter(x => !out.some(o => o.src === x) && !(sex === "f" && /bastard|son$/.test(x)))), sure = r() < eyes / 14, z = r(), he1 = sex === "f" ? "she" : "he", his1 = sex === "f" ? "her" : "his";
+    let name = `${of(C.NAMES[sex])} ${of(C.MINOR_SURNAMES)}`; if (!had.includes(name)) name = BL.unlike(s, name, sex, had.concat(W.cmd ? W.cmd.name : [], out.map(o => o.name)));
+    const by = sure && K.seats[who] ? K.seats[who].name : "", says = by ? (honest ? `Honest. ${by} looked into it, and would swear to it.` : `Takes money. ${by} has seen the ledger.`) : z < 0.35 ? `Nobody can say if ${he1}'s honest. You'd be guessing.` : honest !== (z < 0.45 ? 1 : 0) ? `Said to be honest. That's talk: nobody's checked.` : `There's talk of a house bigger than ${his1} wage. Nobody's proved it.`;
+    out.push({ name, sex, skill, op, honest, src, says, sure: by ? 1 : 0, by });
+  }
+  return out.filter(o => !had.includes(o.name));
 };
+BL.watchHire = function (s, name) {
+  const W = BL.watch(s); if (!W) return ""; const c = BL.watchCands(s).find(x => x.name === name); if (!c) return "They're not asking for it any more."; if (s.gold < 100) return "Not enough gold.";
+  s.gold -= 100; const old = W.cmd; if (!W.had || W.had.y !== s.year) W.had = { y: s.year, n: [] }; W.had.n.push(c.name); W.cmd = { name: c.name, sex: c.sex, skill: c.skill, op: c.op, honest: c.honest, src: c.src, since: s.turn, word: c.says, ...(c.sure ? { sure: 1, ...(c.honest ? {} : { known: 1 }) } : {}) };
+  chron(s, `${old ? `Relieved ${old.name}, and gave` : "Gave"} the Lantern Watch to ${c.name}.`); return `${old ? `${old.name} is relieved. ` : ""}${c.name}, ${c.src}, takes the lantern (-100 gold).`;
+};
+// what you know of the one you have: never what you haven't been told
+BL.watchWord = c => !c ? "" : c.known ? "Takes bribes" : c.word || `Nobody's caught ${c.sex === "f" ? "her" : "him"} at anything. Nobody's looked.`;
 function watchSeason(s) {
   const W = BL.watch(s); if (!W) return; const K = s.court;
   const w = BL.watchWages(s);

@@ -23,7 +23,7 @@ C.LEGEND_ARMS = {
   lance: { name: "Riverwind", kind: "lance and arming sword", q: "master" },
   gilded: { name: "Goldtongue", kind: "one-handed longsword, gilded", q: "master" },
   pale: { name: "Pale Mercy", kind: "bastard sword", q: "starfall", note: "Grey steel that never takes a shine. House Vael won't say where it came from." },
-  oldshield: { name: "Long Vigil", kind: "one-handed longsword and shield", q: "master" }, hawk: { name: "Talon", kind: "arming sword and shield", q: "master" }, tall: { name: "Hedgeborn", kind: "longsword", q: "master" },   // v3.2.8
+  oldshield: { name: "Long Vigil", kind: "arming sword and shield", q: "master" }, hawk: { name: "Talon", kind: "arming sword and shield", q: "master" }, tall: { name: "Hedgeborn", kind: "longsword", q: "master" },   // v3.2.8
 };
 // v3.2.5 (Renzio: "Hallorans who fight just use swords"): the house of Lastlight carries swords and nothing else.
 // Old saves: a Halloran's axe, hammer or spear becomes a sword, the same name and quality.

@@ -1413,7 +1413,7 @@ function handle(a, d, el) {
     case "batmore": V.batN = (V.batN || 6) + 12; rerender(); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
-    case "watchcmd": toast(BL.watchReplace(s)); changed({ keep: true }); return;
+    case "watchhire": toast(BL.watchHire(s, d.n)); V.sheet = "watch"; changed({ keep: true }); return;
     case "seatopen": V.seatK = d.k; V.sheet = "seat"; rerender(); return;
     case "councilopen": if (!s.court.cands[d.k] || !s.court.cands[d.k].length) BL.refreshCourt(s); V.councilSeat = d.k; V.sheet = "council"; rerender(); return;
     case "appoint": deedRes("Appointed", () => BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;

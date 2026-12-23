@@ -229,7 +229,7 @@ function poolSeed(s) {
   for (const t of order) {
     const st = F[t.id] || {}; if (st.status === "dead") continue;
     const f = t.from || "house", l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - (AGE0[t.id] || 30), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0,
-      at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won }; BL.legendKit(s, l);
+      at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won }; BL.legendKit(s, l); if (f === "house" && C.HOUSES[t.house] && !BL.houseHoldings(s, t.house).length) l.at = "free";   // v7.0.0: nobody serves a house with no hall
     if (st.status === "yours") { const w = K && K.wall.find(x => x.legend === t.id); if (!w) continue; l.at = "you"; l.wallId = w.id; w.poolId = l.id; l.born = s.year - (w.age || AGE0[t.id] || 35); }
     else { const w = K && K.wallC.find(x => x.legend === t.id); if (w) w.poolId = l.id; }
     if (f === "house" && !C.HOUSES[t.house]) continue;
@@ -274,6 +274,14 @@ function genLegend(s, toKing) {
 }
 const l0 = sex => ({ sex });
 BL.genLegend = genLegend;
+BL.legendsLeft = function (s) {
+  const K = s.court; if (!K || !(s.legends || []).some(l => l.alive && l.at === "you" && !K.wall.some(w => w.poolId === l.id || w.legend === l.id))) return; BL.bookSync(s);
+  // a legend of yours who left your Pillars, by any road, is gone from the realm's count
+  // v7.0.0: the living ones aren't gone. They've no lord, and the Book says how they went
+  for (const l of s.legends) if (l.alive && l.at === "you" && K && !K.wall.some(w => w.poolId === l.id || w.legend === l.id) && !K.wallC.some(w => w.poolId === l.id)) {
+    const pg = (K.book || []).slice().reverse().find(p => p.end && (p.id === l.wallId || l.wallId == null && String(p.name).startsWith(l.name))), lost = (K.prisoners || []).concat(s.hollow && s.hollow.deathknight ? [{ name: s.hollow.deathknight }] : []).some(p => String(p.name).startsWith(l.name)), dead = !pg || pg.end.died || lost || (s.hollow && s.hollow.dkNames || []).some(n => String(n).startsWith(l.name));
+    l.wallId = null; if (dead) { l.alive = 0; l.at = "gone"; continue; } l.at = "free"; l.askT = s.turn; if (/Laid down the sword/.test(pg.end.t)) l.retired = 1; if (/Given lands/.test(pg.end.t)) { l.alive = 0; l.at = "gone"; } }
+};
 function poolSeason(s) {
   if (!s.legends) return; poolSeed(s); const K = s.court;
   // your Pillars grow old: past sixty some lay down their sword, and the old die (v3.2.9: before, they served forever)
@@ -288,11 +296,7 @@ function poolSeason(s) {
     if (BL.bookSync) { const pg = BL.bookSync(s).find(x => x.id === w.id); if (pg) pg.end = { d: BL.date(s), t, died: dies ? 1 : 0 }; }
     if (s.dep) (s.dep.fell = s.dep.fell || []).push(w.id);
   }
-  // a legend of yours who left your Pillars, by any road, is gone from the realm's count
-  // v7.0.0: the living ones aren't gone. They've no lord, and the Book says how they went
-  for (const l of s.legends) if (l.alive && l.at === "you" && K && !K.wall.some(w => w.poolId === l.id || w.legend === l.id) && !K.wallC.some(w => w.poolId === l.id)) {
-    const pg = (K.book || []).slice().reverse().find(p => p.end && (p.id === l.wallId || l.wallId == null && String(p.name).startsWith(l.name))), lost = (K.prisoners || []).concat(s.hollow && s.hollow.deathknight ? [{ name: s.hollow.deathknight }] : []).some(p => String(p.name).startsWith(l.name)), dead = !pg || pg.end.died || lost || (s.hollow && s.hollow.dkNames || []).some(n => String(n).startsWith(l.name));
-    l.wallId = null; if (dead) { l.alive = 0; l.at = "gone"; continue; } l.at = "free"; l.askT = s.turn; if (/Laid down the sword/.test(pg.end.t)) l.retired = 1; if (/Given lands/.test(pg.end.t)) { l.alive = 0; l.at = "gone"; } }
+  BL.legendsLeft(s);
   // fewer than seven: a new one rises within about a year
   const KC0 = s.crown, kingOk = KC0 && KC0.house !== "you" && !KC0.vacant && C.HOUSES[KC0.house];
   if (BL.legendCount(s) < LFLOOR && chance(s, 0.35)) { const l = genLegend(s, kingOk && !BL.crownLegends(s).length && chance(s, 0.6)); if (l.at === "king" && s.kc && !s.legends.some(x => x.id === s.kc.lc && x.alive && x.at === "king")) s.kc.lc = l.id; }

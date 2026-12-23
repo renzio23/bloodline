@@ -461,7 +461,7 @@ function succeed(s, k, cause, title, retire) {
   // the new hero
   const nh = { born: k.born, name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
     sword: IN.sword, necro: 0, lore: 0, lorePts: 0, gen: IN.gen, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
-  if (k.build) nh.build = k.build;   // v1.8.21: the heir keeps the build they grew up with
+  if (k.cm) nh.cm = k.cm; if (k.build) nh.build = k.build;   // v1.8.21: the heir keeps the build they grew up with
   if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(sib ? `${k.name} is no stranger to a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.` : `${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
   if (k.knighted) nh.knight = { year: k.knightY || s.year, by: k.knightBy || oldName, how: "kin" }; if (k.own) nh.arms = k.own;   // what they won themselves stays theirs
   for (const st of C.STATS) nh.stats[st] = clamp(Math.round(nh.stats[st]), 3, 20);

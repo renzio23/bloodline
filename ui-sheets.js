@@ -222,6 +222,8 @@ function renderSheet(name) {
     h = yardSheet(s);
   } else if (name === "year") {   // v3.1.3 (Renzio): once a year, what went on without you
     h = yearSheet(s);
+  } else if (name === "watchpick") {
+    h = watchPick(s) + close;
   } else if (name === "watch") {
     h = watchSheet(s) + close;
   } else if (name === "acts") {

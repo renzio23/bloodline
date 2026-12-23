@@ -217,7 +217,7 @@ function changeSeason(s) {
 // itself, and once for a crown taken before this. It used to wait for a season's end, and forget if nobody had written down who was king before
 const cloaks = s => !!(s.kc && s.crown && s.crown.house === "you" && s.title >= 6 && (s.kc.wall.length || (s.legends || []).some(l => l.alive && l.at === "king")));
 function oldGuard(s, first) { if (!cloaks(s) || (s.queue || []).includes("kw_kneel") || s.pending && s.pending.id === "kw_kneel") return; s.kc.house = "you"; s.queue = s.queue || []; if (first) s.queue.unshift("kw_kneel"); else s.queue.push("kw_kneel"); }
-BL.oldGuard = oldGuard; BL.oldGuardWaits = cloaks;
+BL.oldGuard = oldGuard; BL.lordless = changeSeason; BL.oldGuardWaits = cloaks;
 const _bkO = BL.becomeKing; BL.becomeKing = function (s) { const r = _bkO.apply(this, arguments); oldGuard(s, 1); if (s.legends && s.realm) changeSeason(s); return r; };
 const guardPick = s => { const n = s.court ? BL.wallSeats(s) - s.court.wall.length : 0, lc = s.legends.find(l => l.alive && l.at === "king" && l.id === s.kc.lc); return n < 1 ? [] : (lc ? [{ name: `${lc.name}, ${lc.epithet}`, sword: lc.sword, born: lc.born }] : []).concat(s.kc.wall.slice().sort((a, b) => b.sword - a.sword)).slice(0, n); };
 ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house === "you" && BL.kingsWall(s).length), title: "The Crownguard kneels",   // v2.8.24: not when none are left (": ." in the text); v3.2.9: the title was stuck inside this comment
@@ -413,7 +413,7 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
 // v3.2.7 (Renzio): a knighted squire goes where you choose: any of your own companies, household included, as captain or
 // lieutenant. Two short steps (which company, then which post). Never lost: until placed they stay knightPend and come back.
 const sqPend = s => SQ(s).find(q => q.id === s.sqPost && q.knightPend && !q.done);
-const sqKnightOf = (s, q) => Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.max(ri(s, 2, 5), Math.round(2 + BL.sqSkill(s, q, "command") * 0.6)), 1, 10), sqId: q.id });
+const sqKnightOf = (s, q) => BL.carry(q, Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.max(ri(s, 2, 5), Math.round(2 + BL.sqSkill(s, q, "command") * 0.6)), 1, 10), sqId: q.id }));
 ev({ id: "squire_post", manual: 1, valid: s => !!sqPend(s) && BL.postSpots(s).length > 0, title: "Where they serve",
   text: s => { const q = sqPend(s); return `${q.sex === "f" ? "Dame" : "Ser"} ${q.name} rises a knight. Which of your companies will they serve in?`; },
   choices: s => BL.postSpots(s).sort((a, b) => (b.house ? 1 : 0) - (a.house ? 1 : 0) || b.men - a.men).slice(0, 8).map(c => ({
