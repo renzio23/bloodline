@@ -31,9 +31,10 @@ function run(f, set, i) {
     if (m.lose && D.come && B.gcList(s).some(p => p.st === "here" && p.id)) { const id = B.gcList(s).find(p => p.st === "here" && p.id).id; if (!D.fallen.includes(id)) { D.fallen.push(id); (D.fell = D.fell || []).push({ id, liege: s.realm.hold[id].liege }); } m.lose = 0; }
     worst = Math.max(worst, D.fallen.length); if (D.brokeRealm != null) { end = "the realm broke"; break; } if ((D.tide || 0) > t0 || came != null && !D.come) { end = "it broke"; break; }
   }
+  if (s.dead && end === "still on") end = "you died";
   const G = (s.gc && s.gc.past || [])[0]; if (process.env.V) { console.log(`    ${end} after ${s.turn - came} seasons, ${D.st.won}/${D.st.battles} battles`); if (G) for (const c of G.came) console.log(`      ${c.who}: ${c.w}`); if (G) for (const c of G.not) console.log(`      not ${c.who}: ${c.w}`); }
   if (process.env.V && s.dead) console.log("    dead:", JSON.stringify(s.dead).slice(0, 200), "age", s.hero.age); return { end, len: s.turn - came, worst, b: D.st.battles, said, went: went.size, dead: !!s.dead };
 }
 A.forEach((R, k) => { if (process.argv[2] && process.argv[2] !== "all" && !process.argv[2].split(",").includes(String(k))) return;
   for (const [name, fn] of [[R[1], R[2]], [R[3], R[4]]]) { const L = []; for (let i = 0; i < N; i++) { if (process.env.V) console.log(`  ${name} #${i}`); const r = run(R[0], fn, i); if (r) L.push(r); }
-    console.log(`${k} ${name.padEnd(52)} promised ${med(L.map(r => r.said))}, came ${med(L.map(r => r.went))} | ${L.filter(r => r.end === "it broke").length}/${L.length} won, median ${med(L.map(r => r.len))} seasons, ${med(L.map(r => r.b))} battles, worst ${med(L.map(r => r.worst))} keeps lost${L.some(r => r.end === "the realm broke") ? `, realm broke ${L.filter(r => r.end === "the realm broke").length}` : ""}`); } });
+    console.log(`${k} ${name.padEnd(52)} promised ${med(L.map(r => r.said))}, came ${med(L.map(r => r.went))} | ${L.filter(r => r.end === "it broke").length}/${L.length} won, median ${med(L.map(r => r.len))} seasons, ${med(L.map(r => r.b))} battles, worst ${med(L.map(r => r.worst))} keeps lost${L.some(r => r.end === "the realm broke") ? `, realm broke ${L.filter(r => r.end === "the realm broke").length}` : ""}${L.some(r => r.end === "you died") ? `, you died with nobody to follow ${L.filter(r => r.end === "you died").length}` : ""}`); } });

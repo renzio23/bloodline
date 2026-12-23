@@ -231,13 +231,16 @@ B.settleWar = function (s, h, k) {
 
 /* ================= the host in the valley ================= */
 // what an army can get without being used. Needs far more men than they have, and a season's nerve. They can say no
-C.HOST = { sign: 2, back: 2, keep: 3.5, kneel: 5 };
+C.HOST = { sign: 2, pay: 2.5, back: 2, keep: 3.5, kneel: 5 };
+// a war that's going badly for them lowers what it takes: you can say how it ends, sooner the more they've lost
+B.hostNeed = (s, h, k) => { const w = W(s, h); return w && w.war ? Math.max(1.2, Math.round((C.HOST[k] - Math.min(1.6, (w.weary || 0) * 0.2)) * 10) / 10) : C.HOST[k]; };
+B.warDue = (s, h) => Math.round((300 + B.houseStrength(s, h) * 0.05 + (W(s, h).weary || 0) * 80) / 10) * 10;
 B.hostRatio = (s, h) => B.yourStrength(s) / Math.max(1, B.houseStrength(s, h) + friendsOf(s, h));
 B.hostTerms = function (s, h) {
   const w = W(s, h); if (!s.realm || s.title < 4 || !w || B.houseStand(s, h) !== "free" || B.crownHouse(s, h)) return []; const r = B.hostRatio(s, h), out = [], z = Z0(s), lost = z.lost.find(l => l.h === h && hold(s, l.id).liege === h), T = B.warTargets(s).filter(id => hold(s, id).liege === h && !HD(id).seat), keep = T.sort((a, b) => HD(a).levy - HD(b).levy)[0];
   const no = z.host && s.turn - (z.host[h] || -99) < 8 ? `You've tried that lately. Ask again in ${8 - (s.turn - z.host[h])} season${8 - (s.turn - z.host[h]) === 1 ? "" : "s"}.` : B.men(s) < 200 ? "You need 200 men of your own at the front of it." : s.siege ? "Your army is at a siege." : s.realm.liege === h ? "You're sworn to them." : B.isAlly(s, h) ? "They're family." : !w.war && w.truce > s.turn ? "You've signed a truce." : B.bound(s, h) ? "You've promised not to." : "";
-  const add = (k, id, t, hint) => { const need = C.HOST[k]; out.push({ k, id, t, hint, need, why: no || (r < need ? `You'd want ${need} times their men. You have ${r.toFixed(1)}.` : ""), q: clamp(0.3 + 0.13 * (r - need) + w.op / 500 + (w.war ? w.weary / 40 : 0) + Math.min(0.1, s.renown / 8000), 0.12, 0.92) }); };
-  if (w.war) add("sign", null, "Go home, and stay there", "The war ends as it stands. Three years' truce."); if (lost) add("back", lost.id, `Give ${hm(lost.id)} back`, "It was yours.");
+  const add = (k, id, t, hint) => { const need = B.hostNeed(s, h, k); out.push({ k, id, t, hint, need, why: no || (r < need ? `You'd want ${need} times their men. You have ${r.toFixed(1)}.` : ""), q: clamp(0.3 + 0.13 * (r - need) + w.op / 500 + (w.war ? w.weary / 40 : 0) + Math.min(0.1, s.renown / 8000), 0.12, 0.92) }); };
+  if (w.war) add("sign", null, "Go home, and stay there", "The war ends as it stands. Three years' truce."); if (w.war && (w.weary >= 2 || B.warBook(s, h).took.some(x => mine(s, x)))) add("pay", null, "Pay for the war", `${fmt(B.warDue(s, h))} gold, from them to you. The war ends as it stands. Three years' truce.`); if (lost) add("back", lost.id, `Give ${hm(lost.id)} back`, "It was yours.");
   if (keep) add("keep", keep, `Hand over ${hm(keep)}`, w.war ? "And the war's over." : `They haven't done anything. Everyone will see that.`); add("kneel", null, "Kneel", `House ${HN(h)} keeps its keeps, and holds them from you. They'll remember how you asked.`); return out;
 };
 B.hostAsk = function (s, h, k) {
@@ -247,6 +250,7 @@ B.hostAsk = function (s, h, k) {
   if (!chance(s, o.q)) { s.renown = Math.max(0, s.renown - 4); return `${line} ${H} comes out on the wall and looks at it for some time. Then ${H} goes back in, and somebody pulls up the bridge. You can go in after them, or you can go home. Renown −4.`; }
   s.renown += 6;
   if (k === "sign") { quiet(s, h, 12, "They saw your host, and signed."); chron(s, `House ${HN(h)} saw the host, and made peace.`, true); return `${line} The gate opens before the porridge is done. ${H} has brought a pen. Renown +6.`; }
+  if (k === "pay") { const g = B.warDue(s, h); s.gold += g; quiet(s, h, 12, "They paid you for the war."); w.op = clamp(w.op - 6, -100, 100); chron(s, `House ${HN(h)} paid for the war, and it ended.`, true); return `${line} Three carts come out, and a man with a list. ${H} counts it in front of you, out loud, so that everybody will know who's been honest about it. +${fmt(g)} gold. Renown +6.`; }
   if (k === "kneel") { if (w.war) quiet(s, h, 12, "They knelt."); for (const id of B.houseHoldings(s, h)) { const r = hold(s, id); r.liege = "you"; if (!r.was) r.was = h; if (!r.lord) r.lord = { name: H, sex: /^Lady /.test(H) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: HN(h), banner: C.HOUSES[h].banner, head: h }; r.lord.op = clamp(30 + w.op / 5, 15, 60); r.lord.kneeled = h; r.lord.knAt = s.turn; } B.markHead(s, h); chron(s, `House ${HN(h)} knelt without a blow struck.`, true); news(s, `House ${HN(h)} kneels to ${B.heroName(s)}. There was no battle.`); if (B.checkHighLord) B.checkHighLord(s); return `${line} ${H} walks out alone. It's a long way across a field, with that many people watching. Renown +6.`; }
   const id = o.id, r = hold(s, id); if (!r.was) r.was = h; r.liege = "you"; if (r.lord) { r.lord.op = k === "back" ? 45 : 22; } else r.gar = Math.max(r.gar || 0, 80); if (k === "keep") B.addGrudge(s, { house: h, fam: HN(h), lord: H, sex: /^Lady /.test(H) ? "f" : "m", hold: id, why: "took", g: 45 }); z.lost = z.lost.filter(l => l.id !== id); if (z.own) z.own.push(id);
   if (w.war) quiet(s, h, 12, `They gave you ${hm(id)}.`); chron(s, `House ${HN(h)} gave up ${hm(id)} without a blow struck.`, true); news(s, `House ${HN(h)} hands ${hm(id)} to ${B.heroName(s)}.`); if (B.checkHighLord) B.checkHighLord(s);

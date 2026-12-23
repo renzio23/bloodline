@@ -42,4 +42,3 @@ since: 2026-12-23T05:11Z
 
 ## Tests still to run on 6.0
 Phone suites since `17e3bba` (all of them), `frozen`, `crowncheck`, `LAND=lists` pacing, `scenesim`, Gate 2, and the whole of stage F's gate. Never tried: a real iPhone or Safari.
-- (backup check)

@@ -27,9 +27,9 @@ function fightMove(s, smart) {
 }
 // Resolve whatever is pending. smart=true plays sensibly.
 function resolvePending(s, smart) {
-  let guard = 0;
+  let guard = 0; const seen = {};
   while (s.pending && !s.dead && guard++ < 400) {
-    const p = s.pending;
+    const p = s.pending; { const k = p.type + ":" + (p.id || p.phase || ""); seen[k] = (seen[k] || 0) + 1; }
     if (p.type === "event") {
       if (p.result != null) { BL.eventContinue(s); continue; }
       const ok = p.choices.filter(c => c.ok);
@@ -115,7 +115,7 @@ function resolvePending(s, smart) {
       BL.maskDone(s, "the Grey Rider");
     } else { console.log("unknown pending", p.type); break; }
   }
-  if (guard >= 400) throw new Error("stuck pending " + (s.pending && s.pending.type) + " " + JSON.stringify(s.pending).slice(0, 300));
+  if (guard >= 400) throw new Error("stuck pending " + (s.pending && s.pending.type) + " " + JSON.stringify(Object.entries(seen).sort((a, b) => b[1] - a[1]).slice(0, 5)) + " " + JSON.stringify(s.pending).slice(0, 300));
 }
 
 function botRecruit(s, keepMult) {
@@ -462,7 +462,11 @@ function botChoose(s) {
 }
 
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
+// v6.0: the bot's own dice are seeded too, so a life that breaks can be played again: SALT=n (printed with any error)
+const SALT = +(process.env.SALT || Math.floor(Math.random() * 1e6)), dice = n => { let a = (n * 7919 + SALT) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+const broke = (what, e) => console.log(`${what} (again: SALT=${SALT})`, e.stack.split("\n").filter(l => !/node:internal/.test(l)).slice(0, 14).join("\n"));
 function life(seed, smart, maxTurns = 200, start = null) {
+  if (!start && (mode === "fuzz")) dice(seed);
   // v1.2: START=kess|winter|sun|dusk|random picks the start region (fuzz: random; sims: Kessmoor unless asked)
   const st = process.env.START ? (process.env.START === "random" ? pickR(Object.keys(C.STARTS)) : process.env.START) : smart ? "kess" : pickR(Object.keys(C.STARTS));
   const s = start || BL.newGame({ seed, name: "Test", background: pickR(C.BACKGROUNDS).id, start: st });
@@ -552,8 +556,8 @@ const N = +nArg;
 const F0 = +process.env.FROM || 0;   // v5.3.0: FROM=60 fuzz 60 is the second half of fuzz 120, for running the halves side by side
 if (mode === "fuzz") {
   let err = 0;
-  for (let i = F0; i < F0 + N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) console.log("seed", 1000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
-  for (let i = F0; i < F0 + N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) console.log("smart seed", 5000 + i, e.stack.split("\n").slice(0, 4).join("\n")); } }
+  for (let i = F0; i < F0 + N; i++) { try { life(1000 + i, false, 120); } catch (e) { err++; if (err < 5) broke("seed " + (1000 + i), e); } }
+  for (let i = F0; i < F0 + N; i++) { try { life(5000 + i, true, 160); } catch (e) { err++; if (err < 8) broke("smart seed " + (5000 + i), e); } }
   console.log(`fuzz done: ${err} errors in ${N * 2} lives`);
 } else if (mode === "saves") {
   // v1.0: old saves (JSON files in a folder) must load and play on: node tools/play.js saves <dir> [seasons]
@@ -561,8 +565,9 @@ if (mode === "fuzz") {
   const fs = require("fs"), zlib = require("zlib"), dir = nArg, more = +process.argv[4] || 80; let ok = 0, err = 0;
   const read = f => f.endsWith(".gz") ? zlib.gunzipSync(fs.readFileSync(dir + "/" + f)).toString("utf8") : fs.readFileSync(dir + "/" + f, "utf8");
   for (const f of fs.readdirSync(dir).filter(f => /\.json(\.gz)?$/.test(f))) {
+    dice([...f].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));
     try { const s = BL.load(read(f)); if (s.dead) { ok++; continue; } life(1, true, more, s); life(2, false, 20, BL.load(read(f))); ok++; }
-    catch (e) { err++; console.log(f, e.stack.split("\n").slice(0, 4).join("\n")); }
+    catch (e) { err++; broke(f, e); }
   }
   console.log(`saves done: ${ok} loaded and played on, ${err} errors`);
 } else if (mode === "sim") {
