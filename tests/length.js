@@ -136,6 +136,11 @@ const server = http.createServer((q, r) => {
       U.S.arc = { b: 4, door: 37.4, side: "shut", envoy: "yours", at: 0 }; U.V.tab = "court"; U.V.sec = Object.assign(U.V.sec || {}, { court: "circle" }); U.render();
       const c = document.querySelector("[data-arc]"); return { b: c && c.dataset.arc, text: c ? c.textContent : "" }; }, txt);
     if (r.b !== "4" || !/King Beneath/.test(r.text) || !/37%/.test(r.text) || !/stands with your house/.test(r.text)) errors.push(`arc card: ${JSON.stringify(r).slice(0, 300)}`); }
+  // v7.0.0: every tab, every section and every keep in every save there is, as they open. The taps above only meet a few of them. LENGTH_SAVES= keeps to its own saves
+  for (const f of (process.env.LENGTH_SAVES ? SAVES.map(n => n + ".json.gz") : fs.readdirSync(path.join(ROOT, "saves"))).filter(f => /\.gz$/.test(f) && fs.existsSync(path.join(ROOT, "saves", f)))) { const txt = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, "saves", f))).toString("utf8");
+    const got = await page.evaluate(t => { const U = window.__BL_UI, V = U.V; for (const k of Object.keys(U.OPEN || {})) delete U.OPEN[k]; for (const k of Object.keys(V)) delete V[k]; Object.assign(V, JSON.parse(window.__V0)); U.start(window.BL.load(t)); const s = U.S, o = []; s.pending = null; s.stack = []; s.newborns = null; s.arise = [];
+      for (const tab of ["home", "hero", "army", "court", "realm", "chron"]) { V.sheet = null; V.tab = tab; V.sec = {}; U.render(); const L = [...document.querySelectorAll('[data-a="sec"]')].map(b => b.dataset.v); for (const sec of L.length ? L : [null]) { V.sheet = null; if (sec) V.sec[tab] = sec; U.render(); const m = document.querySelector("main"); o.push([`page ${tab}${sec ? "/" + sec : ""}`, m ? Math.round(m.getBoundingClientRect().height) : 0, ""]); } }
+      for (const id of Object.keys((s.realm || {}).hold || {})) { V.keepId = id; V.sheet = "keep"; U.render(); o.push(["pop keep", document.getElementById("sheet").scrollHeight, id]); } return o; }, txt); for (const [k, h, at] of got) note(k, h, f.replace(".json.gz", "") + (at && ": " + at)); }
   // compare with the list
   const known = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {};
   const fails = [], long = [];

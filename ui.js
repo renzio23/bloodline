@@ -47,7 +47,7 @@ const DB = {
   },
   async del(k) { const db = await this.open(); if (!db) { try { localStorage.removeItem("bl-save-" + k); } catch (e) {} return; } try { db.transaction("saves", "readwrite").objectStore("saves").delete(k); } catch (e) {} }
 };
-const meta = s => ({ season:s.season, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
+const meta = s => ({ season:s.season, place: (BL.seatOf && s.realm && BL.seatOf(s)) || BL.start(s).town, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
 let saveTimer = null;
 const saveNow = () => { if (!S || !saveTimer) return; clearTimeout(saveTimer); saveTimer = null; const v = { meta: meta(S), json: BL.serialize(S) }; store("bl-save-auto", v); DB.set("auto", v); };   // the spare copy first: it's written before the page can be closed
 // v5.3.0: leaving the app within a quarter of a second of a tap lost that tap
@@ -391,15 +391,20 @@ let S = null;
 const V = { screen: "title", tab: "home", sheet: null, create: { bg: null, name: "", sex: "m" }, repeat: 1, pick: null, banner: null, found: { name: "" }, house: { name: "", words: "" }, importText: "", slots: {}, auto: null, lastSys: 0, prov: null, send: {}, warT: null, warSup: "haul", warPay: 0, mask: null };
 
 /* ---------- render: title and creation ---------- */
+// v7.0.0: three lines, once, for somebody coming back to a life they'd already started. A new player has nothing to compare it with
+const NEWS7 = ["The realm is painted: the map, your keeps, your battles and your own hall.", "Home is a place now, and there's a chest in it. What's inside depends on your life.", "A brother or sister can inherit, and what you build is there for whoever comes next."];
+const newsSeen = () => { try { return localStorage.getItem("bl-new") === "7"; } catch (e) { return true; } }, newsDone = () => { try { localStorage.setItem("bl-new", "7"); } catch (e) {} };
+const placePic = (id, se, label) => { const alt = woodcut({ season: se }, null); return window.BLA && BLA.view ? BLA.view(C.HOLDINGS[id] ? id : "highgate", se, { alt, cls: "viewpic", label }) : alt; };   // v7.0.0: the last life's own country on the menu; with no life yet, Highgate in autumn
 function renderTitle() {
   const a = V.auto;
   $("#app").innerHTML = `<div class="wrap title-screen fade">
-    <div class="title-view">${woodcut({season:a?.meta?.season??2},null)}
+    <div class="title-view">${placePic(a?.meta?.place, a?.meta?.season ?? 2)}
       <div class="crest">${bannerSVG(a?.meta?.arms||{ field: "plain", c1: "sable", c2: "gules", charge: "skull", c3: "bone" }, 74)}</div>
     </div>
     <h1>Bloodline</h1>
     <p class="tag">What will your children inherit?</p>
     ${a && !a.meta.dead ? `<button class="btn primary" data-a="continue"><b>Continue</b><span>${esc(a.meta.name)}, ${esc(a.meta.title)} · ${esc(a.meta.date)} · age ${a.meta.age}</span></button>` : ""}
+    ${a && !newsSeen() ? `<div class="card" id="newin"><h2>New in 7.0</h2>${NEWS7.map(t => `<p class="small">${t}</p>`).join("")}<button class="btn center" data-a="newsok"><b>Got it</b></button></div>` : ""}
     ${V.autoBad ? `<div class="card"><h2>The autosave hit a bug</h2><p class="small muted">It's still here. Export it and send it to Claude with the error, so it can be fixed and you can carry on.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="exportauto"><b>Export the autosave</b></button><button class="btn center" data-a="copyerr"><b>Copy the error</b></button></div></div>` : ""}
     <button class="btn${a&&!a.meta.dead?"":" primary"}" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
     <button class="btn" data-a="sheet" data-s="saves"><b>Saves</b><span>Load a slot, or import a save file.</span></button>
@@ -414,7 +419,7 @@ function renderCreate() {
     <p class="muted small" style="margin:0 0 12px">Who were you before the dead found you?</p>
     <div class="bgcards">${C.BACKGROUNDS.map(b => `<button class="bgcard ${c.bg === b.id ? "on" : ""}" data-a="pickbg" data-id="${b.id}"><b>${esc(b.name)}</b><span>${esc(BL.htext({ start: c.start || "kess" }, b.blurb))}</span>${c.bg === b.id ? `<span style="margin-top:6px;color:var(--bone)">${esc(b.hook)} Traits: ${b.traits.map(t => C.TRAITS[t].name).join(", ")}.</span>` : ""}</button>`).join("")}</div>
     <label class="lab">Where you start</label>
-    <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
+    <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `${placePic(R.town, 0)}<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
     <label class="lab" for="cname">Name</label>
     <input type="text" id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" spellcheck="false">
     <label class="lab">Born</label>
@@ -428,7 +433,7 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  let head; try { head = `<header class="hdr">${V.tab === "home" && !V.night && PT.level() ? "" : woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  let head; try { head = `<header class="hdr">${V.tab === "home" && !V.night && PT.level() ? "" : woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · <span style="white-space:nowrap">${esc(BL.date(s))}</span></div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
   // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
   // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
   let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }
@@ -1017,7 +1022,8 @@ function handle(a, d, el) {
       if (opt) deedRes(opt.title,()=>BL.decideSeal(s,d.id));
       return;
     }
-    case "continue": if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
+    case "newsok": newsDone(); rerender(); return;
+    case "continue": newsDone(); if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
       // v2.7.7 (Renzio's pick from my list): back after three hours or more, a card says where you left off
       let away = 0; try { away = Date.now() - (+localStorage.getItem("bl-seen") || Date.now()); } catch (e) {}
       try { startGame(st); if (away > 3 * 3600e3 && st.turn > 2 && !st.pending) { V.sheet = "recap"; V.awayH = Math.round(away / 3600e3); rerender(); } } catch (e) { V.lastErr = `${APP_VERSION} start: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; S = null; V.screen = "title"; toast("Couldn't open the autosave."); rerender(); } } return;
@@ -1036,7 +1042,7 @@ function handle(a, d, el) {
       const box = document.getElementById("cname"), kept = ((box && box.value) || V.create.name || "").trim();   // v1.3.4: Random keeps a name you typed
       V.create = { bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: kept || C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
     }
-    case "begin": {
+    case "begin": { newsDone();
       const c = V.create; if (!c.bg) return;
       // v1.3.4 (Renzio: "it becomes Aldric"): read the box itself too, in case the phone's keyboard never sent the last letters
       const box = document.getElementById("cname"); if (box && box.value.trim()) c.name = box.value;

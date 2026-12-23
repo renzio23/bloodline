@@ -206,7 +206,8 @@ function renderSheet(name) {
     const tp = BL.titleProgress(s), r = (tp.reqs || [])[V.reqI] || { t: "", v: "" };
     h = `<div class="tiny dim">Next title: ${esc(tp.next || "")}</div><h2>${esc(r.t)}</h2><p class="small"><b>${r.ok ? "Done" : "Now"}: ${esc(r.v)}</b></p>${reqHow(s, r)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Got it</b></button>`;
   } else if (name === "arise") {   // v2.5.0 (2.0 phase 6): Arise moments, all of a season's on one card
-    const L = s.arise || [], first = L[0], last = L[L.length - 1];
+    const A0 = s.arise || [], first = A0[0], last = A0[A0.length - 1], L = [];
+    for (const m of A0) { const p = L[L.length - 1], k = t => String(t).replace(/: .*$/, ""); if (p && p.to === m.from && k(p.title) === k(m.title)) L[L.length - 1] = Object.assign({}, m, { from: p.from }); else L.push(m); }   // v7.0.0: two ranks in one season is one climb, told once
     if (!first) h = `<button class="btn center" data-a="close"><b>Continue</b></button>`;
     else { const up = last.str > first.str0 ? `<p class="small" style="margin:12px 0 0">Your strength <b>${fmt(first.str0)} → <span class="gold">${fmt(last.str)}</span></b></p>` : "";
       h = `<div class="arise"><div class="tiny dim">${esc(BL.date(s))}</div>${L.map(m => `<h1 class="arise-t">${esc(m.title)}</h1><p class="arise-ft"><span class="dim">${esc(m.from)}</span> → <b class="gold">${esc(m.to)}</b></p><p>${esc(m.line)}</p>`).join("")}${up}</div>
@@ -926,7 +927,7 @@ function greatDoor(s, id) {
 function greatSheet(s) {
   const id = V.buildId, r = s.realm.hold[id], w = r && r.work, back = `<button class="btn center" data-a="buildopen" data-id="${id}" ${V.buildBack ? 'data-from="keep"' : ""} style="margin-top:12px"><b>Back</b></button>`;
   if (w) { const W = C.GREAT_WORKS[w.k];
-    return `<h2>${esc(W.name)}</h2>${woodcut(s, id)}<p class="ledger-note">${esc(BL.workText(s, id))}</p><p class="small">${esc(W.desc)}</p><p class="small muted">${esc(w.master.name)}, ${esc(w.master.quirk)}.${w.done ? w.signed ? " The name over the door is the builder's." : "" : ` About ${fmt(BL.workPart(s, id))} gold a season. If the chest runs low the work waits, for you or for your heir.`}</p>
+    return `<h2>${esc(W.name)}</h2>${window.BLA ? BLA.strip(s, id, woodcut(s, id)) : woodcut(s, id)}<p class="ledger-note">${esc(BL.workText(s, id))}</p><p class="small">${esc(W.desc)}</p><p class="small muted">${esc(w.master.name)}, ${esc(w.master.quirk)}.${w.done ? w.signed ? " The name over the door is the builder's." : "" : ` About ${fmt(BL.workPart(s, id))} gold a season. If the chest runs low the work waits, for you or for your heir.`}</p>
       ${w.done ? "" : `<button class="btn" data-a="workpause" data-id="${id}"><b>${w.hold ? "Start work again" : "Stop work for now"}</b><span>${w.hold ? `${C.WORK_PARTS - w.paid} payment${C.WORK_PARTS - w.paid === 1 ? "" : "s"} to go.` : "Costs nothing. It'll stand as it is."}</span></button>`}${back}`; }
   const O = BL.workOpts(s, id);
   return `<h2>Great works at ${esc(HNm(id))}</h2><p class="small">One great work to a town. It earns nothing. It brings people to your door, and you decide what to do with them.</p>
@@ -947,7 +948,8 @@ function sheetCastellan(s) {
 }
 function renderDeath(s) {
   const d = s.dead, sh = $("#sheet"), big = s.chronicle.filter(e => e.big).slice(-8);
-  sh.innerHTML = `<div class="wrap fade" style="text-align:center"><div class="pop"><div class="crest" style="margin-top:20px">${bannerSVG(s.house ? s.house.sigil : s.company ? s.company.banner : null, 90)}</div>
+  let room = ""; try { const f = homeFacts(s); room = PT.slot("home", { ...f, two: undefined, kid: undefined, m: { cold: 1 } }, { w: 390, h: 162, cls: "lastroom", label: "The room, and nobody in it" }); } catch (e) { console.error("The last room:", e); }   // v7.0.0: the fire's out
+  sh.innerHTML = `<div class="wrap fade" style="text-align:center"><div class="pop">${room}<div class="crest" style="margin-top:${room ? 0 : 20}px">${bannerSVG(s.house ? s.house.sigil : s.company ? s.company.banner : null, 90)}</div>
     <h2 style="font-size:24px">Here lies ${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}${s.dyn && s.dyn.rulers.length ? " " + esc(s.dyn.rulers[s.dyn.rulers.length - 1].title || "") : ""}</h2><p class="muted">${esc(d.cause)}.<br>${esc(BL.titleName(s))}. ${esc(d.date)}, aged ${d.age}.</p>
     <div class="card chron" style="text-align:left"><h2>What the chronicle remembers</h2>${big.map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") || '<p class="muted">Not much.</p>'}</div>
     <p class="small muted">${s.dyn && s.dyn.gen > 1 ? `The line of House ${esc(s.house ? s.house.name : "")} ends after ${s.dyn.gen} generations, with nobody left to carry it on.` : "Nobody left to carry the line on. The bloodline ends here."}</p>

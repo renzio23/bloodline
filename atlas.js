@@ -88,6 +88,13 @@ A.stand = (s, id) => {
   if (P.level() === 0 || P.kinds.ground.bad > 2 || !M.spot(id)) return ""; const L = F.land(s, colour(s)), f = F.ground(L, id), g = C.HOLDINGS[id] || C.PLACES[id], S = F.inSight(f.at, id).filter(q => L.h[q.id]).slice(0, 3).map(q => C.HOLDINGS[q.id].name.replace(/^the /, "")), way = F.way(f.at[2]);
   const t = `Looking ${way}.${S.length ? ` On the skyline: ${S.join(", ")}.` : ""}`; return P.slot("ground", f, { w: 3, h: 2, cls: "stand", label: `${g.name.replace(/^the /, "The ")} from the ground, ${(C.SEASONS ? C.SEASONS[s.season] : "").toLowerCase()}. ${t}` }) + `<p class="small muted" style="margin:4px 0 8px">${esc(t)}</p>`;
 };
+// v7.0.0: a keep on a page that's about something else (a charter, a great work): the picture alone, wide and low, over the old drawing
+A.strip = (s, id, alt = "") => P.level() === 0 || P.kinds.ground.bad > 2 || !M.spot(id) ? alt : P.slot("ground", F.ground(F.land(s, colour(s)), id), { w: 390, h: 150, cls: "viewpic", alt });
+// v7.0.0: the same, before there's a life to look out of: the main menu, and choosing where to begin. The realm as it stands when every life opens
+A.view = (id, se, o = {}) => {
+  if (P.level() === 0 || P.kinds.ground.bad > 2 || !C.HOLDINGS[id] || !M.spot(id)) return o.alt || ""; const h = {}; for (const q in C.HOLDINGS) { const H = C.HOLDINGS[q].liege; h[q] = { c: C.HOUSES[H] ? C.HOUSES[H].color : "#8aa0b8", p: 60, wl: 2 }; }
+  return P.slot("ground", F.ground({ se, h }, id), { w: 390, h: 190, ...o });
+};
 /* ---- a finger: the nearest place to it, at any zoom. Two too close to tell apart, and the page asks ---- */
 A.pick = (cx, cy) => {
   const e = el(); if (!e || !st || !st.hot) return null; const r = e.firstElementChild.getBoundingClientRect(), x = (cx - r.left) / st.pu, y = (cy - r.top) / st.pu, L = st.hot.map(h => ({ ...h, d: Math.hypot(h.x - x, h.y - y) * st.pu + (h.m ? 3 : 0) })).filter(h => h.d < (st.z === 1 ? Math.min(17, 19 * st.pu) : 26)).sort((a, b) => a.d - b.d);

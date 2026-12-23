@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
 <style>
 :root{--bg:#121014;--bg2:#18141b;--panel:#1f1a24;--panel2:#271f2d;--line:#352c3c;--ink:#efe8ef;--soft:#b3a8b7;--dim:#857a8a;--blood:#6e1222;--blood2:#8f1a2e;--bone:#e9dfc9;--hollow:#a796ff;--gold:#d8ac3c;--ok:#74c487;--warn:#e3a44a;--bad:#ea6767;--head:Cinzel,Georgia,"Times New Roman",serif;--r:12px;color-scheme:dark}
-.link{display:block;background:none;border:0;padding:6px 0 0;color:var(--gold);font:inherit;text-align:left;cursor:pointer;min-height:32px}.chapline{padding-top:10px;padding-bottom:12px}.chapline>button{line-height:1.35;display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}main>.log.shut,main>.card.house.shut{display:inline-block;width:calc(50% - 5px);vertical-align:top}main>.log.shut{margin-right:10px}main>.log.shut>h2 .pill{display:none}
+.link{display:block;background:none;border:0;padding:6px 0 0;color:var(--gold);font:inherit;text-align:left;cursor:pointer;min-height:32px}.chapline{padding-top:5px;padding-bottom:6px}.chapline>button{line-height:1.35;display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}main>.log.shut,main>.card.house.shut{display:inline-block;width:calc(50% - 5px);vertical-align:top}main>.log.shut{margin-right:10px}main>.log.shut>h2 .pill{display:none}
 .pill[data-codds]{margin-left:0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
@@ -70,7 +70,7 @@ details.dg-t{border-top:1px solid var(--line);margin:0;padding:8px 0}details.dg-
 details.pvmore{margin-top:4px}details.pvmore>summary{list-style:none;cursor:pointer}details.pvmore>summary::-webkit-details-marker{display:none}details.pvmore .pvrow{margin-top:4px}
 .btn .pvin{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvin i{font-style:normal}.pvin i.odds{color:var(--bone)}.pvin i.up{color:var(--ok)}.pvin i.down{color:var(--bad)}
 .whyl{text-align:left;font-size:14px;color:var(--soft);margin:6px 0 0;padding:6px 10px;border-left:2px solid var(--gold);background:#ffffff06}
-.card.shut>:not(h2){display:none!important}.card.shut{padding-top:10px;padding-bottom:10px}.card.shut>h2{margin:0}
+.card.shut>:not(h2){display:none!important}.card.shut{padding-top:5px;padding-bottom:5px}.card.shut+.card.shut{margin-top:6px}.card.need+.card.need{margin-top:8px}.card.chapline{padding-top:6px;padding-bottom:8px}.card.shut>h2{margin:0}
 .card[data-fold]>h2{cursor:pointer}.card[data-fold]>h2::after{content:"";float:right;width:8px;height:8px;margin:10px 4px 0 0;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-135deg);transition:transform .2s}.card.shut>h2::after{transform:rotate(45deg);margin-top:6px}
 .lt-log{list-style:none;margin:0;padding:0}.lt-log li{position:relative;padding:6px 0 6px 16px;font-size:14px;line-height:1.4;border-bottom:1px solid var(--line)}.lt-log li:last-child{border-bottom:0}
 .lt-log li::before{content:"";position:absolute;left:2px;top:13px;width:6px;height:6px;border-radius:50%;background:var(--gold)}.lt-log li.sys::before{background:var(--hollow)}
@@ -345,7 +345,7 @@ body.nightmode .nextdock .btn.dn{background:#3a2b12;border-color:#6d5320;color:#
 /* v2.7.4 (UI redesign, other tabs): fold rows keep their arrow on the same line; section pills fit more and fade at the edge;
    the army's numbers as tiles; a row's second line (.cosug) anywhere */
 details.fold>summary{flex-wrap:nowrap}details.fold>summary>*{min-width:0}details.fold>summary::after{flex:none}
-.secs{padding:8px 28px 10px 0!important;margin:-6px 0 0!important}.secs button{position:relative}.secs button::after{content:"";position:absolute;inset:-7px -3px}   /* v5.6.0: 44 px to a finger, the same size to the eye */.secs.more{-webkit-mask-image:linear-gradient(90deg,#000 75%,transparent);mask-image:linear-gradient(90deg,#000 75%,transparent)}
+.secs{padding:8px 28px 10px 0!important;margin:-6px 0 0!important}button.chip,.seg button,button.go,.hstrip button{position:relative}button.go::after,.hstrip button::after{content:"";position:absolute;inset:-3px 0}button.chip::after{content:"";position:absolute;inset:-9px -3px}.seg button::after{content:"";position:absolute;inset:-3px 0}.secs button{position:relative}.secs button::after{content:"";position:absolute;inset:-7px -3px}   /* v5.6.0: 44 px to a finger, the same size to the eye */.secs.more{-webkit-mask-image:linear-gradient(90deg,#000 75%,transparent);mask-image:linear-gradient(90deg,#000 75%,transparent)}
 .secs button{padding:6px 10px!important;font-size:14px!important}
 .fstats .stat .v{font-size:19px}.fstats .stat.warnv .v{color:var(--warn)}
 .tile .cosug{display:block;font-size:12px;font-weight:400;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -443,6 +443,8 @@ body{background:radial-gradient(ellipse at 50% -80px,#40202980,transparent 520px
 .title-screen{padding-block:22px;max-width:520px}
 .title-view{position:relative;padding-top:8px;margin-bottom:27px}
 .title-view .landscape{height:clamp(85px,15svh,144px);max-height:none;border-block:1px solid #bb9261;margin:0;box-shadow:0 0 46px #7441214d}
+.charter-art .viewpic{margin:0;border-radius:0}.charter-art .viewpic+svg{position:absolute;right:9%;bottom:-9px;filter:drop-shadow(0 2px 3px #110b13)}.viewpic .landscape{width:100%;height:100%;margin:0;border:0}.lastroom{margin:-18px -16px 12px;width:auto;border-radius:17px 17px 0 0}
+.title-view .viewpic{margin:0;border-block:1px solid #bb9261;border-radius:0;box-shadow:0 0 46px #7441214d}.title-view .viewpic .landscape{height:100%;border:0;box-shadow:none}.bgcard .viewpic{margin:8px 0 0;border-radius:6px}.bgcard .viewpic .landscape{height:100%;max-height:none;margin:0;border:0}
 .title-view .crest{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);margin:0;filter:drop-shadow(0 3px 6px #130b17)}
 .title-screen h1{letter-spacing:.035em;line-height:1.1;color:#f3dfbc;text-shadow:0 1px #ab6943,0 3px 24px #b2543540;font-size:clamp(36px,11.8vw,56px)}
 .title-screen p.tag{font:italic 18px Georgia,serif;margin:9px 0 20px;color:#dbba98}
