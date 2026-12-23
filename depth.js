@@ -283,19 +283,7 @@ X.ACT.feast = function (s) {
   say(s, lines.join(" "));
   if (chance(s, plotHeat(s))) { D.st.plots++; s.queue.unshift("feast_plot:" + pick(s, ["poison", "insult", "whisper"])); }
 };
-X.ACT.tourney = function (s) {
-  initDepth(s); const c = BL.tourneyCost(s); if (s.gold < c) { say(s, "You can't afford a tourney."); return; }
-  s.gold -= c; const D = s.dep; D.st.tourneys++; D.last.tourney = s.turn;
-  for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 4, -100, 100);
-  for (const id of BL.sworn(s)) if (LORD(s, id).traits.includes("glory")) LORD(s, id).op = clamp(LORD(s, id).op + 6, 0, 100);
-  const K = s.court; if (K && BL.wallSeats(s)) { K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", age: ri(s, 20, 30), sword: 5, skill: ri(s, 4, 7), con: pick(s, ["honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: 15, knows: 0, since: s.turn, src: "champion of your tourney", battles: 0 }); }
-  if (K && K.wallC && K.wallC[0] && /champion/.test(K.wallC[0].src || "") ) K.wallC[0].champ = 1;   // v3.1.0: the champion came to serve: willing
-  // v3.1.0 (Renzio: "G. A royal tourney"): a King's tourney at Kingsreach: every house comes, the ones holding out too
-  const royal = s.title >= 6 && s.crown && s.crown.house === "you";
-  if (royal) { for (const h in C.HOUSES) if (houseOk(s, h) && !s.realm.houses[h].war) s.realm.houses[h].op = clamp(s.realm.houses[h].op + 4, -100, 100); if (s.pop) s.pop.fav = Math.min(100, s.pop.fav + 5); }
-  say(s, royal ? `The royal tourney at Kingsreach (${fmt(c)} gold): banners from every house in Thalmere, even the ones that won't kneel, and the smallfolk crowd the lists. Every great house thinks better of you (+8), and the people cheer their ${s.hero.sex === "f" ? "Queen" : "King"}. ${gain(s, { renown: 12 })}.${K && BL.wallSeats(s) ? " The champion is offered a seat among your Pillars." : ""}` : `Knights come from every house for your tourney (${fmt(c)} gold). Every great house thinks better of you (+4). ${gain(s, { renown: 5 })}.${K && BL.wallSeats(s) ? " The champion would take a seat among the Pillars." : ""}`);
-  s.queue.unshift("tourney_lists:" + (chance(s, plotHeat(s)) ? "plot" : "clean"));
-};
+// v6.0.0: X.ACT.tourney is in lists.js
 X.ACT.hunt_guest = function (s, o) {
   initDepth(s); if (s.gold < BL.huntCost(s)) { say(s, "You can't afford a hunt."); return; }
   const g = BL.huntGuests(s).find(x => x.key === o.guest) || BL.huntGuests(s)[0]; if (!g) { say(s, "No one to invite."); return; }
@@ -308,7 +296,7 @@ X.ACT.hunt_guest = function (s, o) {
   if (chance(s, plotHeat(s) * 0.8)) { s.dep.st.plots++; s.queue.unshift("hunt_arrow:" + g.key); }
   else if (chance(s, 0.35)) s.queue.unshift("hunt_boar");
 };
-X.TRACK.BOTH.tourney = 1;
+
 if (C.ALIBI) { C.ALIBI.feast = 1; C.ALIBI.tourney = 1; C.ALIBI.hunt_guest = 0.9; C.ALIBI.root_cult = 0.8; }
 
 /* ================= trade, guilds and the bank ================= */
@@ -558,7 +546,7 @@ BL.extActions = function (s, add) {
   if (_ext2) _ext2(s, add); initDepth(s);
   if (s.title >= 4) {
     add("feast", "Hold a feast", `${fmt(BL.feastCost(s))} gold. Every sworn lord +5; they'll tell you what they want. Plots like a crowded hall.`, s.gold >= BL.feastCost(s), `Needs ${fmt(BL.feastCost(s))} gold.`);
-    { const royal = s.title >= 6 && s.crown && s.crown.house === "you"; add("tourney", royal ? "Hold a royal tourney" : "Hold a tourney", royal ? `${fmt(BL.tourneyCost(s))} gold, and your company's season too. At Kingsreach: every house +8, the people cheer, a champion for the Pillars, and the lists if you dare.` : `${fmt(BL.tourneyCost(s))} gold, and your company's season too. Every house +4, a champion for the Pillars, and the lists if you dare.`, s.gold >= BL.tourneyCost(s), `Needs ${fmt(BL.tourneyCost(s))} gold.`); }
+    { const royal = s.title >= 6 && s.crown && s.crown.house === "you", on = BL.listsOn && BL.listsOn(s), y = on && on.kind === "own" ? on : null, c = y ? BL.listsCost(s, y) : BL.tourneyCost(s); add("tourney", y ? y.name : royal ? "Hold a royal tourney" : "Hold a tourney", `${fmt(c)} gold. ${royal ? "Sixteen riders, and" : "People come from all over, and"} every great house thinks better of you (+${royal ? 8 : 4}, once a year). Ride in it, send somebody, or sit and watch.`, s.gold >= c, `Needs ${fmt(c)} gold.`); }
     add("hunt_guest", "Ride to hounds", "Invite a lord or the head of a house: their opinion rises. Hunts are where accidents happen.", s.gold >= BL.huntCost(s) && BL.huntGuests(s).length > 0, "No one to invite, or no gold.");
   }
   if (s.dep.cult && s.dep.cult.known && !s.dep.cult.gone) add("root_cult", `Root out ${C.CULT.name}`, `A season of raids and questions. About ${Math.round(BL.rootCultOdds(s) * 100)}%. Its strength: ${Math.round(s.dep.cult.str)}.`);
@@ -638,6 +626,7 @@ ev({ id: "feast_plot", valid: s => !!s.dep, title: s => ({ poison: "The cup", in
       { t: "Laugh it off", go: () => "You raise your own cup to them. It costs you nothing, tonight." }];
     return [{ t: "Let your spymaster follow it", show: s2 => !!(s2.court && s2.court.seats.spymaster), go(s2) { if (F) F.known = 1; return F ? `By morning you know exactly who's in ${C.FACTIONS[F.kind].name}, and what they want.` : "It comes to nothing: old men grumbling."; } },
       { t: "Walk over and join the conversation", hint: "Presence. Wins some back.", go(s2, h) { if (F && h.chance(s2, 0.3 + s2.hero.stats.presence * 0.025)) { const id = pick(s2, F.members.filter(x => x !== F.leader).concat([F.leader])); F.members = F.members.filter(x => x !== id || x === F.leader); LORD(s2, id).op = clamp(LORD(s2, id).op + 12, 0, 100); return `${LORD(s2, id).name} decides you're better company. One fewer in the faction.`; } return "They change the subject when you sit down, and smile too much."; } }]; } });
+// v6.0.0: only for saves that were closed on it; the lists are in lists.js
 ev({ id: "tourney_lists", valid: s => !!s.dep, title: "The lists",
   text: s => arg(s) === "plot" ? `Lances, banners and a crowd of thousands. As you arm for the joust, a squire you don't know is checking your saddle girth. ${BL.heir && BL.heir(s) ? "Your heir is riding too." : ""}` : "Lances, banners and a crowd of thousands. The heralds call for any lord who'll ride.",
   choices: s => [{ t: "Ride in the lists yourself", hint: "Three champions. Glory, or a broken neck.", req: s2 => s2.hero.hp < BL.maxHp(s2) * 0.5 ? "You're too hurt to ride." : null, go(s2, h) { if (arg(s2) === "plot" && !h.chance(s2, 0.4 + s2.hero.stats.cunning * 0.02)) { const d = Math.round(BL.maxHp(s2) * 0.35); s2.hero.hp = Math.max(1, s2.hero.hp - d); return `Your girth was cut. You go down in the first pass and the crowd screams. −${d} health. Nobody can find the squire.`; } h.fight(s2, "lists", 1.1, "The first champion lowers his lance. Blunted lances, mostly: a fall breaks bones, rarely necks.", "tourney_lists", { risk: 0.03 }); return ""; } },

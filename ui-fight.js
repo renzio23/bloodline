@@ -35,8 +35,15 @@ function trialFrieze(death) {
     <path d="M74 52Q160 -20 246 52Z" fill="#ad7651"/><circle cx="160" cy="25" r="16" fill="#f5ce84"/>
     ${side(false)}${side(true)}<path d="M0 51h320" stroke="#deaf68"/></svg>`;
 }
+// v6.0.0: the board at the lists. Who's drawn against whom, and who's through
+function listsBoard(s) {
+  const b = BL.listsBoard && BL.listsBoard(s); if (!b) return ""; const n = (x, on, off) => `<span class="${off ? "dim" : ""}" style="${x && x.you ? "color:var(--gold);" : ""}${off ? "text-decoration:line-through;" : ""}">${esc(x ? x.n : "no opponent")}</span>`;
+  if (b.melee) return `<div class="card" style="padding:8px 10px;margin:0 0 10px"><p class="tiny dim" style="margin:0 0 3px">Still up: ${b.up.length}</p><p class="small" style="margin:0">${b.up.map(x => n(x)).join(" · ")}</p></div>`;
+  const pips = k => [0, 1, 2].map(i => `<i style="display:inline-block;width:18px;height:3px;margin-left:3px;border-radius:2px;background:${i < k ? "var(--gold)" : "#3a3340"}"></i>`).join("");
+  return `<div class="card" style="padding:8px 10px;margin:0 0 10px"><p class="tiny dim" style="margin:0 0 3px">${esc(b.round)}</p>${b.rows.map(r => `<div class="small" style="display:flex;gap:8px;margin:2px 0"><span style="flex:1;text-align:right;min-width:0">${n(r.a, 0, r.w === "b")}</span><span class="dim">v</span><span style="flex:1;min-width:0">${n(r.b, 0, r.w === "a")}</span></div>`).join("")}${b.joust ? `<div class="tiny dim" style="margin-top:6px;display:flex;justify-content:space-between"><span>Lances broken: yours ${pips(b.joust.me)}</span><span>theirs ${pips(b.joust.th)}</span></div>` : ""}</div>`;
+}
 function pEvent(s, p) {
-  return `<h2>${esc(p.title)}</h2>${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}${String(p.text || "").split(/\n\n+/).map(t => `<p style="font-size:16px">${esc(t)}</p>`).join("")}
+  return `<h2>${esc(p.title)}</h2>${/^ty_/.test(p.id) ? listsBoard(s) : ""}${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}${String(p.text || "").split(/\n\n+/).map(t => `<p style="font-size:16px">${esc(t)}</p>`).join("")}
   ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("") + (p.choices.some(c => c.ok) ? "" : `<button class="btn center" data-a="skipscene"><b>There's nothing you can do</b></button>`)}`;
 }

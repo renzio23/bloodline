@@ -142,19 +142,7 @@ BL.realmSeason = function (s) { if (_rs) _rs(s); barracksSeason(s); offerSeason(
 /* ---------- a tourney for the Pillars ---------- */
 // hold a tourney with a seat open on the Pillars and its champion is offered the seat: skill proven, the rest unknown
 C.TOURNEY_CHAMPS = ["a hedge knight from the Spine nobody had heard of", "a younger son of a minor house", "a sellsword who fought under a borrowed name", "a knight from across the Narrows", "a squire who won his spurs that day", "a woman in plain grey armour"];
-const _tour = X.ACT.tourney;
-X.ACT.tourney = function (s, o) {
-  const r = _tour ? _tour(s, o) : undefined;
-  const K = s.court;
-  if (K && BL.wallSeats(s) > K.wall.length && !s.dead) {
-    const sex = chance(s, 0.25) ? "f" : "m";
-    K.tchamp = { id: K.next++, name: `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 20, 34), sword: ri(s, 4, 5), skill: ri(s, 3, 6),
-      con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
-      conKnown: 0, flawKnown: 0, bond: ri(s, 15, 28), knows: 0, since: s.turn, src: `champion of your tourney: ${pick(s, C.TOURNEY_CHAMPS)}`, capId: null, battles: 0 };
-    s.queue.unshift("tourney_wall");
-  }
-  return r;
-};
+// v6.0.0: the champion is somebody who rode (lists.js). This scene stays for saves that were closed on it
 E.push({ id: "tourney_wall", manual: 1, title: "The tourney's champion",
   text: s => { const c = s.court && s.court.tchamp; return c ? `${c.name}, ${c.src.replace(/^champion of your tourney: /, "")}, unhorsed every rider in the lists. The crowd wants to know if you'll offer ${c.sex === "f" ? "her" : "him"} the open seat among the Pillars. The sword is proven. What's under the armour, nobody knows yet.` : "The lists are empty."; },
   choices: [
