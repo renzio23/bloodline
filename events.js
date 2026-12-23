@@ -107,7 +107,7 @@ ev({ id: "old_battlefield", cd: 14, when: s => O(s) && T(s) >= 1, w: 1, title: "
     { t: "Come back at night", go(s, h) { const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(h.ri(s, 10, 25), room)); s.hollow.skeleton += n; return n ? `${n} old soldiers stand up out of the mud and follow you into the Hollow. ${h.gain(s, { necro: 25, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
     { t: "Let them lie", go: () => "The river can have them." }
   ] });
-ev({ id: "merchant_patron", once: 1, when: s => T(s) >= 2 && st(s, "presence") >= 9, w: 1.2, title: "A merchant prince",
+ev({ id: "merchant_patron", once: 1, when: s => T(s) >= 2 && T(s) < 4 && st(s, "presence") >= 9, w: 1.2, title: "A merchant prince",
   text: "Ottavia Brandt, who owns half the salt barges on {river}, wants a company she can call on. She offers a fat purse to keep you sweet.",
   choices: [
     { t: "Take her coin", go(s, h) { s.flags.patron = 1; return `${h.gain(s, { gold: 150, renown: 2 })}. She'll call on you one day.`; } },
@@ -162,7 +162,7 @@ ev({ id: "trial", cd: 4, when: s => s.suspicion >= 100, w: 100, force: 1, title:
     { t: "Open the Hollow", hint: "Your dead tear the gaol apart. Everyone will know.", show: s => root.BL.hollowCount(s) > 0, go(s, h) { s.suspicion = 60; s.flags.outed = 1; h.chron(s, "The dead broke {town}'s gaol open to free their master.", true); return `The walls come down. You walk out through screaming streets. ${h.gain(s, { infamy: 30, renown: -10 })}.`; } }
   ],
   after(s, h, r) { if (r === "won") { s.suspicion = 70; return `You escape over the walls, a hunted outlaw. ${h.gain(s, { infamy: 12, renown: -5 })}.`; } h.die(s, root.BL.htext(s, "Burned as a necromancer in the square at {town}")); return ""; } });
-ev({ id: "church_tithe", cd: 12, when: s => T(s) >= 2, w: 1.2, title: "The Church's tithe",
+ev({ id: "church_tithe", cd: 12, when: s => T(s) >= 2 && T(s) < 4, w: 1.2, title: "The Church's tithe",
   text: "A deacon arrives with a ledger. Free companies in {region} are to pay a tithe for the Church's protection.",
   choices: [
     { t: "Pay it", hint: "A tenth of your gold.", go(s, h) { const g = Math.round(s.gold / 10); return `The deacon blesses your banner. ${h.gain(s, { gold: -g, suspicion: -6 })}.`; } },
@@ -238,7 +238,7 @@ ev({ id: "pit_fix", cd: 10, when: s => s.renown >= 8 && T(s) <= 2, w: 1, title: 
     { t: "Take the money", go(s, h) { return `You fall over convincingly. ${h.gain(s, { gold: 40, renown: -3 })}.`; } },
     { t: "Refuse", go(s, h) { return `He spits. Word gets round that you can't be bought. ${h.gain(s, { renown: 1 })}.`; } }
   ] });
-ev({ id: "veteran_joins", cd: 10, when: s => T(s) >= 1, w: 1.3, title: "Veterans for hire",
+ev({ id: "veteran_joins", cd: 10, when: s => T(s) >= 1 && T(s) < 6, w: 1.3, title: "Veterans for hire",
   text: s => `Twenty grizzled veterans of the old wars, led by ${["a one-eyed sergeant", "a soft-spoken woman with a crossbow", "a giant from the north"][s.turn % 3]}, offer their swords as a company.`,
   choices: [
     { t: "Hire them", hint: "90 gold.", req: s => s.gold < 90 ? "Needs 90 gold." : null, go(s, h) { s.gold -= 90; const t = h.hireFree(s, "infantry", 20, "the Old Guard"); const c = s.companies[s.companies.length - 1]; c.xp = 5; c.gear = 2; return `They know their work.${t}`; } },
@@ -251,7 +251,7 @@ ev({ id: "thieves", cd: 10, when: s => root.BL.men(s) >= 30, w: 1.2, title: "Thi
     { t: "Flog them", go(s, h) { return "A dozen lashes each. Grumbling, but discipline holds."; } },
     { t: "Let it go", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
   ] });
-ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && s.turn >= 4, w: 2, title: "Varn the Red",
+ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && T(s) < 4 && s.turn >= 4, w: 2, title: "Varn the Red",
   text: "Varn the Red, captain of the Crimson Spears, laughs at your banner in the market square. \"A child's company,\" he says. \"Come and work for me.\"",
   choices: [
     { t: "Challenge him", go(s, h) { h.fight(s, "rival", 1, "The square clears. Varn grins and draws.", "rival_varn"); return "You challenged Varn."; } },
@@ -376,7 +376,7 @@ ev({ id: "farm_family", cd: 12, when: s => s.hero.bg === "farmhand" && s.gold >=
 
 /* ================= Lord Vane and the road to land ================= */
 const knows = s => !!(s.land && s.land.tr && (s.land.tr.done || []).length);   // v6.0.0: you've already done {him} a turn, face to face
-ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2, w: 2, title: "An invitation to {patronHold}",
+ev({ id: "vane_notice", once: 1, when: s => T(s) >= 2 && T(s) < 5, w: 2, title: "An invitation to {patronHold}",
   text: s => !knows(s) ? "{patron} has heard of your company. {He} invites you to dine at {patronHold}." : `{patronShort} has had you at {patronHold} often enough, on {his} business. This time you're asked to come in by the front, and there's a place laid.`,
   choices: [
     { t: "Go, and make an impression", hint: "Presence.", go(s, h) { if (h.chance(s, 0.4 + st(s, "presence") * 0.03)) { s.flags.vaneFavour = 1; return `{patronShort} laughs at your stories${knows(s) ? ", and tells them one of {his}, about you. It's nearly right" : " and remembers your name"}. ${h.gain(s, { renown: 5 })}.`; } return knows(s) ? "You spill wine on {his} steward. {He} says it's all right. {He} says it twice." : "You spill wine on {his} steward. {He} forgets you by morning."; } },
