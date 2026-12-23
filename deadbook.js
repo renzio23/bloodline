@@ -89,12 +89,34 @@ BL.dbUniques = s => {
 };
 const DB = s => s.hollow.dbook || (s.hollow.dbook = { pages: [], init: 0 });
 
+// v7.0.0: some of them you knew. Your wife was never a hedge knight, and nobody you cut down yourself died of a fever: what the house remembers comes first
+let _pl; const PLACED = () => _pl || (_pl = new Set([...Object.values(C.PLACES), ...Object.values(C.HOLDINGS || {})].map(p => p.name.replace(/^The /, "the "))));   // before v5.7 the Chronicle put a job's name where the place goes
+const plain = n => String(n).replace(/ (the (Younger|Second|Third|Fourth)|\d+)$/, "");
+const rulerAt = (s, n) => { const R = (s.dyn && s.dyn.rulers) || []; const r = n == null ? null : R.filter(r => r.from <= n || r === R[0]).pop(); return r && r !== R[R.length - 1] ? r.name : null; };   // null: that's you
+const LIVED = {
+  ser: [0, 1, 2, 5, 6, 7].map(i => DK_LIFE[i]),
+  no: ["a hired sword who'd been on every side of every war there was", "an outlaw with a price on his head in two provinces, and proud of the second one", "a drover's son who learned it with a stave first, and then with a sword", "a sergeant who was promised land once, and was still waiting", "a bandit captain who shared fairly and buried his own men himself", "a reeve's son who killed a tax collector and found that he was good at it"] };
+const known = (s, name, r, g) => {
+  const W = (s.hollow.dkWas || {})[name] || {}, mate = ((s.dyn && s.dyn.widowed) || []).find(x => x.raised && x.name === name), base = plain(name);
+  if (W.k === "mate" || mate) { const M = Object.assign({}, mate, W), h = M.house || M.h, who = (M.sex ? M.sex === "f" : C.NAMES.f.includes(String(name).split(" ")[0])) ? "wife" : "husband", y = M.y || (M.died != null ? Math.floor(M.died / 4) + 1 : 0), by = rulerAt(s, M.died);
+    return { life: `In life: ${by ? `${by}'s` : "your"} ${who}${h && C.HOUSES[h] ? `, born to House ${C.HOUSES[h].name}` : ""}${W.wed ? `, for ${W.wed} year${W.wed === 1 ? "" : "s"}` : ""}. Died${y ? ` in year ${y}` : ""}. The coffin in the crypt is full of stones.`, temper: "Stands in the doorway of your room some nights, and doesn't come in.", want: "" }; }
+  if (W.k === "wall") return { life: `In life: one of your own Pillars, who found out what you are and wouldn't keep it. Killed on your word in year ${W.y}.`, temper: "Still keeps the night watch. Nobody asked for it.", want: "" };
+  if (/^(Oswin|\S+) the Barrow-King$/.test(base)) return { life: `In life: a king of the Barrows, before there was a king of anything else. He was put down in his own hall, and got up again when this house told him to.` };
+  if (/^(The|\S+ the) Drowned Thane$/.test(base)) return { life: "In life: thane of the Deep Halls under Wolfgap, who stayed when the water came in. He was beaten there, and fights for this house now." };
+  const e = (s.chronicle || []).find(e => e && e.t && e.t.startsWith(`Slew ${base} in single combat at `));
+  if (e) return { life: `${g(`In life: ${pk(r, /^(Ser|Dame) /.test(base) ? LIVED.ser : LIVED.no)}`)}. ${e.t.replace(/^Slew .+? in single combat at (.+)\.$/, (m, at) => `Came out alone${PLACED().has(at) ? ` at ${at}` : ""}, and fell to ${rulerAt(s, e.n) ? `${rulerAt(s, e.n)}'s` : "your"} hand, ${String(e.d).replace(/^\w/, c => c.toLowerCase())}.`)}` };
+  if (W.k === "field") return { life: `${g(`In life: ${pk(r, /^(Ser|Dame) /.test(base) ? LIVED.ser : LIVED.no)}`)}. Fell in battle in year ${W.y}, and was bound before it was cold.` };
+  return null;
+};
+
 // the story, by kind
 BL.dbLife = (s, u) => {
   const r = rng(u.name), c = u.c;
   if (u.kind === "death knight") { const f = /^(Dame|Lady) /.test(u.name), g = x => f ? x.replace(/\bhis\b/g, "her").replace(/\bhim\b/g, "her").replace(/\bhe\b/g, "she").replace(/\bman\b/g, "woman").replace(/\bson\b/g, "daughter").replace(/\bbrother\b/g, "sister").replace(/\bwife\b/g, "husband").replace(/\bking's man\b/g, "king's woman") : x;
+    const wants = () => g(`Asked what he wants, he ${pk(r, DK_WANT).replace(/^wants/, "says he wants")}.`);
+    const real = known(s, u.name, r, g); if (real) return { life: real.life, temper: real.temper || pk(r, DK_TEMPER.slice(0, -1)), want: real.want != null ? real.want : wants() };
     const post = /, (.+)$/.exec(u.name);   // a champion you killed in battle and bound before he was cold
-    return { life: g(post ? `In life: ${post[1]}. Fell to your army in battle, and you bound him before he was cold.` : `In life: ${pk(r, DK_LIFE)}. ${cap(pk(r, DK_DEATH))}.`), temper: g(pk(r, DK_TEMPER)), want: g(`Asked what ${f ? "she" : "he"} wants, ${f ? "she" : "he"} ${pk(r, DK_WANT).replace(/^wants/, "wants")}.`).replace(/ (she|he) wants/, " $1 says $1 wants") }; }
+    return { life: g(post ? `In life: ${post[1]}. Fell to your army in battle, and you bound him before he was cold.` : `In life: ${pk(r, DK_LIFE)}. ${cap(pk(r, DK_DEATH))}.`), temper: pk(r, DK_TEMPER), want: wants() }; }
   if (u.kind === "sovereign") return { life: SOV_LIFE[c.sov] || "", temper: (C.SOVS[c.sov] && C.SOVS[c.sov].short) ? `They call it ${C.SOVS[c.sov].short}.` : "", want: "" };
   if (u.kind === "fallen legend" || u.kind === "revenant") {
     const T = C.THREATS && Object.values(C.THREATS).find(t => c.name && t.name && cap(t.name.replace(/^the /, "")) === c.name);

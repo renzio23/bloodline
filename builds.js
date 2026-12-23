@@ -46,7 +46,7 @@ BL.onBattleStart = function (s, b) {
   if (_obs) _obs(s, b);
   if (!b || !b.morale) return; const huge = [];
   if (!b.led && heroB(s) === C.BUILDS.huge) huge.push("you");
-  for (const m of b.cmdrs || []) if (m.name && BL.buildOf({ name: m.name }) === "huge") huge.push(m.name);
+  for (const m of b.cmdrs || []) if (m.name && m.build === "huge") huge.push(m.name);
   if (huge.length) { b.morale.them = Math.max(0, b.morale.them - Math.min(8, 4 * huge.length)); (b.log = b.log || []).push(`The enemy's front rank sees ${huge[0] === "you" ? "you" : huge[0]} come up the line, a head taller than anyone, and wavers.`); }
 };
 /* ---------- guarding ---------- */

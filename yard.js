@@ -23,7 +23,6 @@ const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* ---------- who can fight ---------- */
 const wclass = kind => { const k = String(kind || "").toLowerCase(); return /great|two-handed axe|warhammer|maul/.test(k) ? "heavy" : /shield/.test(k) ? "shield" : /spear|lance|glaive|halberd/.test(k) ? "spear" : /axe|hammer|morningstar|mace/.test(k) ? "axe" : "sword"; };
-const W_NOUN = { heavy: "the big blade", shield: "sword and shield", spear: "the spear", axe: "the axe", sword: "the sword" };
 function living(s, H) {
   const p = H.p, A = BL.armsOf ? BL.armsOf(p) : null, b = BL.buildOf ? BL.buildOf(p) : "average", B = C.BUILDS ? C.BUILDS[b] : { hp: 1, hit: 1, taken: 1 };
   const T = (p.traits || []), sw = p.sword != null ? p.sword : 1;

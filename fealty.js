@@ -312,7 +312,7 @@ BL.grantLand = function (s, hid, who) {
   else if (k === "cst") { const r2 = R.hold[a]; p = r2 && r2.cast; if (!p) return "No one there."; r2.cast = null; if (a === hid) roots = 1; }
   else if (k === "kid") { p = BL.kidById(s, +a); if (!p) return "No one there."; p.landed = hid; kin = 1; }
   else if (k === "sib") { p = BL.sibById(s, +a); if (!p) return "No one there."; p.landed = hid; kin = 1; }
-  else if (k === "stranger") p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4), bond: 0, stranger: 1 };
+  else if (k === "stranger") p = { name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), sex: "m", skill: ri(s, 2, 4), bond: 0, stranger: 1 };
   else return _gl(s, hid, who);
   const sex = p.sex || "m", nm = kin ? `${bare(p.name).split(" ")[0]} ${s.house ? s.house.name : bare(BL.heroName(s)).split(" ").slice(-1)[0]}` : bare(p.name);
   const op = kin ? 88 : p.stranger ? 60 : lordOp({ bond: k === "cou" ? p.op : p.bond });

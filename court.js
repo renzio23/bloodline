@@ -381,7 +381,7 @@ BL.grantLand = function (s, hid, who) {
   let p = null, src = "";
   if (who.startsWith("cap:")) { const co = s.companies.find(c => c.id === +who.slice(4)); if (!co) return ""; p = co.captain; src = "captain"; co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
   else if (who.startsWith("cou:")) { p = s.court.seats[who.slice(4)]; if (!p) return ""; p.op = clamp(p.op + 20, 0, 100); p.landed = hid; src = "councillor"; }
-  else p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4) };
+  else p = { name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), sex: "m", skill: ri(s, 2, 4) };
   const sex = p.sex || "m", nm = p.name.replace(/^(Ser|Dame) /, "");
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
   if (src) { BL.carry(p, r.lord); r.lord.sword = p.sword; if (p.age) { r.lord.born = s.year - p.age; r.lord.die = Math.max(p.age + 6, 56 + (p.age * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
@@ -599,7 +599,7 @@ ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
       if (w.flaw === "greedy" || w.con !== "honourable" ? h.chance(s2, 0.85) : h.chance(s2, 0.3)) { w.bond = clamp(w.bond - 5, 0, 100); return `${w.name} takes the gold and says nothing. It sits between you now.`; }
       s2.court.wall = s2.court.wall.filter(x => x !== w); return `${w.name} throws the purse at your feet and leaves. ${h.gain(s2, { suspicion: 20 })}.`; } },
     { t: "Make sure they never speak", hint: "Your guard, murdered. The Hollow takes them.", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w);
-      s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(w.name);
+      s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.push(w.name); BL.dkWas(s2, w.name, { k: "wall", sex: w.sex, y: s2.year });
       for (const o of s2.court.wall) o.bond = clamp(o.bond - 6, 0, 100);
       return `${w.name} doesn't come back from the night watch. Three days later ${he(w)} stands in the Hollow among your death knights, and doesn't remember why. ${h.gain(s2, { infamy: 8, suspicion: 5 })}.`; } }]; } });
 ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows, title: "Your spymaster knows",

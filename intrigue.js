@@ -292,7 +292,7 @@ function lostOp(s, m, how) {
   const [k, v] = m.ref.split(":"), o = opById(s, m.ref);
   if (k === "ag") s.intr.agents = s.intr.agents.filter(a => a.id !== +v);
   if (k === "wall" && o) { BL.wallFall(s, o, how); }
-  if (k === "cou" && o) { s.court.seats[v] = null; chron(s, `${o.name} was lost on a mission.`); }
+  if (k === "cou" && o) { s.court.seats[v] = null; chron(s, o.kin != null ? `${o.name} was caught on a mission, and sent home without a word. The chair is empty.` : `${o.name} was lost on a mission.`); }   // v7.0.0: your own child came home; the Chronicle had them lost
   if (k === "pup" && o) { chron(s, `${o.name} was lost on a mission.`); kill(s, "x:" + v, "", false); }
 }
 function loyaltyOf(s, m) { const o = opById(s, m.ref); const [k] = m.ref.split(":"); if (!o) return 50; return k === "ag" ? o.loyal : k === "wall" ? 40 + o.bond * 0.6 : k === "pup" ? 100 : o.op; }
@@ -434,13 +434,14 @@ function resolveJob(s, j, withYou) {
   let t;
   if (ok) {
     a.fame++;
-    if (k === "lair") { const c = C.CREATURES[v]; s.lairs[v] = 2; t = `${a.name} killed ${X.lcName(c.name)}. ${gain(s, { gold: c.reward * 2, renown: Math.round(c.renown / 2) })}.`; }
-    else t = `${a.name} came back from ${C.RUINS[v].name}: ${lootRuin(s, v)}.`;
-  } else t = `${a.name} came back from ${j.name.replace(/^The /, "the ")} with nothing${dead ? "" : " but stories"}.`;
+    if (k === "lair") { const c = C.CREATURES[v]; s.lairs[v] = 2; t = `${cap(a.name)} killed ${theLair(c.name)}. ${gain(s, { gold: c.reward * 2, renown: Math.round(c.renown / 2) })}.`; }
+    else t = `${cap(a.name)} came back from ${C.RUINS[v].name}: ${lootRuin(s, v)}.`;
+  } else t = `${cap(a.name)} came back from ${jobAt(j)} with nothing${dead ? "" : " but stories"}.`;
   if (dead) t += ` ${dead} of them didn't come back.`;
-  if (a.size < 3) { I.advs = I.advs.filter(x => x !== a); t += ` What's left of ${a.name} breaks up.`; chron(s, `${cap(a.name)} broke up after ${j.name.replace(/^The /, "the ")}.`); }
+  if (a.size < 3) { I.advs = I.advs.filter(x => x !== a); t += ` What's left of ${a.name} breaks up.`; chron(s, `${cap(a.name)} broke up after ${jobAt(j)}.`); }
   ilog(s, t); return t;
 }
+const theLair = n => /^the /i.test(n) ? n.replace(/^The /, "the ") : `the ${X.lcName(n)}`, jobAt = j => /^lair:/.test(j.key || "") ? theLair(j.name) : j.name.replace(/^The /, "the ");   // v7.0.0: "for Dire wolf pack"
 // ride out with them yourself: better odds, but they see whatever you do
 X.ACT.adventure = function (s, o) {
   const a = s.intr.advs.find(x => x.id === +o.adv), t = BL.advTargets(s).find(x => x.key === o.key);
@@ -448,7 +449,7 @@ X.ACT.adventure = function (s, o) {
   s.gold -= Math.round(a.fee / 2);
   const j = { id: nid(s), adv: a.id, key: o.key, name: t.name, left: 0, odds: BL.advOdds(s, a, o.key, true) };
   s.intr.jobs.push(j); a.busy = j.id;
-  say(s, `You rode out with ${a.name} for ${t.name.replace(/^The /, "the ")} (half their fee, ${fmt(Math.round(a.fee / 2))} gold).`);
+  say(s, `You rode out with ${a.name} for ${jobAt(t)} (half their fee, ${fmt(Math.round(a.fee / 2))} gold).`);
   X.openEvent(s, "adv_peril:" + j.id);
 };
 const _ext = BL.extActions;

@@ -386,7 +386,7 @@ function seatCheck(s) {
     }
     const nm = id => `${R.hold[id].lord.name} of ${hm(id)}`;
     say(s, `With ${hm(seat)} yours, the lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answer. ${yes.length ? `${yes.map(nm).join(", ")} swear${yes.length === 1 ? "s" : ""} to you.` : "None of them swears to you."}${no.length ? ` ${no.map(id => `${nm(id)} stays with House ${HN(R.hold[id].liege)}`).join("; ")}: easier to turn while you hold ${hm(seat)}.` : ""}`);
-    chron(s, `The lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
+    chron(s, `The lords of ${C.PROVINCES[p].name} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
     if (yes.length) news(s, `${yes.length} lord${yes.length === 1 ? "" : "s"} of ${C.PROVINCES[p].name.replace(/^the /, "")} swear${yes.length === 1 ? "s" : ""} to ${BL.heroName(s)}.`);
     if (BL.checkHighLord) BL.checkHighLord(s);
   }

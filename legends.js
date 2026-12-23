@@ -488,7 +488,7 @@ function sqLost(s) {
     if (!ch.some(l => l.includes(`Knighted ${q.name}, and gave them`))) continue;
     if (ch.some(l => l.includes(q.name) && /fell|died|killed|slain/.test(l))) continue;
     const own = s.companies.filter(c => BL.ownCo(c) && c.men > 0); if (!own.length) continue;
-    const k = Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.round(2 + BL.sqSkill(s, q, "command") * 0.6), 2, 10), sqId: q.id });
+    const k = Object.assign(BL.newCaptain(s, { traits: 0, bond: 70 }), { name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: BL.sqAge(s, q), sword: Math.min(5, Math.floor(q.rank || 2)), skill: clamp(Math.round(2 + BL.sqSkill(s, q, "command") * 0.6), 2, 10), sqId: q.id }); BL.carry(q, k);
     const empty = own.find(c => !c.captain);
     if (empty) { empty.captain = k; empty.vacant = 0; }
     else { const big = own.slice().sort((a, b) => b.men - a.men)[0]; const L = [k].concat(big.lts || []); big.lts = L.slice(0, 4); for (const x of L.slice(4)) BL.toStandouts(s, x, big); }
@@ -520,6 +520,7 @@ BL.canDub = function (s, ref) {
   const p = dubTarget(s, ref); if (!p) return "No one there.";
   if (/^(Ser|Dame) /.test(p.name)) return `${p.name.split(" ").slice(0, 2).join(" ")} is already a knight.`;
   if (!BL.isKnight(s)) return "Only a knight can make a knight.";
+  if (BL.minor && BL.minor(s)) return "When you're of age, and can lift the sword.";
   if (s.dubTurn === s.turn) return "You've knighted someone this season already.";
   const served = p.since != null ? s.turn - p.since : 0;
   if (!((p.battles || 0) >= 3 || p.deed || p.from || served >= 8)) return `after 3 battles or 2 years' service (${p.battles || 0} so far)`;
@@ -529,20 +530,20 @@ BL.dubTarget = dubTarget;
 // v1.8.3 (Renzio): field = knighted on the field after a battle you won and led (no season limit, the battle is the deed)
 BL.dub = function (s, ref, field) {
   const p0 = dubTarget(s, ref);
-  const why = field ? (!p0 ? "No one there." : /^(Ser|Dame) /.test(p0.name) ? "Already a knight." : !BL.isKnight(s) ? "Only a knight can make a knight." : "") : BL.canDub(s, ref); if (why) return why;
+  const why = field ? (!p0 ? "No one there." : /^(Ser|Dame) /.test(p0.name) ? "Already a knight." : !BL.isKnight(s) ? "Only a knight can make a knight." : BL.minor && BL.minor(s) ? "When you're of age." : "") : BL.canDub(s, ref); if (why) return why;
   const p = p0, old = p.name; if (!field) s.dubTurn = s.turn;
-  BL.rename(p, `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`); p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
+  BL.rename(p, `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`); BL.sameFolk(s); p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
   chron(s, `${BL.styledName(s)} knighted ${old}.`, true);
   return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." The yard roars. ${p.sex === "f" ? "She" : "He"}'ll remember who knighted ${p.sex === "f" ? "her" : "him"}. Bond +15, renown +2.`;
 };
 BL.knightDeed = function (s, n, how) {
-  const h = KN(s); if (s.dead || h.knight) return "";
+  const h = KN(s); if (s.dead || h.knight || BL.minor && BL.minor(s)) return "";   // v7.0.0: somebody else held the line. The heir was five
   h.kd += n; h.kdLast = how;
   if (h.kd >= C.KNIGHT_DEEDS && !s.queue.includes("knighting") && s.suspicion < 80 && !(s.crown && s.crown.revealed)) { s.kBy = aLord(s); s.queue.push("knighting"); }
   return "";
 };
 const DEEDTXT = { champion: "cut down their champion in front of both armies", battle: "held the line when it mattered", "the pits": "beat the pit champion", tourney: "unhorsed three champions in the lists" };
-ev({ id: "knighting", manual: 1, valid: s => !s.hero.knight, title: "Kneel",
+ev({ id: "knighting", manual: 1, valid: s => !s.hero.knight && !(BL.minor && BL.minor(s)), title: "Kneel",
   text: s => `${s.kBy || "A lord"} saw you ${DEEDTXT[s.hero.kdLast] || "fight"}, and has heard the rest. After the fighting, in front of your men, ${kHe(s)} draws ${s.kSex === "f" ? "her" : "his"} sword and tells you to kneel.${s.hero.bg === "squire" ? " Your old knight never got the chance. This would finish what he started." : ""}`,
   choices: [
     { t: "Kneel, and rise a knight", hint: "Ser before your name. Renown, and lords think better of you. A squire may come to you.", go(s) {

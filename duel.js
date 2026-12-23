@@ -34,6 +34,7 @@ C.STAR_TECH = {
   spear: { name: "Falling star", cost: 2, rank: 2, desc: "From the spear's full length, a thrust like a dropped star: hit hard, take nothing, stay out of reach." },
   great: { name: "Star-cleave", cost: 2, rank: 2, desc: "Through the guard and through what's under it. They reel and lose their next move." }
 };
+C.WK_A = k => /^[aeiou]/.test(C.WK_NAMES[k]) ? `an ${C.WK_NAMES[k]}` : `a ${C.WK_NAMES[k]}`;
 C.WK_NAMES = { sword1: "longsword", sword2: "two-handed longsword", short: "arming sword", axe: "axe", spear: "spear", great: "greatsword" };
 // your weapon's kind: a starfall or forged blade's, else the steel you carry (a longsword unless you chose otherwise)
 // v2.8.3: the fighting kind of any blade (for its page), whoever carries it
