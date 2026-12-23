@@ -14,7 +14,7 @@ since: 2026-12-23T10:37Z
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
 1. ~~Ceremonies and sound~~ done.
-2. **The quiet pass.** The consistency hunt inside it is done (`HUNT.md`: checks, found, left alone). Next: page lengths with `v3.2.9-lord-2` (drill, contracts, Pillars and blade pages over 1,266 px), then `length.js` with that save in its default list and an empty allowance list; scenes heard before (`tools/echo.js 4 160 5`); tourneys and house talks (`tools/scenesim.js 6 160 7`); words on Home and Realm; "Still to draw".
+2. **The quiet pass**, nearly done. Built: the hunt (`HUNT.md`), tellings, news in the report, three lines that open what they're about, painted menu and start cards, the three-line note for returning players, "Still to draw" closed (`VISUAL_SPEC.md`), every page of all 66 saves within 1.5 screens (`tests/length.js` looks at them all now), finger room (`tests/polish.js`). **Next:** the climb to lord on 160 equal seeds (6.0 is 28; keep it 27 to 30); `echo.js` and `scenesim.js` once more for the numbers; the words "text-only" in the README, manifest and index description; then its checklist.
 3. The release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
