@@ -16,6 +16,7 @@ since: 2026-12-23T05:53Z
 3. F3 to F5: reviewer, evidence, the short report. Then wait for "push it".
 
 ## Last tests (23 Dec 2026)
+- 6.0 F2, the crown after the Gloam: 40 lives to season 160 on 5.7 crowned 18; 6.0 crowned 4 (a won battle breaks far more of the host now, so a short war had too few battles to earn the offer). The share of the host you broke counts now (`BL.northPart`, `tests/lent.js`): 18 of the first 37.
 - 6.0 F1 finished: `gate2` 13, `cause`, `grants`, `accounts`, `life`, `talecheck 1` three times; fuzz 32 + LORD 32 lives, 66 old saves, 0 errors.
 - 6.0 F1, first years of both lives: names of one region said in another, a doubled "the", the same line twice in one melee. All mended. `gate2`, `lists`, `grants`, `talecheck 1`, `oddsim`; fuzz 30 + LORD 30 lives, 0 errors.
 - 6.0 after Gate 2 (turn 4): the rule tests touched; fuzz 80 + LORD 80 lives, 66 old saves, 0 errors; phone suites living, roster, fealty; `campaigns.js` 48 wars.
