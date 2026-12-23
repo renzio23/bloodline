@@ -82,7 +82,7 @@ ev({ id: "pact_favour", cd: 8, when: s => O(s) === "pact" && s.turn >= 3, w: 3, 
 ev({ id: "pact_price", once: 1, when: s => O(s) === "pact" && s.turn >= 18 && s.companies.length > 0 && !!(s.companies[0] && s.companies[0].captain), w: 4, valid: s => !!(s.companies[0] && s.companies[0].captain), title: "The patron's price",
   text: s => `"My master has been patient," says the Envoy. "Now he wants a life of value. ${s.companies[0].captain.name}, perhaps. Your loyal captain."`,
   choices: [
-    { t: "Give him the captain", go(s, h) { const c = s.companies[0]; h.chron(s, `Gave ${c.captain.name} to the patron.`); c.captain = { name: `${h.pick(s, h.C.NAMES.m)} ${h.pick(s, h.C.NAMES.by)}`, sex: "m" }; return `${s.companies[0].name} wake to find their captain gone, and never learn why. ${h.gain(s, { necro: 220, infamy: 6 })}.`; } },
+    { t: "Give him the captain", go(s, h) { const c = s.companies[0]; h.chron(s, `Gave ${c.captain.name} to the patron.`); c.captain = RB().newCaptain(s, { traits: 1, bond: 12 }); return `${s.companies[0].name} wake to find their captain gone, and never learn why. ${h.gain(s, { necro: 220, infamy: 6 })}.`; } },
     { t: "Give him a prisoner instead", hint: "Presence: will he accept?", go(s, h) { if (h.chance(s, 0.35 + st(s, "presence") * 0.025)) return `The Envoy tastes the air. "Acceptable." ${h.gain(s, { necro: 120, infamy: 3 })}.`; s.hero.wounds = Math.min(3, s.hero.wounds + 1); return "\"No.\" Something reaches inside you and squeezes. You wake bleeding. (A wound.)"; } },
     { t: "Refuse him", go(s, h) { s.hero.wounds = Math.min(3, s.hero.wounds + 2); h.bond(s, -30); return "The Envoy bows and leaves. For a month you cough blood. (Two wounds.)"; } }
   ] });
@@ -475,7 +475,7 @@ ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).l
     { t: "Send the gold", req: s => s.gold >= 100 ? null : "You don't have 100 gold.", go(s, h) { s.gold -= 100; const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.min(100, L.op + 12); return `${L.name} won't forget it.`; } },
     { t: "Refuse", go(s, h) { const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.max(0, L.op - 8); return `${L.name} mends his walls himself, and grumbles.`; } }
   ] });
-ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).length >= 2, w: 1,
+ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).length >= 2, w: 1, valid: s => !!s.realm && RB().sworn(s).length >= 2,
   title: "Two of your lords quarrel",
   text: s => { const L = RB().sworn(s); s.flags.qa = L[0]; s.flags.qb = L[1]; return `${R(s).hold[L[0]].lord.name} and ${R(s).hold[L[1]].lord.name} both claim a mill and the stream that turns it. They want you to judge.`; },
   choices: [

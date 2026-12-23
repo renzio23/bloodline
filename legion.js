@@ -32,7 +32,7 @@ const GIANTS = ["the Gatebreaker", "Old Marrowhill", "the Ossuary", "the Long Gr
 BL.isDead = c => !!(c && C.CREATURES[c.key] && C.CREATURES[c.key].dead);
 BL.crePow = c => c ? (c.pw || C.CREATURES[c.key].power) : 0;
 const H = s => s.hollow;
-function uniq(s, base) { const have = new Set(H(s).creatures.map(c => c.name)); let n = base, i = 2; while (have.has(n)) n = `${base} ${ROMAN[i - 1] || i}`, i++; return n; }
+function uniq(s, base) { const have = new Set(H(s).creatures.map(c => c.name)); let n = base, i = 2; const root = base.replace(/ [IVX]+$/, ""); while (have.has(n)) n = `${root} ${ROMAN[i - 1] || i}`, i++; return n; }
 function nameFor(s, kind) {
   const L = H(s); L.lgN = L.lgN || {}; const n = L.lgN[kind] = (L.lgN[kind] || 0) + 1;
   if (kind === "bonegiant") return uniq(s, cap(GIANTS[(n - 1) % GIANTS.length]));

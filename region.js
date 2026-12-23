@@ -227,7 +227,7 @@ function keepWord(s, z) {
   const n = z.named, W = n.h && s.realm.houses[n.h], N = B.regionCount(s, n.p); let t = "";
   if (B.homeProv(s) !== n.p && !B.mineAll(s).some(id => HD(id).prov === n.p)) t = `You've left ${PN(n.p)}. Somebody else will have to be sent for.`;
   else if (n.by !== "lords" && W && W.war && (n.by === "house" || n.by === "kin" || s.crown.house === n.h)) t = `${n.by === "crown" ? "The writ is read out again in Kingsreach, and torn." : `House ${HN(n.h)} says at supper that you never spoke for anyone.`} You're at war with the ones who named you.`;
-  else if (n.by === "sword") { const Y = B.regionYours(s, n.p); if (Y.n < Y.need - 1) t = `You hold ${Y.n} keeps of ${Y.of} in ${PN(n.p)}. The letters have stopped putting it at the top.`; }
+  else if (n.by === "sword") { const Y = B.regionYours(s, n.p); if (Y.n < Y.need - 1) t = `You hold ${Y.n} of the ${Y.of} keeps in ${PN(n.p)}. The letters have stopped putting it at the top.`; }
   else if (N.of && N.with < Math.ceil(N.need / 2)) { z.thin = (z.thin || 0) + 1; if (z.thin === 2) say(s, `Fewer lords come when you ask, in ${PN(n.p)}: ${N.with} of ${N.of} would say your name.`); if (z.thin >= 8) t = `The lords of ${PN(n.p)} have stopped sending for you. Nobody announced it.`; } else delete z.thin;
   if (t) { z.gone = s.turn; delete z.thin; say(s, t); chron(s, `No longer spoke for ${short(n.p)}.`, true); }
 }

@@ -33,6 +33,7 @@ const FOUND = {
   village: t => `Somebody${at(t)} has had too much to drink at a wedding, and told the other side of the church what came over the ridge that morning, and who it stopped for.`,
   beast: () => "A tanner bought the hide. He's found the marks on it, and none of them were made by anything with a grip.",
   mind: () => "There's a man in the market who can't remember one evening of his life. He's started asking people whether they can.",
+  road: t => `Something with too many fingers has come down with the river${at(t)}, and it wasn't drowned. The miller fished it out of the wheel. He's put it in a jar.`,
   asked: () => "A shepherd was up late with a ewe. She heard two people talking at the old battlefield, and only one of them was standing up."
 };
 C.TRACES = FOUND;
