@@ -492,15 +492,6 @@ function lichCard(s) {
   if (!BL.canLich(s)) return "";
   return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door ${ibtn("i-thelichsdoor5")}</h2>${itxt("i-thelichsdoor5", `Necromancy S. Stop your heart and go on without it: no more ageing, ever. The price: no more children, a little of your humanity gone every year (lords, kin and companion drift away), and the Church hunting you forever.`)}<button class="btn center hollow" data-a="lich"><b>Open the door</b><span>It never closes again.</span></button></div>`;
 }
-function treeCard(s) {
-  const D = s.dyn; if (!D || D.rulers.length < 2 && !BL.kids(s).length) return "";
-  const rows = D.rulers.map((r, i) => `<p class="${i === D.rulers.length - 1 ? "big" : ""}" style="margin:4px 0">${"&nbsp;".repeat(0)}<b>${esc(r.name)}${r.title ? " " + esc(r.title) : ""}</b> <small>Generation ${r.gen}${r.sib && i ? `, ${esc(D.rulers[i - 1].name)}'s ${r.sex === "f" ? "sister" : "brother"}` : ""}${r.peak ? ` · ${esc(r.peak)}` : ""}${r.age ? ` · died at ${r.age}` : " · rules now"}</small>${r.legacy?.length?`<small>${r.legacy.map(esc).join("<br>")}</small>`:""}</p>`).join("");
-  // v5.4.0: the branches: kin with land of their own, and who went to other houses
-  const br = Object.keys(s.realm ? s.realm.hold : {}).filter(id => { const L = s.realm.hold[id].lord; return L && L.kin; }).map(id => `<b>${esc(s.realm.hold[id].lord.name)}</b> of ${esc(HNm(id))}${s.realm.hold[id].liege === "you" ? "" : " (no longer yours)"}`), gone = BL.kids(s).concat((D.sibs || []).filter(x => x.alive)).filter(x => x.out && x.married).map(x => `${esc(x.name)} (${x.cloth ? "the Church" : x.married.house && C.HOUSES[x.married.house] ? `House ${esc(C.HOUSES[x.married.house].name)}` : esc(x.married.name)})`);
-  const branch = br.length || gone.length ? `<p class="small muted" style="margin:6px 0 0">${br.length ? `Branches of the house: ${br.join(", ")}.` : ""}${gone.length ? ` Gone to other houses: ${gone.join(", ")}.` : ""}</p>` : "";
-  const kids = BL.kids(s);
-  return `<div class="card chron"><h2>House ${esc(s.house ? s.house.name : s.hero.name)}</h2>${rows}${kids.length ? `<p class="small muted" style="margin:6px 0 0">Children of ${esc(s.hero.name)}: ${kids.map(k => esc(k.name) + (BL.heir(s) === k ? " (heir)" : "")).join(", ")}.</p>` : ""}${branch}${(D.dead || []).length ? `<p class="tiny dim" style="margin:4px 0 0">Gone before their time: ${D.dead.map(x => esc(x.name)).join(", ")}.</p>` : ""}</div>`;
-}
 function fireCard(s) {
   const r = BL.fireRank(s); if (r < 0) return "";
   const h = s.hero, raw = C.FIRE_XP.filter(x => h.fire >= x).length - 1, next = C.FIRE_XP[raw + 1];

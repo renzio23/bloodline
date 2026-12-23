@@ -427,7 +427,7 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  let head; try { head = `<header class="hdr">${woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  let head; try { head = `<header class="hdr">${V.tab === "home" && !V.night && PT.level() ? "" : woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
   // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
   // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
   let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }
@@ -437,7 +437,7 @@ function renderGame() {
   document.body.classList.toggle("nightmode", !!(V.night && V.tab === "home"));   // v2.7.2: the Night page has its own colours
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
   sizeNavigation();
-  fitPage(); secFade();
+  fitPage(); secFade(); seatTree();
 }
 // v2.8.2: section pills fade at the right edge only while there are more to scroll to
 function secFade() { for (const r of document.querySelectorAll(".secs")) { const current=r.querySelector(".on");if(current)r.scrollLeft=current.offsetLeft-r.offsetLeft-(r.clientWidth-current.offsetWidth)/2;const f = () => r.classList.toggle("more", r.scrollWidth > r.clientWidth + 4 && r.scrollLeft + r.clientWidth < r.scrollWidth - 4); f(); if (!r._sf) { r._sf = 1; r.addEventListener("scroll", f, { passive: true }); } } }
@@ -543,11 +543,11 @@ function hstrip(s) {
   return `<div class="wrap hstrip${n5 ? " n5" : ""}">${cell("Gold", fmt(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"')}${cell("Food", fmt(Math.floor(s.food)) + (men && fs <= 1 && !n5 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", fmt(men), "", 'data-a="tab" data-t="army"') : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
 }
 /* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
-function meterTiers(s, tier) {
+function meterTiers(s, tier, cut) {   // cut (v7.0.0): Home leaves suspicion to the Night page while nobody has any
   const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
   if (s.title >= 4 && BL.pop(s)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
   if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
-  if (s.origin) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
+  if (s.origin && (!s.title || s.suspicion >= 20 || s.crown && s.crown.revealed || cut !== 1)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
   return c.join("");
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
@@ -601,7 +601,8 @@ function rungChips(s, a) {
 function chapLine(s) {
   const c = s.chap && s.chap.cur; if (!c || !BL.chapPinned) return "";
   const a = BL.chapPinned(s);
-  return `<div class="card chapline" data-chap="${c.n}"><p class="tiny dim" style="margin:0">Chapter ${c.n} · ${esc(c.name)}</p>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<p class="small" style="margin:4px 0 0">Every ambition of this chapter is done.</p>`}<button class="link small" data-a="tab" data-t="chron">${esc(BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide" ? "Done: the next chapter opens when this season ends." : C.CHAPTERS[c.kind].goal)} Chronicle ›</button></div>`;
+  const next = BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide";   // v7.0.0: the card is the button; what a chapter's for is in the Chronicle
+  return `<div class="card chapline" data-chap="${c.n}"><button data-a="tab" data-t="chron"><span class="tiny dim">Chapter ${c.n} · ${esc(c.name)} ›</span>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<span class="small" style="display:block;margin:4px 0 0">Every ambition of this chapter is done.</span>`}${next ? `<span class="small gold" style="display:block">The next chapter opens when this season ends.</span>` : ""}</button></div>`;
 }
 // v5.4.0: the small book with the lock. What the Chronicle says, and what happened, and who knows
 function bookCard(s) {
@@ -1200,6 +1201,9 @@ function handle(a, d, el) {
     case "bcont": BL.battleContinue(s); changed(); return;
     case "rpskip": window.BLM.skipReplay(d.id); window.BLM.startReplays(s, SET.motion); return;
     case "rpspeed": window.BLM.toggleSpeed(); return;
+    case "life": V.lifeF = d.f; V.sheet = "life"; rerender(); { const b = document.querySelector(".sheet"); if (b) b.scrollTop = 0; } return;
+    case "famtree": V.sheet = null; V.tab = "chron"; (V.sec = V.sec || {}).chron = "tree"; V.treeAt = null; rerender(); window.scrollTo(0, 0); return;
+    case "chestat": V.chestAt = +d.i; rerender(); return;   // v7.0.0: which thing in the chest
     case "stplay": case "stspeed": case "stskip": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
