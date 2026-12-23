@@ -63,6 +63,7 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - `node tests/standing.js` (v6.0 rule test: houses that kneel stay houses; in the gate) and `node tools/crowncheck.js` (what a coronation does to 62 realms; `record F` with `ROOT=dir`, then `check F`: money, men and command must not move)
 - `node tests/cause.js` (v6.0 rule test: why wars start, what ends them, leagues, the host)
 - `node tests/grants.js` (v6.0 rule test: every road to land without the war, who saw you at grave work, what is found later) and `node tests/living.js` (v6.0 phone test; `WIDTH=360`). `LAND=family|wed|village|ask|debt|lists|any` makes the bot take that road on any sim (`DARK=1` with powers, `DARK=0` without, `NOBIG=1` never fights 150 or more before it is a lord)
+- `node tests/reign.js` (v6.0 rule test: who a crowned head can send for, what comes back and when)
 - `node tests/region.js` (v6.0 rule test: High Lord without taking a seat) and `node tools/risesim.js 12 100` (how a lord rises, and every war by cause and strength; `PEACE=1` never marches; `ROOT=dir`, `FROM=n`)
 - `node tests/worldmap.js` (v5.6 phone test: what the map draws and when, Find, backup line, touch sizes)
 - `node tools/jobsim.js 10 3` and `node tools/marchsim.js 6 2` (v5.3.0: do the job board and the march page tell the truth; exit 1 if not; `FROM=n` starts at another seed)
