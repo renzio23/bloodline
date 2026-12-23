@@ -93,6 +93,8 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
 | keepsake.js, ui-family.js | v7.0: what a life leaves: the chest, a sentence a person, the family tree's places, the rare "somebody of yours was here" (`BL.remembers`); and the pages that show them |
 | lasting.js | v7.0: what late wealth can be turned into: `BL.lastWays`, `BL.lastDo`, `BL.lastDone`; places finish in `BL.lastSeason` |
 | art-rooms.js | v7.0: the eight places a ruler lives in, and the open chest, from `BLF.home`'s facts |
+| moments.js, art-rites.js, ui-rites.js | v7.0: which moment of a life a page is telling (`BL.momentOf`, `BL.momentWords`), its picture, and the page or strip and the sound that show it |
+| people.js | v7.0: people stay who they are: `BL.nameKey`, `BL.carry(from, to)` at every change of job, `BL.rename`, one kit for each legend, named blades follow their bearer, nobody leaves unsaid. Loaded last on purpose |
 | ui.js + ui-home.js, ui-hero.js, ui-army.js, ui-court.js, ui-realm.js, ui-fight.js, ui-sheets.js | All screens (UI only, no rules; split by tab in v2.0.3, one shared scope) |
 | digest.js, preview.js | The season digest and action previews (UI helpers, v2.0) |
 
