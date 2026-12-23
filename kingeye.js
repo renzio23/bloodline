@@ -15,12 +15,16 @@
 const BL = root.BL || require("./engine.js");
 const C = BL._.C, X = BL._;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
-const { chance, clamp, fmt, chron, say, ri } = X;
+const { chance, clamp, fmt, ri } = X;
 root.BLKEYE = 1;
 const ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
 const HD = id => C.HOLDINGS[id];
 
+// v7.0.0: a Queen is a she, wherever she's spoken of, and not only on her own page. Everything this file says about the crown goes through here. "King Aldric" keeps his name: he may be the one she took it from
+BL.queenOn = s => !!(s.crown && s.crown.house !== "you" && s.crown.king && /^Queen /.test(s.crown.king.name));
+BL.crownWord = (s, t, only) => { if (typeof t !== "string" || !/\b[Kk]ing\b|\b[Hh](?:e|is|im|imself)\b/.test(t) || !BL.queenOn(s)) return t; if (only) return t.replace(/\b([Tt]he) King(?!sreach| [A-Z]|'s (?:Watch|Barrow|Wall|Wood))/g, "$1 Queen"); t = t.replace(/(?<![-\w])(?<!\b(?:old|first|dead|last) )King(?!sreach| [A-Z]|'s (?:Watch|Barrow|Wall|Wood))/g, "Queen").replace(/(?<![-\w])king(?='s (?:peace|eye|man|men|spy|champion|ward|court|host))/g, "queen"); return t.replace(/\bHe\b/g, "She").replace(/\bhe\b/g, "she").replace(/\bHis\b/g, "Her").replace(/\bhimself\b/g, "herself").replace(/\b(him|his)\b/g, "her"); };
+const say = (s, t) => X.say(s, BL.crownWord(s, t)), chron = (s, t, b) => X.chron(s, BL.crownWord(s, t), b), news = (s, t) => BL.news && BL.news(s, BL.crownWord(s, t));
 C.KEYE_TIERS = [
   { at: 0, k: "calm", name: "Calm", d: "Kingsreach hardly thinks of you." },
   { at: 25, k: "watch", name: "Watchful", d: "The King has asked who you are. His envoys will come and count your spears." },
@@ -149,7 +153,7 @@ ev({ id: "keye_demand", valid: s => BL.keyeOn(s) && !!(s.keye && s.keye.ask && D
   choices: s => { const a = s.keye.ask, D = DEM[a.kind], alt = Math.round(a.amt * 1.5), out = [
     { t: a.kind === "tribute" ? `Pay it (${fmt(a.amt)} gold)` : "Do as he asks", hint: "The King eases. The crown thinks better of you.", req: s2 => D.meet(s2, a), go(s2) { const r = D.do(s2, a); met(s2); return r; } }];
     if (a.kind !== "tribute") out.push({ t: `Send gold instead (${fmt(alt)})`, hint: "He takes it. He eases a little less.", req: s2 => s2.gold < alt ? "Not enough gold." : null, go(s2) { s2.gold -= alt; const K = KE(s2); K.met++; K.heat = Math.max(0, K.heat - 4); crownOp(s2, 4); K.ask = null; return `You send ${fmt(alt)} gold and your regrets. The King keeps the gold and the regrets.`; } });
-    out.push({ t: "Refuse", hint: "He won't forget. Your sworn lords take note.", go(s2) { BL.keyeRefuse(s2, D.what); return `You send the King's man home with nothing. He'll tell his master you said no to ${D.cost(a)}.`; } });
+    out.push({ t: "Refuse", hint: "He won't forget. Your sworn lords take note.", go(s2) { BL.keyeRefuse(s2, D.what); return `You send the King's man home with nothing. By the end of the week all Kingsreach knows you said no to ${D.cost(a)}.`; } });
     return out; } });
 
 /* ================= v3.4.2: his schemes (Alarmed and up) =================
@@ -263,7 +267,7 @@ function temperCheck(s) {
   const T = C.KING_TEMPERS, tot = Object.values(T).reduce((a, x) => a + x.w, 0); let r = X.rf(s, 0, tot), pickT = "just";
   for (const k in T) { r -= T[k].w; if (r <= 0) { pickT = k; break; } }
   K.king.temper = pickT; K.disc = K.disc == null ? T[pickT].disc * 0.6 : K.disc;
-  if (s.turn > 0) BL.news && BL.news(s, `${K.king.name}'s first months on the throne say what kind of King he'll be: ${T[pickT].name.replace(/^the /, "")}.`);
+  if (s.turn > 0) news(s, `${K.king.name}'s first months on the throne say what kind of King he'll be: ${T[pickT].name.replace(/^the /, "")}.`);
 }
 const _mg = BL.migrate; BL.migrate = function (s) { if (_mg) _mg.apply(this, arguments); temperCheck(s); };
 // the meter and the demands, by temperament
@@ -296,7 +300,7 @@ function discSeason(s) {
   if (!cands.length) return; const h = cands.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0];
   K.rebel = { h, at: s.turn, side: null };
   R.aiwars.push([h, K.house, ri(s, 10, 18), { k: "crown", t: `who sits in ${HD("kingsreach").name}`, by: h }]);
-  BL.news && BL.news(s, `House ${HN(h)} rises against ${K.king.name}.`); chron(s, `House ${HN(h)} rose against ${K.king.name}.`, true);
+  news(s, `House ${HN(h)} rises against ${K.king.name}.`); chron(s, `House ${HN(h)} rose against ${K.king.name}.`, true);
   if (s.title >= 4 && s.title < 6) s.queue.push("king_rising");
 }
 function riseEnds(s) {
@@ -306,13 +310,13 @@ function riseEnds(s) {
     const old = K.king.name; K.house = h; K.king = { name: C.HOUSES[h].head.replace(/^(Lord|Lady) /, m => m === "Lady " ? "Queen " : "King "), dies: s.turn + ri(s, 80, 200) };
     for (const id of ["kingsreach", "brindle", "hollin"]) if (R.hold[id] && R.hold[id].liege !== "you") R.hold[id].liege = h;
     K.disc = 30; if (s.keye) { s.keye.v = Math.min(s.keye.v, 30); s.keye.heat = 0; s.keye.refused = 0; }
-    BL.news && BL.news(s, `The rising succeeds: ${old} is cast down, and ${K.king.name} takes the throne.`); chron(s, `${old} was cast down; ${K.king.name} took the throne.`, true);
+    news(s, `The rising succeeds: ${old} is cast down, and ${K.king.name} takes the throne.`); chron(s, `${old} was cast down; ${K.king.name} took the throne.`, true);
     if (side === "join" || side === "lead") { R.houses[h].op = clamp(R.houses[h].op + 30, -100, 100); s.renown += 10; say(s, `The rising you ${side === "lead" ? "led" : "joined"} has won. ${K.king.name} owes you the crown, and knows it.`); }
     else say(s, `${old} is cast down. ${K.king.name} rules now.`);
     temperCheck(s);
   } else {
     K.disc = Math.max(0, K.disc - 25); if (R.houses[h]) R.houses[h].weary = (R.houses[h].weary || 0) + 4;
-    BL.news && BL.news(s, `${K.king.name} puts down House ${HN(h)}'s rising.`); chron(s, `${K.king.name} put down House ${HN(h)}'s rising.`, true);
+    news(s, `${K.king.name} puts down House ${HN(h)}'s rising.`); chron(s, `${K.king.name} put down House ${HN(h)}'s rising.`, true);
     if (side === "join" || side === "lead") { BL.keyeHeat(s, 30, "You rose against him and lost"); if (s.keye) s.keye.refused = Math.max(s.keye.refused || 0, 2); say(s, `The rising has failed, and ${K.king.name} knows which side you were on.`); }
     else if (side === "loyal") { crownOp(s, 15); if (s.keye) s.keye.heat = Math.max(0, s.keye.heat - 15); say(s, `The rising is put down. ${K.king.name} remembers who stood by him.`); }
   }
@@ -405,6 +409,8 @@ ev({ id: "keye_envoy", valid: s => BL.keyeOn(s), title: "An envoy from Kingsreac
     return `A knight in ${HN(k.h)} colours rides in with a dozen men and a smiling clerk. ${k.name} sends his greetings and his wish to know how his loyal lord fares. The clerk counts your horses while the knight talks. The King's eye on you: ${t.name.toLowerCase()}.`; },
   choices: s => [
     { t: "Feast them well", hint: "60 gold. The crown thinks a little better of you.", req: s2 => s2.gold < 60 ? "Not enough gold." : null, go(s2) { s2.gold -= 60; const k = BL.kingPower(s2), W = k && s2.realm.houses[k.h]; if (W) W.op = clamp(W.op + 5, -100, 100); return "They eat your beef and drink your wine and ride home full. The report they carry is a kind one."; } },
-    { t: "Show them everything", hint: "Hide nothing: he eases a little, but he knows your strength now.", go(s2) { KE(s2).heat = Math.max(0, KE(s2).heat - 4); return "You walk the knight round your walls and your yards yourself. He counts, and you let him."; } },
-    { t: "Keep them at the gate", hint: "He'll wonder what you're hiding.", go(s2) { BL.keyeHeat(s2, 6, "You kept the King's envoy at the gate"); return "The envoy is given bread at the gate and sent on his way. He'll tell the King exactly that."; } }] });
+    { t: "Show them everything", hint: "Hide nothing: he eases a little, but he knows your strength now.", go(s2) { KE(s2).heat = Math.max(0, KE(s2).heat - 4); return "You walk the knight round your walls and your yards yourself, and stop at each of them while it's counted."; } },
+    { t: "Keep them at the gate", hint: "He'll wonder what you're hiding.", go(s2) { BL.keyeHeat(s2, 6, "You kept the King's envoy at the gate"); return "The envoy is given bread at the gate, and the gate is all there'll be to tell the King about."; } }] });
+for (const [id, only] of [["keye_envoy", 0], ["keye_demand", 0], ["keye_spy", 1], ["keye_summons", 0], ["keye_arrest", 0], ["king_rising", 0]]) { const e = E.find(x => x.id === id); if (!e) continue; const w = f => typeof f === "function" ? function (s) { return BL.crownWord(s, f.apply(this, arguments), only); } : s => BL.crownWord(s, f, only), ch = e.choices;
+  e.title = w(e.title); e.text = w(e.text); e.choices = function (s) { return (typeof ch === "function" ? ch.apply(this, arguments) : ch).map(c => Object.assign({}, c, { t: w(c.t), hint: c.hint ? w(c.hint) : c.hint, go: c.go && w(c.go) })); }; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -560,7 +560,7 @@ ev({ id: "tide_rising", valid: s => !!(s.dark && s.dark.kind && !s.dark.come), t
     drowned: "The fens are rising, and the fen-folk are leaving them. They say the drowned are standing up under the water, all of them facing the rivers.",
     plague: "In a dozen villages the same week, graves are found open from the inside. The priests say it's grave-robbers. The gravediggers won't dig.",
     kin: `Your dead are uneasy. At night in the Hollow they turn to face a figure you can't quite see, who wears ${BL.tideKin(s)}'s face.`
-  }[k] || "Traders stop coming down from the Teeth. The north has gone quiet in a way you've learned to hate.") + ` ${s.origin ? "The Envoy says only: \"It's waking.\"" : ""} ${cap(BL.tideOf(s).name)} will come within the year.`; },
+  }[k] || "Traders stop coming down from the Teeth. The north has gone quiet in a way you've learned to hate.") + ` ${s.origin && s.companion && s.companion.alive ? `${s.companion.name.replace(/^the Pale Envoy$/, "The Envoy")} says only: "It's waking."` : ""} ${cap(BL.tideOf(s).name)} will come within the year.`; },
   choices: [
     { t: "Warn every house", hint: "They'll think better of you when it comes true.", go(s) { s.dark.credit += 3; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 2, -100, 100); if (BL.nthWarn) BL.nthWarn(s); return "Some laugh. Most don't. +2 opinion with every great house. (When it comes true they'll believe it a step more.)"; } },
     { t: "Ready your own walls", go: () => "You double the watch and fill the granaries. Let them laugh." }

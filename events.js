@@ -73,7 +73,7 @@ ev({ id: "ysolde_tale", once: 1, when: s => O(s) === "ring" && s.turn >= 10 && c
     { t: "Ask what he became", go(s, h) { h.bond(s, 10); return `"A lich," she says. "Eternal. Empty." She looks at you a long time. ${h.gain(s, { lore: 2 })}.`; } },
     { t: "Promise you won't", go(s, h) { h.bond(s, 18); return "She smiles for the first time since you met her."; } }
   ] });
-ev({ id: "pact_favour", cd: 8, when: s => O(s) === "pact" && s.turn >= 3, w: 3, title: "The Envoy asks a favour",
+ev({ id: "pact_favour", cd: 8, when: s => O(s) === "pact" && s.turn >= 3 && !(s.arc && s.arc.envoy), w: 3, title: "The Envoy asks a favour",
   text: s => `The Pale Envoy is waiting in your room. "A tax-collector in ${root.BLC.NAMES.town[s.turn % 6]} owes my master a debt. Collect it. With his life."`,
   choices: [
     { t: "Do it", hint: "Power, at a price.", go(s, h) { h.chron(s, "Did the Envoy's bloody errand."); return `It's done by moonlight. Something pours into you. ${h.gain(s, { necro: 90, infamy: 4, suspicion: 6 })}.${h.has(s, "cruel") ? "" : h.addTrait(s, "cruel")}`; } },

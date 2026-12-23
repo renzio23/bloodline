@@ -486,7 +486,7 @@ function succeed(s, k, cause, title, retire) {
     const cap2 = BL.dominion(s); let trimmed = 0;
     trimmed = trimHost(s, cap2);
     lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
-    if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
+    if (s.origin === "pact" && !(BL.envoyGone && BL.envoyGone(s))) lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
     if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }
     s.suspicion = Math.round(s.suspicion * 0.5);

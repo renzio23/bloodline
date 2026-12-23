@@ -65,7 +65,8 @@ BL.home = s => { const K = BL.start(s), R = s && s.realm, lordOf = id => R && R.
     patron: P ? P.name : "the lord", patronShort: short(P), patronSex: P && P.sex === "f" ? "f" : "m", patronFamily: P ? P.name.replace(/ "[^"]*"/, "").split(" ").slice(-1)[0] : "", he: P && P.sex === "f" ? "she" : "he", He: P && P.sex === "f" ? "She" : "He", his: P && P.sex === "f" ? "her" : "his", His: P && P.sex === "f" ? "Her" : "His", him: P && P.sex === "f" ? "her" : "him", enemy: E ? E.name : "a rival lord", enemyShort: short(E), house: C.HOUSES[K.house].name }; };
 BL.perk = (s, k) => (s && s.start) === k;
 // {town}, {fen}, {hills}, {forest}, {pass}, {river}, {region}, {patron}, {patronShort}, {patronHold}, {grant}, {battle}, {enemy}, {enemyShort}, {house}
-BL.htext = (s, t) => { if (typeof t !== "string" || t.indexOf("{") < 0) return t; const H = BL.home(s); return t.replace(/\{(\w+)\}/g, (m, k) => { if (H[k] != null && typeof H[k] !== "object") return H[k]; const b = k.slice(0, -1); return /N$/.test(k) && typeof H[b] === "string" ? H[b].replace(/^the /, "") : m; }); };
+BL.htext = (s, t) => { if (BL.crownWord) t = BL.crownWord(s, t, 1);   // v7.0.0: kingeye.js: a Queen isn't a King
+  if (typeof t !== "string" || t.indexOf("{") < 0) return t; const H = BL.home(s); return t.replace(/\{(\w+)\}/g, (m, k) => { if (H[k] != null && typeof H[k] !== "object") return H[k]; const b = k.slice(0, -1); return /N$/.test(k) && typeof H[b] === "string" ? H[b].replace(/^the /, "") : m; }); };
 BL.date = s => `${C.SEASONS[s.season]}, year ${s.year}`;
 BL.titleName = s => {
   const t = C.TITLES[s.title].name;
@@ -79,7 +80,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 
 /* ---------- logging ---------- */
 const tidy = t => t.replace(/([.!?]["']?) \.(?=\s|$)/g, "$1").replace(/: \.(?=\s|$)/g, ": nothing.");   // v5.5.0: a gain of nothing left a full stop on its own
-const say = (s, t) => { s.report.push(typeof t === "string" ? tidy(t.replace(/\b(the|a|an) \1\b/gi, "$1")).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
+const say = (s, t) => { s.report.push(typeof t === "string" ? tidy((BL.crownWord ? BL.crownWord(s, t, 1) : t).replace(/\b(the|a|an) \1\b/gi, "$1")).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 

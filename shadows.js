@@ -29,7 +29,7 @@ BL.shadowMana = (s, type, key) => type === "assassinate" ? (key === "king" ? 40 
 const holy = key => key === "church";
 BL.shadowMode = s => SH(s).mode;
 BL.setShadowMode = function (s, mode) { if (!["command", "free"].includes(mode)) return ""; SH(s).mode = mode;
-  return mode === "free" ? "The Envoy smiles. \"As you wish.\" Your shadows are his to send." : "\"Yours to command,\" says the Envoy. He doesn't sound pleased."; };
+  return BL.envoyGone(s) ? mode === "free" ? "You let go of them. They're gone before you've finished letting go." : "They come back, one at a time, and stand where you can nearly see them." : mode === "free" ? "The Envoy smiles. \"As you wish.\" Your shadows are his to send." : "\"Yours to command,\" says the Envoy. He doesn't sound pleased."; };
 
 const shSkill = s => clamp(3 + BL.artRank(s), 1, 10);
 const _ops = BL.operatives;
@@ -37,7 +37,7 @@ BL.operatives = function (s, type) {
   const out = _ops(s, type); if (!C.SHADOW_OK[type] || !s.intr) return out;
   const F = BL.shadowsFree(s);   // one button: the shadows are alike
   if (F.length) out.push({ ref: "sh:" + F[0], name: `A shadow${BL.shadowCount(s) > 1 ? ` (${F.length} of ${BL.shadowCount(s)} free)` : ""}`, skill: shSkill(s), kind: C.MISSIONS[type].kind, shadow: 1,
-    desc: `The Envoy's. Never caught, never talks; a failure or a kill leaves signs of magic (suspicion). Can't cross holy ground.` });
+    desc: `${BL.envoyGone(s) ? "" : "The Envoy's. "}Never caught, never talks; a failure or a kill leaves signs of magic (suspicion). Can't cross holy ground.` });
   return out;
 };
 const _who = BL.missionWho;
@@ -74,14 +74,14 @@ const _oc = BL.onCaught;
 BL.onCaught = function (s, m, h, o) {
   if (!isSh(m.ref)) return _oc ? _oc.apply(this, arguments) : null;
   SH(s).lost++;
-  return `${m.envoy ? "One of the Envoy's shadows" : "Your shadow"} failed (${C.MISSIONS[m.type].name.toLowerCase()}, ${m.tname}) and went back into the dark. What it left behind has people talking about witchcraft. ${gain(s, { suspicion: 6 })}.`;
+  return `${m.envoy ? BL.envoyGone(s) ? "A shadow you hadn't sent" : "One of the Envoy's shadows" : "Your shadow"} failed (${C.MISSIONS[m.type].name.toLowerCase()}, ${m.tname}) and went back into the dark. What it left behind has people talking about witchcraft. ${gain(s, { suspicion: 6 })}.`;
 };
 const _ma = BL.missionAfter;
 BL.missionAfter = function (s, m, h, t, how) {
   if (!isSh(m.ref)) return _ma ? _ma.apply(this, arguments) : t;
   if (how === "ok" && m.type === "assassinate") t += ` The body was cold as frost and white as chalk. ${gain(s, { suspicion: 4 })}.`;
   else if (how !== "ok") t += ` ${gain(s, { suspicion: 3 })}.`;
-  if (m.envoy) t = `The Envoy sent a shadow out${m.master ? " on his master's business" : ""}. ${t}`;
+  if (m.envoy) t = `${BL.envoyGone(s) ? `A shadow went out by itself${m.master ? ", on its old master's business" : ""}` : `The Envoy sent a shadow out${m.master ? " on his master's business" : ""}`}. ${t}`;
   return t;
 };
 

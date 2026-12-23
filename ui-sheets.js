@@ -377,6 +377,7 @@ function renderSheet(name) {
   else if (name === "keep") h = sheetKeep(s);
   else if (name === "place") h = sheetPlace(s);
   else if (name === "which") h = sheetWhich(s);
+  if (!/^(life|book|battles|bladehist|deadbook)$/.test(name)) h = BL.crownWord(s, h, 1);   // v7.0.0: while a Queen reigns. Not in the books: there was a King then
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${popBar(h)}${h}</div></div>`; sh.hidden = false; lockScroll();
 }
 function renderPick(s) {
@@ -411,7 +412,7 @@ function renderPick(s) {
     const L = TR.slice().sort((a, b) => (onIt(a) - onIt(b)) || size(b) - size(a)), btn = tid => { const t = s.realm.hold[tid].trouble; return `<button class="btn" data-a="trpick" data-id="${tid}"><b>${esc(C.TROUBLES[t.kind].name)} at ${esc(HNm(tid))}</b><span>About ${fmt(t.men)} of them${onIt(tid) ? (BL.lordOwnFight && BL.lordOwnFight(s, tid) ? ` · ${esc(s.realm.hold[tid].lord.name)} is fighting it (help: +6 opinion)` : " · a lord is on it") : ""}.</span></button>`; };
     return `<h2>Trouble in your lands</h2><p class="tiny dim" style="margin:0 0 6px">Pick one to choose who rides.${TR.length > 2 && BL.sworn(s).length ? " Or send a lord (Home → Your lands)." : ""}</p>${L.slice(0, 6).map(btn).join("") || `<p class="small muted">No trouble right now.</p>`}${L.length > 6 ? fold("tr-more", `<span class="small">${L.length - 6} more</span>`, L.slice(6).map(btn).join(""), "row-fold") : ""}${close}`;
   }
-  if (id === "cover") { const I2 = BL.coverInfo(s); return `<h2>Cover your tracks</h2><p class="muted small">Suspicion ${Math.round(s.suspicion)}%${BL.nightOpen(s) ? `, the rider's trail ${Math.round(s.night.trail)}%` : ""}. Resting takes off about 10 a season; these take off about 20, at a price.</p>${Object.keys(C.COVER).map(k => { const c = C.COVER[k], i = I2[k], ok = i.ok !== false && s.gold >= i.cost; return `<button class="btn" data-a="go" data-id="cover" data-o="${k}" ${ok ? "" : "disabled"}><b>${esc(c.name)} · ${fmt(i.cost)} gold</b><span>${(i.ok === false ? esc(i.why) : `${esc(c.desc)} ${esc(i.gain)}${i.odds < 100 ? ` (${chW(i.odds, 1)})` : ""}. ${esc(i.risk)}`)}</span></button>`; }).join("")}${close}`; }
+  if (id === "cover") { const I2 = BL.coverInfo(s); return `<h2>Cover your tracks</h2><p class="muted small">Suspicion ${Math.round(s.suspicion)}%${BL.nightOpen(s) ? `, the rider's trail ${Math.round(s.night.trail)}%` : ""}. Resting takes off about 10 a season; these take off about 20, at a price.</p>${Object.keys(C.COVER).map(k => { const c = C.COVER[k], i = I2[k], ok = i.ok !== false && s.gold >= i.cost; return `<button class="btn" data-a="go" data-id="cover" data-o="${k}" ${ok ? "" : "disabled"}><b>${esc(c.name)} · ${fmt(i.cost)} gold</b><span>${(i.ok === false ? esc(i.why) : `${esc(c.desc)}${i.odds < 100 ? ` The odds: ${chW(i.odds, 1)}.` : ""} ${esc(i.risk)}`)}</span></button>`; }).join("")}${close}`; }
   if (id === "adventure") return pickAdventure(s);
   if (id === "wilds") return pickWilds(s);
   if (id === "hunt_guest") return pickHuntGuest(s);
