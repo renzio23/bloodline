@@ -1210,6 +1210,7 @@ function handle(a, d, el) {
     // v0.2a: the realm
     case "lens": V.lens=d.k;rerender(true);return;
     case "place": { V.placeBack = V.sheet && V.sheet !== "place" && V.sheet !== "which" ? V.sheet : null; V.placeId = BL.markPlace(d.id); V.sheet = "place"; SFX.click(); rerender(); return; }   // v7.0.0: a wild place, or what happened at a keep
+    case "stand": V.standAt = V.standAt === d.id ? null : d.id; SFX.click(); rerender(true); return;   // v7.0.0
     case "which": V.which = d.ids; V.sheet = "which"; SFX.click(); rerender(); return;
     case "atlas": V.atlas=+d.z;rerender(true);return;
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }

@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. The map: `geo.js` (rivers, roads, named places), `art-seats.js`, `art-land.js` paint it and are finished to look at; next `atlas.js` puts them on the Realm page under the game's own markings (tiles, four zooms, "Which one?"), `marks.js` keeps what happened where, "Stand here" opens a view from the ground. The Realm page still shows the 6.0 map until then.
+1. The map is on the Realm page (`atlas.js`: pieces, four zooms, the Land lens, "Which one?"), and `marks.js` keeps what happened where. Half done: `art-ground.js`, the view from the ground ("Stand here" in a place's pop-up; battles will use the same grounds). Then its tests (`tests/geography.js`, `worldmap`, `facts`), the phone tests that touch the map, fuzz and the old saves.
 2. Then battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).

@@ -49,5 +49,26 @@ F.land = (s, colour) => {
 };
 // what one stretch of it needs to know: the places near enough to show in it, so a change at one keep repaints only its own country
 F.tile = (L, v, z) => { const h = {}; for (const id in L.h) { const H = C.HOLDINGS[id], m = L.h[id].f ? 36 : 26; if (H.x > v[0] - m && H.x < v[0] + v[2] + m && H.y > v[1] - m && H.y < v[1] + v[3] + m) h[id] = L.h[id]; } return { ...L, h, v, z }; };
+/* ================= standing somewhere and looking out. Which way, and what's really on the skyline, come off the map ================= */
+const geo = () => root.BLG || require("./geo.js"), PI = Math.PI, DIR = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"], LOOKED = {};
+F.way = a => DIR[Math.round(a / (PI / 4)) % 8];
+// d: how far off. x: where it stands across a picture 1200 wide
+F.sees = (at, X, Y) => { const [x, y, a] = at, f = [Math.sin(a), -Math.cos(a)], r = [Math.cos(a), Math.sin(a)], dx = X - x, dy = Y - y, d = dx * f[0] + dy * f[1]; return d > 5 ? { d, x: 600 + (dx * r[0] + dy * r[1]) / d * 640 } : null; };
+F.inSight = (at, id0) => Object.keys(C.HOLDINGS).filter(id => id !== id0).map(id => { const h = C.HOLDINGS[id], p = F.sees(at, h.x, h.y); return p && p.x > 20 && p.x < 1180 && p.d < 74 && p.d > 8 ? { id, ...p } : null; }).filter(Boolean).sort((a, b) => a.d - b.d);
+// towards the most there is to see: other places, high country, and the open sea from a coast
+F.look = (x, y, t) => {
+  const key = x + "," + y + t; if (LOOKED[key] != null) return LOOKED[key]; const M = geo(); let best = 0, bs = -1e9;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI, f = [Math.sin(a), -Math.cos(a)]; let q = t === "coast" ? 0 : -f[1] * 0.7;
+    for (const id in C.HOLDINGS) { const h = C.HOLDINGS[id], dx = h.x - x, dy = h.y - y, d = dx * f[0] + dy * f[1], s = Math.abs(dx * f[1] - dy * f[0]); if (d > 14 && d < 74 && s < d * 0.75) q += 1.1 / (1 + d / 40); }
+    for (const d of [18, 34, 60, 90]) { const p = M.provAt(x + f[0] * d, y + f[1] * d); q += t === "coast" ? (p ? -2 : 2.4) * (d < 40 ? 1 : 0.4) : p ? (p === "wilds" || p === "spine" ? 0.8 : 0.2) : -0.5; } if (q > bs) { bs = q; best = a; } }
+  return LOOKED[key] = +best.toFixed(3);
+};
+// L: what F.land said. A holding, or a wild place. o.t: fought on other ground than its own. o.bare: without the place itself
+const GROUND = { whitespires: "pass", sorrowmere: "marsh", fangwood: "forest", ashreach: "hills" };
+F.ground = (L, id, o = {}) => {
+  const M = geo(), H = C.HOLDINGS[id], W = C.PLACES[id] || {}, [x, y] = M.spot(id), t = o.t || (H ? H.terrain : C.TERRAIN[W.terrain] ? W.terrain : GROUND[id] || "hills"), at = [x, y, F.look(x, y, t)], h = {};
+  for (const q of F.inSight(at, id).map(q => q.id).concat(H ? id : [])) if (L.h[q]) h[q] = L.h[q];
+  return { t, p: H ? H.prov : W.prov || "wilds", se: L.se, at, h, ...(H && !o.bare ? { id } : {}), ...(L.dark ? { dark: 1 } : {}), ...(L.w ? { w: L.w } : {}), ...(H && L.h[id] && L.h[id].si ? { war: 1 } : {}) };
+};
 if (typeof module !== "undefined" && module.exports) module.exports = F;
 })(typeof window !== "undefined" ? window : globalThis);
