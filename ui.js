@@ -1223,6 +1223,10 @@ function handle(a, d, el) {
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
     case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
+    case "between": V.betweenH = d.h; V.sheet = "between"; rerender(); return;   // v6.0.0
+    case "quarrelopen": if (BL.quarrelOpen(s, d.h)) V.sheet = null; changed(); return;
+    case "hostask": { const t = BL.hostAsk(s, d.h, d.k); BL._.say(s, t); V.sheet = null; toast(t); changed(); return; }
+    case "warsettle": { const t = BL.settleWar(s, d.h, d.k); if (!s.realm.houses[d.h].war) { BL._.say(s, t); V.sheet = null; } toast(t); changed(); return; }
     case "regionask": V.sheet = null; BL.regionOpen(s, d.i); changed(); return;   // v6.0.0
     case "regionname": { const t = BL.regionAsk(s, d.k); if (s.pending) V.sheet = null; else toast(t); changed(); return; }
     case "warsopen": V.sheet = "wars"; if (d.h) (V.ptab = V.ptab || {}).wars = d.h; rerender(); return;   // v5.3.0

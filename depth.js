@@ -123,7 +123,7 @@ BL.factionsKnown = s => !!(s.court && s.court.seats.spymaster) || (s.hero.mind >
 function grantFaction(s, F) {
   const R = s.realm, D = s.dep;
   if (F.kind === "liberty") { R.laws.tax = ["high", "crushing"].includes(R.laws.tax) ? "normal" : "low"; if (R.laws.levy === "heavy") R.laws.levy = "normal"; }
-  if (F.kind === "war" && houseFree(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1);
+  if (F.kind === "war" && houseFree(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1, { k: "lords" });
   if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { BL.endWar(R.houses[F.h]); R.houses[F.h].truce = s.turn + 8; }
   if (F.kind === "claimant" && BL.kidById(s, F.kid)) BL.nameHeir(s, F.kid);
   for (const id of F.members) { const L = LORD(s, id); if (L) { L.op = clamp(L.op + 15, 0, 100); L.grudge = 0; } }
@@ -448,7 +448,7 @@ BL.missionEffect = function (s, m, h, nm) {
     const others = Object.keys(C.HOUSES).filter(x => x !== h && houseFree(s, x) && !BL.crownHouse(s, x) && !R.aiwars.some(w => w.includes(x) || w.includes(h)));
     if (!others.length || BL.crownHouse(s, h)) return `${nm} tried, but nobody would quarrel.`;
     const b = others.sort((a, c) => (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[c].prov) ? 1 : 0) - (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[a].prov) ? 1 : 0))[0];
-    R.aiwars.push([h, b, ri(s, 4, 8)]); BL.news(s, `War: House ${HN(h)} against House ${HN(b)}.`);
+    R.aiwars.push([h, b, ri(s, 4, 8), { k: "letter", t: "a letter neither of them wrote", by: h, hid: 1 }]); BL.news(s, `War: House ${HN(h)} against House ${HN(b)}, over an insult.`);
     return `${nm} did it. House ${HN(h)} and House ${HN(b)} are at war, and neither knows why it started.`;
   }
   if (m.type === "incite") {

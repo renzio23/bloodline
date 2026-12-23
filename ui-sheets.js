@@ -62,7 +62,8 @@ function sheetWars(s) {
   if (!L.length) return `<h2>Your wars</h2><p class="small muted">Nobody is at war with you.</p>${close}`;
   const you = BL.yourStrength(s), page = h => { const W = s.realm.houses[h], K = BL.warBook(s, h), str = BL.houseStrength(s, h), wy = W.weary || 0, eyes = BL.warEyes(s, h), T = s.realm.threats.filter(t => t.house === h), A = BL.warAims(s, h), why = BL.warAimWhy(s, h), white = BL.whitePeace(s, h), names = l => l.map(id => esc(HNm(id))).join(", ");
     const aim = a => `<button class="btn" data-a="waraim" data-h="${h}" data-k="${a.k}" data-id="${a.id || ""}" ${why ? "disabled" : ""}><b>${esc(a.t)}</b><span>${a.id ? `${fmt(BL.defenders(s, a.id).field)} in the field, ${fmt(BL.defenders(s, a.id).gar)} on the walls` : "Hold every keep for two years"}</span></button>`;
-    return `<dl class="kv"><dt>Swords</dt><dd>${fmt(str)} against your ${fmt(you)}</dd><dt>They are</dt><dd>${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"}</dd>${K.d ? `<dt>Since</dt><dd>${esc(K.d)}${K.fights ? ` · won ${K.won} of ${K.fights} battle${K.fights === 1 ? "" : "s"}${K.late ? " since we began counting" : ""}` : ""}</dd>` : ""}${K.dead || K.slain ? `<dt>Cost</dt><dd>${fmt(K.dead)} of your men down, ${fmt(K.slain)} of theirs</dd>` : ""}${K.took.length ? `<dt>Taken</dt><dd>${names(K.took)}</dd>` : ""}${K.lost.length ? `<dt>Lost</dt><dd>${names(K.lost)}</dd>` : ""}</dl>
+    const yw = BL.warWhy(s, h);
+    return `<p class="small" style="margin:0 0 6px"><b>${esc(yw.t)}</b></p><dl class="kv">${yw.k === "old" ? "" : `<dt>${yw.yours ? "Begun by" : "They want"}</dt><dd>${yw.yours ? "You" : esc(BL.warWant(s, h))}</dd>`}<dt>Swords</dt><dd>${fmt(str)} against your ${fmt(you)}</dd><dt>They are</dt><dd>${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"}</dd>${K.d ? `<dt>Since</dt><dd>${esc(K.d)}${K.fights ? ` · won ${K.won} of ${K.fights} battle${K.fights === 1 ? "" : "s"}${K.late ? " since we began counting" : ""}` : ""}</dd>` : ""}${K.dead || K.slain ? `<dt>Cost</dt><dd>${fmt(K.dead)} of your men down, ${fmt(K.slain)} of theirs</dd>` : ""}${K.took.length ? `<dt>Taken</dt><dd>${names(K.took)}</dd>` : ""}${K.lost.length ? `<dt>Lost</dt><dd>${names(K.lost)}</dd>` : ""}</dl>
       ${T.map(t => `<button class="btn" data-a="keep" data-id="${t.id}"><b>${esc(HNm(t.id))} is besieged</b><span>${fmt(t.men)} men. It can hold ${t.left} more season${t.left === 1 ? "" : "s"}.</span></button>`).join("")}${eyes ? `<button class="btn" data-a="keep" data-id="${eyes}"><b>They'd come for ${esc(HNm(eyes))}</b><span>Your weakest gate within their reach: ${fmt(s.realm.hold[eyes].gar || 0)} men on the walls.</span></button>` : ""}
       <label class="lab">What it's for</label>${K.aim ? `<p class="small" style="margin:0 0 6px;color:var(--gold)">${esc(cap1(BL.aimText(K.aim)))}. Then you go home.</p>` : `<p class="small muted" style="margin:0 0 6px">You haven't said. Name it, stop when you have it, and your captains will remember that you did.</p>`}
       ${why ? `<p class="tiny dim" style="margin:0 0 6px">${esc(why)}</p>` : fold("waraim-" + h, K.aim ? "Change it" : "Say what it's for", more("wara" + h, A.map(aim), 4), "row-fold")}
@@ -82,6 +83,14 @@ function sheetRegion(s) {
   const cur = n ? `<p class="small" style="margin:0 0 8px;color:var(--gold)">You speak for ${esc(P.name)}, by ${n.by === "crown" ? `${esc(n.who)}'s writ` : n.by === "house" ? `${esc(n.who)}'s leave` : "the word of its lords"}, since ${esc(n.d)}. When you ride to a siege here, they come too.</p>` : "";
   return `<h2>${esc(P.name.replace(/^the /, "The "))}</h2>${cur}${ptabs("region", [["asks", "Asking", asks, A.length], ["voices", "The lords", voices, N.with], say ? ["name", "Who says it", say] : null], { always: 1, first: A.length ? "asks" : "voices" })}${close}`;
 }
+// v6.0.0: you and one great house. Why it's quiet, what could change that, and what an army on a hill might get without being used
+function sheetBetween(s) {
+  const h = V.betweenH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!H || !W) return close;
+  const P = BL.peaceWhy(s, h), Q = BL.quarrels(s, h), T = BL.hostTerms(s, h), line = (t, c) => `<p class="small${c}" style="margin:3px 0">${t}</p>`;
+  const quiet = W.war ? line(esc(BL.warWhy(s, h).t), "") : P ? `${P.on.map(t => line(esc(t), "")).join("")}${P.off.length ? `<label class="lab">But</label>${P.off.map(t => line(esc(t), "")).join("")}` : ""}` : line("They have no banner of their own to raise.", " muted");
+  return `<h2>You and House ${esc(H.name)}</h2>${quiet}${Q.length && !W.war ? `<button class="btn primary" data-a="quarrelopen" data-h="${h}"><b>Go and see them about it</b><span>Before they come and see you.</span></button>` : ""}
+    ${T.length ? `<label class="lab">The host in the valley</label><p class="small muted" style="margin:0 0 6px">Bring everyone, and don't fight. ${fmt(BL.yourStrength(s))} against ${fmt(BL.houseStrength(s, h))}${BL.alliesOf(s, h).length ? ", and half of whoever would come for them" : ""}. If they shut the gate you'll look foolish.</p>${T.map(o => `<button class="btn" data-a="hostask" data-h="${h}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.t)}${o.why ? "" : ` · about ${Math.round(o.q * 100)}%`}</b><span>${esc(o.why || o.hint)}</span></button>`).join("")}` : ""}${close}`;
+}
 function sheetPeace(s) {
   const h = V.peaceH, H = C.HOUSES[h], W = s.realm && s.realm.houses[h], close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   if (!H || !W || !W.war) return `<h2>Peace</h2><p class="small muted">You're not at war with them.</p>${close}`;
@@ -95,6 +104,7 @@ function sheetPeace(s) {
   };
   const opt = (k, ref, title, line, ok = true) => `<button class="btn" style="overflow-wrap:anywhere" data-a="peaceterm" data-k="${k}" data-ref="${ref}" ${ok ? "" : "disabled"}><b>${title}</b><span>${line}</span></button>`;
   return `<h2>Peace with House ${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(H.head)} will hear terms. Each side keeps what it holds, and a truce of three years follows. Choose the price.</p>
+    ${(L => L.length ? `<label class="lab">What it's about</label><p class="small muted" style="margin:0 0 6px">${esc(BL.warWhy(s, h).t)}</p>${L.map(o => `<button class="btn${o.why ? "" : " primary"}" data-a="warsettle" data-h="${h}" data-k="${o.k}" ${o.why ? "disabled" : ""}><b>${esc(o.t)}</b><span>${esc(o.hint)}${o.why ? ` ${esc(o.why)}` : ""}</span></button>`).join("")}<label class="lab">Or the usual</label>` : "")(BL.warSettle(s, h))}
     ${white?opt("white",white.a.cid,`The white flag · ${fmt(white.cost)} gold`,`${esc(white.a.name)} met ${esc(white.a.other)} at ${esc(HNm(white.a.at))} · ${white.a.until-s.turn} season${white.a.until-s.turn===1?"":"s"} left. ${white.ours.length?"Bring home "+esc(white.ours.map(x=>x.name).join(", "))+". ":""}${white.theirs.length?"Release "+esc(white.theirs.map(x=>x.name).join(", "))+" without ransom.":"No one of theirs in your cells."}${s.gold<white.cost?` You need ${fmt(Math.ceil(white.cost-s.gold))} more gold.`:""}`,s.gold>=white.cost):""}
     ${opt("gold", "", `Gold · ${fmt(cost)}`, s.gold >= cost ? "Paid now. Nothing else changes." : `You have ${fmt(Math.floor(s.gold))}.`, s.gold >= cost)}
     ${keep ? opt("keep", keep, `A keep · ${esc(HNm(keep))}`, `Theirs from now on, its lord and levies with it (${fmt(s.realm.hold[keep].levy)}). They think better of you for it.`) : `<p class="tiny dim" style="margin:6px 0">No keep of yours near their lands to give.</p>`}
@@ -299,6 +309,7 @@ function renderSheet(name) {
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);
+  else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
   else if (name === "greatw") h = sheetGreatWarden(s);   // v3.1.0
   else if (name === "recap") h = sheetRecap(s);   // v2.7.7

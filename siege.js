@@ -265,13 +265,13 @@ X.ACT.scheme = function (s, o) {
     if (how === "threat") s.infamy += 3;
     chron(s, `${L.name} of ${hm(id)} swore to you, quietly.`, true); news(s, `${L.name} abandons House ${HN(h)}.`);
     t += how === "threat" ? `He looks at your army, and kneels. ${hm(id)} is yours, out of fear.` : how === "bribe" ? `He takes the gold, and your hand. ${hm(id)} is sworn to you now.` : `He hears you out, and in the end he kneels. ${hm(id)} and all its ${fmt(r.levy)} levies are yours, and he came of his own will.`;
-    if (H && H.op < -20 && chance(s, 0.35)) t += " " + BL.declareWar(s, h).trim();
+    if (H && H.op < -20 && chance(s, 0.35)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
     BL.checkHighLord(s); say(s, t); return;
   }
   if (chance(s, BL.reportRisk(s, id))) {
     L.op = clamp(L.op - 15, 0, 100); R.houses[h].op -= 12;
     t += `He refuses, and by the next moon House ${HN(h)} knows everything you said.`;
-    if (how === "threat" && chance(s, 0.4)) t += " " + BL.declareWar(s, h).trim();
+    if (how === "threat" && chance(s, 0.4)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
   } else { L.op = clamp(L.op - 4, 0, 100); t += "He refuses, politely. Whatever was said stays between the two of you."; }
   say(s, t);
 };
@@ -294,7 +294,7 @@ ev({ id: "kp_order", valid: s => { const h = s.evArg && s.evArg[0]; return !!(BL
     { t: "Obey the King", hint: "Peace with them for two years. The crown thinks better of you.", go(s2) { const W = s2.realm.houses[h]; BL.endWar(W); W.truce = s2.turn + 8; W.op = Math.max(W.op, -10); const C2 = s2.realm.houses[k.h]; if (C2) C2.op = clamp(C2.op + 10, -100, 100); s2.renown = Math.max(0, s2.renown - 2); return `You send the herald back with your obedience. House ${HN(h)} makes peace; the crown remembers it.`; } },
     { t: `Pay the crown's fine (${fmt(fine)} gold)`, hint: "Keep your war. The King is bought, not pleased.", req: s2 => s2.gold < fine ? "Not enough gold." : null, go(s2) { s2.gold -= fine; const C2 = s2.realm.houses[k.h]; if (C2) C2.op = clamp(C2.op - 5, -100, 100); return `${fmt(fine)} gold goes to Kingsreach, and the King looks the other way.`; } },
     { t: "Defy the King", hint: "The crown may name you a rebel and march.", go(s2) { const C2 = s2.realm.houses[k.h]; if (C2) C2.op = clamp(C2.op - 30, -100, 100); s2.infamy += 3; s2.kpDefied = s2.turn;
-      if (chance(s2, clamp(k.str / Math.max(1, BL.yourStrength(s2)) * 0.25, 0.1, 0.6))) return `You tear the King's letter in front of the herald. ${k.name} names you a rebel.${BL.declareWar(s2, k.h)}`;
+      if (chance(s2, clamp(k.str / Math.max(1, BL.yourStrength(s2)) * 0.25, 0.1, 0.6))) return `You tear the King's letter in front of the herald. ${k.name} names you a rebel.${BL.declareWar(s2, k.h, 0, { k: "traitor", who: k.name })}`;
       return `You send the herald back with nothing. The King is too busy, or too wise, to march. For now.`; } }]; } });
 // the King ends wars between his houses; as King, they bring their quarrels to you
 function kpSeason(s) {

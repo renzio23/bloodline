@@ -334,7 +334,7 @@ function resolveMission(s, m) {
       if (talks && h) {
         if (h === "church") { t += ` Under the Hierarch's questioning ${he(o || { sex: "m" })} named you. ${gain(s, { suspicion: 15 })}.`; church(s, -10); }
         else { R.houses[h].op -= M.blame; t += ` ${cap(he(o || { sex: "m" }))} talked. House ${HN(h)}'s opinion of you -${M.blame}.`;
-          if (m.type === "assassinate") { s.infamy += 6; t += " The realm calls you a poisoner. +6 infamy."; if (!R.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h); } }
+          if (m.type === "assassinate") { s.infamy += 6; t += " The realm calls you a poisoner. +6 infamy."; if (!R.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h, 0, { k: "knife" }); } }
       } else t += " Whatever they did to them, they never said your name.";
       lostOp(s, m, `on a mission to ${m.tname}`); ilog(s, t); return say(s, t);
     }

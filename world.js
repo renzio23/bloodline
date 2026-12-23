@@ -114,14 +114,14 @@ function alliancesSeason(s) {
       if (al === foe || !free(s, al) || !free(s, foe) || R.aiwars.some(x => x.includes(al) && x.includes(foe)) || R.ajoin.includes(key)) continue;
       R.ajoin.push(key); if (R.ajoin.length > 30) R.ajoin.shift();
       if (!chance(s, 0.6)) continue;
-      R.aiwars.push([al, foe, Math.max(2, w[2])]); news(s, `House ${HN(al)} rides with its ally, House ${HN(h)}, against House ${HN(foe)}.`); hist(s, al, `Went to war beside House ${HN(h)} against House ${HN(foe)}.`); tally(s, "joins");
+      R.aiwars.push([al, foe, Math.max(2, w[2]), { k: "ally", t: `their friends in House ${HN(h)}`, by: al }]); news(s, `House ${HN(al)} rides with its ally, House ${HN(h)}, against House ${HN(foe)}.`); hist(s, al, `Went to war beside House ${HN(h)} against House ${HN(foe)}.`); tally(s, "joins");
     }
   }
   // ...and against you
   for (const h of BL.atWar ? BL.atWar(s) : []) for (const al of BL.alliesOf(s, h)) {
     const W = R.houses[al]; if (!W || W.war || W.truce > s.turn || R.liege === al || (BL.isAlly && BL.isAlly(s, al)) || !free(s, al) || BL.bound(s, al)) continue;
     if (!chance(s, 0.08)) continue;
-    W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30); tally(s, "joins");
+    BL.blame(s, al, "ally", { who: h }); W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30); tally(s, "joins");
     say(s, `House ${HN(al)} stands with its ally, House ${HN(h)}: they are at war with you too.`); chron(s, `House ${HN(al)} went to war with you beside its ally, House ${HN(h)}.`, true);
     news(s, `House ${HN(al)} joins House ${HN(h)}'s war on ${BL.heroName(s)}.`); s.stop = s.stop || "war";
   }
@@ -180,7 +180,7 @@ function risingsSeason(s) {
       news(s, `House ${HN(x.house)} crushed ${L.name}'s rising at ${hm(x.id)}. ${r.lord.name} holds it now.`); hist(s, x.house, `Put down ${L.name}'s rising at ${hm(x.id)}.`);
       if (backed) { const W = R.houses[x.house], found = chance(s, x.men ? 0.8 : 0.5);
         say(s, `${L.name}'s rising at ${hm(x.id)} failed.${found ? ` House ${HN(x.house)} knows who paid for it.` : " Nobody has traced it back to you, yet."}`);
-        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && !BL.bound(s, x.house) && chance(s, 0.3)) { W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
+        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && !BL.bound(s, x.house) && chance(s, 0.3)) { BL.blame(s, x.house, "purse", { id: x.id }); W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
     }
     if (x.gold || x.men) tally(s, "backed");
     return false;
@@ -335,7 +335,7 @@ function fallenSeason(s) {
       if (s.turn - f.rising.since >= 6 && heir && heir.fate === "claimant") {
         const id = f.rising.id; r.liege = f.h; r.trouble = null; r.gar = 0; r.cast = null;
         r.lord = { name: `${heir.sex === "f" ? "Lady" : "Lord"} ${heir.name}`, sex: heir.sex, traits: ["proud", "ambitious"], gen: 4, op: 0, opL: 95, house: HN(f.h), born: heir.born, die: 80 };
-        const W = s.realm.houses[f.h]; W.war = 1; W.weary = 0; W.op = -60; heir.fate = "restored"; mirror(s, f, heir); f.rising = null; tally(s, "restored");
+        const W = s.realm.houses[f.h]; BL.blame(s, f.h, "claim", { who: heir.name, id: Object.keys(s.realm.hold).find(x => x !== id && s.realm.hold[x].liege === "you" && s.realm.hold[x].was === f.h) }); W.war = 1; W.weary = 0; W.op = -60; heir.fate = "restored"; mirror(s, f, heir); f.rising = null; tally(s, "restored");
         const F = W.fam; if (F && id === f.seat) { for (const q of F) if (q.role === "head" && !q.dead) q.role = "elder"; const q = F.find(x => x.name === heir.name && x.born === heir.born); if (q) q.role = "head"; }
         say(s, `Nobody came to put down the rising at ${hm(id)}. ${heir.name} holds it now: House ${HN(f.h)} rises again, at war with you.`); chron(s, `${heir.name} took ${hm(id)} back for House ${HN(f.h)}.`, true);
         news(s, `House ${HN(f.h)} rises again: ${heir.name} takes ${hm(id)}.`); hist(s, f.h, `${heir.name} took ${hm(id)} back.`); s.stop = s.stop || "war";

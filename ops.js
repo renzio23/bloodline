@@ -58,7 +58,7 @@ BL.missionAfter = function (s, m, h, t, how) {
   const M = C.MISSIONS[m.type], R = s.realm, W = h && R.houses[h], nm = m.who;
   if (how === "ok") {
     if (W) { const n = Math.round(M.blame * (m.type === "assassinate" ? 1 : 0.6)); W.op = clamp(W.op - n, -100, 100); t += ` No one doubts who did it: ${nm} wore your colours. House ${HN(h)} -${n}.`;
-      if (m.type === "assassinate") { s.infamy += 2; t += " +2 infamy."; if (!W.war && !BL.isAlly(s, h)) t += BL.declareWar(s, h); } }
+      if (m.type === "assassinate") { s.infamy += 2; t += " +2 infamy."; if (!W.war && !BL.isAlly(s, h)) t += BL.declareWar(s, h, 0, { k: "knife" }); } }
     else if (m.type === "assassinate" && m.key.startsWith("x:")) { for (const id of BL.sworn(s)) R.hold[id].lord.op = clamp(R.hold[id].lord.op - 5, 0, 100); t += " Your other lords saw what happens to a lord you're done with (-5 each)."; }
     return t;
   }
@@ -70,7 +70,7 @@ BL.onCaught = function (s, m, h, o) {
   if (isLoud(m.type, m.ref)) {
     const w = o; if (!w) return null;
     let t = `${nm} was cornered (${M.name.toLowerCase()}, ${m.tname}).`;
-    if (W) { W.op = clamp(W.op - M.blame, -100, 100); t += ` House ${HN(h)} knows your colours: -${M.blame}.`; if (m.type === "assassinate" && !W.war && !BL.isAlly(s, h)) t += BL.declareWar(s, h); }
+    if (W) { W.op = clamp(W.op - M.blame, -100, 100); t += ` House ${HN(h)} knows your colours: -${M.blame}.`; if (m.type === "assassinate" && !W.war && !BL.isAlly(s, h)) t += BL.declareWar(s, h, 0, { k: "knife" }); }
     if (BL.takeCaptive && W && chance(s, 0.6)) { t += " " + BL.takeCaptive(s, { kind: "wall", id: w.id, house: h }); return t; }
     if (chance(s, 0.35 + 0.08 * w.sword)) { w.away = null; w.hurt = s.turn + 4; t += ` ${nm} cut ${his(w)} way out and came home with wounds that will keep ${him(w)} from the yard a year.`; return t; }
     BL.wallFall(s, w, `fighting his way out of ${m.tname}`); return t + ` ${nm} died with ${his(w)} sword in ${his(w)} hand.`;
@@ -200,7 +200,7 @@ const _ma = BL.missionAfter;
 BL.missionAfter = function (s, m, h, t, how) {
   if ((m.type === "rescue" || m.type === "storm") && how !== "ok") { const c = cOfKey(s, m.key); if (c) c.hard = Math.min(0.3, (c.hard || 0) + 0.1); }
   t = _ma(s, m, h, t, how);
-  if (m.type === "storm" && how === "ok" && h && s.realm.houses[h] && !s.realm.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h);
+  if (m.type === "storm" && how === "ok" && h && s.realm.houses[h] && !s.realm.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h, 1);
   return t;
 };
 const _oc = BL.onCaught;
