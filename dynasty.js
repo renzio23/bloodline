@@ -348,7 +348,7 @@ function finishMarriage(s,k,m,I) {
     t = `${m.name}${m.rel ? `, ${m.rel},` : ""} marries ${k.name} and comes to live in your hall${I.gain ? ` (dowry +${fmt(I.gain)} gold)` : ""}${I.cost ? ` (-${fmt(I.cost)} gold to smooth it)` : ""}.`;
   }
   if (m.house) { const W = s.realm.houses[m.house]; W.op = clamp(W.op + 20, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8); if (!D.ties.includes(m.house)) D.ties.push(m.house); t += ` House ${C.HOUSES[m.house].name} is your kin now.`; }
-  if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 20, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); t += ` ${L.name} is family now.`; }
+  if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 20, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); t += ` ${L.name} is family now.`; const r = s.realm.hold[m.lord]; if (r.trouble && r.trouble.kind === "rebel") { r.trouble = null; L.grudge = 0; t += ` ${cap(he(L))} sends ${L.sex === "f" ? "her" : "his"} men home the same week, and the gates of ${C.HOLDINGS[m.lord].name} are open for the wedding.`; } }   // v6.0.0: a wedding ends it
   if (k.sib) { k.resent = Math.max(0, (k.resent || 0) - 25); t += ` Your ${k.sex === "f" ? "sister" : "brother"} thanks you for it.`; }
   chron(s, `${k.name} married ${m.name}${m.house ? ` of House ${C.HOUSES[m.house].name}` : ""}.`, true);
   if (BL.news) BL.news(s, `${k.name} of House ${s.house ? s.house.name : BL.heroName(s)} weds ${m.name}.`);

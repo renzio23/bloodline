@@ -63,7 +63,7 @@ B.hierFavours = function (s) {
 };
 B.hierCall = function (s, k) {
   const o = B.hierFavours(s).find(x => x.k === k), h = H(s); if (!o) return ""; if (o.why) return o.why; h.owes--;
-  if (k === "word") { const x = /House (\w+)/.exec(o.name)[1], id = Object.keys(C.HOUSES).find(y => HN(y) === x), W = s.realm.houses[id]; W.op = clamp(W.op + 20, -100, 100); return `${B.hierarch(s)} has supper with House ${x}. You're mentioned over the cheese, and kindly.`; }
+  if (k === "word") { const x = /House (\w+)/.exec(o.name)[1], id = Object.keys(C.HOUSES).find(y => HN(y) === x), W = s.realm.houses[id]; W.op = clamp(W.op + 20, -100, 100); return `${B.hierarch(s)} has supper with House ${x}. ${["You're mentioned over the cheese, and kindly.", "Your name comes up between the fish and the grace, and is left lying there for them to look at.", "Nothing's said about you until the horses are brought round. Then it's said twice."][(s.turn + x.length) % 3]}`; }
   if (k === "clear") { s.suspicion = clamp(s.suspicion - 15, 0, 100); return `A letter goes to Greyhallow, under the Hierarch's own seal. ${cap(he(h))} doesn't ask you whether it's true. ${cap(he(h))} looks at you for a moment, not asking.`; }
   if (k === "preach") { fav(s, 8); return `The sermon is about a good shepherd. By the end of it everybody's looking at you, including two sheep.`; }
   h.crown = 1; return `"When it comes to it," ${he(h)} says, "I'll be standing there with oil on my hands, and I'll have to put them somewhere."`;

@@ -116,9 +116,9 @@ ev({ id: "st_heavy", valid: s => !!cast.spouse(s), title: "Awake at night",
 
 /* ---------- the reign ---------- */
 ev({ id: "st_petition", valid: s => s.title >= 6, title: "The first petition",
-  text: "On your first day of open court as King, an old woman pushes to the front of the hall. Her son was hanged by one of your lords for poaching a deer. She wants nothing; she only wants you to know his name.",
+  text: "It's an open day at court, and an old woman pushes to the front of the hall. Her son was hanged by one of your lords for poaching a deer. She wants nothing; she only wants you to know his name.",
   choices: [
-    { t: "Learn his name, and pay her", hint: s => `${fmt(g(s, 2))} gold. The people's favour.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 2)); fav(s, 6); return "His name was Wat. You say it aloud in your hall, and the story is all over the city by nightfall."; } },
+    { t: "Learn his name, and pay her", hint: s => `${fmt(g(s, 2))} gold. The people's favour.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 2)); fav(s, 6); return `His name was ${["Wat", "Perrin", "Hob", "Colin", "Dickon", "Jem", "Osbert"][(s.turn + (s.hero.name || "").length) % 7]}. You say it aloud in your hall, and the story is all over the city by nightfall.`; } },
     { t: "Hear the next petition", go(s, h) { done(s); return "The guards help her out. The next petitioner wants a bridge mended."; } }] });
 ev({ id: "st_sov_argues", valid: s => !!cast.sov(s), title: s => `${BL.sovName(s, cast.sov(s))} disagrees`,
   text: s => `${BL.sovName(s, cast.sov(s))} speaks from the dark of the Hollow, as it does now and then. "You rule the living like a shepherd. They're not sheep; they're wolves who haven't found each other yet. Let me show them a little fear, and they'll never rise."`,

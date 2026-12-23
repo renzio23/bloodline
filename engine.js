@@ -815,7 +815,7 @@ function endFight(s, f, result, lastHit = 0) {
     f.log.push("You go down, but you live. A wound that will need time.");
     if (BL.markScar) BL.markScar(s, f.foe.name, f.ctx.at || "");   // v5.4.0: scars with a cause
   }
-  if (result === "won") { s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
+  if (result === "won") { s.hero.hp = Math.max(1, s.hero.hp); s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
   // v1.3.7 (Renzio): in a dungeon your dead stay with you, wounds and all, until they fall or you climb out
   const g = f.ctx.kind === "dungeon" ? s.stack[s.stack.length - 1] : null;
   if (g && g.type === "dungeon") g.band = null;
@@ -1116,7 +1116,7 @@ function makeContract(s, kind, men, i, n) {
 function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
   const K = BL.start(s), provs = K.prov === "kess" ? ["winter", "spine", "dusk"] : C.PROVINCES[K.prov].adj.filter(p => C.PROVINCES[p].house !== K.house);
-  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
+  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you" && !(BL.houseSworn && BL.houseSworn(s, s.realm.hold[id].liege)));   // v6.0.0: nor a house that has knelt
   return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
 }
 function runContract(s, c, led, share) {
