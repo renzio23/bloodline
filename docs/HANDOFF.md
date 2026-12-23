@@ -2,6 +2,24 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v6.0.0 • The Living Realm (candidate, not released; built 23 Dec 2026)
+Lordship without a war, a crown that has something to do, tournaments, a home, and a Gloam where you can name who came. Roadmap with the evidence for each line: `docs/shared/LIVING_REALM.md`. Playtests: `docs/shared/GATES.md`. Save schema stays at 2; old saves load and carry on. Prices and incomes unchanged.
+**The realm stays alive**
+- A great house that kneels stays a house: it lends, marries, quarrels, advises and rises again (`standing.js`). In 5.7 a coronation took seven houses with a voice down to none. Money, men and command don't move (`tools/crowncheck.js`, 62 realms).
+- Every war has a written cause, somebody who started it, and what would end it (`cause.js`). An overwhelming host can win terms in the valley. Quarrels heal.
+**A rise through people**
+- Seven ways to a first keep besides the war: service, family, the lists, a marriage, an heir, a debt, a village (`grants.js`), and an empty place you found yourself (all in `grants.js`). High Lord without taking a seat (`region.js`).
+- Nobody suspects grave work without a witness or a find. What was done unseen can be found for eight seasons (`traces.js`).
+**The crown**
+- Your word: once a season a crowned head can start something with one person, free, and never has to (`reign.js`).
+- Tournaments: a joust, a duel and a melee that play differently, one field, one bracket, a career from village green to the royal lists (`lists.js`).
+- Home: who's in it, what's on the walls and why, a fire that pays nothing (`hearth.js`).
+**The Gloam**
+- Seven houses, each its own bargain. Belief, goodwill and means are three things. A promise says who, what, where and when; heirs keep it or don't; afterwards the list is read out (`pledge.js`).
+**Found by playing** (Gate 2 and F1): see `GATES.md`. Fight odds now say what they count on; a ruler's death reads as three parts; a claim to an empty throne is a cause for war; kings aren't talked to like captains.
+**Left alone on purpose**: quiet, rich reigns still pile up gold (up to 627,000 in one long test). Not tried: a real iPhone or Safari.
+**Tools**: `tools/onefile.js OUT.html` puts the whole game in one file, to play a candidate without deploying it.
+
 ## v5.7.0 • Two lives, played by hand (released 22 Dec 2026, `83ecbac`)
 Two lives played by hand through the real screens: a founder from nobody to warlord (six years), and a boy of seven who inherits a High Lord's realm and comes of age after it breaks. Everything below was found that way. No prices or income changed.
 **New**

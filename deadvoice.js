@@ -69,7 +69,7 @@ ev({ id: "dv_ask", valid: s => !!byKey(s, dec(arg(s))) && !!ASK[arg(s, 1)], titl
 
 ev({ id: "dv_feud", valid: s => !!byKey(s, dec(arg(s))) && !!byKey(s, dec(arg(s, 1))), title: "Your dead quarrel",
   text: s => { const a = byKey(s, dec(arg(s))), b = byKey(s, dec(arg(s, 1)));
-    return `Down in the Hollow, ${a.name} and ${b.name} have stopped speaking to each other, which among the dead is a kind of shouting. ${pick0(a, [`${first(a.name)} says ${first(b.name)} was a coward in life.`, `${first(a.name)} says ${first(b.name)} took something that was ${first(a.name)}'s, long ago.`, `${first(a.name)} won't stand in the same rank as ${first(b.name)}.`, `Neither will say what it's about. Both want you to choose.`])} The lesser dead have gone very still, waiting.`; },
+    return `Down in the Hollow, ${a.name.replace(/^The /, "the ")} and ${b.name.replace(/^The /, "the ")} have stopped speaking to each other, which among the dead is a kind of shouting. ${pick0(a, [`${first(a.name)} says ${first(b.name)} was a coward in life.`, `${first(a.name)} says ${first(b.name)} took something that was ${first(a.name)}'s, long ago.`, `${first(a.name)} won't stand in the same rank as ${first(b.name)}.`, `Neither will say what it's about. Both want you to choose.`])} The lesser dead have gone very still, waiting.`; },
   choices: s => { const a = byKey(s, dec(arg(s))), b = byKey(s, dec(arg(s, 1))); return [
     { t: `Side with ${first(a.name)}`, go(s2) { return `${first(a.name)} bows. ${first(b.name)} turns away. ${favour(s2, a, 10)} ${b.name}: ${favour(s2, b, -10)}`; } },
     { t: `Side with ${first(b.name)}`, go(s2) { return `${first(b.name)} bows. ${first(a.name)} turns away. ${favour(s2, b, 10)} ${a.name}: ${favour(s2, a, -10)}`; } },
