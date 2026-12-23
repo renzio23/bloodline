@@ -52,11 +52,11 @@ function resolvePending(s, smart) {
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
         if (p.id === "royal_inherit") c = ok[0];
-        if (p.id === "gloam_council") c = ok[0];
+        if (p.id === "gloam_council") c = ok[0]; if (p.id === "gc_lead") c = ok[0]; if (p.id === "gc_heir") c = ok[0]; if (p.id === "gc_rider") c = ok[0];
         if (p.id === "faction_ultimatum") c = ok.find(x => /secret/.test(x.t)) || (BL.factionPower(s, BL.factionById(s, p.arg[0]) || { members: [] }) > 0.9 ? ok[0] : ok.find(x => /Arrest/.test(x.t))) || c;
         if (p.id === "bank_default") c = ok[0];
         if (p.id === "witch_meet") c = ok.find(x => /ally/.test(x.t)) || c;
-        if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
+        if (p.id === "gloam_assault" && process.env.NORIDE) c = ok.find(x => !/Ride|Burn/.test(x.t)) || c; else if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
@@ -230,7 +230,7 @@ function botDark(s, smart) {
 }
 function botDarkAction(s, has) {
   const D = s.dark; if (!D || process.env.NODARK) return null;
-  if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", {}]; }
+  if (has("gloam") && !process.env.NORIDE) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", mine > D.host * 1.15 && BL.gcAllWhy && !BL.gcAllWhy(s) ? { all: 1 } : {}]; }
   if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
   if (has("hollowcall") && s.hero.mana >= 30 && Math.random() < 0.3) return ["hollowcall"];   // v3.1.2: the first iron, when the bot chooses
   if (has("hollowiron") && BL.canSeekIron(s) === "" && Math.random() < 0.08) return ["hollowiron"];
@@ -310,6 +310,11 @@ function botWord(s, smart) { if (!BL.reignWords || s.pending || s.flow !== "act"
 function botLists(s, smart) { if (!BL.listsOn || s.pending || s.flow !== "act" || s.dead) return; const c = BL.listsOn(s); if (!c || c.why || BL.slotsLeft(s) < 1) return; if (smart && (c.kind === "own" ? s.gold < BL.listsCost(s, c) * 4 : BL.swordRank(s) < 3 && s.title < 4 || Math.random() < 0.7)) return; if (!smart && Math.random() < 0.6) return; if (BL.act(s, c.kind === "own" ? "tourney" : "lists")) resolvePending(s, smart); }
 // v6.0.0: home. Sees whoever's waiting, most of the time, and has an evening about half of them
 function botHome(s, smart) { if (!BL.callers || process.env.NOHOME || s.pending || s.flow !== "act" || s.dead || s.title < 4) return; for (const c of BL.callers(s)) if (Math.random() < 0.8 && !s.pending && s.flow === "act" && !s.dead) { BL.seeCaller(s, c.q); if (s.pending) resolvePending(s, smart); } if (s.pending || s.dead || s.flow !== "act" || Math.random() < 0.5) return; const E = BL.evenings(s); if (E.length) { BL.eveningGo(s, pickR(E).k); if (s.pending) resolvePending(s, smart); } }
+// v6.0.0: get them round a table, and see what each of them would do (NOGC=1: never asks anybody). GC=ride|hold|other picks what's asked for
+function botPledge(s, smart) { if (!BL.gcOn || process.env.NOGC || s.pending || s.flow !== "act" || s.dead || s.siege || !BL.gcOn(s)) return; const free = () => !s.pending && !s.dead && s.flow === "act", D = s.dark; if (!smart && Math.random() < 0.6) return;
+  if (free() && (BL.gloamActive(s) || D.risen || D.at || D.pressure > 60)) { const w = BL.gcWays(s).filter(w => !w.why); if (w.length) BL.gcCall(s, smart ? w[0].k : pickR(w).k); }
+  const how = process.env.GC || pickR(["ride", "hold", "other"]), H = BL.voices(s).filter(h => !BL.gcOf(s, h) || !smart && Math.random() < 0.15);
+  for (const h of H) { if (!free() || BL.gcTalk(s, h)) continue; const p = s.pending, ok = p.choices.filter(c => c.ok), c = !smart ? pickR(ok) : (how === "other" && ok.find(c => /instead$/.test(c.t))) || (how === "hold" && ok.find(c => / to stand at /.test(c.t))) || ok.find(c => / to ride with you$/.test(c.t)) || ok.find(c => /^(Ask what|Stay to|Ask them to send|Take what)/.test(c.t)) || ok[ok.length - 1]; BL.choose(s, c.i); resolvePending(s, smart); } }
 function botLand(s, smart, way) {
   if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
   if (!way) { if (Math.random() < 0.35) { BL.landGo(s, pickR(W).k); resolvePending(s, smart); } return; }
@@ -498,7 +503,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDepth(s, false);
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
-    botWord(s, smart); botLists(s, smart); botHome(s, smart);   // v6.0.0
+    botWord(s, smart); botLists(s, smart); botHome(s, smart); botPledge(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});
