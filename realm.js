@@ -290,10 +290,10 @@ BL.muster = function (s) {
 const r_trouble = (s, id) => !!s.realm.hold[id].trouble;
 BL.musterTotal = s => BL.muster(s).reduce((a, m) => a + m.men, 0);
 function callBanners(s, pay, skip) {
-  const M = BL.muster(s), lines = [], unpaid = [], same = { no: [], half: [], away: [], busy: [], shut: [] }, some = (L, one, many) => { if (L.length < 3) lines.push(...L.map(one)); else lines.push(`${L[0]}, ${L[1]} and ${L.length - 2} more ${many}`); };   // v6.0.0: twenty lords refusing is one line
+  const M = BL.muster(s), lines = [], unpaid = [], same = { no: [], half: [], away: [], busy: [], shut: [], paid: [], cost: 0 }, some = (L, one, many) => { if (L.length === 1) lines.push(one(L[0])); else if (L.length) lines.push(`${L.length < 4 ? `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}` : `${L[0]}, ${L[1]} and ${L.length - 2} more`} ${many}`); };   // v6.0.0: twenty lords refusing is one line
   for (const m of M) {
     if (skip && skip.includes(m.from)) { m.men = 0; m.answer = "home"; continue; }   // v2.8.10 (Renzio: "I should be able to choose which banners i want to call"): left home, no goodwill spent
-    if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; lines.push(`${m.lord} came once paid (${fmt(m.cost)} gold).`); }
+    if (m.answer === "price" && pay && s.gold >= m.cost) { s.gold -= m.cost; m.men = m.full; m.answer = "paid"; same.paid.push(m.lord); same.cost += m.cost; }
     const L = m.lord && s.realm.hold[m.from].lord;
     if (m.harvest && m.men > 0) BL.scar(s, m.from, 0.06);
     if (L) L.op = clamp(L.op - (m.harvest ? 6 : 3), 0, 100);
@@ -305,6 +305,7 @@ function callBanners(s, pay, skip) {
     else if (m.answer === "busy") { if ((s.realm.hold[m.from].trouble || {}).kind === "rebel") lines.push(`${m.lord} is in revolt, and isn't coming.`); else same.busy.push(m.lord); }
     else if (m.answer === "price" && !pay) unpaid.push(m);
   }
+  if (same.paid.length) lines.push(`${same.paid.length < 3 ? same.paid.join(" and ") : `${same.paid[0]}, ${same.paid[1]} and ${same.paid.length - 2} more`} came once paid (${fmt(same.cost)} gold).`);
   some(same.no, n => `${n} refused your summons.`, "refused your summons."); some(same.half, n => `${n} sent half ${/^Lady /.test(n) ? "her" : "his"} strength.`, "sent half their strength.");
   some(same.away, n => `${n} is already in the field.`, "are already in the field."); some(same.shut, n => `${n} is shut in at home, besieged.`, "are shut in at home, besieged."); some(same.busy, n => `${n} is fighting troubles at home.`, "are fighting troubles at home.");
   if (unpaid.length) lines.push(unpaid.length < 3 ? `${unpaid.map(m => m.lord).join(" and ")} won't march without silver first, and stayed at home.` : `${unpaid[0].lord}, ${unpaid[1].lord} and ${unpaid.length - 2} more won't march without silver first (${fmt(unpaid.reduce((a, m) => a + m.cost, 0))} gold between them), and stayed at home.`);

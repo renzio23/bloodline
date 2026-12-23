@@ -12,7 +12,7 @@ const fmt = BL.fmt;
 /* v1.8.29 (Renzio, 17 Dec): a busy season folds repeated kinds of line into one, with a count and the totals; tap to see each.
    groupLines(lines) -> [{ t } | { n, label, sum, items }] in the order each kind first appeared. */
 const GROUPS = [
-  [/^\[SYSTEM\]/, "sys", n => `You learned ${n} things`],
+  [/^\[SYSTEM\]/, "sys", n => `${n} notes on you`],
   [/^(Victory at |.+ led your companies to victory at |.+ and your dead broke the host|Your dead broke the host)/, "won", n => `${n} victories`],
   [/^(Defeat at |Retreat at |.+ was beaten (at|by) |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
   [/ approved of the victory\.?$/, "approve", n => `${n} times your people approved`],

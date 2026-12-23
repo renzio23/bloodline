@@ -228,8 +228,8 @@ ev({ id: "company_song", cd: 24, when: s => T(s) >= 2 && co(s), title: "A song a
     { t: "Sing along", go(s, h) { capBond(s, 6); return `${h.gain(s, { renown: 2 })}.`; } },
     { t: "Ban it", go(s, h) { capBond(s, -4); return "They sing it quietly now, which is worse."; } }
   ] });
-ev({ id: "ford_flood", cd: 16, when: s => T(s) >= 1 && s.season === 0, title: "The Kess in flood",
-  text: "The ford at Redford is a brown torrent. Your contract wants you on the far side by the new moon.",
+ev({ id: "ford_flood", cd: 16, when: s => T(s) >= 1 && s.season === 0, title: s => `${BL.home(s).river.replace(/^t/, "T")} in flood`,
+  text: "The ford at {battle} is a brown torrent. Your contract wants you on the far side by the new moon.",
   choices: [
     { t: "Cross anyway", go(s, h) { if (h.chance(s, 0.5)) return "You lose a cart, but no men."; const n = loseMen(s, 0.03); return `The river takes ${fmt(n)} men and the pay chest's lid. ${h.gain(s, { gold: -Math.min(s.gold, g(s, 5)) })}.`; } },
     { t: "Build rafts", hint: s => `${fmt(g(s, 6))} gold.`, req: pay(s => g(s, 6)), go(s, h) { return `Slow, wet, safe. ${h.gain(s, { gold: -g(s, 6) })}.`; } },

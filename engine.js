@@ -79,7 +79,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 
 /* ---------- logging ---------- */
 const tidy = t => t.replace(/([.!?]["']?) \.(?=\s|$)/g, "$1").replace(/: \.(?=\s|$)/g, ": nothing.");   // v5.5.0: a gain of nothing left a full stop on its own
-const say = (s, t) => { s.report.push(typeof t === "string" ? tidy(t.replace(/\b(the|a|an) \1\b/gi, "$1")) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
+const say = (s, t) => { s.report.push(typeof t === "string" ? tidy(t.replace(/\b(the|a|an) \1\b/gi, "$1")).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 
@@ -876,6 +876,7 @@ const DONE = {
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*[.,]\s*/, "").replace(/:\s*\./g, ".").trim();   // v2.8.24: a gain of nothing at the start (". The clerk writes...") or after a colon
 BL.clean = clean;
+const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1");   // "the" and then a name that starts with "the"
 const up1 = t => t.replace(/^(["“]?)([a-z])/, (m, q, c) => q + c.toUpperCase());
 
 /* ---------- dungeons ---------- */
@@ -1819,7 +1820,7 @@ function openEvent(s, full) {
   s.evArg = arg;
   if (e.valid && !e.valid(s, H)) return;
   s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd; (s.evAt || (s.evAt = {}))[id] = s.turn;
-  const up = t => typeof t === "string" ? up1(t) : t;   // v5.5.0: "a nameless witch" and "the Grey Marshal" open a title or a page like any other words
+  const up = t => typeof t === "string" ? up1(once(t)) : t;   // v5.5.0: "a nameless witch" and "the Grey Marshal" open a title or a page like any other words
   const p = { type: "event", id, arg, title: up(BL.htext(s, typeof e.title === "function" ? e.title(s, H) : e.title)), text: up(BL.htext(s, typeof e.text === "function" ? e.text(s, H) : e.text)), result: null, data: {} };
   p.choices = evChoices(s, e);
   push(s, p);
@@ -1843,7 +1844,7 @@ BL.choose = function (s, i) {
   let res = "";
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
   if (p.data && p.data.stood) { res = [res, p.data.stood].filter(Boolean).join(" "); delete p.data.stood; }   // v5.7.0: fought for a child
-  p.result = up1(clean(BL.htext(s, res || "")));
+  p.result = up1(clean(once(BL.htext(s, res || ""))));
   if (p.result) say(s, `${p.title}: ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
   if (s.pending !== p) return;

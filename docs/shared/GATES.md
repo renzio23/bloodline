@@ -24,3 +24,29 @@ A gate asks one question after a coronation: is there something you want to do n
 - To stage E: the northern war's progress and the page that tells you about it; commitments and money for a quiet king; wars you're winning.
 
 The second gate replays reigns after stage E on the finished game. The repairs above haven't been seen by an outside player yet.
+
+## Gate 2 (after stage E), 23 Dec 2026: PASS, with a caveat about the judge
+
+**How.** Five crowned heads, eight seasons each, tapped on the real screens at 390x844. The player was the session that took over after stage E. It built none of D or E, but it had read the roadmap, so it isn't a blind outside judge: treat the verdicts as an honest self-check. The first 36 seasons were on a frozen copy of `114875f`, before any repair; the conqueror's last and the peaceful queen's last three were on the mended game. The saves are automated lives up to the crown. Nobody has played it on a real iPhone.
+
+| Reign | ACTIVE | EMPTY | What it was about |
+|---|---|---|---|
+| Conqueror | 8 | 0 | an old king's list and his dog; a final in the lists; two chairs mended by letter; dead in a duel, and a twelve-year-old with a road to build |
+| Feared | 8 | 0 | a rival's heir and horses; dead, and a nine-year-old under a regent; a revolt for liberties; sixty winters of letters from the north |
+| Borrowed crown | 8 | 0 | a ledger turned round; the king dead in the middle of his own council; "It was lent", and the daughter keeping it |
+| Beloved | 8 | 0 | the Gloam at the doors and the promised houses coming, or not; a friend lost after sending the dead; candles in the accounts |
+| Peaceful | 8 | 0 | two claims to one keep; dead, and a daughter who jousts better than anybody; the terms of a debt made again |
+
+A strict judge might call three or four of these WAITING. None was a season of pressing Next and hoping. No two reigns could be swapped.
+
+**What the numbers don't prove.** Two of the four deaths in duels were the test script's fault (it fought badly). Quiet reigns still pile up 150,000 to 340,000 gold: great works, the lists and "Your word" take some of it, and general prices were left alone on purpose.
+
+**What was wrong, and mended** (`tests/gate2.js`, `tests/pledge.js`)
+- An "Easy" fight was only easy if you spent your momentum, and nothing said so. Over 60 rows of crowned heroes against every threat, 85% shown was 96% won with techniques and 54% without. The page now gives both chances, and the fight says when there's momentum to spend.
+- A passed-over child was quietly given the family's first keep. The keep is named now, and is never the seat or the first one.
+- Two houses' lists in one season; lists held at a keep the Gloam was walking towards.
+- A promise broken by a war or a grudge couldn't be asked about again even when that was over.
+- "He said it to undefined"; one lord named and another one thanking you; "wished you dead" of somebody who'd only left; a day from your father's time told as if you'd been there; a town that "needs 60" and has 65; twenty lords' refusals in one paragraph; garbled sums in the report.
+- Lines heard twice: the captains in the yard, the end of the lists, the melee, the anniversary, the sword on the lid, a Pillar's oath (at most once in two years now, and never blaming an heir in the first), and "I don't know you".
+
+**One earlier decision changes the campaign** (`tools/campaigns.js all 3`, 48 wars, simulated): asked for help 5 seasons and 2 battles, asked nobody 11 and 7; an heir who signs 7 seasons, one who lets them off 24; went himself 3 of 3 won and 1 keep lost, stayed at home 1 of 3 and 10 lost; men 4 seasons, bread and ships 8. Three wars a side is a direction and not a measurement.

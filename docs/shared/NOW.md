@@ -10,12 +10,13 @@ since: 2026-12-23T05:53Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. A, B and C are built and Gate 1 passed (`GATES.md`). D and E are built and ticked (`lists.js`, `hearth.js`, `pledge.js`), except E7. In this order:
-1. Phone suites on stage E: all of them, `frozen`, and `living` at 360 px.
-2. **Gate 2**, before any game code is changed by the session that plays it: five reigns (as in `GATES.md`), eight seasons each, tapped on the real screens at 390 px. Then mend what it finds, tick E7.
-3. Stage F.
+**6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. Stages A to E are built and ticked, both gates passed (`GATES.md`). What's left is **stage F**, in this order:
+1. F1: two whole lives from nobody to an heir, and a long reign, played by hand. Mend what they find.
+2. F2: the full gate on the candidate (`sh tools/gate.sh talecheck`, `crowncheck`, 480+ fuzz lives, `frozen`, `LAND=lists` pacing, `scenesim`, `tests/upgrade.js` from 5.7.0, 360/375/390 px).
+3. F3 to F5: reviewer, evidence, the short report. Then wait for "push it".
 
 ## Last tests (23 Dec 2026)
+- 6.0 after Gate 2 (turn 4): the rule tests touched; fuzz 80 + LORD 80 lives, 66 old saves, 0 errors; phone suites living, roster, fealty; `campaigns.js` 48 wars.
 - 6.0 stage E at `5d3d6ad` (turn 4): all 40 rule tests; fuzz 80 + LORD 80 lives, 66 old saves, `talecheck 2`, 0 errors.
 - 6.0 stages D and E, up to `17e3bba` and the masons after it: all rule tests; `tests/pledge.js` 30; fuzz 80 + LORD 160 lives, 1 error, then 160 more, 0 errors; 66 old saves twice, 1 error each time. Both kinds of error are found, fixed and tested (`tests/region.js`, `tests/reign.js`): a house tied to yours by a child's match when you've no spouse, and a scene whose every answer costs more than you have; full phone suite on D (`2a5fe16`) passed after three fixes; `length` on 7 saves.
 - Relay: `sh tools/relaytest.sh`, 80 checks on a pretend repository.
@@ -34,7 +35,7 @@ since: 2026-12-23T05:53Z
 - A hopeless job (strength under 0.8 of theirs) still shows "clears about" 15-25% too high. The chance beside it is right.
 
 ## Half done
-- Reviewer findings from Gate 1 still open: some lines repeat between reigns. (Mended since: terms for a war you're winning, one lord's banners in two taps, a lord who's been fighting alone too long.)
+- Nothing in code.
 
 ## Tests still to run on 6.0
-Phone suites since `17e3bba` (all of them), `frozen`, `crowncheck`, `LAND=lists` pacing, `scenesim`, Gate 2, and the whole of stage F's gate. Never tried: a real iPhone or Safari.
+The whole of stage F's gate. Never tried: a real iPhone or Safari.

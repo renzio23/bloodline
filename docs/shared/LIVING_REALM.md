@@ -71,7 +71,7 @@ Principle: **power does the deed, people decide what it means.** Protect the one
 - [x] E4 Heirs inherit or renegotiate; betrayal and real inability differ; a remedy where one exists; what reached the front, and what it changed · *`tests/pledge.js`: a friend's heir keeps it and anybody else's wonders; broken by what you did is told apart from what nobody could keep; a stuck rider asks once*
 - [x] E5 The dead in open war and the reveal extend what exists; one pact; a well-prepared realm can win with ordinary means · *`tests/pledge.js`: shown, or found out, or never known; no power and no pact still has everything that matters. `tools/campaigns.js`: a realm asked in time wins with ordinary men*
 - [x] E6 After: who came home, who is remembered, rewards, forgiveness, rebuilding; part victory, defeat, recovery, peace · *`tests/pledge.js`: the list is read, somebody's in a doorway, and who came is remembered next time; losing keeps and winning them back in `tools/pledgesim.js`*
-- [ ] E7 Contrasting campaigns run, and changing one earlier decision changes the campaign; gate 2
+- [x] E7 Contrasting campaigns run, and changing one earlier decision changes the campaign; gate 2 · *`tools/campaigns.js` (eight pairs); Gate 2 passed, played by the session that took over (`GATES.md`)*
 
 ## F. Whole, edited, ready
 - [ ] F1 Two whole critical lives, nobody to aftermath and succession, plus a long reign; played, simulated and inspected reported apart
