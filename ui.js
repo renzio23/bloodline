@@ -869,10 +869,20 @@ function portalPickers() {
   document.querySelectorAll("body > .pickov.portal").forEach(e => e.remove());
   document.querySelectorAll("#sheet .pickov").forEach(e => { e.classList.add("portal"); document.body.appendChild(e); });
 }
+// v7.0.0: without a finger. Whatever can be tapped can be reached with a keyboard or read out, and pressing it is a tap. The map's keeps and places have their own list under
+// it, with Find; sixty stops on the way past would be no help to anybody. A page that's drawn again gives you back the thing you were on
+let byKey = false; document.addEventListener("pointerdown", () => { byKey = false; }, true);
+document.addEventListener("keydown", e => { byKey = true; const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.dataset && t.dataset.reach) { e.preventDefault(); t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); } }, true);
+const whoHas = () => { const a = byKey && document.activeElement; return a && a !== document.body && (a.dataset.a || a.dataset.reach) ? JSON.stringify({ ...a.dataset }) + (a.dataset.a ? "" : a.textContent) : null; };
+function reach(was) {
+  for (const e of document.querySelectorAll("[data-a]:not(button):not(input):not(select):not(summary):not(a):not(textarea):not(#atlas *):not(.realm-map *):not(button *):not(summary *), main .card[data-fold] > h2")) if (e.tabIndex < 0 || !e.hasAttribute("tabindex")) { e.setAttribute("tabindex", "0"); e.setAttribute("role", e.tagName === "H2" ? "heading" : "button"); if (e.tagName === "H2") { e.setAttribute("aria-level", "2"); e.setAttribute("aria-expanded", String(!e.parentElement.classList.contains("shut"))); } e.dataset.reach = "1"; }
+  if (!was) return; const sh = $("#sheet"), all = [...(sh && !sh.hidden ? sh : document).querySelectorAll("[data-a],[data-reach]")], at = all.find(e => JSON.stringify({ ...e.dataset }) + (e.dataset.a ? "" : e.textContent) === was) || (sh && !sh.hidden ? all[0] : null); if (at) at.focus({ preventScroll: true });
+}
 function render() {
+  const was = whoHas();
   const last=$("#atlas");
   if(last)V.atlasPos=[last.scrollLeft,last.scrollTop]; if(window.BLA)BLA.leave();
-  renderAll();
+  renderAll(); reach(was);
   const next=$("#atlas");
   if(next&&V.atlasPos&&!next.classList.contains("painted"))next.scrollTo(...V.atlasPos); if(window.BLA)BLA.mount();
    ambience(S); if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
