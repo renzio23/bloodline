@@ -73,6 +73,15 @@ function sheetWars(s) {
   return `<h2>${L.length > 1 ? "Your wars" : `War with House ${esc(C.HOUSES[L[0]].name)}`}</h2>${L.length > 1 ? ptabs("wars", L.map(h => [h, esc(C.HOUSES[h].name), page(h)])) : page(L[0])}${close}`;
 }
 // v6.0.0: the empty keep, who'd speak for you, and every way to it
+// v6.0.0: the lists. What's on, how you've done, who you keep meeting, and the roll of your own
+function sheetLists(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, c = BL.listsOn(s), A = BL.actions(s), a = A.find(x => x.id === "lists"), t = A.find(x => x.id === "tourney"), R = BL.listsRec(s), K = BL.listsKnown(s), o = s.ty && s.ty.own, roll = (s.ty && s.ty.roll) || [];
+  const now = `${c && c.kind !== "own" ? `<h3 class="sub" style="margin-top:0">${esc(c.name)}</h3><p class="small" style="margin:0 0 6px">${esc(BL.listsWord(s, c))}</p><p class="small muted" style="margin:0 0 8px"><b>${esc(C.LISTS[c.disc].name)}.</b> ${esc(C.LISTS[c.disc].d)}</p><button class="btn primary" data-a="listsgo" data-k="lists" ${a && a.ok ? "" : "disabled"}><b>Go and see</b><span>${esc(a && a.ok ? "An action. Ride, send somebody, or watch. You can choose when you're there." : (a && a.why) || c.why)}</span></button>` : c ? "" : `<p class="small muted" style="margin:0 0 8px">${s.title >= 6 && s.crown && s.crown.house === "you" ? "Nothing's on. A great house holds one most springs. The rest of the year, it's on if you say it's on." : `Nothing's on. There's a lord's lists in the spring, the long meadow in the summer, and a melee in ${esc(BL.home(s).town)} when the harvest's in.`}</p>`}
+    ${t ? `<button class="btn${c && c.kind === "own" ? " primary" : ""}" data-a="listsgo" data-k="tourney" ${t.ok ? "" : "disabled"}><b>${esc(t.name)}</b><span>${esc(t.desc)}${t.ok ? "" : ` <span class="dim">${esc(t.why)}</span>`}</span></button>` : ""}`;
+  const you = R || K.length ? `${R ? `<p class="small" style="margin:0 0 8px">Entered ${R.in}, won ${R.won}. ${R.w} bout${R.w === 1 ? "" : "s"} won, ${R.l} lost.</p>` : ""}${more("listsk", K.map(k => `<div class="hrow small" style="margin:5px 0"><span class="grow">${esc(k.name)}${k.last ? `<br><span class="dim">${k.last[0] === "w" ? "Beaten" : "Beat you"} at ${esc(k.last[1])}, year ${k.last[2]}</span>` : ""}</span><span class="${k.w > k.l ? "good" : k.l > k.w ? "bad" : "dim"}">${k.w}–${k.l}</span></div>`), 8)}` : "";
+  const mine = o ? `<h3 class="sub" style="margin-top:0">${esc(o.n)}</h3><p class="small muted" style="margin:0 0 6px">Every ${C.SEASONS[o.se].toLowerCase()}, since ${esc(o.by)} said yes to a child in year ${o.y0}.</p>${more("listsr", BL.listsRoll(s).map(r => `<div class="hrow small" style="margin:4px 0"><span class="dim" style="min-width:56px">Year ${r.y}</span><span class="grow">${r.none ? `<span class="dim">Not held</span>` : `${esc(r.c)}${r.by !== s.hero.name ? ` <span class="dim">(${esc(r.by.split(" ")[0])}'s day)</span>` : ""}`}</span></div>`), 10)}` : roll.length ? more("listsr", roll.map(r => `<div class="hrow small" style="margin:4px 0"><span class="dim" style="min-width:56px">Year ${r.y}</span><span class="grow">${esc(r.c)}<br><span class="dim">${esc(r.o)}</span></span></div>`), 8) : "";
+  return `<h2>The lists</h2>${ptabs("lists", [["now", "What's on", now], ["you", "You", you], ["roll", o ? "The roll" : "Who won", mine]], { first: "now" })}${close}`;
+}
 function sheetLand(s) {
   const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, H = BL.home(s), W = BL.landWays(s); if (!W.length) return `<h2>${esc(H.grant)}</h2><p class="small muted">${s.title >= 4 ? "It has a lord." : "It isn't to be had just now."}</p>${close}`;
   const L = BL.landWords(s), n = BL.landCount(s);
@@ -330,6 +339,7 @@ function renderSheet(name) {
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);
   else if (name === "land") h = sheetLand(s);
+  else if (name === "lists") h = sheetLists(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7

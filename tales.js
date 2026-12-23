@@ -657,7 +657,8 @@ ev({ id: "lord_dying", cd: 30, when: s => CT(s) && sworn(s).length, title: "A ch
     { t: "Send your own regent", go(s, h) { const L = LORD(s, SL(s)); L.op = clamp(L.op + 10, 0, 100); return `Your man governs well and the boy grows up loyal. ${h.gain(s, { gold: g(s, 6) })}.`; } },
     { t: "Let the family choose a regent", go(s, h) { lop(s, SL(s), 5); return "They choose an aunt, who rules better than anyone expected."; } }
   ] });
-ev({ id: "royal_tourney", cd: 20, when: s => CT(s) && KING(s) && wall(s).length, title: "The king's tourney",
+ev({ id: "royal_tourney", cd: 20, when: () => false,   // v6.0.0: you can go now (lists.js). Kept for saves closed on it
+  title: "The king's tourney",
   text: s => `${KING(s)} holds a tourney at Kingsreach. Every great lord sends a champion.`,
   choices: [
     { t: s => `Send ${W1(s).name}`, go(s, h) { const w = W1(s); if (h.chance(s, 0.25 + (w.sword || 1) * 0.08)) { wbond(w, 8); return `${w.name} unhorses the king's own champion. ${h.gain(s, { renown: 6 })}.`; } return `${w.name} breaks three lances and loses to a Skarde giant. ${h.gain(s, { renown: 1 })}.`; } },

@@ -331,7 +331,7 @@ BL.actions = function (s) {
     const sh = BL.shortJob(s, a.id), freeA = sh ? BL.freeCos(s, true).length : free;
     if (CAPTAIN_OK[a.id]) { a.lead = !BL.ledThisSeason(s) && BL.poolUsed(s, "venture") < BL.poolCap(s, "venture") && left2 >= (a.id === "contracts" && s.contracts.length ? Math.min(...s.contracts.map(c => BL.leadSlots(s, "contracts", c))) : 1); a.byCaptain = !!BL.bestCaptain(s, sh) || (["contracts", "gloam"].includes(a.id) && freeA > 0 && !!(BL.seatLeaders && BL.seatLeaders(s).length)); }   // v1.8.18: a Pillar or your Marshal can lead a company that has no captain
     if (!a.ok) continue;
-    if (BL.minor(s) && ["pit","hunt","delve","adventure","wilds","hollowexplore","hollowiron","hboard","tourney"].includes(a.id)) {
+    if (BL.minor(s) && ["pit","hunt","delve","adventure","wilds","hollowexplore","hollowiron","hboard"].includes(a.id)) {
       a.ok = false; a.why = "You must be sixteen to venture in person. Train or give orders through your regent."; continue;
     }
     const needCo = a.track !== "hero" && anyCo;
