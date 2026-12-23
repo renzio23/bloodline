@@ -1204,6 +1204,7 @@ function handle(a, d, el) {
     case "warpick": V.warT = d.id || null; rerender(); return;
     case "trban": { V.trBan = !V.trBan; rerender(true); return; }
     case "trbanrow": { const k = d.id, L = V.trSkip = V.trSkip || []; V.trSkip = L.includes(k) ? L.filter(x => x !== k) : L.concat(k); rerender(true); return; }   // v3.3.1   // v3.0.1: call your banners against trouble
+    case "banall": { V[d.k === "tr" ? "trSkip" : "warSkip"] = d.v === "1" ? [] : BL.muster(s).map(m => m.from); rerender(true); return; }
     case "warban": { const k = d.id, L = V.warSkip = V.warSkip || []; V.warSkip = L.includes(k) ? L.filter(x => x !== k) : L.concat(k); rerender(true); return; }   // v2.8.10: call or leave home one banner
     case "warsup": V.warSup = d.v; rerender(true); return;
     case "warpay": V.warPay = +d.v; rerender(true); return;
