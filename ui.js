@@ -473,6 +473,14 @@ function sizeNavigation(){
     if(dock)navObserver.observe(dock);
   }
 }
+/* v7.0.0: what a page is about (data-lead) is the last thing on it to fold. A king's children, or his fifteen companies, used to be a bare heading:
+   the biggest card always folded first. Now a list that's too long (data-rows) shows what there's room for and a button with how many more */
+function fitRows(c, main, budget) {
+  const R = [...c.querySelectorAll(c.dataset.rows)].filter(e => e.offsetHeight), dull = e => e.matches("h3, p.tiny"), real = L => L.filter(e => e.matches("details, .co")).length, heir = e => !!e.querySelector(":scope > summary .pill.gold"), all = real(R); let n = R.length;
+  const b = document.createElement("button"); b.className = "btn center"; b.dataset.a = "cardall"; b.dataset.k = c.dataset.fold; b.innerHTML = "<b>More</b>"; R[n - 1].after(b);
+  while (n > 0 && real(R.slice(0, n)) > 3 && main.getBoundingClientRect().height > budget) { do { n--; if (!heir(R[n])) R[n].style.display = "none"; } while (n > 1 && dull(R[n - 1])); }
+  const left = all - real(R.filter(e => e.style.display !== "none")); if (left) b.innerHTML = `<b>${left} more</b>`; else { for (const e of R) e.style.display = ""; b.remove(); }
+}
 function fitPage() {
   const main = document.querySelector("main"); if (!main) return;
   V.cardOpen = V.cardOpen || {};
@@ -481,8 +489,8 @@ function fitPage() {
   for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0 || (c.dataset.empty && V.cardOpen[c.dataset.fold] !== 1)) c.classList.add("shut"); }   // v2.8.2: a card with nothing to show starts as its heading
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
     if ([...main.querySelectorAll(":scope > .card")].filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open (v2.2.0: counting cards that can't fold, like the season card)
-    const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
-    if (!c) break; c.classList.add("shut");
+    const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110 && (!x.dataset.lead || (x.dataset.rows && !x.dataset.fitted))).sort((a, b) => b.offsetHeight - a.offsetHeight)[0] || cards.find(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110);
+    if (!c) break; if (c.dataset.rows && !c.dataset.fitted && c.querySelectorAll(c.dataset.rows).length > 3) { c.dataset.fitted = "1"; fitRows(c, main, budget); } else c.classList.add("shut");
   }
 }
 /* v2.7.13 (Renzio's pick from my list): quick Dawn. Hold Next season (or Dawn) for half a second: the season ends at once,
@@ -1441,6 +1449,7 @@ function handle(a, d, el) {
     case "askans": deedRes("Your answer", () => BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "chronmore": V.chronN = (V.chronN || 12) + 30; rerender(); return;
     case "batmore": V.batN = (V.batN || 6) + 12; rerender(); return;
+    case "cardall": V.cardOpen = V.cardOpen || {}; V.cardOpen[d.k] = 1; rerender(true); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
     case "watchhire": toast(BL.watchHire(s, d.n)); V.sheet = "watch"; changed({ keep: true }); return;

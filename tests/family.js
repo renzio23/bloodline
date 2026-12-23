@@ -1,8 +1,7 @@
 // v7.0.0 rule test: the family record: everyone once, nobody lost, nothing made up, no secrets. node tests/family.js   (LIVES=20 FROM=n YEARS=100 for more lives)
 const assert = require("assert/strict"), fs = require("fs"), path = require("path"), z = require("zlib"), B = require("../engine.js"), P = require("../tools/play.js");
 const X = B._, C = X.C; let n = 0, bad = 0; const ok = (t, f) => { try { f(); n++; if (process.env.V) console.log("ok", t); } catch (e) { bad++; console.log(`FAIL ${t}\n   ${(e.stack || String(e)).split("\n").slice(0, 6).join(" ").slice(0, 600)}`); } };
-const DIR = path.join(__dirname, "../saves"), raw = f => JSON.parse(z.gunzipSync(fs.readFileSync(path.join(DIR, f)))), FILES = fs.readdirSync(DIR).filter(f => f.endsWith(".gz") && !raw(f).fam),   // the ones from before there was a record: 7.0's own already have one
-  load = f => B.load(JSON.stringify(raw(f)));
+const DIR = path.join(__dirname, "../saves"), FILES = fs.readdirSync(DIR).filter(f => f.endsWith(".gz")), raw = f => JSON.parse(z.gunzipSync(fs.readFileSync(path.join(DIR, f)))), load = f => B.load(JSON.stringify(raw(f)));
 const quiet = s => { s.pending = null; s.queue = []; s.stack = []; s.stop = null; s.flow = "act"; s.siege = null; delete s.then; return s; }, lord = () => quiet(load("v3.2.9-lord-2.json.gz")), copy = s => B.load(B.serialize(s));
 const all = s => Object.entries(s.fam.p), LIVES = +(process.env.LIVES || 3), YEARS = +(process.env.YEARS || 100), FROM = +(process.env.FROM || 0);
 
