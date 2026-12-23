@@ -116,7 +116,7 @@ K.grain = (x, W, H, a = 0.5) => {
 K.work = (ctx, draw, facts, W, H, o = {}) => {
   const T = K.open(o.seed == null ? 11 : o.seed, W, H, o.q || 1), L = T.L; let i = 0, gen = null, begun = 0, done = 0; const now = () => performance.now();
   return { T, get done() { return !!done; }, marks: () => T.n,
-    step(until) { do { if (i < L.length) { L[i++](ctx); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
+    step(until) { do { if (i < L.length) { L[i++](ctx); if (o.flush && !(i % 14)) ctx.getImageData(0, 0, 1, 1); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
       if (!begun) { begun = 1; const g = draw(T, facts, W, H, o); gen = g && typeof g.next === "function" ? g : null; if (!gen && !L.length) done = 1; } else if (gen) { if (gen.next().done) gen = null; } else done = 1;
     } while (!done && now() < until); if (o.flush) ctx.getImageData(0, 0, 1, 1); return !done; } };   // flush: a browser may save marks up and paint them all at once, later, in one long wait. Reading a point makes it paint them now
 };

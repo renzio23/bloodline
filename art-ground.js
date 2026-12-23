@@ -74,7 +74,7 @@ L.paint = function* (T, F, w, h, o = {}) {
   if (!BLP.land.world) yield* BLP.land.prepare(); const S = L.style(F), { rr, x } = T, P = (u, v) => L.P(S, u, v), hz = S.hz, lite = o.lite, near = (k, r) => F.at && Math.hypot(M.places[k][0] - F.at[0], M.places[k][1] - F.at[1]) < r; T.seed(S.seed * 131 + S.se);
   x.save(); x.scale(w / W, h / H);
   // sky: broad bands dragged across one another, then torn cloud
-  for (let i = 0; i < 4; i++) { const y = i * hz / 3.6; T.tone([[-20, y - 10], [W + 20, y - 10], [W + 20, hz + 60], [-20, hz + 60]], S.sky[i], { dir: 0.03, len: 200, w: 18, d: 9 }); } yield;
+  for (let i = 0; i < 4; i++) { const y = i * hz / 3.6; T.tone([[-20, y - 10], [W + 20, y - 10], [W + 20, hz + 60], [-20, hz + 60]], S.sky[i], { dir: 0.03, len: 200, w: 20, d: 24 }); yield; }
   for (let i = 0; i < 3; i++) T.streak([0, i * hz / 3.4, W, (i + 1) * hz / 3.2], [S.sky[i], S.sky[Math.min(3, i + 1)], mix(S.sky[i], S.sky[0], 0.4)], { dir: 0.03, n: 60, len: 300, w: 12, a: 0.4 }); yield;
   const cloud = (cx, cy, cw, ch, k) => {
     const lobes = Math.max(5, Math.round(cw / 38)), Q = []; for (let i = 0; i <= lobes; i++) { const t = i / lobes, e = Math.pow(Math.sin(t * PI), 0.7); Q.push([cx - cw + 2 * cw * t, cy - ch * e * rr(0.62, 1.1)]); }
