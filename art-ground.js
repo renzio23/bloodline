@@ -69,7 +69,7 @@ function skyline(T, S, hz) {
   for (const p of see.inSight(at, F.id)) { const v = (F.h || {})[p.id], h = C.HOLDINGS[p.id]; if (!v) continue; far(p.d - 2, () => { T.map = v.f ? null : c => mix(c, S.fog, 0.1 + p.d / 200); T.at(p.x, hz + 1 - p.d * 0.1, 0, 46 / (p.d + 10), () => BLP.seat.draw(T, { ...known(p.id, h, v), lod: p.d > 40 ? 0 : 1, season: S.se, snow: S.snow ? 1 : 0, gloom: F.dark ? 1 : 0 })); T.map = null; }); }
   Q.sort((a, b) => b[0] - a[0]); return Q.map(q => q[1]);
 }
-const known = (id, h, v) => ({ id, kind: h.kind, terrain: h.terrain, prov: h.prov, seat: h.seat, src: h.src, walls: v.wl || h.walls, pros: v.p, scar: v.sc || 0, siege: v.si, foe: v.fo, build: v.b, work: v.g, fallen: v.f, col: v.c, tents: v.t, healed: v.r });
+const known = (id, h, v) => ({ id, kind: h.kind, terrain: h.terrain, prov: h.prov, seat: h.seat, src: h.src, walls: v.wl || h.walls, pros: v.p, scar: v.sc || 0, siege: v.si, foe: v.fo, build: v.b, work: v.g, fallen: v.f, col: v.c, tents: v.t, healed: v.r, raised: v.rs });
 L.paint = function* (T, F, w, h, o = {}) {
   if (!BLP.land.world) yield* BLP.land.prepare(); const S = L.style(F), { rr, x } = T, P = (u, v) => L.P(S, u, v), hz = S.hz, lite = o.lite, near = (k, r) => F.at && Math.hypot(M.places[k][0] - F.at[0], M.places[k][1] - F.at[1]) < r; T.seed(S.seed * 131 + S.se);
   x.save(); x.scale(w / W, h / H);

@@ -10,7 +10,7 @@ const place = at => { const k = String(at || "").replace(/^h:/, ""); return C.HO
 B.markPlace = place;
 // what it weighs: the size of a battle, the seat of a province. A hundred seasons make anything a little lighter
 const open = m => m.k !== "battle" && m.up == null;   // still fallen, still burnt: that comes before any battle
-const weigh = (s, m) => (open(m) ? 7 : m.k === "battle" ? 2 + Math.log2(Math.max(0.5, 2 * Math.min(m.us, m.them) / GREAT)) + (m.fell ? 1 : 0) : m.k === "fell" ? 5 : m.up != null ? 4 : 3) + (C.HOLDINGS[m.at] && C.HOLDINGS[m.at].seat ? 1 : 0) + (m.at === "kingsreach" ? 1 : 0) - (s.turn - m.n) * 0.01;
+const weigh = (s, m) => (open(m) ? 7 : m.k === "battle" ? 2 + Math.log2(Math.max(0.5, 2 * Math.min(m.us, m.them) / GREAT)) + (m.fell ? 1 : 0) : m.k === "fell" ? 5 : m.up != null ? 4 : 3) + (C.HOLDINGS[m.at] && C.HOLDINGS[m.at].seat ? 1 : 0) + (m.at === "kingsreach" ? 1 : 0) + (m.mon ? 4 + m.mon.z * 2 : 0) - (s.turn - m.n) * 0.01;
 B.markWeight = weigh;
 // the named dead of one battle, as the chronicle has them
 const names = (s, n, at) => { const nm = name(at).replace(/^the /, ""), L = []; for (const e of s.chronicle || []) { if (!e || e.n !== n || typeof e.t !== "string" || !e.t.includes(nm)) continue; const m = /^(?:Captain )?(.+?)(?: of [^,]+?)? fell (?:at|during|in|before) /.exec(e.t); if (m && !L.includes(m[1])) L.push(m[1]); } return L.slice(0, 3); };
@@ -33,7 +33,7 @@ B.markText = (s, m) => {
   const P = name(m.at), cap = P[0].toUpperCase() + P.slice(1);
   if (m.k === "fell") return { t: `${cap} fell to the Gloam`, d: m.d, L: [m.up != null ? `Taken back in ${m.ud[0].toLowerCase() + m.ud.slice(1)}.` : "The dead still hold it."] };
   if (m.k === "burned") return { t: `${cap} burned`, d: m.d, L: [m.up != null ? `Built up again by ${m.ud[0].toLowerCase() + m.ud.slice(1)}.` : "The fields haven't come back yet."] };
-  const kept = (s.battles || []).some(b => b.id === m.id); return { t: m.t, d: m.d, r: m.r, kept: kept ? m.id : null, L: [`${num(m.us)} of yours against ${num(m.them)}.${m.eu == null ? "" : `${m.et > m.them ? " The fallen got up again on their side." : ""} At the end ${num(m.eu)} of yours were standing, and ${num(m.et)} of theirs.`}`].concat(m.fell ? [`${m.fell.join(", ").replace(/, ([^,]+)$/, " and $1")} fell here.`] : []) };
+  const kept = (s.battles || []).some(b => b.id === m.id); return { t: m.t, d: m.d, r: m.r, kept: kept ? m.id : null, L: [`${num(m.us)} of yours against ${num(m.them)}.${m.eu == null ? "" : `${m.et > m.them ? " The fallen got up again on their side." : ""} At the end ${num(m.eu)} of yours were standing, and ${num(m.et)} of theirs.`}`].concat(m.mon ? [`${C.LASTING.field[m.mon.z - 1].x}, set up by ${m.mon.w} in ${m.mon.d[0].toLowerCase() + m.mon.d.slice(1)}.`] : []).concat(m.fell ? [`${m.fell.join(", ").replace(/, ([^,]+)$/, " and $1")} fell here.`] : []) };
 };
 B.marksAt = (s, at) => (s.marks || []).filter(m => m.at === place(at)).sort((a, b) => b.n - a.n);
 // the ones worth showing first, one to a place

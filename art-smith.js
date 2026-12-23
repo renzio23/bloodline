@@ -164,7 +164,8 @@ const swordOf = f => {
     for (const y of [gl + 5, -17]) fit(T, cr([[-D.gw - 3, y - 6, 1], [D.gw + 3, y - 6, 1], [D.gw + 4, y + 6, 1], [-D.gw - 4, y + 6, 1]], true, 3), m, { w: 3, t: 4, shine: 0 });
     GP.forEach((P, i) => fit(T, P, m, { on: guard.on && !i ? () => { T.x.save(); T.x.scale(gk, gk < 1 ? 0.85 : 1); guard.on(T, m); T.x.restore(); } : plain ? b => { for (let k = 0; k < 14; k++) { const X = T.rr(b[0] + 6, b[2] - 6), Y = T.rr(b[1] + 4, b[3] - 4); T.curve([[X - 5, Y], [X, Y + 2.4], [X + 5, Y]], 1.7, k % 2 ? m.d : m.l, { al: 0.7 }); } } : null }));
     if (!plain && sty.gem && !N.guard) gemAt(T, 0, 1, 9 * gk, sty.gem, m); for (const q of guard.gems || []) gemAt(T, q[0], q[1], q[2], "#a02830", m);
-    T.at(0, gl + 2, 0, 1, () => { pom.p.forEach((P, i) => fit(T, P, m, { on: pom.on && !i ? () => pom.on(T, m) : null })); if (pom.gem && !plain) gemAt(T, ...pom.gem, sty.gem, m); });
+    T.at(0, gl + 2, 0, 1, () => { pom.p.forEach((P, i) => fit(T, P, m, { on: pom.on && !i ? () => pom.on(T, m) : null })); if (pom.gem && !plain) gemAt(T, ...pom.gem, f.gd > 1 ? "#b3202c" : sty.gem, m); else if (f.gd > 1) gemAt(T, 0, -16, 10, "#b3202c", m); });
+    if (f.gd > 1) for (const q of [-44, 0, 44]) gemAt(T, q * gk, 1, (q ? 6.5 : 10) * gk, "#b3202c", m);   // garnets
   } };
 };
 
@@ -212,7 +213,7 @@ const wear = (T, B, f) => {
 };
 
 /* ================= any weapon, from its facts ================= */
-// f: k kind or great blade, q common | master | star | taint, m style, sd a number from its name, gd gilded, n w g d what's happened to it, a the arms on its shield
+// f: k kind or great blade, q common | master | star | taint, m style, sd a number from its name, gd gilded (2: and set with garnets), n w g d what's happened to it, a the arms on its shield
 const EB = () => { const o = A.embertideOutline(); return [o, ...A.embertideHilt.map(h => h())]; }, KIT = {
   embertide: f => ({ polys: EB(), grip: [-172, -16, 18], mark: [-17, 150], mend: [74, 2, 15], steel: { d: "#191520", h: "#b9b0b4" }, metal: A.M.BRONZE, draw: T => A.embertide(T, { age: "new" }), kit: "embertide" }),
   mourncall: f => ({ polys: A.mourncallPolys(), shade: (T, a, b, o) => A.mourncallShade(T, a, b, o), grip: [-198, -16, 16], mark: [0, 548], mend: [58, -2, 17], steel: { d: "#0f0c15", h: "#a79fb8" }, metal: A.M.BLACK, draw: T => A.mourncall(T), sheath: { fL: A.MC, fR: A.MC, y0: 8, y1: 800, m: met("#120e18", "#26212f", "#443d52", "#7a7189", "#d6cede"), g: LEATHER.black } }),

@@ -1203,6 +1203,9 @@ function handle(a, d, el) {
     case "rpspeed": window.BLM.toggleSpeed(); return;
     case "life": V.lifeF = d.f; V.sheet = "life"; rerender(); { const b = document.querySelector(".sheet"); if (b) b.scrollTop = 0; } return;
     case "famtree": V.sheet = null; V.tab = "chron"; (V.sec = V.sec || {}).chron = "tree"; V.treeAt = null; rerender(); window.scrollTo(0, 0); return;
+    case "lastpick": V.lastP = V.lastP === d.k ? "" : d.k; rerender(); return;
+    case "lastmore": V.lastMore = V.lastMore === d.k ? "" : d.k; rerender(); return;
+    case "lastdo": { const [g, id, z] = d.k.split("|"), t = BL.lastDo(S, g, id, +z); V.lastP = ""; SFX.click(); toast(t); changed(); return; }
     case "chestat": V.chestAt = +d.i; rerender(); return;   // v7.0.0: which thing in the chest
     case "stplay": case "stspeed": case "stskip": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }

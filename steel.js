@@ -11,6 +11,7 @@ const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), P = s => (s.evArg
 const Z = s => s.steel || (s.steel = { p: {}, at: {}, ln: {}, grave: {} }), page = (s, b) => Z(s).p[b] || (Z(s).p[b] = { log: [], by: [] });
 // k (v7.0.0): this one can be seen on the blade itself (mark, wrap, mend, grave), so it's never pushed out of the record
 const note = (s, b, t, k, h) => { const L = page(s, b).log; L.push({ d: B.date(s), t, ...(s.hero.f ? { f: s.hero.f } : {}), ...(k ? { k } : {}), ...(h ? { h } : {}) }); if (L.length > 12) { const i = L.findIndex((x, i) => i && !x.k); L.splice(i < 0 ? 1 : i, 1); } };
+B.bladeNote = note;
 const held = (s, at) => { const m = /^(cap|pil):(.+)$/.exec(at || ""); if (!m) return ""; if (m[1] === "pil") { const w = ((s.court && s.court.wall) || []).find(w => String(w.id) === m[2]); return w ? w.name : ""; } const c = (s.companies || []).find(c => c.captain && (c.captain.blade || "") && s.crown.blades[c.captain.blade] && s.crown.blades[c.captain.blade].at === at) || (s.companies || []).find(c => String(c.id) === m[2]); return c && c.captain ? c.captain.name : ""; };
 B.bladePage = (s, b) => { const p = s.steel && s.steel.p[b]; return p ? { log: p.log, by: p.by.filter(x => x.w > 0) } : { log: [], by: [] }; };
 B.bladeGrave = (s, b) => (s.steel && s.steel.grave && s.steel.grave[b]) || null;

@@ -24,7 +24,7 @@ const DEEDS = [
   ["gloam", (s, t) => new RegExp(`^${esc(cap(C.DARK_NAME))} was broken\\.$`).test(t), 100, 1],
   ["high", /^Became High (?:Lord|Lady) of .+$/, 70], ["warden", /^Named (?:Warden of the North|Lord Protector) .+$/, 60], ["succ", /^Won the war of succession\.$/, 60],
   ["house", /^Broke House .+: every keep taken.+$/, 55], ["crusade", /^Broke the Church's crusade\.$/, 55], ["trial", /^Cleared of treason by trial by combat.+$/, 45],
-  ["great", /^.+ was finished at .+?(?:, begun by .+)?\.$/, 45], ["legend", /^(?:Killed|Beat) .+, (?:a legend of the realm, )?in single combat\.$/, 44], ["siege", /^Broke House .+'s siege of .+\.$/, 34],
+  ["great", /^.+ was finished at .+?(?:, begun by .+)?\.$/, 45], ["raise", /^Rebuilt .+ from the ground up.*$/, 43], ["legend", /^(?:Killed|Beat) .+, (?:a legend of the realm, )?in single combat\.$/, 44], ["siege", /^Broke House .+'s siege of .+\.$/, 34],
   ["peace", /^(?:Ended the war of House .+ without a sword drawn|Ended a war at the fair, over dinner|.+ years of peace\b.*)\.?$/, 40], ["took", /^Took (.+) from House .+\.$/, 26], ["knelt", /^House .+ (?:knelt without a blow struck|bent the knee to your summons)\.$/, 38],
   ["lists", /^Won .+(?:lists|melee|tourney).*\.$/, 24], ["knight", /^Knighted by .+$/, 16]
 ];
