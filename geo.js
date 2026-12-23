@@ -20,7 +20,8 @@ M.places = {
   barrowdowns: [143, 86], kessfen: [88, 163], ravencrags: [53, 83], wolfgap: [122, 66],
   whitepines: [286, 78], frostbarrows: [240, 124], rimewater: [171, 140], rimeford: [200, 150], icesteps: [312, 62], hoarfells: [322, 100],
   amberwood: [246, 334], ochrehills: [304, 354], reedpans: [262, 402], cinderford: [272, 303], cindergorge: [290, 292], lionrocks: [184, 350],
-  hagwood: [82, 288], drownedbarrows: [122, 334], blackmire: [142, 284], heronford: [78, 316], eelcauseway: [62, 304], eelstones: [106, 346]
+  hagwood: [82, 288], drownedbarrows: [122, 334], blackmire: [142, 284], heronford: [78, 316], eelcauseway: [62, 304], eelstones: [106, 346],
+  fangwood: [78, 34], ashreach: [150, 30], sorrowmere: [216, 34], whitespires: [288, 30]
 };
 M.spot = id => { const k = String(id || "").replace(/^h:/, ""), h = C.HOLDINGS[k]; return h ? [h.x, h.y] : M.places[k] || null; };
 /* ================= sums ================= */

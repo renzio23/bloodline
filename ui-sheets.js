@@ -34,6 +34,7 @@ function findPeople(s) {
     const L = r.lord; if (!L || !L.name) continue; const where = C.HOLDINGS[id] ? C.HOLDINGS[id].name : id;
     add(L.name, r.liege === "you" ? `your sworn lord, ${where}` : `lord of ${where}${C.HOUSES[r.liege] ? `, sworn to ${HNm2(r.liege)}` : ""}`, r.liege === "you" ? go("court", "lords") : C.HOUSES[r.liege] ? `data-a="lore" data-h="${r.liege}"` : go("realm", "map"));
   }
+  if (window.BLA && s.realm) for (const k of BLA.wild(s)) add(C.PLACES[k].name.replace(/^the /, "The "), `${C.PLACES[k].kind.toLowerCase()}, ${C.PLACES[k].wild ? "beyond the Teeth" : C.PROVINCES[C.PLACES[k].prov].short}`, `data-a="place" data-id="${k}"`);   // v7.0.0
   for (const [h, H] of Object.entries((s.realm && s.realm.houses) || {})) {
     for (const f of H.fam || []) if (!f.dead) add(f.name, `${f.role || "kin"}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
     for (const [k, p] of Object.entries(H.staff || {})) if (p && p.name && !p.dead) add(p.name, `${k === "arms" ? "master-at-arms" : k}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
@@ -368,6 +369,8 @@ function renderSheet(name) {
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);
+  else if (name === "place") h = sheetPlace(s);
+  else if (name === "which") h = sheetWhich(s);
   sh.innerHTML = `<div class="wrap fade"><div class="pop">${popBar(h)}${h}</div></div>`; sh.hidden = false; lockScroll();
 }
 function renderPick(s) {
