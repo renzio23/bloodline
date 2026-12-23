@@ -10,7 +10,7 @@
 "use strict";
 const BLP = G.BLP, K = BLP.K, P = BLP.P = {}, MB = 1048576, KEY = "bl-paint";
 // kind → { files, limit: ms of work before it counts as slow, group, ratio, seed(facts) }. The art file adds draw(T, facts, W, H, o) with P.art
-P.kinds = { weapon: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, arms: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, steel: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 1600 }, gear: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 500 }, land: { pace: 1.8, files: ["art-seats.js", "art-land.js"], limit: 1200, group: "map", flush: 1 } };
+P.kinds = { weapon: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, arms: { files: ["art-arms.js", "art-smith.js"], limit: 700 }, steel: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 1600 }, gear: { files: ["art-arms.js", "art-smith.js", "art-steel.js"], limit: 500 }, land: { pace: 2.2, files: ["art-seats.js", "art-land.js"], limit: 1200, group: "map", flush: 20 }, ground: { pace: 1.2, files: ["art-seats.js", "art-land.js", "art-ground.js"], limit: 1500, flush: 8 } };
 P.art = (kind, draw) => { P.kinds[kind].draw = draw; };
 P.files = {};   // art file → promise
 P.budget = 10; P.keep = 64 * MB; P.keepMap = 40 * MB; P.most = 16e6;
@@ -71,7 +71,7 @@ function tick() {
   frame = 0; if (!job && (queue.length || later.length && !lt)) { const w = job = queue.shift() || next(); if (!w) return; if (!w.D.draw || w.D.files && !w.D.ready) { w.wait = 1; P.need(w.D.files).then(() => { w.D.ready = 1; w.wait = 0; go(); }, () => fail(w)); } }
   const w = job; if (!w || w.wait) return;
   try {
-    if (!w.work) { if (!w.D.draw) throw new Error("no painter for " + w.A.kind); w.c = document.createElement("canvas"); w.c.width = w.W; w.c.height = w.H; w.ms = 0; w.work = K.work(w.c.getContext("2d", { willReadFrequently: !!w.D.flush }), w.D.draw, w.A.facts, w.W, w.H, { seed: w.D.seed ? w.D.seed(w.A.facts) : 11, q: w.L === 1 ? 0.6 : 1, lite: w.L === 1, flush: w.D.flush, r: w.W / Math.max(1, w.W / (G.devicePixelRatio || 1)) }); }
+    if (!w.work) { if (!w.D.draw) throw new Error("no painter for " + w.A.kind); w.c = document.createElement("canvas"); w.c.width = w.W; w.c.height = w.H; w.ms = 0; w.work = K.work(w.c.getContext("2d", { willReadFrequently: !!w.D.flush }), w.D.draw, w.A.facts, w.W, w.H, { seed: w.D.seed ? w.D.seed(w.A.facts) : 11, q: w.L === 1 ? 0.6 : 1, lite: w.L === 1, flush: w.D.flush, r: w.W / Math.max(1, w.W / (G.devicePixelRatio || 1)) }); if (w.D.flush) { w.c.getContext("2d").getImageData(0, 0, 1, 1); return go(); } }   // the bare canvas is a step of its own
     const t0 = performance.now(), more = w.work.step(t0 + Math.min(P.budget, w.ahead ? 6 : 99) * (w.D.pace || 1)), t = performance.now() - t0; w.ms += t; if (!w.ahead) { st.steps++; st.busy += t; } if (t > st.longest) { st.longest = t; st.at = w.A.kind; } w.top = Math.max(w.top || 0, t);
     if (!more) { job = null; st[w.ahead ? "ahead" : "done"]++; st.last = { kind: w.A.kind, ms: Math.round(w.ms), marks: w.work.marks(), W: w.W, H: w.H }; store(w.k, w.c, w.D.group); for (const el of document.querySelectorAll(`[data-p="${w.A.key || w.k.split("@")[0]}"]`)) { const v = wanted(el); if (v && v.k === w.k) place(el, w.k, w.c); } timed(w); if (P.onDone) P.onDone(w); }
   } catch (e) { fail(w, e); }
