@@ -318,7 +318,7 @@ function botPledge(s, smart) { if (!BL.gcOn || process.env.NOGC || s.pending || 
 function botLand(s, smart, way) {
   if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
   if (!way) { if (Math.random() < 0.35) { BL.landGo(s, pickR(W).k); resolvePending(s, smart); } return; }
-  const order = { family: ["family"], wed: ["family"], village: ["village"], lists: ["lists", "trouble", "family", "beast"], debt: ["debt"], ask: ["ask", "debt", "trouble", "family", "beast", "village"], any: ["ask", "village", "family", "trouble", "debt", "lists", "beast"] }[way] || [way], w = order.map(k => W.find(x => x.k === k)).find(Boolean); if (!w) return;
+  const order = { family: ["family"], wed: ["family"], village: ["village"], lists: ["lists", "trouble", "beast"], debt: ["debt"], ask: ["ask", "debt", "trouble", "family", "beast", "village"], any: ["ask", "village", "family", "trouble", "debt", "lists", "beast"] }[way] || [way], w = order.map(k => W.find(x => x.k === k)).find(Boolean); if (!w) return;
   BL.landGo(s, w.k); let g = 0;
   while (s.pending && s.pending.type === "event" && /^(land|ty)_/.test(s.pending.id) && g++ < 40) { const p = s.pending; if (p.result != null) { BL.eventContinue(s); continue; } if (p.id === "land_given") break; const ok = p.choices.filter(c => c.ok && !(process.env.DARK === "0" && DARKPICK.test(c.t)));
     let P = LANDPICK[p.id] || [/./]; if (way === "wed" && p.id === "land_family") P = [/to marry/, /Walk the walls/, /Mend it/].concat(P); if (way === "debt") { if (p.id === "land_note") P = [/I'd take/, /Keep it/]; if (p.id === "land_debt") P = [/Buy/, /Look at/, /Leave/]; } if (process.env.DARK === "1") P = [DARKPICK].concat(P);
