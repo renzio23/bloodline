@@ -234,7 +234,7 @@ C.HABITS = {
   spoils: { name: "Spoils", opts: { share: { name: "Share them", bond: 1.2, desc: "Costs about a tenth of your wages each season." }, fair: { name: "Fair shares", bond: 0 }, keep: { name: "Keep them", bond: -0.9, desc: "A little more gold. The men notice." } } },
   disc: { name: "Deserters", opts: { mercy: { name: "Mercy", bond: 0.8, desert: 1.15, desc: "Loved, but more men slip away." }, flog: { name: "The lash", bond: 0, desert: 1 }, hang: { name: "Hang them", bond: -1.5, desert: 0.8, desc: "Fear keeps the rest in line." } } }
 };
-const P = s => { if (!s.pop) s.pop = { fav: 50, bond: 0, table: "some", spoils: "fair", disc: "flog", ls: s.suspicion || 0 }; return s.pop; };
+const P = s => { if (!s.pop || typeof s.pop !== "object") s.pop = { fav: 50, bond: 0, table: "some", spoils: "fair", disc: "flog", ls: s.suspicion || 0 }; return s.pop; };
 BL.pop = P;
 function favour(s, n) { const p = P(s); p.fav = clamp(p.fav + n, 0, 100); }
 BL.favour = favour;

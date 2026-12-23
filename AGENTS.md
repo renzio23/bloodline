@@ -58,7 +58,7 @@ If your checkout isn't `development` (Codex may start on a branch called `work`)
 
 ## Testing by risk
 - Words or spacing: that screen's phone test plus `LENGTH_SAVES=v1.1.0-2 node tests/length.js`.
-- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`, `closeout.js`, `coin.js`, `works.js`, `promises.js`, `service.js`, `wars.js`, `command.js`, and since 5.4 one per module: `council life accounts hierarch royal locals kin echoes cases retold rites`; since 5.5 `lent north shade steel home summon`; since 5.7 `plain`; since 6.0 `standing region`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
+- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`, `closeout.js`, `coin.js`, `works.js`, `promises.js`, `service.js`, `wars.js`, `command.js`, and since 5.4 one per module: `council life accounts hierarch royal locals kin echoes cases retold rites`; since 5.5 `lent north shade steel home summon`; since 5.7 `plain`; since 6.0 `standing region cause`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
 - Time, death, succession, money, war or save format: add `node tools/play.js saves saves`, `fuzz 40`, and the matching sim.
 - Release candidate only: `sh tools/gate.sh talecheck` (since v5.2.0 it includes every rule test above). Read each log; "gate done" prints even after a failure.
 - A failure widens testing around it. A clean result isn't repeated.

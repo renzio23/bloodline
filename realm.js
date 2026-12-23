@@ -265,7 +265,7 @@ function loseHolding(s, id, h, text) {
   s.realm.houses[h].weary = Math.max(0, s.realm.houses[h].weary - 2);
   s.stop = s.stop || "war";
 }
-BL.loseHolding = loseHolding;
+BL.loseHolding = loseHolding; BL.genLord = genLord;
 
 /* ================= calling the banners ================= */
 BL.muster = function (s) {

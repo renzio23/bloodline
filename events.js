@@ -33,7 +33,7 @@ const ORIGIN_TEXT = {
 ev({ id: "witch_hunter", once: 1, when: s => O(s) === "witch" && s.turn >= 4, w: 3, title: "Morwen's old enemy",
   text: "\"A witch-hunter called Gideon Marsh burned my sister forty years ago,\" Morwen says. \"He's old now, and he's in {town}. I'd like him dead before I am.\"",
   choices: [
-    { t: "Kill him for her", hint: "A fight, and a debt repaid.", go(s, h) { h.fight(s, "inquisitor", 0.75, "You find Gideon Marsh alone at evening prayer. He knows what you are the moment he sees you.", "witch_hunter"); return "You went looking for Gideon Marsh."; } },
+    { t: "Kill him for her", hint: "A fight, and a debt repaid.", go(s, h) { h.fight(s, "inquisitor", 0.75, "You find Gideon Marsh alone at evening prayer. He knows what you are the moment he sees you.", "witch_hunter", { unseen: 1 }); return "You went looking for Gideon Marsh."; } },
     { t: "Refuse", go(s, h) { h.bond(s, -15); return "Morwen says nothing for three days. Then she teaches you again, more coldly."; } }
   ],
   after(s, h, r) { if (r === "won") { h.bond(s, 25); return `Gideon Marsh is dead. Morwen weeps, then laughs. ${h.gain(s, { lore: 2, suspicion: 8 })}.`; } return "The old witch-hunter was stronger than he looked."; } });
@@ -141,7 +141,7 @@ ev({ id: "inquisitor", cd: 12, when: s => s.suspicion >= 60 && s.suspicion < 85,
   choices: [
     { t: "Donate generously to his order", hint: "100 gold.", req: s => s.gold < 100 ? "Needs 100 gold." : null, go(s, h) { return `Crane thanks you warmly and keeps watching. ${h.gain(s, { gold: -100, suspicion: -15 })}.`; } },
     { t: "Give him someone else", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.35 + st(s, "cunning") * 0.03)) { h.chron(s, "Fed the inquisitor a false trail; an innocent man hanged."); return `A charcoal-burner hangs for your crimes. ${h.gain(s, { suspicion: -22, infamy: 3 })}.`; } return `Crane sees through it, and smiles. ${h.gain(s, { suspicion: 10 })}.`; } },
-    { t: "Kill him on the road", hint: "He's no priest with a sword.", go(s, h) { h.fight(s, "inquisitor", 1.0, "You catch Matthias Crane on the {patronHold} road at dusk. He draws a blade blessed against things like you.", "inquisitor"); return "You went after the inquisitor."; } },
+    { t: "Kill him on the road", hint: "He's no priest with a sword.", go(s, h) { h.fight(s, "inquisitor", 1.0, "You catch Matthias Crane on the {patronHold} road at dusk. He draws a blade blessed against things like you.", "inquisitor", { unseen: 1 }); return "You went after the inquisitor."; } },
     { t: "Leave {town} for a season", go(s, h) { s.contracts = []; return `You take your band into the hills. ${h.gain(s, { suspicion: -10, renown: -2 })}.`; } }
   ],
   after(s, h, r) { if (r === "won") { s.flags.killedInquisitor = (s.flags.killedInquisitor || 0) + 1; h.chron(s, "Killed the inquisitor Matthias Crane.", true); return `Crane dies in the ditch. The Church will send another, angrier. ${h.gain(s, { suspicion: -12, infamy: 6 })}.`; } return `He let you live, which is worse. ${h.gain(s, { suspicion: 15 })}.`; } });
@@ -185,7 +185,7 @@ ev({ id: "hanged_man", cd: 6, when: s => O(s), w: 1.5, title: "The hanged man",
 ev({ id: "grave_robbers", cd: 10, when: s => O(s), w: 1.2, title: "Grave robbers on the Downs",
   text: "Grave robbers are digging into a barrow. They've already pulled up a dozen old dead.",
   choices: [
-    { t: "Kill them and keep the dead", go(s, h) { h.fight(s, "bandit", 1.1, "Their leader swings a spade at your head.", "grave_robbers"); return "You came down on the grave robbers."; } },
+    { t: "Kill them and keep the dead", go(s, h) { h.fight(s, "bandit", 1.1, "Their leader swings a spade at your head.", "grave_robbers", { unseen: 1 }); return "You came down on the grave robbers."; } },
     { t: "Scare them off", go(s, h) { return `They run. The old bones are yours. ${h.gain(s, { necro: 15 })}.`; } }
   ],
   after(s, h, r) { if (r !== "won") return "They got away with their spades and your pride."; const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(14, room)); s.hollow.skeleton += n; return `${n ? `${n} ${n === 1 ? "skeleton" : "skeletons"} for the Hollow` : "No room in the Hollow for them"}, and no one left to tell. ${h.gain(s, { necro: 30 })}.`; } });
@@ -205,7 +205,7 @@ ev({ id: "dead_whisper", cd: 14, when: s => root.BL.artRank(s) >= 2, w: 1, title
 ev({ id: "fen_lights", cd: 12, when: s => O(s) && s.turn >= 8, w: 1, title: "Lights in the fen",
   text: "Blue lights move across {fen} at night. Someone else is practising the art out there.",
   choices: [
-    { t: "Find them", go(s, h) { h.fight(s, "wight", 1.3, "You find a ring of stones and something that used to be a witch.", "fen_lights"); return "You went into the fen."; } },
+    { t: "Find them", go(s, h) { h.fight(s, "wight", 1.3, "You find a ring of stones and something that used to be a witch.", "fen_lights", { unseen: 1 }); return "You went into the fen."; } },
     { t: "Stay away", go: () => "Not your business. Yet." }
   ],
   after(s, h, r) { if (r === "won") return `Among the stones, a scorched notebook. ${h.gain(s, { lore: 2, necro: 25 })}.`; return "You barely got out of the fen."; } });
@@ -496,7 +496,7 @@ ev({ id: "rider_hunter", cd: 8, when: s => N(s).unlocked && N(s).trail >= 60, w:
   title: s => `Someone hunts ${N(s).name}`,
   text: s => `A witchfinder named Brother Cole has come to {region}. He isn't looking for a witch. He's looking for ${N(s).name}, and he's asking where certain people were on certain nights.`,
   choices: [
-    { t: "Ambush him at night", hint: "A fight. No witnesses, if you win.", go(s, h) { h.fight(s, "inquisitor", 1, "Brother Cole turns on the dark road, a blade already in his hand. He was expecting you.", "rider_hunter"); return ""; } },
+    { t: "Ambush him at night", hint: "A fight. No witnesses, if you win.", go(s, h) { h.fight(s, "inquisitor", 1, "Brother Cole turns on the dark road, a blade already in his hand. He was expecting you.", "rider_hunter", { unseen: 1 }); return ""; } },
     { t: "Feed him a false trail", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.3 + st(s, "cunning") * 0.03)) { N(s).trail = Math.max(0, N(s).trail - 20); return "Cole rides off after a carter in the next valley. -20 trail."; } N(s).trail = Math.min(100, N(s).trail + 10); return "Cole sees through it, and now he's looking harder. +10 trail."; } },
     { t: "Stay in for a while", go(s) { N(s).trail = Math.max(0, N(s).trail - 12); N(s).plan = null; return "The rider doesn't ride. Cole grows bored. -12 trail."; } }
   ],
