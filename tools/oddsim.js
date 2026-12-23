@@ -54,7 +54,7 @@ for (const t of [0.5, 0.8, 1, 1.3, 2]) {
       tr.men = Math.max(10, Math.round(pre.mine / 0.9 / t)); const a = BL.campaignOdds(s, o);
       BL.sendCampaign(s, o); s.report = []; BL.realmSeason(s);
       const nm = R.hold[lord].lord && R.hold[lord].lord.name, rep = s.report.join(" | ");
-      const w = new RegExp(`Dispatch from ${nm}: victory over`).test(rep), l = new RegExp(`Dispatch from ${nm}: beaten at`).test(rep);
+      const w = new RegExp(`Dispatch from ${nm}: victory over`).test(rep), l = new RegExp(`Dispatch from ${nm}: beaten (at|by)`).test(rep);
       if (!w && !l) continue; shown += a.win; won += w ? 100 : 0; n++;
     }
   }

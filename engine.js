@@ -79,7 +79,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 
 /* ---------- logging ---------- */
 const tidy = t => t.replace(/([.!?]["']?) \.(?=\s|$)/g, "$1").replace(/: \.(?=\s|$)/g, ": nothing.");   // v5.5.0: a gain of nothing left a full stop on its own
-const say = (s, t) => { s.report.push(typeof t === "string" ? tidy(t.replace(/\b(the|a|an) \1\b/gi, "$1")) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
+const say = (s, t) => { s.report.push(typeof t === "string" ? tidy(t.replace(/\b(the|a|an) \1\b/gi, "$1")).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 

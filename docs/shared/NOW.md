@@ -15,6 +15,8 @@ since: 2026-12-23T05:53Z
 2. **Gate 2**, before any game code is changed by the session that plays it: five reigns (as in `GATES.md`), eight seasons each, tapped on the real screens at 390 px. Then mend what it finds, tick E7.
 3. Stage F.
 
+**Turn 4 so far:** phone suites passed; Gate 2 played (five reigns, all alive, no empty season) and its faults mended (`tests/gate2.js`). Left of E7: write it up in `GATES.md`, `campaigns.js`, a second look at the changed screens.
+
 ## Last tests (23 Dec 2026)
 - 6.0 stage E at `5d3d6ad` (turn 4): all 40 rule tests; fuzz 80 + LORD 80 lives, 66 old saves, `talecheck 2`, 0 errors.
 - 6.0 stages D and E, up to `17e3bba` and the masons after it: all rule tests; `tests/pledge.js` 30; fuzz 80 + LORD 160 lives, 1 error, then 160 more, 0 errors; 66 old saves twice, 1 error each time. Both kinds of error are found, fixed and tested (`tests/region.js`, `tests/reign.js`): a house tied to yours by a child's match when you've no spouse, and a scene whose every answer costs more than you have; full phone suite on D (`2a5fe16`) passed after three fixes; `length` on 7 saves.

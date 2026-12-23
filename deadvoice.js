@@ -24,6 +24,9 @@ function favour(s, u, n) {
   return "";
 }
 
+// whose brother it is: one of your lords, the same one from the telling to the thanks (v6.0.0)
+const tipLord = (s, u) => { const sw = (BL.sworn ? BL.sworn(s) : []).filter(id => s.realm.hold[id].lord).sort(); if (!sw.length) return null; let h = s.turn; for (const ch of String(u.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return s.realm.hold[sw[h % sw.length]].lord; };
+
 const ASK = {
   grave: (u) => `"There's a grave with my name on it and nothing in it," ${u.name} says, from the dark under your hall. "Put a stone on it. A good one. I don't care what it says."`,
   haunt: (u) => `${u.name} wants to stand once more where ${u.kind === "fallen legend" ? "they were great" : "they lived"}, at night, where no one will see. "An hour," they say. "Then I'm yours again."`,
@@ -32,7 +35,7 @@ const ASK = {
 };
 const TELL = {
   coin: (u) => `"I buried a strongbox under a mill at ${pick0(u, ["Redford", "Ashford", "the Greywood", "Harrowgate"])} before the war that killed me," ${u.name} says. "Nobody else knows. Nobody else is alive."`,
-  lord: (u) => `"The lord at ${pick0(u, ["Talbrook", "Garrow", "the Downs", "Ashford"])} has a brother he says is dead," ${u.name} tells you. "He isn't. I put him in a cell for the old lord, forty years ago. Ask about him."`,
+  lord: (u, s) => `"${(L => L ? L.name : "The old lord of Harrowgate")(tipLord(s, u))} has a brother he says is dead," ${u.name} tells you. "He isn't. I put him in a cell for the old lord, forty years ago. Ask about him."`,
   old: (u) => `${u.name} talks for an hour about the First Dark, things no book in the realm remembers. Some of it might even be true.`
 };
 function pick0(u, L) { let h = 0; for (const ch of u.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return L[h % L.length]; }
@@ -73,11 +76,11 @@ ev({ id: "dv_feud", valid: s => !!byKey(s, dec(arg(s))) && !!byKey(s, dec(arg(s,
     { t: "Silence them both", hint: "Mana 15. Nobody wins.", req: s2 => s2.hero.mana < 15 ? "Needs 15 mana." : null, go(s2) { s2.hero.mana -= 15; return "You put your will on both of them until they kneel. They stop. They don't forgive it, either of them, but they stop."; } }]; } });
 
 ev({ id: "dv_tell", valid: s => !!byKey(s, dec(arg(s))) && !!TELL[arg(s, 1)], title: s => `${byKey(s, dec(arg(s))).name} remembers`,
-  text: s => TELL[arg(s, 1)](byKey(s, dec(arg(s)))),
+  text: s => TELL[arg(s, 1)](byKey(s, dec(arg(s))), s),
   choices: s => { const u = byKey(s, dec(arg(s))), k = arg(s, 1); return [
     { t: k === "coin" ? "Send someone to dig" : k === "lord" ? "Have your spymaster ask" : "Write it down", hint: k === "coin" ? "Gold, if it's still there." : k === "lord" ? "A lord's secret is worth something." : "Lore.",
       go(s2, h) { if (k === "coin") { const g = ri(s2, 120, 400); if (chance(s2, 0.75)) { s2.gold += g; return `It's there, rusted shut, heavy. +${g} gold. ${favour(s2, u, 4)}`; } return `There's a mill, and a hole, and nothing in it. Someone got there first, years ago.`; }
-        if (k === "lord") { const sw = BL.sworn ? BL.sworn(s2) : []; if (sw.length) { const L = s2.realm.hold[pick(s2, sw)].lord; L.op = clamp((L.op || 50) + 8, 0, 100); return `Your spymaster finds the brother, old and half-blind, and brings him home to his family. ${L.name} doesn't ask how you knew, and is grateful anyway (opinion +8).`; } s2.renown += 3; return "The brother is found, and the story gets around. +3 renown."; }
+        if (k === "lord") { const L = tipLord(s2, u); if (L) { L.op = clamp((L.op || 50) + 8, 0, 100); return `Your spymaster finds the brother, old and half-blind, and brings him home to his family. ${L.name} doesn't ask how you knew, and is grateful anyway (opinion +8).`; } s2.renown += 3; return "The brother is found, and the story gets around. +3 renown."; }
         X.addNecro(s2, 25); return `You fill half a book with it. Necromancy +25.`; } },
     { t: "Let it lie", go() { return "Some things the dead should keep."; } }]; } });
 

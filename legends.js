@@ -137,7 +137,7 @@ ev({ id: "legend_free", manual: 1, valid: s => { const l = (s.legends || []).fin
   title: "A legend without a lord",
   text: s => { const l = s.legends.find(x => x.id === s.legendOffer); return `${l.name}, ${l.epithet}${l.deed ? `, the knight who ${l.deed}` : ""}, has no oath to keep any more. ${l.sex === "f" ? "She" : "He"} is ${BL.legendAge(s, l)}${BL.legendAge(s, l) >= 45 ? ", slower than once," : ""} and still better than anyone you have. Half the realm is sending letters.`; },
   choices: [
-    { t: "Offer a seat among your Pillars", hint: "A legend at your side: renown, and the people love it.", req: s => s.court && BL.wallSeats(s) > s.court.wall.length ? null : "Your Pillars have no open seat.", go(s) { const l = s.legends.find(x => x.id === s.legendOffer); s.legendOffer = null;
+    { t: "Offer a seat among your Pillars", hint: s => `A legend at your side: renown, and the people love it. ${s.renown >= 300 ? "Four in five would say yes to you" : "It's about even: there are older friends with better offers"}.`, req: s => s.court && BL.wallSeats(s) > s.court.wall.length ? null : "Your Pillars have no open seat.", go(s) { const l = s.legends.find(x => x.id === s.legendOffer); s.legendOffer = null;
       if (!chance(s, s.renown >= 300 ? 0.8 : 0.55)) { l.at = "gone"; l.alive = 0; return `${l.name} goes to someone else, or nowhere: there were older friends with better offers.`; }
       return joinWall(s, l, `${l.name} rides in with one squire and an old horse, and kneels.`); } },
     { t: "Let them go", go(s) { const l = s.legends.find(x => x.id === s.legendOffer); s.legendOffer = null; if (l) { l.alive = 0; l.at = "gone"; } return "They ride away to a quiet hall somewhere, and the realm forgets them slowly."; } }
