@@ -107,7 +107,7 @@ function signsOver(s, id, x, y) {
   if (L.includes("ally")) m += `<circle cx="${x - 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#0b0a0d" stroke-width="2"/><circle cx="${x + 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#0b0a0d" stroke-width="2"/><circle cx="${x - 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#8fd19a" stroke-width=".9"/><circle cx="${x + 1.7}" cy="${y - 12.5}" r="2.3" fill="none" stroke="#8fd19a" stroke-width=".9"/>`;
   return m ? `<g pointer-events="none" data-sign="${L.join(" ")}">${m}</g>` : "";
 }
-const wideArt = s => { const L = wideSigns(s); return (L.includes("rocks") ? `<g pointer-events="none" data-sign="rocks"><path d="M205,66 l3,-4.4 l3.4,1 l2.2,-3.2 l3.6,1.6 l1.4,5z" fill="#8a828e" stroke="#141217" stroke-width=".7" stroke-linejoin="round"/><path d="M209,66 l1.4,-2 M214,66 l.4,-2.8" stroke="#3c3740" stroke-width=".6"/></g>` : "") + (L.includes("light") ? `<g pointer-events="none" data-sign="light"><circle cx="264" cy="42" r="5" fill="#ffd98a" opacity=".16"/><path d="M262.9,46 v-3.4 h2.2 v3.4z" fill="#4a4550"/><circle cx="264" cy="41.6" r="1.25" fill="#ffd98a"/></g>` : ""); };
+const wideArt = s => { const L = wideSigns(s); return (L.includes("rocks") ? `<g pointer-events="none" data-sign="rocks"><path d="M115,66 l3,-4.4 l3.4,1 l2.2,-3.2 l3.6,1.6 l1.4,5z" fill="#8a828e" stroke="#141217" stroke-width=".7" stroke-linejoin="round"/><path d="M119,66 l1.4,-2 M124,66 l.4,-2.8" stroke="#3c3740" stroke-width=".6"/></g>` : "") + (L.includes("light") ? `<g pointer-events="none" data-sign="light"><circle cx="264" cy="42" r="5" fill="#ffd98a" opacity=".16"/><path d="M262.9,46 v-3.4 h2.2 v3.4z" fill="#4a4550"/><circle cx="264" cy="41.6" r="1.25" fill="#ffd98a"/></g>` : ""); };
 function realm(s, sel, focus, highlights) {
   const R = s.realm, you = youColor(s), G = geo();
   const teeth = [[40, 70], [150, 62], [300, 55], [335, 80]];
@@ -512,5 +512,5 @@ function startReplays(s, motion) {
 }
 function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }
 function replayAgain(id) { delete RP.done[id]; }
-window.BLM = { realm, signKey, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
+window.BLM = { realm, signKey, holdSigns, wideSigns, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
 })();

@@ -118,7 +118,7 @@ K.work = (ctx, draw, facts, W, H, o = {}) => {
   return { T, get done() { return !!done; }, marks: () => T.n,
     step(until) { do { if (i < L.length) { L[i++](ctx); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
       if (!begun) { begun = 1; const g = draw(T, facts, W, H, o); gen = g && typeof g.next === "function" ? g : null; if (!gen && !L.length) done = 1; } else if (gen) { if (gen.next().done) gen = null; } else done = 1;
-    } while (!done && now() < until); return !done; } };
+    } while (!done && now() < until); if (o.flush) ctx.getImageData(0, 0, 1, 1); return !done; } };   // flush: a browser may save marks up and paint them all at once, later, in one long wait. Reading a point makes it paint them now
 };
 K.all = (ctx, draw, facts, W, H, o) => { const w = K.work(ctx, draw, facts, W, H, o); while (w.step(Infinity)); return w; };   // at one go: small icons, and tests
 if (typeof module !== "undefined" && module.exports) module.exports = BLP;

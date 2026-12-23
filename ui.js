@@ -849,11 +849,11 @@ function portalPickers() {
 }
 function render() {
   const last=$("#atlas");
-  if(last)V.atlasPos=[last.scrollLeft,last.scrollTop];
+  if(last)V.atlasPos=[last.scrollLeft,last.scrollTop]; if(window.BLA)BLA.leave();
   renderAll();
   const next=$("#atlas");
-  if(next&&V.atlasPos)next.scrollTo(...V.atlasPos);
-   PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
+  if(next&&V.atlasPos&&!next.classList.contains("painted"))next.scrollTo(...V.atlasPos); if(window.BLA)BLA.mount();
+   PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -906,7 +906,8 @@ let lastTap = { t: 0, x: 0, y: 0, k: "" }, byTouch = false;
 document.addEventListener("pointerdown", e => { byTouch = e.pointerType === "touch"; }, true);
 const tapTwice = (e, el) => { const k = JSON.stringify(Object.assign({}, el.dataset)), n = Date.now(), L = lastTap, stray = byTouch && e.isTrusted && n - L.t < 350 && Math.abs(e.clientX - L.x) < 32 && Math.abs(e.clientY - L.y) < 32 && k !== L.k; if (!stray) lastTap = { t: n, x: e.clientX, y: e.clientY, k }; return stray; };
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+  let el = e.target.closest("[data-a]"); const at = (e.clientX || e.clientY) && e.target.closest("#atlas.painted .over") ? BLA.pick(e.clientX, e.clientY) : null;   // v7.0.0: on the painted map a finger gets the nearest place
+  if (at) { const q = document.createElement("i"); Object.assign(q.dataset, { a: at.a, ...at.d }); el = q; } if (!el || el.disabled) return;
   if (tapTwice(e, el)) return;
   const a = el.dataset.a, d = el.dataset;
   SFX.ready();
@@ -954,7 +955,7 @@ document.addEventListener("change", e => {
 // v1.3.4: the create screen remembers the last name you used
 function lastName() { try { return localStorage.getItem("bl-lastname") || ""; } catch (e) { return ""; } }
 function newLife() { V.screen = "create"; V.create = { bg: null, name: lastName(), sex: "m" }; V.sheet = null; render(); window.scrollTo(0, 0); }
-function startGame(s) { S = s; V.regn=V.mention=V.chronQuery=""; V.lens="realm"; V.keepId=V.prov=V.atlasPos=null; V.atlas=1; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
+function startGame(s) { S = s; V.regn=V.mention=V.chronQuery=""; V.lens=null; if(window.BLA)BLA.reset(); V.keepId=V.prov=V.atlasPos=null; V.atlas=1; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
 function importSave(txt) {
   try { const s = BL.load(txt.trim()); startGame(s); toast("Save imported."); } catch (err) { toast("That isn't a Bloodline save."); }
 }
@@ -1208,6 +1209,8 @@ function handle(a, d, el) {
     case "words": V.house.words = d.w; rerender(true); return;
     // v0.2a: the realm
     case "lens": V.lens=d.k;rerender(true);return;
+    case "place": { V.placeBack = V.sheet && V.sheet !== "place" && V.sheet !== "which" ? V.sheet : null; V.placeId = BL.markPlace(d.id); V.sheet = "place"; SFX.click(); rerender(); return; }   // v7.0.0: a wild place, or what happened at a keep
+    case "which": V.which = d.ids; V.sheet = "which"; SFX.click(); rerender(); return;
     case "atlas": V.atlas=+d.z;rerender(true);return;
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;

@@ -1,7 +1,7 @@
 #!/bin/sh
 # v7.0.0: every rule test, four at a time (the box has four cores). usage: sh tools/rules.sh [names]   prints only what failed, then a count
 cd "$(dirname "$0")/.." || exit 1
-ALL="decisions land lineage ultimate closeout coin works promises service wars command council life accounts hierarch royal locals kin echoes cases retold rites lent north shade steel home summon plain standing region cause grants reign lists hearth pledge gate2 review6 nextinline family facts"
+ALL="decisions land lineage ultimate closeout coin works promises service wars command council life accounts hierarch royal locals kin echoes cases retold rites lent north shade steel home summon plain standing region cause grants reign lists hearth pledge gate2 review6 nextinline family facts marks"
 D=$(mktemp -d); T0=$(date +%s); N="${*:-$ALL}"
 echo $N | tr ' ' '\n' | xargs -P "${JOBS:-4}" -I{} sh -c "node tests/{}.js > $D/{}.log 2>&1 || echo {} >> $D/failed"
 for t in $(cat "$D/failed" 2>/dev/null); do echo "FAIL $t"; grep -iE 'fail|not ok|Error' "$D/$t.log" | head -5; tail -n2 "$D/$t.log"; done

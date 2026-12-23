@@ -173,6 +173,14 @@ function sheetKeep(s) {
     ${mine && s.title >= 4 ? rentHtml(s, id) : ""}${sieged ? `<div style="margin-top:12px">${siegeCard(s)}</div>` : ""}<h3 class="sub" style="margin-top:12px">${mine ? "If it were besieged" : sieged ? "The keep" : "If you besieged it"}</h3><dl class="kv"><dt>Walls</dt><dd>${esc(C.WALLS[BL.wallsOf(s, id)].name)}</dd>${TR ? `<dt>${esc(TR.name)}</dt><dd class="small">${esc(TR.desc)}</dd>` : ""}<dt>Holds out</dt><dd>~${BL.holdout(s, id)} seasons</dd>${D ? `<dt>Defenders</dt><dd>~${fmt(D.field)} in the field, ~${fmt(D.gar)} on the walls</dd>` : L ? `<dt>Defenders</dt><dd>${esc(L.name.replace(/^(Lord|Lady) /, ""))}'s own ~${fmt(Math.round(r.levy * 0.85))} men, ~${fmt(Math.max(40 * BL.wallsOf(s, id), Math.round(r.levy * 0.25)))} on the walls</dd>` : `<dt>Garrison</dt><dd>${fmt(r.gar || 0)} men${r.cast ? `, under ${esc(r.cast.name)}` : ""}</dd>`}</dl>
     ${fallen&&!sieged?"":acts.length ? `<h3 class="sub" style="margin-top:12px">What you can do</h3>${acts.join("")}` : `<p class="small muted" style="margin-top:10px">Nothing you can do here yet.</p>`}${back}`;
 }
+/* v7.0.0: a wild place, or what happened somewhere: the map's small stones, and the four places beyond the Teeth */
+const markRow = (s, m) => { const T = BL.markText(s, m), b = T.kept && s.battles.find(x => x.id === T.kept); return `<div class="co" data-mk="${m.k}"><div class="top"><b>${esc(T.t)}</b>${T.r ? `<span class="pill ${T.r === "won" ? "good" : "bad"}">${T.r === "won" ? "Won" : "Lost"}</span>` : ""}</div><p class="small" style="margin:2px 0 0">${T.L.map(esc).join(" ")}</p><p class="tiny dim" style="margin:3px 0 0">${esc(T.d)}</p>${b ? batRow(s, b).replace(/<summary([^>]*)>[\s\S]*?<\/summary>/, "<summary$1><b>See the battle again</b></summary>") : ""}</div>`; };
+function sheetPlace(s) {
+  const id = V.placeId, H = C.HOLDINGS[id], P = C.PLACES[id] || H, L = BL.marksAt(s, id), back = `<button class="btn center" data-a="${V.placeBack ? "sheet" : "close"}" ${V.placeBack ? `data-s="${V.placeBack}"` : ""} style="margin-top:12px"><b>Back</b></button>`; if (!P) return `<h2>Unknown</h2>${back}`;
+  const beasts = H ? [] : Object.keys(C.CREATURES).filter(k => C.CREATURES[k].place === id && s.lairs && s.lairs[k]);
+  return `<h2>${esc(cap1(P.name.replace(/^the /, "The ")))}</h2>${H ? "" : `<p class="small muted" style="margin:0 0 8px">${esc(P.kind)}${P.prov ? ` · ${esc(C.PROVINCES[P.prov].short)}` : ""}. ${esc(P.desc)}</p>${beasts.map(k => `<p class="small" style="margin:0 0 6px">${esc(cap1(C.CREATURES[k].name))}: ${s.lairs[k] === 2 ? "slain" : "lairs here"}.</p>`).join("")}`}${L.length ? `<div class="card"><h2>What happened here</h2>${L.map(m => markRow(s, m)).join("")}</div>` : ""}${H ? `<button class="btn" data-a="keep" data-id="${id}"><b>Everything about ${esc(HNm(id))}</b></button>` : ""}${back}`;
+}
+function sheetWhich(s) { return `<h2>Which one?</h2>${String(V.which || "").split(",").map(x => { const [a, id] = x.split(":"), P = C.HOLDINGS[id] || C.PLACES[id]; return P ? `<button class="btn" data-a="${a}" data-id="${id}"><b>${esc(a === "place" && C.HOLDINGS[id] ? `What happened at ${HNm(id)}` : cap1(P.name.replace(/^the /, "The ")))}</b></button>` : ""; }).join("")}<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; }
 // v6.0.0: a family that used to be the royal house isn't described as if it still were
 const houseDesc = (s, k) => C.HOUSES[k].crown && s.crown && s.crown.house && s.crown.house !== k ? "The old royal house. They still turn round when somebody says \"Your Grace\"." : C.HOUSES[k].desc;
 /* v2.1.0 (2.0 plan, phase 2): a keep's rent as one visible sum: base x each named factor that isn't x1 */
@@ -220,7 +228,7 @@ function atlasFacts(s,lens) {
   return rows.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
 }
 function lensPanel(rows,lens) {
-  if(lens==="realm")return "";
+  if(lens==="realm"||lens==="land")return "";
   const explanation=lens==="front"?"Active wars and warnings":lens==="rent"?"Rents before upkeep":"Oaths, family and foundations";
   return `<details class="insights" open><summary>${explanation} · ${rows.length}</summary>${rows.length?more("atlas-"+lens,rows.map(row=>`<button class="btn" data-a="keep" data-id="${row.id}"><b>${esc(row.name)}</b><span>${esc(row.detail)}</span></button>`),3):"No matching holdings yet."}</details>`;
 }
@@ -233,12 +241,12 @@ function tabRealm(s) {
   const R = s.realm, sel = V.prov || (s.title >= 4 && BL.mineAll(s).length ? C.HOLDINGS[BL.mineAll(s)[0]].prov : BL.start(s).prov), P = C.PROVINCES[sel], own = BL.provOwner(s, sel);
   const lairName = k => C.CREATURES[k].name;
   const B = { north: "", trade: "", houses: "", news: "" };
-  const lens=V.lens||"realm", rows=atlasFacts(s,lens);
-  let h = `<div class="card" style="padding:10px"><div class="atlasbar">${[1,1.6,2.4].map(z=>`<button class="chip" data-a="atlas" data-z="${z}" aria-pressed="${(V.atlas||1)===z}">${z===1?"Fit":z+"×"}</button>`).join("")}<span>${BL.provincesHeld(s).length}/8 provinces</span></div>
-    <div class="lenses">${Object.entries({realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"}).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>
-    <div id="atlas" class="${(V.atlas||1)===1?"fit":""}"><div style="width:${(V.atlas||1)*100}%">${window.BLM.realm(s,sel,V.keepId,lens==="realm"?null:new Set(rows.map(r=>r.id)))}</div></div>
+  const paint=!!(window.BLA&&BLA.on()), Z=paint?BLA.ZOOMS:[1,1.6,2.4], z=Z.includes(V.atlas)?V.atlas:1, lens=V.lens&&(paint||V.lens!=="land")?V.lens:paint?"land":"realm", rows=atlasFacts(s,lens), lit=lens==="realm"||lens==="land"?null:new Set(rows.map(r=>r.id));   // v7.0.0: painted (atlas.js), or the drawn map
+  let h = `<div class="card" style="padding:10px"><div class="atlasbar">${Z.map(q=>`<button class="chip" data-a="atlas" data-z="${q}" aria-pressed="${z===q}">${q===1?"Fit":q+"×"}</button>`).join("")}<span>${BL.provincesHeld(s).length}/8 provinces</span></div>
+    <div class="lenses">${Object.entries({...(paint?{land:"Land"}:{}),realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"}).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>
+    ${paint?BLA.html(s,sel,V.keepId,lens,lit,z):`<div id="atlas" class="${z===1?"fit":""}"><div style="width:${z*100}%">${window.BLM.realm(s,sel,V.keepId,lit)}</div></div>`}
     ${lensPanel(rows,lens)}<div class="legend">${Object.keys(C.HOUSES).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
-    <p class="tiny dim" style="margin:6px 0 0">Gold rings show direct rule (solid) or sworn lords (dashed). Tap a keep or choose its province. A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine.${(L => L.length ? ` Drawn on it now: ${esc(L.join(", "))}.` : "")(window.BLM.signKey ? window.BLM.signKey(s) : [])}</p></div>`;
+    <p class="tiny dim" style="margin:6px 0 0">Gold rings show direct rule (solid) or sworn lords (dashed). Tap a keep or choose its province. ${paint?"A crown marks a seat, ! is trouble, a red ring a siege. A small stone marks where something happened.":"A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine."}${(L => L.length ? ` Drawn on it now: ${esc(L.join(", "))}.` : "")(window.BLM.signKey ? window.BLM.signKey(s) : [])}</p></div>`;
   B.north += gloamCard(s) + wildsCard(s);
   const dispatch=BL.sealChoices(s).find(o=>/^(aid|ruin|tablet|road|approveRoad|revokeRoad|street|keys)/.test(o.key));
   if(dispatch&&B.north)B.north=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="North" data-subject="${esc(dispatch.group)}"><b>${esc(dispatch.group)}</b><span>Review dispatches</span></button>`+B.north; B.trade += tradeCard(s);
