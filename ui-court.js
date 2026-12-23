@@ -578,10 +578,10 @@ function pickDig(s) {
   ${s.origin ? `<button class="btn hollow" data-a="go" data-id="dig" data-o="dead" ${s.hero.mana >= 15 && s.hollow.skeleton ? "" : "disabled"}><b>Your dead, by night</b><span>15 mana. About 60%. No one sees.</span></button>` : ""}${close}`;
 }
 function pickGloam(s) {
-  const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, D = s.dark, B = BL.gloamAllies(s);
+  const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, D = s.dark, B = BL.gloamAllies(s), front = [BL.gcNext(s), ...BL.gloamFront(s)].find(id => id && !D.fallen.includes(id));   // v6.0.0: with a keep already lost, this used to take you to that keep
   const allies = B.units.reduce((a, u) => a + u.men, 0);
-  return `<h2>Fight ${esc(C.DARK_NAME)}</h2><p class="muted small">Its host: about ${fmt(D.host)}. Its army in the field is a part of that. You: ${fmt(BL.men(s))} men, and ${fmt(allies)} from ${D.warden ? "your banners and the council's houses" : B.units.some(u => u.name.startsWith("House ")) ? "your banners and the houses that believe in it" : "your banners"}.</p>
-  <button class="btn" data-a="go" data-id="gloam" data-o=""><b>March north</b><span>Meet its army in the field. Win, and it shrinks.</span></button>
+  return `<h2>Fight ${esc(C.DARK_NAME)}</h2><p class="muted small">Its host: about ${fmt(D.host)}. A fifth to a third of it is in the field, wherever you go. You: ${fmt(BL.men(s))} men, and ${fmt(allies)} from ${D.warden ? "your banners and the council's houses" : B.units.some(u => u.name.startsWith("House ")) ? "your banners and the houses that believe in it" : "your banners"}.</p>
+  ${front ? `<button class="btn" data-a="go" data-id="gloam" data-o="${front}"><b>March north</b><span>Meet its army on the road to ${esc(HNm(front))}. Win, and it shrinks.</span></button>` : ""}
   ${allBtn(s)}${D.fallen.map(id => `<button class="btn" data-a="go" data-id="gloam" data-o="${id}"><b>Take back ${esc(HNm(id))}</b><span>Win, and it's free.</span></button>`).join("")}${close}`;
 }
 function lordsCard(s) {

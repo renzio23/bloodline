@@ -294,7 +294,7 @@ ev({ id: "harvest_home", cd: 8, when: s => LAND(s) && s.season === 2 && s.realm.
 ev({ id: "blight_year", cd: 8, when: s => LAND(s) && s.realm.harvest <= 1, title: "Black ears in the wheat",
   text: "The blight has come. The ears are black and the villagers are boiling nettles. By midwinter they'll be eating the seed corn.",
   choices: [
-    { t: "Buy grain from the river lords", hint: s => `${fmt(g(s, 25))} gold.`, req: pay(s => g(s, 25)), go(s, h) { hop(s, "talbrook", 2); return `The barges come up the Kess. Nobody starves. ${h.gain(s, { gold: -g(s, 25), food: 120, renown: 2 })}.`; } },
+    { t: "Buy grain from the river lords", hint: s => `${fmt(g(s, 25))} gold.`, req: pay(s => g(s, 25)), go(s, h) { hop(s, "talbrook", 2); return `The barges come up ${BL.home(s).river}. Nobody starves. ${h.gain(s, { gold: -g(s, 25), food: 120, renown: 2 })}.`; } },
     { t: "Open your own stores", go(s, h) { return `Your granary empties and your villages live. ${h.gain(s, { food: -Math.min(s.food, 100), renown: 3 })}.`; } },
     { t: "Let them fend for themselves", go(s, h) { for (const id of direct(s)) scar(s, id, 0.05); h.chron(s, "Let the villages starve in the blight year."); return `They do, mostly. Some of them die doing it. ${h.gain(s, { infamy: 2 })}.`; } }
   ] });
