@@ -242,7 +242,7 @@ BL.courtSeason = function (s) {
   }
   for (const c of H(s).slice()) {
     const p = BL.heldWho(s, c); if (!p) { s.held = H(s).filter(x => x !== c); continue; }
-    if (!live(s, c.house)) { say(s, BL.freeCaptive(s, c, "their house fell") + ` House ${HN(c.house)} is gone, and its cells with it.`); continue; }
+    if (!live(s, c.house)) { const sw = BL.houseSworn(s, c.house); say(s, BL.freeCaptive(s, c, sw ? "their house knelt" : "their house fell") + (sw ? ` House ${HN(c.house)} kneels to you now, and its cells are open.` : ` House ${HN(c.house)} is gone, and its cells with it.`)); continue; }
     const r = R.hold[c.at];
     if (!r || r.liege !== c.house) {
       if (r && r.liege === "you") { say(s, `You hold ${hm(c.at)} now. ` + BL.freeCaptive(s, c, "you took the keep")); continue; }

@@ -81,7 +81,8 @@ const nid = s => s.intr.next++;
 const ilog = (s, t) => { s.intr.log.unshift(`${BL.date(s)}: ${t}`); s.intr.log = s.intr.log.slice(0, 14); };
 const church = (s, n) => { if (s.crown) s.crown.church.gift += n; };
 const lordsOp = (s, n) => { for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + n, 0, 100); };
-const houseLive = (s, h) => C.HOUSES[h] && BL.houseHoldings(s, h).length > 0;
+const houseLive = (s, h) => BL.houseVoice(s, h);   // v6.0.0: a house that knelt can still be spoken to, married into and watched
+const QUARREL = { discord: 1, incite: 1, rob: 1, raid: 1 };   // ...but it is no enemy of yours
 
 /* ================= marriage ================= */
 BL.spouse = s => s.intr && s.intr.spouse;
@@ -94,7 +95,7 @@ function newMatch(s, house, o = {}) {
   const sex = o.sex || (s.hero.sex === "f" ? "m" : "f"), T = Object.keys(C.SPOUSE_TRAITS).filter(t => t !== "dark" && t !== "giant");
   const traits = [pick(s, T)]; if (house === "vael" && chance(s, 0.7)) traits.push("dark"); else if (chance(s, 0.3)) { const t = pick(s, T); if (!traits.includes(t) && !(t === "cold" && traits.includes("gentle")) && !(t === "gentle" && traits.includes("cold"))) traits.push(t); }
   const H = C.HOUSES[house]; const surname = H ? H.name : o.surname;
-  const str = H ? BL.houseStrength(s, house) : 0;
+  const str = H ? BL.houseMen(s, house) : 0;
   return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${surname}`, sex, age: ri(s, 17, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
     dowry: H ? Math.round(150 + str * 0.012) : 60, bond: ri(s, 25, 45), knows: 0, known: [] }, o);
 }
@@ -236,7 +237,7 @@ function opSkill(s, ref) { const o = BL.operatives(s, "spy").concat(BL.operative
 BL.missionTargets = function (s, type) {
   const M = C.MISSIONS[type], R = s.realm, out = [];
   const houses = Object.keys(C.HOUSES).filter(h => houseLive(s, h));
-  if (M.tgt === "house") for (const h of houses) out.push({ key: "h:" + h, name: `House ${HN(h)}`, house: h });
+  if (M.tgt === "house") for (const h of houses) if (!(QUARREL[type] && BL.houseSworn(s, h))) out.push({ key: "h:" + h, name: `House ${HN(h)}`, house: h });
   if (M.tgt === "holding") for (const id of BL.warTargets(s)) out.push({ key: "x:" + id, name: hm(id), house: R.hold[id].liege });
   if (M.tgt === "enemy") { for (const h of BL.atWar(s).filter(h => houseLive(s, h) && !(s.intr.sab[h] > s.turn - 4))) out.push({ key: "h:" + h, name: `House ${HN(h)}'s stores`, house: h }); if (s.siege) out.push({ key: "siege:" + s.siege.target, name: `The stores of ${hm(s.siege.target)}`, house: R.hold[s.siege.target].liege }); }
   if (M.tgt === "network") { for (const h of houses) if (!s.intr.net[h]) out.push({ key: "h:" + h, name: `House ${HN(h)}`, house: h }); if (!s.intr.net.church) out.push({ key: "church", name: `The Church at ${C.CHURCH.seat}`, house: "church" }); }
@@ -304,7 +305,7 @@ function resolveMission(s, m) {
     const [k, v] = m.key.split(":");
     switch (m.type) {
       case "spy": I.intel[h] = s.turn + 8; if (chance(s, 0.35)) I.secrets[h] = (I.secrets[h] || 0) + 1;
-        t = `${nm} is back from House ${HN(h)}: ${fmt(BL.houseStrength(s, h))} swords, opinion of you ${Math.round(R.houses[h].op)}${R.houses[h].war ? ", at war with you" : ""}.${I.secrets[h] ? " And something they'd pay to keep quiet." : ""}`; break;
+        t = `${nm} is back from House ${HN(h)}: ${fmt(BL.houseMen(s, h))} swords, opinion of you ${Math.round(R.houses[h].op)}${R.houses[h].war ? ", at war with you" : ""}.${I.secrets[h] ? " And something they'd pay to keep quiet." : ""}`; break;
       case "scout": I.scouted[v] = s.turn + 8; t = `${nm} walked the walls of ${hm(v)}: about ${fmt(BL.defenders(s, v).gar)} behind them, stores for a long siege or a short one. A siege there goes a season faster.`; break;
       case "envoy": { const cap2 = BL.isAlly(s, h) ? 60 : 40, before = R.houses[h].op; let n = 5 + Math.round((opSkill(s, m.ref) || { skill: 5 }).skill * 0.8);
         if (before >= cap2) { t = `${nm} was received politely at ${C.HOUSES[h].head}'s hall. Words won't carry House ${HN(h)} any further; deeds might.`; break; }

@@ -70,7 +70,7 @@ const roomFor = s => s.realm.standouts && s.realm.standouts.length < 4;
 function recruit(s, o, from) { const v = B.newCaptain(s, o); if (o.name) { v.name = o.name; v.sex = o.sex; } v.from = from; s.realm.standouts.push(v); return v; }
 const named = (z, ser) => { const sex = z % 3 ? "m" : "f"; return { sex, name: `${ser ? (sex === "f" ? "Dame " : "Ser ") : ""}${C.NAMES[sex][(z >>> 3) % C.NAMES[sex].length]}` }; };
 const calm = s => B.sworn(s).filter(id => !B.isFallen(s, id));
-const cold = s => Object.keys(C.HOUSES).filter(h => B.houseHoldings(s, h).length && !s.realm.houses[h].war && !B.crownHouse(s, h)).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op);
+const cold = s => B.voices(s).filter(h => !s.realm.houses[h].war && !B.crownHouse(s, h)).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op);
 const op = (s, h, n) => { s.realm.houses[h].op = clamp(s.realm.houses[h].op + n, -100, 100); }, lop = (L, n) => { L.op = clamp((L.op || 0) + n, 0, 100); };
 const SEC = ["has been skimming your tolls for years", "keeps a second family, and pays them well", "wrote to another house about changing sides", "had a brother who died on a hunt, and it was no accident", "owes the moneylenders more than the land is worth"];
 const secret = (s, z) => { const L = calm(s).filter(id => !B.lordSecrets(s).some(e => e.hold === id)); if (!L.length || !s.dep) return null; const id = L[z % L.length], l = LORD(s, id); return { id, l, put: s2 => { const t = `${l.name} ${SEC[(z >>> 4) % SEC.length]}.`; B.ledger(s2, { kind: "secret", hold: id, desc: t }); return t; } }; };

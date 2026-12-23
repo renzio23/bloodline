@@ -320,7 +320,7 @@ options.push((s,offer)=>{
   }
   if(!B.gloamActive(s)||a?.tide===d.tide)return;
   const ids=[...new Set([b?.compact,b?.carters,s.crown?.house,"garrow",...Object.keys(C.HOUSES)])];
-  const h=ids.find(k=>C.HOUSES[k]&&s.realm.houses[k]&&!s.realm.houses[k].war&&B.houseHoldings(s,k).length);
+  const h=ids.find(k=>C.HOUSES[k]&&s.realm.houses[k]&&!s.realm.houses[k].war&&B.houseVoice(s,k));
   if(!h)return;
   const w=s.realm.houses[h],remember=b?.carters===h,free=remember||b?.compact===h||w.op>=60||d.fallen.length>=2||b?.road?.done||b?.proof==="public";
   const deposit=free?0:200, amount=((b?.road?.done?600:300)+(remember?100:0))*(w.weary>=5?0.5:1);

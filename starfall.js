@@ -65,7 +65,7 @@ function theftSeason(s) {
 }
 function loseBlade(s, b) {
   const B = s.crown.blades[b]; if (!B) return;
-  const back = B.from && C.HOUSES[B.from] ? BL.houseHoldings(s, B.from)[0] : null;
+  const back = B.from && C.HOUSES[B.from] ? BL.houseKeeps(s, B.from)[0] : null;
   B.at = back || (B.from && s.realm && s.realm.hold[B.from] ? B.from : "lost"); B.from = null;
   if (s.hero.blade === b) s.hero.blade = BL.bladesAt(s, "you")[0] || null;
   chron(s, `${BL.bladeName(b)} was stolen from you.`, true);

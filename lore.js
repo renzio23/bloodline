@@ -148,12 +148,12 @@ function historySeason(s) {
 }
 
 /* ---------- what you can see: rough numbers, unless you have eyes in their hall ---------- */
-BL.houseIncome = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (BL.holdingGold ? BL.holdingGold(s, id) : HD(id).gold || 0), 0);
-BL.houseFood = (s, k) => BL.houseHoldings(s, k).reduce((a, id) => a + (BL.holdingFood ? BL.holdingFood(s, id) : 0), 0);
+BL.houseIncome = (s, k) => BL.houseKeeps(s, k).reduce((a, id) => a + (BL.holdingGold ? BL.holdingGold(s, id) : HD(id).gold || 0), 0);
+BL.houseFood = (s, k) => BL.houseKeeps(s, k).reduce((a, id) => a + (BL.holdingFood ? BL.holdingFood(s, id) : 0), 0);
 BL.houseKnown = (s, k) => { const W = s.realm.houses[k]; return !!(W && (W.dug > s.turn - 8 || W.op >= 60 || (s.intr && s.intr.spouse && s.intr.spouse.house === k))); };
 const rough = n => { if (n < 100) return "a handful"; const lo = Math.round(n * 0.8 / 500) * 500, hi = Math.round(n * 1.25 / 500) * 500; return `${fmt(Math.max(lo, 100))} to ${fmt(Math.max(hi, 500))}`; };
-BL.houseNumbers = (s, k) => { const m = BL.houseStrength(s, k), g = BL.houseIncome(s, k), ok = BL.houseKnown(s, k);
-  const f = BL.houseFood(s, k); return { known: ok, men: ok ? fmt(m) : rough(m), gold: ok ? fmt(g) : rough(g), food: ok ? fmt(f) : rough(f), lands: BL.houseHoldings(s, k).length }; };
+BL.houseNumbers = (s, k) => { const m = BL.houseMen(s, k), g = BL.houseIncome(s, k), ok = BL.houseKnown(s, k);
+  const f = BL.houseFood(s, k); return { known: ok, men: ok ? fmt(m) : rough(m), gold: ok ? fmt(g) : rough(g), food: ok ? fmt(f) : rough(f), lands: BL.houseKeeps(s, k).length }; };
 // your spymaster digs into a house: exact numbers for two years, and the lords who lean elsewhere
 BL.digHouse = function (s, k) {
   const K = s.court, W = s.realm.houses[k]; if (!K || !K.seats.spymaster) return "You have no spymaster.";
@@ -164,7 +164,7 @@ BL.digHouse = function (s, k) {
 };
 BL.leanKnown = (s, id) => { const r = s.realm.hold[id], W = r && s.realm.houses[r.liege]; return s.realm.lean && s.realm.lean[id] && W && W.dug != null ? s.realm.lean[id] : null; };
 // the realm knows of a blade only if a house holds it openly; blades you forged in secret never show
-BL.houseBlades = (s, k) => s.crown ? Object.keys(s.crown.blades).filter(b => !(C.BLADES[b] && C.BLADES[b].forged) && BL.houseHoldings(s, k).includes(s.crown.blades[b].at)) : [];
+BL.houseBlades = (s, k) => s.crown ? Object.keys(s.crown.blades).filter(b => !(C.BLADES[b] && C.BLADES[b].forged) && BL.houseKeeps(s, k).includes(s.crown.blades[b].at)) : [];
 
 const _ir = BL.initRealm;
 BL.initRealm = function (s) { for (const k in HEAD0) C.HOUSES[k].head = HEAD0[k]; const r = _ir.apply(this, arguments); initLore(s); return r; };

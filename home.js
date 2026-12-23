@@ -25,7 +25,7 @@ B.landless = s => !!(s.realm && s.title >= 4 && !B.mineAll(s).length);
 // whose door is open, and why: the same houses, on the same terms, as the privy seal offers
 B.sanctuary = function (s) {
   const a = EX(s), sp = B.spouse(s), kin = sp && !sp.dead && !sp.held ? sp.house : s.dyn && s.dyn.dowager ? s.dyn.dowager.house : null; if (!a) return [];
-  const L = Object.keys(C.HOUSES).filter(h => { const w = W(s, h); return h !== a.h && w && !w.war && B.houseHoldings(s, h).some(id => !B.isFallen(s, id)) && (h === kin || w.op >= 35); }).sort((x, y) => (y === kin) - (x === kin) || W(s, y).op - W(s, x).op).slice(0, 3);
+  const L = Object.keys(C.HOUSES).filter(h => { const w = W(s, h); return h !== a.h && w && !w.war && B.houseVoice(s, h) && B.houseKeeps(s, h).some(id => !B.isFallen(s, id)) && (h === kin || w.op >= 35); }).sort((x, y) => (y === kin) - (x === kin) || W(s, y).op - W(s, x).op).slice(0, 3);
   return L.map(h => ({ k: h, why: h === kin ? "your family's people" : `they think well of you (${Math.round(W(s, h).op)})` })).concat({ k: "camp" });
 };
 ev({ id: "hm_out", valid: s => B.landless(s) && !!EX(s) && !EX(s).host && !EX(s).refused, title: "Nothing with a door",

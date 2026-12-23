@@ -54,7 +54,7 @@ ev({ id: "hier_wants", wait: 1, valid: s => s.title >= 4 && !!s.crown && !open(s
 
 /* ================= a favour, called in ================= */
 B.hierFavours = function (s) {
-  const h = B.hier(s), no = open(s) ? "Not any more." : !h.owes ? "They owe you nothing yet." : "", L = [], foe = s.realm ? Object.keys(C.HOUSES).filter(x => B.houseHoldings(s, x).length && !s.realm.houses[x].war && s.realm.houses[x].op < 60).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op)[0] : null;
+  const h = B.hier(s), no = open(s) ? "Not any more." : !h.owes ? "They owe you nothing yet." : "", L = [], foe = s.realm ? B.voices(s).filter(x => !s.realm.houses[x].war && s.realm.houses[x].op < 60).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op)[0] : null;
   if (foe) L.push({ k: "word", name: `Speak to House ${HN(foe)} for me`, desc: `Their opinion of you rises by 20.`, why: no });
   if (s.origin && !open(s)) L.push({ k: "clear", name: "Tell the Order there's nothing here", desc: `Suspicion −15.`, why: no || (s.suspicion < 1 ? "Nobody's looking." : "") });
   L.push({ k: "preach", name: "Preach for me", desc: "Your people's favour rises by 8.", why: no });

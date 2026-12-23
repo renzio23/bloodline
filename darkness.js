@@ -355,6 +355,12 @@ function gloamAllies(s) {
     const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20 || !D.warden && BL.belief(s, h) < 2) continue;
     const n = Math.round(BL.houseStrength(s, h) * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `House ${HN(h)}`, type: "host", men: n, q: C.HOUSES[h].q || 1, from: C.HOUSES[h].seat, turn: 0 });
   }
+  // v6.0.0: a house that knelt rides under your banner. A lord of theirs who wouldn't come for you still sends what his house would
+  // have sent as your neighbour, if it believes in this (or you're Warden): kneeling to you can't make a believer stay at home.
+  for (const h of BL.voices(s)) if (BL.houseSworn(s, h) && (D.warden || BL.belief(s, h) >= 2)) for (const id of BL.kneltKeeps(s, h)) {
+    const r = s.realm.hold[id]; if (B.units.some(u => u.from === id) || r.trouble || BL.inField(s, id) || s.realm.threats.some(t => t.id === id)) continue;
+    const n = Math.round(r.levy * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `${r.lord.name}'s men`, type: "host", men: n, q: HD(id).q || 1, from: id, turn: 0 });
+  }
   return B;
 }
 BL.gloamAllies = gloamAllies;
@@ -399,7 +405,7 @@ BL.pyre = function (s, id) {
    your gold are gone, and a King's great houses go their own way (win them back as before). Then it ebbs like a broken tide. */
 BL.breakCost = function (s) {
   const king = s.title >= 6 && !!(s.crown && s.crown.house === "you");
-  const houses = king ? [...new Set(Object.keys(s.realm.hold).map(id => s.realm.hold[id]).filter(r => r.liege === "you" && r.lord && r.lord.kneeled && C.HOUSES[r.lord.kneeled]).map(r => r.lord.kneeled))] : [];
+  const houses = king ? Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.kneltKeeps(s, h).length) : [];
   return { men: Math.round(BL.men(s) * 0.3), dead: Math.round(((s.hollow && s.hollow.skeleton) || 0) * 0.25 + ((s.hollow && s.hollow.ghoul) || 0) * 0.25), gold: Math.round(Math.max(0, s.gold) * 0.25), king, houses };
 };
 BL.realmBreaks = function (s) {
@@ -411,7 +417,7 @@ BL.realmBreaks = function (s) {
   s.gold -= K.gold;
   const ren = Math.min(60, Math.round(Math.max(0, s.renown) * 0.1)); s.renown -= ren;
   for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L) L.op = clamp(L.op - 10, 0, 100); }
-  for (const id in R.hold) { const r = R.hold[id]; if (K.houses.length && r.liege === "you" && r.lord && r.lord.kneeled && K.houses.includes(r.lord.kneeled)) { r.liege = r.lord.kneeled; delete r.lord.kneeled; } }
+  for (const h of K.houses) for (const id of BL.kneltKeeps(s, h)) { const r = R.hold[id]; r.liege = h; delete r.lord.kneeled; }
   for (const h of K.houses) if (R.houses[h]) R.houses[h].op = clamp(R.houses[h].op - 15, -100, 100);
   D.overruns = (D.overruns || 0) + 1; D.brokeRealm = s.turn; D.st.overrun = (D.st.overrun || 0) + 1;
   chron(s, `The realm broke under ${C.DARK_NAME}: ${kr ? "Kingsreach fell" : `${n} holdings fell`}. The house survived it.`, true);

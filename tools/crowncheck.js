@@ -34,7 +34,7 @@ if (what !== "check") {
   row("great houses with land of their own", o => Object.values(o.houses).filter(h => h.out).length); row("great houses that have knelt", o => Object.values(o.houses).filter(h => !h.out && h.knelt).length);
   for (const k of ["foster", "trade", "arrange", "betroth", "credit", "missions"]) row(`houses you can reach: ${k}`, o => o.voice[k].length);
   row("rents and dues", o => o.income); row("banners", o => o.banners); row("banners that come unpaid", o => o.answering); row("how hard the realm fights the Gloam x100", o => Math.round(o.fight * 100)); row("allies in a battle with it", o => o.field); row("of them, great houses by name", o => o.fieldHouses);
-  let moved = 0, un = {}, unN = 0; for (const v of nw) for (const id in v.before.keeps) { const a = v.before.keeps[id], b = v.after.keeps[id]; if (a[0] !== b[0]) { moved++; if (!b[2]) { unN++; un[id] = (un[id] || 0) + 1; } } }
+  let moved = 0, un = {}, unN = 0; for (const v of nw) for (const id in v.before.keeps) { const a = v.before.keeps[id], b = v.after.keeps[id]; if (a[0] !== b[0]) { moved++; if (!b[2] && !b[3]) { unN++; un[id] = (un[id] || 0) + 1; } } }
   console.log(`keeps that changed hands: ${moved}; with no mark of whose they were: ${unN} ${JSON.stringify(un)}`);
 }
 if (what === "check") {

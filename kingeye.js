@@ -232,7 +232,7 @@ BL.keyeTraitor = function (s) {
   const lines = [`You send the herald back without an answer. ${k.name} names you a traitor.`];
   if (BL.declareWar) { const w = BL.declareWar(s, k.h); if (w && w.trim()) lines.push(w.trim()); }
   const cz = BL.takeCause(s).trim(); if (cz) lines.push(cz);
-  for (const al of BL.alliesOf ? BL.alliesOf(s, k.h) : []) { const W = R.houses[al]; if (W && !W.war && !(BL.isAlly && BL.isAlly(s, al)) && !BL.bound(s, al)) { W.war = 1; W.weary = 0; lines.push(`House ${HN(al)} stands with the crown.`); } }
+  for (const al of BL.alliesOf ? BL.alliesOf(s, k.h) : []) { const W = R.houses[al]; if (W && !W.war && BL.houseStand(s, al) === "free" && !(BL.isAlly && BL.isAlly(s, al)) && !BL.bound(s, al)) { W.war = 1; W.weary = 0; lines.push(`House ${HN(al)} stands with the crown.`); } }
   const gone = [];
   for (const id of BL.sworn(s)) { const r = R.hold[id], L = r.lord; if (!L || BL.quiet(s, L)) continue; if (chance(s, clamp((50 - L.op) / 100, 0, 0.6))) { r.liege = k.h; L.op = 30; gone.push(L.name); } }
   if (gone.length) lines.push(`${gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`} go${gone.length === 1 ? "es" : ""} over to the King.`); else lines.push("The lords still sworn to you stay.");
