@@ -13,12 +13,13 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. The painter: `paint.js` in readable form and a service round it with a queue, short steps, a cache, a way back to today's drawings and a setting. Proved on one weapon strip. `docs/shared/VISUAL_SPEC.md` is amended first.
-2. Then weapons, the map, battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
+1. Weapons: every kind and every great blade in the painted hand (`art-arms.js`), facts in a new `facts.js`, a larger view with scabbard and setting, the recipient list folded, `tests/steelart.js`.
+2. Then the map, battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, the painter**: `tests/painter.js` 17 checks; weapon strips paint in 12 ms steps at most with the processor slowed four times; menu opens in the same time as 6.0.
 - **7.0, the family record and the next in line**: all 41 rule tests (`sh tools/rules.sh`, a minute); `tests/nextinline.js` 25, `tests/family.js` over 20 lives of 100 years (nobody lost, 7 to 10 KB a century); 100 lives where brothers and sisters keep inheriting; 24 lives play exactly as in 6.0 (`IGNORE=fam,f,originBy node tools/samecheck.js`); 66 saves written by 7.0 open and play on in 6.0.0 (`tools/oldopen.js`).
 - **7.0, after the review of 6.0**: 23 phone suites, 39 rule tests, fuzz 40 + LORD 40, 66 old saves, `talecheck 1`: 0 errors. Numbers to beat: `BASELINE7.md`. What the review found: `GATES.md`, F3.
 - **v6.0.0 release**: 23 phone suites, 39 rule tests, `talecheck 3`, `oddsim`, 66 old saves; 960 fuzz lives with 1 crash found (a rival at the gate of a lord with no home), fixed and tested, then 80 more lives clean; frozen 14,346 taps, nothing froze; `tests/upgrade.js` from 5.7.0: save kept, opens offline. After that last fix: ui, court, crown, tales, bonds, living (390, 360), frozen, upgrade and the rule tests it touches.

@@ -11,7 +11,8 @@ Measured on 6.0.0 (`6de94db`), 23 Dec 2026, before any 7.0 code. Later milestone
 | Scenes heard word for word before | 36% of 805 in 51 years | `echo 4 160 5` |
 | Commonest | gc_house 514, ty_bout 323, ty_melee 250, ty_end 207, ty_open 195 | `scenesim` |
 | Pages over 1,266 px in the largest save | drill 2,191 · contracts 1,854 · the Wall 1,676 · a blade 1,566 | `LENGTH_SAVES=v3.2.9-lord-2 node tests/length.js` |
-| Menu ready, at speed and four times slower | see `phonespeed` | `node tools/phonespeed.js` |
+| Menu ready, at speed and four times slower | 220 ms · 447 ms | `node tools/phonespeed.js` |
+| Slowed: Home, Realm, a season, longest hold-up (largest save) | 61 · 97 · 73 · 105 ms | the same |
 
 **The slower climb in 6.0 was chance.** 5.7 and 6.0 on 640 equal seeds land on the same season. The one real difference is by road: somebody who only rides in tournaments takes about twice as long.
 

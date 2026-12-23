@@ -11,7 +11,8 @@
 ## 7.0 (started 23 Dec 2026)
 - [x] Ground: 6.0 reviewed by a session that built none of it, its findings mended, the numbers to beat written down (`BASELINE7.md`).
 - [x] The family record (`family.js`): everybody once, for good; old saves filled in only from what they hold. A brother or sister may inherit (`BL.nextInLine`).
-- [ ] The painter - [ ] Weapons - [ ] The realm map - [ ] Battles - [ ] Home, chest, family tree, wealth
+- [x] The painter: brushes, a service with short steps, a cache and a way back, the Pictures setting (`tests/painter.js`).
+- [ ] Weapons - [ ] The realm map - [ ] Battles - [ ] Home, chest, family tree, wealth
 - [ ] Ceremonies and sound - [ ] The quiet pass - [ ] Release candidate and independent review
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)

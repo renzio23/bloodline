@@ -26,7 +26,12 @@ The page feels like a small book a household has kept for centuries. The emotion
 - Show true cost, timing, who is involved and which post opens up. No "+0", no false precision, a reason on anything disabled.
 - Three moods: everyday rule is quick and sparse; danger puts threat and answer within reach; ceremony gets space, a seal and one strong sentence.
 
-## Drawing (code-drawn SVG only, small, offline)
+## Painting and drawing (all in code: canvas or SVG, no image files, offline)
+- **The hand (7.0).** Flat paint, dry ragged edges along the brush, streaks, a dark line heavier on the shadow side, a little paper grain. No models, no worked-out light: each highlight is a shape somebody chose. `paint.js` holds the brushes, and every painted thing uses them.
+- **The service.** `painter.js` owns every canvas. A page calls `PT.slot(kind, facts, { w, h, alt, label })`: `alt` is the plain drawing that shows until the painting is ready, and instead of it. Work goes in short steps and stops when the page is left. New art goes in an `art-*.js` file, fetched when first needed, listed in `sw.js`, with `samples` so `tests/painter.js` can try it.
+- **Facts, not the save.** A painter is given only what changes the picture. `facts.js` works that out and is the one place a secret could leak, so it never says what the player doesn't know.
+- The same facts always give the same picture. No `Math.random`, none of the game's dice.
+- Settings: Painted, Simple, Automatic. Everything below still has to stand on its own as a drawing.
 - **Woodcut** (`ui.js` `woodcut`, 380x82): seeded by place, never by the game's dice. Seasonal sky, moon or sun, layered hills, winding water, warm windows, ink towers, a little heraldic red, few fine strokes. Text stays readable on top. Night and occupation change the palette; the ancestral hall appears where it stands.
 - **Landmarks:** Kessmoor windmill, Wintermarch pines and snow, Riverholds bridge, Crownlands skyline, Greyspine crossing, Duskmere bare tree, Sunvale furrows, Saltreach sail. Repairs appear only where the record proves them.
 - **Heraldry:** `bannerSVG` with the saved arms; `estateSeal` floats the shield over a print with gold hairlines.
@@ -35,21 +40,21 @@ The page feels like a small book a household has kept for centuries. The emotion
 - **Map:** always recognisably Thalmere. Keep coordinates, IDs, links, zoom, lenses, tap targets and the matching list. Engraved forests, peaks, rivers, ports and roads; clear borders and readable names. Damage, rebuilding, allies and the Gloam show without hiding the target.
 - No portraits, photorealism, emoji in place of icons, or full-screen interruptions.
 
-## The ten named blades
-Readable by silhouette at small size: metal gradients, engraving, leather, guard shape, gems used sparingly. Compare with the existing drawing before redrawing; keep class, lore and owners.
+## Weapons
+**The rule:** the whole weapon, lying flat, hilt left and point right, end to end in its strip, true proportions, quiet ground. Never cropped, zoomed or scrolled. A tap may open a larger painting, and only there does the setting tell whose it is.
+
+Six great blades, each known by its outline alone:
 
 | Blade | Look |
 |---|---|
-| Embertide | dark rippled steel, ember red, bronze |
-| Riverglass | pale blue steel, engraved silver waves |
-| Greyveil | smoky silver, restrained black |
-| Crownfire | gold guard, crown detail |
-| Highwatch | angular mountain fittings, dark leather |
-| Mourncall | blackened fittings, fine funerary script |
-| Sunder | heavy ironwork, angular silhouette |
-| Saltgrief | weathered silver, sea green |
-| Redthorn | thorn guard, deep red grip |
-| Nameless | ancient, strikingly plain |
+| Embertide | dark rippled steel waisted like a flame, a thread of ember, bronze, bright edges, a guard of forged flame |
+| Greyveil | broad, heavy and pale, three grooves, short thick guard, lobed pommel, hide grip |
+| Crownfire | straight and royal, guard of crown points, gold laid in the steel, orb pommel |
+| Highwatch | long and needle-narrow, guard like a mountain ridge, dark leather |
+| Mourncall | black, narrow, split by a slot, wings for a guard, a listening raven's head |
+| Zenith (`sunder`) | a **spear** of starfall iron, a sun and its rays under the head |
+
+Four more live on in old saves, plainer: Riverglass (clear, slender, a wave for a guard), Saltgrief (pitted, sea green, notched), Redthorn (red in the grain, thorns), the Nameless Blade (leaf-shaped, almost no guard). Forged blades keep the kind, fittings, name and words their owner chose. Quality changes metal and finish, never size or glow. A mark of age or repair needs a line in the blade's own log.
 
 ## Still to draw
 Main menu, character creation, season reports, equipment, companies, battlefield, holdings, court and family, succession, Chronicle, Book of the Pillars, duels, events, the supernatural. The white-flag peace sheet has no approved look yet: borrow from its neighbours.

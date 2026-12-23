@@ -16,7 +16,7 @@ const SF = s => BL.sf(s);
 // m: measures of iron. pow: sword power when you carry it (a plain starfall blade was +8).
 C.FORGE_KINDS = {
   // v1.8.44 (Renzio: a shield with any one-handed weapon; a short sword no worse than a longsword, each its own way)
-  short: { name: "Arming sword", short: "arming sword", m: 1, pow: 7, short: 1, desc: "+7, one hand. Quick: feints cut deeper and your agility counts double. Light against a guard." },
+  short: { name: "Arming sword", short: "arming sword", m: 1, pow: 7, quick: 1, desc: "+7, one hand. Quick: feints cut deeper and your agility counts double. Light against a guard." },
   sword1: { name: "Longsword, one-handed", short: "longsword", m: 2, pow: 9, desc: "+9, one hand. Good at everything. Carry a shield if you like." },
   sword2: { name: "Longsword, two-handed", short: "two-handed longsword", m: 2, pow: 11, two: 1, headsman: 1, desc: "+11, two hands: no shield. The headsman's cut." },
   great: { name: "Greatsword", short: "greatsword", m: 3, pow: 12, two: 1, great: 1, headsman: 1, desc: "+12, two hands: no shield. The hardest blows; slow to parry. Melts back into three measures." },
@@ -26,6 +26,7 @@ C.FORGE_KINDS = {
   arrows: { name: "Arrowheads", short: "quiver", m: 1, arrows: 1, desc: "A dozen arrows: your first shot at the dead or a great beast hits twice as hard, or your bows ×1.3 in one battle against the Gloam." }
 };
 BL.forgeKinds = () => Object.keys(C.FORGE_KINDS);
+const an = w => (/^[aeiou]/.test(w) ? "an " : "a ") + w;   // v7.0.0: "an axe". (An arming sword was called "1": its kind had two values called short.)
 const blade = b => (b && C.BLADES[b]) || {};
 const measures = b => blade(b).m || (blade(b).great ? 3 : 2);
 
@@ -81,16 +82,16 @@ BL.forgeBlade = function (s, name, from, how, kind, design) {
   F.n++;
   const taint = how === "taint", nm = String(name || "").trim().slice(0, 28) || `${s.house ? s.house.name : s.hero.name.split(" ")[0]}'s ${K.short === "longsword" ? "Star" : K.short === "quiver" ? "Quiver" : cap2(K.short)}`;
   const key = `forged${F.n}_${s.turn}`;
-  F.forged[key] = { name: nm, design:{seed:nm,maker:s.hero.name,date:BL.date(s),motif:String(design?.motif||"").slice(0,16),words:String(design?.words||"").trim().slice(0,48)}, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.short || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
-    desc: `A ${K.short} of starfall iron. ${taint ? "Forged raw out of Hollow iron, never burned clean. It cuts like nothing else, and the dead turn toward it." : `Forged in your own hall, the first in an age. ${pick(s, FORGE_LINES)}`}` };
+  F.forged[key] = { name: nm, design:{seed:nm,maker:s.hero.name,date:BL.date(s),motif:String(design?.motif||"").slice(0,16),words:String(design?.words||"").trim().slice(0,48)}, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.quick || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
+    desc: `${an(K.short).replace("a", "A")} of starfall iron. ${taint ? "Forged raw out of Hollow iron, never burned clean. It cuts like nothing else, and the dead turn toward it." : `Forged in your own hall, the first in an age. ${pick(s, FORGE_LINES)}`}` };
   for (const k in F.forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, F.forged[k]);
   s.crown.blades[key] = { at: "you" };
   if (!K.dagger && (!s.hero.blade || blade(s.hero.blade).dagger)) s.hero.blade = key; else if (K.dagger && !s.hero.blade) s.hero.blade = key;
   gain(s, { renown: K.dagger ? 10 : 25 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + (K.dagger ? 1 : 4), 0, 100);
   if (s.realm && !K.dagger) for (const id of BL.sworn(s)) { const L = s.realm.hold[id].lord; L.op = clamp(L.op + 4, 0, 100); }
-  chron(s, `Forged ${nm}, a ${K.short} of starfall iron${taint ? ", never cleansed" : ""}.`, !K.dagger);
+  chron(s, `Forged ${nm}, ${an(K.short)} of starfall iron${taint ? ", never cleansed" : ""}.`, !K.dagger);
   if (s.sfTrial) { s.sfTrial = 0; BL.callTrial(s, { kind: "magic", stakes: "yield" }); post += " The Church demands a trial."; }
-  return `${pre}${nm} comes out of the slow fire on the third night, a ${K.short} of starfall iron. ${K.dagger ? "Small enough to hide. +10 renown." : "Smiths from three houses come to see it. +25 renown, and your lords are proud to serve you."}${post}`;
+  return `${pre}${nm} comes out of the slow fire on the third night, ${an(K.short)} of starfall iron. ${K.dagger ? "Small enough to hide. +10 renown." : "Smiths from three houses come to see it. +25 renown, and your lords are proud to serve you."}${post}`;
 };
 const cap2 = t => t.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 

@@ -12,10 +12,10 @@ const R = C.RANKS;
 // Leave native pinch and keyboard zoom available.
 
 /* ---------- settings and storage ---------- */
-const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true, sugg: false }, load("bl-settings") || {});
+const SET = Object.assign({ sound: true, haptics: true, motion: true, cmdline: false, seasonpop: true, endwarn: true, sugg: false, paint: "auto" }, load("bl-settings") || {});
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const saveSettings = () => store("bl-settings", SET);
+const saveSettings = () => store("bl-settings", SET), PT = window.BLP.P;   // v7.0.0: the painter
 
 // IndexedDB for saves (a long campaign can outgrow localStorage); localStorage as a fallback.
 const DB = {
@@ -125,16 +125,31 @@ let bid = 0;
    tainted steel is near-black with a violet sheen. Same name, same weapon, always. */
 let WPN_N = 0;
 function armsSvg(a) { if (!a || a.q === "common") return ""; return weaponSvg(a.kind, { starfall: a.q === "starfall", label: a.name }); }
+/* v7.0.0: a weapon as it is, end to end, on a quiet ground. Tap it to see it laid down where its owner would lay it (the sheet "lay").
+   f: facts from facts.js; o: alt (today's drawing), name, where, who, marks */
+const LAID = {};
+function weaponPic(f, o = {}) {
+  const pic = PT.slot("weapon", f, { w: 360, h: 100, alt: o.alt, label: `${o.name}, ${o.what || "a weapon"}, lying flat` }); if (PT.level() === 0 || o.still) return pic;
+  const id = "w" + BLF.hash(JSON.stringify([f, o.name, o.where])).toString(36); LAID[id] = { f, name: o.name, what: o.what, where: o.where, who: o.who, marks: o.marks || [], note: o.note, cloth: o.cloth }; const K = Object.keys(LAID); if (K.length > 60) delete LAID[K[0]];
+  return `<button class="armbtn" data-a="lay" data-id="${id}" aria-label="Look closer at ${esc(o.name)}">${pic}</button>`;
+}
+// somebody's own weapon. Plain steel is worth a picture too, now that it has one
+const armsPic = (a, banner, where, who) => !a ? "" : weaponPic(BLF.weapon(a, banner), { alt: armsSvg(a), name: a.name || cap1(a.kind), what: a.kind, where, who, note: a.note });
+// a banner in the painted hand; the drawing holds its place
+const bannerPic = (b, size) => PT.slot("arms", BLF.arms(b), { w: size, h: Math.round(size * 1.2), alt: bannerSVG(b, size), style: `width:${size}px;margin:0 auto` });
+// a small picture of something worn. Nothing at all where pictures are off, as before
+const geared = (k, n, h) => { const g = gearPic(k, n); return g ? `<span class="wgear">${g}<span>${h}</span></span>` : h; };
+const gearPic = (k, n, a) => { const p = PT.slot("gear", { k, ...(n ? { n } : {}), ...(a ? { a } : {}) }, { w: 40, h: 40 }); return p ? `<span class="gear">${p}</span>` : ""; };
+function sheetLay(s) {
+  const L = LAID[V.lay], back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!L) return `<h2>Gone</h2>${back}`;
+  const at = BLF.place(s, L.where), f = { ...L.f, at, ...(at === "cloth" && s.house && L.where === "you" ? { c: BLF.arms(s.house.sigil).c[0] } : {}) };
+  return `<h2>${esc(L.name)}</h2>${PT.slot("steel", f, { w: 360, h: 450, label: `${L.name}. ${BLF.PLACES[at]}` })}<p class="small muted" style="margin:6px 0">${esc(at === "tomb" && L.who ? `On the stone over ${L.who}.` : BLF.PLACES[at])}</p>${L.marks.length ? L.marks.map(m => `<p class="small" style="margin:4px 0"><b>${esc(m[0])}</b> <span class="muted">${esc(m[1])}</span></p>`).join("") : ""}${L.note ? `<p class="small muted">${esc(L.note)}</p>` : ""}${back}`;
+}
 function wpnShape(kind) {
   const k = String(kind || "").toLowerCase();
   return /dagger/.test(k) ? "dagger" : /spear|lance/.test(k) ? "spear" : /morningstar|mace/.test(k) ? "star" : /hammer/.test(k) ? "hammer" : /two-handed axe|great ?axe/.test(k) ? "greataxe" : /axe/.test(k) ? "axe"
     : /falchion/.test(k) ? "falchion" : /greatsword|two-handed greatsword/.test(k) ? "great" : /arming/.test(k) ? "arming" : /bastard|two-handed longsword/.test(k) ? "bastard" : "long";
 }
-const WPN_MOTIFS = [
-  ["nameless", /nameless/], ["flame", /ember|fire|blaze|red|ash|heart|crown/], ["wave", /river|salt|storm|sea|tide|wind|glass/], ["frost", /frost|grey|gray|pale|ice|winter|veil|mercy/],
-  ["sun", /gold|gild|sun|dawn|light|zenith|high/], ["raven", /raven|crow|night|black|dusk|mourn|sorrow|widow|grief/], ["thorn", /thorn|rose|bramble/],
-  ["wolf", /wolf|fang|bite|tooth|thirst/], ["bone", /bone|skull|kin|maker/], ["star", /star|last/], ["hawk", /hawk|watch|vigil|wake/], ["knight", /oath|iron|keeper|brand|bane/]
-];
 // fittings: m = metal light / mid / dark; pommel, guard, grip; hue = a starfall blade's tint; mark = what's etched on the blade
 const WPN_STYLE = {
   flame: { m: ["#ffd98a", "#d4892f", "#7a3a14"], pom: "drop", guard: "flame", grip: "wire", hue: 18, mark: "flame", gem: "#c8323a" },
@@ -153,14 +168,8 @@ const WPN_STYLE = {
   salt: { m: ["#dfe8ec", "#7d97a3", "#2e4450"], pom: "shell", guard: "crescent", grip: "ring", hue: 186, mark: "wave", gem: "#1f6f80" },
   moon: { m: ["#f8fafc", "#c3ccd6", "#5d6875"], pom: "crescent", guard: "crescent", grip: "wire", hue: 228, mark: "frost", gem: "#dfe7ff" }
 };
-// the great blades each have their own look, whatever their names share with others
-const WPN_NAMED = { embertide: "flame", riverglass: "wave", greyveil: "frost", crownfire: "crown", highwatch: "hawk", mourncall: "raven", zenith: "star", saltgrief: "salt", redthorn: "thorn", lastlight: "star", "pale mercy": "moon", goldtongue: "sun", vigil: "hawk", widowmaker: "raven", saltwife: "wave", riverwind: "wave" };
-function wpnHash(str) { let h = 2166136261; for (const ch of String(str || "")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
-function wpnStyle(label) {
-  const L = String(label || "").toLowerCase(), nk = Object.keys(WPN_NAMED).find(k => L.replace(/^the /, "").startsWith(k)); if (nk) return WPN_STYLE[WPN_NAMED[nk]];
-  const hit = WPN_MOTIFS.find(([, re]) => re.test(L)), keys = Object.keys(WPN_STYLE).filter(k => k !== "nameless");
-  return WPN_STYLE[hit ? hit[0] : keys[wpnHash(L) % keys.length]];
-}
+const wpnStyle = label => WPN_STYLE[BLF.motif(label)];
+const wpnHash = BLF.hash;   // v7.0.0: what a name looks like is in facts.js, for both the drawings and the paintings
 function weaponSvg(kind, o = {}) {
   const id = "w" + (++WPN_N), sh = wpnShape(kind), T = o.tainted, sf = o.starfall || T, st = (Object.hasOwn(WPN_STYLE,o.motif)&&WPN_STYLE[o.motif]) || wpnStyle(o.seed || o.label || kind), R = wpnHash((o.seed || o.label || "") + "|" + kind);
   const rnd = n => ((R >>> (n % 24)) & 1023) / 1023;
@@ -843,7 +852,7 @@ function render() {
   renderAll();
   const next=$("#atlas");
   if(next&&V.atlasPos)next.scrollTo(...V.atlasPos);
-   portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
+   PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -910,7 +919,7 @@ document.addEventListener("input", e => {
   if(t.id==="dedication")V.words=t.value;
   if(["dedication","bladename","fitting"].includes(t.id)){
     if(t.id==="fitting")V.fitting=t.value;
-    const box=$("#weaponStudy");if(box)box.innerHTML=weaponStudy(S);
+    const box=$("#weaponStudy");if(box){box.innerHTML=weaponStudy(S);PT.mount();}
   }
   if (t.id === "rebladename") V.reblade = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
@@ -1051,7 +1060,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && S) BL.yearCardDone(S); if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
@@ -1496,6 +1505,8 @@ function handle(a, d, el) {
     case "merge": { if (BL.mergeCompany(s, +d.id, +d.into)) toast("Merged."); changed(); return; }
     case "order": { const k = d.k; let v = d.v; if (k === "retreat") v = +v; else if (k !== "prisoners" && k !== "relieve" && k !== "troubles") v = v === "1"; BL.setOrder(s, k, v); changed({ keep: true }); return; }
     // settings and saves
+    case "lay": V.layBack = V.sheet; V.layY = V.sheet ? $("#sheet").scrollTop : 0; V.lay = d.id; V.sheet = "lay"; rerender(); return;
+    case "paintset": SET.paint = ["auto", "painted", "simple"].includes(d.v) ? d.v : "auto"; saveSettings(); if (SET.paint === "auto") PT.again(); PT.mode(SET.paint); rerender(true); return;
     case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
     case "slotsave": {
       const prior=V.slots?.[d.n];
@@ -1553,6 +1564,7 @@ async function refreshMeta() {
   V.auto = await DB.get("auto");
   for (const n of [1, 2, 3]) { const v = await DB.get("slot" + n); V.slots[n] = v ? v.meta : null; }
 }
+PT.start(SET.paint, APP_VERSION); PT.onLevel = l => { if (!l) rerender(true); };   // v7.0.0
 refreshMeta().then(render);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude/.test(location.hostname)) {
   try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}

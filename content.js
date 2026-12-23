@@ -523,7 +523,7 @@ C.LAWS = {
 C.CHURCH = { name: "the Church", head: "Hierarch Anselm", seat: "Kingsreach" };
 // Legendary blades of starfall iron. at: the holding whose lord carries it, or "lost".
 C.BLADES = {
-  embertide: { name: "Embertide", at: "starcrest", desc: "The realm's most famous starfall blade, pale steel with a faint glow. It goes only to a Halloran judged worthy.", halloran: 1 },
+  embertide: { name: "Embertide", at: "starcrest", desc: "The realm's most famous starfall blade: dark rippled steel with a thread of ember down the middle, and a guard like a fire caught by the wind. It goes only to a Halloran judged worthy.", halloran: 1 },
   // v1.1.1 (Renzio): six in all. Cut blades (cut: 1) are only kept so older saves that hold them still work.
   riverglass: { cut: 1, name: "Riverglass", at: "millbrook", desc: "Clear as water in the light. Once House Talbrook's pride; sold to the lords of Millbrook to pay for a lost war." },
   greyveil: { name: "Greyveil", at: "greyhelm", desc: "A heavy northern blade that never rusts in the snow." },
