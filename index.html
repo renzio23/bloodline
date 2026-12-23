@@ -234,10 +234,18 @@ details.row-fold>summary{color:var(--ink);min-height:46px}
 .rp-cap{order:2;flex:1 1 100%;margin:0;min-height:1.4em;color:var(--ink)}
 .rp-bar .rp-skip{order:1;flex:0 0 auto;width:auto;min-height:0;padding:3px 12px;margin:0;border-radius:999px}
 .rp-bar .rp-skip b{font-size:12px}
+.yourow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 8px}.card .yourow h3.sub{margin:0;flex:none}.yourow .seg{flex:0 1 auto}.yourow .seg button{padding:9px 11px;white-space:nowrap}
+/* v7.0.0: the family tree: parchment, ink for the dead, red for the living */
+.ftree{overflow:auto;max-height:min(62vh,540px);margin:0 -4px;border-radius:8px;background:radial-gradient(120% 90% at 30% 20%,#ead9b4,#d9c294 70%,#c5a974);box-shadow:inset 0 0 26px #7a562a66;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.ftree>div{position:relative;min-width:100%}
+.ftree svg{position:absolute;left:0;top:0;pointer-events:none}.ftree path{fill:none;stroke:#4a2f1a;stroke-width:1.4;stroke-linecap:round}
+.fgen{position:absolute;left:0;right:0;pointer-events:none}.fgen i{position:sticky;left:7px;display:inline-block;font:italic 14px Georgia,serif;color:#7d5a34}
+.fp{position:absolute;width:86px;height:44px;padding:3px 2px 0;display:flex;flex-direction:column;align-items:center;border:0;background:none;color:#97141f;font:inherit;text-align:center;cursor:pointer}.fp b{display:block;max-width:100%;font:600 15px/1.2 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fp i{display:block;font:12px/1.25 Georgia,serif;color:#6d4a2c;white-space:nowrap}
+.fp.dead{color:#2a1a10}.fp.rule b{font-size:16px;text-decoration:underline;text-decoration-color:#b8862f;text-decoration-thickness:2px;text-underline-offset:3px}.fp.now{background:#fbf0d2;border-radius:8px;box-shadow:0 0 0 1.5px #b8862f}.fp.mate b{font-weight:400;font-style:italic}.fp.mate::before{content:"";position:absolute;left:35px;right:35px;top:-3px;height:3px;border-top:1.2px solid #4a2f1a;border-bottom:1.2px solid #4a2f1a}
+.famsaid{font:17px/1.45 Georgia,serif;margin:0 0 12px}.famrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.famrow>.tiny{width:60px;flex:none}.chip.fam{min-height:44px}.chip.fam.dead{opacity:.72;font-style:italic}
 /* v7.0.0: the room at the top of Home, and its chest */
 .room{position:relative;margin:-10px -16px 6px}.room .pnt{margin:0;border-radius:0}.room .pnt-alt>svg{width:100%;height:100%}.room.in{margin:0 0 8px;border-radius:8px;overflow:hidden}
 .room-in{position:absolute;inset:0;display:flex;align-items:flex-end;gap:9px;padding:0 27% 7px 16px;border:0;background:linear-gradient(0deg,#0d0810ee 0,#0d0810aa 14%,transparent 27%);color:#fff1d6;text-align:left;font:inherit;cursor:pointer;width:100%}
-.room-in b{font:600 16px/1.2 Georgia,serif;text-shadow:0 1px 3px #000;white-space:nowrap}.room-in span{font-size:12.5px;line-height:1.5;color:#ecd9bd;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.room-in b{font:600 16px/1.2 Georgia,serif;text-shadow:0 1px 3px #000;white-space:nowrap;flex:none}.room-in span{font-size:12.5px;line-height:1.5;color:#ecd9bd;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .room-chest{position:absolute;right:4px;bottom:0;width:29%;height:64%;border:0;background:none;cursor:pointer}
 .chestpic{position:relative}.chestpic button{position:absolute;top:56%;height:42%;width:17%;transform:translateX(-50%);border:0;background:none;cursor:pointer;border-radius:10px}.chestpic button.on{box-shadow:inset 0 0 0 2px #e8b75099}
 .stage{position:relative;margin:10px -16px 8px}.stage .st-pic{position:relative;aspect-ratio:3/2;overflow:hidden;background:#1b1620}.stage .st-pic .pnt{position:absolute;inset:0;margin:0;border-radius:0;height:100%;visibility:hidden}.stage .st-pic>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -291,7 +299,7 @@ h3.sect{font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-t
 .need .ntx b .pill{margin-left:6px;display:inline-block;font-size:12px}
 .need .go{flex:none;background:var(--blood2);color:#fff;border:0;border-radius:9px;padding:9px 12px;font:600 14px Inter,system-ui,sans-serif;min-height:40px;cursor:pointer}
 .need .nbtns{display:flex;flex-direction:column;gap:6px;flex:none}.need .fold{margin:4px 0 0;border:0}.need .fold summary{padding:2px 0;min-height:0}
-.tierrow.solo{margin:0 2px 8px}
+.tierrow.solo{margin:0 2px 6px}
 .nextdock{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom));z-index:6;padding:8px 0 6px;background:linear-gradient(transparent,var(--bg) 35%)}
 .nextdock .btn.next{display:flex;margin:0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;min-height:50px;box-shadow:0 -2px 14px #0008}
 .nextdock .btn.next b{display:flex;align-items:center;gap:8px;white-space:nowrap}.nextdock .btn.next span{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;font-size:12px;margin:0;line-height:1.25;max-width:62%}
@@ -538,6 +546,7 @@ body{background:radial-gradient(ellipse at 50% -80px,#40202980,transparent 520px
 <script src="family.js"></script>
 <script src="marks.js"></script>
 <script src="keepsake.js"></script>
+<script src="lasting.js"></script>
 <script src="agenda.js"></script>
 <script src="rumours.js"></script>
 <script src="codex.js"></script>
@@ -550,6 +559,7 @@ body{background:radial-gradient(ellipse at 50% -80px,#40202980,transparent 520px
 <script src="ui-hero.js"></script>
 <script src="ui-army.js"></script>
 <script src="ui-court.js"></script>
+<script src="ui-family.js"></script>
 <script src="ui-realm.js"></script>
 <script src="ui-fight.js"></script>
 <script src="ui-sheets.js"></script>

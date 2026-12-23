@@ -103,7 +103,7 @@ function read(s, live) {
     const e = L[n]; if (!e || typeof e.t !== "string") continue; let m;
     if ((m = /^(.+) became head of House .+\.$/.exec(e.t)) && R[i + 1] && R[i + 1].name === m[1]) { i++; continue; }
     const at = B.chapTurnOf(s, e), me = R[i].f, pi = parentIx(R, i), par = pi >= 0 ? R[pi].f : null, near = name => [me, par].filter(Boolean).reduce((a, pa) => a.concat(kin(s, name, pa)), []);
-    if ((m = /^Born to (.+?) and (.+): (?:twins: )?(.+)\.$/.exec(e.t))) {   // a child, and both its parents, by name
+    if ((m = /^Born to (.+?) and ([^:]+): (?:twins: )?(.+)\.$/.exec(e.t))) {   // a child, and both its parents, by name
       if (first(m[1]) !== first(P(s, me).n)) continue; const names = m[3].split(" and "), here = ids(s).filter(id => (P(s, id).pa || []).includes(me) && P(s, id).b === at);
       for (const nm of names) { let id = here.find(id => P(s, id).n === nm) || kin(s, nm, me).find(id => P(s, id).b == null || P(s, id).ab); if (!id) { if (here.length >= names.length) continue; id = make(s, { n: nm, pa: [me] }, "old"); } born(s, id, at); const p = P(s, id), o = (P(s, me).m || []).find(o => P(s, o.w).n === m[2]); if (p.pa.length < 2) { if (o) p.pa.push(o.w); else { const w = make(s, { n: m[2] }, "old"); wed(s, me, w, {}); p.pa.push(w); } } }
       continue; }

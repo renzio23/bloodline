@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. **Home.** The home page, the chest, the family tree and what wealth looks like (read the brief's HOME part, and the family tree's drawing). Not started. Battles are done: `film.js` (script), `art-field.js` (paint), `stage.js` (page); `map.js` keeps the plain replay for Simple pictures.
+1. **Home (half done).** Done: the painted room at the top of Home (`art-rooms.js`, `BLF.home`), the chest (`keepsake.js`, `sheetChest`), the family tree and a page a life (`ui-family.js`, `BL.famTree/famSaid/famLeft`). **To do: somewhere for late wealth to go (a new rule module and its page, `tools/quietsim.js` below three years of income), `tests/homeart.js`, secrecy lines in `tests/facts.js`, phone suites and page lengths, the docs.** Battles are done.
 2. Then ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).

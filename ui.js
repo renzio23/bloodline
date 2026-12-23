@@ -437,7 +437,7 @@ function renderGame() {
   document.body.classList.toggle("nightmode", !!(V.night && V.tab === "home"));   // v2.7.2: the Night page has its own colours
   $("#app").innerHTML = head + `<main class="wrap" style="padding-top:10px">${body}</main>` + dock + nav;
   sizeNavigation();
-  fitPage(); secFade();
+  fitPage(); secFade(); seatTree();
 }
 // v2.8.2: section pills fade at the right edge only while there are more to scroll to
 function secFade() { for (const r of document.querySelectorAll(".secs")) { const current=r.querySelector(".on");if(current)r.scrollLeft=current.offsetLeft-r.offsetLeft-(r.clientWidth-current.offsetWidth)/2;const f = () => r.classList.toggle("more", r.scrollWidth > r.clientWidth + 4 && r.scrollLeft + r.clientWidth < r.scrollWidth - 4); f(); if (!r._sf) { r._sf = 1; r.addEventListener("scroll", f, { passive: true }); } } }
@@ -1201,6 +1201,8 @@ function handle(a, d, el) {
     case "bcont": BL.battleContinue(s); changed(); return;
     case "rpskip": window.BLM.skipReplay(d.id); window.BLM.startReplays(s, SET.motion); return;
     case "rpspeed": window.BLM.toggleSpeed(); return;
+    case "life": V.lifeF = d.f; V.sheet = "life"; rerender(); { const b = document.querySelector(".sheet"); if (b) b.scrollTop = 0; } return;
+    case "famtree": V.sheet = null; V.tab = "chron"; (V.sec = V.sec || {}).chron = "tree"; V.treeAt = null; rerender(); window.scrollTo(0, 0); return;
     case "chestat": V.chestAt = +d.i; rerender(); return;   // v7.0.0: which thing in the chest
     case "stplay": case "stspeed": case "stskip": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }

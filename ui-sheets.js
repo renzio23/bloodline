@@ -357,6 +357,7 @@ function renderSheet(name) {
   else if (name === "lists") h = sheetLists(s);
   else if (name === "hearth") h = sheetHearth(s);
   else if (name === "chest") h = sheetChest(s);
+  else if (name === "life") h = sheetLife(s);
   else if (name === "table") h = sheetTable(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
