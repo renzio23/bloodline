@@ -250,7 +250,7 @@ const ff = evById("fire_found");
 if (ff) { const t0 = ff.text; ff.text = s => { const t = typeof t0 === "function" ? t0(s) : t0; return s.evArg && s.evArg[0] === "tower" ? t : t + " This was a forge, once. The fire that burned here was kept burning on purpose."; }; }
 // when the Gloam comes, the nursery tales turn out to be true
 const gc = evById("gloam_comes");
-if (gc) { const t0 = gc.text; gc.text = s => (typeof t0 === "function" ? t0(s) : t0) + " In every village they're saying the same thing: the old tales were true. The First Dark has come back."; const ch0 = gc.choices;
+if (gc) { const t0 = gc.text; gc.text = s => (typeof t0 === "function" ? t0(s) : t0) + (s.dark && s.dark.tide ? "" : " In every village they're saying the same thing: the old tales were true. The First Dark has come back."); const ch0 = gc.choices;
   gc.choices = ch0.map(c => Object.assign({}, c, { go(s, h) { const r = c.go(s, h); if (!SF(s).talesTrue) { SF(s).talesTrue = 1; if (s.origin && !(s.crown && s.crown.revealed)) { s.suspicion = Math.max(0, s.suspicion - 8); return `${r} With the dead walking in the north, nobody has time to wonder about you. (−8 suspicion)`; } } return r; } })); }
 
 const _rs = BL.realmSeason;

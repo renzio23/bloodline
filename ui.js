@@ -51,14 +51,15 @@ const meta = s => ({ season:s.season, arms:s.house?.sigil||s.company?.banner, na
 let saveTimer = null;
 const saveNow = () => { if (!S || !saveTimer) return; clearTimeout(saveTimer); saveTimer = null; const v = { meta: meta(S), json: BL.serialize(S) }; store("bl-save-auto", v); DB.set("auto", v); };   // the spare copy first: it's written before the page can be closed
 // v5.3.0: leaving the app within a quarter of a second of a tap lost that tap
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); }); window.addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { saveNow(); AMB.stop(0.1); if (SFX.ctx) SFX.ctx.suspend(); } }); window.addEventListener("pagehide", saveNow);
 function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
 
 /* ---------- sound: synthesized with Web Audio, no files ---------- */
+let touched = false; for (const k of ["pointerdown", "keydown"]) document.addEventListener(k, () => { touched = true; }, { capture: true, once: true });
 const SFX = {
   ctx: null, out: null,
   ready() {
-    if (!SET.sound) return null;
+    if (!SET.sound || !touched) return null;   // v7.0.0: never a sound before the first tap
     try {
       if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; this.ctx = new A(); this.out = this.ctx.createGain(); this.out.gain.value = 0.5; this.out.connect(this.ctx.destination); }
       if (this.ctx.state === "suspended") this.ctx.resume();
@@ -854,7 +855,7 @@ function render() {
   renderAll();
   const next=$("#atlas");
   if(next&&V.atlasPos&&!next.classList.contains("painted"))next.scrollTo(...V.atlasPos); if(window.BLA)BLA.mount();
-   if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
+   ambience(S); if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -862,6 +863,7 @@ function renderAll() {
   if (V.screen === "create") { renderCreate(); sh.hidden = true; unlockScroll(); return; }
   renderGame();
   if (S.dead) { renderDeath(S); return; }
+  { const m = momentHere(S); if (m && !BL.momentSeen(S, m.k) && V.sheet !== "season") { renderMoment(S, m); return; } }   // v7.0.0: the first time in a life, the whole page
   if (S.pending) { V.sheet = null;
     try { renderPending(S); } catch (e) {   // v5.3.0: a scene that can't be drawn must not trap you, now or after a reload
       V.lastErr = `${APP_VERSION} scene ${S.pending.type} ${S.pending.id || ""}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e);
@@ -1035,6 +1037,7 @@ function handle(a, d, el) {
     case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
     case "sheet": if(d.s==="seal"){ V.sealShelf=d.shelf;V.sealSubject=d.subject; } V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
+    case "moment": { const m = momentHere(s); if (m) BL.momentShown(s, m); SFX.click(); changed({ keep: true }); return; }
     case "yeardone": BL.yearCardDone(S); V.sheet = null; changed(); return;
     // v3.2.0: the proving ground
     case "yardopen": V.sheet = "yard"; V.yShow = 0; V.yPick = null; if (d.r) { V.yA = d.r; V.yB = null; } rerender(); return;
@@ -1520,7 +1523,7 @@ function handle(a, d, el) {
     // settings and saves
     case "lay": V.layBack = V.sheet; V.layY = V.sheet ? $("#sheet").scrollTop : 0; V.lay = d.id; V.sheet = "lay"; rerender(); return;
     case "paintset": SET.paint = ["auto", "painted", "simple"].includes(d.v) ? d.v : "auto"; saveSettings(); if (SET.paint === "auto") PT.again(); PT.mode(SET.paint); rerender(true); return;
-    case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound" && SET.sound) SFX.click(); rerender(true); return;
+    case "set": SET[d.k] = !SET[d.k]; saveSettings(); if (d.k === "exact") document.documentElement.classList.toggle("exact", !!SET.exact); if (d.k === "sound") { if (SET.sound) SFX.click(); else AMB.stop(0.1); } rerender(true); return;
     case "slotsave": {
       const prior=V.slots?.[d.n];
       if(prior&&!window.confirm(`Replace ${prior.name} · ${prior.date} in slot ${d.n} with ${BL.heroName(s)} · ${BL.date(s)}? The previous copy in this slot will be lost.`))return;
