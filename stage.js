@@ -24,7 +24,7 @@ const script = (s, el) => {
 /* ================= putting it on the page: after every render, and when a fold opens ================= */
 St.start = (s, mo) => {
   if (s) game = s; if (mo != null) motion = mo && !(G.matchMedia && G.matchMedia("(prefers-reduced-motion:reduce)").matches); if (!game || !St.on()) return; const all = [...document.querySelectorAll(".stage")]; let made = 0;
-  for (const el of all) { if (el.dataset.run || el.clientWidth < 8) continue; el.dataset.run = "1"; try { if (open(game, el)) made = 1; } catch (e) { St.bad = 1; console.error("Stage:", e); el.innerHTML = ""; show(el); } }
+  for (const el of all) { if (el.dataset.run || el.clientWidth < 8 || P.folded(el)) continue; el.dataset.run = "1"; try { if (open(game, el)) made = 1; } catch (e) { St.bad = 1; console.error("Stage:", e); el.innerHTML = ""; show(el); } }
   for (const [id, m] of mem) if (!all.some(e => e.dataset.st === id) && !(game.pending && game.pending.id === id)) { let on = 0; for (const e of all) on |= e.dataset.st === id; if (!on) { R.free(m.E); mem.delete(id); } }
   if (made && s == null) P.mount(); go();
 };
