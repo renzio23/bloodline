@@ -1,7 +1,7 @@
-owner: claude-08f20033
-state: active
+owner: claude
+state: handed-off
 turn: 4
-since: 2026-12-23T05:53Z
+since: 2026-12-23T10:21Z
 
 # Now
 
