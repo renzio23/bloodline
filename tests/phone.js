@@ -56,8 +56,10 @@ module.exports = function phone(page, opt = {}) {
     await loc('[data-a="nightview"]').first().click(); await page.waitForTimeout(60); if (await visible(sel)) return true;
     await loc('[data-a="dayview"]').first().click(); await page.waitForTimeout(60); return false;
   };
+  // v7.0.0: the first time something great happens in a life there's a picture over the page. One tap and it's gone, as a player would
+  const goOn = async () => { for (let i = 0; i < 4 && (await loc('#sheet:not([hidden]) .moment').count()); i++) { await loc('#sheet .moment button').first().click(); await page.waitForTimeout(80); } };
   const tap = async sel => {
-    await find(sel);
+    await goOn(); await find(sel);
     const m = typeof sel === "string" && sel.match(ACT);
     if (m) {
       // v1.7.4: a results pop-up's Back can reopen the list it came from; shut it if the tile we want isn't in it
@@ -70,6 +72,6 @@ module.exports = function phone(page, opt = {}) {
     if (typeof sel === "string" && sel.includes('"endturn"') && (await loc('#sheet [data-a="endforce"]').count())) { await loc('#sheet [data-a="endforce"]').first().click(); await page.waitForTimeout(120); }
   };
   // has() only looks: it shuts any group pop-up it opened
-  const has = async sel => { const r = await find(sel); if (typeof sel === "string" && ACT.test(sel) && (await loc("#sheet:not([hidden])").count())) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); } return r; };
+  const has = async sel => { await goOn(); const r = await find(sel); if (typeof sel === "string" && ACT.test(sel) && (await loc("#sheet:not([hidden])").count())) { await loc('#sheet [data-a="close"]').first().click(); await page.waitForTimeout(60); } return r; };
   return { tap, has };
 };

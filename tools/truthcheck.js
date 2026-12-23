@@ -1,0 +1,92 @@
+// v7.0.0 (Renzio, 23 Dec 2026): does the realm agree with itself? Plays many lives, or plays on from old saves, and after every season looks at
+// everybody you know, every named blade and every office, and asks:
+//   A a crown, an oath, a chair or a marriage that belongs to somebody who no longer holds it
+//   B somebody whose sex, build, height, weapon or sword changed when their job did; a blade in two places, or in the hand of somebody who's gone
+//   C the same person known by a longer name and suddenly a different shape
+//   D somebody of yours who's gone and nobody said so, or nobody wrote it down
+//   G two pages about the same person that say different things
+// usage: node tools/truthcheck.js [lives 12] [seasons 160]      LORD=1, FROM=n, SALT=n; SAVES=saves plays every save in a folder on for [seasons]
+//        TOP=n how many of each kind to print, KIND=D only that kind. Exit 1 if anything's wrong
+const fs = require("fs"), path = require("path"), zlib = require("zlib"), argv = process.argv.slice(); process.argv = process.argv.slice(0, 2);
+const BL = require("../engine.js"), P = require("./play.js"); process.argv = argv; const X = BL._, C = X.C;
+const core = n => String(n || "").replace(/,.*$/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Brother|Sister|Mother|Father|Captain) )+/, "").trim();
+/* ---- everybody you know, and what a page would say about them ---- */
+const look = p => ({ sex: p.sex || null, arms: BL.armsOf ? BL.armsText(BL.armsOf(p)).toLowerCase() : "", body: BL.buildText ? BL.buildText(p) : "", armour: BL.armourOf ? BL.armourOf(p) : 0 });
+function people(s) {
+  const L = [], K = s.court, add = (role, id, p, o = {}) => { if (p && p.name) L.push({ role, id, p, n: p.name, c: core(p.name), yours: 1, sword: p.sword, age: p.age, ...o }); };
+  for (const c of s.companies || []) { if (BL.beastCo && BL.beastCo(c)) continue; const own = BL.ownCo(c); add("captain", "cap" + (c.captain && c.captain.id), c.captain, { yours: own, co: c.name }); (c.lts || []).forEach(l => add("lieutenant", "cap" + l.id, l, { yours: own, co: c.name })); }
+  for (const v of (s.realm && s.realm.standouts) || []) add("officer", "cap" + v.id, v);
+  if (K) { for (const w of K.wall) add("pillar", "w" + w.id, w); for (const w of K.wallC) add("candidate", "w" + w.id, w, { yours: 0 }); for (const k in K.seats) if (K.seats[k] && !K.seats[k].companion) add("councillor", "c" + K.seats[k].id, K.seats[k], { seat: k }); }
+  if (s.intr) { if (s.intr.spouse && !s.intr.spouse.dead) add("spouse", "sp", s.intr.spouse); for (const a of s.intr.agents || []) add("agent", "a" + a.id, a); }
+  if (s.dyn) { for (const k of s.dyn.kids || []) if (k.alive) add("child", "k" + k.id, k); }
+  for (const l of s.legends || []) if (l.alive && l.at !== "hero") add("legend", "l" + l.id, l, { yours: l.at === "you", at: l.at, ep: l.epithet });
+  for (const q of s.squires || []) if (!q.done) add("squire", "q" + q.id, q);
+  if (K && K.watch && K.watch.cmd && BL.watchOn(s)) add("watch", "watch", K.watch.cmd);
+  return L;
+}
+/* ---- what was said and written this season ---- */
+let heard = [], written = []; const text = t => typeof t === "string" ? t : Array.isArray(t) ? t.map(text).join(" ") : t && typeof t === "object" ? Object.values(t).filter(v => typeof v === "string").join(" ") : "";
+const wrapAll = () => { for (const k in BL) { const f = BL[k]; if (typeof f !== "function" || f.__t || /^(htext|load|serialize|date|buildText|armsText|armsOf|buildOf|heightOf|armourOf|placeName|home|titleName|styledName|heroName|_)$/.test(k)) continue; const g = function () { const r = f.apply(this, arguments); if (typeof r === "string" && r.length > 12 && /[A-Z][a-z]/.test(r)) heard.push(r); return r; }; g.__t = 1; BL[k] = Object.assign(g, f); } };
+/* ---- one look ---- */
+const ROLE_OK = new Set(["captain", "lieutenant", "officer", "pillar", "councillor", "spouse", "child", "agent", "squire", "watch"]);
+function now(s) {
+  const L = people(s); for (const x of L) x.look = look(x.p); const blades = {}; for (const b in (s.crown && s.crown.blades) || {}) blades[b] = s.crown.blades[b].at;
+  return { L, blades, king: s.title >= 6 && s.crown && s.crown.house === "you", hero: s.hero.name, turn: s.turn, by: new Map(L.map(x => [x.role + x.id, x])) };
+}
+const finds = [], KINDS = {}; let where = "";
+const once = new Set(), bad = (k, what, more) => { const id = `${k}${what}${more.replace(/[\d.]+/g, "")}${where.replace(/ t\d+$/, "")}`; if (once.has(id)) return; once.add(id); KINDS[k] = (KINDS[k] || 0) + 1; finds.push([k, what, `${more} [${where}]`]); };
+function still(s, N) {   // one season, by itself
+  const K = s.court, B = (s.crown && s.crown.blades) || {}, L = N.L, by = {}; for (const x of L) (by[x.c] = by[x.c] || []).push(x);
+  // A
+  if (N.king) { for (const l of s.legends || []) if (l.alive && l.at === "king") bad("A", "a legend in the old King's Crownguard while you're crowned", `${l.name}`); if (s.kc && s.kc.wall.length && !(s.queue || []).includes("kw_kneel") && !(s.pending && s.pending.id === "kw_kneel")) bad("A", "the old King's Crownguard still stands while you're crowned", `${s.kc.wall.length} of them`); if (s.crown.king && !s.crown.king.dead && s.crown.king.name && s.title >= 6 && s.crown.king.alive) bad("A", "a living king besides you", s.crown.king.name); }
+  if (s.realm) { for (const id in s.realm.hold) { const r = s.realm.hold[id]; if (r.liege !== "you" && C.HOUSES[r.liege] == null && r.liege !== "crown" && r.liege != null && r.liege !== "gloam" && r.liege !== "none") bad("A", "a keep sworn to nobody there is", `${id}: ${r.liege}`); } }
+  if (s.intr && s.intr.spouse && s.intr.spouse.house && !C.HOUSES[s.intr.spouse.house]) bad("A", "married into a house there isn't", s.intr.spouse.house);
+  for (const l of s.legends || []) if (l.alive) { const m = /^h:(.+)$/.exec(l.at); if (m && BL.houseHoldings(s, m[1]).length === 0) bad("A", "a legend serving a house with no land", `${l.name}: ${m[1]}`); if (/^m:/.test(l.at) && s.realm && !s.realm.hold[l.at.slice(2)]) bad("A", "a legend serving a keep there isn't", l.at); if (l.at === "you" && K && !K.wall.concat(K.wallC).some(w => w.poolId === l.id || w.legend === l.id)) bad("B", "a legend said to be yours who isn't among your Pillars", `${l.name}`); }
+  if (K) for (const w of K.wall) { const l = w.poolId != null && (s.legends || []).find(l => l.id === w.poolId); if (w.poolId != null && l && (!l.alive || l.at !== "you")) bad("B", "a Pillar the legends' page has somewhere else", `${w.name}: ${l.at}, alive ${l.alive}`); }
+  // G, B: one person on two pages
+  for (const c in by) { const G = by[c]; if (G.length < 2) continue; for (let i = 1; i < G.length; i++) { const a = G[0], b = G[i], same = a.p === b.p || a.role === "legend" && (b.p.poolId === a.p.id || b.p.legend === a.p.id) || b.role === "legend" && (a.p.poolId === b.p.id || a.p.legend === b.p.id) || b.p.capId != null && a.id === "cap" + b.p.capId || b.p.ownId != null && a.id === "cap" + b.p.ownId || a.p.capId != null && b.id === "cap" + a.p.capId || a.p.ownId != null && b.id === "cap" + a.p.ownId;
+    if (!same) { if (ROLE_OK.has(a.role) && ROLE_OK.has(b.role) && !(a.role === "child" || b.role === "child" || a.role === "squire" || b.role === "squire")) bad("B", "two of your people with one name", `${a.role} ${a.n} / ${b.role} ${b.n}`); continue; }
+    for (const k of ["sex", "arms", "body"]) if (a.look[k] !== b.look[k]) bad("G", `${k} differs between two pages`, `${a.role} ${a.n}: ${a.look[k]} / ${b.role} ${b.n}: ${b.look[k]}`); if (a.sword != null && b.sword != null && Math.abs(a.sword - b.sword) > 0.01) bad("G", "sword rank differs between two pages", `${a.role} ${a.n}: ${a.sword} / ${b.role} ${b.n}: ${b.sword}`);
+    const age = x => x.role === "legend" ? BL.legendAge(s, x.p) : x.age; if (age(a) != null && age(b) != null && Math.abs(age(a) - age(b)) > 1) bad("G", "age differs between two pages", `${a.role} ${a.n}: ${age(a)} / ${b.role} ${b.n}: ${age(b)}`); } }
+  // B: blades
+  const hands = {}; const hold = (b, who) => (hands[b] = hands[b] || []).push(who); if (s.hero.blade) hold(s.hero.blade, "you"); for (const x of L) if (x.p.blade) hold(x.p.blade, `${x.role} ${x.n}`);
+  for (const b in hands) { const W = [...new Set(hands[b])]; if (W.length > 1) bad("B", "a blade in two hands", `${b}: ${W.join(" / ")}`); if (!B[b] && !(C.BLADES[b])) bad("B", "a blade nobody's heard of", b); const at = B[b] && B[b].at; if (at && !/^(you|cap:|pil:)/.test(at)) bad("B", "a blade in somebody's hand that the armoury has elsewhere", `${b}: ${W[0]}, but ${at}`); }
+  for (const b in B) { const at = String(B[b].at || ""); let m; if ((m = /^pil:(.+)$/.exec(at))) { const w = K && K.wall.find(w => String(w.id) === m[1]); if (!w) bad("B", "a blade with a Pillar who's gone", `${b}`); else if (w.blade !== b) bad("G", "a Pillar's blade that their page doesn't show", `${b}: ${w.name}`); } if ((m = /^cap:(.+)$/.exec(at)) && !L.some(x => x.p.blade === b)) bad("B", "a blade with a captain who isn't there", `${b}: ${at}`); }
+  // famous arms carried by two people, or by somebody and the armoury
+  const famous = {}; for (const x of L) { const a = x.p.arms; if (a && a.q === "starfall" && a.name) (famous[a.name.toLowerCase()] = famous[a.name.toLowerCase()] || new Set()).add(x.c); } for (const f in famous) { if (famous[f].size > 1) bad("B", "one famous weapon, two people", `${f}: ${[...famous[f]].join(" / ")}`); const b = Object.keys(B).find(b => BL.bladeName(b).toLowerCase() === f); if (b && !/^(pil:|cap:)/.test(B[b].at)) bad("G", "a named blade in somebody's hand and somewhere else on the armoury page", `${f}: ${[...famous[f]][0]}, but ${B[b].at}`); }
+  // C: the weapon fits the name, the deed and how they fight
+  for (const l of s.legends || []) if (l.alive && l.at !== "hero") { const w = K && l.at === "you" && K.wall.find(w => w.poolId === l.id || w.legend === l.id), a = BL.armsOf(w || l), t = `${a.kind} ${a.name || ""}`, spear = /spear|lance/i.test(a.kind); if (/spear/i.test(l.epithet) && !/spear/i.test(a.kind) || /\blance\b/i.test(l.epithet) && !/lance/i.test(a.kind) || /blade|sword/i.test(l.epithet) && !/sword|falchion|sabre|blade/i.test(a.kind) || /with a spear/.test(l.deed || "") && !spear) bad("C", "a weapon that isn't in the name", `${l.name}, ${l.epithet}: ${t}`); if (!!l.spear !== spear) bad("C", "fights with one thing and carries another", `${l.name}, ${l.epithet}: ${t}, spear ${l.spear}`); }
+}
+function between(s, A, N) {   // a season against the one before
+  const said = heard.join(" \n "), wrote = written.join(" \n ") + (s.court ? (s.court.book || []).filter(p => p.end).map(p => p.name + " " + p.end.t).join(" \n ") : ""), byC = {}; for (const x of N.L) (byC[x.c] = byC[x.c] || []).push(x);
+  const heir = A.hero !== N.hero, fl = n => n.split(" ")[0];
+  for (const x of A.L) {
+    const same = N.by.get(x.role + x.id), Y = same && core(same.n) === x.c ? [same] : byC[x.c] || []; const y = Y[0];
+    if (y) { const gift = new RegExp(`${x.c.replace(/[^\w ]/g, ".")}[^.]*(carries|given|fitted|master)`, "i").test(said) || y.p.giftT === s.turn || y.p.giftT === s.turn - 1;
+      if (x.look.sex && y.look.sex && x.look.sex !== y.look.sex) bad("B", "changed sex", `${x.role} ${x.n} → ${y.role} ${y.n}`); if (x.look.body !== y.look.body && !(x.role === "child" || y.role === "child" || x.role === "squire")) bad(x.n === y.n ? "B" : "C", "changed shape", `${x.role} ${x.n} ${x.look.body} → ${y.role} ${y.n} ${y.look.body}`);
+      if (x.look.arms !== y.look.arms && !gift && !(x.role === "child" || y.role === "child" || x.role === "squire")) bad(x.n === y.n ? "B" : "C", "changed weapon", `${x.role} ${x.n} ${x.look.arms} → ${y.role} ${y.n} ${y.look.arms}`); if (x.look.armour > y.look.armour) bad("B", "lost their armour", `${x.role} ${x.n} ${x.look.armour} → ${y.role} ${y.n} ${y.look.armour}`);
+      if (x.sword != null && y.sword != null && y.sword < Math.floor(x.sword) && x.role !== "child" && y.role !== "child") bad("B", "lost a sword rank", `${x.role} ${x.n} ${x.sword} → ${y.role} ${y.n} ${y.sword}`); if (x.age != null && y.age != null && (y.age < x.age || y.age > x.age + 1)) bad("B", "changed age", `${x.role} ${x.n} ${x.age} → ${y.role} ${y.n} ${y.age}`);
+      if (x.p.traits && y.p.traits && x.role !== "child" && y.role !== "child" && x.role !== "squire") for (const t of x.tr || []) if (!y.p.traits.includes(t)) bad("B", "lost a trait", `${x.role} ${x.n} ${t} → ${y.role} ${y.n}`); if (x.fx && !y.p.f && x.role !== "child") bad("B", "lost their place in the family record", `${x.role} ${x.n} → ${y.role}`); continue; }
+    // D
+    if (!x.yours && x.role !== "legend") continue; if (heir && x.role === "child") continue; const re = new RegExp(`\\b${fl(x.c)}\\b`), told = re.test(said), kept = re.test(wrote) || (s.fam && Object.values(s.fam.p).some(p => core(p.n) === x.c && p.d != null)); if (!told) bad("D", `a ${x.role} is gone and nobody said so`, `${x.n}${x.at ? " " + x.at : ""}`); else if (!kept) bad("D2", `a ${x.role} is gone, told once, and nowhere to find it later`, `${x.n}${x.at ? " " + x.at : ""}`);
+  }
+  for (const b in A.blades) if (/^(you|cap:|pil:)/.test(A.blades[b]) && !/^(you|cap:|pil:)/.test(N.blades[b] || "")) { const nm = C.BLADES[b] ? BL.bladeName(b) : b; if (!said.includes(nm)) bad("D", "a blade of yours is gone and nobody said so", `${nm}: ${A.blades[b]} → ${N.blades[b]}`); }
+}
+function watch(s) {
+  if (!s || !s.hero) return; let A = null; const chronN = () => (s.chronicle || []).length; let cn = 0;
+  return { tick() { if (s.dead) return; const N = now(s); for (const x of N.L) { x.tr = (x.p.traits || []).slice(); x.fx = x.p.f; } const last = (s.chronicle || []).slice(-60); written = last.filter(e => e && e.n >= s.turn - 2).map(text); heard = heard.concat((s.report || []).map(text), (s.sys || []).map(text), (s.news || []).map(text), written); const w0 = where; where += ` t${s.turn}`; still(s, N); if (A) between(s, A, N); where = w0; A = N; heard = heard.slice(-400).filter(() => true); HOLD = heard; heard = []; cn = chronN(); } };
+}
+let HOLD = [];
+module.exports = { core, people, look, now, still, finds, text };
+if (require.main !== module) return;
+wrapAll(); const _ch = X.openEvent; X.openEvent = function (s, id) { const r = _ch.apply(this, arguments), p = s.pending; if (p && p.type === "event") heard.push(`${p.title} ${p.text}`); return r; };
+const _co = BL.choose; BL.choose = function (s) { const r = _co.apply(this, arguments), p = s.pending; if (p && p.result) heard.push(String(p.result)); return r; };
+let W = null, WS = null; const _et = BL.endTurn; BL.endTurn = function (s) { if (WS !== s) { WS = s; W = watch(s); W.tick(); } const r = _et.apply(this, arguments); return r; };
+const _step = BL.actions; let seen = -1; BL.actions = function (s) { if (WS === s && s.flow === "act" && !s.pending && !s.dead && seen !== s.turn) { seen = s.turn; W.tick(); } return _step.apply(this, arguments); };
+const [, , nA = "12", tA = "160"] = argv, FROM = +(process.env.FROM || 0), SALT = +(process.env.SALT || 7), dice = n => { let a = (n * 7919 + SALT) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+let n = 0; const life = (seed, smart, start) => { WS = null; seen = -1; heard = []; try { const r = P.life(seed, smart, +tA, start); n++; return r; } catch (e) { bad("E", "crashed", String(e.stack).slice(0, 300)); } };
+if (process.env.SAVES) { const D = process.env.SAVES, F = fs.readdirSync(D).filter(f => /\.json(\.gz)?$/.test(f)); F.slice(FROM, FROM + +nA).forEach((f, i) => { const b = fs.readFileSync(path.join(D, f)), s = BL.load((/gz$/.test(f) ? zlib.gunzipSync(b) : b).toString()); where = f.replace(".json.gz", ""); dice(i + FROM); life(1, i % 2 === 0, s); }); }
+else for (let i = FROM; i < FROM + +nA; i++) { where = `life ${i}`; dice(i); life(9000 + i, i % 2 === 0); }
+const G = {}; for (const [k, w, m] of finds) { if (process.env.KIND && k !== process.env.KIND) continue; const g = G[`${k}  ${w}`] = G[`${k}  ${w}`] || []; g.push(m); }
+const TOP = +(process.env.TOP || 3); for (const k of Object.keys(G).sort()) { console.log(`${k}: ${G[k].length}`); for (const m of G[k].slice(0, TOP)) console.log(`     ${m}`); }
+console.log(`truthcheck: ${n} lives, ${finds.length} finds`); process.exit(finds.length ? 1 : 0);
