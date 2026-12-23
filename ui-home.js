@@ -35,7 +35,7 @@ function tabHome(s) {
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
   h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
-  h += seasonCard(s) + chapLine(s);
+  h += seasonCard(s) + ((h.match(/class="card need/g) || []).length > 3 ? "" : chapLine(s));   // v7.0.0: with four things waiting for you, the chapter can wait in the Chronicle
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
   // your numbers, in a card that starts folded (the stores are in the top bar now)
   V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0; if (V.cardOpen["home//Your story begins"] === undefined) V.cardOpen["home//Your story begins"] = 0;
