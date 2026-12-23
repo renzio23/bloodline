@@ -81,13 +81,13 @@ const _wcs = B.wallCapSync; B.wallCapSync = function (s) { B.candSync(s); _wcs(s
 const bare = B.bareName = n => String(n || "").replace(/,.*$/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Captain) )+/, "").trim(), POST = { w: "of the Pillars", c: "of your council", o: "an officer of yours", a: "in your pay", s: "your spouse" };
 const crew = s => { const L = {}, add = (k, p) => { if (p && p.name) { const n = bare(p.name); if (!L[n]) L[n] = k; } }, K = s.court; if (s.intr && s.intr.spouse && !s.intr.spouse.dead) add("s", s.intr.spouse); if (K) { K.wall.forEach(w => add("w", w)); for (const k in K.seats) if (K.seats[k] && !K.seats[k].companion) add("c", K.seats[k]); }
   for (const c of s.companies || []) if (B.ownCo(c)) { add("o", c.captain); (c.lts || []).forEach(l => add("o", l)); } ((s.realm && s.realm.standouts) || []).forEach(v => add("o", v)); ((s.intr && s.intr.agents) || []).forEach(a => add("a", a)); return L; };
-// still about somewhere, in another chair: a lord of a keep, a candidate, one of the family
-const about = (s, n) => { const K = s.court, has = p => p && bare(p.name) === n || p && p.name && n.split(" ")[0] === bare(p.name).split(" ")[0] && p.kin; return !!(K && (K.wallC || []).some(has) || s.realm && Object.values(s.realm.hold).some(r => has(r.lord) || has(r.cast)) || s.dyn && (s.dyn.kids || []).concat(s.dyn.sibs || []).some(has) || bare(s.hero.name) === n || (K && K.prisoners || []).some(has)); };
+// still about somewhere, in another chair: a lord of a keep, one of the family, your cells
+const about = (s, n, k) => { const K = s.court, has = p => p && bare(p.name) === n || p && p.name && n.split(" ")[0] === bare(p.name).split(" ")[0] && p.kin; return !!(k !== "a" && s.realm && Object.values(s.realm.hold).some(r => has(r.lord) || has(r.cast)) || s.dyn && (s.dyn.kids || []).concat(s.dyn.sibs || []).some(has) || bare(s.hero.name) === n || (K && K.prisoners || []).some(has)); };
 const HEARD = new WeakMap(), hear = (s, t) => { if (typeof t !== "string" || t.length < 12) return; const L = HEARD.get(s) || []; L.push(t); if (L.length > 60) L.shift(); HEARD.set(s, L); };
 const plain = t => String(t).replace(/<[^>]*>/g, "").replace(/ ?\((?:[+−-]|\d+% it was)[^)]*\)/g, "").trim();
 B.whoLeft = function (s) {
   if (!s || !s.hero || s.dead) return; const was = s.crew, now = crew(s); if (was) for (const n in was) {
-    if (now[n] || about(s, n)) continue; const f = n.split(" ")[0], re = new RegExp("(^|[^\\w])" + f.replace(/[^\w' -]/g, ".") + "([^\\w]|$)"), recent = (s.chronicle || []).slice(-40).filter(e => e && e.n >= s.turn - 1);
+    if (now[n] || about(s, n, was[n])) continue; const f = n.split(" ")[0], re = new RegExp("(^|[^\\w])" + f.replace(/[^\w' -]/g, ".") + "([^\\w]|$)"), recent = (s.chronicle || []).slice(-40).filter(e => e && e.n >= s.turn - 1);
     if (recent.some(e => re.test(e.t))) continue; const said = (s.report || []).filter(t => typeof t === "string").concat(HEARD.get(s) || []).map(plain).filter(t => re.test(t)).pop();
     if (said) { const S = said.replace(/\n+/g, " ").match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || [said], i = S.findIndex(x => re.test(x)); let t = S.slice(i, i + 2).join("").trim(); if (t.length > 190) t = S[i].trim(); chron(s, t.slice(0, 220)); }
     else { say(s, `${n}, ${POST[was[n]]}, is gone from your service.`); chron(s, `${n}, ${POST[was[n]]}, left your service.`); }
@@ -96,7 +96,7 @@ B.whoLeft = function (s) {
 };
 const _et = B.endTurn; B.endTurn = function (s) { B.whoLeft(s); const r = _et.apply(this, arguments); B.whoLeft(s); return r; };
 const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
-const _rl = B.release; B.release = function (s) { const r = _rl.apply(this, arguments); if (s.legends) B.legendsLeft(s); return r; };
+const _rl = B.release; B.release = function (s) { const r = _rl.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); return r; };
 
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);
