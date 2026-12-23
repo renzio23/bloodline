@@ -12,7 +12,7 @@
 - [x] A: houses that kneel stay houses (`standing.js`).
 - [x] B: roads to land without the war (`grants.js`), High Lord without a seat (`region.js`), who saw grave work (`traces.js`), why wars start and end (`cause.js`).
 - [x] C: your word (`reign.js`), and Gate 1 (`GATES.md`).
-- [ ] D: tourneys, home, people, fewer unasked scenes. - [ ] E: council, Gloam, dawn, Gate 2. - [ ] F: whole-game checks and the candidate.
+- [x] D: tourneys, home, people, fewer unasked scenes. - [x] E: council, Gloam, dawn, Gate 2. - [ ] F: whole-game checks and the candidate.
 
 ## 5.2.1 (released 22 Dec 2026)
 - [x] A debt bought back and sealed can't be sold again (`debts.js`).
