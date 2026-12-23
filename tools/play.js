@@ -491,6 +491,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
+    else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);
