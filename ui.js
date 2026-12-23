@@ -473,6 +473,14 @@ function sizeNavigation(){
     if(dock)navObserver.observe(dock);
   }
 }
+/* v7.0.0: what a page is about (data-lead) is the last thing on it to fold. A king's children, or his fifteen companies, used to be a bare heading:
+   the biggest card always folded first. Now a list that's too long (data-rows) shows what there's room for and a button with how many more */
+function fitRows(c, main, budget) {
+  const R = [...c.querySelectorAll(c.dataset.rows)].filter(e => e.offsetHeight), dull = e => e.matches("h3, p.tiny"), real = L => L.filter(e => e.matches("details, .co")).length, heir = e => !!e.querySelector(":scope > summary .pill.gold"), all = real(R); let n = R.length;
+  const b = document.createElement("button"); b.className = "btn center"; b.dataset.a = "cardall"; b.dataset.k = c.dataset.fold; b.innerHTML = "<b>More</b>"; R[n - 1].after(b);
+  while (n > 0 && real(R.slice(0, n)) > 3 && main.getBoundingClientRect().height > budget) { do { n--; if (!heir(R[n])) R[n].style.display = "none"; } while (n > 1 && dull(R[n - 1])); }
+  const left = all - real(R.filter(e => e.style.display !== "none")); if (left) b.innerHTML = `<b>${left} more</b>`; else { for (const e of R) e.style.display = ""; b.remove(); }
+}
 function fitPage() {
   const main = document.querySelector("main"); if (!main) return;
   V.cardOpen = V.cardOpen || {};
@@ -481,8 +489,8 @@ function fitPage() {
   for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0 || (c.dataset.empty && V.cardOpen[c.dataset.fold] !== 1)) c.classList.add("shut"); }   // v2.8.2: a card with nothing to show starts as its heading
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
     if ([...main.querySelectorAll(":scope > .card")].filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open (v2.2.0: counting cards that can't fold, like the season card)
-    const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
-    if (!c) break; c.classList.add("shut");
+    const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110 && (!x.dataset.lead || (x.dataset.rows && !x.dataset.fitted))).sort((a, b) => b.offsetHeight - a.offsetHeight)[0] || cards.find(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110);
+    if (!c) break; if (c.dataset.rows && !c.dataset.fitted && c.querySelectorAll(c.dataset.rows).length > 3) { c.dataset.fitted = "1"; fitRows(c, main, budget); } else c.classList.add("shut");
   }
 }
 /* v2.7.13 (Renzio's pick from my list): quick Dawn. Hold Next season (or Dawn) for half a second: the season ends at once,
@@ -869,10 +877,20 @@ function portalPickers() {
   document.querySelectorAll("body > .pickov.portal").forEach(e => e.remove());
   document.querySelectorAll("#sheet .pickov").forEach(e => { e.classList.add("portal"); document.body.appendChild(e); });
 }
+// v7.0.0: without a finger. Whatever can be tapped can be reached with a keyboard or read out, and pressing it is a tap. The map's keeps and places have their own list under
+// it, with Find; sixty stops on the way past would be no help to anybody. A page that's drawn again gives you back the thing you were on
+let byKey = false; document.addEventListener("pointerdown", () => { byKey = false; }, true);
+document.addEventListener("keydown", e => { byKey = true; const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.dataset && t.dataset.reach) { e.preventDefault(); t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); } }, true);
+const whoHas = () => { const a = byKey && document.activeElement; return a && a !== document.body && (a.dataset.a || a.dataset.reach) ? JSON.stringify({ ...a.dataset }) + (a.dataset.a ? "" : a.textContent) : null; };
+function reach(was) {
+  for (const e of document.querySelectorAll("[data-a]:not(button):not(input):not(select):not(summary):not(a):not(textarea):not(#atlas *):not(.realm-map *):not(button *):not(summary *), main .card[data-fold] > h2")) if (e.tabIndex < 0 || !e.hasAttribute("tabindex")) { e.setAttribute("tabindex", "0"); e.setAttribute("role", e.tagName === "H2" ? "heading" : "button"); if (e.tagName === "H2") { e.setAttribute("aria-level", "2"); e.setAttribute("aria-expanded", String(!e.parentElement.classList.contains("shut"))); } e.dataset.reach = "1"; }
+  if (!was) return; const sh = $("#sheet"), all = [...(sh && !sh.hidden ? sh : document).querySelectorAll("[data-a],[data-reach]")], at = all.find(e => JSON.stringify({ ...e.dataset }) + (e.dataset.a ? "" : e.textContent) === was) || (sh && !sh.hidden ? all[0] : null); if (at) at.focus({ preventScroll: true });
+}
 function render() {
+  const was = whoHas();
   const last=$("#atlas");
   if(last)V.atlasPos=[last.scrollLeft,last.scrollTop]; if(window.BLA)BLA.leave();
-  renderAll();
+  renderAll(); reach(was);
   const next=$("#atlas");
   if(next&&V.atlasPos&&!next.classList.contains("painted"))next.scrollTo(...V.atlasPos); if(window.BLA)BLA.mount();
    ambience(S); if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
@@ -1431,6 +1449,7 @@ function handle(a, d, el) {
     case "askans": deedRes("Your answer", () => BL.answerAsk(s, +d.id, d.k)); changed({ keep: true }); return;
     case "chronmore": V.chronN = (V.chronN || 12) + 30; rerender(); return;
     case "batmore": V.batN = (V.batN || 6) + 12; rerender(); return;
+    case "cardall": V.cardOpen = V.cardOpen || {}; V.cardOpen[d.k] = 1; rerender(true); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
     case "watchhire": toast(BL.watchHire(s, d.n)); V.sheet = "watch"; changed({ keep: true }); return;

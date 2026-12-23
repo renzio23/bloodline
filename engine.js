@@ -866,7 +866,7 @@ const DONE = {
   battleDuel(s, r, d) {
     const b = s.pending; if (!b || b.type !== "battle") return;
     b.duel = r;
-    if (r === "won") { b.champDead = 1; chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
+    if (r === "won") { b.champDead = 1; chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, !b.them.champion.legend); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {

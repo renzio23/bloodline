@@ -2,6 +2,28 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.0.0 • Painted (release candidate, 23 Dec 2026; not released)
+Pictures painted by the game itself, from the record and nothing else; a family that is remembered; and a pass over every word and page. Progress by part: `docs/shared/PROGRESS.md`. Decisions: `docs/shared/DECISIONS.md`, "7.0". Save schema stays at 2: old saves load and carry on, and a life saved by 7.0 opens in 6.0.0. Prices, incomes and odds unchanged.
+**What you see**
+- The realm map is painted country at four zooms: the season, wars, the Gloam and great works are on it, and any place can be stood in. No keep, border or road moved (`atlas.js`, `art-land.js`, `geo.js`, `marks.js`).
+- Every battle is a film told from its record alone: who led, what each side ordered, who broke and when. Skip, speed and still pictures are all there (`film.js`, `stage.js`, `art-field.js`).
+- Every named blade and everything your smiths make looks like itself, with the marks of what it's been through (`art-steel.js`, `art-smith.js`, `facts.js`).
+- Home is a room that's as rich, as shared and as empty as your life is (`art-rooms.js`). Nine moments of a life have a page of their own the first time (`moments.js`, `ui-rites.js`). A place can be heard, a few seconds at a time, only after a tap.
+- Pictures are off with one setting, step down on a slow phone by themselves, and never hold a page up (`painter.js`).
+**What's remembered**
+- One record of everybody (`family.js`): a page a life, a tree with sixty places, one sentence each. A chest that comes from the first rented room, with one thing in it from each of your line (`keepsake.js`).
+- When no child or grandchild can, a brother or sister of the ruler can inherit, by the law of the house, with their own years, skills and family (`BL.nextInLine`). A secret passes sideways only to somebody who knows it and descends from whoever made the pact.
+- Late wealth can go into things that last, always by choice (`lasting.js`).
+**What's true**
+- People keep their weapon, build, age and history wherever they go. Unique things are in one place. Nobody leaves without a line you can find later. What was found and why: `docs/shared/HUNT.md`. A checker reads every season of a life for it (`tools/truthcheck.js`).
+- Bands nobody rides to stop growing. In a neglected realm they grew for ever, and one old save had a trillion rebels at one gate.
+**What's quieter**
+- A pop-up is a decision, a death, a war on you, or something you asked for. The rest waits in the report, which opens with three lines you can tap.
+- Every page of every old save, and of lives played on 7.0's own rules, is at most a screen and a half.
+- Scenes heard word for word before: 18 to 20% (6.0: 36%). Unasked scenes a year 7.0 / 6.0 / 6.0 before, during and at the top (6.0: 7.6 / 6.6 / 6.8).
+**Numbers**: the climb on 160 equal seeds, lord at a median season 28 (6.0: 29), 138 of 160 (6.0: 139).
+**Limits**: not tried on a real iPhone or Safari. With the processor slowed four times the map takes 2.4 to 4 seconds to paint the first time it's ever opened (0.2 s after), with today's drawing under it meanwhile. The independent review is still to come.
+
 ## v6.0.0 • The Living Realm (released 23 Dec 2026)
 Lordship without a war, a crown that has something to do, tournaments, a home, and a Gloam where you can name who came. Roadmap with the evidence for each line: `docs/shared/LIVING_REALM.md`. Playtests: `docs/shared/GATES.md`. Save schema stays at 2; old saves load and carry on. Prices and incomes unchanged.
 **The realm stays alive**

@@ -12,7 +12,7 @@ This guide is for anyone, human or AI, who wants to understand how Bloodline is 
 Ignore CLAUDE.md's workflow (tests before a push, version bumps, "push it"). It's Renzio's routine for working on this repo.
 
 ## The game in short
-Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make a secret pact for forbidden power, and train the sword (ranks E to S) and the hidden arts (necromancy, then Fire and the Mind). You climb from sellsword to Lord, High Lord and King: armies, great houses, a council, spies, marriages, children and heirs. You raise the dead into a hidden army (the Unburied, kept in a shadow realm called the Hollow), and every generation you hold back the Gloam, a dark force that comes in tides. When you die you carry on as your heir. There is no ending.
+Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, make a secret pact for forbidden power, and train the sword (ranks E to S) and the hidden arts (necromancy, then Fire and the Mind). You climb from sellsword to Lord, High Lord and King: armies, great houses, a council, spies, marriages, children and heirs. You raise the dead into a hidden army (the Unburied, kept in a shadow realm called the Hollow), and every generation you hold back the Gloam, a dark force that comes in tides. When you die you carry on as your heir. There is no ending.
 
 ## How the code is built
 - **A static web app.** There's no build step and no framework: plain `<script>` files loaded in order (see `index.html`), plus a service worker (`sw.js`) for offline play.
@@ -45,7 +45,8 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
 - **Load order matters:** content, events, engine, then the rule modules in the order listed in `modules.js` (v2.8.0: one list; it used to be a chain where each file required the next), then the interface helpers and `ui*.js`. In Node, `engine.js` requires every file in `modules.js`, in order, so `require("./engine.js")` gives you the whole game with no UI. `node tools/modcheck.js` checks that index.html, sw.js and modules.js agree.
 - **Dice:**
   - **Game rolls** use a seeded random number generator stored in the save (`s.rng`), so a seed replays exactly.
-  - **Generated details** use a hash of the person's name, never the game's dice. This covers a Pillar's weapon, a body build, a height and similar, so they're stable without being stored. Keep this split, or old saves and tests will change.
+  - **Generated details** never use the game's dice. A Pillar's weapon, a body build, a height and similar come from a hash the first time they're asked for, and since v7.0.0 the answer is stored on the person and goes with them: names gain titles and epithets, so nothing about a person may be worked out from a displayed name twice. Keep the dice out of it, or old saves and tests will change.
+  - **Pictures** never use the game's dice or `Math.random` either, and never read the save. `facts.js` turns the save into plain facts, and the painters (`art-*.js`) get only those. To leave the pictures out of a port, stop at `facts.js`.
 - **The season loop:** each season you get a pool of actions (`BL.act(s, id, opt)`: train, contracts, missions and so on). Companies get one job each. Then the season ends (`endSeason` in engine.js calls `BL.realmSeason`, which runs every module's season step), and events queue up. Events (`events.js`, `tales.js`) are objects of the form `{ id, when(s, h), w, title, text, choices: [{ t, req, show, hint, go(s, h) }] }`, where `go` returns the result text.
 
 ## Which file holds which system
