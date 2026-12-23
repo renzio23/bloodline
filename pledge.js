@@ -131,6 +131,18 @@ ev({ id: "gc_lead", valid: s => Z0(s).sat != null && !Z0(s).lead && B.gcOn(s), t
     { t: "Leave it", hint: "Everybody in front of their own.", go: s2 => { Z(s2).lead = "none"; return `It might even be better. You can't quite remember a time when it was.${told}`; } }]; } });
 const rival = s => B.voices(s).filter(h => h !== "you" && !W(s, h).war && comes(s, h, Z0(s).how || "crown") && B.belief(s, h) >= 1).sort((a, b) => strength(s, b) * (1 + B.belief(s, b)) - strength(s, a) * (1 + B.belief(s, a)))[0] || null;
 
+// what each of them was like up there. Said once, and it's what the list remembers: a snow line (without you), a battle line (beside you), a wall line (holding a keep)
+const DEED = {
+  talbrook: ["dragged the wounded out on boats, over the ice, and charged nobody", "stood where the ground was wettest, because somebody had to know about water", "kept the well open with hot oars"],
+  garrow: ["went out every night and didn't say where", "wouldn't be moved, and weren't, and nobody asked them twice", "stood on the wall with their backs to the fire, so as to see"],
+  caddoc: ["found the drum", "went up the middle, in step, in the wrong colour", "changed the guard on the hour, every hour, with nobody watching"],
+  orrin: ["roped themselves together, and it couldn't pull one down without lifting nine", "came down off the hill and shut it behind them", "bricked up the gate from the inside, and then sat on the bricks"],
+  vael: ["knew each night where it was going to be, and wouldn't say how", "lit eleven hundred lamps in the snow, and it walked round them", "slept in turns, and woke each other by name"],
+  aurel: ["fed everybody, theirs and yours, and some deserters, and a bear", "just kept coming, all day, like people arriving for a fair", "sent up hot bread at midnight, on the wall, in the snow, with butter"],
+  skarde: ["burned their own ship to see by", "sang so loudly that you could tell where the line was in the dark", "threw it back over the wall, and kept score"],
+};
+const deed = (p, i) => { const t = (DEED[p.h] || ["fought in the snow", "stood in your line", "held the wall"])[i]; if (!p.did.includes(t)) p.did.push(t); };
+
 /* ================= it comes ================= */
 const good = p => p && p.st !== "no", here = (s, k) => (Z0(s).next || []).filter(p => p.st === "here" && (!k || p.k === k));
 B.gcAt = (s, id) => here(s, "men").filter(p => p.id === id).reduce((a, p) => a + p.n, 0);
@@ -151,7 +163,7 @@ B.gcSeason = function (s) {
   for (const h in z.sent || {}) if (s.turn >= z.sent[h]) { delete z.sent[h]; z.sent0 = 1; if (B.houseVoice(s, h)) { B.believe(s, h, 1, "their own rider saw it"); say(s, `House ${HN(h)}'s nephew is back from his walk. He won't say much about it. He's moved into the room without a window. (House ${HN(h)}: ${C.BELIEF[B.belief(s, h)]}.)`); } }
   if (z.at != null && s.turn >= z.at && !s.queue.includes("gc_sit")) s.queue.push("gc_sit");
   if (z.heir && z.next.some(good) && !s.queue.includes("gc_heir")) { s.queue.push("gc_heir"); }
-  if (!z.next.length) return;
+  if (!z.next.length) return; if (open(s) && !z.shown && D.come && z.next.some(p => p.st === "here") && !s.queue.includes("gc_shown")) s.queue.push("gc_shown");
   for (const p of z.next) { if (!good(p)) continue; const t = check(s, p); if (t) { news.push(t); continue; }
     if (!D.come) continue; if (p.st === "word") { setOff(s, p); if (p.c.k === "lead" && p.c.b0 == null) p.c.b0 = D.st.battles; }
     const now = headN(s, p.h), need = p.n0 && strength(s, p.h); if (p.st === "road") {
@@ -172,21 +184,21 @@ const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(th
 // they didn't come to look at it. Anybody who's up there fights whether you do or not, and better for having one person in front
 function field(s) {
   const D = s.dark, z = Z0(s); if (!B.gloamActive(s) || !D.host) return ""; const L = here(s, "men").filter(p => p.n >= 100), n = L.reduce((a, p) => a + p.n, 0); if (n < 500 || D.st.battles > (z.b1 || 0)) { z.b1 = D.st.battles; return ""; }
-  const led = D.led && W(s, D.led) ? headN(s, D.led) : D.warden ? "you" : "", k = Math.min(D.host, Math.round(L.reduce((a, p) => a + p.n * (C.HOUSES[p.h].q || 1), 0) * (led ? 0.14 : 0.08) * (B.gcIron(s) ? 1.3 : 1) * B.nthFight(s))); D.host -= k; for (const p of L) { p.n = Math.round(p.n * 0.96); if (!p.fld) { p.fld = 1; p.did.push("fought it in the snow all winter, without you"); } }
+  const led = D.led && W(s, D.led) ? headN(s, D.led) : D.warden ? "you" : "", k = Math.min(D.host, Math.round(L.reduce((a, p) => a + p.n * (C.HOUSES[p.h].q || 1), 0) * (led ? 0.14 : 0.08) * (B.gcIron(s) ? 1.3 : 1) * B.nthFight(s))); D.host -= k; for (const p of L) { p.n = Math.round(p.n * (z.front ? 0.98 : 0.96)); deed(p, 0); }
   if (D.host <= 0 && !D.broken) { D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); }
   return `${led && led !== "you" ? `${led} led them out` : led ? "They went out in your name" : "They went out, each of them on their own"}: ${fmt(k)} fewer, and ${fmt(D.host)} left.`;
 }
 B.gcMark = function (s, id, held, att) {   // it came to a door. Who was behind it
-  const L = here(s, "men").filter(p => p.id === id), F = here(s, "bread").filter(p => p.id === id); for (const p of L) { p.did.push(held ? `held ${mid(id)}` : `fell back from ${mid(id)}`); p.n = Math.max(0, Math.round(p.n * (held ? 0.88 : 0.6))); } for (const p of F) if (held) p.did.push(`fed ${mid(id)}, and it held`);
+  const L = here(s, "men").filter(p => p.id === id), F = here(s, "bread").filter(p => p.id === id); for (const p of L) { if (held) deed(p, 2); (p.at2 = p.at2 || {})[id] = held ? 1 : 0; p.n = Math.max(0, Math.round(p.n * (Z0(s).front ? held ? 0.94 : 0.8 : held ? 0.88 : 0.6))); } for (const p of F) if (held) p.did.push(`fed ${mid(id)}, and it held`);
   return L.length || F.length ? ` ${list(L.concat(F).map(p => `House ${HN(p.h)}`))} ${L.length + F.length > 1 ? "were" : "was"} there.` : "";
 };
 B.gcFought = function (s, b, res) {   // after a battle of yours
-  const z = Z(s), w = b.war || {}; if (w.id && !z.fought.includes(w.id)) z.fought.push(w.id); for (const p of here(s, "men")) { const u = (b.you.units || []).find(u => u.ally && u.name === `House ${HN(p.h)}`); if (!u) continue; p.n = Math.max(0, Math.round(u.men)); p.did.push(res === "won" ? `stood in your line at ${mid(w.id)}, and won` : `stood in your line at ${mid(w.id)}, and lost`); }
+  const z = Z(s), w = b.war || {}; if (z.sworn && b.summoned) { delete z.sworn; const L = z.next.filter(good); for (const p of L) opOf(s, p.h, -15); if (L.length) say(s, `You'd said you'd sent them home. ${L[0].who} watches them get up, and doesn't say anything. ${cap(hee(L[0].who))} counts them. (−15 with every house that came.)`); } if (w.id && !z.fought.includes(w.id)) z.fought.push(w.id); if (res === "won") z.wins = (z.wins || 0) + 1; for (const p of here(s, "men")) { const u = (b.you.units || []).find(u => u.ally && u.name === `House ${HN(p.h)}`); if (!u) continue; p.n = Math.max(0, Math.round(z.front ? (p.n + u.men) / 2 : u.men)); deed(p, 1); (p.at2 = p.at2 || {})[w.id] = res === "won" ? 1 : 0; }
   for (const p of here(s, "iron")) p.did.push(`${C.BLADES[p.x] ? C.BLADES[p.x].name : "the blade"} was at ${mid(w.id)}`);
 };
 
-// it keeps itself in pieces, and only comes out all together for something worth having: three houses in one field, or when there isn't enough of it left to be in pieces
-B.gcAllWhy = function (s) { const D = D0(s); if (!B.gloamActive(s)) return "It isn't here."; const n = here(s, "men").length + here(s, "iron").length; return n >= 3 || D.host <= (D.host0 || D.host) * 0.35 ? "" : `It won't all come out for one army. It would for three great houses in one field${n ? `, and you've got ${n === 1 ? "one" : "two"}` : ""}.`; };
+// it keeps itself in pieces until it's been beaten twice, and only comes out all together for something worth having: three houses in one field, or when there isn't enough of it left to be in pieces
+B.gcAllWhy = function (s) { const D = D0(s); if (!B.gloamActive(s)) return "It isn't here."; const n = here(s, "men").length + here(s, "iron").length, w = Z0(s).wins || 0; if (w < 2 && D.host > (D.host0 || D.host) * 0.35) return `It sends some of itself, and keeps the rest back to see how that goes. Beat it twice and it would have to come and look at you${w ? ". That's once" : ""}.`; return n >= 3 || D.host <= (D.host0 || D.host) * 0.35 ? "" : `It won't all come out for one army. It would for three great houses in one field${n ? `, and you've got ${n === 1 ? "one" : "two"}` : ""}.`; };
 // where it's looking now: your dead on the Teeth can see, and so can anybody who's standing up there
 B.gcNext = s => { const D = D0(s); return B.gloamActive(s) && D.next && !B.isFallen(s, D.next) && (D.watch >= 25 || here(s, "men").some(p => p.id && B.gcFront(s).includes(p.id))) ? D.next : null; };
 
@@ -204,6 +216,15 @@ ev({ id: "gc_rider", valid: s => { const p = P(s); return !!(p && p.held && p.st
     : [{ t: "Tell them to look after their own", hint: `House ${HN(p.h)} +12. What they'd have sent stays, and fights there.`, go: s2 => { const q = P(s2), id = B.houseHoldings(s2, q.h).find(id => B.gloamFront(s2).includes(id)); on(s2, 0); q.kept = 1; q.id = id || q.id; q.st = "here"; q.did.push(`stayed to hold ${mid(q.id)}, with your leave`); opOf(s2, q.h, 12); return `You write one word on the back of ${hiss(q.who)} letter, and send it back. The word's "Neighbour."`; } },
       { t: "Hold them to it", hint: `They come. House ${HN(p.h)} −15, and their own wall's got nobody on it.`, go: s2 => { const q = on(s2, 0); q.kept = 1; q.op -= 20; opOf(s2, q.h, -15); q.did.push("left their own gate to come"); return `They come. They don't look back at it. ${q.who} rides past you without turning ${hiss(q.who)} head, and takes ${hiss(q.who)} place, exactly where ${hee(q.who)} said ${hee(q.who)}'d be.`; } }]; } });
 
+/* ---------- they know what you are, and they're standing next to it ---------- */
+// what you showed them stands there too. Nobody's made to stay, nobody's punished for it, and what you do about it is yours to choose
+const SHY = (s, p) => W(s, p.h).op < 0 && B.belief(s, p.h) < 3;
+ev({ id: "gc_shown", valid: s => open(s) && Z0(s).next.some(good), title: "Which side of the fire", text: s => { const L = Z0(s).next.filter(good), Y = L.filter(p => SHY(s, p)), N = L.filter(p => !SHY(s, p)); return `They've all heard by now. There are ${L.length === 1 ? "tents" : `${L.length} lots of tents`} out there, and between them and you there's a bit of grass that nobody's walked on.\n\n${N.length ? `${N[0].who} comes across it. "Mine would like to know which side of the fire yours sit on," ${hee(N[0].who)} says. "They're not being rude. They just want to put the soup somewhere."` : "Nobody comes across it."}${Y.length ? `\n\n${list(Y.map(p => p.who))} ${Y.length > 1 ? "have" : "has"} got the horses in already.` : ""}`; },
+  choices: s => { const L = Z0(s).next.filter(good), Y = L.filter(p => SHY(s, p)), done = s2 => { Z(s2).shown = 1; }, go = Y.length ? ` ${list(Y.map(p => `House ${HN(p.h)}`))} would go home.` : ""; return [
+    { t: "In front", hint: `Your dead stand between it and them. The living who came lose half as many, all war.${go}`, req: s2 => bones(s2) < 40 ? "Needs 40 skeletons or ghouls." : null, go: s2 => { done(s2); Z(s2).front = 1; for (const p of Y) fail(s2, B.gcOf(s2, p.h), "They wouldn't stand beside the dead.", 0, "dead"); return `They go out and stand there, with their backs to everybody. It's a while before anyone notices that it's a line, and which way it's facing. Somebody's little drummer walks along behind it, all the way to the end, and back.\n\n"They don't turn round," he says. You say no. They're not going to.`; } },
+    { t: "Down by the river, out of the way", hint: `Nothing changes, nobody has to look at them.${Y.length ? ` Half of what ${list(Y.map(p => `House ${HN(p.h)}`))} sent would slip off in the night.` : ""}`, go: s2 => { done(s2); for (const p of Y) { const q = B.gcOf(s2, p.h); q.n = Math.round(q.n / 2); q.did.push("lost half of them in the night, when they'd seen yours"); } return `It works quite well, except that in the evening, when it's quiet, you can hear that there's a part of the river where nobody's talking.`; } },
+    { t: "I've sent them home", hint: "Everybody stays, and thinks better of you for it (+6). If you call up the dead in a battle after that, with them watching, it's −15 with every one of them.", go: s2 => { done(s2); Z(s2).sworn = 1; for (const p of L) opOf(s2, p.h, 6); return `"All of them?" they say. You say all of them. That night there's singing, for the first time, and it's awful, and you lie there listening to it. You hadn't noticed how long it was since you'd heard any.`; } }]; } });
+
 /* ---------- you've died, and they promised somebody else ---------- */
 for (const k of ["onDeath"]) { const f = B[k]; B[k] = function (s) { const who = s.hero.name, r = f.apply(this, arguments); if (r && s.gc && s.hero.name !== who && (s.gc.next || []).some(good)) s.gc.heir = who; return r; }; }
 ev({ id: "gc_heir", valid: s => !!Z0(s).heir && Z0(s).next.some(good), title: "It was somebody else they said it to", text: s => { const z = Z0(s), L = z.next.filter(good); return `There's a paper in ${first(z.heir)}'s desk with ${L.length === 1 ? "one name" : `${["", "", "two", "three", "four", "five", "six", "seven"][L.length] || L.length} names`} on it. ${list(L.map(p => p.who))}. Next to each there's what they said they'd do, and next to that, in smaller writing, what ${first(z.heir)} said.\n\nThey've all been to the funeral. They were all very kind. Not one of them mentioned it.`; },
@@ -214,7 +235,7 @@ ev({ id: "gc_heir", valid: s => !!Z0(s).heir && Z0(s).next.some(good), title: "I
 
 /* ================= after ================= */
 B.gcEnd = function (s, st) {
-  const z = s.gc; if (!z) return; Z(s); const D = s.dark, came = z.next.filter(p => p.st === "here" || p.st === "road" && p.did.length), not = z.next.filter(p => p.st === "no"), n = p => p.did.length ? [...new Set(p.did)].slice(-3).join("; ") : p.k === "roof" ? "took people in" : p.k === "ships" ? "brought the others round by sea" : "came, and stood there, and it went somewhere else";
+  const z = s.gc; if (!z) return; Z(s); const D = s.dark, came = z.next.filter(p => p.st === "here" || p.st === "road" && p.did.length), not = z.next.filter(p => p.st === "no"), n = p => p.did.length || p.at2 ? [...new Set(p.did)].slice(-3).concat(p.at2 ? [`${list(Object.keys(p.at2).slice(-3).map(mid))}${p.k === "men" && p.n < p.n0 * 0.98 ? `, and ${fmt(p.n0 - p.n)} of them are staying there` : ""}`] : []).join("; ") : p.k === "roof" ? "took people in" : p.k === "ships" ? "brought the others round by sea" : "came, and stood there, and it went somewhere else";
   const word = p => p.c.st === "kept" ? ({ keep: `you gave ${mid(p.c.x)} back`, first: `you went to ${mid(p.c.x)} when it was their turn`, lead: "you were there, on a horse", gold: "you paid their way" })[p.c.k] || "" : "";
   if (z.next.length || z.sat != null) { z.past.unshift({ t: D.tide || 0, y: s.year, by: s.hero.name, st, n: D.host0 || 0, came: came.map(p => ({ h: p.h, who: p.who, f: fem(p.who) ? 1 : 0, w: n(p), you: word(p) })), not: not.map(p => ({ h: p.h, who: p.who, f: fem(p.who) ? 1 : 0, w: p.why, k: p.kind || "", bad: p.bad || 0 })) }); while (z.past.length > 6) z.past.pop(); }
   const P0 = z.next.length ? z.past[0] : null; for (const p of came) B.believe(s, p.h, 1, "they were there"); s.gc = { past: z.past, n: z.n }; delete D.led; if (P0 && st === "broken" && (P0.came.length || P0.not.length)) { s.gc.dawn = 1; s.queue.push("gc_dawn"); }
