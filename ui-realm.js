@@ -306,7 +306,7 @@ function favourRows(s, k) {
   { const n = (s.debts ? s.debts.notes : []).find(n => n.h === k), ask = !n && BL.borrowers(s).find(b => b.p.h === k);   // v5.2.0
     if (n) out.unshift(`<button class="btn" data-a="debtopen" data-id="${n.id}"><b>They owe you ${fmt(n.owed)} gold</b><span>Open the book of debts</span></button>`);
     else if (ask) out.push(`<button class="btn" data-a="debtask" data-k="h:${k}"><b>Lend them gold</b><span>${esc(cap1(ask.why))}</span></button>`); }
-  const tn = A("tourney"); if (tn) out.push(`<button class="btn" data-a="act" data-id="tourney" ${tn.ok ? "" : "disabled"}><b>${esc(tn.name)}</b><span>${fmt(BL.tourneyCost(s))} gold. Every great house ${/royal/.test(tn.name) ? "+8" : "+4"}, this one included.${why(tn)}</span></button>`);
+  const tn = A("tourney"); if (tn) out.push(`<button class="btn" data-a="act" data-id="tourney" ${tn.ok ? "" : "disabled"}><b>${esc(tn.name)}</b><span>${fmt(BL.tourneyCost(s))} gold. Every great house ${/royal/.test(tn.name) ? "+8" : "+4"}, this one included. Takes your company's season as well as an action of yours.${why(tn)}</span></button>`);
   // v3.1.0: as King, summon them to bend the knee
   if (s.title >= 6 && s.crown && s.crown.house === "you" && BL.canSummonKneel && !kn) { const why = BL.canSummonKneel(s, k); out.unshift(`<button class="btn primary" data-a="kneelsum" data-h="${k}" ${why ? "disabled" : ""}><b>Summon them to bend the knee</b><span>${esc(why || `${chW(BL.kneelOdds(s, k) * 100)}. If they refuse they'll think less of you, and a proud house may march.`)}</span></button>`); }
   return out.length ? `<p class="small muted" style="margin:0 0 6px">Opinion of you: <b>${Math.round(W.op)}</b>. Each of these warms them.</p>${out.join("")}` : "";

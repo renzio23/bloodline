@@ -108,7 +108,7 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
     const id = d.thr, D = C.THREATS[id], T = TH(s);
     if (r === "won") { T.beaten.push(id); T.won.push({ id, at: s.turn, you: d.you, them: d.them }); if (T.cur && T.cur.id === id) T.cur = null;
       const ago = BL.strengthAgo(s, 4), was = 100 / (1 + Math.pow(ago / Math.max(1, d.them || 1), -C.THR_P)) < 40;   // a year ago you'd have had under 40%
-      X.chron(s, `${BL.heroName(s)} killed ${D.name}, ${D.who}.`, true);
+      X.chron(s, `${d.who ? cap(d.who) : BL.heroName(s)} killed ${D.name}, ${D.who}${d.who ? `, for ${BL.heroName(s)}` : ""}.`, true);
       if (s.origin && C.THR_RAISE[id]) s.queue.push("thr_raise:" + id);   // v2.6.2 (Renzio): a necromancer can raise what he kills
       return `${cap(D.name)} is dead.${was ? BL.minor(s) ? "" : " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
     if (BL.minor(s)) return `${cap(D.name)} doesn't ask who you are. ${cap(D.name)} asks how old.`;
