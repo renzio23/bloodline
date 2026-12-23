@@ -221,7 +221,7 @@ ev({ id: "tavern_brawl", cd: 6, when: s => T(s) <= 1, w: 1.3, title: "A tavern b
 ev({ id: "bandit_toll", cd: 6, when: s => T(s) === 0, w: 1.3, title: "A toll on the road",
   text: "Three bandits block the {battle} road and demand a toll.",
   choices: [
-    { t: "Pay them", hint: "5 gold.", go(s, h) { return `${h.gain(s, { gold: -Math.min(5, s.gold) })}.`; } },
+    { t: "Pay them", hint: s => `${Math.min(5, s.gold)} gold.`, go(s, h) { return `${h.gain(s, { gold: -Math.min(5, s.gold) })}.`; } },
     { t: "Fight their leader", go(s, h) { h.fight(s, "bandit", 1.1, "The biggest one steps forward.", "bandit_toll"); return "You drew."; } }
   ],
   after(s, h, r) { return r === "won" ? `The others run. Their purses don't. ${h.gain(s, { gold: h.ri(s, 6, 14), renown: 2 })}.` : `They take the toll and a bit more. ${h.gain(s, { gold: -Math.min(10, s.gold) })}.`; } });
@@ -249,7 +249,7 @@ ev({ id: "thieves", cd: 10, when: s => root.BL.men(s) >= 30, w: 1.2, title: "Thi
   choices: [
     { t: "Hang them", go(s, h) { return `The company watches in silence. Nobody steals again. ${h.gain(s, { infamy: 2 })}.`; } },
     { t: "Flog them", go(s, h) { return "A dozen lashes each. Grumbling, but discipline holds."; } },
-    { t: "Let it go", hint: "25 gold, and word gets round.", go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
+    { t: "Let it go", hint: s => `${Math.min(25, s.gold)} gold, and word gets round.`, go(s, h) { return `Word gets round that you're soft. ${h.gain(s, { gold: -Math.min(s.gold, 25) })}.`; } }
   ] });
 ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && T(s) < 4 && s.turn >= 4, w: 2, title: "Varn the Red",
   text: "Varn the Red, captain of the Crimson Spears, laughs at your banner in the market square. \"A child's company,\" he says. \"Come and work for me.\"",

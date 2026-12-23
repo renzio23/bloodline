@@ -79,7 +79,7 @@ ev({ id: "st_lords_eye", valid: s => s.title >= 2, title: "A lord's eye",
 ev({ id: "st_harvest", valid: s => s.title >= 4, title: "The first harvest",
   text: s => `Your steward brings the year's accounts: a fair harvest, and every village waiting to see what kind of ${s.hero.sex === "f" ? "lady" : "lord"} you'll be. "We could take the full tithe, ${s.hero.sex === "f" ? "my lady" : "my lord"}. Or leave them a little. They'll remember either."`,
   choices: [
-    { t: "Leave them a little", hint: s => `${fmt(g(s, 8))} gold less. The people's favour.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 8)); fav(s, 8); return "In the villages they drink your health. It's a small thing; they won't forget it."; } },
+    { t: "Leave them a little", hint: s => `${fmt(Math.min(s.gold, g(s, 8)))} gold less. The people's favour.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 8)); fav(s, 8); return "In the villages they drink your health. It's a small thing; they won't forget it."; } },
     { t: "Take the full tithe", hint: "The treasury, this once.", go(s, h) { done(s); fav(s, -4); return `The carts come in heavy. ${h.gain(s, { gold: g(s, 8) })}.`; } }] });
 ev({ id: "st_boundary", valid: s => !!cast.lords2(s), title: "A boundary stone",
   text: s => { const [a, b] = cast.lords2(s), A = s.realm.hold[a].lord, B = s.realm.hold[b].lord; return `${A.name} and ${B.name} both swear the old boundary stone stood on their side of the stream, and both have men camped by it. They want your judgement, not a priest's.`; },
@@ -118,7 +118,7 @@ ev({ id: "st_heavy", valid: s => !!cast.spouse(s), title: "Awake at night",
 ev({ id: "st_petition", valid: s => s.title >= 6, title: "The first petition",
   text: "It's an open day at court, and an old woman pushes to the front of the hall. Her son was hanged by one of your lords for poaching a deer. She wants nothing; she only wants you to know his name.",
   choices: [
-    { t: "Learn his name, and pay her", hint: s => `${fmt(g(s, 2))} gold. The people's favour.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 2)); fav(s, 6); return `His name was ${["Wat", "Perrin", "Hob", "Colin", "Dickon", "Jem", "Osbert"][(s.turn + (s.hero.name || "").length) % 7]}. You say it aloud in your hall, and the story is all over the city by nightfall.`; } },
+    { t: "Learn his name, and pay her", hint: s => `${fmt(g(s, 2))} gold. The people's favour.`, req: s => s.gold < g(s, 2) ? "Not enough gold." : null, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 2)); fav(s, 6); return `His name was ${["Wat", "Perrin", "Hob", "Colin", "Dickon", "Jem", "Osbert"][(s.turn + (s.hero.name || "").length) % 7]}. You say it aloud in your hall, and the story is all over the city by nightfall.`; } },
     { t: "Hear the next petition", go(s, h) { done(s); return "The guards help her out. The next petitioner wants a bridge mended."; } }] });
 ev({ id: "st_sov_argues", valid: s => !!cast.sov(s), title: s => `${BL.sovName(s, cast.sov(s))} disagrees`,
   text: s => `${BL.sovName(s, cast.sov(s))} speaks from the dark of the Hollow, as it does now and then. "You rule the living like a shepherd. They're not sheep; they're wolves who haven't found each other yet. Let me show them a little fear, and they'll never rise."`,
@@ -142,7 +142,7 @@ ev({ id: "st_village", valid: s => !!s.dark, title: "A village asks",
   text: "The headman of a village under the Teeth comes on foot. The grey is a day from his fields. He's heard what walks with your army at night, and he doesn't care. \"Send them,\" he says. \"Whatever they are.\"",
   choices: [
     { t: "Send your dead", hint: "They'll be seen. Suspicion, and the village lives.", show: s => !!s.origin, go(s, h) { done(s); fav(s, 6); return `By dawn the grey has drawn back from his fields, and two hundred people have seen what you command. ${h.gain(s, { suspicion: 8, renown: 4 })}.`; } },
-    { t: "Send men", hint: s => `${fmt(g(s, 6))} gold for the riders.`, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 6)); return `Your riders get them out. The fields are lost; the people aren't. ${h.gain(s, { renown: 3 })}.`; } },
+    { t: "Send men", hint: s => `${fmt(g(s, 6))} gold for the riders.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { done(s); s.gold = Math.max(0, s.gold - g(s, 6)); return `Your riders get them out. The fields are lost; the people aren't. ${h.gain(s, { renown: 3 })}.`; } },
     { t: "Tell him to run", go(s, h) { done(s); fav(s, -4); return "He goes. You don't hear of the village again."; } }] });
 ev({ id: "st_pillar_oath", valid: s => !!cast.pillar(s), title: "The First Pillar's oath",
   text: s => `On the night before the host comes, ${nm(cast.pillar(s))} kneels without being asked. "I swore to you for life," ${he(cast.pillar(s))} says. "I'm swearing again, so you know I meant it."`,
