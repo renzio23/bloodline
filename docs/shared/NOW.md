@@ -7,17 +7,20 @@ since: 2026-12-23T10:37Z
 
 **Live game: v6.0.0** (`main`; Renzio said "Push it", 23 Dec 2026; that covers 6.0.0 and nothing later). Save schema 2.
 
+**Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
+
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**7.0, in a fresh Claude session** (Renzio, 23 Dec 2026). 6.0 is out; nothing in 7.0 has been started and no 7.0 brief is in this repo yet: Renzio gives it.
-1. First, **review 6.0 independently**. `GATES.md` F3 was the builder's own review, so don't lean on it. Start from the four questions at the top of `LIVING_REALM.md`. Look hardest at "Weak spots left in" (`GATES.md`, F3), and at the last two fixes before release: `BL.northPart` (`darkness.js`) and scenes at the gate of a lord with no home (`hearth.js`, `lists.js`).
-2. Then 7.0 as Renzio briefs it. No release without a new "push it" for that version.
-3. Suggestions, not approved and not started: something for a rich quiet reign to spend gold on; a brother or sister who inherits when a ruler dies childless; more tellings for `hh_supper`, `hh_table`, `witch_meet`, `hh_honour`, `adv_peril`.
+**7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
+1. The painter: `paint.js` in readable form and a service round it with a queue, short steps, a cache, a way back to today's drawings and a setting. Proved on one weapon strip. `docs/shared/VISUAL_SPEC.md` is amended first.
+2. Then weapons, the map, battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, the family record and the next in line**: all 41 rule tests (`sh tools/rules.sh`, a minute); `tests/nextinline.js` 25, `tests/family.js` over 20 lives of 100 years (nobody lost, 7 to 10 KB a century); 100 lives where brothers and sisters keep inheriting; 24 lives play exactly as in 6.0 (`IGNORE=fam,f,originBy node tools/samecheck.js`); 66 saves written by 7.0 open and play on in 6.0.0 (`tools/oldopen.js`).
+- **7.0, after the review of 6.0**: 23 phone suites, 39 rule tests, fuzz 40 + LORD 40, 66 old saves, `talecheck 1`: 0 errors. Numbers to beat: `BASELINE7.md`. What the review found: `GATES.md`, F3.
 - **v6.0.0 release**: 23 phone suites, 39 rule tests, `talecheck 3`, `oddsim`, 66 old saves; 960 fuzz lives with 1 crash found (a rival at the gate of a lord with no home), fixed and tested, then 80 more lives clean; frozen 14,346 taps, nothing froze; `tests/upgrade.js` from 5.7.0: save kept, opens offline. After that last fix: ui, court, crown, tales, bonds, living (390, 360), frozen, upgrade and the rule tests it touches.
 - 6.0 F2, the crown after the Gloam: 40 lives to season 160 on 5.7 crowned 18; 6.0 crowned 4 (a won battle breaks far more of the host now, so a short war had too few battles to earn the offer). The share of the host you broke counts now (`BL.northPart`, `tests/lent.js`): 18 of the first 37.
 - 6.0 F1 finished: `gate2` 13, `cause`, `grants`, `accounts`, `life`, `talecheck 1` three times; fuzz 32 + LORD 32 lives, 66 old saves, 0 errors.
@@ -29,12 +32,6 @@ since: 2026-12-23T10:37Z
 - 6.0 stages B and C: all rule tests; `living` phone test at 390; `crowncheck` 62 realms unmoved; 66 old saves at `05a0b71`; fuzz 56 lives, 0 errors. `length`, `frozen` and most phone suites not run since stage C.
 - 6.0 stage A: `tests/standing.js` 15, all other rule tests, `crowncheck check` against 5.7 (62 realms, nothing moved), 66 old saves, fuzz 80 lives + LORD 80, 0 errors. Phone tests not yet run on it.
 - v5.7.0: full gate on the candidate: 20 phone suites (`length` first failed, the Treasury was 12 px over; shortened, then passed), 29 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,541 taps, nothing froze; `tests/upgrade.js` from 5.6.0 passed; `oddsim` matches. Climb, 50 lives each: reached lord 44 (live 44) at season 28 (live 31), dead 9 (live 9). Money over whole lives level with live (`coinsim life`, only 6 lives). Seasons no slower than live (5 to 10 ms).
-- v5.6.0: full gate on the candidate: 21 phone suites, 28 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,475 taps, nothing froze; `tests/upgrade.js` from 5.2.1 passed. Seasons 6.6/4.6/8.3/4.2 ms against live 6.2/4.1/7.7/3.6. Climb, 50 lives each: reached lord 40 (live 41) at season 22-30 (live 27-38), dead 13 (live 10).
-- v5.5.0: full gate on `01c4763`: 20 phone suites, 28 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 7,615 taps, nothing froze; one phone test (`darkness`) set up the old crown bar and was updated. After it, wording and one waiting rule changed: all rule tests, 240 fuzz lives, 66 saves, `talecheck` six times, tales/politics/legacy/ui/darkness phone tests, 0 errors. `tests/upgrade.js` from 5.2.1 passed. Seasons 6.5/4.4/8.0/3.3 ms against live 8.4/4.1/7.6/3.2. Sims: crown, court, dynasty, dark.
-- v5.4.0: full gate on the candidate: 19 phone suites, 22 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 9,518 taps, nothing froze; `tests/upgrade.js` from 5.2.1 passed. Sims: `keyesim` (found the King's eye reading zero: fixed), `courtsim`, `crownsim`, `intriguesim`, climb over 10 lives (lord in season 25).
-- v5.3.0 candidate 2: full gate: 17 phone suites, 10 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; `tests/frozen.js` 7,628 taps, nothing froze. Words changed after it (poor towns, loans, the captains in the yard): all rule tests, roster, tales and dynasty phone tests, 80 more fuzz lives, 0 errors. `tests/upgrade.js` from the live 5.2.1 passed.
-- Sims tonight: `crownsim 30`, `courtsim 20`, `battlesim`, `jobsim`, `oddsim`: nothing out of line after the refits. Climb over 120 lives: lord in season 27-28, as before.
-- v5.3.1: full gate on the candidate: 18 phone suites, 11 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,825 taps, nothing froze; `tests/upgrade.js` from 5.2.1 passed.
 - Not tried: a real iPhone or Safari.
 
 ## Known and minor

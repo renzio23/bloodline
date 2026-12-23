@@ -8,11 +8,17 @@
 - [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
 - [x] **5.3.0 to 5.6.0**: released together as 5.6.0 (`72a8d24`), 22 Dec 2026.
 
+## 7.0 (started 23 Dec 2026)
+- [x] Ground: 6.0 reviewed by a session that built none of it, its findings mended, the numbers to beat written down (`BASELINE7.md`).
+- [x] The family record (`family.js`): everybody once, for good; old saves filled in only from what they hold. A brother or sister may inherit (`BL.nextInLine`).
+- [ ] The painter - [ ] Weapons - [ ] The realm map - [ ] Battles - [ ] Home, chest, family tree, wealth
+- [ ] Ceremonies and sound - [ ] The quiet pass - [ ] Release candidate and independent review
+
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).
 - [x] B: roads to land without the war (`grants.js`), High Lord without a seat (`region.js`), who saw grave work (`traces.js`), why wars start and end (`cause.js`).
 - [x] C: your word (`reign.js`), and Gate 1 (`GATES.md`).
-- [x] D: tourneys, home, people, fewer unasked scenes. - [x] E: council, Gloam, dawn, Gate 2. - [x] F: whole-game checks; the independent review is still open.
+- [x] D: tourneys, home, people, fewer unasked scenes. - [x] E: council, Gloam, dawn, Gate 2. - [x] F: whole-game checks; the independent review was done at the start of 7.0.
 
 ## 5.2.1 (released 22 Dec 2026)
 - [x] A debt bought back and sealed can't be sold again (`debts.js`).

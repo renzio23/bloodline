@@ -9,7 +9,7 @@ const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fm
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), P = s => (s.evArg || []), bn = b => C.BLADES[b] ? C.BLADES[b].name : b, first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
 const Z = s => s.steel || (s.steel = { p: {}, at: {}, ln: {}, grave: {} }), page = (s, b) => Z(s).p[b] || (Z(s).p[b] = { log: [], by: [] });
-const note = (s, b, t) => { const L = page(s, b).log; L.push({ d: B.date(s), t }); if (L.length > 12) L.splice(1, 1); };
+const note = (s, b, t) => { const L = page(s, b).log; L.push({ d: B.date(s), t, ...(s.hero.f ? { f: s.hero.f } : {}) }); if (L.length > 12) L.splice(1, 1); };
 const held = (s, at) => { const m = /^(cap|pil):(.+)$/.exec(at || ""); if (!m) return ""; if (m[1] === "pil") { const w = ((s.court && s.court.wall) || []).find(w => String(w.id) === m[2]); return w ? w.name : ""; } const c = (s.companies || []).find(c => c.captain && (c.captain.blade || "") && s.crown.blades[c.captain.blade] && s.crown.blades[c.captain.blade].at === at) || (s.companies || []).find(c => String(c.id) === m[2]); return c && c.captain ? c.captain.name : ""; };
 B.bladePage = (s, b) => { const p = s.steel && s.steel.p[b]; return p ? { log: p.log, by: p.by.filter(x => x.w > 0) } : { log: [], by: [] }; };
 B.bladeGrave = (s, b) => (s.steel && s.steel.grave && s.steel.grave[b]) || null;
@@ -26,7 +26,7 @@ function watch(s) {
 }
 // battles won with it in the hand
 const _obe = B.onBattleEnd; B.onBattleEnd = function (s, b) { const r = _obe ? _obe.apply(this, arguments) : undefined; if (b && b.result === "won" && s.crown && s.realm && C.BLADES[s.hero.blade] && !b.led) tally(s, s.hero.blade, B.heroName(s)); return r; };
-const tally = (s, b, n) => { const L = page(s, b).by, x = L.find(x => x.n === n); if (x) x.w++; else { L.push({ n, w: 1 }); if (L.length > 8) L.shift(); } };
+const tally = (s, b, n) => { const L = page(s, b).by, f = n === B.heroName(s) ? s.hero.f : undefined, x = L.find(x => x.n === n && (!f || !x.f || x.f === f)); if (x) { x.w++; if (f && !x.f) x.f = f; } else { L.push({ n, w: 1, ...(f ? { f } : {}) }); if (L.length > 8) L.shift(); } };
 
 /* ================= whose it was ================= */
 const claim = s => { const b = P(s)[0], p = b && s.steel && s.steel.p[b]; return p && p.from && s.crown.blades[b].at === "you" && C.HOLDINGS[p.from.id] ? { b, f: p.from, c: p.ask } : null; };

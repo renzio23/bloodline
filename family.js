@@ -58,11 +58,11 @@ function sync(s) {
   const D = s.dyn; if (!D || !D.rulers || !D.rulers.length || !s.hero) return; const F = s.fam || (s.fam = { v: 1, next: 1, c: 0, i: 0, p: {} }), live = !!F.on || s.turn === 0, src = live ? "live" : "old", T = live ? s.turn : undefined, R = D.rulers, last = R.length - 1;
   R.forEach((r, i) => {   // the line
     if (!r.f || !P(s, r.f)) { const pi = parentIx(R, i); r.f = make(s, { n: r.name, sx: r.sex, ...(pi >= 0 ? { pa: [R[pi].f] } : {}) }, src); }
-    const p = P(s, r.f); if (p.r == null) p.r = i; if (i === last) { s.hero.f = r.f; if (!s.dead || r.to == null) { if (s.hero.born != null) born(s, r.f, s.hero.born); else if (s.hero.age != null && p.b == null) born(s, r.f, s.turn - s.hero.age * 4, 1); } }
+    const p = P(s, r.f); if (p.r == null) p.r = i; if (i && p.left && p.left.back == null) p.left.back = r.from; if (i === last) { s.hero.f = r.f; if (!s.dead || r.to == null) { if (s.hero.born != null) born(s, r.f, s.hero.born); else if (s.hero.age != null && p.b == null) born(s, r.f, s.turn - s.hero.age * 4, 1); } }
     else if (p.b == null && r.age != null && r.to != null) born(s, r.f, r.to - r.age * 4, 1);
     if (i < last && !p.t && r.peak && !/^Nobody/.test(r.peak)) p.t = [{ t: r.peak }];
     if (r.title && !p.st) p.st = r.title;
-    if (r.to != null && r.died && r.died !== "Stepped down" && !p.end) { p.d = r.to; p.end = { how: r.died, age: r.age, ...(live && r.to === s.turn ? lies(s, i, r.died) : {}) }; }
+    if (r.to != null && r.died && r.died !== "Stepped down" && !p.end) { p.d = r.to; p.end = { how: r.died, age: r.age, ...(live && r.to === s.turn ? lies(s, i, r.died) : {}) }; close(s, r.f); }
     if (r.died === "Stepped down" && p.down == null) p.down = r.to;
   });
   const me = R[last].f, prev = parentIx(R, last), par = prev >= 0 ? R[prev].f : null;
@@ -145,6 +145,8 @@ B.famSync = s => { if (!s || !s.hero || !s.dyn) return; try { sync(s); } catch (
 const pact = s => { if (!s.origin || s.originBy) return; const R = ruling(s); if (R.length === 1) { s.originBy = { i: 0, n: R[0].name }; return; } let i = 0, by = null; for (const e of s.chronicle || []) { if (!e || typeof e.t !== "string") continue; const m = /^(.+) became head of House .+\.$/.exec(e.t); if (m && R[i + 1] && R[i + 1].name === m[1]) i++; else if (/^Found the .+: .+ came into (his|her) life\.$/.test(e.t)) by = i; } if (by != null) s.originBy = { i: by, n: R[by].name }; };
 const wrap = (o, k, before) => { const f = o[k]; if (f) o[k] = function (s) { if (before) B.famSync(s); const r = f.apply(this, arguments); B.famSync(s); return r; }; };
 const _mg = B.migrate; B.migrate = function (s) { const r = _mg ? _mg.apply(this, arguments) : undefined; if (s.dyn && s.hero) { pact(s); B.famSync(s); } return r; };
+const _sz = B.serialize; B.serialize = function (s) { B.famSync(s); return _sz.apply(this, arguments); };   // whatever is saved has its record up to date (a hundredth of a millisecond, and no dice)
+const _ng = B.newGame; B.newGame = function () { const s = _ng.apply(this, arguments); B.famSync(s); return s; };
 for (const k of ["onDeath", "stepDown"]) wrap(B, k, 1); for (const k of ["choose", "marry", "wedKid", "addChild", "nameChild", "peaceMarry", "endTurn"]) wrap(B, k);
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);
