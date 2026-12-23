@@ -56,7 +56,7 @@ function resolvePending(s, smart) {
         if (p.id === "faction_ultimatum") c = ok.find(x => /secret/.test(x.t)) || (BL.factionPower(s, BL.factionById(s, p.arg[0]) || { members: [] }) > 0.9 ? ok[0] : ok.find(x => /Arrest/.test(x.t))) || c;
         if (p.id === "bank_default") c = ok[0];
         if (p.id === "witch_meet") c = ok.find(x => /ally/.test(x.t)) || c;
-        if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
+        if (p.id === "gloam_assault" && process.env.NORIDE) c = ok.find(x => !/Ride|Burn/.test(x.t)) || c; else if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
@@ -230,7 +230,7 @@ function botDark(s, smart) {
 }
 function botDarkAction(s, has) {
   const D = s.dark; if (!D || process.env.NODARK) return null;
-  if (has("gloam")) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", mine > D.host * 1.15 && BL.gcAllWhy && !BL.gcAllWhy(s) ? { all: 1 } : {}]; }
+  if (has("gloam") && !process.env.NORIDE) { const mine = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; if (mine > D.host * 0.28 && Math.random() < 0.6) return ["gloam", mine > D.host * 1.15 && BL.gcAllWhy && !BL.gcAllWhy(s) ? { all: 1 } : {}]; }
   if (has("train_fire") && Math.random() < 0.1) return ["train_fire"];
   if (has("hollowcall") && s.hero.mana >= 30 && Math.random() < 0.3) return ["hollowcall"];   // v3.1.2: the first iron, when the bot chooses
   if (has("hollowiron") && BL.canSeekIron(s) === "" && Math.random() < 0.08) return ["hollowiron"];

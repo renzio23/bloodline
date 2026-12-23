@@ -381,7 +381,7 @@ X.CHAIN.gloam = function (s, res, b) {
     // v6.0.0: what breaks lies down. A win used to count only the ones cut down, and 98,000 men who beat 3,600 took 240 off it.
     // Of what you met, a fifth of what was still standing when its line went lies down where it stood. Meet all of it, and win, and that's the end of it
     const met = b.start.them, H0 = D.host, iron = BL.gcIron && BL.gcIron(s); D.st.won++; D.host = w.how === "all" ? 0 : Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : iron ? 0.8 : 0.6) + Math.max(0, met - killed) * 0.2 + D.host * 0.02));
-    say(s, w.how === "all" ? `There isn't any more of it.` : `That's ${fmt(H0 - D.host)} fewer. There are ${fmt(D.host)} left${D.host0 ? `, of the ${fmt(D.host0)} that came` : ""}.`); dlog(s, `Won at ${hm(w.id)}: ${fmt(H0)} down to ${fmt(D.host)}.`);
+    say(s, w.how === "all" ? `There isn't any more of it.` : `That's ${fmt(H0 - D.host)} fewer. There are ${fmt(D.host)} left${D.host0 ? `, of the ${fmt(D.host0)} that came` : ""}.`); if (w.id) dlog(s, `Won at ${hm(w.id)}: ${fmt(H0)} down to ${fmt(D.host)}.`);
     D.credit += 3 + Math.min(9, Math.round(killed / 500));   // v5.5.0: this line had been swallowed by the comment above it since v2.8.30: winning battles earned no name
     if (w.how === "retake" && D.fallen.includes(w.id)) BL.retake(s, w.id, "by your hand");
     if (w.how === "defend") say(s, `${hm(w.id)} stands. ${cap(C.DARK_NAME)} pulls back into the north to gather again.`);

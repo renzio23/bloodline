@@ -130,7 +130,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await shot("04-duel");
     if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: challenging a legend didn't start a fight`);
     // honour at a feast
-    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = ["bd_honour"]; s.flow = "events"; window.BL.settle(s); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = ["bd_honour"]; s.flow = "events"; window.BL.settle(s); if (!s.pending && window.BL.callers(s).some(c => c.q === "bd_honour")) window.BL.seeCaller(s, "bd_honour"); window.__BL_UI.render(); });   /* v6.0.0: whoever only wants a word waits at home */
     await page.waitForTimeout(200); await shot("05-honour");
     if (!(await page.locator("text=A toast before your court").count())) errors.push(`${tag}: no feast toast`);
     else { await page.locator('[data-a="choose"]').first().click(); await page.waitForTimeout(150); }

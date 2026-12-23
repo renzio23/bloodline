@@ -143,7 +143,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">') + (() => { const L = [landTile(S), listsTile(S), homeTile(S), sqTile(S)].filter(Boolean); return !L.length ? "" : `<div class="tiles t2" style="grid-template-columns:repeat(${Math.min(2, L.length)},minmax(0,1fr))">${L.join("")}</div>`; })();   // v6.0.0: yours, side by side
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">') + (() => { const L = [landTile(S), listsTile(S), homeTile(S), sqTile(S)].filter(Boolean); return !L.length ? "" : `<div class="tiles own" style="grid-template-columns:repeat(${L.length === 4 ? 2 : L.length},minmax(0,1fr))">${L.join("")}</div>`; })();   // v6.0.0: yours, side by side
 }
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
