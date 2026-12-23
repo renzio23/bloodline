@@ -50,11 +50,12 @@ function heirOf(s, id, L) {
 function lordDies(s, id, how) {
   const R = s.realm, r = R.hold[id], L = r.lord; if (!L) return;
   const n = heirOf(s, id, L), age = BL.lordAge(s, L), mine = r.liege === "you";
+  const knew = mine && BL.lordSecrets && BL.lordSecrets(s).some(e => e.hold === id);
   r.lord = n; tally(s, "deaths"); if (mine) tally(s, "yours");
   const cause = how || (age >= 60 ? "of old age" : pick(s, ["of a fever", "in a fall from his horse", "of a winter cough", "in his sleep"]).replace("his", his(L)));
   const tone = n.op >= 55 ? `${he(n)} admires you` : n.op >= 30 ? `${he(n)} will wait and see what you're like` : `${he(n)} never liked you`;
   if (mine) {
-    say(s, `${L.name} of ${hm(id)} died ${cause}, aged ${age}. ${L.dominated ? `Your hold on ${his(L)} mind died with ${him(L)}. ` : ""}${his(L).replace(/^./, c => c.toUpperCase())} ${n.sex === "f" ? "daughter" : "son"}, ${n.name}, holds ${hm(id)} now, and ${tone} (${n.traits.map(t => C.LORD_TRAITS[t] ? C.LORD_TRAITS[t].name.toLowerCase() : t).join(", ")}).`);
+    say(s, `${L.name} of ${hm(id)} died ${cause}, aged ${age}. ${L.dominated ? `Your hold on ${his(L)} mind died with ${him(L)}. ` : ""}${his(L).replace(/^./, c => c.toUpperCase())} ${n.sex === "f" ? "daughter" : "son"}, ${n.name}, holds ${hm(id)} now, and ${tone} (${n.traits.map(t => C.LORD_TRAITS[t] ? C.LORD_TRAITS[t].name.toLowerCase() : t).join(", ")}).${knew ? ` What you knew about ${L.name} is worth nothing now.` : ""}`);
     chron(s, `${L.name} of ${hm(id)} died; ${n.name} took ${his(L)} keep.`);
   }
   news(s, `${L.name} of ${hm(id)} is dead. ${n.name} holds it now.`);
@@ -385,7 +386,7 @@ function seatCheck(s) {
     }
     const nm = id => `${R.hold[id].lord.name} of ${hm(id)}`;
     say(s, `With ${hm(seat)} yours, the lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answer. ${yes.length ? `${yes.map(nm).join(", ")} swear${yes.length === 1 ? "s" : ""} to you.` : "None of them swears to you."}${no.length ? ` ${no.map(id => `${nm(id)} stays with House ${HN(R.hold[id].liege)}`).join("; ")}: easier to turn while you hold ${hm(seat)}.` : ""}`);
-    chron(s, `The lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
+    chron(s, `The lords of ${C.PROVINCES[p].name} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
     if (yes.length) news(s, `${yes.length} lord${yes.length === 1 ? "" : "s"} of ${C.PROVINCES[p].name.replace(/^the /, "")} swear${yes.length === 1 ? "s" : ""} to ${BL.heroName(s)}.`);
     if (BL.checkHighLord) BL.checkHighLord(s);
   }

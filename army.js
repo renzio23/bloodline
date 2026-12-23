@@ -169,23 +169,23 @@ C.COMMAND_PERKS = {
 };
 // who commands this battle and what their traits give: the leader at full strength, co-commanders at half, capped at 1.5
 BL.armySetup = function (s, b, o) {
-  const A = o.army || s._army || {}, cm = [];
-  if (o.led && o.led.captain) { const k = o.led.captain; cm.push({ w: 1, name: k.name, cap: k.by ? null : k.id, by: k.by || null, co: k.by ? null : o.led.id, traits: (k.traits || []).slice(), sword: k.sword }); }
+  const A = o.army || s._army || {}, cm = [], body = p => BL.buildOf ? { build: BL.buildOf(p) } : {};   // v7.0.0: how big they are, from the person, not from what they're called today
+  if (o.led && o.led.captain) { const k = o.led.captain; cm.push({ w: 1, name: k.name, cap: k.by ? null : k.id, by: k.by || null, co: k.by ? null : o.led.id, traits: (k.traits || []).slice(), sword: k.sword, ...body(k) }); }
   for (const id of A.co2 || []) {
     const c = s.companies.find(x => x.id === +id); if (!c || !c.captain || BL.hurt(s, c.captain) || cm.some(m => m.cap === c.captain.id)) continue;
-    cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword, blade: c.captain.blade || null });
+    cm.push({ w: 0.5, name: c.captain.name, cap: c.captain.id, co: c.id, traits: (c.captain.traits || []).slice(), sword: c.captain.sword, blade: c.captain.blade || null, ...body(c.captain) });
   }
   for (const x of A.lt2 || []) {   // v1.7.8: lieutenants ride as co-commanders
     const l = x && x.l; if (!l || BL.hurt(s, l) || cm.some(m => m.cap && m.cap === l.id)) continue;
-    cm.push({ w: 0.5, name: l.name, cap: l.id || null, co: x.co, traits: (l.traits || []).slice(), sword: l.sword });
+    cm.push({ w: 0.5, name: l.name, cap: l.id || null, co: x.co, traits: (l.traits || []).slice(), sword: l.sword, ...body(l) });
   }
   for (const by of A.seat2 || []) {
     const p = BL.seatLeader(s, by); if (!p || cm.some(m => m.by === by) || BL.hurt(s, p)) continue;
-    (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword, blade: p.blade || null });
+    (s.ledBy = s.ledBy || {})[by] = s.turn; cm.push({ w: 0.5, name: p.name, by, traits: [], sword: p.sword, blade: p.blade || null, ...body(p) });
   }
   const P = {};
   for (const m of cm) for (const t of m.traits) P[t] = Math.min(1.5, (P[t] || 0) + m.w);
-  b.cmdrs = cm.map(m => ({ w: m.w, name: m.name, cap: m.cap || null, by: m.by || null, co: m.co || null }));
+  b.cmdrs = cm.map(m => ({ w: m.w, name: m.name, cap: m.cap || null, by: m.by || null, co: m.co || null, ...(m.build === "huge" ? { build: "huge" } : {}) }));
   b.perks = P; b.champPow = cm.reduce((a, m) => a + BL.champWorth(m), 0);
   b.morale.you += Math.round(8 * (P.steady || 0) + 4 * (P.loyal || 0));
   if (P.veteran) b.you.gen = Math.min(10, b.you.gen + Math.round(P.veteran));

@@ -27,7 +27,7 @@ function watch(s) {
     z.at[b] = now; if (isH) { z.ln[b] = B.lordName(s, now); (z.lh = z.lh || {})[b] = s.realm.hold[now].liege; } }
 }
 // battles won with it in the hand
-const _obe = B.onBattleEnd; B.onBattleEnd = function (s, b) { const r = _obe ? _obe.apply(this, arguments) : undefined; if (b && b.result === "won" && s.crown && s.realm && C.BLADES[s.hero.blade] && !b.led) tally(s, s.hero.blade, B.heroName(s)); return r; };
+const _obe = B.onBattleEnd; B.onBattleEnd = function (s, b) { const r = _obe ? _obe.apply(this, arguments) : undefined; if (b && b.result === "won" && s.crown && s.realm && C.BLADES[s.hero.blade] && !b.led && !B.minor(s)) tally(s, s.hero.blade, B.heroName(s)); return r; };
 const tally = (s, b, n) => { const L = page(s, b).by, f = n === B.heroName(s) ? s.hero.f : undefined, x = L.find(x => x.n === n && (!f || !x.f || x.f === f)); if (x) { x.w++; if (f && !x.f) x.f = f; } else { L.push({ n, w: 1, ...(f ? { f } : {}) }); if (L.length > 8) L.shift(); } };
 
 /* ================= whose it was ================= */

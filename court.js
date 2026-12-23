@@ -482,7 +482,8 @@ BL.onBattleStart = function (s, b) {
   if (_obs) _obs(s, b);
   const K = s.court; if (!K || b.led || !K.wall.length) return;
   const bonus = Math.min(20, K.wall.length * 4) + (K.wall.some(w => w.keeper) ? 4 : 0);
-  b.morale.you += bonus; b.wallsworn = K.wall.map(w => w.id);
+  b.morale.you += bonus; if (b.hollowHost) return;   // v7.0.0: nothing living follows you down there
+  b.wallsworn = K.wall.map(w => w.id);
   b.log.push(`The Pillars ride at your side: ${K.wall.map(w => w.name).join(", ")}.`);
 };
 const _obe = BL.onBattleEnd;
@@ -598,7 +599,7 @@ ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
       if (w.flaw === "greedy" || w.con !== "honourable" ? h.chance(s2, 0.85) : h.chance(s2, 0.3)) { w.bond = clamp(w.bond - 5, 0, 100); return `${w.name} takes the gold and says nothing. It sits between you now.`; }
       s2.court.wall = s2.court.wall.filter(x => x !== w); return `${w.name} throws the purse at your feet and leaves. ${h.gain(s2, { suspicion: 20 })}.`; } },
     { t: "Make sure they never speak", hint: "Your guard, murdered. The Hollow takes them.", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w);
-      s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(w.name);
+      s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.push(w.name); BL.dkWas(s2, w.name, { k: "wall", sex: w.sex, y: s2.year });
       for (const o of s2.court.wall) o.bond = clamp(o.bond - 6, 0, 100);
       return `${w.name} doesn't come back from the night watch. Three days later ${he(w)} stands in the Hollow among your death knights, and doesn't remember why. ${h.gain(s2, { infamy: 8, suspicion: 5 })}.`; } }]; } });
 ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows, title: "Your spymaster knows",

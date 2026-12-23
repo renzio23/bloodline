@@ -748,6 +748,7 @@ BL.fight = function (s, move, arg) {
 };
 /* ---------- choosing who comes out of the Hollow ---------- */
 // v1.3.7 (Renzio saw two "Mad Hal"s): a risen champion never shares a name with one already in the Hollow
+BL.dkWas = (s, name, o) => { const H = s.hollow; (H.dkWas = H.dkWas || {})[name] = o; for (const k in H.dkWas) if (!(H.dkNames || []).includes(k)) delete H.dkWas[k]; };   // v7.0.0: who they were, kept when they're raised (deadbook.js reads it)
 BL.dkUnique = (s, name) => { const have = (s.hollow && s.hollow.dkNames) || []; if (!have.includes(name)) return name;
   for (const t of [" the Younger", " the Second", " the Third", " the Fourth"]) if (!have.includes(name + t)) return name + t;
   let n = 5; while (have.includes(`${name} ${n}`)) n++; return `${name} ${n}`; };
@@ -863,7 +864,7 @@ const DONE = {
   battleDuel(s, r, d) {
     const b = s.pending; if (!b || b.type !== "battle") return;
     b.duel = r;
-    if (r === "won") { b.champDead = 1; chron(s, `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
+    if (r === "won") { b.champDead = 1; chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
@@ -881,6 +882,11 @@ const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]?)
 const up1 = t => t.replace(/^(["“]?)([a-z])/, (m, q, c) => q + c.toUpperCase());
 
 /* ---------- dungeons ---------- */
+// v7.0.0: a king of the Barrows is destroyed once. Whoever has the throne after him has a name of his own (he might be your marshal by now)
+const BOSSES = { barrowking: "the Barrow-King", thane: "the Drowned Thane" };
+BL.bossName = (s, key) => { const own = C.FOES[key].name, st = BOSSES[key]; if (!st) return own; const D = Object.values(C.DUNGEONS).find(d => d.boss === key), H = (s.hollow && s.hollow.dkNames) || [], low = H.map(n => n.toLowerCase());
+  const n = (s.chronicle || []).filter(e => e && e.t && e.t.startsWith("Destroyed ") && e.t.endsWith(` in ${D.name}.`)).length; if (!n && !low.includes(own.toLowerCase())) return own;
+  const L = C.NAMES.m; for (let i = 0; i < L.length; i++) { const nm = `${L[((s.seed || 0) % 97 + n * 7 + i) % L.length]} ${st}`; if (nm !== own && !H.includes(nm) && !(s.chronicle || []).some(e => e && e.t && e.t.includes(nm))) return nm; } return own; };
 function startDungeon(s, site) {
   const D = C.DUNGEONS[site];
   const floors = ri(s, D.floors[0], D.floors[1]);
@@ -931,7 +937,7 @@ BL.dungeon = function (s, id) {
     case "fight": {
       const scale = g.tier === 2 ? 1 : 1 + (g.floor - 1) * 0.08;
       const band = g.band; g.band = null;
-      startFight(s, foeFrom(s, rm.foe || D.boss, scale), { kind: "dungeon", witnesses: false, flee: true, summon: true, done: "dgFight" }, rm.text);
+      startFight(s, rm.kind === "boss" ? Object.assign(foeFrom(s, rm.foe || D.boss, scale), { name: BL.bossName(s, rm.foe || D.boss) }) : foeFrom(s, rm.foe || D.boss, scale), { kind: "dungeon", witnesses: false, flee: true, summon: true, done: "dgFight" }, rm.text);
       if (band) { const f = s.pending, keep = BL.inHollow && BL.inHollow(s) ? 0 : BL.bandKeep(s, band);
         if (s.hero.mana >= keep) { s.hero.mana -= keep; f.allies = band; f.log.push(`${band.desc} stand with you${keep ? `. Holding the Hollow open costs ${keep} mana` : ""}.`); }
         else f.log.push(`You can't hold the Hollow open any longer (${keep} mana). Your dead sink back.`); }
@@ -1035,7 +1041,7 @@ BL.raise = function (s, kind, n) {
   const I = BL.raiseInfo(s);
   if (kind === "leave") { if (p.bodies) say(s, `You left ${fmt(p.bodies)} dead where they lay.`); pop(s); settle(s); return; }
   if (kind === "dk" && I.dk) {
-    const name = p.champions.shift(); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(BL.dkUnique(s, /^(an?|the) /.test(name) ? BL.champName(s, "knight") : name)); s.hero.mana -= 10; addNecro(s, 40);
+    const name = p.champions.shift().replace(/^the Drowned Thane$/, "The Drowned Thane"); BL.syncDK(s); s.hollow.deathknight++; s.hollow.dkNames.push(BL.dkUnique(s, /^(an?|the) /.test(name) ? BL.champName(s, "knight") : name)); BL.dkWas(s, s.hollow.dkNames[s.hollow.dkNames.length - 1], { k: p.where === "dungeon" ? "grave" : "field", y: s.year, was: name }); s.hero.mana -= 10; addNecro(s, 40);
     // v1.5.9 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
     const dkn = s.hollow.dkNames[s.hollow.dkNames.length - 1];
     sys(s, `[SYSTEM] ${cap(dkn)} rises again as a death knight, yours now.`); chron(s, `Bound ${dkn} as a death knight.`, true);
@@ -1120,7 +1126,7 @@ function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
   const K = BL.start(s), provs = K.prov === "kess" ? ["winter", "spine", "dusk"] : C.PROVINCES[K.prov].adj.filter(p => C.PROVINCES[p].house !== K.house);
   const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you" && !(BL.houseSworn && BL.houseSworn(s, s.realm.hold[id].liege)));   // v6.0.0: nor a house that has knelt
-  return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
+  return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.landless);   // v7.0.0: with nobody left to name it was a lord who'd sworn to you, or died
 }
 function runContract(s, c, led, share) {
   share = clamp(+share || 1, 0.1, 1);
@@ -1538,7 +1544,7 @@ function finishBattle(s, b) {
   }
   b.summary = lines.join(" ");
   say(s, b.summary);
-  if (b.big || b.start.them >= 300) chron(s, `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${fmt(b.start.you)} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);
+  if (b.big || b.start.them >= 300) chron(s, b.hollowHost ? `${won ? "Broke" : "Fell back from"} a host of ${fmt(b.start.them)} in the deep Hollow, with nobody but the dead.` : `${won ? "Won" : "Lost"} the battle at ${C.PLACES[b.place].name}: ${b.start.you ? fmt(b.start.you) : "nobody but the dead"} against ${fmt(b.start.them)}.`, b.big || b.start.them >= 1000);   // v7.0.0: "0 against 1,526"
   // bodies to raise: anyone with a soul, whoever killed them (your own destroyed dead are gone for good)
   const deaths = Math.max(0, dY - (b.wHeld || 0));
   const bodies = won ? deaths + (b.soulless ? 0 : dT + (b.extraBodies || 0)) : 0;   // v0.5: the Gloamed have no souls

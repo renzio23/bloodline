@@ -102,8 +102,8 @@ C.PLACES = {
   kessfen: { name: "Kessmoor Fen", kind: "Marsh", terrain: "marsh", desc: "Reeds, mist and things that don't sink." },
   redford: { name: "Redford", kind: "River ford", terrain: "ford", desc: "The only good crossing of the Kess. Every war comes through here." },
   wolfgap: { name: "Wolfgap", kind: "Mountain pass", terrain: "pass", desc: "A narrow road through the Teeth. Old halls lie under it." },
-  highgate: { name: "Highgate", kind: "Castle", terrain: "hills", desc: "Seat of Lord Corwin Vane, who holds the March for a great house beyond the hills." },
-  ashford: { name: "Ashford", kind: "Village and keep", terrain: "plains", desc: "A small keep with no lord since the last one hanged himself." },
+  highgate: { name: "Highgate", kind: "Castle", terrain: "hills", desc: "The castle the March is held from. Whoever has it can see everybody else's smoke." },
+  ashford: { name: "Ashford", kind: "Village and keep", terrain: "plains", desc: "A small keep. The last of its old lords hanged himself in it." },
   ravencrags: { name: "the Ravencrags", kind: "Crags", terrain: "hills", desc: "Cliffs where something large nests." }
 };
 C.REGION = { name: "the Kessmoor March", liege: "Lord Corwin Vane of Highgate" };
@@ -292,6 +292,7 @@ C.NAMES = {
   adj: ["Grey", "Iron", "Red", "Black", "Ashen", "Broken", "Pale", "Wild", "Silent", "Dusk", "Bitter", "Thorn", "Winter", "Gallows", "Raven"],
   noun: ["Lances", "Blades", "Company", "Hounds", "Shields", "Wolves", "Crows", "Banners", "Spears", "Brothers", "Riders", "Cloaks"],
   enemyLord: ["Lord Harlan Thorne", "Lady Maud Kessler", "Lord Osric Bale", "Lord Piers Dunmere", "Lady Edda Rook"],
+  landless: ["a landless lord and his sons", "a lord who sold his keep and kept his men", "two knights who both say they're a lord", "a lord nobody has sworn to", "the men of a lord who's dead"],
   bandit: ["Black Jory", "Saltbeard", "the Fen Widow", "Crowfoot", "Ulric Knifehand", "Mad Hal", "Red Annet", "the Gallows Boy", "Old Scab", "Wenna Ratcatcher", "the Hollow Man", "Grim Tobin", "Lame Osk", "the Mire Sisters", "Cutpurse Dunn", "Bonny Kate", "the Charcoal Burner", "Tom o' the Ditch", "Ragged Wyll", "Morrow Blacktooth"],
   town: ["Ashby", "Millbrook", "Hollin", "Kettle Cross", "Oakhurst", "Brindle"]
 };
@@ -351,7 +352,7 @@ C.HOUSES = {
   talbrook: { name: "Talbrook", prov: "river", seat: "brightwater", head: "Lady Isolde Talbrook", words: "The river remembers.", color: "#3f6f95", q: 1,
     banner: { field: "fess", c1: "azure", c2: "argent", charge: "tower", c3: "or" }, desc: "River lords at the crossroads of every war. They held the Kessmoor March once, and want it back." },
   garrow: { name: "Garrow", prov: "winter", seat: "greyhelm", head: "Lord Ulric Garrow", words: "Winter takes the weak.", color: "#7f93a6", q: 1.15,
-    banner: { field: "plain", c1: "argent", c2: "sable", charge: "mountain", c3: "sable" }, desc: "The one great house of the north, from the Teeth to the Kess. Fewer men, tougher ones. Lord Vane holds the Kessmoor March for them." },
+    banner: { field: "plain", c1: "argent", c2: "sable", charge: "mountain", c3: "sable" }, desc: "The one great house of the north, from the Teeth to the Kess. Fewer men, tougher ones." },
   caddoc: { name: "Caddoc", prov: "crown", seat: "kingsreach", head: "King Osmund Caddoc", words: "By right and by blood.", color: "#8e2a3c", q: 1.05, crown: 1,
     banner: { field: "plain", c1: "purpure", c2: "or", charge: "crown", c3: "or" }, desc: "The royal house. The king coughs blood, and every house is counting." },
   orrin: { name: "Orrin", prov: "spine", seat: "skyreach", head: "Lord Dain Orrin", words: "None pass.", color: "#8a7556", q: 1.1,

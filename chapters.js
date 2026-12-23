@@ -144,6 +144,9 @@ const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.hero && !s.dead) BL.chapEnsure(s); };
 // what a past chapter holds
 BL.chapTurnOf = function (s, e) { if (e.n != null) return e.n; const off = s.turn - ((s.year - 1) * 4 + s.season), m = /^(\w+), year (\d+)/.exec(e.d || ""); return m ? (+m[2] - 1) * 4 + Math.max(0, C.SEASONS.indexOf(m[1])) + off : 0; };
+// v7.0.0: what's in a chapter: from the line that closed the last one to the line that closes this one (by season alone, a battle in the last season was in both)
+BL.chapEntries = (s, x) => { const L = s.chronicle || [], shut = n => L.findIndex(e => e && e.t && e.t.startsWith(`Chapter ${n}, `) && e.t.includes(", closed: ")), a = shut(x.n - 1), b = x.end == null ? L.length : shut(x.n);
+  return L.filter((e, i) => { const t = BL.chapTurnOf(s, e); return (a >= 0 ? i > a : t >= x.start) && (b >= 0 ? i <= b : x.end == null || t <= x.end); }); };
 BL.chapYears = (s, c) => { const a = year(s, c.start), b = c.end != null ? year(s, c.end) : null; return b == null ? `year ${a} to now` : a === b ? `year ${a}` : `years ${a} to ${b}`; };
 
 /* the page turns */

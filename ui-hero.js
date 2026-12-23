@@ -22,7 +22,7 @@ function styleFold(s) {
   if (!C.TECH) return "";
   const sr = BL.swordRank(s), wk = BL.wkind(s), blade = !!s.hero.blade, T = C.TECH;
   const row = (k, T1) => `<p class="small" style="margin:4px 0"><b>${esc(T1.name)}</b> <span class="dim">· ${T1.cost}◆ · ${R[T1.rank]}${sr >= T1.rank ? "" : " (locked)"}</span><br>${esc(T1.desc)}</p>`;
-  const pick = blade ? `<p class="tiny dim" style="margin:6px 0 0">Your blade decides: you fight with ${esc(C.WK_NAMES[wk])}.</p>` : `<div class="row" style="gap:6px;margin-top:6px">${["sword1", "short", "axe", "spear", "great"].map(k => `<button class="chip ${wk === k ? "on" : ""}" data-a="wkset" data-k="${k}">${esc(cap1(C.WK_NAMES[k]))}</button>`).join("")}</div>`;
+  const pick = blade ? `<p class="tiny dim" style="margin:6px 0 0">Your blade decides: you fight with ${esc(C.WK_A(wk))}.</p>` : `<div class="row" style="gap:6px;margin-top:6px">${["sword1", "short", "axe", "spear", "great"].map(k => `<button class="chip ${wk === k ? "on" : ""}" data-a="wkset" data-k="${k}">${esc(cap1(C.WK_NAMES[k]))}</button>`).join("")}</div>`;
   return fold("style", `In a fight <span class="dim">· ${esc(C.WK_NAMES[wk])}</span>`, `<p class="tiny dim" style="margin:0 0 4px">Clean reads build momentum (◆, up to 3): parry an attack or a heavy blow, feint a guard. A hard hit knocks one away. Spend it on these.</p>${row("read", T.read)}${blade && C.STAR_TECH && C.STAR_TECH[wk] ? row(wk, C.STAR_TECH[wk]).replace("<b>", "<b>★ ") + `<p class="tiny dim" style="margin:0 0 4px">Your starfall blade's form of ${esc(T[wk].name)}.</p>` : row(wk, T[wk])}${row("finish", T.finish)}${pick}`);
 }
 function tabHero(s) {
