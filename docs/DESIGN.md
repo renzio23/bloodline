@@ -472,3 +472,12 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Granting a rich keep hurts, and is worth it.** You lose most of its rent. By the sword you get every man, better armed; by the purse, gold and half the men; by the blood, a family that stands by your heir. Everyone who serves you sees what you gave away.
 - **Halls open scenes, not bonuses.** About one a year, always with a choice and a name.
 - **Never invent a past.** Stories use people and deeds the save really holds; otherwise the stranger says nothing about it.
+
+## Painted from the record (v7.0.0; Renzio, 23 Dec 2026)
+- **A picture says only what the save says.** `facts.js` is the one door between the game and its pictures: painters get plain facts, never the save, and nothing a player couldn't know. A battle's film is told from its record; where the record keeps nothing, there's no film.
+- **Pictures never hold anything up.** They're painted in short steps when they're looked at, over the drawing that was there before. If one fails, the drawing stays. One setting turns them off.
+- **Text first.** Every picture has words for somebody who can't see it, and no fact lives only in a picture.
+- **One line of memory each.** Everybody keeps a page and one sentence. The chest holds one thing for each of your line, chosen by rule from something that happened. No slots, no bonus.
+- **Who comes next.** Children and their children first, always. Then a brother or sister, by the law of the house. The pact goes sideways only to somebody who knows the secret and descends from whoever made it.
+- **Wealth at the end of a reign** can go into things that last. None of them pays, and none is asked for.
+

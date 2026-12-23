@@ -1,6 +1,6 @@
 # Bloodline
 
-**v6.0.0 • The Living Realm.** A first keep without a war, houses that stay houses when they kneel, a crown with something to do every season, tournaments, a home, and a Gloam where you can name who came. **v5.7.0 • The Ultimate Update.** Captains whose deaths leave a gap, and veterans who remember what you asked of them. A council that disagrees, a Church and a King who want things, and a Chronicle that doesn't always tell the truth. A crown with strings, a North that has to be convinced, blades that remember who carried them, and a map that shows what happened. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
+**v7.0.0 • Painted.** The realm map, every battle, every named blade and wherever you live, painted by the game itself as you play, from what really happened. A chest that comes with you from the first rented room, with one thing in it from each of your line. A brother or sister can carry the house on. **v6.0.0 • The Living Realm.** A first keep without a war, houses that stay houses when they kneel, a crown with something to do every season, tournaments, a home, and a Gloam where you can name who came. **v5.7.0 • The Ultimate Update.** Captains whose deaths leave a gap, and veterans who remember what you asked of them. A council that disagrees, a Church and a King who want things, and a Chronicle that doesn't always tell the truth. A crown with strings, a North that has to be convinced, blades that remember who carried them, and a map that shows what happened. See [the handoff](docs/HANDOFF.md) for rule changes and limits. Export a copy of your save before trying any new build.
 
 A text-first medieval dynasty RPG for your phone. Start as a nobody at sixteen, make a secret pact for forbidden power, and climb from sellsword to lord to king, while an army of the dead waits in the dark for your call. When you die, you carry on as your heir. There is no ending.
 
@@ -15,7 +15,7 @@ Personal actions share one pool. Each pair of training options and each three ve
 - **Hide:** the Church watches. Use your power carelessly and suspicion rises toward inquisitors, trials and a holy war. Or reveal yourself on your own terms.
 - **Lead:**
   - Hire and name companies, choose captains, and train your Pillars, an elite sworn guard of knights with their own weapons, deeds and builds.
-  - Fight battles with formations from real history on a map drawn in code, and take keeps by siege.
+  - Fight battles with formations from real history on painted ground, watch them back as a film of what happened, and take keeps by siege.
 - **Rule:**
   - Become Lord, High Lord and King of Thalmere: eight provinces, seven great houses including the royal house, 48 holdings.
   - Run a council, hold court, write laws, build, trade and borrow.
