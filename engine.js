@@ -1646,7 +1646,7 @@ BL.swordGuard = p => [1, 1, 1, 0.8, 0.55, 0.35][Math.max(0, Math.min(5, Math.flo
 BL.toStandouts = function (s, k, c) {
   if (!k || !s.realm) return; s.realm.standouts = s.realm.standouts || [];
   delete k.acting; k.back = c ? (C.UNITS[c.type] ? C.UNITS[c.type].name : c.name) : k.back; k.since = s.turn; s.realm.standouts.push(k);
-  while (s.realm.standouts.length > 10) { const i = s.realm.standouts.findIndex(x => !x.back), [g] = s.realm.standouts.splice(i >= 0 ? i : 0, 1); say(s, `${g.name} has waited long enough for a post, and has gone home. ${g.sex === "f" ? "She" : "He"} left ${g.sex === "f" ? "her" : "his"} badge on the table.`); }   // v7.0.0: and says so
+  while (s.realm.standouts.length > 10) { const i = s.realm.standouts.findIndex(x => !x.back), [g] = s.realm.standouts.splice(i >= 0 ? i : 0, 1); say(s, `${g.name} has waited long enough for a post, and has gone home. ${g.sex === "f" ? "She" : "He"} left ${g.sex === "f" ? "her" : "his"} badge on the table.`); chron(s, `${g.name} went home, tired of waiting for a post.`); }   // v7.0.0: and says so, and it's written down
 };
 BL.dismissCaptain = function (s, id, lt) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";
