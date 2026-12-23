@@ -494,7 +494,7 @@ function sheetBattles(s) {
 function sealLink(s,id) {
   const first=id ? BL.charterLine(s,id) : BL.sealChoices(s)[0]?.group;
   if(!first && (id || !s.seals?.history.length))return "";
-  return `<button class="btn writ" data-a="sheet" data-s="seal"><b>${id?"Charter":first?"Your seal · now":"Letters & judgments"}</b>${first?`<span>${esc(first)}</span>`:""}</button>`;
+  return `<button class="btn writ" data-a="sheet" data-s="seal">${waxOf(s)}<b>${id?"Charter":first?"Your seal · now":"Letters & judgments"}</b>${first?`<span>${esc(first)}</span>`:""}</button>`;
 }
 function sealPage(s) {
   const groups=new Map(),shelves=new Map();
