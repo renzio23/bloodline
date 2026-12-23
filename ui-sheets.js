@@ -683,7 +683,7 @@ function treasurySheet(s) {
     const [t0, ...rest] = tips;
     gap = fold("tr-gap", "<b>Why your wages are high</b>", [t0, ...rest].map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join(""), "row-fold");
   }
-  return `<h2>Treasury</h2>${coinCard(s)}${lastLink(s)}
+  return `<div class="hrow"><h2 class="grow">Treasury</h2>${lastLink(s, 1)}</div>${coinCard(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>${army.length > 2 ? fold("tr-army", "<b>Each company</b>", `<p class="small muted" style="margin:0">${army.filter(c => !c.band).map(c => `${esc(coLabel(s, c))} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).join(" · ")}</p>`) : ""}` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
