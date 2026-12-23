@@ -79,7 +79,7 @@ BL.provincesHeld = s => Object.keys(C.PROVINCES).filter(p => BL.provOwner(s, p) 
 BL.houseStrength = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h).reduce((a, id) => a + s.realm.hold[id].levy, 0);
 BL.houseHoldings = (s, h) => Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h);
 // Every end to hostilities retires the messengers, including forced peace and fealty.
-BL.endWar = W => { W.war = 0; delete W.whiteFlag; delete W.book; };
+BL.endWar = W => { if (W.why) W.last = Object.assign({}, W.why, { end: 1 }); delete W.why; W.war = 0; delete W.whiteFlag; delete W.book; };   // v6.0.0: why it began is kept
 BL.atWar = s => Object.keys(s.realm.houses).filter(h => s.realm.houses[h].war);
 // v3.2.7 (Renzio: "the war with House Vael is still there though I took their seat"): a house with no keeps or no swords left
 // can't fight on. Its war ends at once (after a seat falls, each season, and on load), its head still yours to judge.
@@ -149,7 +149,7 @@ BL.realmSeason = function (s) {
     if (r.lord && r.liege === "you") {
       const L = r.lord; let t = 48 + BL.lawOp(s, id) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
-      if (L.kneeled) L.op -= 0.8;
+      if (L.kneeled) L.op -= BL.kneelSore(s, L);
       if (L.op < 15 && !r.trouble && !BL.quiet(s, L) && chance(s, L.kneeled ? 0.3 : 0.2)) BL.startTrouble(s, id, "rebel");   // v5.2.1: through BL, so a ward in your hall counts here too
     }
   }
@@ -160,12 +160,7 @@ BL.realmSeason = function (s) {
     if (X2.war) { X2.weary += BL.warWear ? BL.warWear(s, h) : 0.6; if (X2.weary >= 9 && chance(s, 0.3)) s.queue.push("peace_offer:" + h); }
     else X2.weary = Math.max(0, X2.weary - 0.5);
   }
-  const P = BL.provincesHeld(s).length, big = P + BL.mineAll(s).length / 8;
-  if (big >= 1.5) for (const h in R.houses) {
-    const W = R.houses[h]; if (W.war || W.truce > s.turn || R.liege === h || C.HOUSES[h].crown || BL.bound(s, h)) continue;
-    W.op -= 0.5 * big;
-    if (W.op < -40 && BL.houseStrength(s, h) > 3000 && chance(s, 0.04 * big)) { W.war = 1; W.weary = 0; news(s, `House ${C.HOUSES[h].name} declares war on ${BL.heroName(s)}.`); chron(s, `House ${C.HOUSES[h].name} declared war on you, afraid of how strong you've grown.`, true); say(s, `House ${C.HOUSES[h].name} has declared war on you. The realm is afraid of you.`); s.stop = s.stop || "war"; }
-  }
+  BL.quarrelSeason(s);   // v6.0.0: nobody marches on you for being big. They march about something (cause.js)
   troublesTick(s); aiWars(s); threatsTick(s); campaignsTick(s); captainsSeason(s);
   if (BL.crownSeason) BL.crownSeason(s);
   if (BL.courtSeason) BL.courtSeason(s);
@@ -231,25 +226,7 @@ function clearTrouble(s, id, how) {
 BL.clearTrouble = clearTrouble;
 
 /* ================= the AI: wars between houses ================= */
-function aiWars(s) {
-  const R = s.realm;
-  R.aiwars = R.aiwars.filter(w => {
-    w[2]--; if (w[2] <= 0) { news(s, `House ${C.HOUSES[w[0]].name} and House ${C.HOUSES[w[1]].name} make peace.`); return false; }
-    if (chance(s, 0.18)) {
-      const [a, b] = chance(s, 0.5) ? [w[0], w[1]] : [w[1], w[0]];
-      const border = BL.houseHoldings(s, b).filter(id => !HD(id).seat && C.PROVINCES[HD(id).prov].adj.some(p => BL.provOwner(s, p) === a || C.PROVINCES[p].house === a));
-      if (border.length) { const id = pick(s, border); R.hold[id].liege = a; R.hold[id].levy = Math.round(R.hold[id].levy * 0.7); news(s, `${hm(id)} falls to House ${C.HOUSES[a].name}.`); }
-    }
-    return true;
-  });
-  if (R.aiwars.length < 2 && chance(s, 0.035)) {
-    const hs = Object.keys(C.HOUSES).filter(h => !C.HOUSES[h].crown && BL.houseHoldings(s, h).length);
-    if (hs.length < 2) return;
-    const a = pick(s, hs), pa = C.PROVINCES[C.HOUSES[a].prov];
-    const b = hs.find(h => h !== a && pa.adj.includes(C.HOUSES[h].prov) && !R.aiwars.some(w => w.includes(h) || w.includes(a)));
-    if (b) { R.aiwars.push([a, b, ri(s, 4, 10)]); news(s, `War: House ${C.HOUSES[a].name} against House ${C.HOUSES[b].name}.`); if (R.liege === a || R.liege === b) s.queue.push("liege_call:" + R.liege + ":" + (R.liege === a ? b : a)); }
-  }
-}
+const aiWars = s => BL.houseWars(s);   // v6.0.0: cause.js
 
 /* ================= war against you: sieges of your holdings ================= */
 BL.holdout = (s, id) => { const r = s.realm.hold[id], H = HD(id); return C.WALLS[BL.wallsOf(s, id)].hold + BL.holdoutBonus(s, id) + Math.floor((r.gar || 0) / 150) + (r.cast ? Math.floor((r.cast.skill || 2) / 3) : 0) + (H.seat ? 1 : 0); };
@@ -348,15 +325,16 @@ BL.defenders = function (s, id) {
 };
 BL.yourStrength = s => BL.men(s) + BL.musterTotal(s);
 // yours: you chose this war. Without it the house is answering something, and a house bound to you doesn't (v5.2.1)
-function declareWar(s, h, yours) {
+function declareWar(s, h, yours, o) {
   const W = s.realm.houses[h]; if (W.war) { if (yours && W.book && W.book.how === "back") W.book.how = "hold"; return ""; }   // v5.3.0: marching ends "pull back"
   if (!BL.houseHoldings(s, h).length) return "";   // v6.0.0: nobody marches on a house that kneels, or is gone
   if (!yours && BL.bound(s, h)) return " " + BL.boundText(s, h);
+  const y = BL.blame(s, h, (o && o.k) || (yours ? "march" : "answer"), Object.assign({ yours: yours ? 1 : 0 }, o));   // v6.0.0: said out loud before the first horse is saddled
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }
-  chron(s, `Went to war with House ${C.HOUSES[h].name}.`, true); news(s, `${BL.heroName(s)} goes to war with House ${C.HOUSES[h].name}.`);
+  chron(s, `Went to war with House ${C.HOUSES[h].name}. ${y.t}`, true); news(s, `${BL.heroName(s)} goes to war with House ${C.HOUSES[h].name}.`);
   if (BL.onDeclareWar) BL.onDeclareWar(s, h);   // v1.8.4: the King's peace
-  return ` House ${C.HOUSES[h].name} is now at war with you.`;
+  return ` House ${C.HOUSES[h].name} is now at war with you${y.k === "none" ? ", and nobody can say what they did" : ""}.`;
 }
 BL.declareWar = declareWar;
 BL.siegeFall = (s, id, how) => fall(s, id, how);   // v1.8.4: terms of surrender
@@ -406,7 +384,7 @@ ACT.trouble = function (s, o) {
 };
 ACT.war = function (s, o) {
   const id = o.target; const r = s.realm.hold[id]; if (!r || r.liege === "you") return;
-  let txt = declareWar(s, r.liege, 1);
+  let txt = declareWar(s, r.liege, 1, { id });
   const B = callBanners(s, !!o.pay, o.skip || null), D = BL.defenders(s, id);
   if (B.lines.length) txt += " " + B.lines.join(" ");
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
@@ -572,7 +550,7 @@ function fall(s, id, how) {
   chron(s, `Took ${hm(id)} from House ${C.HOUSES[old].name}.`, true);
   news(s, `${hm(id)} falls to ${BL.heroName(s)}.`);
   s.realm.houses[old].weary += 3;
-  for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op + 3, 0, 100);
+  for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op = clamp(s.realm.hold[id2].lord.op + BL.wonOp(s, id2, old), 0, 100);   // v6.0.0: not everybody cheers
   const bodies = s.siegeBodies || 0; s.siegeBodies = 0;
   push(s, { type: "fall", id, from: old, how, witness:S2?.witness, seat: !!H.seat });
   if (s.origin && bodies > 0) s.pendingAfterFall = bodies;
@@ -602,6 +580,7 @@ BL.fallChoose = function (s, choice) {
     const h = p.from, hn = C.HOUSES[h].name, head = C.HOUSES[h].head;
     if (choice === "kneel") {
       r.liege = "you"; r.lord = { name: head, sex: /^Lady /.test(head) ? "f" : "m", traits: ["proud"], gen: 5, op: 18, opL: 0, house: hn, banner: C.HOUSES[h].banner, head: h };
+      r.lord.kneeled = h; r.lord.knAt = s.turn;   // v6.0.0: the head remembers too, and can rise
       for (const id2 of BL.houseHoldings(s, h)) { const r2 = s.realm.hold[id2]; r2.liege = "you"; if (!r2.lord) r2.lord = genLord(s, id2, HD(id2)); r2.lord.op = ri(s, 8, 28); r2.lord.kneeled = h; }
       BL.endWar(s.realm.houses[h]); s.realm.houses[h].op = -40;
       say(s, `${head} kneels in the ashes of ${hm(id)}. House ${hn} and all its lords are sworn to you now. Watch them.`); chron(s, `Made House ${hn} kneel.`, true);
@@ -636,11 +615,11 @@ ACT.scheme = function (s, o) {
     s.gold -= cost;
     const p = BL.turnChance(s, id, "bribe");
     if (chance(s, p)) turned(s, id, 35, `${L.name} took your ${fmt(cost)} gold and your offer. ${hm(id)} is sworn to you now.`);
-    else { L.op -= 10; s.realm.houses[h].op -= 10; say(s, `${L.name} took the gold and told his liege everything.`); if (chance(s, 0.35)) say(s, declareWar(s, h).trim()); }
+    else { L.op -= 10; s.realm.houses[h].op -= 10; say(s, `${L.name} took the gold and told his liege everything.`); if (chance(s, 0.35)) say(s, declareWar(s, h, 0, { k: "lure" }).trim()); }
   } else {
     const p = BL.turnChance(s, id, "threat");
     if (chance(s, p)) { turned(s, id, 15, `${L.name} looked at your army and bent the knee. ${hm(id)} is sworn to you, out of fear.`); s.infamy += 3; }
-    else { L.op -= 20; s.realm.houses[h].op -= 15; say(s, `${L.name} laughed at your threats and sent word to House ${C.HOUSES[h].name}.`); if (chance(s, 0.5)) say(s, declareWar(s, h).trim()); }
+    else { L.op -= 20; s.realm.houses[h].op -= 15; say(s, `${L.name} laughed at your threats and sent word to House ${C.HOUSES[h].name}.`); if (chance(s, 0.5)) say(s, declareWar(s, h, 0, { k: "lure" }).trim()); }
   }
 };
 BL.bribeCost = (s, id) => Math.round(150 + HD(id).levy * 0.25);
@@ -656,7 +635,7 @@ function turned(s, id, op, text) {
   const H = s.realm.houses[h];   // v1.4.1: a lord with no great house above him (or already yours) has no one to anger
   if (H) H.op -= 25;
   say(s, text); chron(s, `${r.lord.name} of ${hm(id)} swore to you.`, true); if (C.HOUSES[h]) news(s, `${r.lord.name} abandons House ${C.HOUSES[h].name}.`);
-  if (H && H.op < -20 && chance(s, 0.45)) say(s, declareWar(s, h).trim());
+  if (H && H.op < -20 && chance(s, 0.45)) say(s, declareWar(s, h, 0, { k: "lure" }).trim());
   BL.checkHighLord(s);
 }
 ACT.cover = function (s, o) {
@@ -840,7 +819,7 @@ BL.sendCampaign = function (s, o) {
   if (BL.inField(s, o.lord)) return `${L.name} is already in the field.`;
   const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !BL.inField(s, id));
   if (R.campaigns.some(c => c.target.kind === o.target.kind && c.target.id === o.target.id)) return "Someone is already on that task.";
-  if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h, 1).trim()); }
+  if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h, 1, { id: o.target.id }).trim()); }
   const co = o.co ? s.companies.find(c => c.id === o.co && c.captain) : null;
   const ward = o.wall && BL.wallById ? BL.wallById(s, o.wall) : null;
   if (ward && R.campaigns.some(c => c.wall === ward.id)) return `${ward.name} is already in the field.`;

@@ -10,15 +10,17 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, ri, pick, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); }, arg = s => +(s.evArg || [])[0];
-const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The "), HN = h => C.HOUSES[h].name, PN = p => C.PROVINCES[p].name.replace(/^the /, ""), short = p => C.PROVINCES[p].short;
+const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The "), HN = h => C.HOUSES[h].name, PN = p => C.PROVINCES[p].name, short = p => C.PROVINCES[p].short;
 const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", He = p => cap(he(p)), first = p => p.name.replace(/^(Lord|Lady|Ser|Dame) /, "").split(" ")[0];
 const Z = s => s.region || (s.region = { asks: [], deeds: [], next: s.turn + 2, nid: 1 }), Z0 = s => s.region || { asks: [], deeds: [], next: 0, nid: 1 };
 const hold = (s, id) => s.realm.hold[id], list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
-C.REGION = { need: 0.6, with: 40, writ: 400, crownOp: 5, houseOp: 25, fame: 150 };
+C.REGION = { need: 0.6, with: 54, writ: 400, crownOp: 10, houseOp: 35, fame: 300, settle: 32 };
 
 // your province: where you live. And the lords in it who aren't you
 B.homeProv = s => { const id = s.realm && s.title >= 4 && B.seatOf(s); return id ? HD(id).prov : null; };
 B.regionLords = (s, p) => Object.keys(s.realm.hold).filter(id => HD(id) && HD(id).prov === p && id !== C.PROVINCES[p].seat && hold(s, id).lord && !B.isFallen(s, id));
+// when you came to live here: the season you won land, or the season you moved into this province
+B.regionSince = s => { const z = Z0(s), p = B.homeProv(s); if (z.since != null && z.home === p) return z.since; const e = (s.chronicle || []).find(e => e.n != null && /^(Founded House|Won |Took |Became (Lord|Lady) )/.test(e.t)); return z.home && z.home !== p ? s.turn : e ? e.n : s.turn; };
 B.regionDeeds = (s, id) => Z0(s).deeds.filter(d => d.id === id);
 function deed(s, id, k, w, t) { const L = hold(s, id).lord, z = Z(s); if (!L) return; z.deeds.push({ p: HD(id).prov, id, who: L.name, k, t, n: s.turn, w, d: B.date(s), by: s.hero.name }); while (z.deeds.length > 40) z.deeds.shift(); L.op = clamp((L.op || 0) + w * 4, 0, 100); }
 B.regionDeed = deed;
@@ -32,8 +34,8 @@ B.regionVoice = function (s, id) {
   const out = (side, x) => ({ id, name: L.name, side, x: Math.round(x), good: good.sort((a, b) => b[0] - a[0]).map(g => g[1]), bad: bad.sort((a, b) => b[0] - a[0]).map(g => g[1]) });
   if (h === "you") { if (L.op >= 40) { good.push([50, "Sworn to you"]); return out("with", 60); } bad.push([50, "Sworn to you, and sorry about it"]); return out(L.op < 20 ? "against" : "unsure", L.op); }
   const W = s.realm.houses[h], tie = clamp((L.opL == null ? 50 : L.opL) / 50, 0.4, 1.6); let x = (L.op || 0) * 0.5;
-  const D = B.regionDeeds(s, id).map(d => [worth(s, L, d) * 9, d]).sort((a, b) => b[0] - a[0]);
-  let dd = 0; for (const [n, d] of D) { dd += n; (n >= 0 ? good : bad).push([Math.abs(n), `${d.t}${d.who === L.name ? "" : ` (in ${d.who}'s day)`}`]); } x += clamp(dd, -40, 40);
+  const D = B.regionDeeds(s, id).map(d => [worth(s, L, d) * 6, d]).sort((a, b) => b[0] - a[0]);
+  let dd = 0; for (const [n, d] of D) { dd += n; (n >= 0 ? good : bad).push([Math.abs(n), `${d.t}${d.who === L.name ? "" : ` (in ${d.who}'s day)`}`]); } x += clamp(dd, -45, 45);
   if (s.dep && s.dep.routes && s.dep.routes["l:" + id]) { x += 9; good.push([9, "Trades with you"]); }
   const N = s.debts ? s.debts.notes.find(n => n.key === "l:" + id) : null, past = s.debts ? s.debts.past.find(n => n.of === hm(id) && ["paid", "forgiven", "gift"].includes(n.how)) : null;
   if (N && !N.war) { x += 7; good.push([7, "Your gold got them through"]); } else if (past) { x += 5; good.push([5, "Borrowed from you, and was treated fairly"]); }
@@ -42,11 +44,12 @@ B.regionVoice = function (s, id) {
   const f = Math.min(9, s.renown / 40); x += f; if (f >= 6) good.push([4, "Has heard of you"]);
   if (s.infamy >= 15) { const y = Math.min(24, s.infamy * 0.5); x -= y; bad.push([y, "Has heard other things about you"]); }
   for (const g of tookHere(s, p)) { x -= 12; bad.push([13, `You took ${hm(g.hold)} by the sword`]); }
+  const nw = C.REGION.settle - (s.turn - B.regionSince(s)); if (nw > 0) { x -= nw * 1.5; bad.push([nw * 1.5, nw > 8 ? "You've only just come" : "You're still the new one"]); }
   if (T.includes("proud")) x -= 4; if (T.includes("ambitious")) x -= 3; if (T.includes("coward")) x += 3;
   if (!good.length && !bad.length) bad.push([1, "Has no reason to, yet"]);
   return out(x >= C.REGION.with ? "with" : x < 12 ? "against" : "unsure", x);
 };
-B.regionCount = function (s, p) { const V = B.regionLords(s, p).map(id => B.regionVoice(s, id)).filter(Boolean), w = V.filter(v => v.side === "with").length; return { p, V, with: w, against: V.filter(v => v.side === "against").length, of: V.length, need: Math.max(2, Math.ceil(V.length * C.REGION.need)), all: Math.max(3, V.length - 1) }; };
+B.regionCount = function (s, p) { const V = B.regionLords(s, p).map(id => B.regionVoice(s, id)).filter(Boolean), w = V.filter(v => v.side === "with").length; return { p, V, with: w, against: V.filter(v => v.side === "against").length, of: V.length, need: Math.min(V.length || 9, Math.max(3, Math.ceil(V.length * C.REGION.need))), all: Math.max(3, V.length - 1) }; };
 
 /* ================= who can say it out loud ================= */
 // each: { k, name, ok, why (why not), say (why they would), cost, after }
@@ -56,13 +59,13 @@ B.regionNamers = function (s, p) {
   const c = K.house, W = c && R.houses[c];
   if (c && c !== "you" && W && !K.vacant) { const nm = K.king.name, why = K.succ ? "There are three crowns this season. Come back when there's one." : W.war ? `You're at war with the Crown.` : s.infamy >= 40 ? `${nm} has heard what they call you.` : W.op < C.REGION.crownOp ? `${nm} doesn't know you well enough (opinion ${Math.round(W.op)}, needs ${C.REGION.crownOp}).` : s.renown < C.REGION.fame ? `The Crown puts its seal on names it's heard of (${fmt(s.renown)} of ${C.REGION.fame} renown).` : enough || (s.gold < C.REGION.writ ? `A royal writ costs ${fmt(C.REGION.writ)} gold in clerks.` : "");
     out.push({ k: "crown", name: nm, ok: !why, why, cost: C.REGION.writ, say: "A quiet province that pays its taxes, and somebody to write to.", after: h === c || !C.HOUSES[h] || h === "you" ? "" : `House ${HN(h)} keeps ${hm(seat)}, and wasn't asked${R.houses[h].op >= C.REGION.houseOp ? ", but likes you well enough" : " (−8)"}.` }); }
-  if (C.HOUSES[h] && h !== c && B.houseStand(s, h) === "free") { const w = R.houses[h], kin = B.isAlly(s, h), liege = R.liege === h, need = kin || liege ? 5 : C.REGION.houseOp, nm = B.houseHead(s, h) || `House ${HN(h)}`, why = w.war ? `You're at war with them.` : w.op < need ? `${nm} would have to like you more (opinion ${Math.round(w.op)}, needs ${need}).` : enough;
+  if (C.HOUSES[h] && h !== c && B.houseStand(s, h) === "free") { const w = R.houses[h], kin = B.isAlly(s, h), liege = R.liege === h, need = kin || liege ? 15 : C.REGION.houseOp, nm = B.houseHead(s, h) || `House ${HN(h)}`, why = w.war ? `You're at war with them.` : w.op < need ? `${nm} would have to like you more (opinion ${Math.round(w.op)}, needs ${need}).` : enough;
     out.push({ k: "house", h, name: nm, ok: !why, why, cost: 0, say: kin ? "You're family. It's a way of keeping it in the family." : liege ? "You've knelt, and you've been useful. It's a way of keeping you both." : "Somebody has to sit through the quarrels, and it needn't be them.", after: `House ${HN(h)} keeps ${hm(seat)}, its lords and its rents. It asks you to keep the peace with it: break that, and this goes too.` }); }
   const why = N.with >= N.all ? "" : `All but one of them would have to say it: ${N.with} of ${N.all}.`, sour = [c && c !== "you" && W && !K.vacant ? c : null, C.HOUSES[h] && h !== c ? h : null].filter(x => x && R.houses[x].op < C.REGION.houseOp);
   out.push({ k: "lords", name: `The lords of ${PN(p)}`, ok: !why, why, cost: 0, say: "They'd be doing it anyway. This way it has a name.", sour, after: sour.length ? `Nobody gave them leave. ${list(sour.map(x => `House ${HN(x)}`))} will mind (−10).` : "Nobody will object." });
   return out;
 };
-B.regionOf = s => { const n = s.region && s.region.named; return n && !s.region.gone ? n : null; };
+B.regionOf = s => { const n = s.region && s.region.named; return n && s.region.gone == null ? n : null; };
 B.regionWhy = function (s) { const p = B.homeProv(s); return !s.realm || s.title < 4 ? "Only a lord can speak for a province." : !p ? "You need a keep to speak from." : s.title >= 5 && (B.regionOf(s) || B.provincesHeld(s).includes(p)) ? "You speak for it already." : s.title >= 6 ? "You speak for all of them." : ""; };
 B.regionAsk = function (s, k) {
   const bad = B.regionWhy(s); if (bad) return bad; const p = B.homeProv(s), n = B.regionNamers(s, p).find(x => x.k === k); if (!n) return "There's nobody there to ask."; if (!n.ok) return n.why;
@@ -75,8 +78,12 @@ B.regionAsk = function (s, k) {
   chron(s, up ? `Became High ${s.hero.sex === "f" ? "Lady" : "Lord"} of ${short(p)}, ${how}, with ${names.length} lords behind ${s.hero.sex === "f" ? "her" : "him"}. No keep changed hands.` : `Was named to speak for ${short(p)}, ${how}.`, true);
   if (B.news) B.news(s, `${B.heroName(s)} speaks for ${PN(p)}, ${how}.`); if (B.houseHist && C.HOUSES[h]) B.houseHist(s, h, `${B.heroName(s)} was named to speak for ${PN(p)}. ${hm(seat)} stayed theirs.`);
   s.stop = s.stop || "title"; const t = `${k === "crown" ? "The writ comes with a seal the size of a saucer." : k === "house" ? `${n.name} says it at supper, between the fish and the meat, as if it had been true for a while.` : `They say it one at a time, in a barn, because nobody's hall would do.`} ${list(names.slice(0, 4))}${names.length > 4 ? ` and ${names.length - 4} more` : ""} ${names.length === 1 ? "is" : "are"} there to hear it. ${C.HOUSES[h] ? `House ${HN(h)} keeps ${hm(seat)}.` : ""} You keep ${hm(B.seatOf(s))}. And when ${PN(p)} is in trouble, it's you they'll send for.`;
-  say(s, t); return t;
+  z.named.say = t; X.openEvent(s, "region_named"); return t;
 };
+ev({ id: "region_named", valid: s => !!(B.regionOf(s) && B.regionOf(s).say), title: s => s.title === 5 ? `High ${s.hero.sex === "f" ? "Lady" : "Lord"} of ${short(B.regionOf(s).p)}` : `You speak for ${short(B.regionOf(s).p)}`, text: s => B.regionOf(s).say,
+  choices: s => { const n = B.regionOf(s), end = s2 => { delete n.say; }; return [
+    { t: "Ask them all to stay for supper", hint: "The lords who came think better of you.", go: s2 => { end(s2); for (const id of B.regionLords(s2, n.p)) if (B.regionVoice(s2, id).side === "with") hold(s2, id).lord.op = clamp((hold(s2, id).lord.op || 0) + 5, 0, 100); return "There aren't enough chairs. Two lords who haven't spoken since a wedding share a bench, and by the time anyone notices they're sharing a joint of mutton."; } },
+    { t: "Ask what's wrong with the roads", hint: "Straight to work. Somebody will take you at your word.", go: s2 => { end(s2); Z(s2).next = s2.turn + 1; return "There's a silence. Then everybody starts at once."; } }]; } });
 
 /* ================= when somebody asks ================= */
 // v: which telling; w: does the claim lie with the lord who sits there (heir)
@@ -152,16 +159,16 @@ X.CHAIN.region = function (s, res, b) {
 
 /* ================= a season in the province ================= */
 B.regionSeason = function (s) {
-  if (!s.realm || s.dead || s.title < 4 || s.title >= 6) return; const p = B.homeProv(s); if (!p) return; const z = Z(s);
+  if (!s.realm || s.dead || s.title < 4 || s.title >= 6) return; const p = B.homeProv(s); if (!p) return; const z = Z(s); if (z.home !== p) { z.since = B.regionSince(s); z.home = p; }
   z.asks = z.asks.filter(a => { if (live(s, a) && HD(a.id).prov === p) return true; if (live(s, Object.assign({}, a, { until: s.turn + 1 })) && a.until <= s.turn) say(s, `${hm(a.id)} didn't wait for you.`); return false; });
-  if (z.named && !z.gone) keepWord(s, z);
+  if (z.named && z.gone == null) keepWord(s, z);
   if (s.turn < z.next || z.asks.length >= 2 || s.siege) return;
   const L = B.regionLords(s, p).filter(id => { const h = hold(s, id).liege; return h === "you" || !(s.realm.houses[h] && s.realm.houses[h].war); }).filter(id => !z.asks.some(a => a.id === id || a.x === id) && !hold(s, id).trouble && !B.inField(s, id)); if (!L.length) return;
   // whoever has least reason to think of you asks first: the world is mostly people you haven't met
   const W = L.map(id => ({ id, n: B.regionDeeds(s, id).length })).sort((a, b) => a.n - b.n), low = W.filter(w => w.n === W[0].n).map(w => w.id), id = pick(s, low), last = z.last, can = ["raid", "feud", "heir", "road", "bread"].filter(k => k !== last && (k !== "feud" || L.length > 1) && (k !== "heir" || (!hold(s, id).lord.head && hold(s, id).liege !== "you" && (z.heir == null || s.turn - z.heir > 16))) && (k !== "road" || s.turn - (z.road == null ? -99 : z.road) > 32) && (k !== "bread" || B.prosOf(s, id) < 55 || s.realm.harvest <= 1));
   if (!can.length) return; const k = can.includes("bread") && chance(s, 0.4) ? "bread" : pick(s, can), a = { i: z.nid++, k, v: ri(s, 0, 2), id, n: s.turn, until: s.turn + 5 };
   if (k === "feud") a.x = pick(s, L.filter(x => x !== id)); if (k === "heir") { a.w = chance(s, 0.5) ? 1 : 0; z.heir = s.turn; } if (k === "raid") a.men = Math.max(60, Math.round(HD(id).levy * X.rf(s, 0.12, 0.26) / 10) * 10);
-  z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 2, 4); say(s, `${ASK[k].line(s, a)}. Somebody has asked for you (Realm, Houses).`);
+  z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 4, 7); say(s, `${ASK[k].line(s, a)}. Somebody has asked for you (Realm, Houses).`);
 };
 // what was given can be taken back: by whoever gave it, if you broke with them, or by the lords, if they've stopped meaning it
 function keepWord(s, z) {
@@ -174,11 +181,11 @@ function keepWord(s, z) {
 const _rs = B.realmSeason; B.realmSeason = function (s) { _rs.apply(this, arguments); B.regionSeason(s); };
 
 /* ================= what it is to be the one they send for ================= */
-// the title carries the province's name; when somebody else's army comes into the province, its lords come too, each with his own men
+// the title carries the province's name; when you ride to a keep besieged in your province, its lords come too
 const _lt = B.lordTitle; B.lordTitle = s => { const n = s.title === 5 && !B.provincesHeld(s).length && B.regionOf(s); return n ? `High ${s.hero.sex === "f" ? "Lady" : "Lord"} of ${short(n.p)}` : _lt(s); };
-B.regionGuard = function (s) { const n = B.regionOf(s); if (!n || s.title !== 5) return []; const T = s.realm.threats.filter(t => HD(t.id).prov === n.p); if (!T.length) return [];
-  return B.regionLords(s, n.p).filter(id => hold(s, id).liege !== "you" && !T.some(t => t.house === hold(s, id).liege || t.id === id) && B.regionVoice(s, id).side === "with").map(id => { const men = Math.round(hold(s, id).levy * 0.35); return { from: id, name: `${hold(s, id).lord.house} men`, lord: hold(s, id).lord.name, men, full: men, q: HD(id).q || 1, op: 70, answer: "comes", turn: 0, region: 1 }; }).filter(m => m.men > 0); };
-const _mu = B.muster; B.muster = function (s) { return _mu(s).concat(B.regionGuard(s)); };
+B.regionGuard = function (s) { const n = B.regionOf(s); if (!n || s.title !== 5) return []; const T = s.realm.threats.filter(t => HD(t.id).prov === n.p && t.rode === s.turn); if (!T.length) return [];
+  return B.regionLords(s, n.p).filter(id => hold(s, id).liege !== "you" && !T.some(t => t.house === hold(s, id).liege || t.id === id) && B.regionVoice(s, id).side === "with").map(id => { return { name: `${hold(s, id).lord.name}'s men`, type: "host", men: Math.round(hold(s, id).levy * 0.35), q: HD(id).q || 1, turn: 0 }; }).filter(u => u.men > 0); };
+const _cb = B.callBanners; B.callBanners = function (s) { const r = _cb.apply(this, arguments), G = B.regionGuard(s); if (G.length) { r.units = r.units.concat(G); r.lines.push(`${list(G.map(u => u.name.replace(/'s men$/, "")))} came too. Nobody had to send for them.`); } return r; };
 // the other way to be High Lord, beside the seat and the three oaths
 const _hp = B.highLordProgress; B.highLordProgress = function (s) { const P = _hp(s), p = B.homeProv(s); if (p) { const N = B.regionCount(s, p); if (N.of >= 2) P.reqs.push({ t: `Or: speak for ${short(p)}`, ok: N.with >= N.need, v: `${N.with}/${N.need}`, or: 1 }); } return P; };
 if (typeof module !== "undefined" && module.exports) module.exports = B;

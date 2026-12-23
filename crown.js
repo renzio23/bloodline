@@ -159,7 +159,7 @@ BL.crownSeason = function (s) {
     const head = mine.find(id => R.hold[id].lord.head === h);
     if (head && R.hold[head].lord.op < 15 && !BL.bound(s, h) && !BL.quiet(s, R.hold[head].lord) && chance(s, 0.12)) {
       for (const id of mine) if (R.hold[id].lord.op < 35) { R.hold[id].liege = h; R.hold[id].lord.kneeled = 0; }
-      R.hold[head].lord.head = h; R.houses[h].war = 1; R.houses[h].weary = 0; R.houses[h].op = -50;
+      R.hold[head].lord.head = h; BL.blame(s, h, "rising", { who: R.hold[head].lord.name }); R.houses[h].war = 1; R.houses[h].weary = 0; R.houses[h].op = -50;
       say(s, `House ${C.HOUSES[h].name} has risen against you. ${R.hold[head].lord.name} takes back what was theirs.`); chron(s, `House ${C.HOUSES[h].name} rose in rebellion.`, true); BL.news(s, `House ${C.HOUSES[h].name} rebels.`); s.stop = s.stop || "war";
     }
   }
@@ -237,7 +237,7 @@ function endSuccession(s, win) {
   BL.news(s, `${K.king.name} is crowned.`); chron(s, `${K.king.name} took the throne of Thalmere.`, true);
   if (K.backing === win) { s.queue.unshift("claimant_wins"); }
   else if (K.backing === "you" && BL.bound(s, h)) { s.realm.houses[h].op = -60; say(s, `${K.king.name} is crowned, and you are a pretender. ${BL.boundText(s, h)}`); }
-  else if (K.backing === "you") { s.realm.houses[h].war = 1; s.realm.houses[h].op = -60; say(s, `${K.king.name} is crowned, and you are a pretender. House ${C.HOUSES[h].name} is at war with you.`); }
+  else if (K.backing === "you") { BL.blame(s, h, "throne", { who: K.king.name }); s.realm.houses[h].war = 1; s.realm.houses[h].op = -60; say(s, `${K.king.name} is crowned, and you are a pretender. House ${C.HOUSES[h].name} is at war with you.`); }
   else if (K.backing) { s.realm.houses[h].op -= 40; say(s, `${K.king.name} is crowned. You backed the wrong claimant, and the new king remembers.`); }
   else say(s, `${K.king.name} is crowned. You kept out of it.`);
   K.backing = null; K.offered = 0;
@@ -273,7 +273,7 @@ BL.reveal = function (s, why) {
     for (const h in C.HOUSES) {
       const W = R.houses[h], str = BL.houseStrength(s, h); if (!str || W.war) continue;
       if (str < mine * 0.6 && W.op > -40) s.queue.push("kneel_offer:" + h);
-      else if (W.op < 30 && !BL.bound(s, h) && chance(s, 0.55)) { W.war = 1; W.weary = 0; W.op = Math.min(W.op, -40); lines.push(`House ${C.HOUSES[h].name} answers the Church's call to holy war.`); }
+      else if (W.op < 30 && !BL.bound(s, h) && chance(s, 0.55)) { BL.blame(s, h, "church"); W.war = 1; W.weary = 0; W.op = Math.min(W.op, -40); lines.push(`House ${C.HOUSES[h].name} answers the Church's call to holy war.`); }
     }
   }
   if (s.infamy < 30 && BL.men(s)) { for (const c of s.companies) c.men = Math.round(c.men * 0.9); lines.push("A tenth of your own men deserted rather than fight beside the dead."); }
@@ -349,7 +349,7 @@ BL.summonKneel = function (s, h) {
     return `${H.head} comes to Kingsreach and kneels before the throne. House ${H.name} and every lord sworn to it are yours.`;
   }
   W.op = clamp(W.op - 10, -100, 100);
-  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.5 && !BL.bound(s, h) && chance(s, 0.35)) { const t = BL.declareWar ? BL.declareWar(s, h) : ""; W.war = 1; return `${H.head} sends your herald back with an answer in iron: House ${H.name} will not kneel, and calls its banners. ${t}`.trim(); }
+  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.5 && !BL.bound(s, h) && chance(s, 0.35)) { const t = BL.declareWar ? BL.declareWar(s, h, 0, { k: "summons" }) : ""; W.war = 1; return `${H.head} sends your herald back with an answer in iron: House ${H.name} will not kneel, and calls its banners. ${t}`.trim(); }
   return `${H.head} sends regrets, and a gift too small to be anything but an answer. House ${H.name} won't kneel yet (-10).`;
 };
 

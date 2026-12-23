@@ -677,7 +677,7 @@ BL.breakBetrothal = function (s, id) {
   if (s.dyn.ties) s.dyn.ties = s.dyn.ties.filter(x => x !== h || BL.kids(s).some(y => y.married && y.married.house === h) || BL.kids(s).some(y => y.spouse && y.spouse.house === h));
   if (!W) return "The promise is broken."; W.op = clamp(W.op - 35, -100, 100); s.infamy += 3;
   chron(s, `Broke ${k.name}'s betrothal to House ${C.HOUSES[h].name}.`, true);
-  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.4 && !BL.bound(s, h) && chance(s, 0.3) && BL.declareWar) { BL.declareWar(s, h); return `You break the promise. House ${C.HOUSES[h].name} calls it what it is, an insult, and calls its banners.`; }
+  if (W.op < -20 && BL.houseStrength(s, h) > BL.yourStrength(s) * 0.4 && !BL.bound(s, h) && chance(s, 0.3) && BL.declareWar) { BL.declareWar(s, h, 0, { k: "insult" }); return `You break the promise. House ${C.HOUSES[h].name} calls it what it is, an insult, and calls its banners.`; }
   return `You break the promise. House ${C.HOUSES[h].name} won't forget it (-35). +3 infamy.`;
 };
 function betrothWed(s, k) {
