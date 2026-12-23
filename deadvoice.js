@@ -28,7 +28,7 @@ function favour(s, u, n) {
 const tipLord = (s, u) => { const sw = (BL.sworn ? BL.sworn(s) : []).filter(id => s.realm.hold[id].lord).sort(); if (!sw.length) return null; let h = s.turn; for (const ch of String(u.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return s.realm.hold[sw[h % sw.length]].lord; };
 
 const ASK = {
-  grave: (u) => `"There's a grave with my name on it and nothing in it," ${u.name} says, from the dark under your hall. "Put a stone on it. A good one. I don't care what it says."`,
+  grave: (u) => `"There's a grave with my name on it and nothing in it," ${u.name.replace(/^The /, "the ")} says, from the dark under your hall. "Put a stone on it. A good one. I don't care what it says."`,
   haunt: (u) => `${u.name} wants to stand once more where ${u.kind === "fallen legend" ? "they were great" : "they lived"}, at night, where no one will see. "An hour," they say. "Then I'm yours again."`,
   name: (u) => `${u.name} asks you to speak their name aloud at your next feast. Not as one of the dead; just the name, in a toast, so the living hear it.`,
   sword: (u) => `${u.name} wants their old sword back. It hangs in a lord's hall now, as a trophy. "Buy it, steal it, I don't care. It's mine."`

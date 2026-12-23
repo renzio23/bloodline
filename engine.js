@@ -1769,7 +1769,7 @@ function endSeason(s) {
 function ageing(s) {
   if (s.hero.lich) return;   // v0.4: the Lich's door
   const a = s.hero.age;
-  if (a >= 50 && chance(s, (a - 48) * 0.012 * (has(s, "hardy") ? 0.7 : 1))) die(s, `Died of old age at ${a}`);
+  if (a >= 50 && chance(s, (a - 48) * 0.012 * (has(s, "hardy") ? 0.7 : 1))) die(s, `Died ${a >= 60 ? "of old age" : pick(s, ["of a fever", "of a winter cough", "in the night, and nobody could say of what,"])} at ${a}`);
   if (a >= 40 && chance(s, 0.15)) { const k = pick(s, ["might", "agility"]); if (s.hero.stats[k] > 5) { s.hero.stats[k]--; say(s, `Age is catching up with you (${C.STAT_NAMES[k]} -1).`); } }
 }
 BL.titleProgress = function (s) {
@@ -1857,7 +1857,7 @@ BL.eventContinue = s => { const p = s.pending; if (p && p.type === "event" && p.
 function die(s, cause) {
   if (!s.dead && BL.onDeath && BL.onDeath(s, cause)) return;   // v0.4: the line goes on through an heir
   s.dead = { cause, age: s.hero.age, date: BL.date(s) };
-  chron(s, `${cause}. ${s.hero.name} was ${s.hero.age}.`, true);
+  chron(s, `${cause.replace(/,? at \d+$/, "")}. ${s.hero.name} was ${s.hero.age}.`, true);
   s.pending = null; s.stack = []; s.queue = []; s.plan = null; s.flow = "dead";
 }
 BL.die = die;

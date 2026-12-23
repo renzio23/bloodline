@@ -578,7 +578,15 @@ const ev = o => { o.manual = 1; E.push(o); };
 const cw = s => BL.wallById(s, +s.evArg[0]);
 const church = (s, n) => { if (s.crown) s.crown.church.gift += n; };
 ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
-  text: s => { const w = cw(s); return `${w.name} saw ${w.sawWhy || "the dead walk"}. ${w.bond >= 50 ? `${cap(he(w))} finds you alone that night. "I swore to you, not to the Church," ${he(w)} says.` : `${cap(he(w))} has barely spoken since. The Pillars swore to guard you, not to keep a witch's secrets.`} (${BL.wallTier(w.bond)}, ${w.conKnown ? C.CONSCIENCE[w.con].name.toLowerCase() : "conscience unknown"}.)`; },
+  text: s => { const w = cw(s); const H = he(w), Hc = cap(H), saw = w.sawWhy || "the dead walk"; return `${w.bond >= 50 ? BL.voice(s, "wall_secret", [   // v6.0.0: four of them can see it on one day, and they don't all say it the same way
+    `${w.name} saw ${saw}. ${Hc} finds you alone that night. "I swore to you, not to the Church," ${H} says.`,
+    `${w.name} saw ${saw}. ${Hc} waits until the others are asleep. "I thought it was the fog," ${H} says. "Then the fog picked up an axe. You'd better tell me."`,
+    `${w.name} has cleaned the same sword three times since. ${Hc} saw ${saw}. "I'm not asking to be let go," ${H} says. "I'm asking what I'm standing next to."`,
+    `"One of them held the door for me," says ${w.name}, who saw ${saw}. ${Hc} doesn't seem to know whether that's better or worse. ${Hc} has come to you first.`]) : BL.voice(s, "wall_secret", [
+    `${w.name} saw ${saw}. ${Hc} has barely spoken since. The Pillars swore to guard you, not to keep a witch's secrets.`,
+    `${w.name} saw ${saw}, and has asked to stand the outside watch. Then the one after that. It's the one with the wind.`,
+    `${w.name} saw ${saw}. ${Hc}'s been to chapel four times this week, and never used to know where it was.`,
+    `${w.name} saw ${saw}. At supper ${H} moves ${w.sex === "f" ? "her" : "his"} chair, not very far, and then looks up and sees that you've seen.`])} (${BL.wallTier(w.bond)}, ${w.conKnown ? C.CONSCIENCE[w.con].name.toLowerCase() : "conscience unknown"}.)`; },
   choices: s => { const w = cw(s); return w.bond >= 50 && w.flaw !== "zealot" ? [{ t: "Tell them everything", go(s2, h) { w.bond = clamp(w.bond + 8, 0, 100); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret.`; } }] : [
     { t: "Talk to them, honestly", hint: "Presence and your bond.", go(s2, h) { const p = clamp(0.25 + w.bond / 100 + s2.hero.stats.presence * 0.02 + (w.con === "ruthless" ? 0.25 : w.con === "pragmatic" ? 0.1 : -0.05) - (w.flaw === "zealot" ? 0.35 : 0), 0.05, 0.95);
       if (h.chance(s2, p)) { w.bond = clamp(w.bond + 10, 0, 100); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too."`; }
