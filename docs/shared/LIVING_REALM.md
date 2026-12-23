@@ -75,7 +75,7 @@ Principle: **power does the deed, people decide what it means.** Protect the one
 
 ## F. Whole, edited, ready
 - [x] F1 Two whole critical lives, nobody to aftermath and succession, plus a long reign; played, simulated and inspected reported apart
-- [x] F2 Full gate, 66 saves and new king saves, reload/export, transitions, deterministic comparisons, 480+ lives, 8,541+ taps, 50+ pacing lives, offline, update; 360/375/390 px · *figures in `NOW.md`, "v6.0.0 release"; 86 ruler saves reloaded three times the same; 62 coronations unmoved; pacing over 50 lives in `GATES.md` and `HANDOFF.md`*
+- [x] F2 Full gate, 66 saves and new king saves, reload/export, transitions, deterministic comparisons, 480+ lives, 8,541+ taps, 50+ pacing lives, offline, update; 360/375/390 px · *figures in `NOW.md`, "v6.0.0 release"; 86 ruler saves reloaded three times the same; 62 coronations unmoved; pacing over 50 lives in `HANDOFF.md`*
 - [~] F3 A reviewer who didn't build it tries to reject it on the original complaints · *self-review only (`GATES.md`, F3): two faults found and mended. Independent review (Astra) still open; released without it on Renzio's word*
 - [x] F4 Every line here matched to code and evidence, omissions and reasons named · *every ticked line names its test or figures, every file named exists; what's missing is under "Weak spots left in" in `GATES.md`*
 - [x] F5 One short spoiler-light report with a private way to play it, then wait for "push it" · *Renzio said "push it" on 23 Dec 2026, before the private file was sent; the report went with the release*

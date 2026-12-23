@@ -1,7 +1,7 @@
-owner: claude-08f20033
+owner: claude-4d48f03a
 state: active
-turn: 4
-since: 2026-12-23T05:53Z
+turn: 5
+since: 2026-12-23T10:37Z
 
 # Now
 
@@ -10,13 +10,15 @@ since: 2026-12-23T05:53Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-6.0 The Living Realm is out. Nothing further is approved. In this order:
-1. Whatever Renzio reports from playing it.
-2. Astra's independent review of 6.0 (`GATES.md`, F3 was a self-review). Any fault found: fix, test, ask for "push it".
-3. Suggestions to put to Renzio, not started: something for a rich quiet reign to spend gold on; a brother or sister who inherits when a ruler dies childless; more tellings for `hh_supper`, `hh_table`, `witch_meet`, `hh_honour`, `adv_peril`.
+**7.0, in a fresh Claude session** (Renzio, 23 Dec 2026). 6.0 is out; nothing in 7.0 has been started and no 7.0 brief is in this repo yet: Renzio gives it.
+1. First, **review 6.0 independently**. `GATES.md` F3 was the builder's own review, so don't lean on it. Start from the four questions at the top of `LIVING_REALM.md`. Look hardest at "Weak spots left in" (`GATES.md`, F3), and at the last two fixes before release: `BL.northPart` (`darkness.js`) and scenes at the gate of a lord with no home (`hearth.js`, `lists.js`).
+2. Then 7.0 as Renzio briefs it. No release without a new "push it" for that version.
+3. Suggestions, not approved and not started: something for a rich quiet reign to spend gold on; a brother or sister who inherits when a ruler dies childless; more tellings for `hh_supper`, `hh_table`, `witch_meet`, `hh_honour`, `adv_peril`.
+
+**Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
-- **v6.0.0 release**: 23 phone suites, 39 rule tests, `talecheck 3`, `oddsim`, 66 old saves; 960 fuzz lives with 1 crash found (a rival at the gate of a lord with no home), fixed and tested, then 80 more lives clean; frozen 14,346 taps, nothing froze; `tests/upgrade.js` from 5.7.0: save kept, opens offline. After that last fix: ui, court, crown, tales, bonds, living (390, 360), frozen, upgrade and the rule tests it touches. `ui` crashed once beside four other browsers and passed alone; watch it.
+- **v6.0.0 release**: 23 phone suites, 39 rule tests, `talecheck 3`, `oddsim`, 66 old saves; 960 fuzz lives with 1 crash found (a rival at the gate of a lord with no home), fixed and tested, then 80 more lives clean; frozen 14,346 taps, nothing froze; `tests/upgrade.js` from 5.7.0: save kept, opens offline. After that last fix: ui, court, crown, tales, bonds, living (390, 360), frozen, upgrade and the rule tests it touches.
 - 6.0 F2, the crown after the Gloam: 40 lives to season 160 on 5.7 crowned 18; 6.0 crowned 4 (a won battle breaks far more of the host now, so a short war had too few battles to earn the offer). The share of the host you broke counts now (`BL.northPart`, `tests/lent.js`): 18 of the first 37.
 - 6.0 F1 finished: `gate2` 13, `cause`, `grants`, `accounts`, `life`, `talecheck 1` three times; fuzz 32 + LORD 32 lives, 66 old saves, 0 errors.
 - 6.0 F1, first years of both lives: names of one region said in another, a doubled "the", the same line twice in one melee. All mended. `gate2`, `lists`, `grants`, `talecheck 1`, `oddsim`; fuzz 30 + LORD 30 lives, 0 errors.

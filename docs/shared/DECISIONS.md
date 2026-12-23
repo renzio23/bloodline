@@ -75,6 +75,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - Six tabs stay: Home, Hero, Army, Court, Realm, Chronicle. No universal dashboard, no compulsory tutorial.
 - Extend the current look. The later art pass unifies it; it isn't a redesign.
 - 6.0 (turn 4): doing more than five things for the empty keep brings down the renown its giver needs, ten a time, to 130 at least. Two lives played by hand had nothing left to do for it but wait. The bot's climb didn't move (lord in season 24 to 27).
+- 6.0 (turn 4): the crown after the Gloam is offered for battles won and for the share of the host you broke yourself (`BL.northPart`), so a short war earns it too. The share counts for that offer only, not for High Lord, renown or opinion.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.

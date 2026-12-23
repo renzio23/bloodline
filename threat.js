@@ -209,7 +209,7 @@ BL.deadLeader = function (s, pick) {
 BL.marshalWhat = c => c.fl ? "fallen legend" : c.sov ? "sovereign" : "revenant";
 BL.setFlMarshal = function (s, name) {
   const c = BL.marshalCands(s).find(x => x.name === name); if (!c) return "";
-  s.hollow.flMarshal = name; s.hollow.marshal = null; X.chron(s, `Named ${name} Marshal of ${C.ARMY_NAME}.`, true);
+  s.hollow.flMarshal = name; s.hollow.marshal = null; X.chron(s, `Named ${name} ${/\bMarshal$/.test(name) ? "the marshal" : "Marshal"} of ${C.ARMY_NAME}.`, true);
   return `${name} takes the head of ${C.ARMY_NAME}. The death knights fall in behind without a sound.`;
 };
 BL.marshalLoyal = loyalOf;
