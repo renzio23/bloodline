@@ -8,7 +8,7 @@ const C = G.BLC, B = G.BL, M = G.BLG, F = G.BLF, P = G.BLP.P, A = G.BLA = {}, es
 A.ZOOMS = [1, 1.6, 2.4, 5]; const CUT = { 1.6: [2, 2], 2.4: [3, 4], 5: [6, 7] }, PXW = 360, NAMES = 2.4;
 A.on = () => P.level() > 0 && !(P.kinds.land.bad > 2);
 let st = null, whole = null;   // what the page last asked for; and which whole realm is finished, so the old map needn't be drawn behind it
-const colour = s => l => l === "you" ? G.BLM.youColor(s) : C.HOUSES[l] ? C.HOUSES[l].color : "#666666";
+const colour = A.colour = s => l => l === "you" ? G.BLM.youColor(s) : C.HOUSES[l] ? C.HOUSES[l].color : "#666666";
 const slot = (L, v, z, box, o) => P.slot("land", F.tile(L, v, z), { w: v[2], h: v[3], cls: "mpiece", style: `left:${box[0]}%;top:${box[1]}%;width:calc(${box[2]}% + .6px);height:calc(${box[3]}% + .6px)`, ...o });
 const under = L => { let h = ""; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) h += slot(L, [i * 120, +(j * 440 / 3).toFixed(1), 120, 146.7], 0, [i * 33.333, j * 33.333, 33.333, 33.333], { px: PXW / 3 }); return h; };
 A.html = (s, sel, keep, lens, lit, z, picked) => {
