@@ -69,6 +69,7 @@ const _ol = B.onLord; B.onLord = function (s) {
 const spend = s => { Z(s).last = s.turn; }, spent = s => Z0(s).last === s.turn, then = (s, q) => { Z(s).then = q; }, word = (s, k, w, t) => B.landWord(s, k, w, B.htext(s, t));
 X.then = (s, q) => { s.then = q; };   // the next scene of something you started, straight after this one
 const follow = s => { if (s.then && !s.pending && !s.dead) { const q = s.then; delete s.then; X.openEvent(s, q); return; } const z = s.land; if (z && z.then && !s.pending && !s.dead) { const q = z.then; delete z.then; X.openEvent(s, q); } };
+B.follow = s => { if (!s.then && !(s.land && s.land.then)) return false; follow(s); return !!s.pending; };
 for (const k of ["choose", "eventContinue", "fightContinue"]) { const f = B[k]; if (f) B[k] = function (s) { const r = f.apply(this, arguments); follow(s); return r; }; }
 const mana = n => s => s.hero.mana < n ? `Needs ${n} mana.` : null, gold = n => s => s.gold < n ? `Needs ${fmt(n)} gold.` : null, pay = (s, n) => { s.gold -= n; }, later = { t: "Leave it for now", go: () => "" };
 const cun = (s, a) => clamp(a + s.hero.stats.cunning * 0.03, 0.1, 0.95), pres = (s, a) => clamp(a + s.hero.stats.presence * 0.03, 0.1, 0.95), pct = p => `${Math.round(p * 100)}%`;

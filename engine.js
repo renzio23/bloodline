@@ -217,6 +217,7 @@ function settle(s) { if (!s.pending && !s.dead) afterPending(s); }
 BL.settle = settle;
 BL.skipScene = s => { if (s.pending) { pop(s); settle(s); } };   // v5.3.0: a scene that can't be drawn or answered is put away and the season goes on
 function afterPending(s) {
+  if (s.flow !== "action" && BL.follow && BL.follow(s)) return;   // v6.0.0: what you've just chosen to do comes before whoever else is waiting
   if (s.flow === "action") { s.flow = "act"; return; }          // back to the season: more to do, or Next season
   if (s.flow === "ending") { s.flow = "events"; endSeason(s); }
   if (s.flow === "events") nextQueued(s);
