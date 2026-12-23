@@ -47,7 +47,7 @@ const DB = {
   },
   async del(k) { const db = await this.open(); if (!db) { try { localStorage.removeItem("bl-save-" + k); } catch (e) {} return; } try { db.transaction("saves", "readwrite").objectStore("saves").delete(k); } catch (e) {} }
 };
-const meta = s => ({ season:s.season, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
+const meta = s => ({ season:s.season, place: (BL.seatOf && s.realm && BL.seatOf(s)) || BL.start(s).town, arms:s.house?.sigil||s.company?.banner, name: s.hero.name, title: BL.titleName(s), date: BL.date(s), age: s.hero.age, dead: !!s.dead, at: Date.now() });
 let saveTimer = null;
 const saveNow = () => { if (!S || !saveTimer) return; clearTimeout(saveTimer); saveTimer = null; const v = { meta: meta(S), json: BL.serialize(S) }; store("bl-save-auto", v); DB.set("auto", v); };   // the spare copy first: it's written before the page can be closed
 // v5.3.0: leaving the app within a quarter of a second of a tap lost that tap
@@ -391,10 +391,11 @@ let S = null;
 const V = { screen: "title", tab: "home", sheet: null, create: { bg: null, name: "", sex: "m" }, repeat: 1, pick: null, banner: null, found: { name: "" }, house: { name: "", words: "" }, importText: "", slots: {}, auto: null, lastSys: 0, prov: null, send: {}, warT: null, warSup: "haul", warPay: 0, mask: null };
 
 /* ---------- render: title and creation ---------- */
+const placePic = (id, se, label) => { const alt = woodcut({ season: se }, null); return window.BLA && BLA.view ? BLA.view(C.HOLDINGS[id] ? id : "highgate", se, { alt, cls: "viewpic", label }) : alt; };   // v7.0.0: the last life's own country on the menu; with no life yet, Highgate in autumn
 function renderTitle() {
   const a = V.auto;
   $("#app").innerHTML = `<div class="wrap title-screen fade">
-    <div class="title-view">${woodcut({season:a?.meta?.season??2},null)}
+    <div class="title-view">${placePic(a?.meta?.place, a?.meta?.season ?? 2)}
       <div class="crest">${bannerSVG(a?.meta?.arms||{ field: "plain", c1: "sable", c2: "gules", charge: "skull", c3: "bone" }, 74)}</div>
     </div>
     <h1>Bloodline</h1>
@@ -414,7 +415,7 @@ function renderCreate() {
     <p class="muted small" style="margin:0 0 12px">Who were you before the dead found you?</p>
     <div class="bgcards">${C.BACKGROUNDS.map(b => `<button class="bgcard ${c.bg === b.id ? "on" : ""}" data-a="pickbg" data-id="${b.id}"><b>${esc(b.name)}</b><span>${esc(BL.htext({ start: c.start || "kess" }, b.blurb))}</span>${c.bg === b.id ? `<span style="margin-top:6px;color:var(--bone)">${esc(b.hook)} Traits: ${b.traits.map(t => C.TRAITS[t].name).join(", ")}.</span>` : ""}</button>`).join("")}</div>
     <label class="lab">Where you start</label>
-    <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
+    <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `${placePic(R.town, 0)}<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
     <label class="lab" for="cname">Name</label>
     <input type="text" id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" spellcheck="false">
     <label class="lab">Born</label>
@@ -428,7 +429,7 @@ function renderCreate() {
 function renderGame() {
   const s = S, tabs = [["home", "Home"], ["hero", "Hero"], ["army", "Army"], ["court", "Court"], ["realm", "Realm"], ["chron", "Chronicle"]];
   const flag = s.house ? s.house.sigil : s.company ? s.company.banner : null;
-  let head; try { head = `<header class="hdr">${V.tab === "home" && !V.night && PT.level() ? "" : woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · ${esc(BL.date(s))}</div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
+  let head; try { head = `<header class="hdr">${V.tab === "home" && !V.night && PT.level() ? "" : woodcut(s,BL.seatOf(s),true)}<div class="wrap">${flag ? bannerSVG(flag, 34) : ""}<div class="who"><h1>${esc(BL.styledName ? BL.styledName(s) : BL.heroName(s))}</h1><div class="sub">${esc(BL.titleName(s))} · <span style="white-space:nowrap">${esc(BL.date(s))}</span></div></div><button class="icon-btn" data-a="sheet" data-s="find" aria-label="Find anyone" style="margin-right:6px">${I.find}</button><button class="icon-btn" data-a="sheet" data-s="settings" aria-label="Menu and saves">${I.gear}</button></div>${hstrip(s)}</header>`; } catch (e) { V.lastErr = `${APP_VERSION} header: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); head = `<header class="hdr"><div class="wrap"><div class="who"><h1>${esc(s.hero.name)}</h1></div></div></header>` + errCard(); }
   // 16 Dec (Renzio: Home wouldn't open after trading seats, and the autosave wouldn't load): a page that hits a bug shows the
   // bug instead of taking the whole game down, so the other tabs, saving and exporting still work
   let body; try { body = { home: tabHome, hero: tabHero, army: tabArmy, court: tabCourt, realm: tabRealm, chron: tabChron }[V.tab](s); }

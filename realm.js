@@ -665,9 +665,9 @@ ACT.cover = function (s, o) {
 BL.coverInfo = function (s) {
   const st = s.hero.stats;
   return {
-    rumours: { cost: Math.round(15 + s.suspicion / 2), odds: Math.round(clamp(0.35 + st.cunning * 0.03, 0, 1) * 100), gain: "-18 to -24 suspicion", risk: "If it fails: +6 suspicion, sometimes infamy." },
-    bribe: { cost: Math.max(25, Math.round(s.suspicion * 5)), odds: 100, gain: "-20 to -25 suspicion", risk: "1 in 7 bribed men talks later: suspicion comes back." },
-    alibi: { cost: 30, odds: 100, gain: "-12 to -16 suspicion, -25 trail", risk: "No risk. Tonight's night deed gets an iron alibi.", ok: s.renown >= 10 || st.presence >= 10, why: "Needs 10 renown or 10 Presence: nobody notices a nobody." }
+    rumours: { cost: Math.round(15 + s.suspicion / 2), odds: Math.round(clamp(0.35 + st.cunning * 0.03, 0, 1) * 100), gain: "-18 to -24 suspicion", risk: "If it fails, you're the rumour: more suspicion, sometimes infamy." },
+    bribe: { cost: Math.max(25, Math.round(s.suspicion * 5)), odds: 100, gain: "-20 to -25 suspicion", risk: "One in seven talks later, and it comes back." },
+    alibi: { cost: 30, odds: 100, gain: "-12 to -16 suspicion, -25 trail", risk: "No risk. The rider's trail loses 25, and tonight's night deed gets an iron alibi.", ok: s.renown >= 10 || st.presence >= 10, why: "Needs 10 renown or 10 Presence: nobody notices a nobody." }
   };
 };
 

@@ -348,6 +348,10 @@ BL.setCastellan = function (s, id, key) {
 // a job's battle is kept under the job's own name ("Run down the reavers"): in a sentence it's the fight to run them down
 BL.fightName = n => { n = String(n || "the battle"); const low = n.charAt(0).toLowerCase() + n.slice(1);
   return /^(The|A|An) /.test(n) ? low : /^Battle /.test(n) ? `the ${low}` : /^Fight /.test(n) ? `the ${low}` : /^Hunt /.test(n) ? `the hunt for ${n.slice(5)}` : /^(Run|Clear|Break|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Ride|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save|Slay|Bury|Follow|Find) /.test(n) ? `the fight to ${low}` : /^(Raiders|Bandits|Beasts|Reavers|Wolves|Rebels) /.test(n) ? `the fight with ${low}` : n; };
+// v7.0.0: lives from before that was true still say "fell at Run down the reavers", and "0 against 1,373" for a field only your dead stood on. The words are put right as they open; the deeds are the same
+const OLDJOB = / at ((?:Run|Clear|Break|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save|Slay|Bury|Follow|Find|Fight|Hunt|Raiders|Bandits|Beasts|Reavers|Wolves|Rebels) [^.]+)\./;
+const oldWords = t => t.replace(OLDJOB, (m, n) => ` at ${BL.fightName(n)}.`).replace(/^((?:Won|Lost) the battle at .*: )0 against /, "$1nobody but the dead against ");
+const _ldF = BL.load; if (_ldF) BL.load = function () { const s = _ldF.apply(this, arguments); if (!s) return s; for (const e of s.chronicle || []) if (e && typeof e.t === "string") e.t = oldWords(e.t); if (Array.isArray(s.report)) s.report = s.report.map(t => typeof t === "string" ? oldWords(t) : t); return s; };
 const _cab = BL.captainsAfterBattle;
 BL.captainsAfterBattle = function (s, b) {
   const before = new Set(((s.realm && s.realm.standouts) || []).map(v => v.id));

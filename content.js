@@ -561,8 +561,8 @@ C.ALIBI_NAMES = [[0.2, "iron"], [0.45, "strong"], [0.7, "fair"], [2, "weak"]];
 /* Cover your tracks */
 C.COVER = {
   rumours: { name: "Plant rumours", desc: "Pay drunks and gossips to point at someone else. Cunning decides it." },
-  bribe: { name: "Bribe the right people", desc: "A clerk, a priest, the watch captain. Costs more the worse it is. Bribed men sometimes talk." },
-  alibi: { name: "Build an alibi", desc: "Be seen at the right feast, church and court. Covers the night rider too." }
+  bribe: { name: "Bribe the right people", desc: "A clerk, a priest, the watch captain. Costs more the worse it is." },
+  alibi: { name: "Build an alibi", desc: "Be seen at the right feast, church and court." }
 };
 
 if (typeof module !== "undefined" && module.exports) module.exports = C;

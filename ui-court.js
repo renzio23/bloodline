@@ -492,7 +492,7 @@ function sheetWard(s) {
   ${more("ward", BL.wardTargets(s).map(id => { const L = s.realm.hold[id].lord; return `<button class="btn" data-a="takeward" data-id="${id}"><b>${esc(L.name)}</b><span>${esc(HNm(id))} · opinion ${Math.round(L.op)}${L.op < 40 || L.kneeled ? " · would be a hostage" : ""}</span></button>`; }))}${close}`;
 }
 function lichCard(s) {
-  if (s.hero.lich) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">You walked through it ${Math.floor((s.turn - (s.hero.lichAt || 0)) / 4)} years ago. You don't age. You'll have no more children. Your lords, your kin and your companion feel you growing cold, and every year someone notices you haven't changed.</p></div>`;
+  if (s.hero.lich) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">You walked through it ${(n => n < 1 ? "this year" : n === 1 ? "a year ago" : `${n} years ago`)(Math.floor((s.turn - (s.hero.lichAt || 0)) / 4))}. You don't age. You'll have no more children. Your lords, your kin and your companion feel you growing cold, and every year someone notices you haven't changed.</p></div>`;
   if (BL.lichElder && BL.lichElder(s) && s.origin) return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door</h2><p class="small muted" style="margin:0">Only one may walk through it at a time. ${esc(BL.lichElder(s).name)} holds the gift in the crypt; ask for it under Family.</p></div>`;
   if (!BL.canLich(s)) return "";
   return `<div class="card" style="border-color:#4b4285"><h2>The Lich's door ${ibtn("i-thelichsdoor5")}</h2>${itxt("i-thelichsdoor5", `Necromancy S. Stop your heart and go on without it: no more ageing, ever. The price: no more children, a little of your humanity gone every year (lords, kin and companion drift away), and the Church hunting you forever.`)}<button class="btn center hollow" data-a="lich"><b>Open the door</b><span>It never closes again.</span></button></div>`;
@@ -821,7 +821,7 @@ function sheetUnseat(s) {
 }
 function estateSeal(s,id) {
   const flag=s.house?.sigil || s.company?.banner;
-  return `<div class="charter-art" aria-hidden="true">${woodcut(s,id)}${flag ? bannerSVG(flag,42) : ""}</div>`;
+  return `<div class="charter-art" aria-hidden="true">${window.BLA ? BLA.strip(s, id, woodcut(s,id)) : woodcut(s,id)}${flag ? bannerSVG(flag,42) : ""}</div>`;
 }
 function estateTable(s,t,grant) {
   const {before:a,after:b}=t;
