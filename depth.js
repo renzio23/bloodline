@@ -340,7 +340,7 @@ BL.routeCost = (s, k) => isLordKey(k) ? Math.round(80 + s.realm.hold[k.slice(2)]
 BL.routeIncome = (s, k) => isLordKey(k) ? Math.round(Math.min(160, 25 + s.realm.hold[k.slice(2)].levy * 0.03) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1)) : _ri(s, k);
 BL.routeTargets = s => { const P = BL.myProvs(s), out = [];
   if (BL.greatTrade(s)) for (const h of Object.keys(C.HOUSES)) if (houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]) out.push(h);
-  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headAt(s, h) === id)) out.push(lordKey(id));
+  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headSits(s, h) === id)) out.push(lordKey(id));
   return out; };
 BL.openRoute = function (s, h) {
   initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds or speaks for a province.";

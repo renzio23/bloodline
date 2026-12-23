@@ -62,14 +62,14 @@ B.debtNeed = function (s, key) {
   return { key, p, k, why, ask };
 };
 // v6.0.0: the head of a house that knelt signs for the house, not twice
-const spokesman = (s, id) => { const L = s.realm.hold[id].lord, h = L && (L.kneeled || L.head); return !!(h && C.HOUSES[h] && B.houseSworn(s, h) && B.headAt(s, h) === id); };
+const spokesman = (s, id) => { const L = s.realm.hold[id].lord, h = L && (L.kneeled || L.head); return !!(h && C.HOUSES[h] && B.houseSworn(s, h) && B.headSits(s, h) === id); };
 B.debtKeys = function (s) {
   if (!s.realm || s.title < 4) return [];
   const mine = B.myProvs(s), great = B.greatTrade(s);
   return (great ? B.voices(s).map(h => "h:" + h) : [])
     .concat(Object.keys(s.realm.hold).filter(id => HD(id) && s.realm.hold[id].lord && !(HD(id).seat && C.HOUSES[s.realm.hold[id].liege]) && (s.realm.hold[id].liege === "you" || mine.includes(HD(id).prov)) && !(great && spokesman(s, id))).map(id => "l:" + id));
 };
-const busy = (s, key) => peek(s).notes.some(n => n.key === key || (key[0] === "h" && n.key === "l:" + B.headAt(s, key.slice(2)))) || (peek(s).cool[key] || 0) > s.turn;
+const busy = (s, key) => peek(s).notes.some(n => n.key === key || (key[0] === "h" && n.key === "l:" + B.headSits(s, key.slice(2)))) || (peek(s).cool[key] || 0) > s.turn;
 B.borrowers = s => B.debtKeys(s).filter(k => !busy(s, k)).map(k => B.debtNeed(s, k)).filter(n => n && n.p.op >= -20)
   .sort((a, b) => (b.p.h ? 1 : 0) - (a.p.h ? 1 : 0) || b.ask - a.ask);
 B.debtRoom = s => C.DEBT.pages - peek(s).notes.length;

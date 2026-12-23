@@ -328,7 +328,7 @@ BL.sqDrill = function (s, id) { const q = SQ(s).find(x => x.id === id), why = BL
 function seeTalent(s, q) { if (q.talSeen) return; q.talSeen = 1; const T = C.SQ_TALENTS[BL.sqTalent(s, q)]; say(s, `You notice it at last: ${q.name} ${T.note}. Their talent is ${T.name.toLowerCase()}.`); chron(s, `${q.name}'s gift showed itself: ${T.name.toLowerCase()}.`); }
 // asking a house or a lord for a ward (Renzio: "could I get a Halloran to squire for me?")
 BL.wardSource = (s, id) => { const H = s.realm && s.realm.hold[id], L = H && H.lord; if (!L) return null;
-  const k = Object.keys(C.HOUSES).find(h => (BL.houseSworn(s, h) ? BL.headAt(s, h) : BL.houseHoldings(s, h)[0]) === id && s.realm.houses[h] && s.realm.houses[h].fam); return k ? { from: "house:" + k, k, L } : { from: "lord:" + id, id, L }; };
+  const k = Object.keys(C.HOUSES).find(h => (BL.houseSworn(s, h) ? BL.headSits(s, h) : BL.houseHoldings(s, h)[0]) === id && s.realm.houses[h] && s.realm.houses[h].fam); return k ? { from: "house:" + k, k, L } : { from: "lord:" + id, id, L }; };
 BL.wardCost = (s, id) => { const W = BL.wardSource(s, id); return W && W.k ? 200 : 100; };
 BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) return "No lord there."; if (s.title < 4 || !s.court) return "Only a lord can foster a ward.";
   if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;

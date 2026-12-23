@@ -297,7 +297,7 @@ function favourRows(s, k) {
   const acts = BL.actions(s), A = id => acts.find(x => x.id === id), out = [], why = a => a && !a.ok && a.why ? " " + esc(a.why) : "";
   const I = s.intr, D = s.dep;
   if (I && !I.spouse && (I.matches || []).some(m => m.house === k && !m.royal)) out.push(`<button class="btn" data-a="matchopen"><b>A marriage into House ${esc(H.name)}</b><span>Their opinion +30, an ally who comes when you call, and a dowry.</span></button>`);
-  const kn = BL.houseSworn(s, k), hkey = kn ? "x:" + BL.headAt(s, k) : "h:" + k, hg = A("hunt_guest"), guest = hg && BL.huntGuests(s).find(g => g.key === hkey);
+  const kn = BL.houseSworn(s, k), hkey = kn ? "x:" + BL.headSits(s, k) : "h:" + k, hg = A("hunt_guest"), guest = hg && BL.huntGuests(s).find(g => g.key === hkey);
   if (hg) out.push(`<button class="btn" data-a="go" data-id="hunt_guest" data-o="${hkey}" ${hg.ok && guest ? "" : "disabled"}><b>Hunt with ${esc(BL.houseHead(s, k) || H.head)}</b><span>${fmt(BL.huntCost(s))} gold, this season's deed. Opinion +8.${!guest ? " They won't come while they think this little of you." : why(hg)}</span></button>`);
   if (I && BL.operatives) { const free = BL.operatives(s, "envoy").length; out.push(`<button class="btn" data-a="ldenvoy" data-h="${k}" ${free ? "" : "disabled"}><b>Send an envoy</b><span>${fmt(BL.missionCost(s, "envoy", "h:" + k))} gold. Gifts and good words: their opinion rises.${free ? "" : " No one free to send."}</span></button>`); }
   if (D && D.routes && D.routes[k]) out.push(`<p class="tiny dim" style="margin:2px 0 6px">A trade route runs to them: they like you a little more each season.</p>`);
