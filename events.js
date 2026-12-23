@@ -488,7 +488,7 @@ ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).lengt
 const N = s => s.night;
 ev({ id: "night_call", cd: 10, when: s => O(s) && !N(s).unlocked && root.BL.hollowCount(s) >= 12 && T(s) >= 1, w: 3,
   title: "The dead grow restless",
-  text: s => `At night you feel them in the Hollow, waiting. By day you're ${root.BL.titleName(s).replace(/^./, c => c.toLowerCase())}, known to half {region}. But a rider in a mask, with the dead at his back, would be known to no one.`,
+  text: s => `At night you feel them in the Hollow, waiting. By day you're ${root.BL.titleName(s).replace(/^./, c => c.toLowerCase())}, known to half {region}. But a rider in a mask, with the dead walking behind, would be known to no one.`,
   choices: [
     { t: "Ride out, masked", hint: "A second life by night: one night deed a season, on top of your day.", go(s, h) { h.mask(s); return "You'll need a name {region} can whisper."; } },
     { t: "Not yet", go: () => "The dead can wait. They're good at it." }

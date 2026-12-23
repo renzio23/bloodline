@@ -11,7 +11,7 @@ since: 2026-12-23T05:53Z
 
 ## Exact next task
 **6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. Stages A to E are built and ticked, both gates passed (`GATES.md`). What's left is **stage F**, in this order:
-1. F1: two whole lives from nobody to an heir, and a long reign, played by hand. Mend what they find. (Under way: a knight in Sunvale and an orphan in Duskmere, both at the unclaimed keep in year 4. Their saves live only in the session's container.)
+1. F1: two whole lives from nobody to an heir, and a long reign, played by hand. Mend what they find. (Under way: a knight in Sunvale and an orphan in Duskmere, both lords in year 7 by hand, one through the family and one from their lord's hand; next the crown, the Gloam and an heir. Their saves live only in the session's container.)
 2. F2: the full gate on the candidate (`sh tools/gate.sh talecheck`, `crowncheck`, 480+ fuzz lives, `frozen`, `LAND=lists` pacing, `scenesim`, `tests/upgrade.js` from 5.7.0, 360/375/390 px).
 3. F3 to F5: reviewer, evidence, the short report. Then wait for "push it".
 
