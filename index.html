@@ -244,6 +244,9 @@ details.row-fold>summary{color:var(--ink);min-height:46px}
 .famsaid{font:17px/1.45 Georgia,serif;margin:0 0 12px}.famrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.famrow>.tiny{width:60px;flex:none}.chip.fam{min-height:44px}.chip.fam.dead{opacity:.72;font-style:italic}
 .btn.hlink{width:auto;min-height:44px;margin:-6px 0;padding:8px 14px;flex:none}
 .fp.tomb.dead b::after{content:"✦";font-size:11px;color:#a97722;margin-left:3px;vertical-align:2px}.lastrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px;min-height:44px;padding-top:8px;padding-bottom:8px}.lastrow span{margin:0;white-space:nowrap}.lastrow[data-poor]{opacity:.55}.lastrow.on{border-color:var(--gold)}.lastask{padding:2px 4px 10px}
+/* v7.0.0: a moment: the whole page once in a life, a strip after that */
+.moment{flex:1 0 auto;width:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:#0d0810;cursor:pointer}.moment .pnt{margin:0;border-radius:0}.mwords{flex:1;padding:14px 22px calc(18px + env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column}.mwords .btn{margin-top:auto}.mwords h1{font:600 26px/1.2 Georgia,serif;margin:0 0 6px}.mwords p{font:italic 18px/1.45 Georgia,serif;color:#e6d6bd;margin:0 0 16px}
+.mstrip{margin:-18px -16px 12px}.mstrip .pnt{margin:0;border-radius:17px 17px 0 0}.mstrip p{font:italic 15px/1.4 Georgia,serif;margin:8px 14px 0;color:#e6d6bd}
 /* v7.0.0: the room at the top of Home, and its chest */
 .room{position:relative;margin:-10px -16px 6px}.room .pnt{margin:0;border-radius:0}.room .pnt-alt>svg{width:100%;height:100%}.room.in{margin:0 0 8px;border-radius:8px;overflow:hidden}
 .room-in{position:absolute;inset:0;display:flex;align-items:flex-end;gap:9px;padding:0 27% 7px 16px;border:0;background:linear-gradient(0deg,#0d0810ee 0,#0d0810aa 14%,transparent 27%);color:#fff1d6;text-align:left;font:inherit;cursor:pointer;width:100%}
@@ -563,6 +566,7 @@ body{background:radial-gradient(ellipse at 50% -80px,#40202980,transparent 520px
 <script src="ui-army.js"></script>
 <script src="ui-court.js"></script>
 <script src="ui-family.js"></script>
+<script src="ui-rites.js"></script>
 <script src="ui-realm.js"></script>
 <script src="ui-fight.js"></script>
 <script src="ui-sheets.js"></script>

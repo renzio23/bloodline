@@ -8,13 +8,13 @@ const B = root.BL || require("./engine.js"), X = B._, { C, fmt, cap } = X;
 const gen = s => s.dyn && s.dyn.rulers ? s.dyn.rulers.length - 1 : 0, Z = s => s.cer || (s.cer = { t0: s.turn }), GREAT = 1200, first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|Prince|Princess|King|Queen) /, "").split(" ")[0];
 const put = (s, m) => { const z = Z(s); z.q = (z.q || []).filter(q => s.turn - q.n < 2 && q.k !== m.k).concat({ n: s.turn, ...m }).slice(-3); };
 B.momentSeen = (s, k) => !!(s.cer && s.cer.seen && s.cer.seen[k] === gen(s));
-B.momentShown = (s, m) => { const z = Z(s); (z.seen = z.seen || {})[m.k] = gen(s); if (m.q) z.q = (z.q || []).filter(q => !(q.k === m.k && q.n === m.n)); return ""; };
-B.momentPassed = s => { if (s.cer && s.cer.q) s.cer.q = s.cer.q.filter(q => q.n >= s.turn); };
+B.momentShown = (s, m) => { const z = Z(s); (z.seen = z.seen || {})[m.k] = gen(s); if (m.q && !s.pending) z.q = (z.q || []).filter(q => !(q.k === m.k && q.n === m.n)); return ""; };
 // somebody close died since we last looked: a husband or wife, a child, a parent. Whoever ruled before you is the other moment
 const close = s => { const me = s.hero && s.hero.f && B.famOf(s, s.hero.f), R = s.dyn && s.dyn.rulers || []; if (!me) return []; const L = [...(me.m || []).map(m => m.w), ...B.famKids(s, s.hero.f), ...(me.pa || [])], last = R.length > 1 ? R[R.length - 2] : null; return L.filter(id => !(last && last.f === id && last.died !== "Stepped down")).map(id => [id, B.famOf(s, id)]).filter(x => x[1] && x[1].d != null); };
 B.momentLook = s => { if (!s || !s.fam || !s.hero || s.dead) return; const z = Z(s); for (const [id, p] of close(s)) if (p.d > z.t0 && s.turn - p.d < 2 && !(z.d || []).includes(id)) { z.d = (z.d || []).concat(id).slice(-6); put(s, { k: "death", f: id }); } };
 const _sync = B.famSync; B.famSync = function (s) { const r = _sync.apply(this, arguments); B.momentLook(s); return r; };
 const _found = B.foundHouse; B.foundHouse = function (s) { const r = _found.apply(this, arguments); put(s, { k: "lord" }); return r; };
+const _king = B.becomeKing; B.becomeKing = function (s, self) { const was = s.title, r = _king.apply(this, arguments); if (was < 6 && s.title >= 6) put(s, { k: "crown", self: self ? 1 : 0 }); return r; };   // every road to it, and whose hand it was
 // won with a host against a host, on a field you were on. The first one, in each life
 const _bc = B.battleContinue; B.battleContinue = function (s) {
   const n = (s.battles || []).length, last = n && s.battles[n - 1].id, r = _bc.apply(this, arguments), b = (s.battles || [])[(s.battles || []).length - 1];
@@ -24,15 +24,15 @@ const _bc = B.battleContinue; B.battleContinue = function (s) {
 const EV = { succeeded: "heir", gloam_comes: "gloam", gloam_broken: "broken" };
 B.momentOf = (s, page) => {
   const p = s.pending, q = s.cer && s.cer.q || [], w = k => { const m = q.find(m => m.k === k && s.turn - m.n < 2); return m ? { ...m, q: 1 } : null; };
-  if (p) { if (p.type !== "event") return null; if (EV[p.id]) return p.result == null ? { k: EV[p.id] } : null; if (p.id === "origin" && p.result != null && s.origin) return { k: "secret" }; if (p.id === "coronation" && p.result != null && s.title >= 6) return { k: "crown", self: s.infamy > 0 && /own head/.test(p.result) ? 1 : 0 }; if (p.id === "spouse_died" || p.result != null) return w("death"); return null; }
-  if (page === "wed") return B.spouse(s) && B.spouse(s).since === s.turn ? { k: "wed" } : null; return w("lord") || w("victory") || w("death");
+  if (p) { if (p.type !== "event") return null; if (EV[p.id]) return p.result == null ? { k: EV[p.id] } : null; if (p.id === "origin" && p.result != null && s.origin) return { k: "secret" }; if (p.result != null && s.title >= 6 && w("crown")) return w("crown"); return p.id === "spouse_died" ? w("death") : null; }
+  if (page === "wed") return B.spouse(s) && B.spouse(s).since === s.turn ? { k: "wed" } : null; return w("crown") || w("lord") || w("victory") || w("death");
 };
 /* what it's called, and one sentence. Never anything the save doesn't say */
 const num = n => fmt(Math.round(n)), hm = id => (C.HOLDINGS[id] || C.PLACES[id] || {}).name || "", lady = s => s.hero.sex === "f";
 const DEAD = { spouse: ["There are two chairs. You've only moved yours.", "Somebody's still set two places. Nobody says anything about it."], child: ["Nobody's touched the small things. Nobody's going to be the one.", "The house has never been this tidy."], parent: ["You keep thinking of things to ask.", "There's a coat by the door that nobody's moved."] };
 B.momentText = (s, m) => {
   const w = s.cer && s.cer.seen && s.cer.seen[m.k] != null ? 1 : 0;
-  if (m.k === "lord") { const g = B.home(s).grant, by = s.flags && s.flags.landWon, r = s.flags && s.flags.landRoad; return { t: `${lady(s) ? "Lady" : "Lord"} of ${hm(g).replace(/^the /, "")}`, x: by === "conquest" ? "There's nobody left to hand you the key. You pick it up." : r === "heir" ? "They call it coming home. You've never lived here." : "The key's bigger than you'd thought, and it doesn't quite turn." }; }
+  if (m.k === "lord") { const g = B.seatOf(s), by = s.flags && s.flags.landWon, r = s.flags && s.flags.landRoad; return { t: `${lady(s) ? "Lady" : "Lord"} of ${hm(g).replace(/^the /, "")}`, x: by === "conquest" ? "There's nobody left to hand you the key. You pick it up." : r === "heir" ? "They call it coming home. You've never lived here." : "The key's bigger than you'd thought, and it doesn't quite turn." }; }
   if (m.k === "wed") { const p = B.spouse(s); return { t: `You and ${first(p.name)}`, x: s.title < 4 ? "Somebody's found a cloth. Somebody's found a second cup." : s.title >= 6 ? "There are a great many people. For about a minute, there are two." : p.house ? `Half the hall's yours and half's House ${C.HOUSES[p.house].name}'s, and they've all been told to mix.` : "It's a small hall, and everybody in it is pleased." }; }
   if (m.k === "crown") return { t: lady(s) ? "The Queen" : "The King", x: m.self ? "There's nobody else's hand on it. Everybody saw." : "It's cold, and it's heavier than it looks, and it doesn't fit yet." };
   if (m.k === "heir") { const L = s.dyn.lastSucc, y = B.minor && B.minor(s); return { t: `${s.hero.name}`, x: y ? "Your feet don't reach the floor." : /steps down/.test(L.lines[0]) ? `${first(L.from)} gets up, and you sit down, and neither of you knows where to look.` : L.sib ? `It was your ${L.sib}'s chair. It's still set to ${L.sib === "sister" ? "her" : "his"} height.` : "It's been worn to the shape of somebody else." }; }
