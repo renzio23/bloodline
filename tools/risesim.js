@@ -1,0 +1,22 @@
+/* v6.0.0: how a lord rises, and why people go to war with them. node tools/risesim.js LIVES SEASONS
+   ROOT=dir plays another version; FROM=n starts at another seed; PEACE=1 is a lord who never marches, never bribes a lord away and never
+   refuses a peace (6.0: and works for the province instead). Prints when they became High Lord, who died, and every war by cause and strength. JSON=file keeps it. */
+const path = require("path"), R = path.resolve(process.env.ROOT || path.join(__dirname, "..")); process.env.LORD = "1";
+const N = +process.argv[2] || 12, Y = +process.argv[3] || 100, F = +process.env.FROM || 0, peace = !!process.env.PEACE; process.argv.length = 2;
+const P = require(path.join(R, "tools/play.js")), B = require(path.join(R, "engine.js")), C = B._.C, H = Object.keys(C.HOUSES);
+const med = a => { a = a.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+let W = [], mine = 0, cur = null, landed = 0;
+const at = s => s.realm ? H.filter(h => s.realm.houses[h].war) : [];
+const KIND = [[/afraid of how strong/, "size alone"], [/gold mine/, "a gold mine"], [/beside its ally/, "an ally"], [/rose in rebellion/, "a rising"], [/holy war|crusade|Church/i, "the Church"], [/debt|pledge|owe/i, "a debt"], [/claim|throne|pretender|crown/i, "the crown"], [/^Went to war with/, "an answer to you"]];
+const _dw = B.declareWar; B.declareWar = function (s, h, y) { const was = s.realm.houses[h].war; const r = _dw.apply(this, arguments); if (!was && s.realm.houses[h].war) W.push({ life: cur, t: s.turn, h, k: B.warWhy && B.warWhy(s, h) ? B.warWhy(s, h).k : y ? "you marched" : "an answer to you", you: y ? 1 : 0, x: B.houseStrength(s, h) / Math.max(1, B.yourStrength(s)) }); return r; };
+let known = new Set();
+const look = s => { const now = new Set(at(s)); for (const h of now) if (!known.has(h) && !W.some(w => w.life === cur && w.h === h && w.t >= s.turn - 1)) { const e = (s.chronicle || []).slice(-14).reverse().find(e => new RegExp("House " + C.HOUSES[h].name + "\\b").test(e.t) && /war|rebellion|rose|claim/i.test(e.t)), k = B.warWhy && B.warWhy(s, h) ? B.warWhy(s, h).k : e ? (KIND.find(([r]) => r.test(e.t)) || [0, "other: " + e.t.slice(0, 60)])[1] : "no reason given"; W.push({ life: cur, t: s.turn, h, k, you: /Went to war/.test(e ? e.t : "") && k === "an answer to you" && s.siege ? 1 : 0, x: B.houseStrength(s, h) / Math.max(1, B.yourStrength(s)) }); } known = now; };
+const _et = B.endTurn; B.endTurn = function (s) { look(s); const r = _et.apply(this, arguments); look(s); return r; };
+if (peace) { const wt = B.warTargets, st = B.schemeTargets; const A = B.actions; B.actions = function (s) { return A.apply(this, arguments).filter(a => a.id !== "war" && a.id !== "scheme"); }; }
+const L = [];
+if (require.main === module) for (let i = F; i < F + N; i++) { cur = i; known = new Set(); const log = console.log; console.log = () => {}; let x; try { x = P.life(20000 + i, true, Y); } catch (e) { x = { err: e.message }; } console.log = log; if (x.err) { L.push({ err: x.err }); continue; } const { s, T } = x;
+  L.push({ lord: T.title[4], high: T.title[5], king: T.title[6], dead: s.dead ? s.turn : null, keeps: s.realm ? B.mineAll(s).length : 0, road: B.regionOf && B.regionOf(s) ? "word" : T.title[5] ? "seat" : "", turns: s.turn, gold: s.gold }); }
+if (process.env.JSON && require.main === module) require("fs").writeFileSync(process.env.JSON, JSON.stringify({ L, W }));
+const show = (L, W) => { const ok = L.filter(l => !l.err && l.lord != null), hi = ok.filter(l => l.high != null); console.log(`${L.length} lives of ${Y} seasons${peace ? ", never marching" : ""}: ${L.filter(l => l.err).length} errors, ${ok.length} lords, ${hi.length} High Lords, ${med(hi.map(l => l.high - l.lord))} seasons after Lord (median), ${ok.filter(l => l.king != null).length} kings, ${ok.filter(l => l.dead != null).length} died, keeps ${med(ok.map(l => l.keeps))}, gold ${Math.round(med(ok.map(l => l.gold)))}`);
+  const T = {}; for (const w of W) { const k = (w.you ? "you: " : "them: ") + w.k; (T[k] = T[k] || []).push(w.x); } const yrs = ok.reduce((a, l) => a + l.turns, 0) / 4; console.log(`wars ${W.length}, one every ${(yrs / Math.max(1, W.length)).toFixed(1)} years`); for (const k in T) console.log(`  ${String(T[k].length).padStart(4)}  ${k}: they had ${med(T[k]).toFixed(2)}x your strength (median), ${T[k].filter(x => x < 0.35).length} hopeless`); };
+module.exports = { show }; if (require.main === module) show(L, W);
