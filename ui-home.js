@@ -168,7 +168,7 @@ function seasonCard(s) {
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
   let h = `<div class="card" data-keep="1"><h2>${s.siege ? "Field orders" : "Your season"} ${ibtn("seasonhelp")}</h2>
     ${itxt("seasonhelp", "You earn actions from your options and spend them in any mix; each company does one job. Every rule of the season is in the Codex (Chronicle tab).")}
-    <h3 class="sub">You ${youPill}</h3>`;
+    ${wordBtn(s)}<h3 class="sub">You ${youPill}</h3>`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
   // v2.7.2 (Renzio's pick: Day and Night, after King of Dragon Pass's advisors): each suggestion is spoken by someone at your side,
@@ -337,6 +337,9 @@ function sheetLegend(s) {
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
    top of Home, at most a few cards, each a title, one line and one button. Your lands, the chapter's threat, food, wages. */
 // v6.0.0: before you've land of your own, the empty keep is one of the things you can do with a season
+// v6.0.0: what a crowned head can do that a sellsword can't, at the top of the season
+function wordBtn(s) { if (s.siege || !BL.reignOpen || !BL.reignOpen(s)) return ""; const W = BL.reignWords(s), D = BL.reignComing(s)[0], said = BL.reignSaid(s); if (!W.length && !D) return "";
+  return `<button class="btn" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b><span>${said ? (D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "Said, for this season") : `${W.slice(0, 2).map(w => esc(w.t)).join(" · ")}${W.length > 2 ? ` · ${W.length - 2} more` : ""}`}</span></button>`; }
 function landTile(s) { if (!BL.landOpen(s) || !(s.land && s.land.seen)) return ""; const W = BL.landWays(s), n = W.filter(w => !w.why).length; return `<button class="tile grpt${n ? "" : " no"}" data-a="sheet" data-s="land"><b>The keep at ${esc(BL.home(s).grant)}</b><i class="dim">${n ? `${n} of ${W.length} ways` : "next season"}</i></button>`; }
 function needsYou(s, lands) {
   const C2 = [], card = (cls, title, line, btn) => C2.push(`<div class="card need ${cls}"><div class="nrow"><div class="ntx"><b>${title}</b><span>${line}</span></div>${btn}</div></div>`);
