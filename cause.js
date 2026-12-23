@@ -72,7 +72,7 @@ B.blame = function (s, h, k, o) {
 };
 // a war from before anyone wrote these down: say what the chronicle says, or say nobody remembers
 B.warWhy = function (s, h) { const w = W(s, h); if (!w || !w.war) return null; if (w.why) return w.why;
-  const e = (s.chronicle || []).slice().reverse().find(e => new RegExp(`House ${HN(h)}\\b`).test(e.t) && /war|rebellion/i.test(e.t)); return { k: "old", t: e ? e.t.replace(/^([^.]*)$/, "$1.") : "It began before anybody here was writing things down.", at: null }; };
+  const e = (s.chronicle || []).slice().reverse().find(e => new RegExp(`House ${HN(h)}\\b`).test(e.t) && /^(Went to war with|House .+ (declared war|went to war|rose in rebellion))|: at war with you|held a grudge into war/.test(e.t)); return { k: "old", t: e ? e.t.replace(/^([^.]*)$/, "$1.") : "It began before anybody here was writing things down.", at: null }; };
 B.warWant = function (s, h) { const y = B.warWhy(s, h); if (!y) return ""; if (y.yours) return "To be left alone.";
   return y.id && mine(s, y.id) ? `${Hm(y.id)}.` : y.k === "ally" ? (W(s, y.who) && W(s, y.who).war ? `They'll go home when House ${HN(y.who)} does.` : "To go home.") : y.k === "rising" ? "Never to kneel again." : y.k === "name" ? "You, answering for it." : y.k === "throne" || y.k === "traitor" ? "Your knee, or your head." : y.k === "church" ? "What the Church wants." : ["insult", "lure", "paper", "purse", "summons", "push", "answer"].includes(y.k) ? "Something that sounds like sorry." : "Whatever they can get."; };
 
@@ -124,7 +124,7 @@ B.quarrelSeason = function (s) {
 };
 // a house that can't win doesn't have to lose: it finds somebody big to stand behind
 function bow(s, h, z) {
-  z.bow = z.bow || {}; const to = Object.keys(C.HOUSES).filter(x => x !== h && B.houseStand(s, x) === "free" && !B.isAlly(s, x) && !(B.alliesOf(s, h) || []).includes(x) && B.houseStrength(s, x) > B.houseStrength(s, h) && !s.realm.aiwars.some(w => w.includes(h) && w.includes(x))).sort((a, b) => B.houseStrength(s, b) - B.houseStrength(s, a))[0]; z.bow[h] = s.turn; if (!to || !s.realm.alliances) return;
+  z.bow = z.bow || {}; const to = Object.keys(C.HOUSES).filter(x => x !== h && B.houseStand(s, x) === "free" && !B.isAlly(s, x) && !(B.alliesOf(s, h) || []).includes(x) && B.houseStrength(s, x) > B.houseStrength(s, h) && !s.realm.aiwars.some(w => w.includes(h) && w.includes(x))).sort((a, b) => B.houseStrength(s, b) - B.houseStrength(s, a))[0]; z.bow[h] = s.turn; if (!to) return; B.alliesOf(s, h);
   s.realm.alliances.push({ a: h, b: to, since: s.turn, why: "you" }); news(s, `House ${HN(h)} and House ${HN(to)} are allies now. Nobody says who it's about.`); say(s, `House ${HN(h)} can't fight you, and knows it. It has gone to House ${HN(to)} instead, and House ${HN(to)} has said yes.`); hist(s, h, `Looked for a friend against ${B.heroName(s)}, and found House ${HN(to)}.`);
 }
 // peace, with what made it written down
@@ -227,6 +227,11 @@ B.hostAsk = function (s, h, k) {
   if (w.war) quiet(s, h, 12, `They gave you ${hm(id)}.`); chron(s, `House ${HN(h)} gave up ${hm(id)} without a blow struck.`, true); news(s, `House ${HN(h)} hands ${hm(id)} to ${B.heroName(s)}.`); if (B.checkHighLord) B.checkHighLord(s);
   return `${line} The key to ${hm(id)} comes out on a cushion. It's an ordinary cushion, somebody's sat on it. Renown +6.`;
 };
+
+/* ================= a thing that happened, on its own page ================= */
+// a result too long for a toast. Kept in the save, so closing the game halfway loses nothing
+B.tell = function (s, title, t) { if (!t) return; if (s.pending) return say(s, t); s.told = { title, t }; X.openEvent(s, "told"); };
+ev({ id: "told", valid: s => !!s.told, title: s => s.told ? s.told.title : "", text: s => s.told ? s.told.t : "", choices: () => [{ t: "Go on", go: s2 => { delete s2.told; return ""; } }] });
 
 /* ================= what the lords think of it, and how long a knee stays sore ================= */
 // a won keep pleases the ones who like winning; the rest want to know what it was for

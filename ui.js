@@ -1225,8 +1225,9 @@ function handle(a, d, el) {
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
     case "between": V.betweenH = d.h; V.sheet = "between"; rerender(); return;   // v6.0.0
     case "quarrelopen": if (BL.quarrelOpen(s, d.h)) V.sheet = null; changed(); return;
-    case "hostask": { const t = BL.hostAsk(s, d.h, d.k); BL._.say(s, t); V.sheet = null; toast(t); changed(); return; }
-    case "warsettle": { const t = BL.settleWar(s, d.h, d.k); if (!s.realm.houses[d.h].war) { BL._.say(s, t); V.sheet = null; } toast(t); changed(); return; }
+    case "hostask": { const t = BL.hostAsk(s, d.h, d.k); V.sheet = null; BL.tell(s, "The host in the valley", t); changed(); return; }
+    case "regionwho": V.sheet = "region"; (V.ptab = V.ptab || {}).region = "name"; rerender(); return;
+    case "warsettle": { const t = BL.settleWar(s, d.h, d.k); if (!s.realm.houses[d.h].war) { V.sheet = null; BL.tell(s, "It's over", t); } else toast(t); changed(); return; }
     case "regionask": V.sheet = null; BL.regionOpen(s, d.i); changed(); return;   // v6.0.0
     case "regionname": { const t = BL.regionAsk(s, d.k); if (s.pending) V.sheet = null; else toast(t); changed(); return; }
     case "warsopen": V.sheet = "wars"; if (d.h) (V.ptab = V.ptab || {}).wars = d.h; rerender(); return;   // v5.3.0

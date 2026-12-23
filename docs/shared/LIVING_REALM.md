@@ -36,6 +36,18 @@ A ruler who has everything shouldn't feel powerless, a small lord shouldn't have
 - [ ] B5 An overwhelming host can win terms without a battle; mediation, neutrality, petitions, restitution offered where they fit, never a fixed sequence; a restored claimant isn't treated like a seizure; peace says why it held
 - [ ] B6 Matched cohorts against 5.7: Lord near season 28; Lord to High Lord within about 20% between peaceful and military medians; not reached by slowing conquest. 40 peaceful seasons need no upkeep ritual; a cruel ruler can cause a rising; a much weaker neighbour has something better to do than die. Wars reported by cause and strength
 
+### Added by Renzio, 23 Dec (after a joint review by Astra and the Claude director)
+Principle: **power does the deed, people decide what it means.** Protect the one pact, secrecy, earned superiority, careers with no magic, and freedom. No universal magic button, compulsory supernatural path or new meter.
+- [ ] B7 Lordship without the summons war: one shared way land is granted or recognised (service, patronage, tournaments, marriage, inheritance, a debtor's thanks, purchase, heroism). Conquest and the summons stay. Peaceful roads don't need 500 men or a big battle. Everything that assumed `landWon`, `vane_war`, a patron or an army is checked
+- [ ] B8 High Lord also by inheritance and by service against the Gloam where it fits; the reported lead of the peaceful road looked into, without delays and without slowing conquest
+- [ ] B9 Powers that exist already used in politics, people, war and money, as different solutions with real consequences (the dead guard a road unseen, the Mind learns a motive, the dead tell what they knew, a feat earns a patron). No flat magic bonuses
+- [ ] B10 No suspicion without plausible evidence, a witness or a discovery. Raising the dead after a battle no longer always has a witness. A public deed can be honoured without showing how it was done; masks and anonymous help still work. Concealed, witnessed and found out later are each tested alone
+- [ ] B11 The Founder: an empty lordless place, its first people chosen, one real threat beaten (by ordinary or other means), named, and held lawfully. Short. Its founding is remembered for generations. No upkeep chores, no new keeps on the map
+- [ ] B12 Shown: at least three different roads to Lord, one of them a life with no major battle; Lord still near season 28 under comparable play; old saves and favourites unharmed
+- [ ] C5 Powers used where they fit in kingship, royal authority and relationships
+- [ ] D7 Tournaments lead to patrons and land; founded homes remember their beginnings; powers reach into personal life where it means something
+- [ ] E8 Bargains, domination, secrecy, the Envoy and other powers touch pledges and the Gloam campaign by their known rules; no automatic punishment, and loyal service still counts
+
 ## C. The first eight seasons as king
 - [ ] C1 A coronation changes at once what can be started: people of standing, old rivals, companions, family, northern contacts; authority and outstanding promises shown in existing screens
 - [ ] C2 Power used for pleasure, loyalty and policy (raise a companion, settle a feud, recognise an heir, reward an ally, ask for a visit); at least one brings an answer from somebody whose life changed

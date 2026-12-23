@@ -293,6 +293,10 @@ function botDepthAction(s, has) {
 }
 // v6.0.0: the province. The smart bot answers well when it can afford to, and asks to be named; the fuzz answers anything
 function botRegion(s, smart) {
+  // v6.0.0: quarrels, settlements and the host in the valley: the fuzz tries anything on offer
+  if (!smart && BL.hostTerms && s.title >= 4 && !s.pending && s.flow === "act" && !s.dead) for (const h of Object.keys(s.realm.houses)) { if (s.pending || s.dead) break;
+    if (s.realm.houses[h].war) { const O = BL.warSettle(s, h).filter(o => !o.why); if (O.length && Math.random() < 0.15) BL.settleWar(s, h, pickR(O).k); } else if (Math.random() < 0.08 && BL.quarrelOpen(s, h)) resolvePending(s, smart);
+    if (Math.random() < 0.08 && !s.pending) { const O = BL.hostTerms(s, h).filter(o => !o.why); if (O.length) { BL.tell(s, "The host in the valley", BL.hostAsk(s, h, pickR(O).k)); resolvePending(s, smart); } } }
   if (!BL.regionAsks || s.title < 4 || s.title > 5 || s.pending || s.flow !== "act" || s.dead) return;
   for (const q of BL.regionAsks(s)) { if (!smart && Math.random() < 0.6) continue; const a = s.region.asks.find(a => a.i === q.i); if (!a || !BL.regionOpen(s, a.i)) continue; const P = s.pending, ok = i => P.choices[i] && P.choices[i].ok;
     let i = P.choices.length - 1;

@@ -61,6 +61,7 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - the same for `lent north shade steel home summon` (v5.5) and the phone test `tests/legacy.js`
 - `node tests/plain.js` (v5.7 rule test: what two lives played by hand found, in the gate)
 - `node tests/standing.js` (v6.0 rule test: houses that kneel stay houses; in the gate) and `node tools/crowncheck.js` (what a coronation does to 62 realms; `record F` with `ROOT=dir`, then `check F`: money, men and command must not move)
+- `node tests/cause.js` (v6.0 rule test: why wars start, what ends them, leagues, the host)
 - `node tests/region.js` (v6.0 rule test: High Lord without taking a seat) and `node tools/risesim.js 12 100` (how a lord rises, and every war by cause and strength; `PEACE=1` never marches; `ROOT=dir`, `FROM=n`)
 - `node tests/worldmap.js` (v5.6 phone test: what the map draws and when, Find, backup line, touch sizes)
 - `node tools/jobsim.js 10 3` and `node tools/marchsim.js 6 2` (v5.3.0: do the job board and the march page tell the truth; exit 1 if not; `FROM=n` starts at another seed)
