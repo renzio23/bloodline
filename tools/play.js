@@ -301,7 +301,7 @@ const LANDPICK = {
   land_gate: [/roof/], land_family: [/something to say/, /Mend it/, /winter/, /^Ask him$/, /Ask about/, /put in a word/, /Walk the walls/, /Leave/], land_brother: [/He told me/],
   land_books: [/Look at/, /clerk who/, /kitchen/, /Sit up/, /Leave/], land_books2: [/everything/], land_ford: [/dead in/, /drink/, /Ride with/, /Leave/], land_ford2: [/my men/], land_boy: [/Watch/, /Dine/, /Pay/, /Leave/],
   land_lists: [/Put your name/, /Leave/], land_last: [/Watch/, /killed/, /Ride/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
-  land_debt: [/partner/, /Look at/, /Buy/, /Leave/], land_debt2: [/Offer/], land_note: [/fire/], land_threat: [/who else/, /apart/, /company/, /paper/, /Stand/], land_petition: [/Make up/, /Leave/], land_ask: [/wet keep/, /Alric/, /Leave/] };
+  land_debt: [/partner/, /Look at/, /Buy/, /Leave/], land_debt2: [/Offer/], land_note: [/fire/], land_threat: [/who else/, /apart/, /company/, /paper/, /Stand/], land_petition: [/Make up/, /Leave/], land_plea: [/wet keep/, /Alric/, /Leave/] };
 const DARKPICK = /^Ask him$|clerk who|dead in|doesn't tire|partner|who else|killed here|^Look at|^Watch|a little apart/;
 function botLand(s, smart, way) {
   if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
@@ -309,7 +309,7 @@ function botLand(s, smart, way) {
   const order = { family: ["family"], wed: ["family"], village: ["village"], lists: ["lists", "trouble", "family", "beast"], debt: ["debt"], ask: ["ask", "debt", "trouble", "family", "beast", "village"], any: ["ask", "village", "family", "trouble", "debt", "lists", "beast"] }[way] || [way], w = order.map(k => W.find(x => x.k === k)).find(Boolean); if (!w) return;
   BL.landGo(s, w.k); let g = 0;
   while (s.pending && s.pending.type === "event" && /^land_/.test(s.pending.id) && g++ < 12) { const p = s.pending; if (p.result != null) { BL.eventContinue(s); continue; } if (p.id === "land_given") break; const ok = p.choices.filter(c => c.ok && !(process.env.DARK === "0" && DARKPICK.test(c.t)));
-    let P = LANDPICK[p.id] || [/./]; if (way === "wed" && p.id === "land_family") P = [/to marry/, /Walk the walls/, /Mend it/].concat(P); if (way === "debt" && p.id === "land_note") P = [/I'd take/]; if (process.env.DARK === "1") P = [DARKPICK].concat(P);
+    let P = LANDPICK[p.id] || [/./]; if (way === "wed" && p.id === "land_family") P = [/to marry/, /Walk the walls/, /Mend it/].concat(P); if (way === "debt") { if (p.id === "land_note") P = [/I'd take/, /Keep it/]; if (p.id === "land_debt") P = [/Buy/, /Look at/, /Leave/]; } if (process.env.DARK === "1") P = [DARKPICK].concat(P);
     const c = P.map(r => ok.find(c => r.test(c.t))).find(Boolean) || ok[ok.length - 1] || p.choices[0]; BL.choose(s, c.i); if (s.pending && s.pending.type === "fight") { fightOnly(s, smart); } }
   resolvePending(s, smart);
 }
@@ -488,8 +488,10 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDynasty(s, false);
     if (!smart) botDark(s, false);
     if (!smart) botDepth(s, false);
+    if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
+    else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});
     if (!ok) { if (!BL.act(s, "rest")) BL.act(s, "siege_starve"); }
     resolvePending(s, smart);

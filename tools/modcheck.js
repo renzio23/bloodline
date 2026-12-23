@@ -18,5 +18,7 @@ for (const f of ["engine.js"].concat(MODS)) { if (!fs.existsSync(path.join(root,
 // v5.4.0: `x => old.apply(this, arguments)` passes the module's own arguments, not x (royal.js blinded the King's eye with it)
 for (const f of MODS) if (fs.existsSync(path.join(root, f))) rd(f).split("\n").forEach((l, i) => { if (/(?:BL|B)\.\w+ = (?:\w+|\([^)]*\)) => [^{;]*\barguments\)/.test(l)) errs.push(`${f}:${i + 1} an arrow function uses "arguments"`); });
 const dup = MODS.filter((f, i) => MODS.indexOf(f) !== i); if (dup.length) errs.push(`modules.js lists twice: ${dup.join(", ")}`);
+// v6.0.0: two scenes with one name: the later one hides the earlier (grants.js did it to a lord asking you for land)
+{ require("../engine.js"); const c = {}; for (const e of require("../events.js")) c[e.id] = (c[e.id] || 0) + 1; for (const k in c) if (c[k] > 1) errs.push(`${c[k]} scenes are called ${k}`); }
 console.log(errs.length ? `modcheck FAILED:\n  ${errs.join("\n  ")}` : `modcheck: ${MODS.length} rule modules, index.html and sw.js agree`);
 process.exit(errs.length ? 1 : 0);

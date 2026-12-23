@@ -13,7 +13,7 @@ const has = f => { try { return f(); } catch (e) { return null; } };
 const FOR = {
   captain: [["contracts", "contracts build your name"], ["pit", "renown in the pits"], ["delve", "renown and loot below"]],
   warlord: [["contracts", "contracts build your name"], ["war", "a war makes a warlord"], ["delve", "renown and loot below"]],
-  land: [["war", "land is won in war"], ["contracts", "renown and gold for the climb"], ["tourney", "a lord's eye at the lists"]],
+  land: [["war", "land can be won in war"], ["contracts", "renown and gold for the climb"], ["tourney", "a lord's eye at the lists"]],
   men: [["contracts", "contracts pay for more men"], ["drill", "make the men you have count"]],
   sword: [["train_sword", "the sword, three times a season"], ["pit", "real fights teach fastest"]],
   keeps: [["war", "keeps are taken in war"], ["scheme", "turn its lord, and the keep comes too"]],

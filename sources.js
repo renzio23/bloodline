@@ -108,6 +108,7 @@ BL.realmSeason = function (s) {
     const p = HD(id).prov, near = Object.keys(C.HOUSES).filter(h => { const W = R.houses[h], hp = C.HOUSES[h].prov; return W && !W.war && !(W.truce > s.turn) && !BL.bound(s, h) && R.liege !== h && !BL.crownHouse(s, h) && W.op < 10 && BL.houseStrength(s, h) > 3000 && (hp === p || (C.PROVINCES[hp] && C.PROVINCES[hp].adj.includes(p))); });
     if (!near.length) continue;
     const h = near.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0], W = R.houses[h];
+    if (BL.goldAsk) { BL.goldAsk(s, h, id); break; }   // v6.0.0: they ask first (cause.js)
     BL.blame(s, h, "gold", { id }); W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
     say(s, `House ${C.HOUSES[h].name} wants the gold of ${hm(id)}. They have declared war on you.`);
     chron(s, `House ${C.HOUSES[h].name} went to war for the gold mine at ${hm(id)}.`, true);
