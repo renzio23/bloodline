@@ -37,6 +37,7 @@ B.houseStand = function (s, h) {
   if (!B.kneltKeeps(s, h).length) return "gone";
   const p = headOf(s, h); return p && !captive(s, h, p) && B.headAt(s, h) ? "sworn" : "scattered";
 };
+B.houseHeadP = (s, h) => R(s) && C.HOUSES[h] ? headOf(s, h) : null;
 B.houseHead = (s, h) => { const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; return p ? p.name : ""; };   // the living head's name, or nothing
 B.houseVoice = (s, h) => { const st = B.houseStand(s, h); return st === "free" || st === "sworn"; };
 B.houseSworn = (s, h) => B.houseStand(s, h) === "sworn";

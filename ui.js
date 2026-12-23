@@ -1230,6 +1230,8 @@ function handle(a, d, el) {
     case "regionwho": V.sheet = "region"; (V.ptab = V.ptab || {}).region = "name"; rerender(); return;
     case "warsettle": { const t = BL.settleWar(s, d.h, d.k); if (!s.realm.houses[d.h].war) { V.sheet = null; BL.tell(s, "It's over", t); } else toast(t); changed(); return; }
     case "word": { V.sheet = null; const t = BL.reignGo(s, d.k); if (t) toast(t); changed(); return; }   // v6.0.0
+    case "gccall": { toast(BL.gcCall(s, d.k)); changed(); return; }   // v6.0.0
+    case "gctalk": { const w = BL.gcTalk(s, d.h); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "evening": { const w = BL.eveningGo(s, d.k); if (w) toast(w); else V.sheet = null; changed(); return; }   // v6.0.0
     case "caller": { const w = BL.seeCaller(s, d.q); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "listsgo": { V.sheet = null; if (!BL.act(s, d.k === "tourney" ? "tourney" : "lists")) toast("Not this season."); changed(); return; }   // v6.0.0
@@ -1375,7 +1377,7 @@ function handle(a, d, el) {
     case "patrol": toast(BL.postPatrol(s, +d.n)); changed({ keep: true }); return;
     case "flmarshal": toast(BL.setFlMarshal(s, d.n)); changed({ keep: true }); return;   // v2.6.4
     case "marshal": toast(BL.setMarshal(s, d.n)); changed({ keep: true }); return;
-    case "gloamgo": V.pick = "gloam"; V.sheet = "pick"; rerender(); return;
+    case "gloamgo": if (d.all) { V.sheet = null; SFX.horn(); runAction("gloam", { id: d.o, all: 1 }, 1); return; } V.pick = "gloam"; V.sheet = "pick"; rerender(); return;
     case "pyre": { const t = BL.pyre(s, d.o); s.report = [t]; s.repDate = "The pyre"; SFX.spell(); V.tab = "home"; changed(); return; }
     case "takegift": if (!window.confirm || window.confirm("Ask for the undying gift? It can't be given back.")) { const t = BL.takeGift(s); s.report = [t]; s.repDate = "The crypt"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
     case "lich": if (!window.confirm || window.confirm("Open the Lich's door? It never closes again.")) { const t = BL.openLichDoor(s); s.report = [t]; s.repDate = "The Lich's door"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;

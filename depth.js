@@ -216,8 +216,8 @@ function houseAsksSeason(s) {
   if (debts.length && chance(s, 0.5)) { s.queue.push("debt_called:" + debts[0].id); return; }
   const hs = Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -10 && !BL.crownHouse(s, h)); if (hs.length) s.queue.push("house_asks:" + pick(s, hs) + ":" + pick(s, ["gold", "men", "grain"]));
 }
-const _ga = BL.gloamAllies;
-if (_ga) BL.gloamAllies = function (s) { const B = _ga(s); if (s.dep) for (const u of B.units) { const h = Object.keys(C.HOUSES).find(x => u.name === `House ${HN(x)}`); if (h && !s.dep.ledger.some(e => e.kind === "debt" && e.house === h && !e.used)) ledger(s, { kind: "debt", house: h, desc: `House ${HN(h)} sent levies against ${C.DARK_NAME || "the north"}.` }); } return B; };
+// v6.0.0: only when they fight. This used to be written down whenever the North page was opened: looking at it put you in debt
+BL.gloamOwed = function (s, B) { if (s.dep) for (const u of B.units) { const h = Object.keys(C.HOUSES).find(x => u.name === `House ${HN(x)}`); if (h && !s.dep.ledger.some(e => e.kind === "debt" && e.house === h && !e.used)) ledger(s, { kind: "debt", house: h, desc: `House ${HN(h)} sent levies against ${C.DARK_NAME || "the north"}.` }); } };
 function lordSecretsSeason(s) {
   const K = s.court; if (!K || !K.seats.spymaster) return;
   if (!chance(s, 0.04 + BL.seatWork(s, "spymaster") * 0.01)) return;

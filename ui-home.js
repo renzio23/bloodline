@@ -143,7 +143,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${landTile(S)}${listsTile(S)}${homeTile(S)}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">') + (() => { const L = [landTile(S), listsTile(S), homeTile(S), sqTile(S)].filter(Boolean); return !L.length ? "" : `<div class="tiles t2" style="grid-template-columns:repeat(${Math.min(2, L.length)},minmax(0,1fr))">${L.join("")}</div>`; })();   // v6.0.0: yours, side by side
 }
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
@@ -367,6 +367,9 @@ function needsYou(s, lands) {
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
+  // v6.0.0: what's coming, and who's said they'd stand there. It used to take a trip to the Realm page to find out that there was a war on
+  else if (D && BL.gcOn && BL.gcOn(s) && (BL.gloamActive(s) || D.risen || s.gc && (s.gc.next || []).length || BL.gcOpen(s))) { const L = BL.gcList(s), n = k => L.filter(p => p.st === k).length, act = BL.gloamActive(s), nx = act && BL.gcNext(s);
+    card(act ? "warn" : "", act ? `${esc(C.DARK_NAME.charAt(0).toUpperCase() + C.DARK_NAME.slice(1))}: ${fmt(D.host)} left` : BL.gcOpen(s) ? "They're all here until the season's out" : "Something's coming", `${act ? `${fmt(D.host0 || D.host)} came. ${nx ? `It's turning towards ${esc(HNm(nx))}. ` : ""}` : ""}${L.length ? [n("here") && `${n("here")} came`, n("road") && `${n("road")} on the road`, n("word") && `${n("word")} promised`, n("no") && `${n("no")} not coming`].filter(Boolean).join(" · ") : "Nobody's promised you anything"}`, `<button class="go" data-a="sheet" data-s="table">Who's coming</button>`); }
   // v2.8.25 (polish; 4 in 20 sim lines ended with an old ruler and no heir, unwarned): no heir and getting on says so
   if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 ? "bad" : "warn", "No heir", `You're ${s.hero.age}. If you die with no child to follow you, the line ends.`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);
   const th = BL.threat && BL.threat(s);

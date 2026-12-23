@@ -325,20 +325,22 @@ function gloamSeason(s) {
   }
   // the realm fights it with or without you
   const realmStr = Object.keys(R.hold).reduce((a, id) => a + (R.hold[id].liege === "you" && !R.hold[id].lord ? 0 : R.hold[id].levy), 0);   // every lord fights for his own walls
-  D.host -= Math.round(realmStr * 0.0018 * (D.warden ? 1.3 : 1) * (BL.nthFight ? BL.nthFight(s) : 1));   // v5.5.0: lords who believe in it fight harder
+  D.host -= Math.round(realmStr * 0.0018 * (D.warden || D.led ? 1.3 : 1) * (BL.nthFight ? BL.nthFight(s) : 1));   // v5.5.0: lords who believe in it fight harder
   if (D.watch > 0) D.host -= Math.round(D.watch * 0.5);
   if (D.host <= 0) { D.host = 0; D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); return; }
   // it strikes
   const adv = clamp(0.4 + D.host / 80000 - D.watch / 2000, 0.15, 0.8) * (BL.nthSlow ? BL.nthSlow(s) : 1);
   if (chance(s, adv)) {
     const T = frontTargets(s); if (!T.length) return;
-    const id = pick(s, T.slice(0, 3)), r = R.hold[id];
+    // v6.0.0: it makes up its mind a season ahead, so there's something to find out, and somewhere to stand
+    const id = D.next && T.slice(0, 3).includes(D.next) ? D.next : pick(s, T.slice(0, 3)), r = R.hold[id]; D.next = null;
     if (r.liege === "you") { if (!s.queue.some(q => /^gloam_assault/.test(q))) s.queue.unshift("gloam_assault:" + id); }
     else {
-      const def = Math.max(r.levy, 200) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3) * bread(s, id);
-      if (att > def) fall(s, id); else { D.host -= Math.round(att * 0.25); BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.`); }
+      const def = (Math.max(r.levy, 200) + (BL.gcAt ? BL.gcAt(s, id) : 0)) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3) * bread(s, id);
+      if (att > def) { fall(s, id); if (BL.gcMark) BL.gcMark(s, id, 0); } else { D.host -= Math.round(att * 0.25); const w = BL.gcMark ? BL.gcMark(s, id, 1) : ""; BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.${w}`); if (w) dlog(s, `${hm(id)} held.${w}`); }
     }
   }
+  if (!D.next) { const T = frontTargets(s).slice(0, 3); D.next = T.length ? pick(s, T) : null; }
   // overrun (v2.8.22, Renzio's pick: survivable; the realm breaks, the house goes on)
   if (D.fallen.includes("kingsreach") || D.fallen.length >= 14) { D.lost = 1; s.queue.unshift("gloam_overrun"); return; }
   // v2.8.22: a clear warning first, once a tide: Kingsreach is in its path, or 9 of 14 have fallen
@@ -349,15 +351,16 @@ BL.gloamArmy = function (s, share) {
   const D = s.dark, men = Math.max(400, Math.round(D.host * (share || rf(s, 0.2, 0.32))));
   const e = X.enemyArmy(s, "gloam", men); e.gen = clamp(4 + Math.floor(D.host / 15000), 4, 8); return e;
 };
-function gloamAllies(s) {
+function gloamAllies(s, at) {
   const B = BL.callBanners(s, false), D = s.dark;
+  if (BL.gcUnits) B.units.push(...BL.gcUnits(s, at));   // v6.0.0: whoever said they'd be here, and is
   for (const h in C.HOUSES) {   // v5.5.0: a Warden is sent levies by everyone, more by those who believe in it; without the office, only believers come
-    const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20 || !D.warden && BL.belief(s, h) < 2) continue;
+    const W = s.realm.houses[h]; if (!W || W.war || W.op < -10 || BL.crownHouse(s, h) && s.title < 6 && W.op < 20 || !D.warden && BL.belief(s, h) < 2 || BL.gcSpoken && BL.gcSpoken(s, h)) continue;
     const n = Math.round(BL.houseStrength(s, h) * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `House ${HN(h)}`, type: "host", men: n, q: C.HOUSES[h].q || 1, from: C.HOUSES[h].seat, turn: 0 });
   }
   // v6.0.0: a house that knelt rides under your banner. A lord of theirs who wouldn't come for you still sends what his house would
   // have sent as your neighbour, if it believes in this (or you're Warden): kneeling to you can't make a believer stay at home.
-  for (const h of BL.voices(s)) if (BL.houseSworn(s, h) && (D.warden || BL.belief(s, h) >= 2)) for (const id of BL.kneltKeeps(s, h)) {
+  for (const h of BL.voices(s)) if (BL.houseSworn(s, h) && !(BL.gcSpoken && BL.gcSpoken(s, h)) && (D.warden || BL.belief(s, h) >= 2)) for (const id of BL.kneltKeeps(s, h)) {
     const r = s.realm.hold[id]; if (B.units.some(u => u.from === id) || r.trouble || BL.inField(s, id) || s.realm.threats.some(t => t.id === id)) continue;
     const n = Math.round(r.levy * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `${r.lord.name}'s men`, type: "host", men: n, q: HD(id).q || 1, from: id, turn: 0 });
   }
@@ -365,9 +368,9 @@ function gloamAllies(s) {
 }
 BL.gloamAllies = gloamAllies;
 function gloamBattle(s, id, kind, led) {
-  const D = s.dark, B = gloamAllies(s), e = BL.gloamArmy(s, kind === "defend" ? rf(s, 0.34, 0.46) * bread(s, id) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
-  D.st.battles++;
-  X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
+  const D = s.dark, B = gloamAllies(s, id), e = BL.gloamArmy(s, kind === "all" ? 0.92 : kind === "defend" ? rf(s, 0.34, 0.46) * bread(s, id) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
+  D.st.battles++; if (BL.gloamOwed) BL.gloamOwed(s, { units: B.units.filter(u => { const h = Object.keys(C.HOUSES).find(x => u.name === `House ${HN(x)}`); return !(h && BL.gcSpoken && BL.gcSpoken(s, h)); }) });   // what was promised was agreed already
+  X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : kind === "all" ? `The whole of it, near ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
     att: kind === "defend" ? "them" : "you", enemy: e, enemyName: C.DARK_NAME, allies: B.units, chain: "gloam", big: 1, war: { kind: "gloam", id, how: kind }, led,
     intro: `${kind === "defend" ? `${cap(C.DARK_NAME)} comes for ${hm(id)}.` : `You march north to meet ${C.DARK_NAME}.`} Grey shapes fill the valley, silent, in no hurry. ${B.lines.join(" ")}`.trim() });
   const b = s.pending; if (b && b.type === "battle") { b.gloam = 1; b.soulless = 1; if (BL.fireRank(s) >= 0) b.morale.you += 4; }
@@ -375,7 +378,10 @@ function gloamBattle(s, id, kind, led) {
 X.CHAIN.gloam = function (s, res, b) {
   const D = s.dark, w = b.war || {}, killed = Math.max(0, b.start.them - (b.them.units || []).reduce((a, u) => a + u.men, 0));
   if (res === "won") {
-    D.st.won++; D.host = Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : 0.6) + D.host * 0.02));   // unburned, half of them get up again
+    // v6.0.0: what breaks lies down. A win used to count only the ones cut down, and 98,000 men who beat 3,600 took 240 off it.
+    // Of what you met, the half still standing when its line went lies down where it stood. Meet all of it, and win, and that's the end of it
+    const met = b.start.them, H0 = D.host, iron = BL.gcIron && BL.gcIron(s); D.st.won++; D.host = w.how === "all" ? 0 : Math.max(0, D.host - Math.round(killed * (b.fire ? 1 : iron ? 0.8 : 0.6) + Math.max(0, met - killed) * 0.5 + D.host * 0.02));
+    say(s, w.how === "all" ? `There isn't any more of it.` : `That's ${fmt(H0 - D.host)} fewer. There are ${fmt(D.host)} left${D.host0 ? `, of the ${fmt(D.host0)} that came` : ""}.`); dlog(s, `Won at ${hm(w.id)}: ${fmt(H0)} down to ${fmt(D.host)}.`);
     D.credit += 3 + Math.min(9, Math.round(killed / 500));   // v5.5.0: this line had been swallowed by the comment above it since v2.8.30: winning battles earned no name
     if (w.how === "retake" && D.fallen.includes(w.id)) BL.retake(s, w.id, "by your hand");
     if (w.how === "defend") say(s, `${hm(w.id)} stands. ${cap(C.DARK_NAME)} pulls back into the north to gather again.`);
@@ -385,13 +391,14 @@ X.CHAIN.gloam = function (s, res, b) {
     D.host += Math.round(yours * 0.5);   // your dead rise for them
     if (w.how === "defend" && !D.fallen.includes(w.id)) fall(s, w.id);
   }
+  if (BL.gcFought) BL.gcFought(s, b, res);
   if (D.host <= 0 && !D.broken) { D.broken = 1; D.brokeAt = s.turn; s.queue.unshift("gloam_broken"); }
 };
 X.TRACK.BOTH.gloam = 1;
 X.ACT.gloam = function (s, o) {
   if (!BL.gloamActive(s)) return;
   const D = s.dark, id = o.id && (D.fallen.includes(o.id) || BL.gloamFront(s).includes(o.id)) ? o.id : (D.fallen.slice(-1)[0] || BL.gloamFront(s)[0]);
-  gloamBattle(s, id, D.fallen.includes(id) ? "retake" : "field", o.captain ? (BL.leaderOf ? BL.leaderOf(s, s.companies.find(c => c.id === o.captain)) : s.companies.find(c => c.id === o.captain)) : null);
+  gloamBattle(s, o.all && !D.fallen.includes(BL.gloamFront(s)[0]) ? BL.gloamFront(s)[0] : id, o.all ? "all" : D.fallen.includes(id) ? "retake" : "field", o.captain ? (BL.leaderOf ? BL.leaderOf(s, s.companies.find(c => c.id === o.captain)) : s.companies.find(c => c.id === o.captain)) : null);
 };
 // the pyre (Fire B): take a fallen holding back without a battle
 BL.pyre = function (s, id) {
@@ -504,7 +511,7 @@ ev({ id: "gloam_council", valid: s => BL.gloamActive(s), title: "The great counc
     { t: "Pledge your men to the defence", go(s) { s.dark.credit += 5; for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op + 5, -100, 100); return "The houses think better of you for it. +5 opinion with every great house."; } },
     { t: "Stay home", go(s) { for (const k in C.HOUSES) if (s.realm.houses[k]) s.realm.houses[k].op = clamp(s.realm.houses[k].op - 8, -100, 100); return "The houses remember who stayed home. −8 opinion with every great house."; } }] });
 ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] && s.realm.hold[arg(s)].liege === "you" && !BL.isFallen(s, arg(s)), title: s => `${cap(C.DARK_NAME)} comes for ${hm(arg(s))}`,
-  text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3 * bread(s, id)))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${fmt(r.gar || 0)} men and ${fmt(r.levy)} levies. If it falls, its people join them.`; },
+  text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3 * bread(s, id)))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${fmt(r.gar || 0)} men and ${fmt(r.levy)} levies${BL.gcAt && BL.gcAt(s, id) ? `, and ${fmt(BL.gcAt(s, id))} who said they'd be there` : ""}. If it falls, its people join them.`; },
   choices: s => { const id = arg(s); return [
     { t: "Ride to meet them", hint: "Your army, your banners, and the council's levies if you're Warden.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { gloamBattle(s2, id, "defend"); return "You ride to meet it."; } },
     { t: "Send the dead by night", hint: "Your Hollow against theirs, out of sight. Some of yours won't come back.", show: s2 => s2.origin && BL.hollowPower(s2) > 0, req: s2 => s2.hero.mana < 20 ? "Needs 20 mana." : null, go(s2, h) {
@@ -518,9 +525,9 @@ ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] 
         if (h.chance(s2, Math.min(0.97, 0.75 + BL.wallsOf(s2, id) * 0.05 + (FP(s2, 2) - 1) * 0.4))) { s2.dark.credit += 3; return `You ring ${hm(id)} with fire for three nights. The Gloamed walk into it and burn, and in the end they stop coming.${fireSeen(s2, 8)}`; }
         fall(s2, id); return `The fire burned for two nights. On the third it went out, and so did ${hm(id)}.`; } },
     { t: "Trust the walls", go(s2, h) {
-        const r = s2.realm.hold[id], def = (Math.max(r.levy, 100) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32) * bread(s2, id);
-        if (att > def) { fall(s2, id); return `${hm(id)} falls.`; }
-        s2.dark.host -= Math.round(att * 0.3); return `${hm(id)}'s walls hold. ${cap(C.DARK_NAME)} leaves its dead under them and goes looking for something softer.`; } }]; } });
+        const r = s2.realm.hold[id], def = ((Math.max(r.levy, 100) + (BL.gcAt ? BL.gcAt(s2, id) : 0)) * 0.5 + (r.gar || 0) * 2) * (1 + BL.wallsOf(s2, id) * 0.35), att = s2.dark.host * h.rf(s2, 0.15, 0.32) * bread(s2, id);
+        if (att > def) { fall(s2, id); return `${hm(id)} falls.${BL.gcMark ? BL.gcMark(s2, id, 0) : ""}`; }
+        s2.dark.host -= Math.round(att * 0.3); const w = BL.gcMark ? BL.gcMark(s2, id, 1) : ""; return `${hm(id)}'s walls hold. ${cap(C.DARK_NAME)} leaves its dead under them and goes looking for something softer.${w}`; } }]; } });
 ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.canReveal(s), title: "They saw your dead save them",
   text: s => `Everyone on that field saw your dead fight ${C.DARK_NAME}, and everyone knows whose they are. The men are saying it at every fire: the dead fought for us. This is the moment, if there is one. While ${C.DARK_NAME} is at the gates, most houses won't turn on you for it.`,
   choices: [{ t: "Reveal yourself now", hint: "The Church still hates you, but it won't call a crusade while the Gloam lives. Most houses stand down.", go(s) { return BL.reveal(s, "gloam"); } },

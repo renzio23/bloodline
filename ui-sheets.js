@@ -77,7 +77,7 @@ function sheetWars(s) {
 function sheetHearth(s) {
   const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, H = BL.hearth(s); if (!H) return `<h2>Home</h2><p class="small muted">You haven't got one yet.</p>${close}`;
   const w = BL.eveningWhy(s), C1 = BL.callers(s), E1 = BL.evenings(s), N = BL.hearthNews(s), P = BL.circle(s), F = BL.hearthFolk(s), T = BL.hearthThings(s), M = BL.hearthMarks(s), D = BL.hearthDays(s);
-  const night = `${C1.length ? `<h3 class="sub" style="margin-top:0">Waiting for a word</h3>${C1.map(c => `<button class="btn" data-a="caller" data-q="${esc(c.q)}"><b>${esc(c.t)}</b><span>${c.left > 1 ? `Will wait ${c.left} seasons.` : "Goes home after this season."}</span></button>`).join("")}` : ""}
+  const night = `${C1.length ? `<h3 class="sub" style="margin-top:0">Waiting for a word</h3>${C1.map(c => `<button class="btn" data-a="caller" data-q="${esc(c.q)}"><b>${esc(c.t)}</b><span>${c.left > 1 ? `Will wait ${c.left} seasons.` : c.fade ? "Goes home after this season." : "Will come and find you after this season."}</span></button>`).join("")}` : ""}
     ${w ? `<p class="small muted" style="margin:8px 0">${esc(w)}${s.hh && s.hh.last === s.turn ? " There's one a season." : ""}</p>` : `<h3 class="sub" style="margin-top:${C1.length ? 14 : 0}px">This evening</h3>${E1.map(e => `<button class="btn" data-a="evening" data-k="${e.k}"><b>${esc(e.t)}</b><span>${esc(e.d)}</span></button>`).join("")}<p class="tiny dim" style="margin:6px 0 0">One a season. It isn't an action, and it doesn't use one.</p>`}`;
   const people = `${N.length ? `<p class="small" style="margin:0 0 8px">${esc(N[0].t)}</p>` : ""}${more("hhppl", P.map(p => `<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.06)"><div class="hrow"><b class="grow">${esc(p.name)}</b><span class="tiny dim">${esc(p.bond)}</span></div><p class="tiny muted" style="margin:1px 0 0">${esc(p.who)}${p.now ? `. ${esc(p.now)}` : ""}</p>${p.want === "?" ? `<p class="tiny dim" style="margin:1px 0 0">You haven't asked what they want.</p>` : p.want ? `<p class="tiny" style="margin:1px 0 0;color:var(--gold)">Wants: ${esc(p.want.charAt(0).toLowerCase() + p.want.slice(1))}</p>` : ""}</div>`), 7)}`;
   const li = t => `<p class="small" style="margin:5px 0">${t}</p>`, kids = [...new Set(M.map(m => m.n))];
@@ -355,6 +355,7 @@ function renderSheet(name) {
   else if (name === "land") h = sheetLand(s);
   else if (name === "lists") h = sheetLists(s);
   else if (name === "hearth") h = sheetHearth(s);
+  else if (name === "table") h = sheetTable(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7

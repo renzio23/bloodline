@@ -88,7 +88,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; window.BL._.openEvent(s, "feast_plot:poison"); window.__BL_UI.render(); }); await shot("14-feast-poison"); await tap('[data-a="choose"]'); await shot("15-poison-result"); await tap('[data-a="evcont"]'); await resolve();
     await tap('[data-a="tab"][data-t="home"]'); if (await has('[data-a="endturn"]')) await tap('[data-a="endturn"]'); await resolve();
     if (await need('[data-a="act"][data-id="hunt_guest"]', "hunt")) { await tap('[data-a="act"][data-id="hunt_guest"]'); await shot("16-hunt-pick"); await tap('[data-a="close"]'); }
-    if (await need('[data-a="act"][data-id="tourney"]', "tourney")) { await ev(() => { const s = window.__BL_UI.S; s.hero.wounds = 0; s.hero.hp = window.BL.maxHp(s); }); await tap('[data-a="act"][data-id="tourney"]'); await page.waitForTimeout(150); }
+    await tap('[data-a="sheet"][data-s="lists"]'); if (await need('[data-a="listsgo"][data-k="tourney"]', "tourney")) { await ev(() => { const s = window.__BL_UI.S; s.hero.wounds = 0; s.hero.hp = window.BL.maxHp(s); }); await tap('[data-a="listsgo"][data-k="tourney"]'); await page.waitForTimeout(150); }
     // v6.0.0: the day itself: what sort, who rides, a bout, a pass
     for (const [id, name] of [["ty_host", "17-what-sort"], ["ty_open", "17b-lists"], ["ty_bout", "17c-bout"], ["ty_pass", "18-joust"]]) { const at = await ev(() => { const p = window.__BL_UI.S.pending; return p && p.id; }); if (at !== id) { errors.push(`the lists: expected ${id}, got ${at}`); break; } await shot(name); await tap('[data-a="choose"]'); await page.waitForTimeout(150); if (await has('[data-a="evcont"]')) await tap('[data-a="evcont"]'); }
     await resolve();
