@@ -145,7 +145,7 @@ BL.realmSeason = function (s) {
   for (const id in R.hold) {
     const r = R.hold[id], H = HD(id);
     r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07));
-    if (r.trouble) { r.trouble.men = Math.round(r.trouble.men * 1.08); if (r.liege === "you" && r.lord) r.lord.op -= 2; }
+    if (r.trouble) { r.trouble.men = BL.troubleGrown(id, r.trouble.men); if (r.liege === "you" && r.lord) r.lord.op -= 2; }
     if (r.lord && r.liege === "you") {
       const L = r.lord; let t = 48 + BL.lawOp(s, id) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
@@ -172,6 +172,10 @@ BL.realmSeason = function (s) {
 };
 
 /* ================= troubles in your lands ================= */
+// v7.0.0: a band grows 8% a season, and used to do it for ever: a keep nobody had ridden to in sixty years had a trillion rebels in front of it, and no
+// army could ever win it back. A place feeds three times the men it could raise (and never 20,000 more than that levy), and no more (twenty to thirty seasons of being left alone)
+BL.troubleMost = id => Math.min(HD(id).levy * 3, HD(id).levy + 20000);
+BL.troubleGrown = (id, n) => Math.max(n, Math.min(BL.troubleMost(id), Math.round(n * 1.08)));
 function startTrouble(s, id, kind) {
   const r = s.realm.hold[id], T = C.TROUBLES[kind];
   const men = kind === "rebel" ? Math.round(r.levy * rf(s, ...T.size)) : Math.max(30, Math.round(HD(id).levy * rf(s, ...T.size)));
@@ -862,7 +866,7 @@ BL.campaignOdds = function (s, o) {
   const c = { lord: o.lord, with: o.with || [], cos: o.cos || (o.co ? [o.co] : []), co: o.co || null, wall: o.wall || null, target: o.target, stage: "march" };
   // the roll comes at the end of the season, after levies grow back (+7% of full) and trouble grows (+8%): look ahead to then
   const keep = [];
-  for (const id in R.hold) { const r = R.hold[id], H = HD(id); keep.push([r, r.levy, r.trouble ? r.trouble.men : null]); r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07)); if (r.trouble) r.trouble.men = Math.round(r.trouble.men * 1.08); }
+  for (const id in R.hold) { const r = R.hold[id], H = HD(id); keep.push([r, r.levy, r.trouble ? r.trouble.men : null]); r.levy = Math.min(H.levy, Math.round(r.levy + H.levy * 0.07)); if (r.trouble) r.trouble.men = BL.troubleGrown(id, r.trouble.men); }
   let P; try { P = campPower(s, c); } finally { for (const [r, lv, tm] of keep) { r.levy = lv; if (tm != null && r.trouble) r.trouble.men = tm; } }
   if (P.gone) return null; const L = R.hold[o.lord].lord;
   const win = P.enemy > 0 ? clamp(Math.round(phi(P.mu / 0.8) * 100), 1, 99) : 100;

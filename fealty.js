@@ -351,7 +351,7 @@ BL.fightName = n => { n = String(n || "the battle"); const low = n.charAt(0).toL
 // v7.0.0: lives from before that was true still say "fell at Run down the reavers", and "0 against 1,373" for a field only your dead stood on. The words are put right as they open; the deeds are the same
 const OLDJOB = / at ((?:Run|Clear|Break|Hold|Take|Guard|Escort|Burn|Raid|Relieve|Drive|Kill|Defend|Put|Storm|Bring|Win|Stop|Scatter|Catch|Lift|Free|Save|Slay|Bury|Follow|Find|Fight|Hunt|Raiders|Bandits|Beasts|Reavers|Wolves|Rebels) [^.]+)\./;
 const oldWords = t => t.replace(OLDJOB, (m, n) => ` at ${BL.fightName(n)}.`).replace(/^((?:Won|Lost) the battle at .*: )0 against /, "$1nobody but the dead against ");
-const _ldF = BL.load; if (_ldF) BL.load = function () { const s = _ldF.apply(this, arguments); if (!s) return s; for (const e of s.chronicle || []) if (e && typeof e.t === "string") e.t = oldWords(e.t); if (Array.isArray(s.report)) s.report = s.report.map(t => typeof t === "string" ? oldWords(t) : t); return s; };
+const _ldF = BL.load; if (_ldF) BL.load = function () { const s = _ldF.apply(this, arguments); if (!s) return s; for (const id in (s.realm || {}).hold || {}) { const T = s.realm.hold[id].trouble; if (T && C.HOLDINGS[id] && T.men > BL.troubleMost(id)) T.men = BL.troubleMost(id); } for (const e of s.chronicle || []) if (e && typeof e.t === "string") e.t = oldWords(e.t); if (Array.isArray(s.report)) s.report = s.report.map(t => typeof t === "string" ? oldWords(t) : t); return s; };
 const _cab = BL.captainsAfterBattle;
 BL.captainsAfterBattle = function (s, b) {
   const before = new Set(((s.realm && s.realm.standouts) || []).map(v => v.id));

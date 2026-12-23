@@ -42,6 +42,14 @@ H. An offer's promised result happens.
 
 **Found later, reading every page of a king's, a high lord's and a sellsword's save.** A reigning Queen was "he" and "the King" in the envoy's, the demand's, the summons's and the rising's scenes, on the march page and in reports. The Pale Envoy "went home" and stayed at the council table, taught, and came to a funeral. Captains "fell at Run down the reavers". The covering picker gave two different numbers for the same thing. Two ranks in one season said the same sentence twice. A king was shown a card about whom he's sworn to. Hiring an agent past your limit was greyed out without a word.
 
+**Found on the last read (a new sellsword and a second-generation queen, side by side):**
+- Trouble left alone grew 8% a season for ever. One old save had more than a trillion rebels at one keep, and no army could win such a place back. A band stops at three times what the place could raise (twenty to thirty seasons of neglect, so an ordinary reign sees no change). Old saves are brought down to that; the forecast uses the same rule.
+- A promise for the next tide, up to twenty years off, kept "Something's coming" on Home beside a page saying the north was quiet. Home says it when it's near. The North page always lists who has promised.
+- The Church told a crowned queen whom it wouldn't crown.
+- Two people with one first name on the council table couldn't be told apart.
+- An heir could be shown her father's unread rank as her own ("Sword: A, from A to A"), and "a year ago" compared her with him.
+- Pages were measured only in saves from before 3.3. Lives played on today's rules ran over on Home, Trade and a few keeps. Fixed, with nothing removed.
+
 ## Left alone, and why
 - Two people who already share a name in an old save: nothing in the save says which should change.
 - Years a lieutenant didn't age in an old save: nothing says how many.

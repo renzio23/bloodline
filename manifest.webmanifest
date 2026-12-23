@@ -1,7 +1,7 @@
 {
   "name": "Bloodline",
   "short_name": "Bloodline",
-  "description": "A text-only medieval dynasty RPG of sword, secrets and the dead.",
+  "description": "A text-first medieval dynasty RPG of sword, secrets and the dead.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
