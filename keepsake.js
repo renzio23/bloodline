@@ -40,6 +40,16 @@ function fill(s) {
   for (let i = 0; i < end; i++) { const r = R[i], g = r.gen != null ? r.gen : i + 1; if (!r.f || L.some(x => x.gen === g)) continue; const it = B.keepsakeFor(s, r.f, L.map(x => x.k)); if (it) L.push({ gen: g, k: it.k, who: r.f, n: r.to != null ? r.to : s.turn, ...(it.y ? { y: it.y } : {}), t: it.t }); }
 }
 const _fs = B.famSync; B.famSync = function (s) { const r = _fs.apply(this, arguments); fill(s); vows(s); return r; };
+/* now and then a scene is one that somebody of yours was in before you, and somebody says so. Only when it's the same place or the same thing,
+   only from the record, each once, and never twice in two years. s.hh.said = { n, u: ["f3|place"] } */
+B.remembers = function (s, id, arg) {
+  const R = s.dyn && s.dyn.rulers; if (!R || R.length < 2 || !s.fam) return ""; const z = s.hh && s.hh.said, past = R.slice(0, -1).map(r => B.famOf(s, r.f)).filter((p, i) => p && R[i].died !== "Stepped down").reverse(); if (!past.length || z && s.turn - z.n < 8) return "";
+  const used = k => z && z.u.includes(k), say = (k, t) => { const h = s.hh || (s.hh = {}), q = h.said || (h.said = { n: 0, u: [] }); q.n = s.turn; q.u.push(k); if (q.u.length > 30) q.u.shift(); return t; }, at = C.HOLDINGS[arg && arg[0]] && C.HOLDINGS[arg[0]].name.replace(/^the /i, "").toLowerCase();
+  if (/^(besieged|gloam_assault)$/.test(id) && at) for (const p of past) for (const d of p.did || []) { const n = first(p.n), k = `${n}|${at}`, m = d.k === "battle" && /at (.+): ([\d,]+) against ([\d,]+)\.$/.exec(d.t); if (used(k)) continue; if (m && m[1].replace(/^the /i, "").toLowerCase() === at) return say(k, `${n} won here in year ${yr(d.at)}, with ${m[2]} against ${m[3]}. Somebody in the room has just said so.`); if (d.k === "siege" && d.t.toLowerCase().replace(/\.$/, "").endsWith("of " + at) || d.k === "siege" && d.t.toLowerCase().replace(/\.$/, "").endsWith("of the " + at)) return say(k, `It's been outside this gate before. ${n} rode here in year ${yr(d.at)} and sent them home.`); }
+  if (/^gloam_(comes|council)$/.test(id)) for (const p of past) { const d = (p.did || []).find(d => d.k === "gloam"), n = first(p.n); if (d && !used(n + "|gloam")) return say(n + "|gloam", `${n} broke it, in year ${yr(d.at)}. It can be done. Nobody left alive can tell you how it felt.`.replace(/ Nobody left.*$/, s.turn - d.at > 280 ? " Nobody left alive saw it." : " There are people who still remember the morning after.")); }
+  if (id === "saviour_crown") for (const p of past) { const d = (p.did || []).find(d => d.k === "crown" && /refused/.test(d.t)), n = first(p.n); if (d && !used(n + "|crown")) return say(n + "|crown", `They offered one to ${n}, in year ${yr(d.at)}. ${n} said no.`); }
+  return "";
+};
 // what's in it, oldest first: { k, name, who, y, t, f }
 B.chest = s => (s.hh && s.hh.chest || []).filter(x => NAMES[x.k]).map(x => { const p = B.famOf(s, x.who); return { k: x.k, name: NAMES[x.k], who: p ? p.n : "", f: x.who, gen: x.gen, y: x.y || null, t: x.t }; });
 

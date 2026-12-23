@@ -118,7 +118,8 @@ const TR = R.TROPHY = {
   fiddle: T => { T.at(0, 0, 0.35, 1, () => { solid(T, cr([[0, -8], [15, -4], [12, 10], [18, 26], [0, 38], [-18, 26], [-12, 10], [-15, -4]]), { ...WOOD.oak, m: "#8a4a24", l: "#c67c3c" }); plank(T, rect(-3, -46, 3, 8), WOOD.dark); T.ink([[0, -40], [0, 32]], 1.6, "#efe0b8", { a0: 1, a1: 1 }); }); },
   antler: T => { for (const s of [-1, 1]) { T.curve([[0, 6], [s * 16, -8], [s * 30, -30], [s * 26, -48]], 5, "#c9b184", { a0: 1 }); T.curve([[s * 22, -16], [s * 38, -20], [s * 44, -34]], 4, "#c9b184", { a0: 1 }); T.curve([[s * 28, -30], [s * 42, -44]], 3.4, "#c9b184", { a0: 1 }); } solid(T, cr([[-14, 0], [14, 0], [10, 22], [0, 30], [-10, 22]]), WOOD.dark); },
 };
-const CUSTOM = { bread: T => { solid(T, cr([[-30, 0], [-22, -16], [22, -16], [30, 0]]), { ...SACK, m: "#a5753f", l: "#d9a557" }); }, court: T => { TR.paper(T); }, table: T => { cup(T, -12, 0, TIN); cup(T, 12, 0, TIN); } };
+// what stands on the table for the custom of the hall: bread for whoever comes in, letters for the children, two cups for two lords
+const CUSTOM = { door: T => { solid(T, cr([[-30, 0], [-22, -16], [22, -16], [30, 0]]), { ...SACK, m: "#a5753f", l: "#d9a557" }); }, bench: T => { TR.paper(T); }, table: T => { cup(T, -12, 0, TIN); cup(T, 12, 0, TIN); } };
 /* ================= what a house keeps ================= */
 const H = R.THINGS = {   // each about 90 wide round the middle of nothing, so it can lie on a cloth or stand up out of the chest
   glove: T => { solid(T, cr([[-24, 40, 1], [-26, 4], [-32, -14], [-24, -22], [-15, -6], [-17, -34], [-7, -36], [-3, -10], [0, -40], [10, -38], [9, -9], [18, -32], [26, -28], [20, 4], [22, 40, 1]]), { k: "#241813", d: "#46301f", m: "#7a5432", l: "#a97c4a", h: "#dcb47a" }); T.curve([[-25, 26], [0, 30], [22, 26]], 3, INK); T.fill(ring(6, 8, 9, 6), "#3a1418"); },   // the stain's old
@@ -195,7 +196,6 @@ R.home = function* (T, f, W, h, o = {}) {
   T.x.restore(); T.grain(0.4);
 };
 /* the chest by itself, open on the floor, with everything laid out where it can be looked at. R.lay says where, so the page can put a finger on each */
-R.LAY = [[190, 372], [400, 384], [610, 372], [820, 384], [1010, 372], [295, 300], [505, 300], [715, 300], [915, 300], [610, 250]];
 R.open = (T, f, W, h, o = {}) => {
   T.seed(77); const w = WOOD.oak; T.x.save(); T.x.scale(W / 1200, h / 640); T.fill(rect(0, 0, 1200, 640), w.d); for (let i = 0; i < 8; i++) { const y = i * 82; T.tone(rect(-10, y, 1210, y + 80), mix(w.d, i % 2 ? w.m : w.k, 0.35), { dir: 0, len: 50, w: 3, d: 9 }); T.streak([0, y, 1200, y + 80], [w.k, w.m], { dir: 0, n: 40, len: 200, w: 2.4, a: 0.3, j: 0.01 }); T.ink([[0, y], [600, y + 2], [1200, y]], 5, w.k, { a0: 1, a1: 1 }); }
   R.chest(T, 600, 306, 0.98, { open: 1, things: [] }); const n = Math.max(1, (f.c || []).length); hang(T, cr([[70, 330, 1], [300, 316], [600, 326], [900, 314], [1130, 332, 1], [1150, 600], [860, 612], [600, 600], [320, 614], [50, 598]]), REDS, 12); T.streak([70, 330, 1140, 600], [REDS.d, REDS.l], { dir: 0.1, n: 90, len: 80, w: 3, a: 0.2 });

@@ -1830,6 +1830,7 @@ function openEvent(s, full) {
   s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd; (s.evAt || (s.evAt = {}))[id] = s.turn;
   const up = t => typeof t === "string" ? up1(once(t)) : t;   // v5.5.0: "a nameless witch" and "the Grey Marshal" open a title or a page like any other words
   const p = { type: "event", id, arg, title: up(BL.htext(s, typeof e.title === "function" ? e.title(s, H) : e.title)), text: up(BL.htext(s, typeof e.text === "function" ? e.text(s, H) : e.text)), result: null, data: {} };
+  if (BL.remembers) { const m = BL.remembers(s, id, arg); if (m) p.text += `\n\n${m}`; }   // v7.0.0: now and then, somebody of yours was here before (keepsake.js)
   p.choices = evChoices(s, e);
   push(s, p);
   if (s.plan && p.choices.filter(c => c.ok).length > 1) s.stop = s.stop || "event";

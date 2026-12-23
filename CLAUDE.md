@@ -69,6 +69,7 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - `node tools/play.js fuzz N` prints `SALT=n` with any error: the same `FROM`, `N` and `SALT` play that life again, dice and all (v6.0)
 - `node tests/battle.js [200]` (v7.0 rule test, in the gate: the battle film against its record: men, ending, pursuit, arrows, length, secrets) and the stage's own checks in `tests/replay.js`
 - `node tests/facts.js`, `node tests/marks.js`, `node tests/geography.js` (v7.0 rule tests, in the gate: what pictures may know; what happened where; rivers, wild places and names, and that no holding, border or road moved)
+- `node tests/keepsake.js`, `node tests/lasting.js` (v7.0 rule tests, in the gate: the chest, a sentence a person, the tree's places; what late wealth buys) and `node tests/homeart.js [shots]` (v7.0 phone test at 390 and 360: the room, mourning, the chest, a tree of 60, what lasts). `SPEND=1 node tools/quietsim.js 8 100`: a rich quiet reign that uses what lasts, against one that doesn't
 - `node tests/worldmap.js` (v5.6 phone test: what the map draws and when, Find, backup line, touch sizes)
 - `node tools/jobsim.js 10 3` and `node tools/marchsim.js 6 2` (v5.3.0: do the job board and the march page tell the truth; exit 1 if not; `FROM=n` starts at another seed)
 - `node tools/linesim.js` (v5.3.1: what the van and the reserve win and cost against the same battle without them)

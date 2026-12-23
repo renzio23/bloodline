@@ -15,7 +15,7 @@
 - [x] Weapons: every kind, every great blade and everything forged, painted; marks with a line in the record; the larger view; gear icons (`art-arms.js`, `art-smith.js`, `art-steel.js`, `facts.js`).
 - [x] The realm map: painted land at four zooms, rivers and wild places named, war, season and the Gloam on it, what happened where, and standing on the ground at any place (`atlas.js`, `art-land.js`, `art-seats.js`, `art-ground.js`, `marks.js`).
 - [x] Battles: the field on the battle page with the orders on it, a film of every battle told from its record alone, siege walls, the Chronicle's old battles too (`film.js`, `art-field.js`, `stage.js`, `tests/battle.js`).
-- [ ] Home, chest, family tree, wealth
+- [x] Home: a painted room for wherever you live, read from the purse and the keep; mourning; the travelling chest; the family tree and a page a life; what lasts, for late wealth (`art-rooms.js`, `keepsake.js`, `ui-family.js`, `lasting.js`, `tests/homeart.js`).
 - [ ] Ceremonies and sound - [ ] The quiet pass - [ ] Release candidate and independent review
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)

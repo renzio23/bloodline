@@ -25,7 +25,7 @@ const script = (s, el) => {
 St.start = (s, mo) => {
   if (s) game = s; if (mo != null) motion = mo && !(G.matchMedia && G.matchMedia("(prefers-reduced-motion:reduce)").matches); if (!game || !St.on()) return; const all = [...document.querySelectorAll(".stage")]; let made = 0;
   for (const el of all) { if (el.dataset.run || el.clientWidth < 8 || P.folded(el)) continue; el.dataset.run = "1"; try { if (open(game, el)) made = 1; } catch (e) { St.bad = 1; console.error("Stage:", e); el.innerHTML = ""; show(el); } }
-  for (const [id, m] of mem) if (!all.some(e => e.dataset.st === id) && !(game.pending && game.pending.id === id)) { let on = 0; for (const e of all) on |= e.dataset.st === id; if (!on) { R.free(m.E); mem.delete(id); } }
+  for (const [id, m] of mem) if (!all.some(e => e.dataset.st === id) && !(game.pending && game.pending.id === id)) { let on = 0; for (const e of all) on |= e.dataset.st === id; if (!on) { if (m.E) R.free(m.E); mem.delete(id); } }   // left before its art had arrived: nothing to put away
   if (made && s == null) P.mount(); go();
 };
 const waits = el => { const p = el.closest(".pop,.page,details") || document; return [...p.querySelectorAll(".st-after")]; }, show = el => { for (const q of waits(el)) q.classList.remove("wait"); };

@@ -58,6 +58,13 @@ Six great blades, each known by its outline alone:
 
 Four more live on in old saves, plainer: Riverglass (clear, slender, a wave for a guard), Saltgrief (pitted, sea green, notched), Redthorn (red in the grain, thorns), the Nameless Blade (leaf-shaped, almost no guard). Forged blades keep the kind, fittings, name and words their owner chose. Quality changes metal and finish, never size or glow. A mark of age or repair needs a line in the blade's own log.
 
+## Home, the chest and the family tree
+- One painted room, edge to edge, 162 px high at 390 wide; the place's name and one line on a dark foot. The room is a button, and so is the chest. No other picture on Home, so the header has none there.
+- Wealth is furniture: cup metal, chair, cloth, tapestry, rug, curtains, candles, plaster. Rank is only the building.
+- Mourning takes the colour out and the fire away for two seasons, then leaves the empty chair.
+- The tree is parchment: ink for the dead, red for the living, a gold line under whoever ruled, a double stroke for a marriage. Names 15 px, years 12 px, 44 px high.
+- New stone on the map: clean blue or red roofs, pale towers, long banners; a gilded tower only at the third stage.
+
 ## Still to draw
 Main menu, character creation, season reports, equipment, companies, holdings, court and family, succession, Chronicle, Book of the Pillars, duels, events, the supernatural. The white-flag peace sheet has no approved look yet: borrow from its neighbours.
 
