@@ -381,7 +381,7 @@ BL.grantLand = function (s, hid, who) {
   let p = null, src = "";
   if (who.startsWith("cap:")) { const co = s.companies.find(c => c.id === +who.slice(4)); if (!co) return ""; p = co.captain; src = "captain"; co.captain = BL.newCaptain(s, { traits: 1, bond: 25 }); }
   else if (who.startsWith("cou:")) { p = s.court.seats[who.slice(4)]; if (!p) return ""; p.op = clamp(p.op + 20, 0, 100); p.landed = hid; src = "councillor"; }
-  else p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4) };
+  else p = { name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), sex: "m", skill: ri(s, 2, 4) };
   const sex = p.sex || "m", nm = p.name.replace(/^(Ser|Dame) /, "");
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
   if (src) { BL.carry(p, r.lord); r.lord.sword = p.sword; if (p.age) { r.lord.born = s.year - p.age; r.lord.die = Math.max(p.age + 6, 56 + (p.age * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years

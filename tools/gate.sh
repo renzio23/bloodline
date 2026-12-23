@@ -14,5 +14,7 @@ tail -n1 /tmp/gf1.log; tail -n1 /tmp/gf2.log
 # v2.7.10: an error inside an event choice is caught and printed, not counted by fuzz: count those too (must be 0)
 echo "caught errors in fuzz: $(cat /tmp/gf1.log /tmp/gf2.log | grep -c Error)"
 node tools/play.js saves saves 2>&1 | tail -n1
+# v7.0.0: does the realm agree with itself? People, blades, offices and what two pages say, every season
+node tools/truthcheck.js 8 160 > /tmp/gt1.log 2>&1 & LORD=1 FROM=50 node tools/truthcheck.js 8 160 > /tmp/gt2.log 2>&1 & SAVES=saves node tools/truthcheck.js 66 8 > /tmp/gt3.log 2>&1 & wait; tail -qn1 /tmp/gt1.log /tmp/gt2.log /tmp/gt3.log
 [ "$1" = "talecheck" ] && node tools/talecheck.js 3 2>&1 | tail -n1
 echo "gate done"
