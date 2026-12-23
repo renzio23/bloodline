@@ -234,8 +234,8 @@ ev({ id: "sov_counsel", valid: s => !!(C.SOVS[A(s)] && BL.sovHas(s, A(s))), titl
 ev({ id: "sov_quarrel", valid: s => { const [a, b] = s.evArg || []; return !!(BL.sovHas(s, a) && BL.sovHas(s, b)); }, title: "Your sovereigns quarrel",
   text: s => { const [a, b] = s.evArg; return `${BL.sovName(s, a)} and ${BL.sovName(s, b).replace(/^The /, "the ")} have been at each other in the Hollow for a month. ${a === "firstknight" || b === "firstknight" ? "The First Knight calls the other an animal with no honour." : "Each says the other is wasting your dead."} Both want you to choose.`; },
   choices: s => { const [a, b] = s.evArg; return [
-    { t: `Side with ${BL.sovName(s, a).replace(/^the /, "")}`, go(s2) { SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal + 10, 0, 100); SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal - 12, 0, 100); return `${BL.sovName(s2, a)} is pleased. ${BL.sovName(s2, b)} sulks.`; } },
-    { t: `Side with ${BL.sovName(s, b).replace(/^the /, "")}`, go(s2) { SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal + 10, 0, 100); SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal - 12, 0, 100); return `${BL.sovName(s2, b)} is pleased. ${BL.sovName(s2, a)} sulks.`; } },
+    { t: `Side with ${BL.sovName(s, a).replace(/^The /, "the ")}`, go(s2) { SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal + 10, 0, 100); SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal - 12, 0, 100); return `${BL.sovName(s2, a)} is pleased. ${BL.sovName(s2, b)} sulks.`; } },
+    { t: `Side with ${BL.sovName(s, b).replace(/^The /, "the ")}`, go(s2) { SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal + 10, 0, 100); SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal - 12, 0, 100); return `${BL.sovName(s2, b)} is pleased. ${BL.sovName(s2, a)} sulks.`; } },
     { t: "Silence them both", go(s2) { SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal - 4, 0, 100); SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal - 4, 0, 100); return "They go quiet. Neither likes it."; } }
   ]; } });
 // a sulking sovereign can be won back: an offering (the Hollow card has the button)

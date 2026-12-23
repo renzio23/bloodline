@@ -50,3 +50,27 @@ A strict judge might call three or four of these WAITING. None was a season of p
 - Lines heard twice: the captains in the yard, the end of the lists, the melee, the anniversary, the sword on the lid, a Pillar's oath (at most once in two years now, and never blaming an heir in the first), and "I don't know you".
 
 **One earlier decision changes the campaign** (`tools/campaigns.js all 3`, 48 wars, simulated): asked for help 5 seasons and 2 battles, asked nobody 11 and 7; an heir who signs 7 seasons, one who lets them off 24; went himself 3 of 3 won and 1 keep lost, stayed at home 1 of 3 and 10 lost; men 4 seasons, bread and ships 8. Three wars a side is a direction and not a measurement.
+
+## F1, whole lives (23 Dec 2026)
+
+**How.** Two lives from nobody, on the real screens at 390x844, by the session that took over after stage E (so again not a blind judge). Between the parts played, an auto-player carried them on. In the later played parts the player mostly took the first answer offered and led the fights; it wasn't trying to rule well.
+
+| Life | Played by hand | Simulated |
+|---|---|---|
+| **Maud**, a knight, Sunvale | nobody to Lady of Dustford (year 7, through the family); the king's death, her own claim, the siege of Kingsreach, crowned without the Church (34-37); her Gloam; her death at 54 and her son Lucan's first two years, the Gloam broken in his name | 7-34 and to the winter before her death |
+| **Ned**, an orphan, Duskmere | nobody to Lord of Mirewatch (year 7, he asked his lord); the first Gloam as a weak High Lord (20-23, 27); on one road he never dies and the winter tide breaks the realm (52-56), on the other he dies at 63 and Joan inherits, with no child of her own | 7-20, 23-27, 27-47 |
+| **Adela**, third of her line, a long reign carried on from Gate 2 | another 12 seasons of a quiet reign (61-64) | none |
+
+The two natural deaths were found by trying different dice for the same winter. Pressing "next" from there was real.
+
+**What held up.** The same road never came twice: family land against asked-for land, a crown against a man who never wanted one, a Gloam broken against a Gloam lost. The past came to the funerals: a debt forgiven, a paper with six promises on it, the boots by the door. Hild's Well was still keeping Maud's day 41 years on. Leaving troubles alone cost something: Lucan went from "well liked" to "hated" in two years, Adela from "beloved" to "tolerated".
+
+**What was wrong, and mended** (`tests/gate2.js`, `grants.js`, `cause.js`, `accounts.js`)
+- "March north" went after the last keep lost, not the grey host. A king who'd been cast down went on signing as king. A Chronicle page said "undefined".
+- Your own claim to an empty throne had no reason for war beside it. The first word of land didn't say how much a good word was worth.
+- A daughter let go from the council came back to the gate "thinner and older" as an old enemy.
+- A sellsword told a crowned queen that hers was "a child's company"; other small-company scenes could reach kings too.
+- The page when a ruler dies was one grey block. It's who died, what passes on and who came. "Of old age" at 54 is a fever or a cough now.
+- Names of one region said in another; "0 men and 5,000 levies"; the same words for four guards in a row, for souls just gone, and for people who come back.
+
+**Left alone, on purpose.** A quiet, rich crown still piles up gold (Adela 627,000). Prices and incomes are out of bounds for 6.0. It's the first thing to look at after it.

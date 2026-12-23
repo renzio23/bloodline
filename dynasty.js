@@ -408,7 +408,7 @@ BL.onDeath = function (s, cause) {
   const title = BL.deathTitle(s, cause), old = s.hero.name;
   const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: cause, age: s.hero.age, title, peak: BL.titleName(s) });
   if (!k) return false;   // the line ends
-  chron(s, `${cause}. ${old} ${title} was ${s.hero.age}.`, true);
+  chron(s, `${cause.replace(/,? at \d+$/, "")}. ${old} ${title} was ${s.hero.age}.`, true);
   succeed(s, k, cause, title);
   return true;
 };
@@ -445,7 +445,7 @@ function succeed(s, k, cause, title, retire) {
     const cap2 = BL.dominion(s); let trimmed = 0;
     trimmed = trimHost(s, cap2);
     lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
-    if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not the man.`);   // v1.6.9
+    if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
     if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }
     s.suspicion = Math.round(s.suspicion * 0.5);
@@ -454,6 +454,7 @@ function succeed(s, k, cause, title, retire) {
   const rn0 = Math.round(s.renown); s.renown = Math.round(s.renown * 0.5); s.infamy = Math.round(s.infamy * 0.5);
   if (rn0 >= 40) lines.push(`Half of the name was ${oldName}'s and not the house's: renown ${fmt(rn0)}, now ${fmt(s.renown)}.`);   // v5.7.0: said, not found out
   if (/Burned/.test(cause)) s.infamy += 10;
+  const passes = lines.length;   // v6.0.0: who died, what passes on, who came: three paragraphs, not one grey block
   // the spouse becomes the dowager; their house is still kin
   if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }
   if (k.spouse && s.intr && !s.intr.spouse) { s.intr.spouse = Object.assign({}, k.spouse, { since: k.spouse.since || s.turn }); lines.push(`${k.spouse.name} stands beside ${him(k)}.`); }   // v1.4.3
@@ -473,7 +474,7 @@ function succeed(s, k, cause, title, retire) {
   const rival = wasLaw && wasLaw !== k && wasLaw.alive ? wasLaw : sibs.find(x => x.alive && x.resent >= 40);
   if (rival) { rival.resent = Math.max(rival.resent, 50); s.queue.push("sibling_claim:" + rival.id); }
   if (BL.onSucceed) BL.onSucceed(s, lines);   // v1.8.3: puppets wake, or wait for the heir's touch
-  D.lastSucc = { lines, from: oldName, title, to: k.name };
+  D.lastSucc = { lines, cut: passes, from: oldName, title, to: k.name };
   // clear the stage, as death does
   s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$|kept_heir|roll_call$)/.test(q)); s.plan = null;
   if (s.flow === "dead") s.flow = "act";
@@ -605,7 +606,7 @@ ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.
     { t: "Raise them", hint: "Never alone again. Monstrous, if anyone finds out.", show: s2 => !!s2.origin && BL.artRank(s2) >= 2, go(s2, h) { const p = s2.intr.spouse; s2.intr.spouse = null; s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(p.name); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ name: p.name, house: p.house, died: s2.turn, raised: 1 }); for (const k of BL.kids(s2)) k.love = clamp(k.love - 15, 0, 100); return `The coffin they bury is full of stones. ${p.name} walks in the Hollow now, and doesn't know you. ${h.gain(s2, { infamy: 4, suspicion: 6 })}.`; } }] });
 
 ev({ id: "succeeded", valid: s => !!(s.dyn && s.dyn.lastSucc), title: s => `${s.dyn.lastSucc.from} ${s.dyn.lastSucc.title}`,
-  text: s => s.dyn.lastSucc.lines.join(" "),
+  text: s => { const L = s.dyn.lastSucc.lines, n = s.dyn.lastSucc.cut; return n ? [L.slice(0, 1), L.slice(1, n), L.slice(n)].filter(x => x.length).map(x => x.join(" ")).join("\n\n") : L.join(" "); },
   choices: s => [{ t: `Rule as ${s.hero.name}`, go(s2) { const D = s2.dyn; const t = `The lords come to kneel to ${s2.hero.name}, head of House ${s2.house ? s2.house.name : s2.hero.name}. Generation ${D.gen}.`; s2.milestones.v04 = 1; return t; } }] });
 // the keep you'd miss least: the poorest you hold yourself, but not your seat, nor the keep the house began in
 const giveAway = s => { const H = BL.hearth && BL.hearth(s), L = (BL.grantables ? BL.grantables(s) : []).filter(id => id !== (BL.seatOf && BL.seatOf(s)) && !(H && H.id === id)); return L.sort((a, b) => (BL.prosOf ? BL.prosOf(s, a) - BL.prosOf(s, b) : 0))[0] || null; };

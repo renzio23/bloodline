@@ -11,11 +11,12 @@ since: 2026-12-23T05:53Z
 
 ## Exact next task
 **6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. Stages A to E are built and ticked, both gates passed (`GATES.md`). What's left is **stage F**, in this order:
-1. F1: two whole lives from nobody to an heir, and a long reign, played by hand. Mend what they find. (Under way: a knight in Sunvale and an orphan in Duskmere, both lords in year 7 by hand, one through the family and one from their lord's hand; next the crown, the Gloam and an heir. Their saves live only in the session's container.)
+1. F1 is done (`GATES.md`, last section).
 2. F2: the full gate on the candidate (`sh tools/gate.sh talecheck`, `crowncheck`, 480+ fuzz lives, `frozen`, `LAND=lists` pacing, `scenesim`, `tests/upgrade.js` from 5.7.0, 360/375/390 px).
 3. F3 to F5: reviewer, evidence, the short report. Then wait for "push it".
 
 ## Last tests (23 Dec 2026)
+- 6.0 F1 finished: `gate2` 13, `cause`, `grants`, `accounts`, `life`, `talecheck 1` three times; fuzz 32 + LORD 32 lives, 66 old saves, 0 errors.
 - 6.0 F1, first years of both lives: names of one region said in another, a doubled "the", the same line twice in one melee. All mended. `gate2`, `lists`, `grants`, `talecheck 1`, `oddsim`; fuzz 30 + LORD 30 lives, 0 errors.
 - 6.0 after Gate 2 (turn 4): the rule tests touched; fuzz 80 + LORD 80 lives, 66 old saves, 0 errors; phone suites living, roster, fealty; `campaigns.js` 48 wars.
 - 6.0 stage E at `5d3d6ad` (turn 4): all 40 rule tests; fuzz 80 + LORD 80 lives, 66 old saves, `talecheck 2`, 0 errors.

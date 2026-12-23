@@ -74,7 +74,7 @@ Principle: **power does the deed, people decide what it means.** Protect the one
 - [x] E7 Contrasting campaigns run, and changing one earlier decision changes the campaign; gate 2 · *`tools/campaigns.js` (eight pairs); Gate 2 passed, played by the session that took over (`GATES.md`)*
 
 ## F. Whole, edited, ready
-- [ ] F1 Two whole critical lives, nobody to aftermath and succession, plus a long reign; played, simulated and inspected reported apart
+- [x] F1 Two whole critical lives, nobody to aftermath and succession, plus a long reign; played, simulated and inspected reported apart
 - [ ] F2 Full gate, 66 saves and new king saves, reload/export, transitions, deterministic comparisons, 480+ lives, 8,541+ taps, 50+ pacing lives, offline, update; 360/375/390 px
 - [ ] F3 A reviewer who didn't build it tries to reject it on the original complaints
 - [ ] F4 Every line here matched to code and evidence, omissions and reasons named

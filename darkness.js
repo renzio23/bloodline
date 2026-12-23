@@ -537,7 +537,7 @@ ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `$
   text: s => `The host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}${BL.nthAfter ? BL.nthAfter(s) : ""}`,
   choices: s => [{ t: "Bury the dead", go(s2) {
       const D = s2.dark; for (const id of D.fallen.slice()) { D.fallen = D.fallen.filter(x => x !== id); s2.realm.hold[id].levy = Math.round((s2.realm.hold[id].gloamLevy || HD(id).levy) * 0.3); }
-      chron(s2, `${cap(C.DARK_NAME)} was broken in ${BL.date(s2)}.`, true);
+      chron(s2, `${cap(C.DARK_NAME)} was broken.`, true);
       const credit = D.credit; s2.renown += Math.min(80, Math.round(credit));
       for (const k in C.HOUSES) if (s2.realm.houses[k]) s2.realm.houses[k].op = clamp(s2.realm.houses[k].op + Math.min(30, Math.round(credit / 2)), -100, 100);
       if (credit >= C.SAVIOUR && s2.title >= 4 && s2.title < 6 && s2.crown && !D.crownOffered) { D.crownOffered = 1; s2.queue.unshift("saviour_crown"); }
