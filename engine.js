@@ -1547,7 +1547,7 @@ function finishBattle(s, b) {
   closeBattle(s, b, bodies, champs);
 }
 function closeBattle(s, b, bodies, champs = []) {
-  s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
+  s.battles.push({ id: b.id, ...(s.hero.f ? { f: s.hero.f } : {}), name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
     start: b.start, ...(b.turnMen ? { turnMen: b.turnMen } : {}), end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
     you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null,
     night: b.hollowHost || b.terrain === "hollow" || (b.war && /hollow|dark|gloam|threat/i.test(b.war.kind || "")) || /Gloam|Hollow|the grey/.test(b.name || "") ? 1 : 0 });   // v2.8.18: the Night page's battles
@@ -1858,7 +1858,7 @@ function die(s, cause) {
   if (!s.dead && BL.onDeath && BL.onDeath(s, cause)) return;   // v0.4: the line goes on through an heir
   s.dead = { cause, age: s.hero.age, date: BL.date(s) };
   chron(s, `${cause.replace(/,? at \d+$/, "")}. ${s.hero.name} was ${s.hero.age}.`, true);
-  s.pending = null; s.stack = []; s.queue = []; s.plan = null; s.flow = "dead";
+  s.pending = null; s.stack = []; s.queue = []; s.plan = null; s.flow = "dead"; if (BL.famSync) BL.famSync(s);
 }
 BL.die = die;
 
@@ -1872,7 +1872,7 @@ const H = {
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {
-    s.origin = o; const O = C.ORIGINS[o];
+    s.origin = o; const O = C.ORIGINS[o]; s.originBy = { i: s.dyn && s.dyn.rulers ? Math.max(0, s.dyn.rulers.length - 1) : 0, n: s.hero.name, at: s.turn };   // v7.0.0: whose it was first
     s.hero.lore = O.lore; s.hero.lorePts = C.LORE_NEED[O.lore]; if (O.will) s.hero.stats.will += O.will;
     if (o === "ring") s.hero.necro = C.ART_XP[1];
     s.companion = { name: O.companion.name, role: O.companion.role, bond: 30, alive: true };

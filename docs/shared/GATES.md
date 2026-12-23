@@ -89,3 +89,28 @@ By the session that took over after stage E. It built none of D or E, but it men
 | It breaks if you live oddly | **rejected at first:** a rival rode up to the gate of a lord with no home, and the scene crashed; the fuzz printed it but didn't count it | mended, tested |
 
 **Weak spots left in.** Tournaments and the council talks are most of what a busy auto-player sees; a person can skip them. Rich quiet reigns pile up gold. `hh_supper`, `hh_table`, `witch_meet`, `hh_honour` and `adv_peril` could use more tellings. A ruler with no child has no brother or sister to follow them. No real iPhone or Safari was tried.
+
+## F3, the independent review of 6.0 (23 Dec 2026)
+
+By session `claude-4d48f03a`, which built none of 6.0 (a fresh session that started with this review). Against the frozen release `6de94db`.
+
+**How.** The change from 5.7 read through: `standing`, `cause`, `region`, `traces`, `pledge`, `reign`, `hearth`, `lists`, `grants` and what they altered in the older files. Then tried by machine: every scene run about 27,000 times, as played and with things missing (no home, no spouse, no heir, few vassals); 32 whole lives searched for bad numbers, people twice and words that never got filled in; all 66 old saves loaded twice and compared; about 2,900 screens and pop-ups opened with the saved game compared before and after.
+
+**The four questions** (top of `LIVING_REALM.md`): a crown gives something to do every season, land comes without a war, every war has its reason written down, houses that kneel stay. All four hold.
+
+**Serious, all mended** (`tests/review6.js`; four of its five rules fail on 6.0.0)
+- A lord whose home is lost could still be sent the scenes about the house itself, and three of them crashed. A quarrel between two sworn lords could open with one lord left.
+- The price of a pact could leave a company with half a captain: a name, and no skill or loyalty.
+- Work done at night on the road left a mark that nobody could ever tell of; the page said "NaN graves".
+- A company whose post you'd left empty got a captain it never asked for each time the game was loaded.
+
+**Smaller, mended:** "1 keeps of 1", "Bone archers II II", "Grey Marshal Marshal".
+
+**Smaller, left alone**
+- A lord named Rook of a place called Rook is "Lord Rook Rook".
+- An old save's household companies of one kind are joined up on its first load, and that uses dice. Older than 6.0. A second load changes nothing.
+- The first look at a few pages in saves from v1.1 to v1.3 fills in what those versions didn't have, with dice. Newer saves: looking changes nothing.
+- Tournaments are the slow road to land (`BASELINE7.md`).
+- A hopeless job still shows "clears about" too high.
+
+**The weak spots F3 named.** The rich quiet reign is real: a median of 598,000 gold after 25 years of doing nothing. The two last fixes before release (`BL.northPart`, the lord with no home) are right, but the second was only half the fault: see above.

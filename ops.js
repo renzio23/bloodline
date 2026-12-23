@@ -257,7 +257,7 @@ BL.courtSeason = function (s) {
 };
 // your heir comes home to be crowned
 const _od2 = BL.onDeath;
-if (_od2) BL.onDeath = function (s) { const k = BL.heir ? BL.heir(s) : null, c = k && BL.heldOf(s, k); if (c) BL.freeCaptive(s, c, "ransomed by the realm to be crowned"); return _od2.apply(this, arguments); };
+if (_od2) BL.onDeath = function (s) { const k = BL.nextInLine ? BL.nextInLine(s) : null, c = k && BL.heldOf(s, k); if (c) BL.freeCaptive(s, c, "ransomed by the realm to be crowned"); return _od2.apply(this, arguments); };
 
 if (typeof module !== "undefined") module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

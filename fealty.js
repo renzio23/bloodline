@@ -385,11 +385,11 @@ BL.forget = function (s) {
 /* ================= succession: the funeral storm ================= */
 BL.onSucceed = function (s, lines) {
   const P = BL.puppets(s); if (!P.length) return;
-  if (s.hero.mind >= 0) { for (const id of P) s.realm.hold[id].lord.renewBy = s.turn + 8; lines.push(`${P.length} of your parent's puppets wait for ${s.hero.name}'s touch. Renew each with the Mind within two years, or they wake.`); return; }
+  if (s.hero.mind >= 0) { for (const id of P) s.realm.hold[id].lord.renewBy = s.turn + 8; const whose = s.dyn && s.dyn.rulers.at(-1).sib ? `${s.dyn.rulers.at(-2).name}'s` : "your parent's"; lines.push(`${P.length} of ${whose} puppets wait for ${s.hero.name}'s touch. Renew each with the Mind within two years, or they wake.`); return; }
   const mine = new Set(BL.sworn(s).concat(BL.direct(s))); let n = 0;
   for (const id of P) { BL.wakePuppet(s, id, "funeral"); n++; }
   const lost = [...mine].filter(id => s.realm.hold[id].liege !== "you").length;
-  lines.push(`At the funeral, ${n} lord${n > 1 ? "s" : ""} wake${n > 1 ? "" : "s"} from your parent's grip, and remember${n > 1 ? "" : "s"}${lost ? `. ${lost} holding${lost > 1 ? "s go" : " goes"} back to ${lost > 1 ? "their old houses" : "its old house"}` : ""}.`);
+  lines.push(`At the funeral, ${n} lord${n > 1 ? "s" : ""} wake${n > 1 ? "" : "s"} from ${s.dyn && s.dyn.rulers.at(-1).sib ? `${s.dyn.rulers.at(-2).name}'s` : "your parent's"} grip, and remember${n > 1 ? "" : "s"}${lost ? `. ${lost} holding${lost > 1 ? "s go" : " goes"} back to ${lost > 1 ? "their old houses" : "its old house"}` : ""}.`);
 };
 
 /* ================= each season ================= */

@@ -476,7 +476,7 @@ BL.courtSeason = function (s) { if (_cs) _cs(s); darkSeason(s); };
 const _od = BL.onDeath;
 BL.onDeath = function (s, cause) {
   const fire = s.hero.fire, r = _od ? _od(s, cause) : false;
-  if (r && fire >= 0 && s.origin && s.hero.necro > 0) s.hero.fire = 0;   // an heir taught the art keeps the fire, from the start
+  if (r && fire >= 0 && s.origin && s.hero.necro > 0 && !(s.dyn.lastSucc || {}).sib) s.hero.fire = 0;   // an heir taught the art keeps the fire, from the start
   return r;
 };
 

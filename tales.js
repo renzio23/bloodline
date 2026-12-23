@@ -874,7 +874,7 @@ ev({ id: "parent_grave", once: 1, when: s => s.dyn && s.dyn.gen >= 2 && s.dyn.ru
     { t: "Ask them, the way only you can", hint: "The art.", req: s => !O(s) ? "You'd need the art." : null, go(s, h) { return `For a moment, a voice you knew. It says one thing, and it's useful. ${h.gain(s, { lore: 1, suspicion: 2 })}.`; } }
   ] });
 ev({ id: "dowager_meddles", cd: 24, when: s => KDY(s) && s.dyn.dowager, title: "The dowager",
-  text: s => `${s.dyn.dowager.name}, your parent's widow, still gives orders in the kitchens, and the household still obeys.`,
+  text: s => `${s.dyn.dowager.name}, your ${s.dyn.dowager.of || "parent"}'s widow, still gives orders in the kitchens, and the household still obeys.`,
   choices: [
     { t: "Give the dowager a manor of their own", go(s, h) { return `${h.gain(s, { gold: -g(s, 6) })}. Peace in the kitchens.`; } },
     { t: "Let it be", go: () => "The cooks have two masters. The soup is very good." },

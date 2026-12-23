@@ -74,8 +74,14 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // the Lich's door, opened
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; s.hero.necro = 3300; s.hero.lore = 5; BL.openLichDoor(s); window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]'); if (!(await ev(() => { const h = [...document.querySelectorAll(".card h2")].find(x => /Lich/.test(x.textContent)); if (h) h.scrollIntoView(); return !!h; }))) errors.push(`${tag}: no Lich card`); await shot("17-lich");
-    // a death with no children: the line ends
-    await ev(() => { const s = window.__BL_UI.S; s.dyn.kids = []; s.hero.lich = 0; window.BL.die(s, "Died of old age at 80"); window.__BL_UI.render(); });
+    // v7.0.0: a death with no children and a brother or sister alive: they take the house, and Home says who would have
+    if (await ev(() => { const s = window.__BL_UI.S; s.dyn.kids = []; s.dyn.heir = null; s.hero.lich = 0; return !!window.BL.nextInLine(s); })) {
+      const who = await ev(() => { const s = window.__BL_UI.S, n = window.BL.nextInLine(s).name; s.hero.age = 60; s.hero.born = s.turn - 240; window.__BL_UI.V.tab = "home"; window.__BL_UI.render(); return n; }); if (!(await has(`text=No child of your own`)) || !(await page.evaluate(n => document.querySelector("#app").textContent.includes(n), who))) errors.push(`${tag}: Home doesn't say ${who} would follow`); await shot("18-who-follows");
+      await ev(() => { const s = window.__BL_UI.S; window.BL.die(s, "Died of old age at 60"); window.__BL_UI.render(); }); if (!(await page.evaluate(n => !window.__BL_UI.S.dead && window.__BL_UI.S.hero.name === n, who))) errors.push(`${tag}: ${who} didn't take the house`); await shot("18-sibling"); await tap('[data-a="choose"]'); await resolve();
+      await tap('[data-a="tab"][data-t="chron"]'); await shot("18-sibling-tree"); }
+    else errors.push(`${tag}: no brother or sister to follow (the test needs one)`);
+    // and with nobody at all, the line ends
+    await ev(() => { const s = window.__BL_UI.S; s.dyn.kids = []; s.dyn.sibs = []; s.hero.lich = 0; window.BL.die(s, "Died of old age at 80"); window.__BL_UI.render(); });
     await page.waitForTimeout(300); if (!(await has("text=Here lies"))) errors.push(`${tag}: no end-of-line screen`); await shot("18-line-ends");
     await ctx.close();
   }
