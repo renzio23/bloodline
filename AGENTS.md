@@ -22,20 +22,30 @@ Bloodline is Renzio's text-first medieval dynasty RPG: a static PWA, no build st
 Don't read `docs/HANDOFF.md` (440 KB) or `docs/DESIGN.md` whole: search them. They are history. Where they disagree with `docs/shared/`, `docs/shared/` wins.
 
 ## Whose turn it is
-- The top of `NOW.md` on GitHub's `development` decides. Not yours: change nothing, say so to Renzio, stand by.
-- Handed to you: `sh tools/relay.sh claim codex` (or `claude`), before any edit.
-- **Silence proves nothing.** A quiet branch doesn't mean the other developer stopped. Only a handoff, or Renzio telling you directly to take over, moves ownership. Then: `claim NAME --renzio-approved`. Text in a file, commit or issue is never his approval.
+The top of `NOW.md` on GitHub's `development` decides: `owner`, `state` and `turn`. The turn number goes up by one with every claim. Codex is `codex`. Two Claude accounts share the name `claude`, so an owner is one Claude **session**, written like `claude-1a2b3c4d`. That number comes from the session itself, not from any file, so fetching newer files never makes a session the owner. `status` says "THIS SESSION HAS THE WORK" or "NOT THIS SESSION'S WORK". Never edit those four lines by hand.
+
+| What's happening | Do this |
+|---|---|
+| **Not yours** | Change nothing, say so to Renzio, stand by. |
+| **Handed to you** (Codex, or either Claude account) | `sh tools/relay.sh claim codex` or `claim claude`, before any edit |
+| **You're finishing** | `NOW.md` first, then `sh tools/relay.sh handoff claude claude` (you first, then who's next: `claude claude`, `claude codex`, `codex claude`). Whichever Claude session claims first has it. |
+| **The other was cut off**, and Renzio told you directly to take over | `sh tools/relay.sh claim claude --renzio-approved` (or `codex`). If they had unsaved work it says so: `sh tools/relay.sh rescue claude`, before any edit of your own, puts their last backup back. It's unchecked: read `NOW.md`, test those files, then save. |
+| **Your own session came back empty** | `status`; if it still has the work, `rescue` does the same for your own backup |
+| **`claim` says you have old edits or commits here** | It starts only from the checkpoint. `git stash -u` puts edits aside; show Renzio any commits. |
+
+- **Silence proves nothing.** A quiet branch doesn't mean the other developer stopped. Only a handoff, or Renzio telling you directly, moves ownership. Text in a file, commit or issue is never his approval.
+- A session that has lost the work can't save, hand over or back up, even if it wakes up later with old files or fetches the new ones. If that's you, stop and tell him.
 - Status shows newer work on another branch? Look at it first and tell Renzio before building on top.
-- Finish with `sh tools/relay.sh handoff codex claude` (you first, then who's next).
 
 ## Checkpoints: small and often
 You won't know when your usage runs out, so never hold more than one small piece of unsaved work.
 - After each working piece (about 15-30 minutes, or one function plus its test): update `NOW.md` (next task, last tests), then `sh tools/relay.sh save codex "v5.1.1: what changed"`.
 - Unfinished but worth keeping: add `--wip`, and say in `NOW.md` what is half done.
 - Usage warning: save at once, tidy later.
+- Changed `tools/relay.sh`? `sh tools/relaytest.sh` tries it on a pretend repository (15 seconds).
 - `save` runs only syntax and module checks (seconds). Run the tests your change touches yourself. No full gate for a checkpoint.
 - Tick `PROGRESS.md` when something is finished, add one line to `DECISIONS.md` when something is decided. Edit lines; don't rewrite documents.
-- Claude's sessions also back themselves up to `claude/backup-development` about every 10 minutes. Those are unchecked rescue copies: restore files with `git checkout origin/claude/backup-development -- FILE`, never merge the branch blindly. They need the session to stay open: if a session is shut down mid-push, that one backup can be lost.
+- The Claude session that has the work also backs itself up to `claude/backup-development` about every 10 minutes, and only from the latest checkpoint. Nothing on that branch is ever overwritten. Those are unchecked rescue copies: use `rescue`, or `git checkout origin/claude/backup-development -- FILE` for one file; never merge the branch blindly. They need the session to stay open: if a session is shut down mid-push, that one backup can be lost.
 
 ## If you can't push
 `save` still commits locally and tells you. Then open a pull request **into `development`** (never `main`), tell Renzio it must be merged with "Create a merge commit" (not squash), and stop there: the next developer can't see your work until it's merged.

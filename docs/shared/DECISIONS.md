@@ -78,3 +78,4 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
 - 22 Dec 2026: the full brief, audit and reference screenshots stay in Renzio's private backup, never in this public repo.
+- 23 Dec 2026: Renzio has two Claude accounts, both `claude`. The owner line now names one Claude session (`claude-` and eight characters taken from the session itself). Handoffs still go to a name; the first session to claim has it. A session that isn't the owner, or whose turn has passed, or whose copy is behind, can't save or back up. After a cut-off, his word moves the work and `rescue` brings back the last backup.

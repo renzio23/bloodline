@@ -2,13 +2,13 @@
 
 @AGENTS.md
 
-**`AGENTS.md` (above) holds the shared rules for Codex and Claude, and wins wherever this file disagrees.** You are `claude` in the relay. This file adds Claude's own workflow and the test commands. Live game: https://renzio23.github.io/bloodline/
+**`AGENTS.md` (above) holds the shared rules for Codex and Claude, and wins wherever this file disagrees.** You are `claude` in the relay, and so is Renzio's second Claude account: one session at a time has the work, and `relay.sh status` says whether it's this one. This file adds Claude's own workflow and the test commands. Live game: https://renzio23.github.io/bloodline/
 
 **Visiting from another project (for example a Roblox port)?** This repo is a read-only reference for you: don't push here, and skip the workflow below (it's Renzio's routine for this repo). Read `README.md`, `docs/DESIGN.md` and then `docs/PORTING.md`, which maps every system to its files and explains how modules wrap each other (`node tools/wrapmap.js`).
 
 ## Start of every session
 Follow "Start here" in `AGENTS.md`. The session hook has already run `relay.sh status`. If the work isn't yours, stand by. If this session started from `main`, first run `git fetch origin development && git switch development` (or `git switch -c development origin/development`).
-Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-development` while you're the active developer. They are a safety net, not a replacement for `relay.sh save`. Log: `.git/relay-log`.
+Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-development` while this session has the work (never from an old copy, never once somebody else has claimed). They are a safety net, not a replacement for `relay.sh save`. Log: `.git/relay-log`.
 
 ## Workflow (Renzio's rules)
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
