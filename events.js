@@ -417,8 +417,8 @@ ev({ id: "starfall_song", once: 1, when: s => s.turn >= 16, w: 1.2, title: "A so
 ev({ id: "north_omen", once: 1, when: s => s.turn >= 24, w: 1, title: "A village gone",
   text: "Traders say a whole village beyond the Teeth is empty: doors open, fires cold, and tracks in the snow leading north. Too many tracks.",
   choices: [{ t: "Listen", go(s, h) { s.flags.omen = 1; h.chron(s, "Heard of a village beyond the Teeth emptied in a night."); return "Something is moving in the north. Not your problem. Not yet."; } }] });
-ev({ id: "great_houses", cd: 16, when: s => s.turn >= 8, w: 0.7, title: "News from beyond the hills",
-  text: "Merchants bring news of the great houses beyond the hills: marriages, feuds, a king who coughs blood. None of it touches {region}. Yet.",
+ev({ id: "great_houses", cd: 16, when: s => s.turn >= 8 && s.title < 4, w: 0.7, title: "News from beyond the hills",
+  text: s => `Merchants bring news of the great houses beyond the hills: marriages, feuds, ${!s.crown || s.crown.house === "caddoc" && !s.crown.vacant ? "a king who coughs blood" : "a king nobody's used to yet"}. None of it touches {region}. Yet.`,
   choices: [{ t: "Interesting", go: () => "" }] });
 
 

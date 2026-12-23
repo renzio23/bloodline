@@ -53,7 +53,9 @@ BL.houseHist = hist;
 // the realm's head of house: the content table follows the living family
 function teachHeads(s) {
   if (!s.realm) return;
-  for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F || k === "caddoc") continue; const h = F.find(p => p.role === "head" && !p.dead); if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
+  for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F) continue; const h = F.find(p => p.role === "head" && !p.dead), K = s.crown;
+    if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && !K.vacant && K.king) C.HOUSES[k].head = K.king.name; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
+    if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
 }
 // the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
 function syncRoyals(s) {
@@ -91,7 +93,7 @@ BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
   return visit(undefined,seen);
 };
 function familySeason(s) {
-  syncRoyals(s);
+  syncRoyals(s); teachHeads(s);
   for (const k in C.HOUSES) {
     const W = s.realm.houses[k], F = W && W.fam; if (!F) continue;
     const addChild=(parent,role,age)=>{
