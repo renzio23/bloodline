@@ -218,7 +218,7 @@ const holdOf = l => l.at === "starcrest" ? "starcrest" : /^m:/.test(l.at) ? l.at
 const houseOf = l => /^h:/.test(l.at) ? l.at.slice(2) : null;
 const counted = l => l.alive && l.at !== "hero" && !l.own;
 BL.legendCount = s => pool(s).filter(counted).length;
-const foeOf = l => { const k = "leg_p" + l.id; C.FOES[k] = { name: `${l.name}, ${l.epithet}`, hp: l.hp || 70 + l.sword * 5, atk: l.atk || 7 + l.sword * 2, def: l.def || 3 + (l.sword >= 5 ? 2 : 1), deceit: 0.15 }; return k; };
+const foeOf = l => { const k = "leg_p" + l.id; C.FOES[k] = { name: `${l.name}, ${l.epithet}`, hp: l.hp || 70 + l.sword * 5, atk: l.atk || 7 + l.sword * 2, def: l.def || 3 + (l.sword >= 5 ? 2 : 1), deceit: 0.15, spear: l.spear ? 1 : 0 }; return k; };
 function poolSeed(s) {
   const P = pool(s); if (!s.legends) return; s.flags = s.flags || {}; if (s.flags.legPool329) return; s.flags.legPool329 = 1;
   const F = BD(s).leg || {}, K = s.court;
@@ -228,7 +228,7 @@ function poolSeed(s) {
   for (const t of order) {
     const st = F[t.id] || {}; if (st.status === "dead") continue;
     const f = t.from || "house", l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - (AGE0[t.id] || 30), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0,
-      at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won };
+      at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won }; BL.legendKit(s, l);
     if (st.status === "yours") { const w = K && K.wall.find(x => x.legend === t.id); if (!w) continue; l.at = "you"; l.wallId = w.id; w.poolId = l.id; l.born = s.year - (w.age || AGE0[t.id] || 35); }
     else { const w = K && K.wallC.find(x => x.legend === t.id); if (w) w.poolId = l.id; }
     if (f === "house" && !C.HOUSES[t.house]) continue;
@@ -245,7 +245,7 @@ function tmplNext(s) {   // one of the named ten not yet seen in this realm (and
   const P = pool(s), F = BD(s).leg || {};
   const T = C.LEGENDS.filter(t => !P.some(l => l.key === t.id) && (F[t.id] || {}).status !== "dead" && ((t.from || "house") !== "house" || (C.HOUSES[t.house] && s.realm.hold[C.HOUSES[t.house].seat] && s.realm.hold[C.HOUSES[t.house].seat].liege === t.house)) && (!t.hold || s.realm.hold[t.hold]));
   if (!T.length) return null; const t = pick(s, T), f = t.from || "house";
-  const l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - ri(s, 22, 32), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0, at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99 };
+  const l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - ri(s, 22, 32), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0, at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99 }; BL.legendKit(s, l);
   P.push(l); if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}. ${BL.legendOrigin(s, l).line}.`); return l;
 }
 function genLegend(s, toKing) {
@@ -264,7 +264,7 @@ function genLegend(s, toKing) {
   const sw = chance(s, 0.3) ? 5 : 4, ep = pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright", "the Wanderer", "Oakhand", "the Grey"]).filter(e => !used.includes(e)).concat(["the Younger"]));
   const deed = BL.freshDeed(s), whence = at === "king" ? "Sworn to the King's Crownguard." : at === "hedge" ? `A hedge knight who owes no lord.` : /^m:/.test(at) ? `Of House ${banner} of ${C.HOLDINGS[at.slice(2)].name}, a small house.` : `Of House ${C.HOUSES[at.slice(2)].name}${name.endsWith(C.HOUSES[at.slice(2)].name) ? ", a cousin of the lord" : ", a sworn sword"}.`;
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name, sex, born: s.year - ri(s, 22, 34), sword: sw, skill: ri(s, 3, 7), con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.25) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
-    epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 };
+    epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 }; BL.legendKit(s, l);
   P.push(l);
   if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}, who ${deed}. ${at === "king" ? "The King has given them a white cloak." : at === "hedge" ? "A hedge knight, sworn to no one." : `Sworn to ${/^m:/.test(at) ? `House ${banner}` : `House ${C.HOUSES[at.slice(2)].name}`}.`}`);
   if (/^h:/.test(at) && BL.houseHist) BL.houseHist(s, at.slice(2), `${l.name} became a legend: ${l.epithet}.`);
@@ -323,7 +323,7 @@ BL.legendCost = (s, id) => { const l = LEG(s, id); if (!l) return 0; const f = f
 function joinLegend(s, l) {
   const K = s.court, f = fromOf(l), h = houseOf(l), O = BL.legendOrigin(s, l);
   const w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill || 5, bond: 15, age: BL.legendAge(s, l) }, { con: l.con || "honourable", flaw: l.flaw || "none", src: f === "house" ? `${l.epithet} of House ${HN(h)}` : f === "minor" ? `${l.epithet}, of ${O.line.replace(/, sworn.*$/, "")}` : `${l.epithet}, a hedge knight`, extra: { legend: l.key || "p" + l.id, poolId: l.id, house: h, conKnown: 1, flawKnown: 1 } });
-  K.wallC.unshift(w);
+  w.vow = 1; delete l.retired; BL.legendKit(s, l, w); K.wallC.unshift(w);
   return BL.swear(s, w.id);
 }
 BL.legendAsk = function (s, id, mind) {
@@ -385,6 +385,7 @@ const liveBond = (s, w) => { if (w.capId) { const co = s.companies.find(c => c.c
 BL.wallWilling = function (s, w) {
   const K = s.court; if (!w) return "They're gone.";
   if (K.wall.length >= BL.wallSeats(s)) return `Every seat is taken (${BL.wallSeats(s)}). ${s.title < 5 ? "A High Lord keeps three Pillars, a King seven." : s.title < 6 ? "A King keeps seven." : ""}`.trim();
+  if (w.vow) return "";   // v7.0.0: they've given you their hand already, and been paid for. The promise is kept today
   if (K.sworeAt === s.turn) return "One oath a season: the vigil takes the night, the oath the morning.";
   if (s.gold < C.SWEAR_COST) return `The arms and armour for the oath cost ${C.SWEAR_COST} gold.`;
   if (w.legend || w.kin || w.squire || w.back || w.champ) return "";
@@ -396,7 +397,7 @@ BL.wallWilling = function (s, w) {
 const _sw5 = BL.swear;
 BL.swear = function (s, cid) {
   const K = s.court, w = K.wallC.find(x => x.id === +cid), why = BL.wallWilling(s, w); if (why) return why;
-  const t = _sw5(s, cid); if (K.wall.includes(w)) { s.gold -= C.SWEAR_COST; K.sworeAt = s.turn; return `${t} (${C.SWEAR_COST} gold for arms and armour.)`; } return t;
+  const t = _sw5(s, cid); if (K.wall.includes(w) && w.vow) { delete w.vow; return t; } if (K.wall.includes(w)) { s.gold -= C.SWEAR_COST; K.sworeAt = s.turn; return `${t} (${C.SWEAR_COST} gold for arms and armour.)`; } return t;
 };
 
 if (typeof module !== "undefined" && module.exports) module.exports = BL;

@@ -54,7 +54,7 @@ function kinFix(s) {
   for (const w of [...(K.wall || []), ...(K.wallC || [])]) {
     w.src = kinSrc(w.src, w.sex); const fam = kinName(w.src); if (!fam || w.capId) continue;
     const parts = w.name.split(" "); if (parts[parts.length - 1] === fam || parts.length < 3) continue;
-    const old = w.name, nw = parts.slice(0, -1).concat(fam).join(" "); w.name = nw;
+    const old = w.name, nw = parts.slice(0, -1).concat(fam).join(" "); BL.rename(w, nw);
     K.roll = (K.roll || []).map(n => n === old ? nw : n); for (const p of K.book || []) if (p.name === old) p.name = nw;
     for (const c of s.chronicle || []) if (c && typeof c === "object" && typeof c.t === "string") c.t = c.t.split(old).join(nw);
   }
@@ -101,7 +101,7 @@ function refreshCands(s, force) {
 BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
 // v1.3.8: a captain who reaches B with the sword shows up among the candidates straight away, not next spring
 // v3.2.5: a candidate who is your captain is read from the captain (sword, command, age), never a stale copy
-const capLive = (s, w) => { if (!w || !w.capId) return; const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (!co) return; const k = co.captain; if (k.sword != null) w.sword = k.sword; if (k.skill != null) w.skill = k.skill; if (k.age) w.age = k.age; if (k.name) w.name = k.name; };
+const capLive = (s, w) => { if (!w || !w.capId) return; const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (!co) return; const k = co.captain; if (k.sword != null) w.sword = k.sword; if (k.skill != null) w.skill = k.skill; if (k.age) w.age = k.age; if (k.name) w.name = k.name; BL.carry(k, w); };
 BL.capLive = capLive;
 BL.wallCapSync = s => { const K = s.court; if (!K || !BL.wallSeats(s)) return; for (const w of K.wallC) capLive(s, w);
   for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id) && !K.wallC.some(w => w.capId === co.captain.id))
@@ -123,7 +123,7 @@ BL.appoint = function (s, seat, cid) {
   } else if (String(cid).startsWith("cap:")) {
     const X = BL.captainCands(s, seat).find(x => String(x.cap.id) === String(cid).slice(4)); if (!X) return "That captain isn't with you now.";
     const t = (X.cap.traits || []), traits = ["loyal", "greedy"].filter(x => t.includes(x));
-    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1 };
+    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1, sword: X.cap.sword }; BL.carry(X.cap, c);
     X.co.captain = BL.newCaptain(s, { traits: 1, bond: 25 });
   } else {
     const L = K.cands[seat] || []; c = L.find(x => x.id === +cid); if (!c) return "They're no longer at court.";
@@ -340,7 +340,7 @@ BL.bookSync = function (s) {
   for (const w of K.wall) {
     let p = B.find(x => x.id === w.id && !x.end);
     if (!p) { p = bookPage(s, w); p.ci = (s.chronicle || []).length; B.push(p); }
-    p.name = w.name; p.battles = w.battles || 0; p.snap = { sword: w.sword, skill: w.skill, con: w.con, flaw: w.flaw, sex: w.sex, born: s.year - (w.age || 25) };   // v3.0.8: to bring them back
+    p.name = w.name; p.battles = w.battles || 0; p.snap = { sword: w.sword, skill: w.skill, con: w.con, flaw: w.flaw, sex: w.sex, born: s.year - (w.age || 25), kit: BL.carry(w, {}) };   // v3.0.8: to bring them back; v7.0.0: and what they carried
     if (w.keeper && !p.first) p.first = BL.date(s);
     for (const d of (w.deeds || [])) if (!p.deeds.includes(d)) p.deeds.push(d);
     w.deeds = [];
@@ -382,6 +382,7 @@ BL.grantLand = function (s, hid, who) {
   else p = { name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, sex: "m", skill: ri(s, 2, 4) };
   const sex = p.sex || "m", nm = p.name.replace(/^(Ser|Dame) /, "");
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
+  if (src) { BL.carry(p, r.lord); r.lord.sword = p.sword; if (p.age) { r.lord.born = s.year - p.age; r.lord.die = Math.max(p.age + 6, 56 + (p.age * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
   r.cast = null;
   for (const id of BL.sworn(s)) if (id !== hid) { const L = s.realm.hold[id].lord; if (L.traits.includes("proud")) L.op = clamp(L.op - 3, 0, 100); }
   chron(s, `Granted ${hm(hid)} to ${r.lord.name}.`, true);
@@ -728,7 +729,7 @@ BL.pillarSeek = function (s, id) {
   if (why === "secret") { s.hero.mana -= 20; if (BL.addMind) BL.addMind(s, 10); }
   else { s.gold -= 150; if (!chance(s, clamp(0.3 + s.hero.stats.presence * 0.025 + (why === "released" ? 0.2 : 0), 0.15, 0.85))) return `You find ${p.name}, and talk long into the night. ${p.sex === "f" ? "She" : "He"} isn't ready. Try again in a year.`; }
   K.wallC = K.wallC || []; K.wallC.unshift({ id: p.id, name: p.name, sex: sn.sex || p.sex || "m", age: s.year - (sn.born || s.year - 30), sword: sn.sword || 3, skill: sn.skill || 4, con: sn.con || "honourable", flaw: sn.flaw || "none",
-    conKnown: 1, flawKnown: 1, bond: 45, knows: 0, since: s.turn, src: "once of your Pillars, come back", back: 1, battles: p.battles || 0 });
+    conKnown: 1, flawKnown: 1, bond: 45, knows: 0, since: s.turn, src: "once of your Pillars, come back", back: 1, battles: p.battles || 0 }); if (sn.kit) Object.assign(K.wallC[0], sn.kit);
   p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
   const R = s.dep && s.dep.rivals && s.dep.rivals.find(r => !r.done && r.name === p.name); if (R) R.done = 1;
   chron(s, `${p.name} came back to your service.`, true);

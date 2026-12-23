@@ -25,10 +25,10 @@ const LEGEND_BUILDS = { starcrest: "lean", ox: "huge", widow: "broad", needle: "
 BL.buildOf = function (p) {
   if (!p || !p.name) return "average"; if (p.build && C.BUILDS[p.build]) return p.build;
   if (p.legend && LEGEND_BUILDS[p.legend]) return (p.build = LEGEND_BUILDS[p.legend]);
-  const b = fromName(p.name); p.build = b; return b;
+  const b = fromName(p.nk || p.name); p.build = b; return b;
 };
 BL.heightOf = function (p) {
-  if (!p) return 0; if (p.cm) return p.cm; const B = C.BUILDS[BL.buildOf(p)], f = p.sex === "f" ? -10 : 0, h = hash("cm:" + p.name);
+  if (!p) return 0; if (p.cm) return p.cm; const B = C.BUILDS[BL.buildOf(p)], f = p.sex === "f" ? -10 : 0, h = hash("cm:" + (p.nk || p.name));
   p.cm = B.cm[0] + f + (h % (B.cm[1] - B.cm[0] + 1)); return p.cm;
 };
 BL.buildText = p => { const b = BL.buildOf(p); return `${C.BUILDS[b].name}, ${BL.heightOf(p)} cm`; };

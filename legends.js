@@ -24,7 +24,7 @@ function newLegend(s, o) {
   const ep = o.epithet || pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
   const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: BL.freshDeed(s), alive: 1, courted: -99 }, o);
   if (l.spear == null && chance(s, l.at === "h:aurel" ? 0.8 : 0.1)) l.spear = 1;   // v1.1.1: Sunvale's great warriors are mostly spearmen
-  return l;
+  return BL.legendKit(s, l);
 }
 function initLegends(s) {
   if (!s.crown || s.legends) return;
@@ -125,9 +125,9 @@ BL.courtLegend = function (s, id) {
 function joinWall(s, l, t) {
   const K = s.court; if (!K || K.wall.length >= BL.wallSeats(s)) return "Your Pillars have no open seat.";
   l.at = "you";
-  const w = { id: K.next++, name: `${l.name}, ${l.epithet}`, sex: l.sex, age: BL.legendAge(s, l), sword: 5, skill: ri(s, 5, 8), con: l.halloran ? "honourable" : pick(s, ["honourable", "honourable", "pragmatic"]), flaw: "none",
+  const w = { id: K.next++, name: `${l.name}, ${l.epithet}`, sex: l.sex, age: BL.legendAge(s, l), sword: l.sword, skill: l.skill || ri(s, 5, 8), con: l.con || (l.halloran ? "honourable" : pick(s, ["honourable", "honourable", "pragmatic"])), flaw: l.flaw || "none",
     conKnown: 1, flawKnown: 0, bond: 30, knows: 0, since: s.turn, src: `a legend of the realm, who ${l.deed}`, capId: null, battles: 0, legend: l.id };
-  w.poolId = l.id; l.wallId = w.id;   // v3.2.9
+  w.poolId = l.id; l.wallId = w.id; l.skill = w.skill; l.con = w.con; l.flaw = w.flaw; delete l.retired; BL.legendKit(s, l, w);   // v3.2.9; v7.0.0: the same knight on every page
   K.wall.push(w); K.roll.push(w.name); if (s.title >= 6 && !K.wall.some(x => x.keeper)) w.keeper = 1;
   gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 5, 0, 100);
   chron(s, `${l.name}, ${l.epithet}, swore to your Pillars.`, true);
@@ -353,7 +353,7 @@ function squireLegend(s, q, w) {
   const star = q.halloran && Math.floor(q.rank) >= 5 && !s.legends.some(l => l.alive && l.halloran && l.epithet === "the Starbearer") && s.crown && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest";
   const used = s.legends.map(l => l.epithet), ep = star ? "the Starbearer" : pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name: w.name, sex: q.sex, born: q.born, sword: Math.min(5, Math.floor(q.rank)), epithet: ep, at: "you", deed: star ? "was raised in your hall and judged worthy of Embertide by the elders of Starcrest" : "was raised in your hall, and outgrew every knight who taught them", alive: 1, halloran: q.halloran ? 1 : 0, mine: 1 };
-  l.own = 1; s.legends.push(l); w.legend = l.id; w.poolId = l.id; l.wallId = w.id; w.name = `${w.name}, ${ep}`; w.sword = 5; w.skill = Math.max(w.skill, 5); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
+  l.own = 1; s.legends.push(l); w.legend = l.id; w.poolId = l.id; l.wallId = w.id; w.sword = 5; w.skill = Math.max(w.skill, 5); BL.rename(w, `${w.name}, ${ep}`); l.sword = w.sword; l.skill = w.skill; l.con = w.con; l.flaw = w.flaw; BL.legendKit(s, l, w); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
   chron(s, `${w.name.replace(/,.*$/, "")}, your own squire, became a legend of the realm: ${ep}.`, true);
   const twin = s.court.wall.filter(x => /Halloran/.test(x.name)).length >= 2 && !s.flags.twoHall; if (twin) { s.flags.twoHall = 1; chron(s, "Two Hallorans stand among your Pillars.", true); }
   return star ? ` The elders of Starcrest ride in to watch them fight, and kneel: ${w.name}. A Starbearer raised in your hall.` : ` The realm has a new legend: ${w.name}. You raised them.`;
@@ -378,7 +378,7 @@ ev({ id: "squire_knight", manual: 1, valid: s => SQ(s).some(q => q.id === s.sqKn
     return [
       { t: "Knight them, and give them a seat among the Pillars", hint: a < 15 ? "Too young: 15 at least." : a < 18 && !q.deed ? "Under 18 only with a proven deed." : a < 18 ? "The old lords will grumble at one so young." : "", req: () => wallOk ? null : !s.court || !BL.wallSeats(s) ? "The Pillars come when you're a lord." : BL.wallSeats(s) <= s.court.wall.length ? `Every seat is taken (${BL.wallSeats(s)}): a Lord keeps 1, a High Lord 3, a King 7.` : a < 15 ? "Too young: 15 at least." : "Under 18 only with a proven deed.", go(s2) {
         const K = s2.court; q.done = 1; const con = q.habits.find(h => C.CONSCIENCE[h]) || "honourable", flaw = q.habits.find(h => C.FLAWS[h] && h !== "none") || "none";
-        K.wall.push({ id: K.next++, name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.max(2, Math.floor(q.rank)), skill: ri(s2, 2, 5), con, flaw, conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s2.turn, src: "your own squire, raised in your hall", capId: null, battles: 0 });
+        K.wall.push({ id: K.next++, name: `${q.sex === "f" ? "Dame" : "Ser"} ${q.name}`, sex: q.sex, age: a, sword: Math.max(2, Math.floor(q.rank)), skill: ri(s2, 2, 5), con, flaw, conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s2.turn, src: "your own squire, raised in your hall", capId: null, battles: 0, sqId: q.id }); BL.carry(q, K.wall[K.wall.length - 1]);
         if (a < 18) for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; L.op = clamp(L.op - 2, 0, 100); }
         chron(s2, `Knighted ${q.name} and gave them a seat among the Pillars, at ${a}.`, true); const lg = squireLegend(s2, q, K.wall[K.wall.length - 1]); return `${q.name} rises a knight, and takes the white oath. They'd die for you; you raised them.${a < 18 ? " Some of the old lords mutter about children in white cloaks." : ""}${lg}`; } },
       { t: "Knight them, and give them a seat at your council", hint: (() => { const k = BL.sqSeat(s, q); return k ? `${BL.seatName(s, k)}: their talent. ${s.court.seats[k] ? "The seat is taken: they'll wait at court as a candidate." : "The seat is empty."}` : ""; })(), show: () => !!(s.court && BL.sqSeat(s, q)), go(s2) { q.done = 1; const k = BL.sqSeat(s2, q), K = s2.court;
@@ -446,7 +446,7 @@ function fellBack(s) {
     if (!(p && p.snap) && !q) continue;
     if (!p) { p = { id: null, name, src: "your own squire", battles: 0 }; B.push(p); }
     const S = p.snap || { sword: Math.min(5, Math.floor(q.rank || 3)), skill: clamp(Math.round(2 + (BL.sqSkill ? BL.sqSkill(s, q, "command") : 2) * 0.6), 2, 10), con: (q.habits || []).find(h => C.CONSCIENCE[h]) || "honourable", flaw: (q.habits || []).find(h => C.FLAWS[h] && h !== "none") || "none", sex: q.sex, born: q.born != null ? q.born : s.year - 30 }, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, s.year - (S.born || s.year - 30)), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
-    const l = (s.legends || []).find(x => ["you", "gone"].includes(x.at) && (x.wallId === p.id || (x.own && name.startsWith(x.name)))); if (l) { l.alive = 1; l.at = "you"; w.legend = l.id; w.poolId = l.id; l.wallId = w.id; }
+    const l = (s.legends || []).find(x => ["you", "gone"].includes(x.at) && (x.wallId === p.id || (x.own && name.startsWith(x.name)))); if (S.kit) Object.assign(w, S.kit); if (l) { l.alive = 1; l.at = "you"; w.legend = l.id; w.poolId = l.id; l.wallId = w.id; }
     if (K.wall.length < BL.wallSeats(s)) { K.wall.push(w); p.end = null; p.id = w.id; }
     else { w.ownId = -w.id; K.wallC.unshift(w); p.end = { d: BL.date(s), t: "Found alive, waiting at court for a seat." }; }
     out.push(name);
@@ -520,7 +520,7 @@ BL.dub = function (s, ref, field) {
   const p0 = dubTarget(s, ref);
   const why = field ? (!p0 ? "No one there." : /^(Ser|Dame) /.test(p0.name) ? "Already a knight." : !BL.isKnight(s) ? "Only a knight can make a knight." : "") : BL.canDub(s, ref); if (why) return why;
   const p = p0, old = p.name; if (!field) s.dubTurn = s.turn;
-  p.name = `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`; p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
+  BL.rename(p, `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`); p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
   chron(s, `${BL.styledName(s)} knighted ${old}.`, true);
   return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." The yard roars. ${p.sex === "f" ? "She" : "He"}'ll remember who knighted ${p.sex === "f" ? "her" : "him"}. Bond +15, renown +2.`;
 };
