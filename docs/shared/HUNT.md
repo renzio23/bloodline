@@ -49,6 +49,10 @@ H. An offer's promised result happens.
 - Two people with one first name on the council table couldn't be told apart.
 - An heir could be shown her father's unread rank as her own ("Sword: A, from A to A"), and "a year ago" compared her with him.
 - Pages were measured only in saves from before 3.3. Lives played on today's rules ran over on Home, Trade and a few keeps. Fixed, with nothing removed.
+- Your wife's house was "your allies" on her page and only "Truce" in the list of houses. The list says "Your ally" now.
+- A legend you killed in a duel was two great moments, a line apart. One now.
+- A king's children, or his fifteen companies, were a bare heading on their own page, because the biggest card always folded first. What a page is about folds last now, shows what fits, and says how many more. The heir is always among them.
+- The family page named the heir your law would choose, even when you'd named somebody else. It says both.
 
 ## Left alone, and why
 - Two people who already share a name in an old save: nothing in the save says which should change.

@@ -94,7 +94,7 @@ K.open = (seed, W, H, q = 1) => {
   T.ink = (P, w, col, o = {}) => mark("ink", P, w, C(col), o);
   T.curve = (P, w, col, o) => T.ink(K.cr(P, false, 8), w, col, o);
   T.edge = (P, w, col, o = {}) => mark("edge", P, w, C(col), o);
-  T.over = (P, col, a, mode) => mark("over", P, C(col), a, mode);
+  T.over = (P, col, a, mode) => { mark("over", P, C(col), a, mode); if (P.length < 9) { const X = P.map(p => p[0]), Y = P.map(p => p[1]); if ((Math.max(...X) - Math.min(...X)) * (Math.max(...Y) - Math.min(...Y)) > 2e5) L[L.length - 1].big = 1; } };   // a wash over the whole picture is the slowest thing there is: it starts a step of its own (below)
   T.within = (P, f, rule) => { T.x.save(); T.x.clip(P, rule || "nonzero"); f(); T.x.restore(); };
   T.at = (tx, ty, rot, s, f) => { T.x.save(); T.x.translate(tx, ty); T.x.rotate(rot); T.x.scale(s, s); f(); T.x.restore(); };
   T.do = f => L.push(f);   // anything else, straight on the canvas when its turn comes
@@ -116,7 +116,7 @@ K.grain = (x, W, H, a = 0.5) => {
 K.work = (ctx, draw, facts, W, H, o = {}) => {
   const T = K.open(o.seed == null ? 11 : o.seed, W, H, o.q || 1), L = T.L; let i = 0, since = 0, gen = null, begun = 0, done = 0; const now = () => performance.now();
   return { T, get done() { return !!done; }, marks: () => T.n,
-    step(until) { do { if (i < L.length) { L[i++](ctx); if (o.flush && !(++since % o.flush)) ctx.getImageData(0, 0, 1, 1); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
+    step(until) { let k = 0; do { if (i < L.length) { if (L[i].big && k > 6 && until < Infinity) break; k++; L[i++](ctx); if (o.flush && !(++since % o.flush)) ctx.getImageData(0, 0, 1, 1); if (i > 4000) { L.splice(0, i); i = 0; } continue; } L.length = 0; i = 0;
       if (!begun) { begun = 1; const g = draw(T, facts, W, H, o); gen = g && typeof g.next === "function" ? g : null; if (!gen && !L.length) done = 1; } else if (gen) { if (gen.next().done) gen = null; } else done = 1;
     } while (!done && now() < until); if (o.flush) ctx.getImageData(0, 0, 1, 1); return !done; } };   // flush: a browser may save marks up and paint them all at once, later, in one long wait. Reading a point makes it paint them now
 };
