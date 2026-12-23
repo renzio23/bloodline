@@ -391,6 +391,9 @@ let S = null;
 const V = { screen: "title", tab: "home", sheet: null, create: { bg: null, name: "", sex: "m" }, repeat: 1, pick: null, banner: null, found: { name: "" }, house: { name: "", words: "" }, importText: "", slots: {}, auto: null, lastSys: 0, prov: null, send: {}, warT: null, warSup: "haul", warPay: 0, mask: null };
 
 /* ---------- render: title and creation ---------- */
+// v7.0.0: three lines, once, for somebody coming back to a life they'd already started. A new player has nothing to compare it with
+const NEWS7 = ["The realm is painted: the map, your keeps, your battles and your own hall.", "Home is a place now, and there's a chest in it. What's inside depends on your life.", "A brother or sister can inherit, and what you build is there for whoever comes next."];
+const newsSeen = () => { try { return localStorage.getItem("bl-new") === "7"; } catch (e) { return true; } }, newsDone = () => { try { localStorage.setItem("bl-new", "7"); } catch (e) {} };
 const placePic = (id, se, label) => { const alt = woodcut({ season: se }, null); return window.BLA && BLA.view ? BLA.view(C.HOLDINGS[id] ? id : "highgate", se, { alt, cls: "viewpic", label }) : alt; };   // v7.0.0: the last life's own country on the menu; with no life yet, Highgate in autumn
 function renderTitle() {
   const a = V.auto;
@@ -401,6 +404,7 @@ function renderTitle() {
     <h1>Bloodline</h1>
     <p class="tag">What will your children inherit?</p>
     ${a && !a.meta.dead ? `<button class="btn primary" data-a="continue"><b>Continue</b><span>${esc(a.meta.name)}, ${esc(a.meta.title)} · ${esc(a.meta.date)} · age ${a.meta.age}</span></button>` : ""}
+    ${a && !newsSeen() ? `<div class="card" id="newin"><h2>New in 7.0</h2>${NEWS7.map(t => `<p class="small">${t}</p>`).join("")}<button class="btn center" data-a="newsok"><b>Got it</b></button></div>` : ""}
     ${V.autoBad ? `<div class="card"><h2>The autosave hit a bug</h2><p class="small muted">It's still here. Export it and send it to Claude with the error, so it can be fixed and you can carry on.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="exportauto"><b>Export the autosave</b></button><button class="btn center" data-a="copyerr"><b>Copy the error</b></button></div></div>` : ""}
     <button class="btn${a&&!a.meta.dead?"":" primary"}" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
     <button class="btn" data-a="sheet" data-s="saves"><b>Saves</b><span>Load a slot, or import a save file.</span></button>
@@ -1018,7 +1022,8 @@ function handle(a, d, el) {
       if (opt) deedRes(opt.title,()=>BL.decideSeal(s,d.id));
       return;
     }
-    case "continue": if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
+    case "newsok": newsDone(); rerender(); return;
+    case "continue": newsDone(); if (V.auto) { let st; try { st = BL.load(V.auto.json); } catch (e) { V.lastErr = `${APP_VERSION} load: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; toast("Couldn't load the autosave."); rerender(); return; }
       // v2.7.7 (Renzio's pick from my list): back after three hours or more, a card says where you left off
       let away = 0; try { away = Date.now() - (+localStorage.getItem("bl-seen") || Date.now()); } catch (e) {}
       try { startGame(st); if (away > 3 * 3600e3 && st.turn > 2 && !st.pending) { V.sheet = "recap"; V.awayH = Math.round(away / 3600e3); rerender(); } } catch (e) { V.lastErr = `${APP_VERSION} start: ${e && e.stack ? e.stack : e}`.slice(0, 1500); V.autoBad = 1; S = null; V.screen = "title"; toast("Couldn't open the autosave."); rerender(); } } return;
@@ -1037,7 +1042,7 @@ function handle(a, d, el) {
       const box = document.getElementById("cname"), kept = ((box && box.value) || V.create.name || "").trim();   // v1.3.4: Random keeps a name you typed
       V.create = { bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: kept || C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
     }
-    case "begin": {
+    case "begin": { newsDone();
       const c = V.create; if (!c.bg) return;
       // v1.3.4 (Renzio: "it becomes Aldric"): read the box itself too, in case the phone's keyboard never sent the last letters
       const box = document.getElementById("cname"); if (box && box.value.trim()) c.name = box.value;

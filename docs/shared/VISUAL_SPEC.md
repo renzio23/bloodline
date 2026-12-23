@@ -66,8 +66,26 @@ Four more live on in old saves, plainer: Riverglass (clear, slender, a wave for 
 - The tree is parchment: ink for the dead, red for the living, a gold line under whoever ruled, a double stroke for a marriage. Names 15 px, years 12 px, 44 px high.
 - New stone on the map: clean blue or red roofs, pale towers, long banners; a gilded tower only at the third stage.
 
-## Still to draw
-Main menu, character creation, season reports, equipment, companies, holdings, court and family, succession, Chronicle, Book of the Pillars, duels, events, the supernatural. The white-flag peace sheet has no approved look yet: borrow from its neighbours.
+## Every screen that had no look of its own (7.0, finished)
+| Screen | What it has |
+|---|---|
+| Main menu | The painted country of the last life's seat, in its season, its arms over it. With no life yet: Highgate in autumn |
+| Character creation | The town you'd start from, painted inside the card you've picked |
+| Season report | Words first: three lines, each a door. A death keeps its painted strip; nothing else gets one |
+| Equipment | The weapon strip, the coat and blade beside their rows, the tap to the laid-down painting |
+| Companies | Rows, because there can be twenty of them and you're comparing. A captain's weapon is on the captain's page, your banner in the painted hand on yours |
+| Holdings, charters, great works | The keep from the ground, as it stands: scaffold, burnt fields, siege lines, the finished work |
+| Court | The round table. It's a control and it reads at a glance, so it stays drawn |
+| Family | The parchment tree, and a page a life |
+| Succession, the first charter, a wedding, a crown, a death, a great victory, the first secret, the Gloam | A page of their own the first time, a strip after |
+| The end of a line | The room with the fire out, the arms, and what the chronicle remembers |
+| Book of the Pillars | Names and years, like a book. Weapon and coat are on each person's own page |
+| Chronicle | Writing. Its pictures are elsewhere: the Legacy lens on the map, the chest, the films of battles |
+| Duels | Words and the tell. Most foes' weapons aren't recorded, and a drawn one would be made up; a legend's is on their own page |
+| Other events | Words. A picture of a scene that could show the wrong person or place is worse than none |
+| The white flag, and peace | The plain sheet: what it's about, then the usual terms, the price in the button's first line |
+
+**One look for the same thing.** A pop-up starts with Back and a title and ends with Back (nothing changed), Done (you were choosing) or one red button (there's only one way on). The price is in the button's first line, what it does in the second. What you can't do is greyed and says why, on the button or the line under it. Nothing you tap is under 44 px to a finger; a small pill has an invisible ring (`::after`). `tests/polish.js` holds most of this.
 
 ## Judging your work
 Take screenshots at the three sizes and compare with the live screen next to it. The approved reference shots are in Renzio's private backup; ask him for one only if this page isn't enough. Don't commit screenshots.

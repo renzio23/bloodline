@@ -40,10 +40,12 @@ H. An offer's promised result happens.
 **Words the save contradicts.** The Book of the Dead made up lives for people you knew: your wife was "a hedge knight", a champion you cut down "died of a fever". Oswin the Barrow-King could be destroyed twice, once while he was your marshal. A five-year-old ruler was knighted for holding a line, knighted others and was credited with battles. "You ride them down" with no horses. "0 against 1,526" when only the dead fought. Pillars "rode" in the deep Hollow. A councillor of your own blood "was lost on a mission" and was home. A battle in the last season of a chapter was in two chapters. Castle descriptions named owners of year 1.
 **Buttons.** About 70 hints added where a choice took something and didn't say so. 36 scenes took "210 gold" from a purse with 63 in it and gave you all of it: now paid in full or refused. The watch commander's candidates.
 
+**Found later, reading every page of a king's, a high lord's and a sellsword's save.** A reigning Queen was "he" and "the King" in the envoy's, the demand's, the summons's and the rising's scenes, on the march page and in reports. The Pale Envoy "went home" and stayed at the council table, taught, and came to a funeral. Captains "fell at Run down the reavers". The covering picker gave two different numbers for the same thing. Two ranks in one season said the same sentence twice. A king was shown a card about whom he's sworn to. Hiring an agent past your limit was greyed out without a word.
+
 ## Left alone, and why
 - Two people who already share a name in an old save: nothing in the save says which should change.
 - Years a lieutenant didn't age in an old save: nothing says how many.
-- Old Chronicle lines stay as they were written, wrong or not.
+- Old Chronicle lines stay as they were written, right or wrong. Only their grammar is mended (a job's name where a place should be, "0 against 1,373").
 - What a house thinks of you and what its lord does are two numbers on purpose; both are labelled.
 - The Chronicle and the house book disagree where you chose to write a lie.
 - Scenes with a surprise that costs little (under about 4 renown or half a percent of your gold) keep it.

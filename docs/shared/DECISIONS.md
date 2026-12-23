@@ -26,6 +26,11 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (6.0): a scene you started can lead straight to the next with `X.then(s, "id:arg")` (`grants.js`).
 - 23 Dec 2026 (7.0): a mark on a painted blade is there because the blade's record says so, and the record keeps that line for good. Paint never shows what a page doesn't say.
 - 23 Dec 2026 (7.0): a longsword or axe forged from now on fights as what it is. Before, every forged blade counted as an arming sword without saying so; those already made keep it.
+- 23 Dec 2026 (7.0): the game stops you for a decision, a death, a war on you, or something you asked for. Six scenes that asked nothing are news now (`news: 1`): told whole in the season report, and among its three lines when they matter. The year past is a link in spring, not a pop-up. Kept as pop-ups on purpose: the Arise card (Renzio asked for it), the first word of the Gloam and its turning, a named threat's arrival, the end of a chapter, the beats a life has once (origin, first charter, first court, taking over), and "where you left off" after hours away.
+- 23 Dec 2026 (7.0): the Pale Envoy, sent back or lost, is gone: no chair, no lessons, nobody at a funeral. Shadows he taught keep working. Old saves are put right as they open.
+- 23 Dec 2026 (7.0): while a Queen has the crown, everything said about the crown says Queen (`BL.crownWord`). Books of the past keep the word that was true then.
+- 23 Dec 2026 (7.0): an invisible ring makes small pills 44 px to a finger. Don't grow the pill, and don't add a smaller one.
+- 23 Dec 2026 (7.0): the board's odds on big outnumbered jobs looked wrong in three samples and right in three others. Left alone: measure twice on fresh lives before changing a number that's shown.
 
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.
