@@ -87,7 +87,9 @@ Bloodline is a text-only medieval dynasty RPG. You start at 16 as a nobody, make
 | seats.js | Your seat, trading keeps, unseating lords |
 | builds.js | Body builds (Slight to Huge) and height, with their effects |
 | ops.js | Missions by build, loud Pillar missions, escorts, your people held and rescues |
-| map.js | Drawing the realm map and the battle replays (UI only) |
+| map.js | Drawing the plain realm map and the plain battle replays (UI only) |
+| facts.js, painter.js, paint.js, art-*.js, atlas.js | v7.0: the paintings, and the only bridge from the save to them (UI only) |
+| film.js, stage.js | v7.0: the script of a battle from its record, and the stage that plays it (UI only) |
 | ui.js + ui-home.js, ui-hero.js, ui-army.js, ui-court.js, ui-realm.js, ui-fight.js, ui-sheets.js | All screens (UI only, no rules; split by tab in v2.0.3, one shared scope) |
 | digest.js, preview.js | The season digest and action previews (UI helpers, v2.0) |
 
