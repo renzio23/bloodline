@@ -563,7 +563,7 @@ ev({ id: "kneel_offer", manual: 1, valid: s => { const h = arg(s); return HO(h) 
   title: s => `House ${HO(arg(s)).name} kneels`,
   text: s => `${HO(arg(s)).head} has seen what walks behind you. An envoy arrives with an offer: House ${HO(arg(s)).name} will kneel, if you leave their halls standing.`,
   choices: [
-    { t: "Accept their oath", go(s, h) { const hh = arg(s); for (const id of RB().houseHoldings(s, hh)) { const r = s.realm.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: HO(hh).head, sex: /^Lady /.test(HO(hh).head) ? "f" : "m", traits: ["coward"], gen: 4, op: 25, opL: 0, house: HO(hh).name, banner: HO(hh).banner, head: hh }; r.lord.op = 25; r.lord.kneeled = hh; } h.chron(s, `House ${HO(hh).name} knelt out of fear.`, true); RB().checkHighLord(s); return `House ${HO(hh).name} and its lords are sworn to you. Out of fear, which lasts exactly as long as you're stronger.`; } },
+    { t: "Accept their oath", go(s, h) { const hh = arg(s); for (const id of RB().houseHoldings(s, hh)) { const r = s.realm.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: HO(hh).head, sex: /^Lady /.test(HO(hh).head) ? "f" : "m", traits: ["coward"], gen: 4, op: 25, opL: 0, house: HO(hh).name, banner: HO(hh).banner, head: hh }; r.lord.op = 25; r.lord.kneeled = hh; } RB().markHead(s, hh); h.chron(s, `House ${HO(hh).name} knelt out of fear.`, true); RB().checkHighLord(s); return `House ${HO(hh).name} and its lords are sworn to you. Out of fear, which lasts exactly as long as you're stronger.`; } },
     { t: "Refuse", go: s => `You send the envoy back. House ${HO(arg(s)).name} will have to choose another way.` }
   ] });
 ev({ id: "crypt_found", manual: 1, title: "The crypt",

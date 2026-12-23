@@ -17,16 +17,16 @@ A ruler who has everything shouldn't feel powerless, a small lord shouldn't have
 - Small checkpoints with `relay.sh save`; save before long tests; confirm it reached the remote.
 
 ## A. Keep the realm alive (political identity after a coronation)
-- [ ] A1 5.7 coronations reproduced from identical pre-crown saves; per-house and per-keep comparison kept (`tools/crowncheck.js`)
-- [ ] A2 Every use of house holdings and strength classified (outside land / affiliation / standing / may do this), indirect wrappers and direct liege checks included (`docs/shared/HOUSE_USES.md`)
-- [ ] A3 `liege` still means command and collection; `houseHoldings` and `houseStrength` are NOT widened (a trial of that made subjects into repeat war targets)
-- [ ] A4 A knelt house keeps its voice: contacts, credit, marriage, family, court, disputes, warnings, northern belief; age, kinship, captivity, legitimacy, secrecy and war limits still hold; no house counted twice; none raids itself; a rising changes status before anyone is a target
-- [ ] A5 Origin of every keep recorded at future transfers; unmarked transfers explained (seats and the crown's keeps); old saves repaired only from corroborated evidence, otherwise unknown; no invented heads, no revived dynasties
-- [ ] A6 Repair safe on repeated load and export/import; schema 2; previews change nothing and use no random numbers
-- [ ] A7 Same king, same moment, both versions: rents, dues, answering banners, command unchanged. **Fail:** a fall over 10% in income or banners for any matched king without a recorded player cause
-- [ ] A8 Crowning a convinced coalition no longer erases belief or its men on the field (real battle contribution, not only the forecast); sceptics, no houses, changed heads, mixed loyalties, no-magic ruler tested
-- [ ] A9 Politics still there after a succession and ten years
-- [ ] A10 Cases: old kings, new crowns, inherited, lent, refused, restored, broken houses, dominated lords, mixed holdings, vacant seats, defections, stale choices, saves mid-event
+- [x] A1 5.7 coronations reproduced from identical pre-crown saves; per-house and per-keep comparison kept (`tools/crowncheck.js`) · *62 fixture realms, 5.7 baseline: houses with land 7 to 0, fosterage 7 to 0, trade 4 to 0, credit 7 to 0, the realm's fight 114 to 90*
+- [x] A2 Every use of house holdings and strength classified (outside land / affiliation / standing / may do this), indirect wrappers and direct liege checks included (`docs/shared/HOUSE_USES.md`) · *HOUSE_USES.md*
+- [x] A3 `liege` still means command and collection; `houseHoldings` and `houseStrength` are NOT widened (a trial of that made subjects into repeat war targets) · *crowncheck check*
+- [x] A4 A knelt house keeps its voice: contacts, credit, marriage, family, court, disputes, warnings, northern belief; age, kinship, captivity, legitimacy, secrecy and war limits still hold; no house counted twice; none raids itself; a rising changes status before anyone is a target · *`tests/standing.js`*
+- [~] A5 Origin of every keep recorded at future transfers; unmarked transfers explained (seats and the crown's keeps); old saves repaired only from corroborated evidence, otherwise unknown; no invented heads, no revived dynasties · *keeps marked, 11 old crown keeps known and 11 left unknown; the seat that kneels alone waits for B3*
+- [x] A6 Repair safe on repeated load and export/import; schema 2; previews change nothing and use no random numbers · *`tests/standing.js`*
+- [x] A7 Same king, same moment, both versions: rents, dues, answering banners, command unchanged. **Fail:** a fall over 10% in income or banners for any matched king without a recorded player cause · *`crowncheck check`: 62 realms, nothing moved*
+- [x] A8 Crowning a convinced coalition no longer erases belief or its men on the field (real battle contribution, not only the forecast); sceptics, no houses, changed heads, mixed loyalties, no-magic ruler tested · *`tests/standing.js`; fight 114 before and after*
+- [x] A9 Politics still there after a succession and ten years · *50 crowned lives played on, median 37 years, 41 with a succession: 5-6 houses with a voice (5.7: many 0), wars 26 against about as many*
+- [~] A10 Cases: old kings, new crowns, inherited, lent, refused, restored, broken houses, dominated lords, mixed holdings, vacant seats, defections, stale choices, saves mid-event · *most in `tests/standing.js`; refused and restored crowns, saves mid-event still to add*
 
 ## B. A believable rise and a reason for war
 - [ ] B1 Every road to Lord, High Lord and the crown audited, with rank hints and what AI lords want
