@@ -67,7 +67,7 @@ B.hallCustom = function (s, id, k) {
 /* ================= who comes through the door ================= */
 // Options are worked out from the realm as it stands, so the scene reads the same after a reload.
 const roomFor = s => s.realm.standouts && s.realm.standouts.length < 4;
-function recruit(s, o, from) { const v = B.newCaptain(s, o); if (o.name) { v.name = o.name; v.sex = o.sex; B.carry(o, v); } v.from = from; s.realm.standouts.push(v); return v; }
+function recruit(s, o, from) { const v = B.newCaptain(s, o); if (o.name) { v.name = [o.name, `${o.name} the Younger`, `${o.name} the Third`].find(n => B.unlike(s, n, o.sex) === n) || o.name; v.sex = o.sex; B.carry(o, v); } v.from = from; s.realm.standouts.push(v); return v; }
 const named = (z, ser) => { const sex = z % 3 ? "m" : "f"; return { sex, name: `${ser ? (sex === "f" ? "Dame " : "Ser ") : ""}${C.NAMES[sex][(z >>> 3) % C.NAMES[sex].length]}` }; };
 const calm = s => B.sworn(s).filter(id => !B.isFallen(s, id));
 const cold = s => B.voices(s).filter(h => !s.realm.houses[h].war && !B.crownHouse(s, h)).sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op);

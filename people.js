@@ -105,8 +105,9 @@ B.sameFolk = function (s) {
   const to = n => { const x = now.get(bare(n)); return x && x !== n && !/^(King|Queen|Lord|Lady) /.test(n) ? x : null; };
   for (const M of [s.hh && s.hh.mates, s.ty && s.ty.mem, s.yard && s.yard.rec]) if (M) for (const k of Object.keys(M)) { const x = to(k); if (x) { if (M[x] === undefined) M[x] = M[k]; delete M[k]; } if (M === (s.hh && s.hh.mates)) { const y = x || k; if (M[y]) { const z = to(M[y]); if (z) M[y] = z; } } }
 };
-const _et = B.endTurn; B.endTurn = function (s) { B.sameFolk(s); B.whoLeft(s); const r = _et.apply(this, arguments); B.whoLeft(s); return r; };
-const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
+// (and a keep can change hands after the legends were asked who they serve)
+const _et = B.endTurn; B.endTurn = function (s) { B.sameFolk(s); B.whoLeft(s); const r = _et.apply(this, arguments); if (s.legends && s.realm && !s.dead && B.lordless) B.lordless(s); B.whoLeft(s); return r; };
+const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { if (s.legends && s.realm && !s.dead) B.lordless(s); B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
 const _rl = B.release; B.release = function (s) { const r = _rl.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); return r; };
 
 if (typeof module !== "undefined" && module.exports) module.exports = B;
