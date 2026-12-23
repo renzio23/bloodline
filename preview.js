@@ -109,7 +109,7 @@ BL.previewLines = function (P) {
 BL.whyLine = function (s, before, P, kind) {
   const b = s.battles[s.battles.length - 1], fresh = before && before.bN != null ? s.battles.length !== before.bN || (b && b.id !== before.bId) : false;
   if (fresh && b && b.start) {
-    const r = (b.start.you + (b.start.dead || 0)) / Math.max(1, b.start.them), lostY = b.start.you - b.end.you, lostT = b.start.them - b.end.them;
+    const r = (b.start.you + (b.start.dead || 0)) / Math.max(1, b.start.them), lostY = Math.max(0, b.start.you - (b.turnMen || 0) - b.end.you), lostT = Math.max(0, b.start.them + (b.turnMen || 0) - b.end.them);
     const ratio = r >= 1.15 ? `You had ${r >= 1.95 ? Math.round(r) + " to 1" : "the bigger host"}` : r <= 0.87 ? `They had ${1 / r >= 1.95 ? Math.round(1 / r) + " to 1" : "the bigger host"}` : "The hosts were about even";
     const t = C.TACTICS && b.tYou && C.TACTICS[b.tYou] ? `, your ${C.TACTICS[b.tYou].name.toLowerCase()}` : "";
     if (b.result === "won") return `${ratio}${t} held, and they broke first: they lost ${BL.fmt(lostT)} to your ${BL.fmt(lostY)}.`;

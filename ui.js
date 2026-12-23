@@ -5,7 +5,7 @@
 const C = window.BLC, BL = window.BL;
 const APP_VERSION = "v5.7.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
-const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
 const R = C.RANKS;
 

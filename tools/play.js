@@ -388,6 +388,7 @@ function botRealm(s, has) {
     const mine = BL.armyPower(s) + BL.musterTotal(s) * 0.8;
     let T = BL.warTargets(s).map(id => { const D = BL.defenders(s, id); return { id, need: D.field * 0.9 * D.q }; }).filter(t => mine > t.need * 1.35).sort((a, b) => a.need - b.need);
     const kr = T.find(t => t.id === "kingsreach"); if (kr && (s.crown.backing === "you" || s.title >= 5)) T = [kr];
+    if (s.title === 4 && BL.homeProv && BL.homeProv(s)) { const p = BL.homeProv(s), near = T.filter(t => C.HOLDINGS[t.id].prov === p); if (near.length) T = near; }   // v6.0.0: a lord who means to rise by the sword starts at home, as the peaceful bot does
     if (T.length) return ["war", { target: T[0].id, supply: "haul", pay: s.gold > 2000, night: Math.random() < 0.5 }];
   }
   return null;

@@ -101,14 +101,14 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
   choices: [
     { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
       go(s, h) { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); return BL.minor(s) ? "" : "Then it's now."; } },
-    { t: "Pay them to go quiet", hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
+    { t: "Pay them to go quiet", show: s => !C.THREATS[TH(s).cur.id].foe.undead, hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
       go(s) { s.gold -= g(s, 20); const c = TH(s).cur; c.left = s.turn + 12; c.nx = s.turn + 12; return `The gold buys silence, for now. ${cap(C.THREATS[c.id].name)} will be back.`; } },
     { t: "Not yet", go(s) { return "You'll be stronger. You have to be."; } }],
   after(s, h, r, d) {
     const id = d.thr, D = C.THREATS[id], T = TH(s);
     if (r === "won") { T.beaten.push(id); T.won.push({ id, at: s.turn, you: d.you, them: d.them }); if (T.cur && T.cur.id === id) T.cur = null;
       const ago = BL.strengthAgo(s, 4), was = 100 / (1 + Math.pow(ago / Math.max(1, d.them || 1), -C.THR_P)) < 40;   // a year ago you'd have had under 40%
-      X.chron(s, `${BL.heroName(s)} killed ${D.name}, ${D.who}.`, true);
+      X.chron(s, `${d.who ? cap(d.who) : BL.heroName(s)} killed ${D.name}, ${D.who}${d.who ? `, for ${BL.heroName(s)}` : ""}.`, true);
       if (s.origin && C.THR_RAISE[id]) s.queue.push("thr_raise:" + id);   // v2.6.2 (Renzio): a necromancer can raise what he kills
       return `${cap(D.name)} is dead.${was ? BL.minor(s) ? "" : " A year ago this would have killed you." : ""} ${h.gain(s, { renown: 10 + 6 * Math.max(0, s.title - 1) })}.`; }
     if (BL.minor(s)) return `${cap(D.name)} doesn't ask who you are. ${cap(D.name)} asks how old.`;

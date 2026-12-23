@@ -19,11 +19,18 @@ B.kneltKeeps = (s, h) => !R(s) || !C.HOUSES[h] ? [] : Object.keys(R(s).hold).fil
 const headOf = (s, h) => { const F = R(s).houses[h] && R(s).houses[h].fam; return F ? F.find(p => p.role === "head" && !p.dead) || null : { name: C.HOUSES[h].head }; };
 const captive = (s, h, p) => ["cells", "exile"].includes(p.fate) || !!(s.court && (s.court.prisoners || []).some(q => q.kind === "head" && q.house === h));
 // the keep a sworn house speaks from: where its head sits; else its old seat; else a keep one of the family holds
-B.headAt = function (s, h) {
+// v6.0.0: and a head whose own hall went with the crown lives as a guest at one of the keeps that knelt with them (hold.guest), and still speaks for the family
+B.headSits = function (s, h) {
   const K = B.kneltKeeps(s, h); if (!K.length) return null; const seat = C.HOUSES[h].seat;
   return K.find(id => hold(s, id).lord.head === h) || K.find(id => id === seat) || K.find(id => hold(s, id).lord.house === C.HOUSES[h].name) || null;
 };
-B.headLord = (s, h) => { const id = B.headAt(s, h); return id ? hold(s, id).lord : null; };
+B.headGuest = (s, h) => B.kneltKeeps(s, h).find(id => hold(s, id).guest === h) || null;
+B.headAt = (s, h) => B.headSits(s, h) || B.headGuest(s, h);
+B.lodge = function (s, h) {   // nobody displaced, nobody made up: a living, free head, and lords who knelt with that house
+  const p = headOf(s, h), K = B.kneltKeeps(s, h); if (!R(s) || !p || !K.length || B.houseHoldings(s, h).length || captive(s, h, p) || B.headAt(s, h)) return null;
+  const id = K.slice().sort((a, b) => (hold(s, b).lord.op || 0) - (hold(s, a).lord.op || 0) || (a < b ? -1 : 1))[0]; hold(s, id).guest = h; return id;
+};
+B.headLord = (s, h) => { const id = B.headSits(s, h); return id ? hold(s, id).lord : null; };
 B.houseStand = function (s, h) {
   if (!R(s) || !C.HOUSES[h] || !R(s).houses[h]) return "gone";
   if (B.houseHoldings(s, h).length) return "free";
@@ -48,10 +55,16 @@ B.markHead = function (s, h) {
 B.mendStanding = function (s) {
   if (!R(s) || !R(s).hold) return;
   for (const h in C.HOUSES) if (R(s).houses[h]) B.markHead(s, h);
+  if (s.title >= 6 && !R(s).lodged) { R(s).lodged = 1; for (const h in C.HOUSES) if (R(s).houses[h] && B.houseStand(s, h) === "scattered") B.lodge(s, h); }   // once: a crown taken before 6.0
   if (s.title >= 6 && s.crown && s.crown.house === "you") for (const id of ["kingsreach", "brindle", "hollin"]) {
     const r = hold(s, id), h = C.HOLDINGS[id].liege, W = R(s).houses[h]; if (!r || r.liege !== "you" || r.was || (r.lord && (r.lord.kneeled || r.lord.head)) || !W) continue;
     const last = (W.hist || []).filter(e => /^(Took|Lost) the crown/.test(e.t)).pop(); if (last && /^Lost/.test(last.t)) r.was = h;
   }
+};
+const _bk = B.becomeKing; B.becomeKing = function (s) {
+  const spoke = B.voices(s), r = _bk.apply(this, arguments);
+  for (const h of spoke) if (!B.houseVoice(s, h)) { const id = B.lodge(s, h), p = id && headOf(s, h); if (id && B.news) B.news(s, `${p.name} of House ${C.HOUSES[h].name} has gone to live at ${C.HOLDINGS[id].name.replace(/^the /, "the ")}, where the lord still stands up for ${p.sex === "f" ? "her" : "him"}.`); }
+  return r;
 };
 const _mig = B.migrate; B.migrate = function (s) { const r = _mig ? _mig.apply(this, arguments) : undefined; B.mendStanding(s); return r; };
 B.standText = (s, h) => ({ free: "", sworn: "Sworn to you", scattered: "Its lords kneel; nobody speaks for it", gone: "No lands" })[B.houseStand(s, h)];

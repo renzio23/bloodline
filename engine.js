@@ -223,7 +223,7 @@ function afterPending(s) {
 }
 /* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
    back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
-const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "hr_rival"]);
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "st_petition", "st_hierarch", "st_heavy", "kw_kneel", "lord_turned", "hr_rival"]);
 const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
 const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
 function waits(s, q) {
@@ -1356,8 +1356,8 @@ function resolveRound(s, b, choice) {
   let mY = 1, mT = 1; const notes = [];
   if (r === 2 && !b.turnChecked) {
     b.turnChecked = 1; b.turned = b.turned || [];
-    for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn * (BL.turnMult ? BL.turnMult(s) : 1))) {
-      b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.morale.you -= 15;
+    if (!b.gloam) for (const u of b.you.units.slice()) if (u.ally && u.turn && chance(s, u.turn * (BL.turnMult ? BL.turnMult(s) : 1))) {
+      b.you.units = b.you.units.filter(x => x !== u); b.them.units.push({ ...u, ally: 0, vet: 1 }); b.turned.push(u.from); b.turnMen = (b.turnMen || 0) + u.men; b.morale.you -= 15;
       notes.push(`${u.name} turn their spears on you!`);
     }
   }
@@ -1466,7 +1466,7 @@ function endBattle(s, b, res, pursue) {
   finishBattle(s, b);
 }
 function finishBattle(s, b) {
-  const dT = b.start.them - sumMen(b.them), won = b.result === "won", c = b.contract;
+  const dT = Math.max(0, b.start.them + (b.turnMen || 0) - sumMen(b.them)), won = b.result === "won", c = b.contract;
   if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);
   if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.9: fighting well under a lord's banner counts toward knighthood
   // apply losses to companies
@@ -1497,7 +1497,7 @@ function finishBattle(s, b) {
     if (c && c.deed && BL.deedReward) { const service=BL.royalService(s,c);if(service)lines.push(service); const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
     if (b.start.them >= 200) s.flags.bigWin = 1;   // v2.8.13: 300 -> 200
     // prisoners
-    const pris = HH ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
+    const pris = HH || b.soulless ? 0 : Math.round(sumMen(b.them) * (b.pursued ? 0.1 : 0.05));
     if (pris > 0) {
       const pn = `${fmt(pris)} prisoner${pris === 1 ? "" : "s"}`;
       if (s.orders.prisoners === "ransom") lines.push(`Ransomed ${pn}. ${gain(s, { gold: pris * 2 })}.`);
@@ -1544,7 +1544,7 @@ function finishBattle(s, b) {
 }
 function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
-    start: b.start, end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
+    start: b.start, ...(b.turnMen ? { turnMen: b.turnMen } : {}), end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
     you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null,
     night: b.hollowHost || b.terrain === "hollow" || (b.war && /hollow|dark|gloam|threat/i.test(b.war.kind || "")) || /Gloam|Hollow|the grey/.test(b.name || "") ? 1 : 0 });   // v2.8.18: the Night page's battles
   if (s.battles.length > 40) s.battles.shift();
@@ -1859,7 +1859,7 @@ const H = {
   C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
   fight(s, key, scale, intro, ev, data) {
     // v5.7.0: a child doesn't duel grown men (seen: a lord of eight answering an insult at dawn): the best sword in the house goes instead, and it's settled at once
-    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}) }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
+    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}), who: f.who }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
     startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: !(data && data.unseen), flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),

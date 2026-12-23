@@ -95,7 +95,10 @@ BL.factionPower = factionPower;
 BL.factionDemand = (s, F) => { const D = C.FACTIONS[F.kind].demand; return typeof D === "function" ? D(F.kind === "claimant" ? BL.kidById(s, F.kid) || { name: "your child" } : F.h) : D; };
 function factionsSeason(s) {
   const D = s.dep, R = s.realm;
+  for (const F of D.factions.slice()) if (gotIt(s, F)) { const who = LORD(s, F.leader), n = C.FACTIONS[F.kind].name; grantFaction(s, F, 1); say(s, `${cap(n)} has stopped meeting. ${who ? who.name : "Its leader"} got what ${who ? he(who) : "they"} wanted, and has gone home to be difficult about something else. Its lords think better of you.`); plog(s, `${cap(n)} got what it wanted.`); }   // v6.0.0: they notice when you do it before they ask
+  const were = D.factions.slice();
   D.factions = D.factions.filter(F => { F.members = F.members.filter(id => LORD(s, id) && (disc(s, LORD(s, id)) || F.leader === id && !calm(s, LORD(s, id)))); return F.members.length >= 2 && F.members.includes(F.leader); });
+  for (const F of were) if (!D.factions.includes(F)) { say(s, `${cap(C.FACTIONS[F.kind].name)} has come to nothing. There weren't enough of them left who were angry.`); plog(s, `${cap(C.FACTIONS[F.kind].name)} came to nothing.`); }
   const unhappy = BL.sworn(s).filter(id => disc(s, LORD(s, id)) && !D.factions.some(F => F.members.includes(id)));
   if (unhappy.length >= 2 && D.factions.length < 2 && chance(s, 0.12)) {
     const kinds = [];
@@ -108,7 +111,7 @@ function factionsSeason(s) {
     const kind = pick(s, kinds.filter(k => !D.factions.some(F => F.kind === k)).concat([]) || kinds);
     if (kind && !D.factions.some(F => F.kind === kind)) {
       const leader = unhappy.slice().sort((a, b) => (LORD(s, b).traits.includes("ambitious") ? 30 : 0) + R.hold[b].levy / 100 - (LORD(s, a).traits.includes("ambitious") ? 30 : 0) - R.hold[a].levy / 100)[0];
-      const F = { id: nid(s), kind, leader, members: unhappy.slice(0, 4), since: s.turn, h: kind === "war" || kind === "peace" ? wars[0].h : null, kid: kind === "claimant" ? rival.id : null, warned: 0 };
+      const F = { id: nid(s), kind, leader, members: unhappy.slice(0, 4), since: s.turn, law: `${R.laws.tax}|${R.laws.levy}`, h: kind === "war" || kind === "peace" ? wars[0].h : null, kid: kind === "claimant" ? rival.id : null, warned: 0 };
       D.factions.push(F); D.st.factions++; plog(s, `${cap(C.FACTIONS[kind].name)} has formed around ${LORD(s, leader).name}.`);
     }
   }
@@ -120,12 +123,21 @@ function factionsSeason(s) {
 }
 BL.factionById = (s, id) => s.dep && s.dep.factions.find(F => F.id === +id);
 BL.factionsKnown = s => !!(s.court && s.court.seats.spymaster) || (s.hero.mind >= 0 && BL.mindRank && BL.mindRank(s) >= 0);
-function grantFaction(s, F) {
+// done already, by your own hand, since they began to meet
+function gotIt(s, F) {
+  const R = s.realm, W = F.h && R.houses[F.h];
+  if (F.kind === "liberty") return R.laws.tax === "low" && R.laws.levy !== "heavy" && F.law !== `${R.laws.tax}|${R.laws.levy}`;
+  if (F.kind === "war") return !!(W && W.war); if (F.kind === "peace") return !!W && !W.war;
+  return F.kind === "claimant" && !!(BL.heir && BL.heir(s) && BL.heir(s).id === F.kid);
+}
+function grantFaction(s, F, done) {
   const R = s.realm, D = s.dep;
+  if (!done) {
   if (F.kind === "liberty") { R.laws.tax = ["high", "crushing"].includes(R.laws.tax) ? "normal" : "low"; if (R.laws.levy === "heavy") R.laws.levy = "normal"; }
   if (F.kind === "war" && houseFree(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1, { k: "lords" });
   if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { BL.endWar(R.houses[F.h]); R.houses[F.h].truce = s.turn + 8; }
   if (F.kind === "claimant" && BL.kidById(s, F.kid)) BL.nameHeir(s, F.kid);
+  }
   for (const id of F.members) { const L = LORD(s, id); if (L) { L.op = clamp(L.op + 15, 0, 100); L.grudge = 0; } }
   D.factions = D.factions.filter(x => x !== F); D.st.granted++;
 }
@@ -340,7 +352,7 @@ BL.routeCost = (s, k) => isLordKey(k) ? Math.round(80 + s.realm.hold[k.slice(2)]
 BL.routeIncome = (s, k) => isLordKey(k) ? Math.round(Math.min(160, 25 + s.realm.hold[k.slice(2)].levy * 0.03) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1)) : _ri(s, k);
 BL.routeTargets = s => { const P = BL.myProvs(s), out = [];
   if (BL.greatTrade(s)) for (const h of Object.keys(C.HOUSES)) if (houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]) out.push(h);
-  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headAt(s, h) === id)) out.push(lordKey(id));
+  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headSits(s, h) === id)) out.push(lordKey(id));
   return out; };
 BL.openRoute = function (s, h) {
   initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds or speaks for a province.";
@@ -594,10 +606,11 @@ ev({ id: "wall_redline", valid: s => !!WW(s), title: s => `${WW(s).name} can't s
     { t: "Release them", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w); addRival(s2, { name: w.name, sex: w.sex, from: "wall", knows: w.knows, grudge: 25 }); return `${w.name} goes with your leave. ${h.gain(s2, { renown: -2 })}.`; } }]; } });
 const RV = s => BL.rivalById(s, arg(s));
 ev({ id: "rival_back", valid: s => !!(RV(s) && !RV(s).done), title: s => `${RV(s).name} is back`,
-  text: s => { const r = RV(s), was = `${r.name}, who ${C.RIVAL_FROM[r.from] || "left"} ${Math.round((s.turn - r.at) / 4)} years ago,`;
+  text: s => { const r = RV(s), met = s.rn && s.rn.who && s.rn.who[r.name] != null, was = `${r.name}, who ${C.RIVAL_FROM[r.from] || "left"} ${Math.round((s.turn - r.at) / 4)} years ago${met ? " and has sat in a room with you since" : ""},`;
     return r.as === "sword" ? `${was} comes back with a company of sellswords at ${pick(s, ["Redford", "the Greywood", "the edge of your lands"])}, and a grudge. They're burning farms and waiting for you.` :
       r.as === "house" ? `${was} sits at the right hand of House ${HN(r.house)} now, and pours poison in their ear about you.` :
       r.as === "church" ? `${was} has taken the Church's grey and rides with the witchfinders. ${cap(he(r))} tells anyone who'll listen what ${he(r)} saw in your service.` :
+      met ? `${r.name} is at your gate again, on foot, in the same coat. "I went away and thought about it," ${he(r)} says. "I'd sooner be in there with you than out here with me. Let me serve you again."` :
       `${was} comes to your gate thinner and older, on foot, and kneels. "I was wrong," ${he(r)} says. "Let me serve you again."`; },
   choices: s => { const r = RV(s), done = () => { r.done = 1; s.dep.st.back++; };
     if (r.as === "sword") return [{ t: "Ride out and finish it", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2, h) { done(); const n = Math.max(60, Math.round(BL.men(s2) * h.rf(s2, 0.35, 0.6))); h.battle(s2, { name: `${r.name}'s return`, place: "redford", att: "them", enemy: h.enemy(s2, "raiders", n), enemyName: `${r.name}'s sellswords`, chain: "event", intro: `${r.name} waits for you with ${fmt(n)} hired swords.` }); return "You ride out."; } },

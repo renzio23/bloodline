@@ -231,7 +231,7 @@ BL.takeWard = function (s, hid) {
   const L = r.lord, sex = chance(s, 0.5) ? "f" : "m";
   const w = { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${L.house}`, sex, from: hid, since: s.turn, hostage: L.op < 40 || !!L.kneeled };
   s.dyn.wards.push(w); L.op = clamp(L.op + (w.hostage ? -6 : 6), 0, 100);
-  return w.hostage ? `${L.name} sends ${w.name} to your hall, under protest. A hostage, whatever anyone calls it. ${cap(L.name.split(" ")[0])}'s house won't rise while you hold them.` : `${L.name} sends ${w.name} to be raised at your court, and is proud of it.`;
+  return w.hostage ? `${L.name} sends ${w.name} to your hall, under protest. A hostage, whatever anyone calls it. The ${L.house} family won't rise while you hold them.` : `${L.name} sends ${w.name} to be raised at your court, and is proud of it.`;
 };
 BL.returnWard = function (s, id) {
   const w = s.dyn.wards.find(x => x.id === +id); if (!w) return "";
