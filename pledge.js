@@ -38,6 +38,8 @@ B.gcSees = function (s, h) { const w = W(s, h), n = B.belief(s, h), op = w.op, w
 const n0 = (s, h) => headN(s, h);
 const together = s => (Z0(s).next || []).filter(p => p.st !== "no").length >= 2 && B.gcOpen(s) ? 1 : 0;
 const score = (s, h) => { const v = B.gcSees(s, h); return v.belief + v.will + together(s) + (last(s, h) === "came" ? 1 : 0); };
+// v7.0.0: is it near enough to stop you for? A promise can be for a tide twenty years off, and Home said "Something's coming" all that time. The North page keeps it
+B.gcNear = s => { const D = s.dark; return !!(D && B.gcOn(s) && (B.gloamActive(s) || D.risen || B.gcOpen(s) || s.gc && (s.gc.next || []).length && (D.at && s.turn >= D.at - 4 || s.gc.at != null && s.turn <= s.gc.at))); };
 B.gcOpen = s => Z0(s).to != null && s.turn <= Z0(s).to;
 const bladeOf = (s, h) => { const b = s.crown && s.crown.blades || {}; return Object.keys(b).find(k => C.BLADES[k] && !C.BLADES[k].cut && C.HOLDINGS[b[k].at] && hold(s, b[k].at).liege === h) || null; };
 const OWN = { aurel: "bread", talbrook: "roof", skarde: "ships", vael: "roof", orrin: "wall" };

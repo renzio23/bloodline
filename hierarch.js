@@ -42,6 +42,7 @@ const KINDS = Object.keys(C.HIER);
 function H(s) { return s.hier || (s.hier = { name: "Anselm", sex: "m", age: 61, k: "builder", since: s.turn, at: s.turn, owes: 0, gave: [], past: [] }); }
 B.hier = s => s.hier || { name: "Anselm", sex: "m", age: 61, k: "builder", since: 0, owes: 0, gave: [], past: [] };
 B.hierarch = s => `Hierarch ${B.hier(s).name}`; B.hierHe = s => he(B.hier(s)); B.hierHis = s => his(B.hier(s)); B.hierHim = s => him(B.hier(s));
+B.hierCrown = s => (s.title >= 6 ? "" : "It won't crown anyone it distrusts (below 0). ") + "Suspicion, infamy and banning witch trials sour it; gifts sweeten it.";
 B.hierLine = s => { const h = B.hier(s), W = C.HIER[h.k]; return `${B.hierarch(s)}, ${h.age}: ${W.is}. ${W.known}`; };
 
 /* ================= what they want ================= */

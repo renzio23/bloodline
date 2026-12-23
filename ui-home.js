@@ -10,7 +10,8 @@ function tabHome(s) {
   let house = "", rep = "";
   // v2.7.0 (Renzio, UI redesign): "Needs you" first: one card per thing that wants you, each one line and one button
   const lands = homeAlerts(s);
-  let h = homeView(s) + needsYou(s, lands);
+  const wants = needsYou(s, lands), many = (wants.match(/class="card need/g) || []).length > 3;   // v7.0.0: with four things waiting, the room gives way a little and the chapter waits in the Chronicle
+  let h = homeView(s, many) + wants;
   h += asksCard(s);
   if (s.siege) h += siegeCard(s);
   const letters=BL.sealChoices(s),letter=letters[0],urgent=letter&&!/^(ruin|teach|road|wardship|colours|duty|table:|endow|release|store)/.test(letter.key);
@@ -35,7 +36,7 @@ function tabHome(s) {
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
   h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
-  h += seasonCard(s) + ((h.match(/class="card need/g) || []).length > 3 ? "" : chapLine(s));   // v7.0.0: with four things waiting for you, the chapter can wait in the Chronicle
+  h += seasonCard(s) + (many ? "" : chapLine(s, (wants.match(/class="card need/g) || []).length + (urgent ? 1 : 0) > 2));
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
   // your numbers, in a card that starts folded (the stores are in the top bar now)
   V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0; if (V.cardOpen["home//Your story begins"] === undefined) V.cardOpen["home//Your story begins"] = 0;
@@ -47,9 +48,9 @@ function homeSays(s, f) {   // one line under the name: grief first, then who's 
   const D = BLF.grief(s), n = BL.hearth && BL.hearth(s) ? BL.callers(s).length : 0; if (D && D.ago < 2) return `${D.n.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0]} died ${D.ago ? "last season" : "this season"}`; if (n) return n === 1 ? "Somebody's waiting for a word" : `${n} people are waiting for a word`; if (f.k === "road") return ""; if (f.dark) return "They keep the shutters closed"; return BL.hearth && BL.hearth(s) && !BL.eveningWhy(s) ? "The evening's free" : cap1(BLF.COMFORT[f.w]);
 }
 const roomPic = (s, f, name) => PT.slot("home", f, { w: 390, h: 162, alt: woodcut(s, s.title >= 4 ? BL.seatOf(s) : null), label: `${name}: ${BLF.COMFORT[f.w]}, ${C.SEASONS[f.se].toLowerCase()} outside${f.m ? ", and in mourning" : ""}` });
-function homeView(s) {
+function homeView(s, low) {
   let f; try { f = homeFacts(s); } catch (e) { console.error(e); return ""; } const nm = BLF.homeName(s, f), H = BL.hearth && BL.hearth(s), n = (BL.chest ? BL.chest(s) : []).length;
-  return `<div class="room">${roomPic(s, f, nm)}<button class="room-in" data-a="sheet" data-s="${H ? "hearth" : "chest"}"><b>${esc(nm)}</b><span>${esc(homeSays(s, f))}</span></button><button class="room-chest" data-a="sheet" data-s="chest" aria-label="The chest${n ? `, with ${n} thing${n === 1 ? "" : "s"} in it` : ""}"></button></div>`;
+  return `<div class="room${low ? " low" : ""}">${roomPic(s, f, nm)}<button class="room-in" data-a="sheet" data-s="${H ? "hearth" : "chest"}"><b>${esc(nm)}</b><span>${esc(homeSays(s, f))}</span></button><button class="room-chest" data-a="sheet" data-s="chest" aria-label="The chest${n ? `, with ${n} thing${n === 1 ? "" : "s"} in it` : ""}"></button></div>`;
 }
 /* the chest, open. A tap on a thing says whose it was */
 function sheetChest(s) {
@@ -363,7 +364,7 @@ function sheetLegend(s) {
 // v6.0.0: before you've land of your own, the empty keep is one of the things you can do with a season
 // v6.0.0: what a crowned head can do that a sellsword can't, at the top of the season
 function wordBtn(s) { if (s.siege || !BL.reignOpen || !BL.reignOpen(s)) return ""; const W = BL.reignWords(s), D = BL.reignComing(s)[0], said = BL.reignSaid(s); if (!W.length && !D) return "";
-  return `<button class="btn" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${said ? (D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "Said, for this season") : `${W.slice(0, 2).map(w => esc(w.t)).join(" · ")}${W.length > 2 ? ` · ${W.length - 2} more` : ""}`}</span></button>`; }
+  return `<button class="btn" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${said ? (D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "Said, for this season") : `${W.slice(0, 2).map(w => esc(w.t)).join(" · ")}${W.length > 2 ? ` · ${W.length - 2} more` : ""}`}</span></button>`; }
 // v6.0.0: your own house: who's waiting for a word, and an evening that's yours
 // v6.0.0: what's on this season, if anything
 function listsTile(s) { if (!BL.listsOn || s.siege) return ""; const c = BL.listsOn(s), o = s.ty && s.ty.own; if (!c && s.title < 4 && !BL.listsRec(s)) return ""; return `<button class="tile grpt${c && !c.why ? "" : " no"}" data-a="sheet" data-s="lists"><b>${esc(c ? c.name.replace(/^House /, "") : "The lists")}</b><i class="dim">${c ? c.why ? esc(c.why.replace(/\.$/, "")) : "this season" : o ? `yours, every ${C.SEASONS[o.se].toLowerCase()}` : s.title >= 4 ? "hold one" : "nothing on"}</i></button>`; }
@@ -386,12 +387,12 @@ function needsYou(s, lands) {
   // one card for every war: the house most worth ending first (the weariest... no: the strongest), the rest in its line
   const wars = s.title >= 4 && s.realm ? BL.atWar(s).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a)) : [];
   if (wars.length) { const k = wars[0], W = s.realm.houses[k], wy = W.weary || 0, cost = BL.whitePeace(s,k)?.cost ?? BL.peaceCost(s, k);
-    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Strongest: ` : BL.warWhy(s, k).k === "old" ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
+    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Strongest: ` : BL.warWhy(s, k).k === "old" || C2.length + (/class="card need/.test(lands) ? 1 : 0) > 1 ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
   // v6.0.0: what's coming, and who's said they'd stand there. It used to take a trip to the Realm page to find out that there was a war on
-  else if (D && BL.gcOn && BL.gcOn(s) && (BL.gloamActive(s) || D.risen || s.gc && (s.gc.next || []).length || BL.gcOpen(s))) { const L = BL.gcList(s), n = k => L.filter(p => p.st === k).length, act = BL.gloamActive(s), nx = act && BL.gcNext(s);
+  else if (D && BL.gcNear && BL.gcNear(s)) { const L = BL.gcList(s), n = k => L.filter(p => p.st === k).length, act = BL.gloamActive(s), nx = act && BL.gcNext(s);
     card(act ? "warn" : "", act ? `${esc(C.DARK_NAME.charAt(0).toUpperCase() + C.DARK_NAME.slice(1))}: ${fmt(D.host)} left` : BL.gcOpen(s) ? "They're all here until the season's out" : "Something's coming", `${act ? `${fmt(D.host0 || D.host)} came. ${nx ? `It's turning towards ${esc(HNm(nx))}. ` : ""}` : ""}${L.length ? [n("here") && `${n("here")} came`, n("road") && `${n("road")} on the road`, n("word") && `${n("word")} promised`, n("no") && `${n("no")} not coming`].filter(Boolean).join(" · ") : "Nobody's promised you anything"}`, `<button class="go" data-a="sheet" data-s="table">Who's coming</button>`); }
   // v2.8.25 (polish; 4 in 20 sim lines ended with an old ruler and no heir, unwarned): no heir and getting on says so
   if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 && !(BL.nextInLine && BL.nextInLine(s)) ? "bad" : "warn", BL.nextInLine && BL.nextInLine(s) ? "No child of your own" : "No heir", `You're ${s.hero.age}. ${(n => n ? `You have no child to follow you. If you die, your ${n.sex === "f" ? "sister" : "brother"} ${esc(n.name)} takes the seat${n.out ? `, back from ${n.married && n.married.house && C.HOUSES[n.married.house] ? `House ${esc(C.HOUSES[n.married.house].name)}` : "another house"}` : ""}.` : "If you die with no child to follow you, the line ends.")(BL.nextInLine && BL.nextInLine(s))}`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);

@@ -12,13 +12,14 @@ root.BLRISE = 1;
 // v6.0.0: a shield counts for what it stops too (measured with tools/threatsim.js: it wins 2 more fights in 100, and used to read as four points weaker)
 BL.strength = s => Math.round(Math.sqrt(Math.max(1, BL.swordPow(s)) * Math.max(1, BL.maxHp(s))) * 2 * (BL.shieldOn && BL.shieldOn(s) ? 1.08 : 1));
 const great = c => !c.sov && C.CREATURES[c.key] && (c.pw || C.CREATURES[c.key].power) >= 50;   // a great beast (a wyvern, not a wolf pack)
-const snap = s => ({ sw: BL.swordRank(s), nr: BL.artRank(s), title: s.title, dk: (s.hollow && s.hollow.deathknight) || 0,
+// who (v7.0.0): which ruler this is about. An heir starts with her own ranks, not her father's unread ones ("Sword: A, from A to A")
+const snap = s => ({ who: ((s.dyn || {}).rulers || []).length, sw: BL.swordRank(s), nr: BL.artRank(s), title: s.title, dk: (s.hollow && s.hollow.deathknight) || 0,
   cre: (s.hollow && s.hollow.creatures || []).filter(great).length, sov: (s.hollow && s.hollow.creatures || []).filter(c => c.sov).length });
 const R = () => C.RANKS;
 BL.ariseCheck = function (s) {
   if (!s || s.dead || !s.hero) return;
   const now = snap(s), A = s.ar;
-  if (!A) { s.ar = Object.assign(now, { str: [BL.strength(s)] }); s.arise = []; return; }   // old saves and new lives start quiet
+  if (!A || A.who != null && A.who !== now.who) { s.ar = Object.assign(now, { str: [BL.strength(s)] }); s.arise = []; return; }   // old saves and new lives start quiet
   const Q = s.arise = s.arise || [], str = BL.strength(s), last = A.str[A.str.length - 1] || str;
   const add = (kind, title, line, from, to) => { if (kind === "sword" || kind === "necro") { const i = Q.findIndex(q => q.kind === kind); if (i >= 0) { from = Q[i].from; Q.splice(i, 1); } }   // v5.6.0: two ranks before you look are one card, not the same line twice
     Q.push({ kind, title, line, from, to, at: s.turn, str0: last, str }); };

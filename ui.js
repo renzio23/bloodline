@@ -553,7 +553,7 @@ function meterTiers(s, tier, cut) {   // cut (v7.0.0): Home leaves suspicion to 
   const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
   if (s.title >= 4 && BL.pop(s)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
   if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
-  if (s.origin && (!s.title || s.suspicion >= 20 || s.crown && s.crown.revealed || cut !== 1)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
+  if (s.origin && (!s.title || s.suspicion >= 20 || s.crown && s.crown.revealed || cut !== 1)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", cut === 1 && c.length > 1 ? `${Math.round(s.suspicion)}%` : `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
   return c.join("");
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
@@ -615,10 +615,11 @@ function rungChips(s, a) {
   if (!RUNG[a.id] || !RUNG[a.id].includes(s.title)) return ""; const tp = BL.titleProgress(s); if (!tp.next || !tp.reqs.length) return "";
   return `<div class="row" style="margin:6px 0 2px">${s.title === 0 ? `<span class="tiny dim" style="flex-basis:100%">First, a company of your own:</span>` : ""}${tp.reqs.map((r, i) => `<button class="chip ${r.ok ? "ok" : "no"}" data-a="reqhow" data-i="${i}">${r.ok ? "✓" : "·"} ${esc(r.t)} <b>${esc(r.v)}</b></button>`).join("")}</div>`;
 }
-function chapLine(s) {
+function chapLine(s, slim) {   // slim (v7.0.0): one line, for a season when other things want you
   const c = s.chap && s.chap.cur; if (!c || !BL.chapPinned) return "";
   const a = BL.chapPinned(s);
   const next = BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide";   // v7.0.0: the card is the button; what a chapter's for is in the Chronicle
+  if (slim && a && !next) return `<div class="card chapline slim" data-chap="${c.n}"><button data-a="tab" data-t="chron"><span class="hrow small"><span class="tiny dim">Chapter ${c.n}</span><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)} ›</span></span></button></div>`;
   return `<div class="card chapline" data-chap="${c.n}"><button data-a="tab" data-t="chron"><span class="tiny dim">Chapter ${c.n} · ${esc(c.name)} ›</span>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<span class="small" style="display:block;margin:4px 0 0">Every ambition of this chapter is done.</span>`}${next ? `<span class="small gold" style="display:block">The next chapter opens when this season ends.</span>` : ""}</button></div>`;
 }
 // v5.4.0: the small book with the lock. What the Chronicle says, and what happened, and who knows
