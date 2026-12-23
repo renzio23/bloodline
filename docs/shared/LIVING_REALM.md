@@ -44,15 +44,15 @@ Principle: **power does the deed, people decide what it means.** Protect the one
 - [x] B10 No suspicion without plausible evidence, a witness or a discovery. Raising the dead after a battle no longer always has a witness. A public deed can be honoured without showing how it was done; masks and anonymous help still work. Concealed, witnessed and found out later are each tested alone · *`traces.js`: seen, unseen, found later, each tested alone; fights with nobody watching no longer count as witnessed*
 - [x] B11 The Founder: an empty lordless place, its first people chosen, one real threat beaten (by ordinary or other means), named, and held lawfully. Short. Its founding is remembered for generations. No upkeep chores, no new keeps on the map · *the chimneys: 3 kinds of settler, 6 ways past the riders, 4 names, 3 first buildings; `land_day` years later*
 - [x] B12 Shown: at least three different roads to Lord, one of them a life with no major battle; Lord still near season 28 under comparable play; old saves and favourites unharmed · *12 lives on each road alone: marriage 12 of 12 (median season 30), a village 11 (24), a keep asked for 11 (24), tournaments 9 (22), a debt 10 (26), war 10 (28), anything without magic 11 (26). Nine of 12 became lords with no fight over 150 men (28)*
-- [ ] C5 Powers used where they fit in kingship, royal authority and relationships
+- [x] C5 Powers used where they fit in kingship, royal authority and relationships
 - [ ] D7 Tournaments lead to patrons and land; founded homes remember their beginnings; powers reach into personal life where it means something
 - [ ] E8 Bargains, domination, secrecy, the Envoy and other powers touch pledges and the Gloam campaign by their known rules; no automatic punishment, and loyal service still counts
 
 ## C. The first eight seasons as king
-- [ ] C1 A coronation changes at once what can be started: people of standing, old rivals, companions, family, northern contacts; authority and outstanding promises shown in existing screens
-- [ ] C2 Power used for pleasure, loyalty and policy (raise a companion, settle a feud, recognise an heir, reward an ally, ask for a visit); at least one brings an answer from somebody whose life changed
-- [ ] C3 An early way to prepare the North, if the character knows enough
-- [ ] C4 Feared, beloved and borrowed crowns play differently; voluntary acts have visible things coming; no permanent queue
+- [x] C1 A coronation changes at once what can be started: people of standing, old rivals, companions, family, northern contacts; authority and outstanding promises shown in existing screens
+- [x] C2 Power used for pleasure, loyalty and policy (raise a companion, settle a feud, recognise an heir, reward an ally, ask for a visit); at least one brings an answer from somebody whose life changed
+- [x] C3 An early way to prepare the North, if the character knows enough
+- [x] C4 Feared, beloved and borrowed crowns play differently; voluntary acts have visible things coming; no permanent queue
 
 **GATE 1 (after C) and GATE 2 (after E).** Five kings (beloved, feared, lent crown, conqueror, peaceful rise), eight seasons each, on the phone screen, with player knowledge and nothing switched off. Per season: what was wanted, chosen, changed, why the season ended. **Fail:** more than two empty seasons in any eight, or reigns that are interchangeable; an interruption doesn't rescue an empty season. Fix, replay, recheck the others; no D until gate 1 passes. The reviewer must not be the builder; if none is available, say "self-review" and leave independent review open as a release blocker. Logs: `docs/shared/GATES.md`.
 

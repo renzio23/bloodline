@@ -96,13 +96,25 @@ const strLine = s => { const t = BL.threat(s); return t ? `${t.by ? `You're ${s.
 ev({ id: "thr_appear", valid: s => !!TH(s).cur, title: s => C.THREATS[TH(s).cur.id].name,
   text: s => `${C.THREATS[TH(s).cur.id].intro} ${strLine(s)}`,
   choices: [{ t: "I'll deal with this", hint: "Face them when you're ready: on Home, or in the Chronicle's chapter card.", go(s) { return `${cap(C.THREATS[TH(s).cur.id].name)} is ${C.THREATS[TH(s).cur.id].who}. Every two years you leave this be, it costs you something.`; } }] });
+const crownHunt = s => { const c = TH(s).cur; return !!(c && s.title >= 6 && s.crown && s.crown.house === "you" && !C.THREATS[c.id].foe.undead && !C.THREATS[c.id].foe.beast && c.id !== "crusade" && c.id !== "wfgeneral"); }, huntCost = s => Math.max(3000, Math.min(12000, Math.round(s.gold * 0.08 / 100) * 100));
+const fightIt = (s, h) => { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); };
+const huntOut = (s, id, how) => { const T = TH(s), D = C.THREATS[id]; T.beaten.push(id); if (T.cur && T.cur.id === id) T.cur = null; X.chron(s, `${cap(D.name)}, ${D.who}, was taken at a ferry by eleven men and a customs clerk, and ${how}.`, true); };
+ev({ id: "thr_taken", valid: s => !!(TH(s).cur && TH(s).cur.id === s.evArg[0] || s.pending && s.pending.id === "thr_taken"), title: "At a ferry",
+  text: s => { const D = C.THREATS[s.evArg[0]]; return `It takes nineteen days. ${cap(D.name)} tries to cross at the Dustford ferry, behind a cart of turnips, and a customs clerk asks what's in the cart.\n\nHe's brought in with his hands tied. He looks about, at the hall and all the people in it, and then at you. "I thought you'd come yourself," he says.`; },
+  choices: [
+    { t: "\"I've got people for that\"", hint: "The rope. Your lords expect it. Some of the crowd wanted a fight.", go(s, h) { huntOut(s, s.evArg[0], "hanged"); for (const id of BL.sworn(s)) { const l = s.realm.hold[id].lord; if (l) l.op = clamp(l.op + 2, 0, 100); } return `It's done by noon, in the rain, and most people have gone in by then. Your lords think it was very sensible. ${h.gain(s, { renown: 4 })}.`; } },
+    { t: "Put him on a boat", hint: "No blood. Your people will like it. Your lords won't say anything.", go(s, h) { huntOut(s, s.evArg[0], "put on a boat"); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100); return `He's given a coat and a week's bread. "It's a good coat," he says, as if that's the worst part. The boat goes out on the evening tide. ${h.gain(s, { renown: 6 })}.`; } },
+    { t: "Untie him, and find two swords", hint: s => { const t = BL.threat(s); return t ? `A real fight, in front of everybody: about ${t.odds}% to win. You've paid for the other thing already.` : "A real fight."; }, go(s, h) { fightIt(s, h); return "Somebody goes to find the swords. It takes a while, because nobody wants to be the one who found them."; } }] });
 ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s).cur.id].name}`,
   text: s => `${strLine(s)} ${BL.minor(s) ? "Whoever goes may not come back in one piece." : "This is a real fight: if you lose, you may die. You can still run or yield once it starts."}`,
   choices: [
     { t: "Fight", hint: s => { const t = BL.threat(s); return t.by ? `${t.word}: ${t.by} goes, about ${t.odds}% to win. Beaten, that's three seasons in bed.` : `${t.word}: about ${t.odds}% to win, about ${Math.max(1, Math.round((100 - t.odds) / 2))}% you die. Less if you run or yield when it turns.`; },
-      go(s, h) { const c = TH(s).cur; h.fight(s, "thr_" + c.id, BL.threatScale(s, c.id), `${cap(C.THREATS[c.id].name)} comes for you.`, "thr_face", { risk: 0.5, warned: 1, thr: c.id, you: BL.strength(s), them: BL.threat(s).them }); return BL.minor(s) ? "" : "Then it's now."; } },
+      go(s, h) { fightIt(s, h); return BL.minor(s) ? "" : "Then it's now."; } },
     { t: "Pay them to go quiet", show: s => !C.THREATS[TH(s).cur.id].foe.undead, hint: s => `${fmt(g(s, 20))} gold: three years without them pressing you. They don't go away.`, req: s => s.gold < g(s, 20) ? "Not enough gold." : null,
       go(s) { s.gold -= g(s, 20); const c = TH(s).cur; c.left = s.turn + 12; c.nx = s.turn + 12; return `The gold buys silence, for now. ${cap(C.THREATS[c.id].name)} will be back.`; } },
+    // v6.0.0: a crown has other ways of dealing with one man. It costs what a war costs, and nobody sings about it
+    { t: s => `Send for ${C.THREATS[TH(s).cur.id].name}, with the realm behind it`, show: s => crownHunt(s), hint: s => `${fmt(huntCost(s))} gold. Every road watched and every lord's men out. No fight, and no glory.`, req: s => s.gold < huntCost(s) ? "Not enough gold." : null,
+      go(s) { s.gold -= huntCost(s); X.then(s, "thr_taken:" + TH(s).cur.id); return "You sign it. It's one sheet of paper. By the end of the week there are men on every bridge from Wolfgap to the sea."; } },
     { t: "Not yet", go(s) { return "You'll be stronger. You have to be."; } }],
   after(s, h, r, d) {
     const id = d.thr, D = C.THREATS[id], T = TH(s);

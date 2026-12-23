@@ -202,7 +202,7 @@ B.raiseStone = function (s, id) {
   r.lord.op = clamp((r.lord.op || 0) + (r.liege === "you" ? 18 : 25), 0, 100); if (C.HOUSES[r.liege]) s.realm.houses[r.liege].op = clamp(s.realm.houses[r.liege].op + 6, -100, 100);
   r.stone = { by: s.hero.name, house: s.house ? s.house.name : bare(B.heroName(s)), date: B.date(s) };
   chron(s, `Rebuilt ${hm(id)} for ${r.lord.name}.`, true);
-  return `Carts of timber and lime go to ${hm(id)}, and nobody there can think why. Over the new gate the masons cut your name. People will read it long after you're gone.`;
+  return `Carts of timber and lime go to ${hm(id)}, and the first of them gets there before anybody has decided which gate to let it in at. Over the new gate the masons cut your name. People will read it long after you're gone.`;
 };
 // Men are slow to die on a wall that you built. And a pledged keep knows whose it is.
 const _def = B.defenders;

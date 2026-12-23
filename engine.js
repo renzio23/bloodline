@@ -815,7 +815,7 @@ function endFight(s, f, result, lastHit = 0) {
     f.log.push("You go down, but you live. A wound that will need time.");
     if (BL.markScar) BL.markScar(s, f.foe.name, f.ctx.at || "");   // v5.4.0: scars with a cause
   }
-  if (result === "won") { s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
+  if (result === "won") { s.hero.hp = Math.max(1, s.hero.hp); s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
   // v1.3.7 (Renzio): in a dungeon your dead stay with you, wounds and all, until they fall or you climb out
   const g = f.ctx.kind === "dungeon" ? s.stack[s.stack.length - 1] : null;
   if (g && g.type === "dungeon") g.band = null;
@@ -1116,7 +1116,7 @@ function makeContract(s, kind, men, i, n) {
 function enemyLordName(s) {
   if (!s.realm) return pick(s, C.NAMES.enemyLord);
   const K = BL.start(s), provs = K.prov === "kess" ? ["winter", "spine", "dusk"] : C.PROVINCES[K.prov].adj.filter(p => C.PROVINCES[p].house !== K.house);
-  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you");
+  const ids = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].lord && provs.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].liege !== "you" && !(BL.houseSworn && BL.houseSworn(s, s.realm.hold[id].liege)));   // v6.0.0: nor a house that has knelt
   return ids.length ? s.realm.hold[pick(s, ids)].lord.name : pick(s, C.NAMES.enemyLord);
 }
 function runContract(s, c, led, share) {
@@ -1480,6 +1480,7 @@ function finishBattle(s, b) {
   }
   s.companies = s.companies.filter(x => x.men > 0);
   const dY = Math.max(0, b.start.you - sumMen(b.you));
+  const ownGone = b => b.you.units.filter(u => !u.ally).reduce((a, u) => a + Math.max(0, (u.m0 || u.men) - u.men), 0);   // v6.0.0: the levies' dead are counted too, and said apart
   if (b.result !== "declined" && BL.captainsAfterBattle) BL.captainsAfterBattle(s, b);
   if (BL.onBattleEnd) BL.onBattleEnd(s, b);
   if (s.siege && b.war?.kind==="storm" && b.war.id===s.siege.target && won)
@@ -1492,7 +1493,7 @@ function finishBattle(s, b) {
     const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
     const pay = c ? c.pay : 0, loot = HH ? 0 : Math.round(dT * 0.6 * (1 + 0.1 * ((b.perks && b.perks.greedy) || 0))), ren = HH ? 0 : Math.round(3 + Math.sqrt(b.start.them) * 0.8) + (b.big ? 15 : 0);
     if (HH) lines.push(`${b.led && !/\byour dead\b/i.test(b.led.name) ? `${b.led.name} and your dead` : "Your dead"} broke the host in the grey. ${fmt(dT)} of its things are gone back to nothing.`);
-    else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${dY ? `${fmt(dY)} ${dY === 1 ? "man" : "men"}` : "nobody"}; they lost ${fmt(dT)}.`);
+    else lines.push(b.led ? `${b.led.name} led your companies to victory at ${C.PLACES[b.place].name}. They lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; the enemy lost ${fmt(dT)}.` : `Victory at ${C.PLACES[b.place].name}. You lost ${dY ? `${fmt(dY)} ${dY === 1 ? "man" : "men"}` : "nobody"}${dY > 0 && !b.led && ownGone(b) < dY ? ` (${fmt(ownGone(b))} of them your own)` : ""}; they lost ${fmt(dT)}.`);
     if (!(HH && b.led)) lines.push(gain(s, b.led ? { gold: pay + loot, renown: Math.round(ren * 0.5) } : { gold: pay + loot, renown: ren * (has(s, "silver") ? 1.15 : 1), gen: 10 + Math.min(80, b.start.them / 20) }) + ".");
     if (c && c.deed && BL.deedReward) { const service=BL.royalService(s,c);if(service)lines.push(service); const d = BL.deedReward(s, c); if (d) lines.push(d); }   // v1.8.39
     if (b.start.them >= 200) s.flags.bigWin = 1;   // v2.8.13: 300 -> 200

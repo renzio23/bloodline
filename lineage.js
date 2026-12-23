@@ -191,7 +191,7 @@ register((s,offer)=>{
     offer("table:"+h+":"+ally+":"+mode,group,label,
       `${cost?"350 gold · ":""}${house(h)} ${delta(one)} · ${house(ally)} ${delta(two)} · one audience in three years`,price(s,cost),()=>{
         s.gold-=cost;office(s).audience=s.turn;favour(rival,one,-100);favour(friend,two,-100);
-        return mode==="both"?`The steward sawed the high table in half. Both houses dined beside ${s.hero.name}.`:
+        return mode==="both"?[`The steward sawed the high table in half. Both houses dined beside ${s.hero.name}.`, `The steward had a round table made, and said there was no top to it. Both houses walked round it once, looking. Then they sat down on either side of ${s.hero.name}.`, `The steward served the whole meal standing up, on account of the floor being washed. Both houses ate next to ${s.hero.name}, and nobody could say who'd been sat where.`][s.turn % 3]:
           `House ${house(mode==="honour"?h:ally)} sat beside ${s.hero.name}. The other party left before the music.`;
       });
   }

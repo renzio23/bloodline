@@ -19,6 +19,11 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 22 Dec 2026 (5.5.0): before writing a scene for a situation, search for a rule that already handles it (exile was under the privy seal). A new scene goes in front of the old record, never beside it.
 - 22 Dec 2026 (5.5.0): an action is offered only if the same check that runs it would let it through.
 - 22 Dec 2026: a scene that comes round again says it another way (`BL.voice`) or remembers the last time. Measure with `tools/echo.js`.
+- 23 Dec 2026 (6.0): lordship is recognition, not a battle. Any road needs something done, somebody who says so, and a keep nobody holds; the powers can do the deed, and people decide what it means.
+- 23 Dec 2026 (6.0): nobody suspects without a witness, a trace or a finder. Work done unseen leaves something that can be found later, for eight seasons.
+- 23 Dec 2026 (6.0): every war keeps its reason and what would end it. Quarrels heal.
+- 23 Dec 2026 (6.0): a crowned head starts one thing a season with one person, free, and never has to. What comes of it comes back later and says so. No list to clear.
+- 23 Dec 2026 (6.0): a scene you started can lead straight to the next with `X.then(s, "id:arg")` (`grants.js`).
 
 ## The experience
 - A fast rise from a nobody of sixteen to a ruler whose household remembers where the crown came from. Lord by about year 8-10 for a good player: never pad the opening.

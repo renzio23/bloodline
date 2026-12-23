@@ -41,7 +41,7 @@ const AMB = {
   ],
   crown: [
     ["accord","Win royal confirmation",s=>s.seals&&Object.values(s.seals.rights).some(c=>c.royal||c.great)?yes(Object.values(s.seals.rights).some(c=>c.confirmed)):null],
-    ["acclaim", "Houses who'd name you King", s => { const n = BL.acclaimNeed(s, 4); return [Math.min(n, BL.acclaimers(s).length), n]; }],
+    ["acclaim", "Houses who'd name you King", s => { if (s.title >= 6) return null; const n = BL.acclaimNeed(s, 4); return [Math.min(n, BL.acclaimers(s).length), n]; }],
     ["kingsreach", "Take Kingsreach", s => yes(s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you")],
     ["sovereign", "Raise a sovereign", s => s.origin && BL.sovOwned ? yes(BL.sovOwned(s).length > 0) : null],
     ["thrive", "Lands that prosper (70 on average)", s => BL.prosOf ? [Math.min(70, Math.round(avgPros(s))), 70] : null]

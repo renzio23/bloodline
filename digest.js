@@ -16,7 +16,7 @@ const GROUPS = [
   [/^(Victory at |.+ led your companies to victory at |.+ and your dead broke the host|Your dead broke the host)/, "won", n => `${n} victories`],
   [/^(Defeat at |Retreat at |.+ was beaten at |.+ were (thrown back|pulled back))/, "lost", n => `${n} defeats`],
   [/ approved of the victory\.?$/, "approve", n => `${n} times your people approved`],
-  [/^Dispatch from /, "dispatch", n => `${n} dispatches from your lords`],
+  [/^Dispatch from (?!.*\bbeaten at)/, "dispatch", n => `${n} dispatches from your lords`],
   [/^You raised \d[\d,]* (skeletons|ghouls)/, "raise", n => `${n} raisings`],
   [/^.+ took .+ on the contract\. /, "contract", n => `${n} contracts`],
   [/^You turned down .+ at the last moment/, "declined", n => `${n} contracts turned down`]
@@ -27,7 +27,7 @@ function lineSum(items) {
   const tot = {}; let lostY = 0, lostT = 0;
   for (const t of items) {
     for (const [k] of SUMS) { const re = new RegExp(`([+\\u2212-])(\\d[\\d,]*) ${k}\\b`, "g"); let m; while ((m = re.exec(t))) tot[k] = (tot[k] || 0) + (m[1] === "+" ? 1 : -1) * +m[2].replace(/,/g, ""); }
-    const m1 = /(?:You|They|The company) lost (\d[\d,]*) (?:men|man)[;,] (?:they|the enemy) lost (\d[\d,]*)/.exec(t); if (m1) { lostY += +m1[1].replace(/,/g, ""); lostT += +m1[2].replace(/,/g, ""); }
+    const m1 = /(?:You|They|The company) lost (\d[\d,]*) (?:men|man)(?: \([^)]*\))?[;,] (?:they|the enemy) lost (\d[\d,]*)/.exec(t); if (m1) { lostY += +m1[1].replace(/,/g, ""); lostT += +m1[2].replace(/,/g, ""); }
   }
   const out = SUMS.filter(([k]) => tot[k]).map(([k, u]) => `${tot[k] > 0 ? "+" : "−"}${fmt(Math.abs(tot[k]))} ${u}`);
   if (lostY || lostT) out.unshift(`lost ${fmt(lostY)} men, they lost ${fmt(lostT)}`);
@@ -51,6 +51,8 @@ const WEIGHT = [
   [96, /\b(exposed|unmasked|witchfinder|the Church (knows|has proof)|burned at the stake)\b/i],
   [94, /\b(declared war on you|rose against you|rebels?\b|rebellion|stopped paying his dues|stopped paying her dues|calls up (his|her) men|betray|turned on you|plotting)\b/i],
   [92, /\b(deserted|couldn't pay|could not pay|starv|famine|no food|riot|hostage|in .+'s cells|captured|taken prisoner)\b/i],
+  [93, /\bis lost: .+ betrayed you\b/i],
+  [82, /^Dispatch from .+ beaten at/i],
   [90, /\b(born|twins|crowned|you are now|became (Lord|High Lord|King|Queen)|a new chapter|ambition fulfilled|is yours|kneels|knighted|knights you|rises again)\b/i],
   [80, /\b[A-S] → [A-S]\b|\bis now (a|an|the)\b/],
   [74, /^(Defeat at|Retreat at)|\b(was beaten|were thrown back|nearly killed|badly wounded|went badly)\b/i],

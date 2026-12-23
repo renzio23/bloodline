@@ -713,7 +713,7 @@ BL.onBattleEnd = function (s, b) {
   for (const id of b.turned || []) {
     const r = s.realm.hold[id]; if (!r || !r.lord || r.liege !== "you") continue;
     const enemyHouse = b.war && b.war.id ? s.realm.hold[b.war.id].liege : null;
-    if (enemyHouse && enemyHouse !== "you") { r.liege = enemyHouse; r.lord.op = 0; chron(s, `${r.lord.name} betrayed you in battle and went over to House ${C.HOUSES[enemyHouse].name}.`, true); news(s, `${r.lord.name} turns his cloak.`); }
+    if (enemyHouse && enemyHouse !== "you") { r.liege = enemyHouse; r.lord.op = 0; chron(s, `${r.lord.name} betrayed you in battle and went over to House ${C.HOUSES[enemyHouse].name}.`, true); news(s, `${r.lord.name} turns ${r.lord.sex === "f" ? "her" : "his"} cloak.`); say(s, `${hm(id)} is lost: ${r.lord.name} betrayed you in the battle, and has taken it over to House ${C.HOUSES[enemyHouse].name}.`); }
     else { r.lord.op = 0; startTrouble(s, id, "rebel"); }
   }
   { const T = (b.turned || []).filter(id => s.realm.hold[id] && s.realm.hold[id].lord); if (T.length && s.title >= 4 && !s.queue.some(q => /^lord_turned/.test(q))) s.queue.unshift("lord_turned:" + T[0] + ":" + (T[1] || "")); }   // v6.0.0: it was one line in a battle report

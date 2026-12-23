@@ -34,7 +34,7 @@ BL.onFallLevy = function (s, id, how, S2) {
     const r = s.realm.hold[id], old = r && r.liege;
     if (r && old && old !== "you" && C.HOUSES[old]) {
       const L = r.lord, fam = (L && L.house) || C.HOUSES[old].name;
-      addGrudge(s, { house: old, fam, lord: L ? L.name : C.HOUSES[old].head, sex: L ? L.sex || "m" : "m", hold: id, why: "took", g: 55 + (HD(id) && HD(id).seat ? 20 : 0) + (how === "storm" ? 10 : 0) });
+      addGrudge(s, { house: old, fam, lord: L ? L.name : C.HOUSES[old].head, sex: L ? L.sex || "m" : "m", hold: id, how, why: "took", g: 55 + (HD(id) && HD(id).seat ? 20 : 0) + (how === "storm" ? 10 : 0) });
     }
   } catch (e) { /* never block a siege */ }
   return _ofl ? _ofl.apply(this, arguments) : undefined;
@@ -63,6 +63,7 @@ function grSeason(s) {
   due.kid = { name: `${sex === "m" ? "Ser" : "Dame"} ${pick(s, C.NAMES[sex])} ${due.fam}`, sex };
   due.as = due.g >= 70 ? pick(s, ["raid", "duel"]) : due.g >= 40 ? pick(s, ["duel", "plot"]) : pick(s, ["peace", "plot"]);
   g.t = s.turn; g.st.back++;
+  if (due.why === "took" && due.hold && s.realm.hold[due.hold] && s.realm.hold[due.hold].lord && s.realm.hold[due.hold].lord.name === due.lord) { due.done = 1; return; }   // v6.0.0: they've got it back
   s.queue.push(`grudge_back:${due.id}`);
 }
 const _rs = BL.realmSeason;

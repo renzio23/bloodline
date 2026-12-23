@@ -98,7 +98,7 @@ function factionsSeason(s) {
   for (const F of D.factions.slice()) if (gotIt(s, F)) { const who = LORD(s, F.leader), n = C.FACTIONS[F.kind].name; grantFaction(s, F, 1); say(s, `${cap(n)} has stopped meeting. ${who ? who.name : "Its leader"} got what ${who ? he(who) : "they"} wanted, and has gone home to be difficult about something else. Its lords think better of you.`); plog(s, `${cap(n)} got what it wanted.`); }   // v6.0.0: they notice when you do it before they ask
   const were = D.factions.slice();
   D.factions = D.factions.filter(F => { F.members = F.members.filter(id => LORD(s, id) && (disc(s, LORD(s, id)) || F.leader === id && !calm(s, LORD(s, id)))); return F.members.length >= 2 && F.members.includes(F.leader); });
-  for (const F of were) if (!D.factions.includes(F)) { say(s, `${cap(C.FACTIONS[F.kind].name)} has come to nothing. There weren't enough of them left who were angry.`); plog(s, `${cap(C.FACTIONS[F.kind].name)} came to nothing.`); }
+  for (const F of were) if (!D.factions.includes(F) && C.FACTIONS[F.kind]) { say(s, `${cap(C.FACTIONS[F.kind].name)} has come to nothing. There weren't enough of them left who were angry.`); plog(s, `${cap(C.FACTIONS[F.kind].name)} came to nothing.`); }
   const unhappy = BL.sworn(s).filter(id => disc(s, LORD(s, id)) && !D.factions.some(F => F.members.includes(id)));
   if (unhappy.length >= 2 && D.factions.length < 2 && chance(s, 0.12)) {
     const kinds = [];
