@@ -15,7 +15,7 @@ since: 2026-12-23T10:37Z
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
 1. ~~Ceremonies and sound~~ done.
 2. ~~The quiet pass~~ done.
-3. **The release candidate**, under way: version 7.0.0 everywhere (`tools/bump.sh`), a few 7.0 lives added to `saves/`, the full gate with `talecheck`, `tests/upgrade.js` from 6.0.0, `tools/oldopen.js` (a 7.0 life opens in 6.0.0), `tools/onefile.js`, README, HANDOFF, DESIGN and the roadmap page. **Then stop**: the last review needs somebody who built none of 7.0, and the release needs Renzio's "push it".
+3. **The release candidate**, under way: version 7.0.0 everywhere (`tools/bump.sh`), the full gate with `talecheck`, `tests/upgrade.js` from 6.0.0, `tools/oldopen.js` (a 7.0 life opens in 6.0.0), `tools/onefile.js`, README, HANDOFF, DESIGN, PORTING and the roadmap page (written). `relay.sh save` leaves new files in `saves/` out on purpose, so there are no 7.0 lives there: that is for Renzio to say. **Then stop**: the last review needs somebody who built none of 7.0, and the release needs Renzio's "push it".
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
