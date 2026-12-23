@@ -58,7 +58,7 @@ function toSquire(s, c) {
 const deskFor = s => ["treasurer", "scholar", "spymaster", "hand"].filter(k => B.seatsFor(s).includes(k)).sort((a, b) => !!s.court.seats[a] - !!s.court.seats[b])[0] || null;
 function toDesk(s, c) {
   const k = s.court && deskFor(s); if (!k) return ""; const K = s.court;
-  const o = { id: K.next++, name: c.name, sex: c.sex, age: age(s, c), skill: clamp(5 + (c.born % 4), 2, 10), traits: ["loyal"], known: ["loyal"], op: Math.max(50, heart(c)), src: "raised in your own hall", auth: "ask", since: s.turn, stolen: 0, audited: -99, seat: k };
+  const o = { id: K.next++, name: c.name, sex: c.sex, age: age(s, c), skill: clamp(5 + (c.born % 4), 2, 10), traits: ["loyal"], known: ["loyal"], op: Math.max(50, heart(c)), src: "raised in your own hall", auth: "ask", since: s.turn, stolen: 0, audited: -99, seat: k }; B.carry(c, o);
   if (!K.seats[k]) { K.seats[k] = o; return `${c.name} takes the ${B.seatName(s, k)}'s chair.`; }
   K.cands[k] = [o].concat(K.cands[k] || []); return `${c.name} waits at court for the ${B.seatName(s, k)}'s chair.`;
 }

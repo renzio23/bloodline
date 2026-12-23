@@ -300,13 +300,7 @@ BL.takeBlade = function (s, b) {
 };
 const _mb = BL.myBlades;
 BL.myBlades = s => _mb(s).concat(Object.keys(s.crown.blades).filter(b => /^pil:/.test(s.crown.blades[b].at)));
-// a Pillar who falls, retires or leaves: the blade comes home
-const _rsF = BL.realmSeason;
-BL.realmSeason = function (s) {
-  if (_rsF) _rsF.apply(this, arguments);
-  if (s.crown) for (const b of Object.keys(s.crown.blades)) { const B = s.crown.blades[b];
-    if (/^pil:/.test(B.at) && !BL.pillarAt(s, B.at)) { B.at = "you"; chron(s, `${BL.bladeName(b)} came home to your armoury: the Pillar who carried it is gone.`); } }
-};
+// a Pillar who falls, retires or leaves: the blade goes home, that day (BL.bladesHome, people.js)
 BL._forge = { headsman, nickRealm };
 if (typeof module !== "undefined" && module.exports) module.exports = BL;
 })(typeof window !== "undefined" ? window : globalThis);

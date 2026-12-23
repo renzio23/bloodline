@@ -34,6 +34,7 @@ const QUIRK = [
 const TRADE = ["a hedge knight", "a younger child with no land coming", "a sellsword between wars", "a knight from across the Narrows", "somebody's squire until last week", "a hedge knight", "nobody's sworn anything", "a hedge knight", "an old soldier", "a farrier who can afford a horse"];
 const ageOf = (s, p) => p.born != null ? s.year - p.born : p.age || 30;
 function rider(s, sw) { const t = T(s), sex = chance(s, 0.25) ? "f" : "m", used = t.reg.map(r => r.q), qs = QUIRK.map((q, i) => i).filter(i => i && !used.includes(i)); let name = ""; for (let i = 0; i < 12; i++) { name = `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`; if (!B.namesInUse(s).has(name) && !t.reg.some(r => first(r.name) === first(name))) break; }
+  if (B.unlike) name = B.unlike(s, name, sex);
   return { id: (t.n = (t.n || 0) + 1), name, sex, born: s.year - ri(s, 19, 38), sword: sw, q: qs.length ? pick(s, qs) : ri(s, 1, QUIRK.length - 1), lean: pick(s, ["joust", "joust", "duel", "melee"]), won: 0 }; }
 function regs(s) {
   const t = T(s); t.reg = t.reg.filter(r => !r.gone);

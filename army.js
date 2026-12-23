@@ -210,7 +210,7 @@ BL.captainsAfterBattle = function (s, b) {
     if (r === "dead") {
       say(s, `${k.name}, captain of ${c.name}, fell ${at}.`); chron(s, `Captain ${k.name} of ${c.name} fell ${at}.`, k.bond >= 60 || isCmd); fell = k;
       const w = s.court && (s.court.wall || []).find(x => x.capId === k.id); if (w && BL.wallFall) BL.wallFall(s, w, at);
-      const st = c.lts && c.lts.length ? BL.takeLt(c) : BL.ownCo(c) ? null : s.realm && s.realm.standouts && s.realm.standouts.shift();   // v1.7.4: a lieutenant steps up first
+      const st = c.lts && c.lts.length ? BL.takeLt(c) : null;   // v7.0.0: your own veteran isn't handed to a hired company, to ride off with it when the contract ends. v1.7.4: a lieutenant steps up first
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.ownCo(c) ? null : BL.newCaptain(s, { bond: 20 });   // v1.7.5: your own men wait for you to raise one
       // v1.8.5 (Renzio): a lieutenant who takes over in the field leads only until they're home; then the post is yours to fill
       if (c.captain && BL.ownCo(c) && st) { c.captain.fieldUp = 1; c.raise = 1; }

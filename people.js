@@ -10,11 +10,15 @@ root.BLPEOPLE = 1;
 
 /* ================= what's yours is yours ================= */
 B.nameKey = p => p.nk || p.name;   // the name they had when their weapon and build were settled
-B.settle = p => { if (!p || !p.name) return p; if (B.armsOwn) B.armsOwn(p); if (B.buildOf) { B.buildOf(p); B.heightOf(p); } return p; };
-B.rename = (p, name) => { if (!p || p.name === name) return p; B.settle(p); p.nk = B.nameKey(p); p.name = name; return p; };
+// two of your Pillars can't both be Ser Berold Quill. If the name's taken by somebody you know of, the next first name along; no dice
+const known = s => { const S = new Set(), add = p => { if (p && p.name) S.add(B.bareName(p.name)); }, K = s.court; add(s.hero); for (const c of s.companies || []) { add(c.captain); (c.lts || []).forEach(add); } if (s.realm) { (s.realm.standouts || []).forEach(add); for (const id in s.realm.hold) add(s.realm.hold[id].lord); for (const h in s.realm.houses) { for (const r in s.realm.houses[h].staff || {}) add(s.realm.houses[h].staff[r]); (s.realm.houses[h].fam || []).forEach(add); } }
+  if (K) { (K.wall || []).concat(K.wallC || [], K.book || [], Object.values(K.seats || {}), Object.values(K.cands || {}).flat()).forEach(add); if (K.watch) add(K.watch.cmd); } if (s.intr) { add(s.intr.spouse); (s.intr.agents || []).concat(s.intr.recruits || []).forEach(add); } (s.legends || []).concat(s.kc && s.kc.wall || [], s.squires || []).forEach(add); return S; };
+B.unlike = (s, name, sex, not) => { const S = not ? new Set([...known(s)].filter(n => !not.includes(n))) : known(s), b = B.bareName(name); if (!S.has(b)) return name; const f = b.split(" ")[0], rest = b.slice(f.length), N = C.NAMES[sex === "f" ? "f" : "m"], i = Math.max(0, N.indexOf(f)); for (let n = 1; n < N.length; n++) { const x = N[(i + n) % N.length]; if (!S.has(x + rest)) return name.replace(f, x); } return name; };
+B.asTheyAre = p => { if (!p || !p.name) return p; if (B.armsOwn) B.armsOwn(p); if (B.buildOf) { B.buildOf(p); B.heightOf(p); } return p; };
+B.rename = (p, name) => { if (!p || p.name === name) return p; B.asTheyAre(p); p.nk = B.nameKey(p); p.name = name; return p; };
 const OWN = ["nk", "arms", "armour", "build", "cm", "before", "knighted", "sqId", "sibId", "f", "giftT", "ranks", "wounds"];
 // from one job to the next: whatever the new place didn't set for itself comes along
-B.carry = (from, to) => { if (!from || !to || from === to) return to; B.settle(from); to.nk = B.nameKey(from); for (const k of OWN) if (k !== "nk" && from[k] != null) to[k] = k === "arms" ? { ...from[k] } : from[k]; if (to.sex == null) to.sex = from.sex; return to; };
+B.carry = (from, to) => { if (!from || !to || from === to) return to; B.asTheyAre(from); to.nk = B.nameKey(from); for (const k of OWN) if (k !== "nk" && from[k] != null) to[k] = k === "arms" ? { ...from[k] } : from[k]; if (to.sex == null) to.sex = from.sex; return to; };
 // a successor built on the old one's chair: the chair passes on, the body doesn't
 B.anew = o => { const n = { ...o }; for (const k of OWN) delete n[k]; delete n.blade; delete n.born; delete n.die; return n; };
 
@@ -38,7 +42,7 @@ B.legendKit = function (s, l, w) {
   if (w) { w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; bearer(s, l, w); } return l;
 };
 // what they carry, as any page should show it
-B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}) });
+B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(() => { const w = l.at === "you" && s.court && s.court.wall.find(w => w.poolId === l.id || w.id === l.wallId); if (w) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
 // the Starbearer brings Embertide, and it's Starcrest's: when they're gone from your side, so is it
 function bearer(s, l, w) { const E = s.crown && s.crown.blades && s.crown.blades.embertide; if (l.epithet !== "the Starbearer" || !E || E.at !== "starcrest" || w.blade) return; E.at = "pil:" + w.id; E.own = "starcrest"; w.blade = "embertide"; }
 const KEEPS = b => `${B.bladeName(b)} is Starcrest's. It came with its Starbearer, and it goes when they go.`;
@@ -50,7 +54,15 @@ B.bladesHome = function (s) {
     const id = at.slice(4), w = at[0] === "p" ? s.court && (s.court.wall || []).find(w => String(w.id) === id) : [...own(s).values()].map(o => o.p).find(p => String(p.id) === id); if (w && (w.blade === b || !w.blade)) { w.blade = b; continue; }
     if (E.own) { E.at = E.own; delete E.own; say(s, `${B.bladeName(b)} went home to Starcrest.`); chron(s, `${B.bladeName(b)} went home to Starcrest.`, true); } else { E.at = "you"; say(s, `${B.bladeName(b)} came home to your armoury.`); chron(s, `${B.bladeName(b)} came home to your armoury: whoever carried it is gone.`); } }
 };
+const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); B.onePerson(s); return r; };
 for (const fn of ["onBattleEnd", "captainsAfterBattle", "realmSeason", "choose"]) { const f = B[fn]; if (f) B[fn] = function (s) { const r = f.apply(this, arguments); B.bladesHome(s); return r; }; }
+
+// one person, two pages: rank, wits and years are the same on both. Once at a load, then every season
+B.onePerson = function (s) {
+  const K = s.court; for (const l of s.legends || []) { const w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
+    if (w) { B.asTheyAre(w); w.poolId = l.id; if (w.sword) l.sword = w.sword; if (w.skill) l.skill = w.skill; if (w.con) l.con = w.con; if (w.flaw) l.flaw = w.flaw; if (w.age) l.born = s.year - w.age; l.wallId = w.id; } B.legendKit(s, l, w); }
+};
+const _mg = B.migrate; B.migrate = function (s) { const r = _mg.apply(this, arguments); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } return r; };
 
 /* ================= your own men, waiting to be Pillars: read from the men themselves, never from an old copy ================= */
 const own = s => { const M = new Map(); for (const c of s.companies || []) { if (c.captain && c.captain.id != null) M.set(c.captain.id, { p: c.captain, k: "cap", c }); for (const l of c.lts || []) if (l.id != null) M.set(l.id, { p: l, k: "lt", c }); } for (const v of (s.realm && s.realm.standouts) || []) if (v.id != null) M.set(v.id, { p: v, k: "vet" }); return M; };
@@ -62,6 +74,29 @@ B.candSync = function (s) {
     if (o.k === "cap") { w.capId = id; w.src = `captain of ${o.c.name}`; delete w.ownId; delete w.ownKind; delete w.ownCo; } else { w.capId = null; w.ownId = id; w.ownKind = o.k; if (o.k === "lt") { w.ownCo = o.c.id; w.src = `your lieutenant in ${o.c.name}`; } else { delete w.ownCo; w.src = "a veteran who stood out in your service"; } } return true; });
 };
 const _wcs = B.wallCapSync; B.wallCapSync = function (s) { B.candSync(s); _wcs(s); B.candSync(s); };
+
+/* ================= nobody goes without a word, and the word is written down =================
+   s.crew: who was yours when we last looked, by post. When somebody isn't anywhere any more, the Chronicle has a line about it: the one you were
+   told, or, if nobody told you anything, that they're gone. s.crew is only names, so an old save simply starts looking now */
+const bare = B.bareName = n => String(n || "").replace(/,.*$/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Captain) )+/, "").trim(), POST = { w: "of the Pillars", c: "of your council", o: "an officer of yours", a: "in your pay", s: "your spouse" };
+const crew = s => { const L = {}, add = (k, p) => { if (p && p.name) { const n = bare(p.name); if (!L[n]) L[n] = k; } }, K = s.court; if (s.intr && s.intr.spouse && !s.intr.spouse.dead) add("s", s.intr.spouse); if (K) { K.wall.forEach(w => add("w", w)); for (const k in K.seats) if (K.seats[k] && !K.seats[k].companion) add("c", K.seats[k]); }
+  for (const c of s.companies || []) if (B.ownCo(c)) { add("o", c.captain); (c.lts || []).forEach(l => add("o", l)); } ((s.realm && s.realm.standouts) || []).forEach(v => add("o", v)); ((s.intr && s.intr.agents) || []).forEach(a => add("a", a)); return L; };
+// still about somewhere, in another chair: a lord of a keep, one of the family, your cells
+const about = (s, n, k) => { const K = s.court, has = p => p && bare(p.name) === n || p && p.name && n.split(" ")[0] === bare(p.name).split(" ")[0] && p.kin; return !!(k !== "a" && s.realm && Object.values(s.realm.hold).some(r => has(r.lord) || has(r.cast)) || s.dyn && (s.dyn.kids || []).concat(s.dyn.sibs || []).some(has) || bare(s.hero.name) === n || (K && K.prisoners || []).some(has)); };
+const HEARD = new WeakMap(), hear = (s, t) => { if (typeof t !== "string" || t.length < 12) return; const L = HEARD.get(s) || []; L.push(t); if (L.length > 60) L.shift(); HEARD.set(s, L); };
+const plain = t => String(t).replace(/<[^>]*>/g, "").replace(/ ?\((?:[+−-]|\d+% it was)[^)]*\)/g, "").trim();
+B.whoLeft = function (s) {
+  if (!s || !s.hero || s.dead) return; const was = s.crew, now = crew(s); if (was) for (const n in was) {
+    if (now[n] || about(s, n, was[n])) continue; const f = n.split(" ")[0], re = new RegExp("(^|[^\\w])" + f.replace(/[^\w' -]/g, ".") + "([^\\w]|$)"), recent = (s.chronicle || []).slice(-40).filter(e => e && e.n >= s.turn - 1);
+    if (recent.some(e => re.test(e.t))) continue; const said = (s.report || []).filter(t => typeof t === "string").concat(HEARD.get(s) || []).map(plain).filter(t => re.test(t)).pop();
+    if (said) { const S = said.replace(/\n+/g, " ").match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || [said], i = S.findIndex(x => re.test(x)); let t = S.slice(i, i + 2).join("").trim(); if (t.length > 190) t = S[i].trim(); chron(s, t.slice(0, 220)); }
+    else { say(s, `${n}, ${POST[was[n]]}, is gone from your service.`); chron(s, `${n}, ${POST[was[n]]}, left your service.`); }
+  }
+  s.crew = now;
+};
+const _et = B.endTurn; B.endTurn = function (s) { B.whoLeft(s); const r = _et.apply(this, arguments); B.whoLeft(s); return r; };
+const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
+const _rl = B.release; B.release = function (s) { const r = _rl.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); return r; };
 
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);

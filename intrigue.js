@@ -195,7 +195,7 @@ BL.agentWage = (s, a) => Math.round((6 + a.skill * 3) * (s.title >= 6 ? 1.5 : 1)
 BL.agentWages = s => s.intr ? s.intr.agents.reduce((n, a) => n + BL.agentWage(s, a), 0) : 0;
 function newAgent(s) {
   const sex = chance(s, 0.4) ? "f" : "m", kind = pick(s, Object.keys(C.AGENT_KINDS));
-  return { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, kind, skill: clamp(ri(s, 2, 6) + (s.court && s.court.seats.spymaster && BL.seatWork(s, "spymaster") >= 6 ? 1 : 0), 1, 10),
+  return { id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, kind, skill: clamp(ri(s, 2, 6) + (s.court && s.court.seats.spymaster && BL.seatWork(s, "spymaster") >= 6 ? 1 : 0), 1, 10),
     loyal: ri(s, 35, 85), loyalKnown: 0, cover: pick(s, C.AGENT_COVERS), away: null, planted: null, done: 0, since: s.turn };
 }
 function refreshRecruits(s, force) { const I = s.intr; if (force || !I.recruits.length || s.season === 0) I.recruits = [newAgent(s), newAgent(s), newAgent(s)]; }
@@ -211,6 +211,7 @@ BL.dismissAgent = function (s, id) {
   if (a.away) return "They're away on a mission.";
   I.agents = I.agents.filter(x => x !== a); if (I.watch === "ag:" + a.id) I.watch = null;
   if (a.planted) delete I.net[a.planted];
+  chron(s, `Paid off ${a.name}, ${a.cover} to the world.`);
   return `${a.name} is paid off and goes back to being ${a.cover}.`;
 };
 // who can be sent: your agents, a Wallsworn (blade work), a councillor (envoy work)
@@ -663,11 +664,11 @@ ev({ id: "royal_inherit", valid: s => s.title < 6 && BL.royalMatch(s), title: "T
 ev({ id: "spouse_suspects", valid: s => !!(s.intr && SP(s) && !SP(s).knows), title: s => `${SP(s).name} is watching you`,
   text: s => { const p = SP(s); return `${p.name} was awake when you came to bed, and smelled the grave-dirt on you. "Where do you go?" ${p.traits.includes("dark") ? `${cap(he(p))} doesn't sound afraid. ${cap(he(p))} sounds curious.` : p.traits.includes("pious") ? `${cap(he(p))} is holding ${his(p)} prayer beads.` : ""} (Bond ${Math.round(p.bond)}.)`; },
   choices: s => { const p = SP(s); return [
-    { t: "Tell them the truth", hint: "Your bond, and who they are.", go(s2, h) { const ch = clamp(0.2 + p.bond / 100 + (p.traits.includes("dark") ? 0.6 : 0) - (p.traits.includes("pious") ? 0.35 : 0) + s2.hero.stats.presence * 0.015, 0.05, 0.97);
+    { t: "Tell them the truth", hint: "A gamble, on your bond and who they are. Some would write home.", go(s2, h) { const ch = clamp(0.2 + p.bond / 100 + (p.traits.includes("dark") ? 0.6 : 0) - (p.traits.includes("pious") ? 0.35 : 0) + s2.hero.stats.presence * 0.015, 0.05, 0.97);
       if (h.chance(s2, ch)) { p.knows = 1; p.bond = clamp(p.bond + 10, 0, 100); return p.traits.includes("dark") ? `${p.name} takes your cold hand. "I've dreamed of them too. All my life."` : `${p.name} is quiet a long time. Then: "Then I'll be your alibi."`; }
       p.bond = clamp(p.bond - 25, 0, 100); church(s2, -6); return `${p.name} doesn't scream. ${cap(he(p))} just won't share your bed again, and writes long letters home. ${h.gain(s2, { suspicion: 12 })}.`; } },
     { t: "Lie", hint: "Cunning.", go(s2, h) { if (h.chance(s2, clamp(0.3 + s2.hero.stats.cunning * 0.035, 0.2, 0.9))) { p.bond = clamp(p.bond - 3, 0, 100); return `"Dice, and a woman who sells wine after hours." ${cap(he(p))} believes you, or wants to.`; } p.bond = clamp(p.bond - 12, 0, 100); return `${cap(he(p))} knows a lie. Not what's under it. ${h.gain(s2, { suspicion: 5 })}.`; } },
-    { t: "Make them forget", hint: "The Mind, Suggestion (C).", req: s2 => BL.mindRank(s2) < 2 ? "Needs the Mind at C." : s2.hero.mana < 12 ? "Needs 12 mana." : null, go(s2, h) { s2.hero.mana -= 12; addMind(s2, 12); if (h.chance(s2, p.traits.includes("dark") ? 0.4 : 0.85)) return `${p.name} blinks. "I was saying something." You kiss ${him(p)} and say it can wait.`; p.bond = clamp(p.bond - 20, 0, 100); return `${p.name} feels you in ${his(p)} head and pulls back, white-faced. ${h.gain(s2, { suspicion: 10 })}.`; } }]; } });
+    { t: "Make them forget", hint: `The Mind, Suggestion (C). 12 mana. ${p.traits.includes("dark") ? "Worse than even odds" : "It usually works"}; if they feel it, they won't forgive it.`, req: s2 => BL.mindRank(s2) < 2 ? "Needs the Mind at C." : s2.hero.mana < 12 ? "Needs 12 mana." : null, go(s2, h) { s2.hero.mana -= 12; addMind(s2, 12); if (h.chance(s2, p.traits.includes("dark") ? 0.4 : 0.85)) return `${p.name} blinks. "I was saying something." You kiss ${him(p)} and say it can wait.`; p.bond = clamp(p.bond - 20, 0, 100); return `${p.name} feels you in ${his(p)} head and pulls back, white-faced. ${h.gain(s2, { suspicion: 10 })}.`; } }]; } });
 ev({ id: "mole_caught", valid: s => !!(s.intr.caught || []).find(m => m.id === +arg(s)), title: "A spy in your household",
   text: s => { const m = s.intr.caught.find(x => x.id === +arg(s)); return `Your people caught ${m.name}, ${m.cover} in your household, copying your letters for House ${HN(m.house)}.`; },
   choices: s => { const m = s.intr.caught.find(x => x.id === +arg(s)); const done = () => { s.intr.caught = s.intr.caught.filter(x => x !== m); }; return [
@@ -694,7 +695,7 @@ ev({ id: "adv_talk", valid: s => !!s.intr.advs.find(a => a.id === +arg(s)), titl
   choices: s => { const a = s.intr.advs.find(x => x.id === +arg(s)); return [
     { t: "Pay them to stop", hint: "150 gold.", req: s2 => s2.gold < 150 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 150; a.friend = 1; return `They take the purse and swear they were only joking. ${h.gain(s2, { suspicion: 3 })}.`; } },
     { t: "Make them yours", hint: "Presence. They could be your friends: they've seen worse than you.", go(s2, h) { if (h.chance(s2, 0.3 + s2.hero.stats.presence * 0.025)) { a.friend = 1; a.fame += 2; return `You buy the next round yourself and tell them the rest. They laugh, and then they don't, and then they swear to you.`; } return `They don't trust you. ${h.gain(s2, { suspicion: 9 })}.`; } },
-    { t: "Make sure they never talk again", go(s2, h) { s2.intr.advs = s2.intr.advs.filter(x => x !== a); s2.hollow.skeleton += a.size; return `${cap(a.name)} don't come back from their next job. ${a.size} more stand in the Hollow. ${h.gain(s2, { infamy: 5, suspicion: 4 })}.`; } }]; } });
+    { t: "Make sure they never talk again", hint: "Infamy, and a little suspicion.", go(s2, h) { s2.intr.advs = s2.intr.advs.filter(x => x !== a); s2.hollow.skeleton += a.size; return `${cap(a.name)} don't come back from their next job. ${a.size} more stand in the Hollow. ${h.gain(s2, { infamy: 5, suspicion: 4 })}.`; } }]; } });
 ev({ id: "mind_found", valid: s => s.origin && s.hero.mind < 0, title: "Another door",
   text: s => { const w = arg(s); const c = s.companion && s.companion.alive ? s.companion.name : "a voice in the dark";
     return w === "lore" ? `You sit in the dark for the grave-craft, and tonight the voice says something else. "You hear them, don't you? The living. What they think when they smile at you." You have. You thought it was the lack of sleep. "It's another door," the voice says. "Older than the graves. Open it."` : w === "chapel" ? "The adventurers brought back a silver circlet from the Still Chapel. When you put it on, the room fills with whispering: the cook worrying about her son, the guard thinking of dice, your steward counting what he's stolen. You take it off. You can still hear them, faintly." :

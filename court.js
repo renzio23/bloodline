@@ -76,7 +76,7 @@ function newCouncillor(s, seat) {
   const sex = chance(s, 0.35) ? "f" : "m", T = Object.keys(C.COUNCIL_TRAITS), traits = [];
   const n = chance(s, 0.5) ? 1 : 2; while (traits.length < n) { const t = pick(s, T); if (!traits.includes(t) && !(t === "honest" && traits.includes("greedy")) && !(t === "greedy" && traits.includes("honest"))) traits.push(t); }
   const skill = clamp(ri(s, 2, 7) + (s.title >= 6 ? 1 : 0), 1, 10);
-  return { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, age: ri(s, 26, 58), skill, traits, known: [], op: ri(s, 45, 65), src: pick(s, C.COUNCIL_SOURCES), auth: "ask", since: s.turn, stolen: 0, audited: -99, seat };
+  return { id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, age: ri(s, 26, 58), skill, traits, known: [], op: ri(s, 45, 65), src: pick(s, C.COUNCIL_SOURCES), auth: "ask", since: s.turn, stolen: 0, audited: -99, seat };
 }
 /* v1.3.8 (Renzio): "if he's a younger son of House Garrow, why isn't he a Garrow?" Family carries the family name. */
 const KIN_SRC = /^a younger (son|daughter) of House (\w+)$|^a (\w+) cousin from /;
@@ -84,7 +84,7 @@ const kinName = src => { const m = KIN_SRC.exec(src || ""); return m ? (m[2] || 
 const kinSrc = (src, sex) => String(src).replace(/younger (son|daughter)/, sex === "f" ? "younger daughter" : "younger son");
 function newWallsworn(s, o = {}) {
   const sex = o.sex || (chance(s, 0.25) ? "f" : "m"), src = kinSrc(o.src || pick(s, C.WALL_SOURCES), sex);
-  return { id: nid(s), name: o.name || `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${kinName(src) || pick(s, C.MINOR_SURNAMES)}`, sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
+  return { id: nid(s), name: o.name || BL.unlike(s, `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${kinName(src) || pick(s, C.MINOR_SURNAMES)}`, sex), sex, age: o.age || ri(s, 20, 38), sword: o.sword != null ? o.sword : ri(s, 3, 4), skill: o.skill || ri(s, 2, 6),
     con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
     conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src, capId: o.capId || null, battles: 0 };
 }
@@ -123,7 +123,7 @@ BL.appoint = function (s, seat, cid) {
   } else if (String(cid).startsWith("cap:")) {
     const X = BL.captainCands(s, seat).find(x => String(x.cap.id) === String(cid).slice(4)); if (!X) return "That captain isn't with you now.";
     const t = (X.cap.traits || []), traits = ["loyal", "greedy"].filter(x => t.includes(x));
-    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1, sword: X.cap.sword }; BL.carry(X.cap, c);
+    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1, sword: X.cap.sword, capWas: X.cap }; BL.carry(X.cap, c);
     X.co.captain = BL.newCaptain(s, { traits: 1, bond: 25 });
   } else {
     const L = K.cands[seat] || []; c = L.find(x => x.id === +cid); if (!c) return "They're no longer at court.";
@@ -139,7 +139,8 @@ BL.dismiss = function (s, seat, jail) {
   let t = `${c.name} leaves the ${BL.seatName(s, seat)}'s seat.`;
   if (jail) { BL.addPrisoner(s, { name: c.name, sex: c.sex, kind: "councillor", val: Math.round(c.stolen * 0.5) + 40 }); t = `${c.name} goes from your council to your cells.`; }
   else if (c.knows && !c.companion && !c.traits.includes("discreet") && c.op < 50) t += ` ${cap(he(c))} knows what you are, and leaves angry. ${gain(s, { suspicion: 15 })}.`;
-  if (c.companion) t += " Your companion stays close, off the books.";
+  if (c.companion) t += " Your companion stays close, off the books."; else chron(s, `${c.name} ${jail ? "went from your council to your cells" : `left the ${BL.seatName(s, seat)}'s seat, at your word`}.`);
+  if (c.capWas && !jail) { const k = c.capWas; delete k.blade; k.bond = clamp(Math.round(c.op) - 10, 0, 100); if (c.age) k.age = c.age; k.name = c.name; BL.carry(c, k); BL.toStandouts(s, k); t += ` ${cap(he(c))} led men for you before that. You'll find ${c.sex === "f" ? "her" : "him"} among the veterans, on the Army tab.`; }   // v7.0.0: a captain who sat on your council isn't gone when the chair is
   return t;
 };
 BL.setAuth = function (s, seat, a) { const c = s.court.seats[seat]; if (c && C.AUTH[a]) c.auth = a; return ""; };
@@ -310,6 +311,7 @@ BL.release = function (s, id) {
   const K = s.court, w = BL.wallById(s, +id); if (!w || BL.postOf(s,w)==="away") return "";
   K.wall = K.wall.filter(x => x !== w);
   BL.arrangePosts(s);
+  chron(s, `Released ${w.name} from the Pillars.`);
   let t = `You release ${w.name} from vows meant to last a lifetime. ${gain(s, { renown: -3 })}.`;
   if (w.knows && w.bond < 50 && w.con !== "ruthless") t += ` ${cap(he(w))} knows what you are. ${gain(s, { suspicion: 20 })}.`;
   return t;
@@ -501,7 +503,7 @@ BL.courtSeason = function (s) {
   if (s.title < 4) return;
   initCourt(s); const K = s.court, R = s.realm;
   if (!Object.keys(K.cands).length || s.season === 0) refreshCands(s);
-  for (const k in K.seats) if (K.seats[k] && !BL.seatsFor(s).includes(k)) K.seats[k] = null;
+  for (const k in K.seats) if (K.seats[k] && !BL.seatsFor(s).includes(k)) { const c = K.seats[k]; if (c.companion) K.seats[k] = null; else say(s, `You've no ${BL.seatName(s, k)}'s chair to offer any more. ${BL.dismiss(s, k)}`); }
   // companion gone?
   for (const k in K.seats) { const c = K.seats[k]; if (c && c.companion && !(s.companion && s.companion.alive)) K.seats[k] = null; }
   // wages
@@ -602,10 +604,10 @@ ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
 ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows, title: "Your spymaster knows",
   text: s => { const c = s.court.seats.spymaster; return `${c.name} closes the door. "The rumours about you. I've been tracing them, as is my job. They lead back here, and they're true." ${cap(he(c))} waits.`; },
   choices: s => { const c = s.court.seats.spymaster; return [
-    { t: "Make them part of it", hint: "Discreet and loyal spymasters keep it.", go(s2, h) { const ok = c.traits.includes("discreet") || c.traits.includes("loyal") || c.op >= 60 ? h.chance(s2, 0.85) : h.chance(s2, 0.45); if (c.traits.includes("zealous")) { s2.court.seats.spymaster = null; church(s2, -15); return `${c.name} goes straight to the Hierarch. ${h.gain(s2, { suspicion: 30 })}.`; }
+    { t: "Make them part of it", hint: "A gamble. Discreet and loyal spymasters keep it; a zealous one goes to the Church, and others may leave.", go(s2, h) { const ok = c.traits.includes("discreet") || c.traits.includes("loyal") || c.op >= 60 ? h.chance(s2, 0.85) : h.chance(s2, 0.45); if (c.traits.includes("zealous")) { s2.court.seats.spymaster = null; church(s2, -15); return `${c.name} goes straight to the Hierarch. ${h.gain(s2, { suspicion: 30 })}.`; }
       if (ok) { c.knows = 1; c.op = clamp(c.op + 10, 0, 100); return `${c.name} nods slowly. From now on the reports about you get lost.`; }
       s2.court.seats.spymaster = null; return `${c.name} resigns that night and rides for Kingsreach. ${h.gain(s2, { suspicion: 20 })}.`; } },
-    { t: "Dismiss them, with a purse", hint: "400 gold.", req: s2 => s2.gold < 400 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 400; s2.court.seats.spymaster = null; return h.chance(s2, 0.7) ? `${c.name} takes the purse and retires to the coast.` : `${c.name} takes the purse, and talks anyway. ${h.gain(s2, { suspicion: 15 })}.`; } },
+    { t: "Dismiss them, with a purse", hint: "400 gold. A purse doesn't always close a mouth.", req: s2 => s2.gold < 400 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 400; s2.court.seats.spymaster = null; return h.chance(s2, 0.7) ? `${c.name} takes the purse and retires to the coast.` : `${c.name} takes the purse, and talks anyway. ${h.gain(s2, { suspicion: 15 })}.`; } },
     { t: "Silence them for good", go(s2, h) { s2.court.seats.spymaster = null; return `Your spymaster drowns in the moat. An accident, everyone agrees. ${h.gain(s2, { infamy: 6 })}.`; } }]; } });
 // court cases
 const lordsOp = (s, n) => { for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op + n, 0, 100); };
@@ -649,7 +651,7 @@ C.WATCH = { name: "the Lantern Watch", head: "Lord Commander of the Lantern Watc
   gangs: ["the Tallow Men", "the Knives of the Low Quay", "the Grey Hands", "the Rook's Nest", "the Bell Street crew", "the Nine Fingers", "the Mudlark boys", "the Saltgate smugglers"],
   cmdFrom: ["a sergeant of the old watch", "a knight from the Kingsreach garrison", "a reformed thief-taker", "a sworn lord's bastard", "a veteran of your companies", "a magistrate's son"] };
 BL.watchOn = s => !!(s.court && s.title >= 6 && s.realm && s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you");
-function newWatchCmd(s) { const sex = chance(s, 0.25) ? "f" : "m"; return { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, skill: ri(s, 3, 7), op: ri(s, 50, 65), honest: chance(s, 0.75) ? 1 : 0, src: pick(s, C.WATCH.cmdFrom), since: s.turn }; }
+function newWatchCmd(s) { const sex = chance(s, 0.25) ? "f" : "m"; return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, skill: ri(s, 3, 7), op: ri(s, 50, 65), honest: chance(s, 0.75) ? 1 : 0, src: pick(s, C.WATCH.cmdFrom), since: s.turn }; }
 function initWatch(s) { const K = s.court; if (!K.watch) K.watch = { cmd: newWatchCmd(s), men: 400, crime: 45, log: [] }; return K.watch; }
 BL.watch = s => BL.watchOn(s) ? initWatch(s) : null;
 BL.watchWages = s => { const W = s.court && s.court.watch; return BL.watchOn(s) && W ? Math.round(W.men * 0.5 + (W.cmd ? 20 + W.cmd.skill * 8 : 0)) : 0; };
@@ -660,10 +662,27 @@ BL.watchMen = function (s, d) {
   if (d > 0) { if (s.gold < 200) return "Not enough gold."; s.gold -= 200; W.men += 100; return "100 more lanterns on the streets (-200 gold)."; }
   if (W.men <= 100) return "The watch can't get smaller."; W.men -= 100; return "100 watchmen let go.";
 };
-BL.watchReplace = function (s) {
-  const W = BL.watch(s); if (!W) return ""; if (s.gold < 100) return "Not enough gold.";
-  s.gold -= 100; const old = W.cmd; W.cmd = newWatchCmd(s); return `${old ? `${old.name} is relieved. ` : ""}${W.cmd.name}, ${W.cmd.src}, takes the lantern (-100 gold).`;
+/* v7.0.0 (Renzio: "it hides whether they're honest"): three people want the lantern, and they're the same three all year, however often you look.
+   No dice: who they are comes from the year. What you hear of their honesty is what your Justice or your spymaster can swear to, or talk, or nothing;
+   and talk is sometimes wrong. */
+BL.watchCands = function (s) {
+  const K = s.court, W = K && K.watch; if (!W || !BL.watchOn(s)) return []; const had = W.had && W.had.y === s.year ? W.had.n : [], out = [], eyes = Math.max(BL.seatWork(s, "justice"), BL.seatWork(s, "spymaster")), who = BL.seatWork(s, "justice") >= BL.seatWork(s, "spymaster") ? "justice" : "spymaster";
+  for (let i = 0; i < 3; i++) {
+    let h = Math.imul((s.seed ^ Math.imul(s.year * 3 + i + 1, 2654435761)) >>> 0, 1597334677) >>> 0; const r = () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, of = L => L[Math.floor(r() * L.length)];
+    const sex = r() < 0.25 ? "f" : "m", skill = 3 + Math.floor(r() * 5), op = 50 + Math.floor(r() * 16), honest = r() < 0.75 ? 1 : 0, src = of(C.WATCH.cmdFrom.filter(x => !out.some(o => o.src === x) && !(sex === "f" && /bastard|son$/.test(x)))), sure = r() < eyes / 14, z = r(), he1 = sex === "f" ? "she" : "he", his1 = sex === "f" ? "her" : "his";
+    let name = `${of(C.NAMES[sex])} ${of(C.MINOR_SURNAMES)}`; if (!had.includes(name)) name = BL.unlike(s, name, sex, had.concat(W.cmd ? W.cmd.name : [], out.map(o => o.name)));
+    const by = sure && K.seats[who] ? K.seats[who].name : "", says = by ? (honest ? `Honest. ${by} looked into it, and would swear to it.` : `Takes money. ${by} has seen the ledger.`) : z < 0.35 ? `Nobody can say if ${he1}'s honest. You'd be guessing.` : honest !== (z < 0.45 ? 1 : 0) ? `Said to be honest. That's talk: nobody's checked.` : `There's talk of a house bigger than ${his1} wage. Nobody's proved it.`;
+    out.push({ name, sex, skill, op, honest, src, says, sure: by ? 1 : 0, by });
+  }
+  return out.filter(o => !had.includes(o.name));
 };
+BL.watchHire = function (s, name) {
+  const W = BL.watch(s); if (!W) return ""; const c = BL.watchCands(s).find(x => x.name === name); if (!c) return "They're not asking for it any more."; if (s.gold < 100) return "Not enough gold.";
+  s.gold -= 100; const old = W.cmd; if (!W.had || W.had.y !== s.year) W.had = { y: s.year, n: [] }; W.had.n.push(c.name); W.cmd = { name: c.name, sex: c.sex, skill: c.skill, op: c.op, honest: c.honest, src: c.src, since: s.turn, word: c.says, ...(c.sure ? { sure: 1, ...(c.honest ? {} : { known: 1 }) } : {}) };
+  chron(s, `${old ? `Relieved ${old.name}, and gave` : "Gave"} the Lantern Watch to ${c.name}.`); return `${old ? `${old.name} is relieved. ` : ""}${c.name}, ${c.src}, takes the lantern (-100 gold).`;
+};
+// what you know of the one you have: never what you haven't been told
+BL.watchWord = c => !c ? "" : c.known ? "Takes bribes" : c.word || `Nobody's caught ${c.sex === "f" ? "her" : "him"} at anything. Nobody's looked.`;
 function watchSeason(s) {
   const W = BL.watch(s); if (!W) return; const K = s.court;
   const w = BL.watchWages(s);

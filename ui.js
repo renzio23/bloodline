@@ -775,6 +775,7 @@ const srcLine = (s, id) => BL.srcText ? `<div class="small" style="margin-top:2p
 const ROLE2 = { heir: "Heir", spouse: "Lady of the house", child: "Younger child" };
 /* v0.7.5: the King's court, the legends, and each great house's key people */
 function legendOath(s, l) {
+  if (l.at === "king" && BL.oldGuardWaits && BL.oldGuardWaits(s)) return "The old King's Crownguard, waiting for your word";
   if (l.at === "king") return s.kc && s.kc.lc === l.id ? "Crownguard · Lord Commander" : "Crownguard";
   if (l.at === "hero") return "You";
   if (l.at === "you") return "Your Pillars";
@@ -1412,7 +1413,7 @@ function handle(a, d, el) {
     case "batmore": V.batN = (V.batN || 6) + 12; rerender(); return;
     case "sec": V.sec = V.sec || {}; V.sec[d.t] = d.v; rerender(); window.scrollTo(0, 0); return;
     case "watchmen": toast(BL.watchMen(s, +d.d)); changed({ keep: true }); return;
-    case "watchcmd": toast(BL.watchReplace(s)); changed({ keep: true }); return;
+    case "watchhire": toast(BL.watchHire(s, d.n)); V.sheet = "watch"; changed({ keep: true }); return;
     case "seatopen": V.seatK = d.k; V.sheet = "seat"; rerender(); return;
     case "councilopen": if (!s.court.cands[d.k] || !s.court.cands[d.k].length) BL.refreshCourt(s); V.councilSeat = d.k; V.sheet = "council"; rerender(); return;
     case "appoint": deedRes("Appointed", () => BL.appoint(s, d.k, d.id)); V.sheet = null; SFX.level(); changed({ keep: true }); return;

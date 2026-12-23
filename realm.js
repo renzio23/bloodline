@@ -935,7 +935,7 @@ BL.setGarrison = function (s, id, n) {
   const add = n - r.gar; if (add > 0) { const cost = add * 2; if (cost > s.gold) { n = r.gar + Math.floor(s.gold / 2); s.gold -= (n - r.gar) * 2; } else s.gold -= cost; }
   r.gar = n; return `${hm(id)} garrison: ${fmt(n)} men.`;
 };
-BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
+BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });
@@ -960,7 +960,7 @@ BL.captainsAfterBattle = function (s, b) {
     const die = (won ? 0.015 : 0.05) * (k.traits.includes("bold") ? 2 : 1) * (big ? 1.4 : 1) * (k.traits.includes("cautious") ? 0.6 : 1);
     if (chance(s, die)) {
       say(s, `${k.name}, captain of ${c.name}, fell during the fighting at ${C.PLACES[b.place]?.name || b.name}.`); chron(s, `Captain ${k.name} of ${c.name} fell during the fighting at ${C.PLACES[b.place]?.name || b.name}.`, k.bond >= 60);
-      const st = s.realm && s.realm.standouts.shift();
+      const st = BL.ownCo(c) && s.realm && s.realm.standouts.shift();
       c.captain = st ? Object.assign(st, { since: s.turn }) : BL.newCaptain(s, { bond: 20 });
       say(s, `${c.captain.name} takes command of ${c.name}.`);
     } else if (k.skill < 10 && chance(s, won ? 0.12 : 0.06)) { k.skill++; }
@@ -974,8 +974,14 @@ function captainsSeason(s) {
   for (const c of s.companies) {
     const k = c.captain; if (!k || !k.traits) continue;
     if (k.traits.includes("loyal")) bond(k, 1);
-    if (s.season === 0) { k.age++; if (k.age > 58 && chance(s, 0.25) && !(BL.capRetires && BL.capRetires(s, c, k))) { say(s, `${k.name} is too old for the saddle and retires from ${c.name}.`); chron(s, `${k.name} retired from ${c.name}.`); c.captain = s.realm.standouts.shift() || BL.newCaptain(s, { bond: 20 }); } }
+    if (s.season === 0) { k.age++; if (k.age > 58 && chance(s, 0.25) && !(BL.capRetires && BL.capRetires(s, c, k))) { say(s, `${k.name} is too old for the saddle and retires from ${c.name}.`); chron(s, `${k.name} retired from ${c.name}.`); const v = BL.ownCo(c) && s.realm.standouts.shift(); c.captain = v || BL.newCaptain(s, { bond: 20 }); say(s, `${c.captain.name} takes ${k.sex === "f" ? "her" : "his"} place${v ? ", from the veterans who stood out" : ""}.`); } }
     if (k.traits.includes("greedy") && !k.known.includes("greedy") && s.turn - k.since >= 8 && chance(s, 0.15)) { k.known.push("greedy"); say(s, `The pay chest of ${c.name} keeps coming up short. ${k.name} is greedy.`); }
+  }
+  // v7.0.0: a lieutenant of 14 was still 14 twenty-four years later. Everybody's birthday comes round, and the very old go home
+  if (s.season === 0) {
+    const home = (k, from) => { if (k.age == null) return false; k.age++; if (k.age <= 64 || !chance(s, 0.25)) return false; say(s, `${k.name}, ${k.age}, is too old for the saddle, and goes home from ${from} with your thanks.`); chron(s, `${k.name} went home from ${from}, at ${k.age}.`); return true; };
+    for (const c of s.companies) if (BL.ownCo(c) && c.lts) c.lts = c.lts.filter(k => !home(k, c.name)); if (s.realm.standouts) s.realm.standouts = s.realm.standouts.filter(k => !home(k, "your service"));
+    const S = s.court && s.court.seats; for (const x in S || {}) { const c = S[x]; if (!c || c.companion || c.age == null) continue; c.age++; if (c.age <= 72 || !chance(s, 0.25)) continue; S[x] = null; say(s, `${c.name}, ${c.age}, gives back the ${BL.seatName(s, x)}'s seal, and goes home to sleep in the mornings. The seat is empty.`); chron(s, `${c.name} gave back the ${BL.seatName(s, x)}'s seal, at ${c.age}.`); }
   }
 }
 BL.captainHires = function (s) {

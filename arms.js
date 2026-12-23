@@ -23,7 +23,7 @@ C.LEGEND_ARMS = {
   lance: { name: "Riverwind", kind: "lance and arming sword", q: "master" },
   gilded: { name: "Goldtongue", kind: "one-handed longsword, gilded", q: "master" },
   pale: { name: "Pale Mercy", kind: "bastard sword", q: "starfall", note: "Grey steel that never takes a shine. House Vael won't say where it came from." },
-  oldshield: { name: "Long Vigil", kind: "one-handed longsword and shield", q: "master" }, hawk: { name: "Talon", kind: "arming sword and shield", q: "master" }, tall: { name: "Hedgeborn", kind: "longsword", q: "master" },   // v3.2.8
+  oldshield: { name: "Long Vigil", kind: "arming sword and shield", q: "master" }, hawk: { name: "Talon", kind: "arming sword and shield", q: "master" }, tall: { name: "Hedgeborn", kind: "longsword", q: "master" },   // v3.2.8
 };
 // v3.2.5 (Renzio: "Hallorans who fight just use swords"): the house of Lastlight carries swords and nothing else.
 // Old saves: a Halloran's axe, hammer or spear becomes a sword, the same name and quality.
@@ -58,13 +58,19 @@ BL.beforeDeeds = p => p ? (p.before || (p.before = deeds(p))) : [];
 
 /* ---------- why they were sworn ---------- */
 function why(s, w) {
+  const G = w.poolId != null && (s.legends || []).find(x => x.id === w.poolId), src = String(w.src || "");
   const l = w.legend && C.LEGENDS ? C.LEGENDS.find(x => x.id === w.legend) : null;
   if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow he'd made" : `asked of ${(l.from === "hedge") ? "the knight himself" : l.from === "minor" ? `House ${l.banner}` : `House ${C.HOUSES[l.house].name}`}`; return `${cap(l.title)}, ${how}.`; }
   if (w.fromLord) { const r2 = s.realm && s.realm.hold[w.fromLord], L = r2 && r2.lord; return `Given by ${L ? L.name : "a sworn lord"} as a pledge of ${L && L.sex === "f" ? "her" : "his"} house's loyalty.`; }
   if (w.capId) return `Raised from your captains for ${w.sex === "f" ? "her" : "his"} sword.`;
   if (w.ownKind) return `Raised from your own ${w.ownKind === "vet" ? "veterans" : "lieutenants"} for ${w.sex === "f" ? "her" : "his"} sword.`;
-  return "Chosen from the knights who came to your hall and asked to serve.";
+  // v7.0.0: what the save says about them, and not a sentence that fits everybody
+  if (G) return w.vow || G.won ? `${cap(src)}, ${G.won ? "beaten in single combat, and true to the vow" : "asked, and willing"}.` : /^a legend of the realm/.test(src) ? "A legend with no lord, who took the seat you offered." : `${cap(src)}.`;
+  if (w.sibId || w.kin) return `${cap(src)}, who asked for no other post.`;
+  if (OTHERWAY.test(src)) return `${cap(src)}.`;
+  return CAME;
 }
+const CAME = "Chosen from the knights who came to your hall and asked to serve.", OTHERWAY = /Crownguard|^champion of|^your (own |brother|sister|heir|son|daughter)|once of your|returned to you|grew up beside|raised in/i;
 const _sw = BL.swear;
 BL.swear = function (s, cid) {
   const w = s.court && s.court.wallC.find(x => x.id === +cid); if (w && !w.why) w.why = why(s, w);
@@ -75,6 +81,7 @@ BL.swear = function (s, cid) {
 const _bs = BL.bookSync;
 BL.bookSync = function (s) {
   const B = _bs.apply(this, arguments); const K = s.court; if (!K || !B) return B;
+  for (const p of B) if (p.why === CAME && OTHERWAY.test(p.src || "")) { const w = K.wall.find(x => x.id === p.id); p.why = `${cap(p.src)}.`; if (w) w.why = p.why; }
   for (const p of B) if (!p.why) { const w = K.wall.find(x => x.id === p.id); p.why = w ? (w.why || (w.why = why(s, w))) : p.src ? "Chosen from the knights who came to your hall and asked to serve." : ""; }
   return B;
 };
