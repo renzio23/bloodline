@@ -1220,6 +1220,7 @@ function handle(a, d, el) {
     case "sendopen": V.send = { lord: d.lord || null, target: d.target || null, orders: "careful", co: "" }; V.sheet = "send"; rerender(); return;
     case "rollopen": V.sheet = "roll"; rerender(); $("#sheet").scrollTop = 0; return;
     case "sendset": if (d.k === "lord") { const a = V.send.lords || (V.send.lord ? [V.send.lord] : []); V.send.lords = a.includes(d.v) ? (a.length > 1 ? a.filter(x => x !== d.v) : a) : a.concat(d.v); V.send.lord = V.send.lords[0]; } else V.send[d.k] = d.v; rerender(true); return;
+    case "sendall": { const m = BL.sendAll(s); V.sheet = null; toast(m); changed(); return; }   // v6.0.0
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
     case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
