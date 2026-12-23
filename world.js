@@ -81,7 +81,7 @@ function syncHead(s, id, r, L) {
 
 /* ================= 2. houses marry and ally ================= */
 BL.alliesOf = (s, h) => s.realm ? WS(s).alliances.filter(a => a.a === h || a.b === h).map(a => a.a === h ? a.b : a.a) : [];
-const live = (s, h) => C.HOUSES[h] && BL.houseHoldings(s, h).length > 0;
+const live = (s, h) => BL.houseVoice(s, h), free = (s, h) => BL.houseStand(s, h) === "free";   // v6.0.0: a wedding outlives an oath; only a house with land of its own rides to war
 function alliancesSeason(s) {
   const R = WS(s);
   // sour or end: a house gone, the two at war with each other, or the marriage going cold
@@ -111,7 +111,7 @@ function alliancesSeason(s) {
     const h = w[side], foe = w[1 - side];
     for (const al of BL.alliesOf(s, h)) {
       const key = `${h}|${foe}|${al}`; R.ajoin = R.ajoin || [];
-      if (al === foe || R.aiwars.some(x => x.includes(al) && x.includes(foe)) || R.ajoin.includes(key)) continue;
+      if (al === foe || !free(s, al) || !free(s, foe) || R.aiwars.some(x => x.includes(al) && x.includes(foe)) || R.ajoin.includes(key)) continue;
       R.ajoin.push(key); if (R.ajoin.length > 30) R.ajoin.shift();
       if (!chance(s, 0.6)) continue;
       R.aiwars.push([al, foe, Math.max(2, w[2])]); news(s, `House ${HN(al)} rides with its ally, House ${HN(h)}, against House ${HN(foe)}.`); hist(s, al, `Went to war beside House ${HN(h)} against House ${HN(foe)}.`); tally(s, "joins");
@@ -119,7 +119,7 @@ function alliancesSeason(s) {
   }
   // ...and against you
   for (const h of BL.atWar ? BL.atWar(s) : []) for (const al of BL.alliesOf(s, h)) {
-    const W = R.houses[al]; if (!W || W.war || W.truce > s.turn || R.liege === al || (BL.isAlly && BL.isAlly(s, al)) || !live(s, al) || BL.bound(s, al)) continue;
+    const W = R.houses[al]; if (!W || W.war || W.truce > s.turn || R.liege === al || (BL.isAlly && BL.isAlly(s, al)) || !free(s, al) || BL.bound(s, al)) continue;
     if (!chance(s, 0.08)) continue;
     W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30); tally(s, "joins");
     say(s, `House ${HN(al)} stands with its ally, House ${HN(h)}: they are at war with you too.`); chron(s, `House ${HN(al)} went to war with you beside its ally, House ${HN(h)}.`, true);
@@ -171,7 +171,7 @@ function risingsSeason(s) {
         say(s, `${L.name} has won ${his(L)} rising against House ${HN(x.house)}, and swears ${hm(x.id)} to you, who stood by ${him(L)}.${helper ? ` ${helper.name} comes home proud.` : ""}`);
         chron(s, `${L.name} broke from House ${HN(x.house)} and swore ${hm(x.id)} to you.`, true); news(s, `${hm(x.id)} breaks from House ${HN(x.house)} and swears to ${BL.heroName(s)}.`);
         if (BL.checkHighLord) BL.checkHighLord(s);
-      } else if (R.lean && R.lean[x.id] && live(s, R.lean[x.id])) {
+      } else if (R.lean && R.lean[x.id] && free(s, R.lean[x.id])) {
         const to = R.lean[x.id]; r.liege = to; L.opL = 75; delete R.lean[x.id]; news(s, `${hm(x.id)} breaks from House ${HN(x.house)} and goes over to House ${HN(to)}.`);
       } else { L.opL = 65; news(s, `House ${HN(x.house)} buys off ${L.name} of ${hm(x.id)} with new terms.`); }
       hist(s, x.house, `${L.name} of ${hm(x.id)} won ${his(L)} rising.`);
@@ -196,7 +196,7 @@ BL.fallen = s => s.realm ? WS(s).fallen : [];
 BL.fallenOf = (s, h) => BL.fallen(s).find(f => f.h === h) || null;
 const pAge = (s, p) => s.year - p.born;
 // the house's old lords: holdings it lost to you, and lords who knelt with it
-BL.oldLords = (s, h) => BL.sworn(s).filter(id => { const r = s.realm.hold[id]; return r.was === h || (r.lord && r.lord.kneeled === h); });
+BL.oldLords = (s, h) => BL.sworn(s).filter(id => { const r = s.realm.hold[id]; return r.was === h || (r.lord && (r.lord.kneeled === h || r.lord.head === h)); });
 function soften(s, f, n) { for (const id of BL.oldLords(s, f.h)) { const L = s.realm.hold[id].lord; L.op = clamp(L.op + n, 0, 100); } f.kind = (f.kind || 0) + 1; }
 function mirror(s, f, p) {   // the fate shows in the house's own family (lore.js) too
   const F = s.realm.houses[f.h] && s.realm.houses[f.h].fam; const q = F && F.find(x => x.name === p.name && x.born === p.born); if (q) { q.fate = p.fate; if (p.fate === "dead") q.dead = 1; }

@@ -350,6 +350,7 @@ BL.yourStrength = s => BL.men(s) + BL.musterTotal(s);
 // yours: you chose this war. Without it the house is answering something, and a house bound to you doesn't (v5.2.1)
 function declareWar(s, h, yours) {
   const W = s.realm.houses[h]; if (W.war) { if (yours && W.book && W.book.how === "back") W.book.how = "hold"; return ""; }   // v5.3.0: marching ends "pull back"
+  if (!BL.houseHoldings(s, h).length) return "";   // v6.0.0: nobody marches on a house that kneels, or is gone
   if (!yours && BL.bound(s, h)) return " " + BL.boundText(s, h);
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }

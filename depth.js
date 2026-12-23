@@ -40,12 +40,13 @@ BL.migrate = function (s) { if (_mig) _mig(s); initDepth(s); };
 const nid = s => s.dep.next++;
 const plog = (s, t) => { s.dep.log.unshift({ t, d: BL.date(s) }); if (s.dep.log.length > 14) s.dep.log.pop(); };
 const LORD = (s, id) => s.realm && s.realm.hold[id] && s.realm.hold[id].liege === "you" && s.realm.hold[id].lord;
-const houseOk = (s, h) => C.HOUSES[h] && s.realm.houses[h] && BL.houseHoldings(s, h).length > 0;
+// v6.0.0: a house may be spoken to while it has a voice (standing.js); only one with land of its own can be marched on or march
+const houseOk = (s, h) => BL.houseVoice(s, h), houseFree = (s, h) => BL.houseStand(s, h) === "free";
 
 /* ================= lords' agendas ================= */
 function agendaFor(s, id) {
   const L = LORD(s, id), R = s.realm, T = L.traits, out = [];
-  const near = Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !BL.crownHouse(s, h) && h !== R.liege);
+  const near = Object.keys(C.HOUSES).filter(h => houseFree(s, h) && !BL.crownHouse(s, h) && h !== R.liege);
   const war = BL.atWar(s);
   if ((T.includes("glory") || T.includes("ambitious") || T.includes("cruel")) && near.length) { const h = near.filter(x => !R.houses[x].war && !(R.houses[x].truce > s.turn)); if (h.length) out.push(["war", pick(s, h)]); }
   if ((T.includes("coward") || T.includes("honest")) && war.length) out.push(["peace", pick(s, war)]);
@@ -122,7 +123,7 @@ BL.factionsKnown = s => !!(s.court && s.court.seats.spymaster) || (s.hero.mind >
 function grantFaction(s, F) {
   const R = s.realm, D = s.dep;
   if (F.kind === "liberty") { R.laws.tax = ["high", "crushing"].includes(R.laws.tax) ? "normal" : "low"; if (R.laws.levy === "heavy") R.laws.levy = "normal"; }
-  if (F.kind === "war" && houseOk(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1);
+  if (F.kind === "war" && houseFree(s, F.h) && !R.houses[F.h].war) BL.declareWar(s, F.h, 1);
   if (F.kind === "peace" && R.houses[F.h] && R.houses[F.h].war) { BL.endWar(R.houses[F.h]); R.houses[F.h].truce = s.turn + 8; }
   if (F.kind === "claimant" && BL.kidById(s, F.kid)) BL.nameHeir(s, F.kid);
   for (const id of F.members) { const L = LORD(s, id); if (L) { L.op = clamp(L.op + 15, 0, 100); L.grudge = 0; } }
@@ -159,13 +160,14 @@ BL.ledger = ledger;
 BL.favoursOwed = s => s.dep ? s.dep.ledger.filter(e => e.kind === "favour" && !e.used) : [];
 BL.debts = s => s.dep ? s.dep.ledger.filter(e => e.kind === "debt" && !e.used) : [];
 BL.lordSecrets = s => s.dep ? s.dep.ledger.filter(e => e.kind === "secret" && !e.used && LORD(s, e.hold)) : [];
-BL.callOptions = (s, e) => { const h = e.house; if (!h || !houseOk(s, h)) return []; const W = s.realm.houses[h]; const out = [{ id: "gold", name: "Gold", desc: `${fmt(BL.favourGold(s, h))} gold from their treasury.` }, { id: "men", name: "Men", desc: "Their levies march with you for a year." }];
-  if (W.war) out.unshift({ id: "peace", name: "Peace", desc: "They end the war, and keep a truce." }); else out.push({ id: "acclaim", name: "Their voice", desc: "They'll speak for you when the realm picks a king." }); return out; };
-BL.favourGold = (s, h) => Math.round(150 + BL.houseStrength(s, h) * 0.02);
+BL.callOptions = (s, e) => { const h = e.house; if (!h || !houseOk(s, h)) return []; const W = s.realm.houses[h]; const out = [{ id: "gold", name: "Gold", desc: `${fmt(BL.favourGold(s, h))} gold from their treasury.` }, { id: "men", name: "Men", desc: BL.houseSworn(s, h) ? "Every lord of theirs answers your banners for a year." : "Their levies march with you for a year." }];
+  if (W.war) out.unshift({ id: "peace", name: "Peace", desc: "They end the war, and keep a truce." }); else if (s.title < 6) out.push({ id: "acclaim", name: "Their voice", desc: "They'll speak for you when the realm picks a king." }); return out; };
+BL.favourGold = (s, h) => Math.round(150 + BL.houseMen(s, h) * 0.02);
 BL.callFavour = function (s, eid, how) {
   const e = s.dep.ledger.find(x => x.id === +eid && x.kind === "favour" && !x.used); if (!e || !houseOk(s, e.house)) return "";
   const h = e.house, W = s.realm.houses[h]; e.used = 1; s.dep.st.called++;
   if (how === "gold") { const g = BL.favourGold(s, h); s.gold += g; return `House ${HN(h)} pays what it owes: ${fmt(g)} gold.`; }
+  if (how === "men" && BL.houseSworn(s, h)) { for (const id of BL.kneltKeeps(s, h)) s.realm.hold[id].lord.answers = s.turn + 4; return `Every lord of House ${HN(h)} will answer your banners for a year, whatever they think of you.`; }
   if (how === "men") { s.dep.lent = s.dep.lent || {}; s.dep.lent[h] = s.turn + 4; return `House ${HN(h)} will send men to your banners for a year.`; }
   if (how === "peace" && W.war) { BL.endWar(W); W.truce = s.turn + 8; return `House ${HN(h)} honours the debt and makes peace.`; }
   if (how === "acclaim") { s.dep.acclaim = s.dep.acclaim || {}; s.dep.acclaim[h] = 1; return `House ${HN(h)} will name you, when the time comes.`; }
@@ -181,7 +183,7 @@ BL.useSecret2 = function (s, eid, how) {
 const _mu = BL.muster;
 BL.muster = function (s) {
   const out = _mu(s); const L = s.dep && s.dep.lent;
-  if (L) for (const h in L) if (L[h] > s.turn && houseOk(s, h) && !s.realm.houses[h].war) { const n = Math.round(BL.houseStrength(s, h) * 0.06); if (n > 0) out.push({ from: C.HOUSES[h].seat, name: `House ${HN(h)} (a debt paid)`, lord: null, men: n, full: n, q: C.HOUSES[h].q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }); }
+  if (L) for (const h in L) if (L[h] > s.turn && houseFree(s, h) && !s.realm.houses[h].war) { const n = Math.round(BL.houseStrength(s, h) * 0.06); if (n > 0) out.push({ from: C.HOUSES[h].seat, name: `House ${HN(h)} (a debt paid)`, lord: null, men: n, full: n, q: C.HOUSES[h].q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }); }
   return out;
 };
 const _ac = BL.acclaimers;
@@ -255,7 +257,7 @@ C.FOES.lists = { name: "a champion in the lists", hp: 44, atk: 9, def: 3, deceit
 BL.feastCost = s => s.title >= 6 ? 500 : s.title >= 5 ? 280 : 160;
 BL.tourneyCost = s => s.title >= 6 ? 700 : s.title >= 5 ? 420 : 300;
 BL.huntCost = s => 60;
-BL.huntGuests = s => { const out = BL.sworn(s).filter(id => !(BL.inField && BL.inField(s, id)) && !s.realm.threats.some(t => t.id === id)).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
+BL.huntGuests = s => { const out = BL.sworn(s).filter(id => !(BL.inField && BL.inField(s, id)) && !s.realm.threats.some(t => t.id === id)).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseFree(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
 const plotHeat = s => { const D = s.dep; return clamp(0.08 + D.factions.length * 0.08 + BL.atWar(s).length * 0.05 + (s.intr ? s.intr.moles.length * 0.06 : 0) + D.rivals.filter(r => !r.done && r.grudge >= 55).length * 0.04, 0, 0.5); };
 BL.plotHeat = plotHeat;
 X.ACT.feast = function (s) {
@@ -310,8 +312,8 @@ C.GUILDS = {
 BL.routeBase = s => s.title >= 6 ? 6 : s.title >= 5 ? 4 : s.title >= 4 ? 3 : 0;
 BL.routeTowns = s => Math.min(2, BL.direct(s).filter(id => ["town", "city"].includes(C.HOLDINGS[id].kind)).length);
 BL.routeCap = s => BL.routeBase(s) ? BL.routeBase(s) + BL.routeTowns(s) : 0;
-BL.routeCost = (s, h) => Math.round(200 + BL.houseStrength(s, h) * 0.006);
-BL.routeIncome = (s, h) => Math.round(Math.min(420, 50 + BL.houseStrength(s, h) * 0.004) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1));
+BL.routeCost = (s, h) => Math.round(200 + BL.houseMen(s, h) * 0.006);
+BL.routeIncome = (s, h) => Math.round(Math.min(420, 50 + BL.houseMen(s, h) * 0.004) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1));
 BL.routeTargets = s => Object.keys(C.HOUSES).filter(h => houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]);
 BL.openRoute = function (s, h) {
   initDepth(s); if (!BL.routeTargets(s).includes(h)) return "";
@@ -338,7 +340,7 @@ BL.routeCost = (s, k) => isLordKey(k) ? Math.round(80 + s.realm.hold[k.slice(2)]
 BL.routeIncome = (s, k) => isLordKey(k) ? Math.round(Math.min(160, 25 + s.realm.hold[k.slice(2)].levy * 0.03) * (Object.values(s.dep.guilds).includes("merchants") ? 1.25 : 1)) : _ri(s, k);
 BL.routeTargets = s => { const P = BL.myProvs(s), out = [];
   if (BL.greatTrade(s)) for (const h of Object.keys(C.HOUSES)) if (houseOk(s, h) && !s.realm.houses[h].war && !s.dep.routes[h]) out.push(h);
-  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)]) out.push(lordKey(id));
+  for (const id of Object.keys(s.realm.hold)) if (C.HOLDINGS[id] && P.includes(C.HOLDINGS[id].prov) && s.realm.hold[id].lord && !lordWar(s, id) && !s.dep.routes[lordKey(id)] && !BL.voices(s).some(h => BL.houseSworn(s, h) && BL.headAt(s, h) === id)) out.push(lordKey(id));
   return out; };
 BL.openRoute = function (s, h) {
   initDepth(s); if (!BL.routeTargets(s).includes(h)) return BL.greatTrade(s) || isLordKey(h) ? "" : "The great houses trade with High Lords, or whoever holds a province seat.";
@@ -383,7 +385,7 @@ function tradeSeason(s) {
   for (const h of Object.keys(D.routes)) { if (/^l:/.test(h)) { const id = h.slice(2), r = s.realm.hold[id];   // v2.8.15: a route to a lord of your region
       if (!r || !r.lord || (r.liege !== "you" && s.realm.houses[r.liege] && s.realm.houses[r.liege].war)) { delete D.routes[h]; say(s, `The trade route to ${C.HOLDINGS[id] ? C.HOLDINGS[id].name : id} is closed: ${r && r.lord ? "war" : "its lord is gone"}.`); continue; }
       g += BL.routeIncome(s, h); r.lord.op = clamp((r.lord.op || 0) + 0.4, 0, 100); continue; }
-    if (!houseOk(s, h) || s.realm.houses[h].war) { delete D.routes[h]; say(s, `War closed the trade route to House ${C.HOUSES[h] ? HN(h) : h}.`); continue; } g += BL.routeIncome(s, h); s.realm.houses[h].op = clamp(s.realm.houses[h].op + 0.4, -100, 100); }
+    if (!houseOk(s, h) || s.realm.houses[h].war) { delete D.routes[h]; say(s, s.realm.houses[h] && s.realm.houses[h].war ? `War closed the trade route to House ${HN(h)}.` : `The trade route to House ${C.HOUSES[h] ? HN(h) : h} is closed: there's nobody left there to trade with.`); continue; } g += BL.routeIncome(s, h); s.realm.houses[h].op = clamp(s.realm.houses[h].op + 0.4, -100, 100); }
   if (g) { s.gold += g; s.report && s.report.push && null; say(s, `Trade brought in ${fmt(g)} gold.`); }
   for (const id of Object.keys(D.guilds)) if (s.realm.hold[id].liege !== "you") delete D.guilds[id];
   D.strike = null;
@@ -443,7 +445,7 @@ Object.assign(C.MISSIONS, {
 BL.missionEffect = function (s, m, h, nm) {
   const R = s.realm;
   if (m.type === "discord") {
-    const others = Object.keys(C.HOUSES).filter(x => x !== h && houseOk(s, x) && !BL.crownHouse(s, x) && !R.aiwars.some(w => w.includes(x) || w.includes(h)));
+    const others = Object.keys(C.HOUSES).filter(x => x !== h && houseFree(s, x) && !BL.crownHouse(s, x) && !R.aiwars.some(w => w.includes(x) || w.includes(h)));
     if (!others.length || BL.crownHouse(s, h)) return `${nm} tried, but nobody would quarrel.`;
     const b = others.sort((a, c) => (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[c].prov) ? 1 : 0) - (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[a].prov) ? 1 : 0))[0];
     R.aiwars.push([h, b, ri(s, 4, 8)]); BL.news(s, `War: House ${HN(h)} against House ${HN(b)}.`);
@@ -653,7 +655,7 @@ ev({ id: "bank_default", valid: s => !!LOAN(s), title: s => `${cap(C.BANK.name)}
   text: s => `A thin man in black from ${C.BANK.from} arrives with a ledger. ${cap(C.BANK.name)} wants its ${fmt(LOAN(s).owed)} gold, now. You have ${fmt(s.gold)}.`,
   choices: s => [{ t: "Pay what you have, and ask for time", hint: "Your credit suffers.", go(s2) { const l = LOAN(s2), p = Math.min(s2.gold, l.owed); s2.gold -= p; l.owed -= p; l.due = s2.turn + 4; s2.dep.credit = clamp(s2.dep.credit - 15, 0, 100); if (l.owed <= 0) s2.dep.loans = s2.dep.loans.filter(x => x !== l); return `They take ${fmt(p)} gold and give you a year for the rest, at the same interest.`; } },
     { t: "Pledge a holding's rents", show: s2 => BL.direct(s2).length > 1, hint: "Two years of one holding's rents go to them.", go(s2) { const l = LOAN(s2); s2.dep.loans = s2.dep.loans.filter(x => x !== l); const id = BL.direct(s2).slice(-1)[0]; s2.dep.pledged = { id, until: s2.turn + 8 }; s2.dep.credit = clamp(s2.dep.credit - 8, 0, 100); return `${hm(id)}'s rents go across the sea for two years. The debt is paid.`; } },
-    { t: "Refuse to pay", hint: "They'll lend to your enemies instead.", go(s2) { const l = LOAN(s2); s2.dep.loans = s2.dep.loans.filter(x => x !== l); s2.dep.credit = 0; s2.dep.defaults++; const foes = Object.keys(C.HOUSES).filter(h => houseOk(s2, h) && s2.realm.houses[h].op < 20); for (const h of foes) s2.realm.houses[h].op = clamp(s2.realm.houses[h].op - 10, -100, 100); chron(s2, `Defaulted on a debt to ${C.BANK.name}.`, true); return `The factor writes one line in his ledger and leaves. Soon every house that hates you has new money. They like you even less (−10).`; } }] });
+    { t: "Refuse to pay", hint: "They'll lend to your enemies instead.", go(s2) { const l = LOAN(s2); s2.dep.loans = s2.dep.loans.filter(x => x !== l); s2.dep.credit = 0; s2.dep.defaults++; const foes = Object.keys(C.HOUSES).filter(h => houseFree(s2, h) && s2.realm.houses[h].op < 20); for (const h of foes) s2.realm.houses[h].op = clamp(s2.realm.houses[h].op - 10, -100, 100); chron(s2, `Defaulted on a debt to ${C.BANK.name}.`, true); return `The factor writes one line in his ledger and leaves. Soon every house that hates you has new money. They like you even less (−10).`; } }] });
 const WI = s => BL.witchById(s, arg(s));
 ev({ id: "witch_found", valid: s => !!(WI(s) && WI(s).status === "free"), title: "Another witch",
   text: s => { const w = WI(s); return `Word comes of ${w.name}, near ${hm(w.where)}: ${w.art === "bones" ? "graves found empty and a light in the old barrow" : w.art === "fire" ? "a barn that burned with no spark, and a woman who walked out of it" : w.art === "mind" ? "a village that does whatever one old woman says" : "cattle bled white in the fields"}. ${s.origin ? `Someone with ${C.WITCH_ARTS[w.art]}, like you, or near enough.` : "The Church will want to know."}`; },

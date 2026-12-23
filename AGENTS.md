@@ -10,6 +10,7 @@ Bloodline is Renzio's text-first medieval dynasty RPG: a static PWA, no build st
 
 | Need | Read |
 |---|---|
+| **The current update (6.0)** | `docs/shared/LIVING_REALM.md`: vision, checklist, gates |
 | What's built, what's planned | `docs/shared/PROGRESS.md` (your milestone's section) |
 | Why it's like this | `docs/shared/DECISIONS.md`; search `docs/DESIGN.md` for the system |
 | Any screen or artwork | `docs/shared/VISUAL_SPEC.md` |

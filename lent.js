@@ -11,7 +11,7 @@ const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fm
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
 const head = h => C.HOUSES[h].head, lady = h => /^(Lady|Queen) /.test(head(h)), W = (s, h) => s.realm.houses[h], TAX = ["low", "normal", "high", "crushing"];
-const alive = (s, h) => !!(C.HOUSES[h] && s.realm.houses[h] && (B.houseHoldings(s, h).length || kneels(s, h).length)), kneels = (s, h) => Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.liege === "you" && r.lord && r.lord.kneeled === h; });
+const kneels = (s, h) => B.kneltKeeps(s, h), alive = (s, h) => B.houseKeeps(s, h).length > 0;
 const lent = s => s.lent && !s.lent.done && s.lent.terms && s.lent.by === s.hero.name && s.title >= 6 ? s.lent : null;
 B.lentOn = lent;
 const WATCH = 100, free = s => B.kids(s).filter(k => !B.canBetroth(s, k));

@@ -189,7 +189,7 @@ function throneSeason(s) {
   if (K.vacant && (R.hold.kingsreach.liege === "you" || K.wonWar) && !K.offered && !(K.offerAt > s.turn)) { K.offered = 1; s.queue.unshift("coronation"); }
 }
 // houses that would name you king: knelt to you, or think well of you
-BL.acclaimers = s => Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && (s.realm.houses[h].op >= 50 || (BL.houseHoldings(s, h).length === 0 && BL.sworn(s).some(id => s.realm.hold[id].lord.kneeled === h && s.realm.hold[id].lord.op >= 30))));
+BL.acclaimers = s => Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && ((s.realm.houses[h].op >= 50 && BL.houseStand(s, h) !== "gone") || (BL.houseHoldings(s, h).length === 0 && BL.sworn(s).some(id => s.realm.hold[id].lord.kneeled === h && s.realm.hold[id].lord.op >= 30))));
 BL.startSuccession = function (s) {
   const K = s.crown, houses = Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && BL.houseStrength(s, h) > 5000).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a));
   const family=s.realm.houses[K.house]?.fam||[];
@@ -246,12 +246,12 @@ BL.becomeKing = function (s, self) {
   const K = s.crown, R = s.realm;
   if(K.succ)BL.afterContest(s,K.succ,"you");
   s.title = 6; K.house = "you"; K.vacant = 0; K.succ = null; K.wonWar = 0; R.liege = null;  // a king kneels to no one
-  for (const id of ["kingsreach", "brindle", "hollin"]) { const r = R.hold[id]; if (r.liege !== "you") { r.liege = "you"; if (HD(id).seat || !r.lord) r.lord = null; else r.lord.op = 40; r.gar = Math.max(r.gar || 0, 300); } }
+  for (const id of ["kingsreach", "brindle", "hollin"]) { const r = R.hold[id]; if (r.liege !== "you") { if (C.HOUSES[r.liege]) r.was = r.liege; r.liege = "you"; if (HD(id).seat || !r.lord) r.lord = null; else r.lord.op = 40; r.gar = Math.max(r.gar || 0, 300); } }
   for (const h in C.HOUSES) {
     const W = R.houses[h]; const hs = BL.houseHoldings(s, h); if (!hs.length) continue;
     if (W.war && W.op < -20) continue;  // still in arms against you
     for (const id of hs) { const r = R.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: C.HOUSES[h].head, sex: /^Lady /.test(C.HOUSES[h].head) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: C.HOUSES[h].name, banner: C.HOUSES[h].banner, head: h }; r.lord.op = clamp(40 + W.op / 2, 10, 70); r.lord.kneeled = h; }
-    BL.endWar(W); W.truce = s.turn + 8;
+    BL.markHead(s, h); BL.endWar(W); W.truce = s.turn + 8;
   }
   const lady = s.hero.sex === "f";
   sys(s, `[SYSTEM] Title gained: ${lady ? "Queen" : "King"} of Thalmere.`);
@@ -344,6 +344,7 @@ BL.summonKneel = function (s, h) {
   const W = s.realm.houses[h], H = C.HOUSES[h]; W.kneelAsk = s.turn; const p = BL.kneelOdds(s, h);
   if (chance(s, p)) {
     for (const id of BL.houseHoldings(s, h)) { const r = s.realm.hold[id]; r.liege = "you"; if (!r.lord) r.lord = { name: H.head, sex: /^Lady /.test(H.head) ? "f" : "m", traits: ["proud"], gen: 5, op: 0, opL: 0, house: H.name, banner: H.banner, head: h }; r.lord.op = clamp(35 + W.op / 4, 15, 70); r.lord.kneeled = h; }
+    BL.markHead(s, h);
     chron(s, `House ${H.name} bent the knee to your summons.`, true); if (BL.news) BL.news(s, `House ${H.name} kneels to the crown.`); if (BL.checkHighLord) BL.checkHighLord(s);
     return `${H.head} comes to Kingsreach and kneels before the throne. House ${H.name} and every lord sworn to it are yours.`;
   }

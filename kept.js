@@ -75,7 +75,7 @@ B.keptWed = function (s, name, h, kid) {
 B.keptClaimCost = (s, c) => Math.round((300 + B.houseStrength(s, c.h) * 0.06 + B.debtRents(s, { h: c.h }) * 0.8) / 50) * 50;
 B.keptClaimOdds = function (s, c) { const p = kinOf(s, c); return clamp(0.3 + (p && p.role === "heir" ? 0.2 : 0) + (W(s, c).war ? 0.12 : 0) + (heart(c) - 40) / 300 + Math.min(0.2, B.yourStrength(s) / Math.max(1, B.houseStrength(s, c.h)) * 0.08), 0.1, 0.85); };
 B.keptClaimWhy = function (s, c) {
-  const p = kinOf(s, c); return landed(s, c) ? "They hold land from you now." : age(s, c) < C.ADULT ? "At sixteen." : c.wed ? "They're family here now." : !p || !/child|heir/.test(p.role) ? "They have no claim." : !B.houseHoldings(s, c.h).length ? `House ${HN(c.h)} has nothing left to rule.` : B.crownHouse(s, c.h) ? "Their house wears the crown." : c.claim ? "" : heart(c) < 35 ? `${cap(he(c))} won't take a seat from your hand.` : s.gold < B.keptClaimCost(s, c) ? "Not enough gold." : ""; };
+  const p = kinOf(s, c); return landed(s, c) ? "They hold land from you now." : age(s, c) < C.ADULT ? "At sixteen." : c.wed ? "They're family here now." : !p || !/child|heir/.test(p.role) ? "They have no claim." : !B.houseHoldings(s, c.h).length ? (B.houseSworn(s, c.h) ? `House ${HN(c.h)} kneels to you already.` : `House ${HN(c.h)} has nothing left to rule.`) : B.crownHouse(s, c.h) ? "Their house wears the crown." : c.claim ? "" : heart(c) < 35 ? `${cap(he(c))} won't take a seat from your hand.` : s.gold < B.keptClaimCost(s, c) ? "Not enough gold." : ""; };
 B.keptClaim = function (s, name, h) {
   const c = B.keptOf(s, h, name); if (!c || !home(c) || c.claim) return ""; const why = B.keptClaimWhy(s, c); if (why) return why;
   const cost = B.keptClaimCost(s, c); s.gold -= cost; c.claim = { ripe: s.turn + 3, cost };
@@ -89,7 +89,7 @@ B.keptPost = function (s, name, h, k) {
 };
 B.keptHome = function (s, name, h) {
   const c = B.keptOf(s, h, name); if (!c || !home(c)) return ""; if (c.wed) return "They're married into your house. This is home."; if (landed(s, c)) return "They have land of their own from you, and people on it. They won't leave.";
-  leave(s, c, "home"); hop(s, c, 25); if (B.houseHoldings(s, h).length) chron(s, `Sent ${c.name} home to House ${HN(h)}.`, true);
+  leave(s, c, "home"); hop(s, c, 25); if (B.houseVoice(s, h)) chron(s, `Sent ${c.name} home to House ${HN(h)}.`, true);
   return `You give ${c.name} a horse, and the one chest ${he(c)} came with. ${heart(c) >= 55 ? `${cap(he(c))} gets as far as the gate, comes back, and holds on to you longer than either of you expected.` : `${cap(he(c))} doesn't look back, and you watch to make sure.`} House ${HN(h)} thinks better of you (+25). Nothing holds them to peace now but manners.`;
 };
 // They stop being anyone's officer, squire or councillor here

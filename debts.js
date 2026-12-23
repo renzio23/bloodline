@@ -30,15 +30,15 @@ C.DEBT_SEC = {
 B.debtor = function (s, key) {
   const [k, id] = String(key).split(":"); if (!s.realm) return null;
   if (k === "h") {
-    const W = s.realm.houses[id]; if (!C.HOUSES[id] || !W || !B.houseHoldings(s, id).length) return null;
+    const W = s.realm.houses[id]; if (!C.HOUSES[id] || !W || !B.houseVoice(s, id)) return null;
     const royal = B.crownHouse(s, id) && s.crown && !s.crown.vacant && s.crown.king, F = B.houseFamily(s, id), hd = F.find(p => p.role === "head");
     const name = royal ? s.crown.king.name : C.HOUSES[id].head;
-    return { key, h: id, name, of: `House ${HN(id)}`, sex: royal ? (/^Queen/.test(name) ? "f" : "m") : hd ? hd.sex : /^Lady/.test(name) ? "f" : "m", op: W.op, war: !!W.war, royal: !!royal, W };
+    return { key, h: id, name, of: `House ${HN(id)}`, sex: royal ? (/^Queen/.test(name) ? "f" : "m") : hd ? hd.sex : /^Lady/.test(name) ? "f" : "m", op: W.op, war: !!W.war, royal: !!royal, sworn: B.houseSworn(s, id), W };
   }
   const r = s.realm.hold[id], L = r && r.lord; if (!L || !HD(id)) return null;
   return { key, id, name: L.name, of: hm(id), sex: L.sex, op: L.op || 0, war: !!(C.HOUSES[r.liege] && s.realm.houses[r.liege].war), mine: r.liege === "you", L, liege: r.liege };
 };
-const landsOf = (s, p) => p.h ? B.houseHoldings(s, p.h) : [p.id];
+const landsOf = (s, p) => p.h ? B.houseKeeps(s, p.h) : [p.id];
 B.debtRents = (s, p) => landsOf(s, p).reduce((a, id) => a + B.holdingGold(s, id), 0);
 // The need is read from the world, never rolled, so looking at the page changes nothing.
 B.debtNeed = function (s, key) {
@@ -61,18 +61,20 @@ B.debtNeed = function (s, key) {
   const rents = B.debtRents(s, p), ask = clamp(Math.round(rents * (p.h ? 0.45 : 0.9) / 50) * 50, 150, p.h ? 12000 : 3000);
   return { key, p, k, why, ask };
 };
+// v6.0.0: the head of a house that knelt signs for the house, not twice
+const spokesman = (s, id) => { const L = s.realm.hold[id].lord, h = L && (L.kneeled || L.head); return !!(h && C.HOUSES[h] && B.houseSworn(s, h) && B.headAt(s, h) === id); };
 B.debtKeys = function (s) {
   if (!s.realm || s.title < 4) return [];
   const mine = B.myProvs(s), great = B.greatTrade(s);
-  return (great ? Object.keys(C.HOUSES).filter(h => B.houseHoldings(s, h).length).map(h => "h:" + h) : [])
-    .concat(Object.keys(s.realm.hold).filter(id => HD(id) && s.realm.hold[id].lord && !(HD(id).seat && C.HOUSES[s.realm.hold[id].liege]) && (s.realm.hold[id].liege === "you" || mine.includes(HD(id).prov))).map(id => "l:" + id));
+  return (great ? B.voices(s).map(h => "h:" + h) : [])
+    .concat(Object.keys(s.realm.hold).filter(id => HD(id) && s.realm.hold[id].lord && !(HD(id).seat && C.HOUSES[s.realm.hold[id].liege]) && (s.realm.hold[id].liege === "you" || mine.includes(HD(id).prov)) && !(great && spokesman(s, id))).map(id => "l:" + id));
 };
-const busy = (s, key) => peek(s).notes.some(n => n.key === key) || (peek(s).cool[key] || 0) > s.turn;
+const busy = (s, key) => peek(s).notes.some(n => n.key === key || (key[0] === "h" && n.key === "l:" + B.headAt(s, key.slice(2)))) || (peek(s).cool[key] || 0) > s.turn;
 B.borrowers = s => B.debtKeys(s).filter(k => !busy(s, k)).map(k => B.debtNeed(s, k)).filter(n => n && n.p.op >= -20)
   .sort((a, b) => (b.p.h ? 1 : 0) - (a.p.h ? 1 : 0) || b.ask - a.ask);
 B.debtRoom = s => C.DEBT.pages - peek(s).notes.length;
 B.lendWhy = (s, n) => B.debtRoom(s) <= 0 ? `Your clerks keep ${C.DEBT.pages} debts at a time. Settle one first.` : s.gold < n.ask ? `They need ${fmt(n.ask)} gold.` : "";
-const pledge = (s, p) => p.h ? landsOf(s, p).filter(id => !HD(id).seat && s.realm.hold[id].lord).sort((a, b) => B.steadyRent(s, b) - B.steadyRent(s, a))[1] || landsOf(s, p).find(id => !HD(id).seat && s.realm.hold[id].lord) : p.mine ? null : p.id;
+const pledge = (s, p) => p.sworn ? null : p.h ? landsOf(s, p).filter(id => !HD(id).seat && s.realm.hold[id].lord).sort((a, b) => B.steadyRent(s, b) - B.steadyRent(s, a))[1] || landsOf(s, p).find(id => !HD(id).seat && s.realm.hold[id].lord) : p.mine ? null : p.id;
 const youngest = (s, p) => p.h && !p.royal ? B.houseFamily(s, p.h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 5 && s.year - k.born < 16).sort((a, b) => b.born - a.born)[0] : null;
 B.debtSecs = function (s, n) {
   const p = n.p, out = ["word"], kp = pledge(s, p), kid = youngest(s, p);
@@ -122,7 +124,7 @@ B.debtOdds = function (s, n, secret) {
   return clamp(x, 0.05, 0.94);
 };
 B.debtWord = x => x >= 0.85 ? "Good for it" : x >= 0.65 ? "Likely to pay" : x >= 0.45 ? "Could go either way" : x >= 0.25 ? "Doubtful" : "Unlikely to pay";
-B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !n.kid && !B.bound(s, p.h) && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
+B.debtTempted = (s, n) => { const p = B.debtor(s, n.key); return !!(p && p.h && !p.sworn && !n.kid && !B.bound(s, p.h) && p.op < -10 && n.owed > B.debtRents(s, p) * 0.35); };
 
 /* ================= leverage: what a debt can be turned into ================= */
 B.debtCalls = function (s, n) {
@@ -132,7 +134,7 @@ B.debtCalls = function (s, n) {
   if (p.h) {
     const foe = (R.aiwars || []).map(w => w[0] === p.h ? w[1] : w[1] === p.h ? w[0] : null).find(Boolean);
     if (foe) add("cease", `Make them leave House ${HN(foe)} alone`, `Strike out ${fmt(half)}. The war stops, and both houses know who stopped it.`);
-    if (!p.royal) add("men", "Take it in men", `Strike out ${fmt(half)}. About ${fmt(Math.round(B.houseStrength(s, p.h) * 0.06))} of their men answer your banners for a year.`);
+    if (!p.royal) add("men", "Take it in men", `Strike out ${fmt(half)}. ${p.sworn ? "Every lord of theirs answers your banners for a year, whatever they think of you." : `About ${fmt(Math.round(B.houseStrength(s, p.h) * 0.06))} of their men answer your banners for a year.`}`);
     if (!p.royal && s.title < 6 && s.dep && !(s.dep.acclaim && s.dep.acclaim[p.h])) add("voice", "Take it in a voice", `Strike out all of it. They'll name you when the realm picks a king.`, p.op < 0 ? "They'd need to dislike you less (opinion 0)." : "");
     const ally = B.alliesOf(s, p.h).find(a => R.houses[a] && R.houses[a].war);
     if (ally) add("break", `End their alliance with House ${HN(ally)}`, `Strike out ${fmt(half)}. Your enemy loses them.`);
@@ -149,7 +151,7 @@ B.debtCall = function (s, id, k) {
   const p = B.debtor(s, n.key), R = s.realm, spend = () => { n.owed -= Math.round(n.owed / 2); };
   if (k === "peace") { B.endWar(p.W); p.W.weary = 0; p.W.truce = Math.max(p.W.truce || 0, s.turn + 8); close(s, n, "peace"); chron(s, `Bought peace with House ${HN(p.h)} with ${bare(n.who)}'s own debt.`, true); news(s, `House ${HN(p.h)} makes peace with ${B.heroName(s)}.`); return `You hold the paper over a candle. ${p.name} signs the peace before it's ash.`; }
   if (k === "cease") { const w = R.aiwars.find(w => w.includes(p.h)), foe = w[0] === p.h ? w[1] : w[0]; R.aiwars = R.aiwars.filter(x => x !== w); spend(); if (R.houses[foe]) R.houses[foe].op = clamp(R.houses[foe].op + 12, -100, 100); like(s, p, -4); news(s, `House ${HN(p.h)} and House ${HN(foe)} lay down their arms. ${B.heroName(s)} is said to hold the purse.`); chron(s, `Ended the war of House ${HN(p.h)} and House ${HN(foe)} without a sword drawn.`, true); return `One letter, and the armies go home. House ${HN(foe)} sends you a cask of something old. ${fmt(n.owed)} gold still owed.`; }
-  if (k === "men") { spend(); if (p.h) { s.dep.lent = s.dep.lent || {}; s.dep.lent[p.h] = s.turn + 4; } else p.L.answers = s.turn + 4; return `${p.name} will pay in spears for a year. ${fmt(n.owed)} gold still owed.`; }
+  if (k === "men") { spend(); if (p.sworn) for (const id of B.kneltKeeps(s, p.h)) s.realm.hold[id].lord.answers = s.turn + 4; else if (p.h) { s.dep.lent = s.dep.lent || {}; s.dep.lent[p.h] = s.turn + 4; } else p.L.answers = s.turn + 4; return `${p.name} will pay in spears for a year. ${fmt(n.owed)} gold still owed.`; }
   if (k === "voice") { s.dep.acclaim = s.dep.acclaim || {}; s.dep.acclaim[p.h] = 1; close(s, n, "voice"); hist(s, p.h, `Promised ${B.heroName(s)} their voice for a debt.`); return `${p.name} will name you when the time comes. You burn the page together.`; }
   if (k === "break") { const a = B.alliesOf(s, p.h).find(a => R.houses[a] && R.houses[a].war); R.alliances = R.alliances.filter(x => !((x.a === p.h && x.b === a) || (x.b === p.h && x.a === a))); spend(); news(s, `The alliance of House ${HN(p.h)} and House ${HN(a)} is over.`); return `House ${HN(p.h)} writes to House ${HN(a)} with regrets. ${fmt(n.owed)} gold still owed.`; }
   if (k === "quiet") { spend(); p.L.held = Math.max(p.L.held || 0, s.turn + 12); p.L.agenda = null; p.L.grudge = 0; return `${p.name} finds ${he(p)} has nothing to ask for after all. ${fmt(n.owed)} gold still owed.`; }
@@ -212,10 +214,10 @@ B.defenders = function (s, id) {
 
 /* ================= a match of your making ================= */
 const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 16 && s.year - k.born < 50 && !k.fate);
-B.matchCost = (s, a, b) => Math.round((300 + (B.houseStrength(s, a) + B.houseStrength(s, b)) * 0.012) / 50) * 50;
+B.matchCost = (s, a, b) => Math.round((300 + (B.houseMen(s, a) + B.houseMen(s, b)) * 0.012) / 50) * 50;
 B.matchPairs = function (s) {
   if (!s.realm || !B.greatTrade(s)) return [];
-  const H = Object.keys(C.HOUSES).filter(h => B.houseHoldings(s, h).length && !B.crownHouse(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -15), out = [];
+  const H = B.voices(s).filter(h => !B.crownHouse(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -15), out = [];
   for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
     const [a, b] = [H[i], H[j]]; if (B.alliesOf(s, a).includes(b) || B.alliesOf(s, a).length > 1 || B.alliesOf(s, b).length > 1) continue;
     const A = free(s, a), Z = free(s, b); let hit = null;
@@ -290,6 +292,7 @@ function notesSeason(s) {
     const p = B.debtor(s, n.key);
     if (!p || (n.h && !p.h)) { close(s, n, "lost"); say(s, `${n.who}'s debt of ${fmt(n.owed)} gold is worth nothing now. There's no one left to pay it.`); continue; }
     if (bare(p.name) !== bare(n.who)) { const old = n.who; n.who = p.name; n.sex = p.sex; n.heir = old; say(s, `${old} is gone. ${p.name} finds your seal among the papers: ${fmt(n.owed)} gold.${n.sec === "word" ? " It was another's word, not theirs." : ""}`); }
+    if (p.sworn && n.keep) { say(s, `House ${HN(p.h)} kneels to you, so the pledge of ${hm(n.keep)} means nothing: it's yours to command already. ${n.who}'s word still stands for ${fmt(n.owed)} gold.`); delete n.keep; if (n.sec === "keep") n.sec = "word"; }   // v6.0.0
     if (n.war) { if (p.war) continue; delete n.war; n.late = 1; n.due = s.turn + 2; say(s, `The war is over, and ${n.who} still owes you ${fmt(n.owed)} gold.`); continue; }
     if (p.war) { if (!n.paused) n.paused = n.due - s.turn; continue; }
     if (n.paused != null) { n.due = s.turn + Math.max(2, n.paused); delete n.paused; }

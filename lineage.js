@@ -108,7 +108,7 @@ register((s,offer)=>{
   const r=s.realm.hold[id],sp=B.spouse(s);
   const group=`${k.name} at ${name(id)} · one household duty, alongside schooling`;
   const options=[["mill","Keep the mill accounts","cunning","Up to 8 prosperity",70]];
-  if(sp&&!sp.dead&&!sp.held&&C.HOUSES[sp.house]&&!s.realm.houses[sp.house].war&&B.houseHoldings(s,sp.house).length)
+  if(sp&&!sp.dead&&!sp.held&&C.HOUSES[sp.house]&&!s.realm.houses[sp.house].war&&B.houseVoice(s,sp.house))
     options.push(["kin","Receive envoys with "+sp.name,"presence","House "+house(sp.house)+" +10",100]);
   if(r.hall)options.push(["roll","Read the rolls of "+r.hall.name,"will","Remember the hall’s founder · 8 renown",40]);
   for(const [key,title,stat,note,cost] of options){
@@ -129,7 +129,7 @@ register((s,offer)=>{
   const r=s.realm.hold[a.id];
   const group=`${name(a.id)} · ${a.date}. You remember ${a.key==="kin"?"the envoys beside "+a.teacher:a.key==="roll"?"the rolls of "+a.teacher:"the false measure at the mill"}.`;
   const h=a.house&&s.realm.houses[a.house];
-  const kin=h&&!h.war&&B.houseHoldings(s,a.house).length;
+  const kin=h&&!h.war&&B.houseVoice(s,a.house);
   offer("homecoming",group,kin?"Invite the envoys back":"Open the granaries",kin?`120 gold · House ${house(a.house)} +20`:"80 food · up to 12 prosperity · 10 renown",kin?price(s,120):price(s,0,80),()=>{
     a.returned=true;
     if(kin){s.gold-=120;favour(h,20,-100);return `The envoys remember the child beside ${a.teacher}. House ${house(a.house)} welcomed you back.`}
@@ -178,7 +178,7 @@ B.afterContest=(s,S,win)=>{
 register((s,offer)=>{
   const K=s.crown;
   if(s.title!==6||!K||K.succ||B.minor(s)||(s.turn-(s.seals?.audience??-100))<12)return;
-  const eligible=Object.keys(C.HOUSES).filter(h=>s.realm.houses[h]&&B.houseHoldings(s,h).length&&!s.realm.houses[h].war)
+  const eligible=B.voices(s).filter(h=>!s.realm.houses[h].war)
     .sort((a,b)=>s.realm.houses[a].op-s.realm.houses[b].op);
   const h=eligible[0],ally=eligible.at(-1);
   if(!h||h===ally||s.realm.houses[h].op>=0||s.realm.houses[ally].op<10)return;
@@ -310,7 +310,7 @@ register((s,offer)=>{
     const group=`Exile from ${name(a.id)} · where will the household sleep?`;
     const allies=Object.keys(C.HOUSES).filter(h=>{
       const w=s.realm.houses[h];
-      return h!==a.h&&w&&!w.war&&B.houseHoldings(s,h).some(id=>!B.isFallen(s,id))&&(h===kin||w.op>=35);
+      return h!==a.h&&w&&!w.war&&B.houseVoice(s,h)&&B.houseKeeps(s,h).some(id=>!B.isFallen(s,id))&&(h===kin||w.op>=35);
     }).sort((x,y)=>Number(y===kin)-Number(x===kin)||s.realm.houses[y].op-s.realm.houses[x].op);
     for(const h of allies.slice(0,3)){
       offer("sanctuary"+h,group,"Ride to House "+house(h)+(h===kin?" · family":""),"120 gold and 180 food now · repay 200 gold or lose 40 opinion on your return","",()=>{
