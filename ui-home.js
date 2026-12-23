@@ -143,7 +143,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${landTile(S)}${listsTile(S)}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}${landTile(S)}${listsTile(S)}${homeTile(S)}${sqTile(S)}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">');
 }
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
@@ -340,6 +340,8 @@ function sheetLegend(s) {
 // v6.0.0: what a crowned head can do that a sellsword can't, at the top of the season
 function wordBtn(s) { if (s.siege || !BL.reignOpen || !BL.reignOpen(s)) return ""; const W = BL.reignWords(s), D = BL.reignComing(s)[0], said = BL.reignSaid(s); if (!W.length && !D) return "";
   return `<button class="btn" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b><span>${said ? (D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "Said, for this season") : `${W.slice(0, 2).map(w => esc(w.t)).join(" · ")}${W.length > 2 ? ` · ${W.length - 2} more` : ""}`}</span></button>`; }
+// v6.0.0: your own house: who's waiting for a word, and an evening that's yours
+function homeTile(s) { const H = BL.hearth && BL.hearth(s); if (!H) return ""; const c = BL.callers(s).length, w = BL.eveningWhy(s); return `<button class="tile grpt${c || !w ? "" : " no"}" data-a="sheet" data-s="hearth"><b>At home</b><i class="dim">${c ? `${c} waiting` : w ? H.mine ? "in bed" : esc(H.name) : "an evening"}</i></button>`; }
 // v6.0.0: what's on this season, if anything
 function listsTile(s) { if (!BL.listsOn || s.siege) return ""; const c = BL.listsOn(s), o = s.ty && s.ty.own; if (!c && s.title < 4 && !BL.listsRec(s)) return ""; return `<button class="tile grpt${c && !c.why ? "" : " no"}" data-a="sheet" data-s="lists"><b>${esc(c ? c.name : "The lists")}</b><i class="dim">${c ? c.why ? esc(c.why.replace(/\.$/, "")) : "this season" : o ? `yours, every ${C.SEASONS[o.se].toLowerCase()}` : s.title >= 4 ? "hold one" : "nothing on"}</i></button>`; }
 function landTile(s) { if (!BL.landOpen(s) || !(s.land && s.land.seen)) return ""; const W = BL.landWays(s), n = W.filter(w => !w.why).length; return `<button class="tile grpt${n ? "" : " no"}" data-a="sheet" data-s="land"><b>The keep at ${esc(BL.home(s).grant)}</b><i class="dim">${n ? `${n} of ${W.length} ways` : "next season"}</i></button>`; }

@@ -294,7 +294,7 @@ X.ACT.hunt_guest = function (s, o) {
   say(s, `You ride to hounds with ${g.name}. ${k === "x" ? "+10 opinion." : `House ${HN(v)} +8.`}`);
   if (o.accident && k === "x") { s.queue.unshift("hunt_accident:" + v); return; }
   if (chance(s, plotHeat(s) * 0.8)) { s.dep.st.plots++; s.queue.unshift("hunt_arrow:" + g.key); }
-  else if (chance(s, 0.35)) s.queue.unshift("hunt_boar");
+  else if (chance(s, 0.35)) s.queue.unshift(root.BL.evenings ? "hh_hunt:" + g.key.replace(/:/g, "~") : "hunt_boar");   // v6.0.0: it isn't always a boar
 };
 
 if (C.ALIBI) { C.ALIBI.feast = 1; C.ALIBI.tourney = 1; C.ALIBI.hunt_guest = 0.9; C.ALIBI.root_cult = 0.8; }

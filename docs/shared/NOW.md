@@ -10,7 +10,7 @@ since: 2026-12-22T13:23Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. Stages A, B and C are built, and Gate 1 passed (`GATES.md`). **Now: D**, starting with `lists.js`: one tourney system with a real named field, real brackets and three disciplines, replacing the made-up champions in `depth.js`, `household.js`, `grants.js` and `tales.js`. Then the ancestral home, recurring people, and fewer unasked scenes. Then E, Gate 2 and F.
+**6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. Stages A, B and C are built, and Gate 1 passed (`GATES.md`). **Now: D.** Tournaments are built (`lists.js`, `tests/lists.js`, `tools/listsim.js`). Home is built (`hearth.js`, `tests/hearth.js`): one evening a season, the dozen people who matter, what's on the wall, leaving the first keep, and callers who wait at home instead of at the door. **Next:** look at the At home sheet on a phone (360/390), run `depth`, `length`, `living` and `frozen` phone tests, compare unasked scenes with 5.7 again (`tools/scenesim.js`), then tick D in `LIVING_REALM.md` and start E.
 
 ## Last tests (23 Dec 2026)
 - 6.0 stages B and C: all rule tests; `living` phone test at 390; `crowncheck` 62 realms unmoved; 66 old saves at `05a0b71`; fuzz 56 lives, 0 errors. `length`, `frozen` and most phone suites not run since stage C.

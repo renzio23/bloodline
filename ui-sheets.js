@@ -73,6 +73,20 @@ function sheetWars(s) {
   return `<h2>${L.length > 1 ? "Your wars" : `War with House ${esc(C.HOUSES[L[0]].name)}`}</h2>${L.length > 1 ? ptabs("wars", L.map(h => [h, esc(C.HOUSES[h].name), page(h)])) : page(L[0])}${close}`;
 }
 // v6.0.0: the empty keep, who'd speak for you, and every way to it
+// v6.0.0: home. Tonight, the people you'd miss, and the house itself
+function sheetHearth(s) {
+  const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, H = BL.hearth(s); if (!H) return `<h2>Home</h2><p class="small muted">You haven't got one yet.</p>${close}`;
+  const w = BL.eveningWhy(s), C1 = BL.callers(s), E1 = BL.evenings(s), N = BL.hearthNews(s), P = BL.circle(s), F = BL.hearthFolk(s), T = BL.hearthThings(s), M = BL.hearthMarks(s), D = BL.hearthDays(s);
+  const night = `${C1.length ? `<h3 class="sub" style="margin-top:0">Waiting for a word</h3>${C1.map(c => `<button class="btn" data-a="caller" data-q="${esc(c.q)}"><b>${esc(c.t)}</b><span>${c.left > 1 ? `Will wait ${c.left} seasons.` : "Goes home after this season."}</span></button>`).join("")}` : ""}
+    ${w ? `<p class="small muted" style="margin:8px 0">${esc(w)}${s.hh && s.hh.last === s.turn ? " There's one a season." : ""}</p>` : `<h3 class="sub" style="margin-top:${C1.length ? 14 : 0}px">This evening</h3>${E1.map(e => `<button class="btn" data-a="evening" data-k="${e.k}"><b>${esc(e.t)}</b><span>${esc(e.d)}</span></button>`).join("")}<p class="tiny dim" style="margin:6px 0 0">One a season. It isn't an action, and it doesn't use one.</p>`}`;
+  const people = `${N.length ? `<p class="small" style="margin:0 0 8px">${esc(N[0].t)}</p>` : ""}${more("hhppl", P.map(p => `<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.06)"><div class="hrow"><b class="grow">${esc(p.name)}</b><span class="tiny dim">${esc(p.bond)}</span></div><p class="tiny muted" style="margin:1px 0 0">${esc(p.who)}${p.now ? `. ${esc(p.now)}` : ""}</p>${p.want === "?" ? `<p class="tiny dim" style="margin:1px 0 0">You haven't asked what they want.</p>` : p.want ? `<p class="tiny" style="margin:1px 0 0;color:var(--gold)">Wants: ${esc(p.want.charAt(0).toLowerCase() + p.want.slice(1))}</p>` : ""}</div>`), 7)}`;
+  const li = t => `<p class="small" style="margin:5px 0">${t}</p>`, kids = [...new Set(M.map(m => m.n))];
+  const house = `${F.length ? `<h3 class="sub" style="margin-top:0">Who's in</h3>${more("hhfolk", F.map(f => li(`<b>${esc(f.n)}.</b> <span class="muted">${esc(f.d)}</span>`)), 4)}` : ""}
+    ${T.length ? fold("hhwall", `<span class="hrow" style="width:100%"><span class="grow"><b>On the wall, and about the place</b></span><span class="pill">${T.length}</span></span>`, more("hhthings", T.map(t => li(`${esc(t.t)}.${t.y ? ` <span class="dim">Year ${t.y}</span>` : ""}`)), 8), "row-fold") : `<p class="small muted">There's nothing on the walls yet. It's quite a good wall.</p>`}
+    ${kids.length ? fold("hhdoor", `<span class="hrow" style="width:100%"><span class="grow"><b>The kitchen door</b></span><span class="pill">${M.length} mark${M.length === 1 ? "" : "s"}</span></span>`, kids.slice(-8).map(n => li(`<b>${esc(n)}</b> <span class="muted">${M.filter(m => m.n === n).map(m => `at ${m.a}`).join(", ")}</span>`)).join(""), "row-fold") : ""}
+    ${D.length ? fold("hhdays", `<span class="hrow" style="width:100%"><span class="grow"><b>Nights people still talk about</b></span><span class="pill">${D.length}</span></span>`, D.slice(0, 8).map(d => li(`${esc(d.t.replace(/\.$/, ""))}: ${esc(d.how)}. <span class="dim">Year ${d.y}</span>`)).join(""), "row-fold") : ""}`;
+  return `<h2>${esc(H.name)}</h2><p class="small muted" style="margin:0 0 8px">${esc(BL.hearthLine(s))}</p>${ptabs("hearth", [["night", C1.length ? `Tonight · ${C1.length}` : "Tonight", night], ["people", "People", people], ["house", "The house", house]], { first: "night" })}${close}`;
+}
 // v6.0.0: the lists. What's on, how you've done, who you keep meeting, and the roll of your own
 function sheetLists(s) {
   const close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, c = BL.listsOn(s), A = BL.actions(s), a = A.find(x => x.id === "lists"), t = A.find(x => x.id === "tourney"), R = BL.listsRec(s), K = BL.listsKnown(s), o = s.ty && s.ty.own, roll = (s.ty && s.ty.roll) || [];
@@ -340,6 +354,7 @@ function renderSheet(name) {
   else if (name === "region") h = sheetRegion(s);
   else if (name === "land") h = sheetLand(s);
   else if (name === "lists") h = sheetLists(s);
+  else if (name === "hearth") h = sheetHearth(s);
   else if (name === "word") h = sheetWord(s);
   else if (name === "between") h = sheetBetween(s);
   else if (name === "peace") h = sheetPeace(s);   // v3.0.7
