@@ -13,12 +13,13 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. Weapons: every kind and every great blade in the painted hand (`art-arms.js`), facts in a new `facts.js`, a larger view with scabbard and setting, the recipient list folded, `tests/steelart.js`.
-2. Then the map, battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
+1. The map: `geo.js` (rivers, roads, named places), `art-seats.js`, `art-land.js` paint it and are finished to look at; next `atlas.js` puts them on the Realm page under the game's own markings (tiles, four zooms, "Which one?"), `marks.js` keeps what happened where, "Stand here" opens a view from the ground. The Realm page still shows the 6.0 map until then.
+2. Then battles, home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (23 Dec 2026)
+- **7.0, weapons**: all 42 rule tests; `tests/facts.js` 21, `tests/steelart.js` 15, `tests/painter.js` 21; 12 phone suites; 80 + 80 fuzz lives, 66 old saves, 0 errors; 24 lives play the same as before the weapons but for one mended bug (below).
 - **7.0, the painter**: `tests/painter.js` 17 checks; weapon strips paint in 12 ms steps at most with the processor slowed four times; menu opens in the same time as 6.0.
 - **7.0, the family record and the next in line**: all 41 rule tests (`sh tools/rules.sh`, a minute); `tests/nextinline.js` 25, `tests/family.js` over 20 lives of 100 years (nobody lost, 7 to 10 KB a century); 100 lives where brothers and sisters keep inheriting; 24 lives play exactly as in 6.0 (`IGNORE=fam,f,originBy node tools/samecheck.js`); 66 saves written by 7.0 open and play on in 6.0.0 (`tools/oldopen.js`).
 - **7.0, after the review of 6.0**: 23 phone suites, 39 rule tests, fuzz 40 + LORD 40, 66 old saves, `talecheck 1`: 0 errors. Numbers to beat: `BASELINE7.md`. What the review found: `GATES.md`, F3.

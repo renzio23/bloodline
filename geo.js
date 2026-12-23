@@ -45,7 +45,10 @@ M.shapes = once(() => {
 });
 M.KEYS = ["kess", "winter", "river", "crown", "spine", "dusk", "sun", "salt", "wilds"]; const GW = 361, GH = 441;
 // one row at a time: where each coast crosses it, and what lies between
-const grid = once(() => { const g = new Int8Array(GW * GH).fill(-1), L = M.shapes(); for (let s = L.length - 1; s >= 0; s--) { const Q = L[s].Q, k = M.KEYS.indexOf(L[s].p); for (let y = 0; y < GH; y++) { const X = []; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = Q[i], [d, e] = Q[j]; if ((b > y) !== (e > y)) X.push((d - a) * (y - b) / (e - b) + a); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) for (let x = Math.max(0, Math.ceil(X[i])); x < Math.min(GW, X[i + 1]); x++) g[y * GW + x] = k; } } return g; });
+let G0 = null; function* rows() { if (G0) return; const g = new Int8Array(GW * GH).fill(-1), L = M.shapes(); yield; for (let s = L.length - 1; s >= 0; s--) { const Q = L[s].Q, k = M.KEYS.indexOf(L[s].p), Y = Q.map(q => q[1]), lo = Math.max(0, Math.floor(Math.min(...Y))), hi = Math.min(GH - 1, Math.ceil(Math.max(...Y))); for (let y = lo; y <= hi; y++) { const X = []; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = Q[i], [d, e] = Q[j]; if ((b > y) !== (e > y)) X.push((d - a) * (y - b) / (e - b) + a); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) for (let x = Math.max(0, Math.ceil(X[i])); x < Math.min(GW, X[i + 1]); x++) g[y * GW + x] = k; if (y % 40 === 39) yield; } } G0 = g; }
+const grid = () => { if (!G0) for (const _ of rows()); return G0; };
+// the same work in small parts, for the painter: nothing here should hold up a phone
+M.prepare = function* () { yield* rows(); M.rivers(); yield; M.roads(); yield; };
 M.at = (x, y) => { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= GW || y >= GH ? -1 : grid()[y * GW + x]; };
 M.provAt = (x, y) => { const k = M.at(x, y); return k < 0 ? null : M.KEYS[k]; };
 M.holds = once(() => Object.keys(C.HOLDINGS).map(id => { const h = C.HOLDINGS[id]; return { id, name: h.name, prov: h.prov, x: h.x, y: h.y, kind: h.kind, terrain: h.terrain, walls: h.walls, seat: h.seat ? 1 : 0, src: C.HOLDING_RES[id] }; }));

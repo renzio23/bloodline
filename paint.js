@@ -99,7 +99,7 @@ K.open = (seed, W, H, q = 1) => {
   T.at = (tx, ty, rot, s, f) => { T.x.save(); T.x.translate(tx, ty); T.x.rotate(rot); T.x.scale(s, s); f(); T.x.restore(); };
   T.do = f => L.push(f);   // anything else, straight on the canvas when its turn comes
   // many small strokes at once, a whole field of them: [x, y, x, y, x, y, width, colour], from one end through the middle to the other. No dice of their own
-  T.dabs = D => { const D2 = T.map ? D.map(d => [...d.slice(0, 7), C(d[7])]) : D; for (let i = 0; i < D2.length; i += 48) { const P = D2.slice(i, i + 48); L.push(c => { for (const [a, b, m, n, e, f, w, col] of P) { const dx = e - a, dy = f - b, l = Math.hypot(dx, dy) || 1, u = -dy / l * w / 2, v = dx / l * w / 2; c.fillStyle = col; c.beginPath(); c.moveTo(a - u * 0.4, b - v * 0.4); c.lineTo(m - u, n - v); c.lineTo(e - u * 0.35, f - v * 0.35); c.lineTo(e + u * 0.35, f + v * 0.35); c.lineTo(m + u, n + v); c.lineTo(a + u * 0.4, b + v * 0.4); c.fill(); } }); } };
+  T.dabs = D => { const D2 = T.map ? D.map(d => [...d.slice(0, 7), C(d[7])]) : D; for (let i = 0; i < D2.length; i += 48) { const P = D2.slice(i, i + 48); L.push(c => { for (const [a, b, m, n, e, f, w, col] of P) { const dx = e - a, dy = f - b, l = Math.hypot(dx, dy) || 1, u = -dy / l * w / 2, v = dx / l * w / 2; c.fillStyle = col; c.beginPath(); c.moveTo(a - u * 0.5, b - v * 0.5); c.lineTo(m - u, n - v); c.lineTo(e - u * 0.42, f - v * 0.42); c.lineTo(e + u * 0.42, f + v * 0.42); c.lineTo(m + u, n + v); c.lineTo(a + u * 0.5, b + v * 0.5); c.fill(); } }); } };
   T.grain = (a = 0.5) => L.push(c => K.grain(c, W, H, a));
   return T;
 };
