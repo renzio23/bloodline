@@ -163,6 +163,7 @@ BL.inheritPreview = function (s, k) {   // what an heir would start with if they
     k = JSON.parse(JSON.stringify(k));
     grow({ ...s }, k);
   }
+  if (BL.isSib(s, k) || k.sib) return { sword: Math.round(k.sword || 20), gen: Math.round(k.gen || 0), necro: BL.artPasses(s, k) ? Math.round(k.necro || 0) : 0, grown: 1 };   // v7.0.0: their own hands, and nobody else's
   const H = s.hero, f = k.grown ? 1 : 0, sw = Math.round(Math.max(k.sword || 20, (H.sword || 0) * 0.25) + (k.edu === "arms" ? (H.sword || 0) * 0.08 : 0));
   const knows = !!(k.knows || k.edu === "arts");
   return { sword: sw, gen: Math.round(Math.max(k.gen || 0, (H.gen || 0) * 0.25)), necro: s.origin && knows ? Math.round(Math.max(k.necro || 0, (H.necro || 0) * 0.2)) : 0, grown: f };
@@ -244,13 +245,36 @@ BL.returnWard = function (s, id) {
 BL.lawHeir = function (s) {
   const law = (s.realm && s.realm.laws && s.realm.laws.succession) || "male";
   let L = BL.kids(s).filter(k => !k.out); if (!L.length) L = BL.kids(s); if (!L.length) return null;   // v1.4.3: a child married into another house leaves the line, unless no one else is left
+  return byLaw(s, L, law);
+};
+function byLaw(s, L, law) {
   const grown = L.filter(k => BL.kidAge(s, k) >= C.ADULT);
   const byAge = (a, b) => a.born - b.born || a.id - b.id;
   if (law === "male") L = L.slice().sort((a, b) => (a.sex === "m" ? 0 : 1) - (b.sex === "m" ? 0 : 1) || byAge(a, b));
   else if (law === "ablest" && grown.length) L = grown.slice().sort((a, b) => BL.ability(b) - BL.ability(a) || byAge(a, b));
   else L = L.slice().sort(byAge);
   return L[0];
+}
+/* v7.0.0 (Renzio: a brother or sister may follow you): who takes the house if you die now. Your children always come first, by name or by
+   law, and BL.heir still means only them. With no child left, your living brothers and sisters, by the same law; one who married out only
+   when nobody else is left. Never the dead, the exiled or the disinherited. */
+const barred = x => !x.alive || x.exiled || x.disowned || x.dead || x.cloth;   // the Church was "for good"
+BL.sibLine = s => ((s.dyn && s.dyn.sibs) || []).filter(x => !barred(x));
+BL.nextInLine = function (s) {
+  const k = BL.heir(s); if (k) return k;
+  let L = BL.sibLine(s).filter(x => !x.out); if (!L.length) L = BL.sibLine(s); if (!L.length) return null;
+  return byLaw(s, L, (s.realm && s.realm.laws && s.realm.laws.succession) || "male");
 };
+BL.isSib = (s, k) => !!(k && s.dyn && (s.dyn.sibs || []).includes(k));
+/* The secret made them what they are, so it goes down, never sideways: a brother or sister has it only if they know, and if somebody they
+   both come from made it. What this ruler made ends with this ruler, and so does one nobody can trace (Renzio, 23 Dec 2026). */
+BL.originBy = s => s.origin && s.dyn ? s.originBy || null : null;
+BL.artPasses = function (s, k) {
+  if (!s.origin || !k) return false; if (!BL.isSib(s, k)) return !!(k.knows || k.edu === "arts");
+  const by = BL.originBy(s); return !!((k.knows || k.edu === "arts") && by && by.i != null && by.i < s.dyn.rulers.length - 1 && BL.fromLine(s, k, by));
+};
+// everyone in s.dyn.sibs is a child of the same parent; a ruler who followed a brother or sister has that parent too
+BL.fromLine = function (s, k, by) { const R = s.dyn.rulers; let i = R.length - 1; while (i > 0 && R[i].sib) i--; return by.i < i; };
 BL.ability = k => Math.round(k.pot.presence + k.pot.cunning + k.pot.will * 0.5 + k.pot.might * 0.5 + (k.traits.includes("strategist") ? 4 : 0) + (k.traits.includes("shrewd") ? 3 : 0));
 BL.heir = s => { const D = s.dyn; if (!D) return null; const h = D.heir && BL.kidById(s, D.heir); return h && h.alive && !h.out ? h : BL.lawHeir(s); };
 BL.nameHeir = function (s, id) {
@@ -380,7 +404,7 @@ BL.stepDown = function (s) {
   const D = s.dyn, k = BL.heir(s), H = s.hero, title = BL.deathTitle(s, "stepped down");
   const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: "Stepped down", age: H.age, title, peak: BL.titleName(s) });
   if (D.elder && !D.elder.dead) (D.olders = D.olders || []).push(D.elder);   // an elder still alive keeps living in the hall
-  D.elder = { name: H.name, sex: H.sex, title, age: H.age, since: s.turn };
+  D.elder = { name: H.name, sex: H.sex, title, age: H.age, since: s.turn, ...(H.f ? { f: H.f } : {}) };
   // v1.5.3 (Renzio chose "undying elder in the crypt"): a Lich who steps down never dies of age; they teach the art from below
   if (H.lich) Object.assign(D.elder, { lich: 1, necro: H.necro || 0 });
   chron(s, H.lich ? `${H.name} ${title} stepped down and went down into the crypt beneath the hall, where the undying wait.` : `${H.name} ${title} stepped down at ${H.age}.`, true);
@@ -404,7 +428,7 @@ function elderSeason(s) {
   if (chance(s, E.age > 60 ? (E.age - 55) * 0.006 : 0.002)) { E.dead = 1; chron(s, `${E.name} ${E.title} died in the hall, aged ${E.age}.`, true); say(s, `${E.name} ${E.title}, who ruled before you, died quietly in the hall at ${E.age}.`); }
 }
 BL.onDeath = function (s, cause) {
-  initDyn(s); const D = s.dyn, k = BL.heir(s);
+  initDyn(s); const D = s.dyn, k = BL.nextInLine(s);
   const title = BL.deathTitle(s, cause), old = s.hero.name;
   const R0 = D.rulers[D.rulers.length - 1]; if (R0) Object.assign(R0, { to: s.turn, died: cause, age: s.hero.age, title, peak: BL.titleName(s) });
   if (!k) return false;   // the line ends
@@ -412,32 +436,49 @@ BL.onDeath = function (s, cause) {
   succeed(s, k, cause, title);
   return true;
 };
+// v7.0.0: whoever takes the house gives up every other place they had: their own keep, a seat at the council, a Pillar's oath, a faction's hopes
+function clearPosts(s, k, lines) {
+  const K = s.court, R = s.realm, first = n => String(n).replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0], mine = p => p && p.kin && first(p.name) === first(k.name) && p.sex === k.sex;
+  if (R) for (const id in R.hold) { const r = R.hold[id], L = r.lord; if (k.landed !== id || !mine(L)) continue;
+    if (r.liege === "you") { r.lord = null; r.gar = Math.max(r.gar || 0, 60); lines.push(`${k.name} was lord of ${hm(id)}. It comes back to the house with ${him(k)}.`); } else { r.lord = BL.genLord(s, id, {}); lines.push(`${k.name} leaves ${hm(id)} to somebody else to hold.`); } }
+  delete k.landed;
+  if (K) { for (const seat in K.seats) if (K.seats[seat] && K.seats[seat].kin === k.id) { K.seats[seat] = null; lines.push(`The ${BL.seatName(s, seat).toLowerCase()}'s chair is empty. ${cap(he(k))} was in it.`); }
+    const w = K.wall.find(w => w.sibId === k.id); K.wallC = (K.wallC || []).filter(w => w.sibId !== k.id);
+    if (w) { K.wall = K.wall.filter(x => x !== w); if (s.dep) (s.dep.fell = s.dep.fell || []).push(w.id); k.own = w.arms || null; for (const b in (s.crown && s.crown.blades) || {}) if (s.crown.blades[b].at === "pil:" + w.id) s.crown.blades[b].at = "you";
+      if (BL.bookSync) { const pg = BL.bookSync(s).find(x => x.id === w.id); if (pg) pg.end = { d: BL.date(s), t: "Laid down the oath, and took up the house.", died: 0 }; } if (BL.arrangePosts) BL.arrangePosts(s); lines.push("There's an empty place among the Pillars."); } }
+  if (s.dep && s.dep.factions) s.dep.factions = s.dep.factions.filter(F => !(F.kind === "claimant" && F.kid === k.id));
+  k.seated = 0; k.held = null; k.ward = null; k.betrothed = null;
+}
 function succeed(s, k, cause, title, retire) {
-  const D = s.dyn, H = s.hero, oldName = H.name, wasLaw = BL.lawHeir(s), K = s.court, R = s.realm;
+  const D = s.dyn, H = s.hero, oldName = H.name, wasLaw = BL.lawHeir(s), K = s.court, R = s.realm, sib = BL.isSib(s, k), rel = H.sex === "f" ? "sister" : "brother", passed = BL.artPasses(s, k), own = !!(k.knows || k.edu === "arts");   // sib, v7.0.0: a brother or sister, not a child. rel: what the dead ruler was to them
   const lines = [retire ? `${oldName} ${title} steps down, and gives the house to ${k.name}.` : `${oldName} ${title} is dead. ${cause}.`];
   if (!k.grown) BL.growKid(s, k);
-  if (k.out) { k.out = 0; lines.push(`${k.name} comes home from ${k.wedHouse && C.HOUSES[k.wedHouse] ? `House ${C.HOUSES[k.wedHouse].name}` : "a marriage"} to take up the house: there is no one else.`); k.wedHouse = null; k.wedName = null; }   // v1.4.3
+  if (sib) lines.push(`There's no child left to follow ${him(H)}. The house goes to ${his(H)} ${k.sex === "f" ? "sister" : "brother"}.`);
+  if (k.out) { k.out = 0; k.back = s.turn; lines.push(`${k.name} comes home from ${k.cloth ? "the Church" : k.wedHouse && C.HOUSES[k.wedHouse] ? `House ${C.HOUSES[k.wedHouse].name}` : "a marriage"} to take up the house: there is no one else.`); k.wedHouse = null; k.wedName = null; }   // v1.4.3
   const IN = BL.inheritPreview(s, k);   // v1.4.2 (Renzio): the blood carries some of the parent's skill
-  const minor = BL.kidAge(s, k) < C.ADULT, knows = !!(k.knows || k.edu === "arts");
+  clearPosts(s, k, lines);
+  const minor = BL.kidAge(s, k) < C.ADULT, knows = sib ? passed : own;
   // the new hero
   const nh = { born: k.born, name: k.name, sex: k.sex, age: BL.kidAge(s, k), bg: H.bg, stats: Object.assign({}, k.pot), traits: k.traits.slice(), hp: 0, mana: 0,
     sword: IN.sword, necro: 0, lore: 0, lorePts: 0, gen: IN.gen, wounds: 0, weapon: H.weapon, armour: H.armour, kills: 0, mind: -1, lich: 0 };
   if (k.build) nh.build = k.build;   // v1.8.21: the heir keeps the build they grew up with
-  if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(`${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
+  if (BL.swordRank && C.RANKS[rankOfXp(IN.sword)] && IN.sword >= C.SWORD_XP[2]) lines.push(sib ? `${k.name} is no stranger to a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.` : `${k.name} has ${his(k)} parent's eye with a blade: sword ${C.RANKS[rankOfXp(IN.sword)]}.`);
+  if (k.knighted) nh.knight = { year: k.knightY || s.year, by: k.knightBy || oldName, how: "kin" }; if (k.own) nh.arms = k.own;   // what they won themselves stays theirs
   for (const st of C.STATS) nh.stats[st] = clamp(Math.round(nh.stats[st]), 3, 20);
   if (s.origin && knows) {
-    nh.necro = IN.necro; nh.lore = Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];
-    if (H.mind >= 0 && k.edu === "arts") nh.mind = 0;
+    nh.necro = IN.necro; nh.lore = sib ? (k.lore || (k.edu === "arts" || k.necro > 0 ? 1 : 0)) : Math.max(1, Math.floor(H.lore / 2)); nh.lorePts = C.LORE_NEED[nh.lore];   // a brother's books don't read themselves to you
+    if (H.mind >= 0 && k.edu === "arts" && !sib) nh.mind = 0;
   }
   if(k.apprenticeship)nh.apprenticeship={...k.apprenticeship};
   s.hero = nh;
-  D.usurp = D.liberator = 0; D.regent = null; D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen });
+  D.usurp = D.liberator = 0; D.regent = null; if (!sib) D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen, ...(sib ? { sib: 1 } : {}), ...(k.f ? { f: k.f } : {}) });
   // the secret and the Hollow
   if (s.origin && !knows) {
-    s.origin = null; const n = BL.hollowCount(s);
+    s.origin = null; s.originBy = null; const n = BL.hollowCount(s);
     s.hollow = { skeleton: 0, ghoul: 0, deathknight: 0, creatures: [], dkNames: [] };
-    if (n) lines.push(`${k.name} never knew what ${his({ sex: D.rulers[D.rulers.length - 2].sex })} parent was. ${fmt(n)} dead in the Hollow go back to the earth.`);
-    if (s.companion && s.companion.alive) { s.companion.alive = false; lines.push(s.origin === null && s.companion.name === "the Pale Envoy" ? "The Pale Envoy leaves the funeral early and isn't seen again. The pact dies with a bloodline that doesn't know it." : `${s.companion.name} leaves the funeral early and isn't seen again.`); }
+    if (n && sib) lines.push(own ? `Whatever ${his(H)} ${k.sex === "f" ? "sister" : "brother"} knows, the Hollow was ${oldName}'s. ${fmt(n)} dead go back to the earth, and nobody gives the order.` : `${k.name} never knew what ${his(k)} ${rel} was. ${fmt(n)} dead in the Hollow go back to the earth.`);
+    else if (n) lines.push(`${k.name} never knew what ${his({ sex: D.rulers[D.rulers.length - 2].sex })} parent was. ${fmt(n)} dead in the Hollow go back to the earth.`);
+    if (s.companion && s.companion.alive) { s.companion.alive = false; lines.push(s.origin === null && s.companion.name === "the Pale Envoy" ? own ? "The Pale Envoy leaves the funeral early. It was made with one of you, and it ends with one of you." : "The Pale Envoy leaves the funeral early and isn't seen again. The pact dies with a bloodline that doesn't know it." : `${s.companion.name} leaves the funeral early and isn't seen again.`); }
     if (s.night) s.night.unlocked = 0;
     s.suspicion = /Burned/.test(cause) ? 35 : Math.round(s.suspicion * 0.2);
   } else if (s.origin) {
@@ -456,12 +497,13 @@ function succeed(s, k, cause, title, retire) {
   if (/Burned/.test(cause)) s.infamy += 10;
   const passes = lines.length;   // v6.0.0: who died, what passes on, who came: three paragraphs, not one grey block
   // the spouse becomes the dowager; their house is still kin
-  if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }
+  if (s.intr && s.intr.spouse && s.intr.spouse.dead) { s.intr.spouse = null; D.dowager = null; }
+  if (s.intr && s.intr.spouse) { const p = s.intr.spouse; D.dowager = { name: p.name, house: p.house, ...(p.f ? { f: p.f } : {}), ...(sib ? { of: rel } : {}) }; if (p.house && R.houses[p.house]) R.houses[p.house].op = clamp(R.houses[p.house].op + 5, -100, 100); s.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s); }
   if (k.spouse && s.intr && !s.intr.spouse) { s.intr.spouse = Object.assign({}, k.spouse, { since: k.spouse.since || s.turn }); lines.push(`${k.spouse.name} stands beside ${him(k)}.`); }   // v1.4.3
   // brothers and sisters
-  const sibs = D.kids.filter(x => x !== k);
-  D.dead = D.dead.concat(D.kids.filter(x => !x.alive).map(x => ({ name: x.name, gen: D.gen - 1 })));
-  D.sibs = sibs.filter(x => x.alive).map(x => Object.assign(x, { sib: 1 }));
+  const sibs = (sib ? D.sibs : D.kids).filter(x => x !== k);   // v7.0.0: a brother's brothers are still there
+  D.dead = D.dead.concat(D.kids.filter(x => !x.alive).map(x => ({ name: x.name, gen: sib ? D.gen : D.gen - 1, ...(x.f ? { f: x.f } : {}) })));   // the dead ruler's children, by the dead ruler's number
+  D.sibs = sib ? sibs : sibs.filter(x => x.alive).map(x => Object.assign(x, { sib: 1 }));
   D.kids = []; D.heir = null;
   // the people around the throne
   const drop = minor ? 15 : retire ? 4 : 8;
@@ -471,10 +513,10 @@ function succeed(s, k, cause, title, retire) {
   if (s.crown && !s.crown.revealed) { if (k.edu === "faith" || k.traits.includes("pious")) s.crown.church.gift += 10; }
   if (minor) { D.regent = { until: k.born + C.ADULT * 4, who: D.dowager ? D.dowager.name : K && K.seats.hand ? K.seats.hand.name : "your council" }; lines.push(`${k.name} is only ${s.hero.age}. ${D.regent.who} rules as regent until ${he(k)} comes of age, and your lords are uneasy.`); }
   // a passed-over child
-  const rival = wasLaw && wasLaw !== k && wasLaw.alive ? wasLaw : sibs.find(x => x.alive && x.resent >= 40);
+  const rival = wasLaw && wasLaw !== k && wasLaw.alive ? wasLaw : sibs.find(x => x.alive && !x.exiled && x.resent >= 40);
   if (rival) { rival.resent = Math.max(rival.resent, 50); s.queue.push("sibling_claim:" + rival.id); }
   if (BL.onSucceed) BL.onSucceed(s, lines);   // v1.8.3: puppets wake, or wait for the heir's touch
-  D.lastSucc = { lines, cut: passes, from: oldName, title, to: k.name };
+  D.lastSucc = { lines, cut: passes, from: oldName, title, to: k.name, ...(sib ? { sib: rel } : {}) };
   // clear the stage, as death does
   s.pending = null; s.stack = []; s.queue = s.queue.filter(q => /^(sibling_claim|debts_heir$|kept_heir|roll_call$)/.test(q)); s.plan = null;
   if (s.flow === "dead") s.flow = "act";
@@ -602,8 +644,8 @@ ev({ id: "ward_hostage", valid: s => !!(KID(s) && KID(s).ward), title: s => `${K
     { t: "Let them hold the child", hint: "They might not harm a ward. Might.", go(s2, h) { if (h.chance(s2, 0.75)) return `${C.HOUSES[h0].head} doesn't harm ${k.name}. Not yet.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} was killed by House ${C.HOUSES[h0].name}.`, true); s2.infamy += 0; return `${C.HOUSES[h0].head} sends ${k.name} home in a box.`; } }]; } });
 ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.dead), title: s => `${s.intr.spouse.name} is dead`,
   text: s => arg(s) === "birth" ? `The birth went wrong. ${s.intr.spouse.name} lived long enough to hold the child.` : `${s.intr.spouse.name} died in ${his(s.intr.spouse)} sleep, old and tired.`,
-  choices: s => [{ t: "Mourn", go(s2, h) { const p = s2.intr.spouse; h.chron(s2, `${p.name} died.`, true); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ name: p.name, house: p.house, died: s2.turn }); s2.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s2); return `You bury ${p.name}${p.house ? ` and House ${C.HOUSES[p.house].name} grieves with you` : ""}. In time, you could marry again.`; } },
-    { t: "Raise them", hint: "Never alone again. Monstrous, if anyone finds out.", show: s2 => !!s2.origin && BL.artRank(s2) >= 2, go(s2, h) { const p = s2.intr.spouse; s2.intr.spouse = null; s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(p.name); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ name: p.name, house: p.house, died: s2.turn, raised: 1 }); for (const k of BL.kids(s2)) k.love = clamp(k.love - 15, 0, 100); return `The coffin they bury is full of stones. ${p.name} walks in the Hollow now, and doesn't know you. ${h.gain(s2, { infamy: 4, suspicion: 6 })}.`; } }] });
+  choices: s => [{ t: "Mourn", go(s2, h) { const p = s2.intr.spouse; h.chron(s2, `${p.name} died.`, true); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ ...(p.f ? { f: p.f } : {}), name: p.name, house: p.house, died: s2.turn }); s2.intr.spouse = null; if (BL.refreshMatches) BL.refreshMatches(s2); return `You bury ${p.name}${p.house ? ` and House ${C.HOUSES[p.house].name} grieves with you` : ""}. In time, you could marry again.`; } },
+    { t: "Raise them", hint: "Never alone again. Monstrous, if anyone finds out.", show: s2 => !!s2.origin && BL.artRank(s2) >= 2, go(s2, h) { const p = s2.intr.spouse; s2.intr.spouse = null; s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.unshift(p.name); s2.dyn.widowed = s2.dyn.widowed || []; s2.dyn.widowed.push({ ...(p.f ? { f: p.f } : {}), name: p.name, house: p.house, died: s2.turn, raised: 1 }); for (const k of BL.kids(s2)) k.love = clamp(k.love - 15, 0, 100); return `The coffin they bury is full of stones. ${p.name} walks in the Hollow now, and doesn't know you. ${h.gain(s2, { infamy: 4, suspicion: 6 })}.`; } }] });
 
 ev({ id: "succeeded", valid: s => !!(s.dyn && s.dyn.lastSucc), title: s => `${s.dyn.lastSucc.from} ${s.dyn.lastSucc.title}`,
   text: s => { const L = s.dyn.lastSucc.lines, n = s.dyn.lastSucc.cut; return n ? [L.slice(0, 1), L.slice(1, n), L.slice(n)].filter(x => x.length).map(x => x.join(" ")).join("\n\n") : L.join(" "); },
