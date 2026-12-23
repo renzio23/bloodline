@@ -308,6 +308,8 @@ const DARKPICK = /^Ask him$|clerk who|dead in|doesn't tire|partner|who else|kill
 function botWord(s, smart) { if (!BL.reignWords || s.pending || s.flow !== "act" || s.dead || BL.reignWhy(s)) return; const W = BL.reignWords(s); if (!W.length || Math.random() < 0.2) return; BL.reignGo(s, pickR(W).k); resolvePending(s, smart); }
 // v6.0.0: the lists, when there are any: a good sword rides, a lord goes along, the fuzz tries everything
 function botLists(s, smart) { if (!BL.listsOn || s.pending || s.flow !== "act" || s.dead) return; const c = BL.listsOn(s); if (!c || c.why || BL.slotsLeft(s) < 1) return; if (smart && (c.kind === "own" ? s.gold < BL.listsCost(s, c) * 4 : BL.swordRank(s) < 3 && s.title < 4 || Math.random() < 0.7)) return; if (!smart && Math.random() < 0.6) return; if (BL.act(s, c.kind === "own" ? "tourney" : "lists")) resolvePending(s, smart); }
+// v6.0.0: home. Sees whoever's waiting, most of the time, and has an evening about half of them
+function botHome(s, smart) { if (!BL.callers || process.env.NOHOME || s.pending || s.flow !== "act" || s.dead || s.title < 4) return; for (const c of BL.callers(s)) if (Math.random() < 0.8 && !s.pending && s.flow === "act" && !s.dead) { BL.seeCaller(s, c.q); if (s.pending) resolvePending(s, smart); } if (s.pending || s.dead || s.flow !== "act" || Math.random() < 0.5) return; const E = BL.evenings(s); if (E.length) { BL.eveningGo(s, pickR(E).k); if (s.pending) resolvePending(s, smart); } }
 function botLand(s, smart, way) {
   if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
   if (!way) { if (Math.random() < 0.35) { BL.landGo(s, pickR(W).k); resolvePending(s, smart); } return; }
@@ -496,7 +498,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDepth(s, false);
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
-    botWord(s, smart); botLists(s, smart);   // v6.0.0
+    botWord(s, smart); botLists(s, smart); botHome(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});

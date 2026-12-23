@@ -12,7 +12,7 @@ function play(s, how, st) {
     if (p.id === "ty_bout") { k = ch(how === "quick" ? /over with/ : /lance|Go out/); const q = +(/(\d+)%/.exec(p.choices.map(x => x.hint).join(" ")) || [0, 0])[1], o = opp(c).name, w0 = c.beat.length; st.open = { q, w0 }; }
     else if (p.id === "ty_pass") { const seen = /dancing|down already|leaning/.test(p.text) ? "early" : /very still|isn't looking|lets the horse/.test(p.text) ? "late" : "hard"; k = how === 0 ? p.choices[Math.floor(Math.random() * 3)] : p.choices[{ early: 0, late: 1, hard: 2 }[BEAT[seen]]]; }
     else if (p.id === "ty_melee") k = ch(/^Go now/) ? /trying not/.test(p.text) ? ch(/^Go now/) : ch(/^Let them/) : ch(/Back to back/) || ch(/edge/);
-    else k = p.id === "ty_open" ? ch(/^(Ride|Go in|Fight)$/) : ch(/^Go home/) || p.choices[p.choices.length - 1];
+    else k = p.id === "ty_open" ? ch(/^(Ride|Go in|Fight)$/) : ch(/^Send the horses|^Take the|^Go /) || p.choices[p.choices.length - 1];
     if (p.id === "ty_end" || p.id === "ty_open") st.end = 1; B.choose(s, (k || p.choices.find(x => x.ok)).i);
 }
 }

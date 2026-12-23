@@ -1230,6 +1230,8 @@ function handle(a, d, el) {
     case "regionwho": V.sheet = "region"; (V.ptab = V.ptab || {}).region = "name"; rerender(); return;
     case "warsettle": { const t = BL.settleWar(s, d.h, d.k); if (!s.realm.houses[d.h].war) { V.sheet = null; BL.tell(s, "It's over", t); } else toast(t); changed(); return; }
     case "word": { V.sheet = null; const t = BL.reignGo(s, d.k); if (t) toast(t); changed(); return; }   // v6.0.0
+    case "evening": { const w = BL.eveningGo(s, d.k); if (w) toast(w); else V.sheet = null; changed(); return; }   // v6.0.0
+    case "caller": { const w = BL.seeCaller(s, d.q); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "listsgo": { V.sheet = null; if (!BL.act(s, d.k === "tourney" ? "tourney" : "lists")) toast("Not this season."); changed(); return; }   // v6.0.0
     case "landgo": { V.sheet = null; const t = BL.landGo(s, d.k); if (t) toast(t); changed(); return; }   // v6.0.0
     case "regionask": V.sheet = null; BL.regionOpen(s, d.i); changed(); return;   // v6.0.0

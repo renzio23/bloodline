@@ -234,7 +234,7 @@ function waits(s, q) {
 }
 const tally = s => ({ gold: Math.floor(s.gold), food: Math.floor(s.food), men: BL.men(s), renown: Math.floor(s.renown), dead: BL.hollowCount ? BL.hollowCount(s) : 0, kinds: s.companies.reduce((a, c) => { a[c.type] = (a[c.type] || 0) + c.men; return a; }, {}) });
 function nextQueued(s) {
-  while (!s.pending && s.queue.length) { const q = s.queue.shift(); if (waits(s, q)) continue; openEvent(s, q); if (s.pending) s.door.k++; }
+  while (!s.pending && s.queue.length) { const q = s.queue.shift(); if (BL.takesCaller && BL.takesCaller(s, q)) continue; if (waits(s, q)) continue; openEvent(s, q); if (s.pending) s.door.k++; }
   if (!s.pending && s.flow === "events") { s.flow = "act"; if (s.mark) { s.mark = tally(s); if (s.ledger) s.ledger.to = s.mark; } }   // v5.7.0: the season's totals wait for its last scene
 }
 
