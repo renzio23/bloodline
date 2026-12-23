@@ -1837,6 +1837,8 @@ function openEvent(s, full) {
   if (e.valid && !e.valid(s, H)) return;
   s.seen[id] = (s.seen[id] || 0) + 1; if (e.cd) s.cd[id] = s.turn + e.cd; (s.evAt || (s.evAt = {}))[id] = s.turn;
   const up = t => typeof t === "string" ? up1(once(t)) : t;   // v5.5.0: "a nameless witch" and "the Grey Marshal" open a title or a page like any other words
+  // v7.0.0: news that asks you nothing doesn't stop the game. It happens, and it's in the season's report (first in line: digest.js), whole, with a door to whoever it's about
+  if (e.news) { const say2 = f => { try { return String(typeof f === "function" ? f(s, H, { data: {} }) || "" : f || ""); } catch (er) { console.error(er); return ""; } }, t = say2(e.text), c = (typeof e.choices === "function" ? e.choices(s, H) : e.choices)[0]; say(s, up1(clean(once(BL.htext(s, `${t} ${say2(c.go)}`.trim()))))); return; }
   const p = { type: "event", id, arg, title: up(BL.htext(s, typeof e.title === "function" ? e.title(s, H) : e.title)), text: up(BL.htext(s, typeof e.text === "function" ? e.text(s, H) : e.text)), result: null, data: {} };
   if (BL.remembers) { const m = BL.remembers(s, id, arg); if (m) p.text += `\n\n${m}`; }   // v7.0.0: now and then, somebody of yours was here before (keepsake.js)
   p.choices = evChoices(s, e);

@@ -25,6 +25,12 @@ const sovs = s => BL.sovOwned ? BL.sovOwned(s).length : 0;
 BL.arc = s => s.arc || null;
 BL.doorOf = s => Math.round((s.arc && s.arc.door) || 0);
 
+/* v7.0.0: when he goes back to his master, he goes. He used to say so and then keep his chair on the council, teach in it, and be at the door at every funeral.
+   The shadows stay: they're the Hollow's, and it's yours. An old save where he'd already gone is put right as it opens (guide.js's load, below) */
+BL.envoyGone = s => !!(s.arc && s.arc.envoy === "his");
+const off = s => { const c = s.companion; if (!BL.envoyGone(s) || !c || !c.alive || c.name !== "the Pale Envoy") return; c.alive = false; c.went = s.turn; const K = s.court; if (K) for (const k in K.seats) if (K.seats[k] && K.seats[k].companion) { K.seats[k] = null; X.say(s, `The Pale Envoy went back to his master, and his chair's empty. You need a new ${BL.seatName(s, k).toLowerCase()}.`); } };
+const _ld = BL.load; if (_ld) BL.load = function () { const s = _ld.apply(this, arguments); if (s && s.arc && !s.dead) off(s); return s; };
+
 // when each beat is ready: never two in one year
 const READY = [
   s => s.seen && s.seen.gloam_vision && art(s) >= 1 && s.title >= 2,
@@ -68,8 +74,8 @@ ev({ id: "env_king", valid: s => !!s.origin && A(s).b === 2, title: C.KING_BENEA
 ev({ id: "env_choice", valid: s => !!s.origin && A(s).b === 3, title: "The Envoy's choice",
   text: s => `The Pale Envoy has served your house for ${s.dyn && s.dyn.gen > 1 ? `${s.dyn.gen} generations` : "longer than he meant to"}. Tonight he sits by your fire without being asked. "I was sent to make you strong enough to break the Gloam and open the door. ${s.seen && s.seen.gloam_broken ? "I did the first." : "I haven't finished the first."} ${A(s).side === "open" ? "You promised him the second." : A(s).side === "shut" ? "You've refused him the second." : "You've never answered him on the second."}" He turns his hands over, grey and old. "I've been in Thalmere too long. I've watched your children learn to walk. When he comes, I can stand at his side, or at yours. Not both."`,
   choices: [
-    { t: "Stand with us", hint: "Presence and your bond with him.", go(s, h) { beat(s); const R = A(s), b = s.companion && s.companion.alive ? s.companion.bond : 30; if (h.chance(s, clamp(0.25 + b / 150 + s.hero.stats.presence * 0.015, 0.1, 0.9))) { R.envoy = "yours"; chron(s, "The Pale Envoy chose your house over his master.", true); return `He's quiet for a long time. "Yours, then," he says. "He'll know by morning. Be ready."`; } R.envoy = "his"; chron(s, "The Pale Envoy went back to his master.", true); return "\"I'm sorry,\" he says, and means it, and goes."; } },
-    { t: "Go back to him", hint: "You let him go. He'll owe you.", go(s, h) { beat(s); A(s).envoy = "his"; A(s).owed = 1; chron(s, "The Pale Envoy went back to his master, owing your house a debt.", true); return "\"I won't forget this,\" he says. \"When it matters, I'll remember.\""; } }] });
+    { t: "Stand with us", hint: "Presence and your bond with him. If he says no, he goes.", go(s, h) { beat(s); const R = A(s), b = s.companion && s.companion.alive ? s.companion.bond : 30; if (h.chance(s, clamp(0.25 + b / 150 + s.hero.stats.presence * 0.015, 0.1, 0.9))) { R.envoy = "yours"; chron(s, "The Pale Envoy chose your house over his master.", true); return `He's quiet for a long time. "Yours, then," he says. "He'll know by morning. Be ready."`; } R.envoy = "his"; off(s); chron(s, "The Pale Envoy went back to his master.", true); return "\"I'm sorry,\" he says, and means it, and goes."; } },
+    { t: "Go back to him", hint: "You let him go. He'll owe you.", go(s, h) { beat(s); A(s).envoy = "his"; A(s).owed = 1; off(s); chron(s, "The Pale Envoy went back to his master, owing your house a debt.", true); return "\"I won't forget this,\" he says. \"When it matters, I'll remember.\""; } }] });
 
 if (typeof module !== "undefined" && module.exports) module.exports = BL;   // v2.3.2
 })(typeof window !== "undefined" ? window : globalThis);

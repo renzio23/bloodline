@@ -28,7 +28,7 @@ BL.moveSeat = function (s, id) {
 BL.swapOk = function (s, id) {
   const r = s.realm.hold[id], L = r && r.lord, mine = BL.seatOf(s);
   if (!L || r.liege !== "you") return "Not one of your lords."; if (!mine) return "You have no keep of your own to give him.";
-  if (L.head) return "The head of a great house won't trade his seat.";
+  if (L.head) return "The head of a great house won't trade seats.";
   if (BL.inField && BL.inField(s, id)) return `${L.name} is away on campaign. Trade keeps when ${he(L)}'s home.`;   // 16 Dec: trading with a lord in the field broke Home
   if (!L.dominated && L.op < 60) return `${L.name} won't trade ${his(L)} family's keep unless ${he(L)} thinks well of you (Loyal, opinion 60+).`;
   return "";

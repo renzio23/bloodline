@@ -92,7 +92,7 @@ B.famLeft = function (s, id) {
   for (const v of p.vow || []) L.push({ k: "vow", t: `A promise to House ${C.HOUSES[v.h].name}: ${low(v.t).replace(/^taxes/, "taxes")}. ${v.st === "kept" ? "Kept." : v.st === "broke" ? "Broken." : B.famDead(s, id) ? "It held as long as they did.".replace("they", n) : "Still to keep."}` });
   if (s.realm) { const M = []; for (const x in s.realm.hold) for (const b of (s.realm.hold[x].raised || { by: [] }).by) if (b.f === id && !M.includes(x)) M.push(x); if (M.length) L.push({ k: "raise", t: `New stone at ${andl(M.slice(0, 3).map(hm))}${M.length > 3 ? `, and ${W(M.length - 3)} more` : ""}.` }); } for (const m of s.marks || []) if (m.mon && m.mon.f === id) L.push({ k: "mon", t: `${C.LASTING.field[m.mon.z - 1].x}, for ${m.t.replace(/^The /, "the ")}.` });
   for (const g of p.got || []) L.push({ k: "got", t: `Was given ${g.t}, by ${first(g.w) === n ? g.w : first(g.w)}.` }); if (p.tomb) L.push({ k: "tomb", t: `Lies under ${C.LASTING.grave[p.tomb.z - 1].x.replace(/^a chapel/, "the roof of a chapel")}${p.tomb.at && C.HOLDINGS[p.tomb.at] ? ` at ${hm(p.tomb.at)}` : ""}.` });
-  const c = (s.hh && s.hh.chest || []).find(x => x.who === id); if (c && NAMES[c.k]) L.push({ k: "chest", t: `${NAMES[c.k]}, in the chest.` });
+  const c = (s.hh && s.hh.chest || []).find(x => x.who === id); if (c && NAMES[c.k]) L.push({ k: "chest", t: `In your chest: ${NAMES[c.k].charAt(0).toLowerCase() + NAMES[c.k].slice(1)}.` });
   return L;
 };
 /* the family tree, as places on a sheet: one row to a generation, whoever they married under them, children below. Whoever ruled comes

@@ -486,7 +486,7 @@ function succeed(s, k, cause, title, retire) {
     const cap2 = BL.dominion(s); let trimmed = 0;
     trimmed = trimHost(s, cap2);
     lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
-    if (s.origin === "pact") lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
+    if (s.origin === "pact" && !(BL.envoyGone && BL.envoyGone(s))) lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
     if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }
     s.suspicion = Math.round(s.suspicion * 0.5);
@@ -617,7 +617,7 @@ ev({ id: "child_sick", valid: s => !!(KID(s) && KID(s).alive), title: s => `${KI
     { t: "The best physicians in Thalmere", hint: "100 gold. The better chance of the two.", req: s2 => s2.gold < 100 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 100; if (h.chance(s2, 0.6)) return `${k.name} pulls through.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died of a fever, aged ${BL.kidAge(s2, k)}.`, true); return `${k.name} dies before dawn.`; } },
     { t: "Pray", hint: "It costs nothing. The worse chance of the two.", go(s2, h) { if (s2.crown) s2.crown.church.gift += 2; if (h.chance(s2, 0.4)) return `${k.name} pulls through. The priests take the credit.`; k.alive = 0; k.died = s2.turn; h.chron(s2, `${k.name} died of a fever, aged ${BL.kidAge(s2, k)}.`, true); return `${k.name} dies with a priest's hand on ${his(k)} brow.`; } },
     { t: "Hold death back yourself", hint: "Your art. It always works. It leaves a mark.", show: s2 => !!s2.origin && BL.artRank(s2) >= 1, req: s2 => s2.hero.mana < 10 ? "Needs 10 mana." : null, go(s2, h) { s2.hero.mana -= 10; k.blood = true; if (!k.traits.includes("gifted")) k.traits.push("gifted"); k.touched = 1; return `You sit by the bed all night with your hand on ${his(k)} chest, and hold the door shut. ${k.name} wakes in the morning, cold to the touch for a week. ${h.gain(s2, { suspicion: 4 })}.`; } }]; } });
-ev({ id: "coming_of_age", valid: s => !!(KID(s) && KID(s).alive), title: s => `${KID(s).name} comes of age`,
+ev({ id: "coming_of_age", news: 1, valid: s => !!(KID(s) && KID(s).alive), title: s => `${KID(s).name} comes of age`,
   text: s => { const k = KID(s); return `${k.name} is sixteen. ${k.edu ? `Years of ${C.EDU[k.edu].name.toLowerCase()} show.` : k.wardOf ? `Fostering at House ${C.HOUSES[k.wardOf].name} shows.` : "Nobody taught them much."} ${traitLine(k)}`; },
   choices: s => [{ t: "Welcome them to your table", go(s2, h) { const k = KID(s2); grow(s2, k); return `${k.name} takes a seat among the grown. ${statLine(k)}`; } }] });
 function grow(s, k) {

@@ -20,7 +20,7 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
-    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${D.top.map(g => groupHtml(g, esc, "fade")).join("")}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "day")}</div>`;
+    rep = `<div class="card log"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
     if (seasonBusy(s)) { h += rep; rep = ""; }   // this season's lines stay with the season; last season's go under it
   }
   // free actions: small tiles, no words beyond the name
@@ -75,7 +75,7 @@ const VOICE = { train_sword: ["marshal", "your sergeant"], pit: ["marshal", "you
 function voiceOf(s, id) {
   const v = VOICE[id] || [null, "your steward"], K = s.court, c = v[0] && K && K.seats && K.seats[v[0]];
   if (c && c.name) return { who: c.name, role: BL.seatName ? BL.seatName(s, v[0]) : v[0] };
-  return { who: cap1(v[1]), role: "" };
+  return { who: v[1] === "the Pale Envoy" && !(s.companion && s.companion.alive && s.companion.name === v[1]) ? s.companion && s.companion.alive ? cap1(s.companion.name) : "A voice in the dark" : cap1(v[1]), role: "" };
 }
 function voiceHtml(s, a, x) {
   const V2 = voiceOf(s, a.id), sir = s.title >= 4 ? (s.hero.sex === "f" ? "my lady" : "my lord") : s.title >= 1 ? "captain" : "";
@@ -378,7 +378,7 @@ function needsYou(s, lands) {
   const rentsDue = s.title >= 4 && s.realm && BL.realmIncome ? Math.max(0, BL.realmIncome(s).gold - BL.realmIncome(s).wages) : 0;   // v2.8.23: wages can draw on this season's rents
   if (wages > 0 && s.gold + rentsDue < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}${rentsDue ? ` and ${fmt(rentsDue)} in rents coming` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
   // v3.2.0 (Renzio: a lord's wages outran his rents and it snuck up on him): a lord whose costs outrun his lands is told while there's time
-  else if (s.title >= 4 && s.realm) { const F = BL.coinForecast(s), big = F.out.slice().sort((a, b) => b[1] - a[1])[0]; if (F.net < 0 && F.goldRuns < 4) card(F.goldRuns < 1 ? "bad" : "warn", "Gold is running short", `About ${fmt(-F.net)} short next season, and ${F.goldRuns < 1 ? "it won't last the season" : `gold for ${F.goldRuns}`}. ${big ? `Most of it goes on ${esc(big[0].toLowerCase())}.` : ""}`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }
+  else if (s.title >= 4 && s.realm) { const F = BL.coinForecast(s), big = F.out.slice().sort((a, b) => b[1] - a[1])[0]; if (F.net < 0 && F.goldRuns < 4) card(F.goldRuns < 1 ? "bad" : "warn", "Gold is running short", `${F.goldRuns < 1 ? "It won't last the season" : `Gone in ${F.goldRuns} season${F.goldRuns === 1 ? "" : "s"}`}, at ${fmt(-F.net)} a season${big ? `, mostly ${esc(big[0].toLowerCase())}` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }
   { const L = BL.landNews(s); if (L) card("", esc(L.t), `${esc(L.line)}${/[.!?]$/.test(L.line) ? "" : "."}`, `<button class="go" data-a="landgo" data-k="${L.k}">Go</button>`); }   // v6.0.0: the empty keep
   for (const a of BL.regionAsks(s)) card("", esc(a.t), `${esc(a.line)}. ${a.left} season${a.left === 1 ? "" : "s"} left.`, `<button class="go" data-a="regionask" data-i="${a.i}">Hear it</button>`);   // v6.0.0: a neighbour is asking
   if (s.title === 4 && BL.homeProv(s) && !BL.regionWhy(s)) { const n = BL.regionNamers(s, BL.homeProv(s)).find(x => x.ok); if (n) card("", `They'd say your name`, `Enough lords in ${esc(C.PROVINCES[BL.homeProv(s)].name)} would have you speak for them.`, `<button class="go" data-a="regionwho">Who says it</button>`); }
@@ -386,7 +386,7 @@ function needsYou(s, lands) {
   // one card for every war: the house most worth ending first (the weariest... no: the strongest), the rest in its line
   const wars = s.title >= 4 && s.realm ? BL.atWar(s).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a)) : [];
   if (wars.length) { const k = wars[0], W = s.realm.houses[k], wy = W.weary || 0, cost = BL.whitePeace(s,k)?.cost ?? BL.peaceCost(s, k);
-    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Strongest: ` : BL.warWhy(s, k).k === "old" ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold, or other terms`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
+    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Strongest: ` : BL.warWhy(s, k).k === "old" ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
@@ -483,7 +483,7 @@ function nightLog(s) {
   const L = (s.sys || []).concat((s.report || []).filter(Boolean)).filter(isNightLine), B = batsOf(s, "night");
   if (!L.length && !B.length) return "";
   const D = BL.digest(L), rest = D.topics.reduce((a, g) => a + g.n, 0);
-  return `<div class="card log nightbox"><h2>${seasonBusy(s) ? "Tonight so far" : s.repDate ? `Last night <span class="pill">${esc(s.repDate)}</span>` : "The night"}</h2>${D.top.map(g => groupHtml(g, esc, "fade")).join("") || `<p class="small dim" style="margin:0">Only fighting tonight.</p>`}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "night")}</div>`;
+  return `<div class="card log nightbox"><h2>${seasonBusy(s) ? "Tonight so far" : s.repDate ? `Last night <span class="pill">${esc(s.repDate)}</span>` : "The night"}</h2>${topHtml(s, D) || `<p class="small dim" style="margin:0">Only fighting tonight.</p>`}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${batBtn(s, "night")}</div>`;
 }
 function sheetBattles(s) {
   const half = V.batHalf || "day", B = batsOf(s, half).slice().reverse();
