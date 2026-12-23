@@ -105,7 +105,7 @@ BL.opTier = op => BL.opTierOf(op).name;
 BL.lordTitle = s => {
   const lady = s.hero.sex === "f";
   if (s.title >= 6) return `${lady ? "Queen" : "King"} of ${C.KINGDOM.name}`;
-  if (s.title >= 5) { const p = BL.provincesHeld(s)[0]; return `High ${lady ? "Lady" : "Lord"} of ${p ? C.PROVINCES[p].short : "the March"}`; }
+  if (s.title >= 5) { const p = BL.provincesHeld(s)[0]; return `High ${lady ? "Lady" : "Lord"} of ${p ? C.PROVINCES[p].short : BL.start(s).short}`; }
   const d = BL.direct(s).sort((a, b) => HD(b).levy - HD(a).levy)[0] || BL.mineAll(s).sort((a, b) => HD(b).levy - HD(a).levy)[0];
   return d ? `${lady ? "Lady" : "Lord"} of ${HD(d).name.replace(/^the /, "the ")}` : `Landless ${lady ? "lady" : "lord"}`;
 };

@@ -22,8 +22,8 @@ const g = (s, n) => Math.max(1, Math.round(n * GS[Math.max(0, Math.min(6, s.titl
 
 // the rungs: a foe each (registered in C.FOES so fights and saves know them)
 C.THREATS = {
-  corran: { kind: "climb", name: "Black Corran", who: "the bandit king of the Kess roads", foe: { hp: 70, atk: 11, def: 3, deceit: 0.2, boss: 1 },
-    intro: "Every road out of the Kessmoor pays Black Corran now, and he's heard your name. He sends a message: a dead crow on your tent pole.",
+  corran: { kind: "climb", name: "Black Corran", who: "the bandit king of the roads", foe: { hp: 70, atk: 11, def: 3, deceit: 0.2, boss: 1 },
+    intro: "Every road out of {region} pays Black Corran now, and he's heard your name. He sends a message: a dead crow on your tent pole.",
     press: s => { const n = Math.round(s.gold * 0.06); s.gold -= n; return `Black Corran's men robbed your pay wagon: ${fmt(n)} gold gone.`; } },
   ironglove: { kind: "land", name: "Ser Malric Dunhallow", who: "the Iron Glove, sworn sword of a house that wants your land", foe: { hp: 100, atk: 14, def: 4, deceit: 0.2, boss: 1 },
     intro: "A great house has never accepted your lordship. Its sworn sword, Ser Malric Dunhallow, the Iron Glove, rides your borders with forty men and burns what he likes.",
@@ -135,7 +135,7 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
 // raised as a fallen legend (necromancy C, 40 mana, room in the Hollow), except the Herald, who was never alive. Each keeps
 // something of what it was; raising the Witchfinder-General is the worst insult the Order has ever suffered, and it remembers.
 C.THR_RAISE = {
-  corran: { pw: 55, kind: "plunder", line: "Black Corran sits up in the mud and grins at you with grey teeth. He still knows every road in the Kessmoor, and where the money goes." },
+  corran: { pw: 55, kind: "plunder", line: "Black Corran sits up in the mud and grins at you with grey teeth. He still knows every road for nine days in any direction, and where the money goes." },
   ironglove: { pw: 60, kind: "duel", line: "The Iron Glove rises, and flexes the gauntlet that gave him his name. He'll call out their champions for you now." },
   wfgeneral: { pw: 65, kind: "terror", line: "Odo Vesk opens his eyes, and for the first time in his life he says nothing at all. The living who see him break and run: the Witchfinder-General walks with the dead." },
   fist: { pw: 60, kind: "duel", line: "Hollin the Fist stands, unbeaten in the lists, beaten once by you, and waits to fight whoever you point at." },

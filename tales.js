@@ -228,8 +228,8 @@ ev({ id: "company_song", cd: 24, when: s => T(s) >= 2 && co(s), title: "A song a
     { t: "Sing along", go(s, h) { capBond(s, 6); return `${h.gain(s, { renown: 2 })}.`; } },
     { t: "Ban it", go(s, h) { capBond(s, -4); return "They sing it quietly now, which is worse."; } }
   ] });
-ev({ id: "ford_flood", cd: 16, when: s => T(s) >= 1 && s.season === 0, title: "The Kess in flood",
-  text: "The ford at Redford is a brown torrent. Your contract wants you on the far side by the new moon.",
+ev({ id: "ford_flood", cd: 16, when: s => T(s) >= 1 && s.season === 0, title: s => `${BL.home(s).river.replace(/^t/, "T")} in flood`,
+  text: "The ford at {battle} is a brown torrent. Your contract wants you on the far side by the new moon.",
   choices: [
     { t: "Cross anyway", go(s, h) { if (h.chance(s, 0.5)) return "You lose a cart, but no men."; const n = loseMen(s, 0.03); return `The river takes ${fmt(n)} men and the pay chest's lid. ${h.gain(s, { gold: -Math.min(s.gold, g(s, 5)) })}.`; } },
     { t: "Build rafts", hint: s => `${fmt(g(s, 6))} gold.`, req: pay(s => g(s, 6)), go(s, h) { return `Slow, wet, safe. ${h.gain(s, { gold: -g(s, 6) })}.`; } },
@@ -294,7 +294,7 @@ ev({ id: "harvest_home", cd: 8, when: s => LAND(s) && s.season === 2 && s.realm.
 ev({ id: "blight_year", cd: 8, when: s => LAND(s) && s.realm.harvest <= 1, title: "Black ears in the wheat",
   text: "The blight has come. The ears are black and the villagers are boiling nettles. By midwinter they'll be eating the seed corn.",
   choices: [
-    { t: "Buy grain from the river lords", hint: s => `${fmt(g(s, 25))} gold.`, req: pay(s => g(s, 25)), go(s, h) { hop(s, "talbrook", 2); return `The barges come up the Kess. Nobody starves. ${h.gain(s, { gold: -g(s, 25), food: 120, renown: 2 })}.`; } },
+    { t: "Buy grain from the river lords", hint: s => `${fmt(g(s, 25))} gold.`, req: pay(s => g(s, 25)), go(s, h) { hop(s, "talbrook", 2); return `The barges come up ${BL.home(s).river}. Nobody starves. ${h.gain(s, { gold: -g(s, 25), food: 120, renown: 2 })}.`; } },
     { t: "Open your own stores", go(s, h) { return `Your granary empties and your villages live. ${h.gain(s, { food: -Math.min(s.food, 100), renown: 3 })}.`; } },
     { t: "Let them fend for themselves", go(s, h) { for (const id of direct(s)) scar(s, id, 0.05); h.chron(s, "Let the villages starve in the blight year."); return `They do, mostly. Some of them die doing it. ${h.gain(s, { infamy: 2 })}.`; } }
   ] });

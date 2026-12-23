@@ -214,7 +214,7 @@ function pFall(s, p) {
 }
 function pMask(s) {
   if (V.mask == null) V.mask = "";
-  return `<h2>A name for the night</h2><p class="muted">What will the March call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>
+  return `<h2>A name for the night</h2><p class="muted">What will people call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>
   <label class="lab" for="maskname">Name</label><input type="text" id="maskname" maxlength="28" placeholder="${esc(C.MASK_NAMES[0])}" value="${esc(V.mask)}">
   <div class="row" style="margin-top:6px">${C.MASK_NAMES.map(n => `<button class="chip" data-a="maskpick" data-w="${esc(n)}">${esc(n)}</button>`).join("")}</div>
   <p class="tiny dim">Each season you can choose one night deed, on top of your day. Your day action is your alibi. Too many nights in a row and you'll be exhausted.</p>
