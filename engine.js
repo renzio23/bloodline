@@ -170,7 +170,7 @@ function captain(s, o = {}) {
   const traits = []; const nt = o.traits != null ? o.traits : (chance(s, 0.55) ? 1 : chance(s, 0.5) ? 2 : 0);
   while (traits.length < nt) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   const skill = clamp(o.skill != null ? o.skill : ri(s, 1, 5) + (traits.includes("veteran") ? 1 : 0), 1, 10);
-  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: BL.freshName(s, sex), sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
+  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: BL.unlike ? BL.unlike(s, BL.freshName(s, sex), sex) : BL.freshName(s, sex), sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
     traits, known: traits.filter(t => !C.CAPTAIN_TRAITS[t].hidden), bond: o.bond != null ? o.bond : ri(s, 15, 35), battles: 0, kills: 0, since: s.turn || 0 };
 }
 BL.newCaptain = captain;
@@ -224,7 +224,7 @@ function afterPending(s) {
 }
 /* v5.3.0 (Renzio: "no spam ... keep quiet seasons"): a ruler's door. Two scenes at a season's end; anyone who can wait (e.wait) comes
    back next season, three seasons at most. After three seasons with callers, if nobody urgent is there, the door stays shut for one. Wars, births, deaths and anything you started yourself never wait. s.later = [{ q, n }] */
-const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "st_petition", "st_hierarch", "st_heavy", "kw_kneel", "lord_turned", "hr_rival"]);
+const CAN_WAIT = new Set(["debt_ask", "land_ask", "cap_old", "vet_word", "hirer_back", "patron_back", "stud_foal", "town_asks", "town_back", "house_asks", "dv_ask", "dv_feud", "dv_tell", "council_feud", "bd_honour", "bd_req", "work_open", "work_case", "rival_back", "grudge_back", "squire_offer", "yard_claim", "wall_secret", "mole_caught", "sov_counsel", "adv_talk", "std_won", "st_village", "st_watch", "st_petition", "st_hierarch", "st_heavy", "lord_turned", "hr_rival"]);
 const door = s => { const d = s.door; return d && d.n === s.turn ? d : (s.door = { n: s.turn, k: 0, old: (d && d.old) || {}, run: d && d.n === s.turn - 1 && d.k ? (d.run || 0) + 1 : 0 }); };
 const canWait = q => { const e = EVMAP()[q.split(":")[0]]; return !e || !!e.wait || CAN_WAIT.has(e.id); };
 function waits(s, q) {
@@ -1637,7 +1637,7 @@ BL.swordGuard = p => [1, 1, 1, 0.8, 0.55, 0.35][Math.max(0, Math.min(5, Math.flo
 BL.toStandouts = function (s, k, c) {
   if (!k || !s.realm) return; s.realm.standouts = s.realm.standouts || [];
   delete k.acting; k.back = c ? (C.UNITS[c.type] ? C.UNITS[c.type].name : c.name) : k.back; k.since = s.turn; s.realm.standouts.push(k);
-  while (s.realm.standouts.length > 10) { const i = s.realm.standouts.findIndex(x => !x.back); s.realm.standouts.splice(i >= 0 ? i : 0, 1); }
+  while (s.realm.standouts.length > 10) { const i = s.realm.standouts.findIndex(x => !x.back), [g] = s.realm.standouts.splice(i >= 0 ? i : 0, 1); say(s, `${g.name} has waited long enough for a post, and has gone home. ${g.sex === "f" ? "She" : "He"} left ${g.sex === "f" ? "her" : "his"} badge on the table.`); }   // v7.0.0: and says so
 };
 BL.dismissCaptain = function (s, id, lt) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return "";

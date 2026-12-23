@@ -50,7 +50,7 @@ B.keptKin = s => s.realm ? list(s).filter(c => home(c) && lives(s, c)) : [];
 B.keptOf = (s, h, name) => list(s).find(c => c.h === h && c.name === name) || null;
 
 /* ================= what they can become ================= */
-const swordOf = (s, c) => Object.assign(B.newCaptain(s, { traits: 0, bond: Math.max(40, heart(c)), skill: 3 + (c.born % 3) }), { name: c.name, sex: c.sex, age: age(s, c), sword: 2, from: "your own hall" });
+const swordOf = (s, c) => Object.assign(B.newCaptain(s, { traits: 0, bond: Math.max(40, heart(c)), skill: 3 + (c.born % 3) }), { name: c.name, sex: c.sex, age: age(s, c), sword: 2, from: "your own hall" }, B.carry(c, {}));
 function toSquire(s, c) {
   const q = { id: (s.sqN = (s.sqN || 0) + 1), name: c.name, sex: c.sex, born: c.born, rank: 0.3, habits: [], knight: null, deed: 0, from: "house:" + c.h, heir: (kinOf(s, c) || {}).role === "heir", ward: 1, kept: 1 };
   B.sqTalent(s, q); (s.squires = s.squires || []).push(q); c.sq = q.id;

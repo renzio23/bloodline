@@ -195,7 +195,7 @@ BL.agentWage = (s, a) => Math.round((6 + a.skill * 3) * (s.title >= 6 ? 1.5 : 1)
 BL.agentWages = s => s.intr ? s.intr.agents.reduce((n, a) => n + BL.agentWage(s, a), 0) : 0;
 function newAgent(s) {
   const sex = chance(s, 0.4) ? "f" : "m", kind = pick(s, Object.keys(C.AGENT_KINDS));
-  return { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, kind, skill: clamp(ri(s, 2, 6) + (s.court && s.court.seats.spymaster && BL.seatWork(s, "spymaster") >= 6 ? 1 : 0), 1, 10),
+  return { id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, kind, skill: clamp(ri(s, 2, 6) + (s.court && s.court.seats.spymaster && BL.seatWork(s, "spymaster") >= 6 ? 1 : 0), 1, 10),
     loyal: ri(s, 35, 85), loyalKnown: 0, cover: pick(s, C.AGENT_COVERS), away: null, planted: null, done: 0, since: s.turn };
 }
 function refreshRecruits(s, force) { const I = s.intr; if (force || !I.recruits.length || s.season === 0) I.recruits = [newAgent(s), newAgent(s), newAgent(s)]; }
@@ -211,6 +211,7 @@ BL.dismissAgent = function (s, id) {
   if (a.away) return "They're away on a mission.";
   I.agents = I.agents.filter(x => x !== a); if (I.watch === "ag:" + a.id) I.watch = null;
   if (a.planted) delete I.net[a.planted];
+  chron(s, `Paid off ${a.name}, ${a.cover} to the world.`);
   return `${a.name} is paid off and goes back to being ${a.cover}.`;
 };
 // who can be sent: your agents, a Wallsworn (blade work), a councillor (envoy work)

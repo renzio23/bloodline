@@ -116,7 +116,7 @@ function births(s) {
 BL.nameChild = function (s, id, name) {
   const k = (s.dyn && s.dyn.kids || []).find(x => x.id === id); name = String(name || "").replace(/[<>]/g, "").trim().slice(0, 24);
   if (!k || !name || name === k.name) return "";
-  const old = k.name; k.name = name;
+  const old = k.name; BL.rename(k, name);
   const last = (s.chronicle || []).slice(-6); for (const e of last) if (e && typeof e.t === "string" && e.d === BL.date(s)) e.t = e.t.replace(old, name);
   for (let i = 0; i < (s.report || []).length; i++) if (typeof s.report[i] === "string") s.report[i] = s.report[i].replace(old, name);
   return `You name ${k.sex === "f" ? "her" : "him"} ${name}.`;
@@ -656,7 +656,7 @@ const SIB = s => BL.sibById(s, arg(s)) || BL.kidById(s, arg(s));
 ev({ id: "sibling_claim", valid: s => !!(SIB(s) && SIB(s).alive), title: s => `${SIB(s).name} wants more`,
   text: s => { const x = SIB(s); return `${x.name} ${x.sib ? "was passed over, and has been dining with your lords" : "says the law made " + him(x) + " the heir, not you"}. ${cap(he(x))} wants land of ${his(x)} own, or ${he(x)}'ll find lords who'll give ${him(x)} more.`; },
   choices: s => { const x = SIB(s); const done = () => { x.resent = 0; }, G = giveAway(s); return [   // v6.0.0: says which keep, and never the one the family began in
-    { t: G ? `Grant ${him(x)} ${hm(G)}` : `Grant ${him(x)} a holding`, hint: G ? `${cap(he(x))}'d be its lord, sworn to you.` : "", show: s2 => !!giveAway(s2), go(s2) { const id = G && giveAway(s2) && BL.grantables(s2).includes(G) ? G : giveAway(s2); const r = s2.realm.hold[id]; r.lord = { name: `${x.sex === "f" ? "Lady" : "Lord"} ${x.name} ${s2.house ? s2.house.name : ""}`.trim(), sex: x.sex, traits: ["loyal"], gen: 3, op: 75, opL: 0, house: s2.house ? s2.house.name : x.name, banner: s2.house ? s2.house.sigil : null, granted: 1, kin: 1 }; done(); x.landed = id; return `${x.name} kneels as lord of ${hm(id)}. Kin, and sworn.`; } },
+    { t: G ? `Grant ${him(x)} ${hm(G)}` : `Grant ${him(x)} a holding`, hint: G ? `${cap(he(x))}'d be its lord, sworn to you.` : "", show: s2 => !!giveAway(s2), go(s2) { const id = G && giveAway(s2) && BL.grantables(s2).includes(G) ? G : giveAway(s2); const r = s2.realm.hold[id]; r.lord = { name: `${x.sex === "f" ? "Lady" : "Lord"} ${x.name} ${s2.house ? s2.house.name : ""}`.trim(), sex: x.sex, traits: ["loyal"], gen: 3, op: 75, opL: 0, house: s2.house ? s2.house.name : x.name, banner: s2.house ? s2.house.sigil : null, granted: 1, kin: 1, born: x.born }; BL.carry(x, r.lord); done(); x.landed = id; return `${x.name} kneels as lord of ${hm(id)}. Kin, and sworn.`; } },
     { t: "Buy them off", hint: "300 gold.", req: s2 => s2.gold < 300 ? "Not enough gold." : null, go(s2) { s2.gold -= 300; x.resent = 20; return `${x.name} takes the gold. For now.`; } },
     { t: "Send them abroad", hint: "Exile, with a purse. Your lords think you cold.", go(s2) { x.alive = 0; x.exiled = 1; for (const id of BL.sworn(s2)) s2.realm.hold[id].lord.op = clamp(s2.realm.hold[id].lord.op - 2, 0, 100); return `${x.name} takes ship for the free cities. You may never see ${him(x)} again.`; } },
     { t: "Ignore it", go(s2, h) { const sw = BL.sworn(s2); if (sw.length && h.chance(s2, 0.5)) { const id = h.pick(s2, sw); s2.realm.hold[id].lord.op = clamp(s2.realm.hold[id].lord.op - 20, 0, 100); return `${s2.realm.hold[id].lord.name} takes ${x.name}'s side. Opinion of you -20.`; } return `${x.name} sulks.`; } }]; } });
@@ -677,7 +677,7 @@ BL.sibKnight = function (s, id) {
   if (BL.kidAge(s, x) < 16) return "Too young to be knighted.";
   const first = x.name.split(" ")[0], house = s.house ? s.house.name : BL.heroName(s).split(" ").slice(-1)[0];
   K.wallC = K.wallC || []; K.wallC.unshift({ id: K.next++, name: `${x.sex === "f" ? "Dame" : "Ser"} ${first} ${house}`, sex: x.sex, age: BL.kidAge(s, x), sword: Math.max(2, sibRank(x)), skill: Math.max(2, Math.round(((x.pot && x.pot.presence) || 9) / 3)),
-    con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 70, knows: x.knows || 0, since: s.turn, src: `your ${x.sex === "f" ? "sister" : "brother"}`, kin: 1, sibId: x.id, battles: 0 });
+    con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 70, knows: x.knows || 0, since: s.turn, src: `your ${x.sex === "f" ? "sister" : "brother"}`, kin: 1, sibId: x.id, battles: 0 }); BL.carry(x, K.wallC[0]);
   x.knighted = 1; x.resent = Math.max(0, (x.resent || 0) - 15);
   chron(s, `Knighted ${x.sex === "f" ? "your sister" : "your brother"} ${first}.`);
   return `You knight ${first} in front of the hall. ${x.sex === "f" ? "She" : "He"} can swear to your Pillars whenever a seat is open.`;

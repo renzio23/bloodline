@@ -74,7 +74,7 @@ function syncHead(s, id, r, L) {
   const W = s.realm.houses[L.head], F = W && W.fam; if (!F) return;
   const h = F.find(p => p.role === "head" && !p.dead); if (!h || L.name.endsWith(h.name)) return;
   const old = L.name;
-  r.lord = Object.assign({}, L, { name: `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`, sex: h.sex, born: h.born, op: clamp(Math.round(L.op * 0.5 + 12 + ri(s, -10, 10)), 0, 100), heirOf: old });
+  r.lord = Object.assign(BL.anew(L), { name: `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`, sex: h.sex, born: h.born, op: clamp(Math.round(L.op * 0.5 + 12 + ri(s, -10, 10)), 0, 100), heirOf: old });
   delete r.lord.dominated;
   say(s, `${old} of ${hm(id)} is dead. ${r.lord.name} is head of House ${HN(L.head)} now, and kneels to you as ${he(h)} must.`); tally(s, "deaths"); tally(s, "yours");
 }

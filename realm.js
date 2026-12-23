@@ -45,7 +45,7 @@ BL.migrate = function (s) {
   if (noRealm) BL.initRealm(s);
   try { if (BL.settleWars) BL.settleWars(s); } catch (e) { /* never breaks a load */ }   // v3.2.7
   if (!s.night) s.night = { unlocked: 0, name: "", legend: 0, trail: 0, creed: 0, fatigue: 0, last: null, plan: null, deeds: 0 };
-  for (const c of s.companies) if (!BL.beastCo(c) && !c.raise && (c.captain ? c.captain.skill == null : !BL.ownCo(c))) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; } }
+  for (const c of s.companies) if (!BL.beastCo(c) && !c.raise && (c.captain ? c.captain.skill == null : !BL.ownCo(c))) { const old = c.captain; c.captain = BL.newCaptain(s); if (old && old.name) { c.captain.name = old.name; c.captain.sex = old.sex; BL.carry(old, c.captain); } }
   // holdings added in later versions (v0.7.7: ten more sworn lords): they swear to whoever holds their province's seat
   for (const id in C.HOLDINGS) if (!s.realm.hold[id] && !C.HOLDINGS[id].cut) {
     const H = C.HOLDINGS[id], seat = C.PROVINCES[H.prov] && s.realm.hold[C.PROVINCES[H.prov].seat];
@@ -935,7 +935,7 @@ BL.setGarrison = function (s, id, n) {
   const add = n - r.gar; if (add > 0) { const cost = add * 2; if (cost > s.gold) { n = r.gar + Math.floor(s.gold / 2); s.gold -= (n - r.gar) * 2; } else s.gold -= cost; }
   r.gar = n; return `${hm(id)} garrison: ${fmt(n)} men.`;
 };
-BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
+BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });

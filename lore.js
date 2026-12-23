@@ -24,7 +24,7 @@ const HEAD0 = {}; for (const k in C.HOUSES) HEAD0[k] = C.HOUSES[k].head;
 /* ---------- families: made once, from the game's own dice, and they age and die ---------- */
 function person(s, house, role, age, sex) {
   sex = sex || (chance(s, 0.5) ? "f" : "m");
-  return { name: `${pick(s, C.NAMES[sex])} ${C.HOUSES[house].name}`, sex, born: s.year - age, role, die: ri(s, 55, 80) };
+  return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${C.HOUSES[house].name}`, sex), sex, born: s.year - age, role, die: ri(s, 55, 80) };
 }
 function initLore(s) {
   const R = s.realm; if (!R) return;
