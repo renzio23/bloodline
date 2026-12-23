@@ -208,9 +208,10 @@ function weaponStudy(s){
   const taint=V.forgeAsk?.how==="taint";
   return `<div class="steel">${weaponPic(BLF.study(kind,name,V.fitting,taint),{still:1,name,what:kind,alt:weaponSvg(kind,{starfall:1,tainted:taint,label:name,motif:V.fitting})})}${esc(V.words||"")}</div>`;
 }
-function bladeSvg(b) {
+function bladeSvg(b, text) {   // text: just the name, to tap (v7.0.0)
   const D=C.BLADES[b],d=D.design,T=D.tainted;
-  const at = S.crown?.blades[b]?.at || "you", W = v => weaponPic(BLF.blade(S, b), { alt: v, name: D.name, what: BL.bladeKind(b), where: at === "grave" ? "grave" : at.slice(0, 3), who: BL.bladeGrave && BL.bladeGrave(S, b)?.who, marks: bladeMarks(S, b) });
+  const at = S.crown?.blades[b]?.at || "you", W = v => weaponPic(BLF.blade(S, b), { alt: v, name: D.name, what: BL.bladeKind(b), where: at === "grave" ? "grave" : at.slice(0, 3), who: BL.bladeGrave && BL.bladeGrave(S, b)?.who, marks: bladeMarks(S, b), text });
+  if (text) return W("");
   return `<div class="steel">${W(weaponSvg(BL.bladeKind(b),{starfall:1,tainted:T,label:D.name,seed:d?.seed||(!D.forged?D.name:b),relic:b,motif:d?.motif||(b==="nameless"?"nameless":b==="sunder"?"sun":""),gold:T?"#6c6078":null}))}${d?.words?esc(d.words):""}</div>${d?`<p class="tiny">Commissioned by ${esc(d.maker)} · ${esc(d.date)}</p>`:""}`;
 }
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
@@ -307,7 +308,7 @@ function bladeLife(s, b) {
 // v5.5.0: blades in the ground
 function buriedBlades(s) {
   const G = s.steel && s.steel.grave ? Object.keys(s.steel.grave).filter(b => s.crown.blades[b] && s.crown.blades[b].at === "grave") : []; if (!G.length) return "";
-  return `<div class="card"><h2>In the ground</h2>${G.map(b => `<p class="small" style="margin:4px 0">${esc(C.BLADES[b].name)} lies with ${esc(s.steel.grave[b].who)}.</p>${PT.level() ? bladeSvg(b) : ""}<button class="btn" data-a="unbury" data-b="${esc(b)}" ${BL.canUnbury(s, b) ? "disabled" : ""}><b>${V.unbAsk === b ? "Tap again to open the grave" : "Open the grave"}</b><span>${BL.gloamActive(s) ? "Nobody would blame you, this year." : "Infamy +8, your sworn lords −6, your people −5."}</span></button>`).join("")}</div>`;
+  return `<div class="card"><h2>In the ground</h2>${G.map(b => `<p class="small" style="margin:4px 0">${bladeSvg(b, esc(C.BLADES[b].name))} lies with ${esc(s.steel.grave[b].who)}.</p><button class="btn" data-a="unbury" data-b="${esc(b)}" ${BL.canUnbury(s, b) ? "disabled" : ""}><b>${V.unbAsk === b ? "Tap again to open the grave" : "Open the grave"}</b><span>${BL.gloamActive(s) ? "Nobody would blame you, this year." : "Infamy +8, your sworn lords −6, your people −5."}</span></button>`).join("")}</div>`;
 }
 function heroBlades(s) {
   if (!s.crown) return "";
