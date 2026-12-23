@@ -853,7 +853,7 @@ function render() {
   renderAll();
   const next=$("#atlas");
   if(next&&V.atlasPos&&!next.classList.contains("painted"))next.scrollTo(...V.atlasPos); if(window.BLA)BLA.mount();
-   PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
+   if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
   const sh = $("#sheet");
@@ -1200,6 +1200,7 @@ function handle(a, d, el) {
     case "bcont": BL.battleContinue(s); changed(); return;
     case "rpskip": window.BLM.skipReplay(d.id); window.BLM.startReplays(s, SET.motion); return;
     case "rpspeed": window.BLM.toggleSpeed(); return;
+    case "stplay": case "stspeed": case "stskip": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
     case "flmend": { const r = BL.flMend(s, d.n); if (r) toast(r); changed({ keep: true }); return; }

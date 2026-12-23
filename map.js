@@ -512,5 +512,5 @@ function startReplays(s, motion) {
 }
 function skipReplay(id) { RP.done[id] = 1; cancelAnimationFrame(RP.timers[id]); document.querySelectorAll(`.replay[data-id="${id}"]`).forEach(el => { el.removeAttribute("data-run"); el.removeAttribute("data-auto"); }); }
 function replayAgain(id) { delete RP.done[id]; }
-window.BLM = { realm, signKey, holdSigns, wideSigns, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
+window.BLM = { cmdOf, medal, realm, signKey, holdSigns, wideSigns, battle, youColor, replay, startReplays, skipReplay, replayAgain, frames, toggleSpeed, rpSpeed };
 })();

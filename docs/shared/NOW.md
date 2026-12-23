@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 ## Exact next task
 **7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. **Battles.** Half done: `engine.js` keeps a little more of each new battle (`filmOf`: season, who chased whom, van, reserve, walls, and per round the dead called up, a duel, turncoats, a feint). Next: `art-field.js` (the script of a battle from its record, where everyone is at any moment, and drawing it), the stage on the battle page with the orders on it, siege walls, `tests/battle.js`.
+1. **Battles.** Nearly done: `film.js` (the script, from the record alone), `art-field.js` (paints a moment of it), `stage.js` (the stage on the battle page, the Chronicle and "What happened here", orders on the field), siege walls and `tests/battle.js` are in and work. Left: `tests/replay.js` for the stage, the other phone suites, a reader who has never seen it, short films for lords sent out and tourney melees. `engine.js` keeps a little more of each new battle (`filmOf`: season, who chased whom, van, reserve, walls, and per round the dead called up, a duel, turncoats, a feint). The old drawn replay (`map.js`) stays: it is what Simple pictures shows.
 2. Then home and family tree, ceremonies and sound, the quiet pass, the release candidate. The last review needs somebody who built none of 7.0.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
