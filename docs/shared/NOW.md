@@ -10,7 +10,7 @@ since: 2026-12-22T13:23Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**Nothing in progress.** The planned Ultimate Update (5.1 to 5.7) is released. Waiting for Renzio: how prices and income feel, whether four or more scenes in one season (1 in 4 for High Lords and Kings) is rich or too much, and what comes next. Major art changes are his, with before-and-after screenshots. Not done: a king played by hand, a real iPhone or Safari.
+**6.0 The Living Realm** (Renzio, 23 Dec: all of stages A to F approved, no reviews on the way, no release). Roadmap and acceptance: `docs/shared/LIVING_REALM.md`. **Now: A1**, reproduce what a 5.7 coronation does to houses and keeps from identical saves (`tools/crowncheck.js`), before any rule changes.
 
 ## Last tests (22 Dec 2026)
 - v5.7.0: full gate on the candidate: 20 phone suites (`length` first failed, the Treasury was 12 px over; shortened, then passed), 29 rule tests, `talecheck 3`, 480 fuzz lives, 66 old saves, 0 errors; frozen 8,541 taps, nothing froze; `tests/upgrade.js` from 5.6.0 passed; `oddsim` matches. Climb, 50 lives each: reached lord 44 (live 44) at season 28 (live 31), dead 9 (live 9). Money over whole lives level with live (`coinsim life`, only 6 lives). Seasons no slower than live (5 to 10 ms).
