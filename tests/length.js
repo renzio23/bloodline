@@ -10,7 +10,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), zlib =
 const ROOT = path.join(__dirname, ".."), LIST = path.join(__dirname, "lengths.json");
 const BUDGET = Math.round(844 * 1.5), GROW = 1.1;
 const PORT = +process.env.LENGTH_PORT || 8780;   // so parts can run side by side: LENGTH_SAVES=a,b LENGTH_PORT=8781
-const SAVES = (process.env.LENGTH_SAVES || "v1.8.32-world-1,v1.8.32-world-2,v1.8.13-lord-1205,v1.8.23-held-1,v1.8.2-5,v1.5.0-3,v1.1.0-2").split(",");
+const SAVES = (process.env.LENGTH_SAVES || "v1.8.32-world-1,v1.8.32-world-2,v1.8.13-lord-1205,v1.8.23-held-1,v1.8.2-5,v1.5.0-3,v1.1.0-2,v3.2.9-lord-2").split(",");
 // buttons never tapped: they leave the game, change settings, or only move between tabs and sections (measured anyway)
 const SKIP = new Set(["tab", "sec", "close", "endturn", "endforce", "new", "continue", "export", "exportauto", "import", "copyerr", "del", "delete", "quit", "title", "info", "sound", "motion", "set", "font", "repeat", "chpin", "nstep", "rtype", "rinto", "bset", "brandom", "habit", "tile"]);
 const PER = 3;   // taps per kind of button on one page (a list of 30 keeps opens the same pop-up 30 times)

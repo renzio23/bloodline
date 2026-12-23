@@ -100,7 +100,7 @@ BL.makeDeed = function (s, c, i) {
   c.deed = 1; c.near = near;
   if (c.kind === "bandits") { c.name = `Hunt ${band}'s brotherhood`; c.desc = `Outlaws prey on the roads${near ? ` near ${hm(near)}` : ""}. Hunting them is your duty.`; c.pay = Math.round(c.pay / 3); }
   else if (c.kind === "raiders") { c.name = `Run down the reavers${near ? ` burning ${hm(near)}'s farms` : ""}`; c.desc = "Your people expect their lord to come."; c.pay = Math.round(c.pay / 3); }
-  else if (c.kind === "pass") { c.name = `Hold ${HM.pass} for the realm`; c.desc = lg ? `House ${C.HOUSES[lg].name} asks its lords to keep the door shut.` : "The pass is the realm's door, and yours to keep shut."; c.pay = 0; }
+  else if (c.kind === "pass") { c.name = `Hold ${HM.pass} for the realm`; c.desc = lg ? `House ${C.HOUSES[lg].name} asks its lords to keep the door shut, and remembers who did.` : "The pass is the realm's door, and yours to keep shut."; c.pay = 0; }
   else if (c.kind === "skirmish") { c.name = lg ? `Answer House ${C.HOUSES[lg].name}'s summons against ${enemy}` : `Ride against ${enemy}`; c.desc = lg ? "Your liege calls his lords. Forty days' service: no pay, but his favour." : "A lord on your border is testing you. Answer him in the field."; c.pay = 0; }
   c.name = c.name.charAt(0).toUpperCase() + c.name.slice(1);
 };
@@ -119,7 +119,7 @@ if (_ol) BL.onLord = function (s) { const r = _ol.apply(this, arguments); BL.dee
 BL.deedPays = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege];
   return `${c.pay ? `The crown's bounty: ${X.fmt(c.pay)} gold, plus` : "No pay:"} what you take from them, renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
 // v2.8.22 (polish): the board's short form: what it pays, and what else comes of it
-BL.deedAlso = (s, c) => { const lg = s.realm && s.realm.liege && C.HOUSES[s.realm.liege]; return `Renown, your people's love${c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `, and ${hm(c.near)} grows richer` : "") : lg ? `, and House ${lg.name}'s favour` : ""}.`; };
+BL.deedAlso = (s, c) => { return c.kind === "bandits" || c.kind === "raiders" ? (c.near ? `${hm(c.near)} grows richer.` : "") : ""; };
 BL.deedReward = function (s, c) {
   const out = [], R = s.realm;
   if (s.pop) s.pop.fav = Math.min(100, s.pop.fav + 2);

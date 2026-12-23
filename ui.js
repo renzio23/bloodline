@@ -657,7 +657,7 @@ const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;
 const itxt = (k, t) => OPEN[k] ? `<p class="tiny dim itxt">${t}</p>` : "";
 // v1.8.34: a long list shows its first few, the rest folded under "N more"
-function more(key, rows, n = 6) { if (rows.length <= n + 1) return rows.join("");   // v2.0.2 (rule 4): lists longer than 6 fold
+function more(key, rows, n = 6, slack = 1) { if (rows.length <= n + slack) return rows.join("");   // v2.0.2 (rule 4): lists longer than 6 fold
   return rows.slice(0, n).join("") + `<details class="fold" data-k="more-${key}" ${OPEN["more-" + key] ? "open" : ""}><summary>${rows.length - n} more</summary><div class="fold-body">${rows.slice(n).join("")}</div></details>`; }
 /* v1.8.34 (Renzio, 17 Dec: "make everything neater, pages and separations, not all that content at once"): a long pop-up
    split into pages. groups: [[id, label, html, count]]; empty groups are dropped; one group shows without tabs.

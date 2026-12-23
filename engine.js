@@ -486,8 +486,8 @@ const ACT = {
   hunt(s, o) { startHunt(s, o.lair || Object.keys(s.lairs).find(k => s.lairs[k] === 1), o.party || 0); },
   drill(s, o) {
     const t = o.tactic; if (!t || !s.tactics[t]) return;
-    const J = BL.jobCos(s), cos = (J || s.companies).filter(c => drillable(c, t)); let cost = 0;
-    for (const c of cos) { c.drills[t] = 1; cost += Math.ceil(c.men * 0.3 * (ctr(c, "drillmaster") ? 0.5 : 1)); }
+    const J = BL.jobCos(s), cos = (J || s.companies).filter(c => drillable(c, t)), cost = BL.drillCost(s, cos);
+    for (const c of cos) c.drills[t] = 1;
     s.gold = Math.max(0, s.gold - cost);
     say(s, cos.length ? `You drilled ${cos.map(c => c.name).join(", ")} in the ${C.TACTICS[t].name.toLowerCase()}. ${cost ? `-${fmt(cost)} gold.` : ""}` : `None of your companies can drill the ${C.TACTICS[t].name.toLowerCase()}.`);
     if (cos.length) { for (const c of cos) c.xp += 0.5; addGen(s, 6); }
@@ -586,6 +586,7 @@ BL.recruit = function (s, type, n, coId, force) {
 };
 const drillable = (c, t) => { const k = C.UNITS[c.type].cls; return (t === "shieldwall" || t === "pass" || t === "rotation") ? k === "inf" : (t === "hammer" || t === "envelop") ? (k === "inf" || k === "cav") : t === "feigned" ? k === "cav" : t === "longbow" ? k === "arch" : (t === "oblique" || t === "pikering") ? k === "inf" : t === "night" ? (k === "inf" || k === "cav") : false; };
 BL.drillable = drillable;
+BL.drillCost = (s, cos) => cos.reduce((a, c) => a + Math.ceil(c.men * 0.3 * (ctr(c, "drillmaster") ? 0.5 : 1)), 0);
 BL.renameCompany = (s, id, name) => { const c = s.companies.find(x => x.id === id); if (c && name) c.name = String(name).slice(0, 32); };
 BL.disband = (s, id) => { s.companies = s.companies.filter(c => c.id !== id); };
 BL.mergeCompany = (s, from, into) => {
