@@ -93,12 +93,14 @@ function newWallsworn(s, o = {}) {
    they come and tell you they're going (waitSeason). A stranger is known by where the game drew them from; everybody else has a reason to be here */
 const PROMISED = ["vow", "legend", "poolId", "kin", "sibId", "back", "squire", "champ", "fromLord", "ownId", "capId", "ward"], KINFORM = src => String(src || "").replace("younger daughter", "younger son");
 BL.waits = w => !!w && (PROMISED.some(k => w[k] != null && w[k] !== 0) || !(C.WALL_SOURCES.includes(KINFORM(w.src)) || C.COUNCIL_SOURCES.includes(w.src)));
+// one of your own, whatever they were when they put themselves forward: a veteran, a lieutenant, a captain
+const isOwn = (w, p) => p.id != null && (w.capId === p.id || w.ownId === p.id) || p.uid != null && w.uid === p.uid;
 function refreshCands(s, force) {
   const K = s.court;   // (put on the list one at a time, so that each can see who's there already)
   for (const k of BL.seatsFor(s)) if (force || !K.cands[k] || !K.cands[k].length || s.season === 0) { K.cands[k] = (K.cands[k] || []).filter(BL.waits); for (let i = 0; i < 3; i++) K.cands[k].push(newCouncillor(s, k)); }
   if (BL.wallSeats(s) && (force || !K.wallC.length || s.season === 0)) {
     K.wallC = K.wallC.filter(BL.waits); let own = 0;
-    for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id)) { own++; if (!K.wallC.some(w => w.capId === co.captain.id)) K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); }
+    for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => isOwn(w, co.captain))) { own++; if (!K.wallC.some(w => isOwn(w, co.captain))) K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); }
     for (; own < 4; own++) K.wallC.push(newWallsworn(s));
   }
 }
@@ -125,7 +127,7 @@ BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); if (BL.tidy) BL.ti
 const capLive = (s, w) => { if (!w || !w.capId) return; const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (!co) return; const k = co.captain; if (k.sword != null) w.sword = k.sword; if (k.skill != null) w.skill = k.skill; if (k.age) w.age = k.age; if (k.name) w.name = k.name; BL.carry(k, w); };
 BL.capLive = capLive;
 BL.wallCapSync = s => { const K = s.court; if (!K || !BL.wallSeats(s)) return; for (const w of K.wallC) capLive(s, w);
-  for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id) && !K.wallC.some(w => w.capId === co.captain.id))
+  for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.concat(K.wallC).some(w => isOwn(w, co.captain)))
     K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); };
 /* v1.3.8 (Renzio): your own captains can take a council seat. Command makes a marshal; other seats get less from a soldier
    (a scout makes a fair spymaster). Their bond with you becomes their opinion. The company gets a new captain. */
@@ -144,7 +146,7 @@ BL.appoint = function (s, seat, cid) {
   } else if (String(cid).startsWith("cap:")) {
     const X = BL.captainCands(s, seat).find(x => String(x.cap.id) === String(cid).slice(4)); if (!X) return "That captain isn't with you now.";
     const t = (X.cap.traits || []), traits = ["loyal", "greedy"].filter(x => t.includes(x));
-    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1, sword: X.cap.sword, capWas: X.cap }; BL.carry(X.cap, c);
+    c = { id: nid(s), name: X.cap.name, sex: X.cap.sex, age: X.cap.age, skill: X.skill, traits, known: traits.filter(x => x === "loyal" || (X.cap.known || []).includes(x)), op: X.op, src: `captain of ${X.co.name}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, fromCap: 1, sword: X.cap.sword, battles: X.cap.battles || 0, capWas: X.cap }; BL.carry(X.cap, c);
     X.co.captain = BL.newCaptain(s, { traits: 1, bond: 25 });
   } else {
     const L = K.cands[seat] || []; c = L.find(x => x.id === +cid); if (!c) return "They're no longer at court.";
@@ -158,10 +160,12 @@ BL.dismiss = function (s, seat, jail) {
   const K = s.court, c = K.seats[seat]; if (!c) return "";
   K.seats[seat] = null;
   let t = `${c.name} leaves the ${BL.seatName(s, seat)}'s seat.`;
-  if (jail) { BL.addPrisoner(s, { name: c.name, sex: c.sex, kind: "councillor", val: Math.round(c.stolen * 0.5) + 40 }); t = `${c.name} goes from your council to your cells.`; }
+  const at = c.uid != null && s.realm ? BL.sworn(s).find(h => s.realm.hold[h].lord.uid === c.uid) : null;   // you gave them a keep, too
+  if (jail) { BL.addPrisoner(s, { name: c.name, sex: c.sex, kind: "councillor", val: Math.round(c.stolen * 0.5) + 40 }, c); if (at) { s.realm.hold[at].lord = null; s.realm.hold[at].gar = Math.max(s.realm.hold[at].gar || 0, 80); } t = `${c.name} goes from your council to your cells.${at ? ` ${hm(at)} is yours to rule.` : ""}`; }
+  else if (at) t += ` ${cap(he(c))} goes home to ${hm(at)}.`;
   else if (c.knows && !c.companion && !c.traits.includes("discreet") && c.op < 50) t += ` ${cap(he(c))} knows what you are, and leaves angry. ${gain(s, { suspicion: 15 })}.`;
   if (c.companion) t += " Your companion stays close, off the books."; else chron(s, `${c.name} ${jail ? "went from your council to your cells" : `left the ${BL.seatName(s, seat)}'s seat, at your word`}.`);
-  if (c.capWas && !jail) { const k = c.capWas; delete k.blade; k.bond = clamp(Math.round(c.op) - 10, 0, 100); if (c.age) k.age = c.age; k.name = c.name; BL.carry(c, k); BL.toStandouts(s, k); t += ` ${cap(he(c))} led men for you before that. You'll find ${c.sex === "f" ? "her" : "him"} among the veterans, on the Army tab.`; }   // v7.0.0: a captain who sat on your council isn't gone when the chair is
+  if (c.capWas && !jail && !at) { const k = c.capWas; delete k.blade; k.bond = clamp(Math.round(c.op) - 10, 0, 100); if (c.age) k.age = c.age; k.name = c.name; BL.carry(c, k); BL.toStandouts(s, k); t += ` ${cap(he(c))} led men for you before that. You'll find ${c.sex === "f" ? "her" : "him"} among the veterans, on the Army tab.`; }   // v7.0.0: a captain who sat on your council isn't gone when the chair is
   return t;
 };
 BL.setAuth = function (s, seat, a) { const c = s.court.seats[seat]; if (c && C.AUTH[a]) c.auth = a; return ""; };
@@ -227,7 +231,7 @@ const ASK = {
     const L = r.lord;
     if (k === "gift") { if (s.gold < a.cost) return "There wasn't the gold."; s.gold -= a.cost; L.op = clamp(L.op + 15, 0, 100); return `${L.name} accepts your gift and stops answering other houses' letters.`; }
     if (k === "arrest") {
-      BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: null, val: Math.round(HD(a.key).levy * 0.4), from: a.key });
+      BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: null, val: Math.round(HD(a.key).levy * 0.4), from: a.key }, L); for (const k in s.court.seats) if (L.uid != null && s.court.seats[k] && s.court.seats[k].uid === L.uid) s.court.seats[k] = null;
       r.lord = null; r.gar = Math.max(r.gar, 80); for (const id of BL.sworn(s)) s.realm.hold[id].lord.op = clamp(s.realm.hold[id].lord.op - 5, 0, 100);
       return `${L.name} is taken in the night and goes to your cells. ${hm(a.key)} is yours to rule. Your other lords are uneasy.`;
     }
@@ -275,7 +279,7 @@ function makeAsks(s) {
 }
 
 /* ---------- prisoners ---------- */
-BL.addPrisoner = function (s, o) { initCourt(s); s.court.prisoners.push(Object.assign({ id: nid(s), since: s.turn, house: null, val: 50, kind: "knight" }, o)); };
+BL.addPrisoner = function (s, o, p) { initCourt(s); s.court.prisoners.push(BL.goes(s, p, Object.assign({ id: nid(s), since: s.turn, house: null, val: 50, kind: "knight" }, o))); };   // p: whoever they were until now
 BL.judge = function (s, id, how) {
   const K = s.court, p = K.prisoners.find(x => x.id === id); if (!p) return "";
   K.prisoners = K.prisoners.filter(x => x !== p);
@@ -363,7 +367,7 @@ BL.bookSync = function (s) {
   for (const w of K.wall) {
     let p = B.find(x => x.id === w.id && !x.end);
     if (!p) { p = bookPage(s, w); p.ci = (s.chronicle || []).length; B.push(p); }
-    p.name = w.name; p.battles = w.battles || 0; p.snap = { sword: w.sword, skill: w.skill, con: w.con, flaw: w.flaw, sex: w.sex, born: s.year - (w.age || 25), kit: BL.carry(w, {}) };   // v3.0.8: to bring them back; v7.0.0: and what they carried
+    p.name = w.name; p.battles = w.battles || 0; p.snap = { sword: w.sword, skill: w.skill, con: w.con, flaw: w.flaw, sex: w.sex, born: BL.bornIn(s, w.age || 25), kit: BL.carry(w, {}) };   // v3.0.8: to bring them back; v7.0.0: and what they carried
     if (w.keeper && !p.first) p.first = BL.date(s);
     for (const d of (w.deeds || [])) if (!p.deeds.includes(d)) p.deeds.push(d);
     w.deeds = [];
@@ -405,7 +409,7 @@ BL.grantLand = function (s, hid, who) {
   else p = { name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), sex: "m", skill: ri(s, 2, 4) };
   const sex = p.sex || "m", nm = p.name.replace(/^(Ser|Dame) /, "");
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: src === "captain" && p.traits && p.traits.includes("loyal") ? ["loyal"] : (chance(s, 0.5) ? ["loyal"] : []), gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op: 82, opL: 0, house: nm.split(" ").slice(-1)[0], banner: null, granted: 1 };
-  if (src) { BL.carry(p, r.lord); r.lord.sword = p.sword; if (p.age) { r.lord.born = s.year - p.age; r.lord.die = Math.max(p.age + 6, 56 + (p.age * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
+  if (src) { BL.landed(p, BL.carry(p, r.lord)); r.lord.sword = p.sword; if (p.age) { r.lord.born = BL.bornIn(s, p.age); r.lord.die = Math.max(p.age + 6, 56 + (p.age * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
   r.cast = null;
   for (const id of BL.sworn(s)) if (id !== hid) { const L = s.realm.hold[id].lord; if (L.traits.includes("proud")) L.op = clamp(L.op - 3, 0, 100); }
   chron(s, `Granted ${hm(hid)} to ${r.lord.name}.`, true);
@@ -758,8 +762,11 @@ BL.pillarBack = function (s, id) {   // what stands in the way, or ""
   const K = s.court, p = K && (K.book || []).find(x => x.id === +id); if (!p || !p.end) return "No one by that name.";
   const why = BL.pillarWhy(p);
   if (p.back || (K.wallC || []).some(w => w.id === p.id) || K.wall.some(w => w.id === p.id)) return "They came back to you already.";
+  const kit = p.snap && p.snap.kit, now = kit && kit.uid != null ? BL.placesOf(s, kit.uid)[0] : null, L = kit && kit.uid != null && (s.legends || []).find(l => l.uid === kit.uid);
+  if (now) return now.k === "prisoner" ? "They're in your cells." : now.k === "lord" ? "They hold land of their own now." : "They came back to you already.";
+  if (L && L.alive && !["free", "you"].includes(L.at)) return `They serve ${BL.legendServes(s, L)} now. Ask from the legends' page.`;
   // v3.3.1 (Renzio: "I can still seek out Orrin though he's dead"): a death worded some other way, or one of your risen dead now
-  if (why !== "dead" && (BL.fallenLegends && BL.fallenLegends(s).some(c => String(c.name).split(",")[0] === String(p.name).split(",")[0]) || (s.chronicle || []).some(c => c && typeof c === "object" && c.t && c.t.includes(String(p.name).split(",")[0]) && /\b(fell|died|dead|killed|slain|executed|burned|rose as|raised)\b/i.test(c.t) && !/came back|was not dead/i.test(c.t)))) return "Dead.";
+  if (why !== "dead" && (BL.fallenLegends && BL.fallenLegends(s).some(c => String(c.name).split(",")[0] === String(p.name).split(",")[0]) || (s.chronicle || []).filter(c => c && typeof c === "object" && c.t && c.t.includes(String(p.name).split(",")[0]) && /\b(fell|died|dead|killed|slain|executed|burned|rose as|raised)\b/i.test(c.t) && !/came back/i.test(c.t)).slice(-1).some(c => !/was not dead/i.test(c.t)))) return "Dead.";   // (one who was found alive afterwards isn't)
   if (why === "dead") return "Dead."; if (why === "land") return "They hold land of their own now."; if (why === "old") return "No one remembers where they went.";
   if (why === "desert") return "An oathbreaker can't stand among the Pillars again.";
   if (p.backT && s.turn - p.backT < 4) return "You tried this year. Give it time.";
@@ -768,14 +775,23 @@ BL.pillarBack = function (s, id) {   // what stands in the way, or ""
   if (s.gold < 150) return "Finding them and making amends costs 150 gold.";
   return "";
 };
+/* Somebody who was yours comes back as who they were: the same number, name, years, rank, weapon and record. A legend is that legend again. They're sworn in
+   if there's a seat, and wait at court if there isn't */
+BL.comesBack = function (s, p, to, id) {
+  const K = s.court, age = p.born != null ? BL.ageNow(s, p.born) : 35, sir = p.sex === "f" ? "Dame " : "Ser "; if (/^(Lord|Lady) /.test(p.name)) p = { ...p, name: p.name.replace(/^(Lord|Lady) /, to === "wall" || to === "page" || /^(Ser|Dame) /.test(p.nk || "") ? sir : "") };   // the keep went, and the title with it
+  if (to === "seat") { const S = BL.seatsFor(s), seat = S.includes(p.seat) ? p.seat : S[0], c = BL.carry(p, Object.assign(newCouncillor(s, seat), { name: p.name, sex: p.sex, age, op: 45, src: "returned to you", back: 1, ...(p.skill ? { skill: p.skill } : {}), ...(p.traits ? { traits: p.traits.slice() } : {}) })); K.cands[seat] = [c].concat(K.cands[seat] || []); return `${p.sex === "f" ? "She" : "He"}'ll wait at court for the ${BL.seatName(s, seat)}'s chair until you say.`; }
+  if (to === "officer") { const k = BL.carry(p, Object.assign(BL.newCaptain(s, { bond: 45 }), { name: p.name, sex: p.sex, age, skill: p.skill, battles: p.battles || 0, ...(p.sword != null ? { sword: p.sword } : {}), ...(p.traits ? { traits: p.traits.slice() } : {}) })); BL.toStandouts(s, k); return `You'll find ${p.sex === "f" ? "her" : "him"} among the veterans, on the Army tab.`; }
+  const w = { id: id != null ? id : nid(s), name: p.name, sex: p.sex || "m", age, sword: p.sword || (to === "page" ? 3 : 4), skill: p.skill || (to === "page" ? 4 : 5), con: p.con || "honourable", flaw: p.flaw || "none", conKnown: 1, flawKnown: 1, bond: to === "page" ? 45 : 55, knows: to === "page" ? 0 : p.knows || 0, since: s.turn, src: to === "page" ? "once of your Pillars, come back" : "returned to you", back: 1, battles: p.battles || 0 };
+  if (p.nk || p.uid != null) BL.carry(p, w); K.wallC = K.wallC || []; K.wallC.unshift(w);
+  const l = w.uid != null && (s.legends || []).find(l => l.uid === w.uid && l.at !== "hero"); if (l) { l.alive = 1; w.poolId = w.legend = l.id; delete l.retired; l.at = "you"; l.wallId = w.id; BL.legendKit(s, l, w); }
+  return to === "page" ? w : BL.joinNow(s, w);
+};
 BL.pillarSeek = function (s, id) {
   const K = s.court, p = K && (K.book || []).find(x => x.id === +id), no = BL.pillarBack(s, id); if (no) return no;
   const why = BL.pillarWhy(p), sn = p.snap || {}; p.backT = s.turn;
   if (why === "secret") { s.hero.mana -= 20; if (BL.addMind) BL.addMind(s, 10); }
   else { s.gold -= 150; if (!chance(s, clamp(0.3 + s.hero.stats.presence * 0.025 + (why === "released" ? 0.2 : 0), 0.15, 0.85))) return `You find ${p.name}, and talk long into the night. ${p.sex === "f" ? "She" : "He"} isn't ready. Try again in a year.`; }
-  K.wallC = K.wallC || []; K.wallC.unshift({ id: p.id, name: p.name, sex: sn.sex || p.sex || "m", age: s.year - (sn.born || s.year - 30), sword: sn.sword || 3, skill: sn.skill || 4, con: sn.con || "honourable", flaw: sn.flaw || "none",
-    conKnown: 1, flawKnown: 1, bond: 45, knows: 0, since: s.turn, src: "once of your Pillars, come back", back: 1, battles: p.battles || 0 }); if (sn.kit) Object.assign(K.wallC[0], sn.kit);
-  const w = K.wallC[0]; p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
+  const w = BL.comesBack(s, { ...sn, ...(sn.kit || {}), born: sn.born || s.year - 30, name: p.name, sex: sn.sex || p.sex || "m", battles: p.battles || 0 }, "page", p.id); p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
   const R = s.dep && s.dep.rivals && s.dep.rivals.find(r => !r.done && r.name === p.name); if (R) R.done = 1;
   chron(s, `${p.name} came back to your service.`, true);
   return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. ${BL.joinNow(s, w)}` : `${p.name} hears you out, and takes your hand. ${BL.joinNow(s, w)}`;

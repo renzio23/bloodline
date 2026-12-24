@@ -91,7 +91,7 @@ ev({ id: "hr_age", valid: valid(2), title: s => `${first(kidOf(s).name)} comes o
         return `${r.name} rides with your company from now on, and stands nearest your heir in every fight. ${h.gain(s2, { renown: 2 })}.`; } },
       { t: "Let them stay friends, nothing more", go(s2) { done(s2); pot(k, "presence", 1); return `They stay friends. Some of the best things don't need an oath.`; } }];
     if (t <= -15) return [
-      { t: "Let them go", hint: "They'll come back one day.", go(s2) { done(s2); if (BL.addRival && r.from !== "sib") BL.addRival(s2, { name: r.name, sex: r.sex, from: "heir", knows: 0, grudge: 55 }); pot(k, "might", 1); return `${r.name} rides out before dawn. ${first(k.name)} watches from the wall, and starts training harder the next morning.`; } },
+      { t: "Let them go", hint: "They'll come back one day.", go(s2) { done(s2); if (BL.addRival && r.from !== "sib") BL.addRival(s2, { name: r.name, sex: r.sex, from: "heir", knows: 0, grudge: 55 }, r); pot(k, "might", 1); return `${r.name} rides out before dawn. ${first(k.name)} watches from the wall, and starts training harder the next morning.`; } },
       { t: "Make peace between them", hint: "150 gold for a gift, and your heir's pride.", req: s2 => s2.gold < 150 ? "Not enough gold." : null, go(s2) { done(s2); s2.gold -= 150; k.love = clamp((k.love || 60) - 3, 0, 100); return `You put them in a room with a jug of wine and a horse worth more than either of them, and you don't let them out until morning. They come out not friends. But not enemies.`; } }];
     return [{ t: "Drink to them both", go(s2) { done(s2); pot(k, "presence", 1); k.love = clamp((k.love || 60) + 3, 0, 100); return `You drink to them both. Your heir grew up today, and you saw it.`; } }]; } });
 

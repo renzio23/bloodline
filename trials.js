@@ -208,7 +208,7 @@ BL.choose = function (s, i) {
 // taking a chief alive: a broken band of outlaws or raiders on your land
 BL.takeChief = function (s, why) {
   if (!BL.addPrisoner || !s.court || !chance(s, 0.35)) return "";
-  const nm = `${pick(s, C.NAMES.m)} ${pick(s, C.NAMES.by)}`;
+  const nm = BL.unlike(s, `${pick(s, C.NAMES.m)} ${pick(s, C.NAMES.by)}`, "m");   // never the name of somebody you know
   BL.addPrisoner(s, { name: nm, sex: "m", kind: "boss", house: null, val: Math.round(15 + 10 * s.title) });
   return ` Their chief, ${nm}, is taken alive and waits in your cells for judgement.`;
 };
