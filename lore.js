@@ -95,6 +95,14 @@ BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
   }
   return visit(undefined,seen);
 };
+// v7.0.0: you beheaded the lord and hold the children, and the house still has walls: somebody answers for it. The dead went on signing its letters
+function fillHead(s, k) {
+    const F = ((s.realm.houses[k] || {}).fam) || [];
+    if (F.length && !F.some(p => !p.dead && p.role === "head") && !(k === "caddoc" && s.crown && s.crown.house === k) && BL.houseHoldings(s, k).length) {
+      const f = (s.realm.fallen || []).find(f => f.h === k), held = p => p.fate || p.kept || f && f.ppl.some(q => q.name === p.name && q.born === p.born), q = F.find(p => !p.dead && !held(p) && /heir|child|elder/.test(p.role) && ageOf(s, p) >= 16), n = q || person(s, k, "head", ri(s, 25, 45));
+      if (!q) { n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); F.push(n); } n.role = "head"; hist(s, k, `${q ? "" : "A cousin, "}${n.name}${q ? "" : ","} took the seat.`); if (BL.news) BL.news(s, `${q ? "" : "A cousin, "}${n.name}${q ? "" : ","} answers for House ${C.HOUSES[k].name} now.`); teachHeads(s); }
+}
+BL.fillHead = fillHead;
 function familySeason(s) {
   syncRoyals(s); teachHeads(s);
   for (const k in C.HOUSES) {
@@ -120,6 +128,7 @@ function familySeason(s) {
         teachHeads(s);
       } else if (p.role === "heir") { const c = BL.nextKin(F); if (c) { c.role = "heir"; } }
     }
+    fillHead(s, k);
     // a new child now and then for a head young enough
     const head = F.find(p => p.role === "head" && !p.dead);
     if (head && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addChild(head, F.some(p => !p.dead && p.role === "heir") ? "child" : "heir", 0); }
