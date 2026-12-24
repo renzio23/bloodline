@@ -21,7 +21,8 @@ BL.freshFirst = function (s, sex) {
 };
 function genLord(s, hid, H) {
   const sex = H.lord ? (/^Lady /.test(H.lord) ? "f" : "m") : (chance(s, 0.25) ? "f" : "m");
-  const name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, sex)} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
+  let name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, sex)} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
+  if (s.realm && s.realm.hold[hid]) name = BL.unlike(s, name, sex);   // v7.0.0: the first lord of a keep may live somewhere else by now, or be dead
   const T = Object.keys(C.LORD_TRAITS), traits = H.traits ? H.traits.slice() : [];
   while (!H.traits && traits.length < (chance(s, 0.6) ? 1 : 2)) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   return { name, sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7), op: ri(s, 25, 45), opL: ri(s, 45, 80),
@@ -916,7 +917,7 @@ function campaignsTick(s) {
       if (--c.food > 0) { say(s, `Dispatch from ${L.name}: the siege of ${tname} goes on.`); return true; }
       const old = tr.liege; R.houses[old].weary += 3;
       if (L.traits.includes("ambitious") && !minder && chance(s, 0.45)) {
-        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`; tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
+        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = BL.unlike(s, `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`, L.sex); tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
         say(s, `Dispatch from ${L.name}: ${tname} has fallen, and ${L.sex === "f" ? "she" : "he"} has given it to ${L.sex === "f" ? "her" : "his"} own kin. It's sworn to you, but House ${L.house} grows strong.`);
       } else {
         tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }
@@ -939,7 +940,7 @@ BL.setGarrison = function (s, id, n) {
   const add = n - r.gar; if (add > 0) { const cost = add * 2; if (cost > s.gold) { n = r.gar + Math.floor(s.gold / 2); s.gold -= (n - r.gar) * 2; } else s.gold -= cost; }
   r.gar = n; return `${hm(id)} garrison: ${fmt(n)} men.`;
 };
-BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
+BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [] }; for (const _ of [0, 1]) s.knightPool.list.push({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 }); s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });
@@ -989,7 +990,7 @@ function captainsSeason(s) {
   }
 }
 BL.captainHires = function (s) {
-  if (!s.capPool || s.capPool.t !== s.turn) { s.capPool = { t: s.turn, list: [0, 1].map(() => { const k = BL.newCaptain(s, { bond: ri(s, 10, 25) }); k.cost = 20 + k.skill * 18; k.hire = 1; return k; }) }; }
+  if (!s.capPool || s.capPool.t !== s.turn) { s.capPool = { t: s.turn, list: [] }; for (const _ of [0, 1]) { const k = BL.newCaptain(s, { bond: ri(s, 10, 25) }); k.cost = 20 + k.skill * 18; k.hire = 1; s.capPool.list.push(k); } }
   return s.capPool.list;
 };
 BL.vetToLt = function (s, coId, key) {

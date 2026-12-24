@@ -1594,7 +1594,7 @@ BL.captainChoices = function (s, id) {
   const c = s.companies.find(x => x.id === id); if (!c || !ownCo(c)) return [];
   if (c.cands && c.candT === s.turn) return c.cands;
   const v = BL.vet(c);
-  c.cands = [0, 1, 2].map(() => { const k = captain(s, { skill: clamp(ri(s, 1, 3) + v, 1, 7), sword: clamp(ri(s, 0, 1) + (v >= 2 ? 1 : 0), 0, 3), bond: ri(s, 35, 50) }); k.known = (k.traits || []).slice(); k.age = ri(s, 19, 38); k.ranks = 1; return k; });
+  c.cands = []; for (const _ of [0, 1, 2]) { const k = captain(s, { skill: clamp(ri(s, 1, 3) + v, 1, 7), sword: clamp(ri(s, 0, 1) + (v >= 2 ? 1 : 0), 0, 3), bond: ri(s, 35, 50) }); k.known = (k.traits || []).slice(); k.age = ri(s, 19, 38); k.ranks = 1; c.cands.push(k); }   // v7.0.0: one at a time, so no two of the three have one name
   c.candT = s.turn; return c.cands;
 };
 BL.raiseCaptain = function (s, id, i, asLt) {
