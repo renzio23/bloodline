@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "7.0.0";
+BL.VERSION = "7.0.1";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1781,6 +1781,7 @@ function endSeason(s) {
   s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null, ids: [], pts: { train: 0, venture: 0 } }; s._slot2 = 0;
   s.turn++; if (s.hero.born != null) s.hero.age = Math.floor((s.turn - s.hero.born) / 4); s.season = (s.season + 1) % 4; if (s.season === 0) { s.year++; if (s.hero.born == null) s.hero.age++; ageing(s); }
   if (s.dead) return;
+  if (BL.birthdays) BL.birthdays(s);   // v7.0.1: a new season, and one age a person before anybody's scene is played
   // events
   rollEvents(s);
   refreshSeason(s);

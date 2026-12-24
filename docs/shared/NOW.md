@@ -12,15 +12,13 @@ since: 2026-12-23T10:37Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**Nothing is under way.** 7.0.0 is out: built, reviewed by a session that built none of it, and released on Renzio's word. The next task is his to give.
+**7.0.1, under way (Renzio, 24 Dec 2026). Then 7.5, illustrated armies: how a battle looks, nothing else.** 7.0.1 is saved as its own checkpoint first, so it can go out without any of 7.5. The four repairs are coded and `tests/repairs.js` covers them (11 of its 13 checks fail on 7.0.0):
+1. The throne page never says "Take Kingsreach" to somebody who has it, and "Not yet" says when they'll ask again (`throneNext` in ui-realm.js; `offerAt` now holds for the acclamation and the marriage road too).
+2. What was done with a king at his gate, or in the cells, is the only thing that happened to him: his family page is marked by name, before anything else (`fallenFamily`), and nobody dead heads a house. A king who only lost his city isn't buried by the clerks (`BL.castDown`).
+3. An empty throne (`emptyThrone` in crown.js): a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, his own claim open. Nobody is asked while Kingsreach is his. A king driven out is the first to ask.
+4. One age a person: `BL.ageNow`, `BL.bornIn` (engine.js), `B.birthdays` (people.js). Checked every season by `tools/ages.js` in truthcheck.
 
-**Written down for 7.0.1, not started (Renzio, 24 Dec 2026: record these, don't begin them):**
-1. The throne page says "Take Kingsreach" when he already holds it, and "Not yet" should say when the offer comes back.
-2. A king who was executed is still marked as head of his house, and the Chronicle can say he was both executed and fled.
-3. If he loses Kingsreach while the throne is empty, nobody else ever claims it.
-4. Ages can be a year apart between pages, or after reloading in Spring.
-
-Each gets a test that fails first. No release without his "push it" for that exact version.
+Left: rule tests, lives and old saves, the phone tests it touches, bump to 7.0.1, the full gate, its commit written here. No release without his "push it" for that exact version.
 His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
