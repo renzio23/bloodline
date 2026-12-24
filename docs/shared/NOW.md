@@ -20,8 +20,8 @@ since: 2026-12-23T10:37Z
 5. **Fixing what it found, now** (Renzio, 24 Dec), each with a test that failed first. His ten numbers:
    - Done: 1 to 3, promised people wait (`tests/waiting.js`); 4, names on the map (`tests/maplabels.js`); 5, battle bars (`tests/battlebars.js`); 6, long pages tighten (`tests/length.js`); 7, one name and one named blade each, a Halloran's nickname, who's in the cells, what a house at war wants, a forged blade's kind (`tests/names.js`), nobody runs across the sea (`tests/battle.js`).
    - Done too: 8, tournaments (`tests/lists.js`): a short way in, asked once whether it's yearly; 4.9 screens each to 3.1, 26.5% of scenes to 19.5% in equal lives. Every one is a tournament the bot chose to go to, about one a year; coming and going alone is 13%, so 10% would need fewer tournaments. Stopped there. 9, wording and wrong facts (`tests/wording.js`), and lines that came back word for word.
-   - To do: 10, the family tree's fourth child.
-   - Then: `truthcheck` learns promised people vanishing, shared names, named blades, dead people in cells or offices, and runs on 200 lives with new seeds; phone suites; the full gate; HUNT.md; the one-file build.
+   - Done too: 10, the family tree (`tests/treeside.js`). `truthcheck` looks for vanished promises, shared names, doubled blades and the dead in office. HUNT.md and DECISIONS.md are written.
+   - To do: `truthcheck` on 200 lives with new seeds (running); phone suites; the full gate; the one-file build; the report to Renzio with the commit for the reviewer.
 6. Then the reviewer checks the fixes, and Renzio's "push it" for this exact version. Nothing goes to `main` before both.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
