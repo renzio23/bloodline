@@ -47,7 +47,7 @@ B.debtNeed = function (s, key) {
   const foe = p.h && (R.aiwars || []).map(w => w[0] === p.h ? w[1] : w[1] === p.h ? w[0] : null).find(Boolean);
   const broken = ids.find(id => (hold(id).scar || 0) >= 0.12), trouble = !p.h && hold(p.id).trouble;
   const poor = ids.filter(id => B.prosOf(s, id) < 35)[0];
-  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 16 && s.year - k.born < 40);
+  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 40);
   const turn = hash(key + Math.floor(s.turn / 8)) % 5;   // what a house wants changes every two years
   let k, why;
   if (foe) { k = "war"; why = `men and iron for the war with House ${HN(foe)}`; }
@@ -75,13 +75,13 @@ B.borrowers = s => B.debtKeys(s).filter(k => !busy(s, k)).map(k => B.debtNeed(s,
 B.debtRoom = s => C.DEBT.pages - peek(s).notes.length;
 B.lendWhy = (s, n) => B.debtRoom(s) <= 0 ? `Your clerks keep ${C.DEBT.pages} debts at a time. Settle one first.` : s.gold < n.ask ? `They need ${fmt(n.ask)} gold.` : "";
 const pledge = (s, p) => p.sworn ? null : p.h ? landsOf(s, p).filter(id => !HD(id).seat && s.realm.hold[id].lord).sort((a, b) => B.steadyRent(s, b) - B.steadyRent(s, a))[1] || landsOf(s, p).find(id => !HD(id).seat && s.realm.hold[id].lord) : p.mine ? null : p.id;
-const youngest = (s, p) => p.h && !p.royal ? B.houseFamily(s, p.h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 5 && s.year - k.born < 16).sort((a, b) => b.born - a.born)[0] : null;
+const youngest = (s, p) => p.h && !p.royal ? B.houseFamily(s, p.h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 5 && B.ageNow(s, k.born) < 16).sort((a, b) => b.born - a.born)[0] : null;
 B.debtSecs = function (s, n) {
   const p = n.p, out = ["word"], kp = pledge(s, p), kid = youngest(s, p);
   if (kp) out.push("keep"); if (kid) out.push("child");
   if (p.h && !p.royal && s.title < 6 && p.op >= 10 && !(s.dep && s.dep.acclaim && s.dep.acclaim[p.h])) out.push("voice");
   return out.map(k => { const S = C.DEBT_SEC[k]; return { k, name: S.name, owed: Math.round(n.ask * (1 + S.fee)), keep: k === "keep" ? kp : null, kid: k === "child" ? kid : null,
-    desc: k === "keep" ? (p.h ? `${hm(kp)}. ${S.desc}` : `${hm(kp)} itself. Default, and ${p.name} kneels to you.`) : k === "child" ? `${kid.name}, ${s.year - kid.born}. ${S.desc}` : S.desc }; });
+    desc: k === "keep" ? (p.h ? `${hm(kp)}. ${S.desc}` : `${hm(kp)} itself. Default, and ${p.name} kneels to you.`) : k === "child" ? `${kid.name}, ${B.ageNow(s, kid.born)}. ${S.desc}` : S.desc }; });
 };
 B.lend = function (s, key, sec) {
   if (busy(s, key)) return "They already owe you.";
@@ -213,7 +213,7 @@ B.defenders = function (s, id) {
 };
 
 /* ================= a match of your making ================= */
-const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && s.year - k.born >= 16 && s.year - k.born < 50 && !k.fate);
+const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 50 && !k.fate);
 B.matchCost = (s, a, b) => Math.round((300 + (B.houseMen(s, a) + B.houseMen(s, b)) * 0.012) / 50) * 50;
 B.matchPairs = function (s) {
   if (!s.realm || !B.greatTrade(s)) return [];

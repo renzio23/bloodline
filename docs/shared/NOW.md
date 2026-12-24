@@ -5,34 +5,30 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v6.0.0** (`main`; Renzio said "Push it", 23 Dec 2026; that covers 6.0.0 and nothing later). Save schema 2.
+**Live game: v7.0.0** (`main` at `d16989e`; Renzio said "Push it" for exactly that, 24 Dec 2026; it covers 7.0.0 and nothing later). Before it: v6.0.0, `6de94db`. Save schema 2, and a life saved by 7.0 opens in 6.0.0.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. ~~Ceremonies and sound~~ done.
-2. ~~The quiet pass~~ done.
-3. ~~The release candidate~~ done: 7.0.0, full gate clean, documents written.
-4. ~~The independent review~~ done (24 Dec 2026): not ready, close. Its report and Renzio's save are private; keep both out of here.
-5. ~~Fixing what it found~~ done (24 Dec 2026), each bug with a test that failed first. His ten numbers:
-   - Done: 1 to 3, promised people wait (`tests/waiting.js`); 4, names on the map (`tests/maplabels.js`); 5, battle bars (`tests/battlebars.js`); 6, long pages tighten (`tests/length.js`); 7, one name and one named blade each, a Halloran's nickname, who's in the cells, what a house at war wants, a forged blade's kind (`tests/names.js`), nobody runs across the sea (`tests/battle.js`).
-   - Done too: 8, tournaments (`tests/lists.js`): a short way in, asked once whether it's yearly; 4.9 screens each to 3.1, 26.5% of scenes to 19.5% in equal lives. Every one is a tournament the bot chose to go to, about one a year; coming and going alone is 13%, so 10% would need fewer tournaments. Stopped there. 9, wording and wrong facts (`tests/wording.js`), and lines that came back word for word.
-   - Done too: 10, the family tree (`tests/treeside.js`). `truthcheck` looks for vanished promises, shared names, doubled blades and the dead in office. HUNT.md and DECISIONS.md are written.
-   - The game's code is final at `8786dd0`; what came after is the gate's running order and these notes.
-6. ~~The recheck~~ done (24 Dec 2026): it said not ready, two faults. Renzio asked for one last small round: causes only, nothing added. His five:
-   - 1, nobody he knows is ever renamed: one lasting number a person (`uid`, `people.js`) through every job; only a true stranger gets another name, and whoever is new never comes with a name that's taken. 2, nobody twice among the Pillars or their candidates (`tests/roles.js`, `tests/names.js`).
-   - 3, the map keeps its names until something on it changes (`tests/mapspeed.js`). 4, a Pillar who comes back has their own weapon. 5, Aldwin Caddoc is one thing everywhere; a squire Lady Agnes sends is bound to her.
-   - `truthcheck` finds both faults on the version the reviewer had, and none now.
-7. **Next: the reviewer checks those five, then Renzio's "push it" for this exact version.** Nothing goes to `main` before both.
+**Nothing is under way.** 7.0.0 is out: built, reviewed by a session that built none of it, and released on Renzio's word. The next task is his to give.
+
+**Written down for 7.0.1, not started (Renzio, 24 Dec 2026: record these, don't begin them):**
+1. The throne page says "Take Kingsreach" when he already holds it, and "Not yet" should say when the offer comes back.
+2. A king who was executed is still marked as head of his house, and the Chronicle can say he was both executed and fled.
+3. If he loses Kingsreach while the throne is empty, nobody else ever claims it.
+4. Ages can be a year apart between pages, or after reloading in Spring.
+
+Each gets a test that fails first. No release without his "push it" for that exact version.
+His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (24 Dec 2026)
-- **7.0.0 after the recheck, full gate with `talecheck` at `dc35f64`** (the game's code is final there; only notes after it): 31 phone suites, 54 rule tests (`roles` 243 checks, `names` 43), 480 fuzz lives, 66 old saves, `truthcheck`, `talecheck 3`: 0 failed, 0 errors. `truthcheck` on 126 unused lives (90000 to 90059, `LORD=1` 90500 to 90559, 882003 and 883004 both ways, two more): 0 finds; the runs before it on 74000, 76000 and 78000 found eight rarer cases, all mended, and one false alarm of the checker's own. On Renzio's own save (kept out of here): `truthcheck` 0 finds, `roles` 16 of 16 for six of his people, a season in 20 ms, as before the round. Map at four times slower: 74, 76 and 127 ms at Fit, 1.6x and 2.4x.
+- **v7.0.0, live**: all 131 files on https://renzio23.github.io/bloodline/ are the same, byte for byte, as `d16989e`. In a real browser at that address, four 6.0.0 saves (13, 59 and 129 seasons, and a king's) went from 6.0.0 to 7.0.0: name, age, money, land, family, companies, officers and Pillars kept; the only changes were the repairs meant for old saves, each said in the report or the Chronicle. All four opened again offline, the same, with every tab. No page errors. To go back: put `6de94db`'s files on `main` as a new commit (never a force-push) with a new `VERSION` in `sw.js`; 6.0.0 opens 7.0 saves.
+- **7.0.0 after the recheck, full gate with `talecheck` at `dc35f64`** (the game's code is final there; only notes after it): 31 phone suites, 54 rule tests (`roles` 243 checks, `names` 43), 480 fuzz lives, 66 old saves, `truthcheck`, `talecheck 3`: 0 failed, 0 errors. `truthcheck` on 126 unused lives (90000 to 90059, `LORD=1` 90500 to 90559, 882003 and 883004 both ways, two more): 0 finds; the runs before it on 74000, 76000 and 78000 found eight rarer cases, all mended, and one false alarm of the checker's own. On Renzio's own save (kept out of here): `truthcheck` 0 finds, `roles` 16 of 16 for six of his people, 864 map views and 30 battles with nothing wrong, 92 screens inside the budget, family tree 135 checks, a season in 20 ms, as before the round. Map at four times slower: 74, 76 and 127 ms at Fit, 1.6x and 2.4x.
 - **7.0.0 after the review, full gate with `talecheck` at `8786dd0`**: 30 phone suites, 53 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (16 lives and 66 old saves, 0 finds), `talecheck 3`: 0 failed, 0 errors. `truthcheck` on 200 more unused lives (27000 to 27099, `LORD=1` 27500 to 27599) at `49d3f17`: 1 find, mended, then 30 more unused lives, 0 finds. On Renzio's own save (kept out of here): 92 screens inside the budget, 864 map views and 30 battles with nothing wrong, family tree 135 checks, `truthcheck` 0 finds.
 - **7.0.0 candidate, full gate with `talecheck` at `52e03ef`**: 27 phone suites, 50 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (82 lives), `talecheck 3`: 0 failed, 0 errors. Also `tests/upgrade.js` from the live 6.0.0, `tools/oldopen.js` (0 failed), `oddsim`, `jobsim`, `marchsim` (all match), `blindcheck KEPT=1` (469 promises kept, 1 false alarm). Speed at four times slower: tabs under 61 ms, the painted map tab 135 ms (6.0: 67 to 86), no painting step over 34 ms. New code is 243 KB compressed; the game is 1.5 MB (6.0: 1.25).
 - **7.0, the quiet pass**: all 50 rule tests (`truth` 54, `quiet`); phone suites ui, court, crown, realm, siege, estate, politics, living, tales, homeart, worldmap, quiet, `polish` 45 at three sizes; every tab, section and keep of all 66 old saves and of 50 lives played on 7.0's own rules within 1,266 px; 160 fuzz lives, 66 old saves, 0 errors; `truthcheck` 40 long lives and 66 old saves (two people who left without a record, mended). The climb on 160 equal seeds: lord at season 28 (6.0: 29), 138 of 160 (6.0: 139). `echo` 18 to 20% heard before (6.0: 36%). Unasked scenes a year 6.97 / 5.96 / 6.01 by rank (6.0: 7.6 / 6.6 / 6.8).

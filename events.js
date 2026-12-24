@@ -534,9 +534,14 @@ ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) 
   },
   choices: s => [
     ...Object.keys(K(s).succ.claims).map(c => ({ t: `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),
-    { t: "Press your own claim", hint: s => `Take Kingsreach and win the great houses, or be the strongest claim when the war ends. You: ${RB().fmt(RB().yourStrength(s))} swords.`, show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
+    { t: "Press your own claim", hint: s => `${RB().heldThrone(s) ? "Hold Kingsreach" : "Take Kingsreach"} and win the great houses, or be the strongest claim when the war ends. You: ${RB().fmt(RB().yourStrength(s))} swords.`, show: s => s.title >= 5 || (K(s).claim && s.title >= 4), go: s => RB().backClaimant(s, "you") },
     { t: "Stay out of it", go: () => "Let the great houses bleed each other. You'll be here after." }
   ] });
+// v7.0.1: nobody sat in it, so somebody asks for it. The same war, and the same question
+ev({ id: "throne_claimed", manual: 1, valid: s => { const k = K(s); if (k.vacant && !k.succ && !k.backing && s.title < 6 && !RB().heldThrone(s)) root.BL.startSuccession(s); return !!k.succ; },
+  title: "Somebody wants the chair",
+  text: s => { const L = Object.values(K(s).succ.claims).map(c => c.name); return `The throne has stood empty long enough for the dust to be a joke, and now it isn't one. ${L.length > 1 ? `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]} have` : `${L[0]} has`} raised banners for it, and the great houses are choosing sides.`; },
+  choices: s => E.find(e => e.id === "king_dies").choices(s) });
 ev({ id: "claimant_wins", manual: 1, title: "Your claimant is crowned",
   text: s => `${K(s).king.name} sits the throne you helped win. The new court remembers its friends.`,
   choices: [{ t: "Kneel to your king", go(s, h) {
@@ -550,7 +555,7 @@ ev({ id: "acclamation", manual: 1, valid: s => K(s).vacant && s.title >= 5 && s.
   text: s => `With the throne empty, the great houses meet at Kingsreach. ${RB().acclaimers(s).map(x => "House " + HO(x).name).join(", ")} speak for you. The gates of Kingsreach open without a fight.`,
   choices: [
     { t: "Accept the crown", go(s) { s.queue.unshift("coronation"); return "Kingsreach prepares a coronation."; } },
-    { t: "Refuse it, for now", go(s) { K(s).offered = 0; return "They'll ask again, or someone else will take it."; } }
+    { t: "Refuse it, for now", hint: "They'll ask again in a year, if they still want you.", go(s) { K(s).offered = 0; K(s).offerAt = s.turn + 4; return `They'll ask again in ${RB().dateAt(s, s.turn + 4)}, if they still want you, or someone else will take it.`; } }
   ] });
 ev({ id: "coronation", manual: 1, valid: s => s.title < 6,
   title: "The coronation",
@@ -558,7 +563,7 @@ ev({ id: "coronation", manual: 1, valid: s => s.title < 6,
   choices: [
     { t: "Be crowned by the Hierarch", req: s => K(s).revealed || (K(s).church.op < 0 && !RB().hierWillCrown(s)) || s.suspicion >= 60 ? "The Church won't crown you." : null, go(s, h) { RB().becomeKing(s, false); return `The realm has a new ${s.hero.sex === "f" ? "queen" : "king"}. ${h.gain(s, { renown: 30 })}.`; } },
     { t: "Crown yourself", hint: "Lift it off the altar with your own hands. The Church will never forgive it.", go(s, h) { RB().becomeKing(s, true); K(s).church.op -= 30; for (const id of RB().sworn(s)) s.realm.hold[id].lord.op -= 10; return `You set the crown on your own head. ${h.gain(s, { infamy: 20, renown: 15 })}.`; } },
-    { t: "Not yet", go(s) { K(s).offered = 0; K(s).offerAt = s.turn + 4; return "The crown can wait a little longer."; } }
+    { t: "Not yet", hint: s => `They'll ask again in a year. ${RB().heldThrone(s) ? "While Kingsreach is yours, nobody else will be asked." : ""}`.trim(), go(s) { K(s).offered = 0; K(s).offerAt = s.turn + 4; return `The crown can wait a little longer. They'll ask again in ${RB().dateAt(s, s.turn + 4)}.`; } }
   ] });
 ev({ id: "kneel_offer", manual: 1, valid: s => { const h = arg(s); return HO(h) && RB().houseHoldings(s, h).length > 0 && !s.realm.houses[h].war; },
   title: s => `House ${HO(arg(s)).name} kneels`,

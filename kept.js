@@ -15,7 +15,7 @@ const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen|Princ
 const list = s => ((s.debts && s.debts.raised) || []).filter(c => c.kept && c.h && C.HOUSES[c.h]);
 const kinOf = (s, c) => { const W = s.realm && s.realm.houses[c.h]; return ((W && W.fam) || []).find(p => p.name === c.name && p.born === c.born) || null; };
 const lives = (s, c) => { const p = kinOf(s, c); return !!p && !p.dead; };
-const age = (s, c) => s.year - c.born, heart = c => c.bond ?? 35, warm = (c, n) => { c.bond = clamp(heart(c) + n, 0, 100); };
+const age = (s, c) => B.ageNow(s, c.born), heart = c => c.bond ?? 35, warm = (c, n) => { c.bond = clamp(heart(c) + n, 0, 100); };
 const W = (s, c) => s.realm.houses[c.h], hop = (s, c, n) => { W(s, c).op = clamp(W(s, c).op + n, -100, 100); };
 const landed = (s, c) => Object.values(s.realm.hold).some(r => r.liege === "you" && r.lord && bare(r.lord.name) === c.name);
 const home = c => !c.over && !c.seat, hist = (s, c, t) => { if (B.houseHist) B.houseHist(s, c.h, t); };

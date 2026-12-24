@@ -579,7 +579,7 @@ BL.holdoutBonus = (s, id) => (_ho ? _ho(s, id) : 0) - (s.intr && s.intr.scouted[
 const _cs = BL.crownSeason;
 BL.crownSeason = function (s) {
   const K = s.crown;
-  if (K && BL.royalMatch(s) && K.heirDead && K.house === "caddoc" && !K.vacant && s.turn >= K.king.dies && s.title < 6) { K.vacant = 1; K.offered = 1; s.queue.unshift("royal_inherit"); }
+  if (K && BL.royalMatch(s) && K.heirDead && K.house === "caddoc" && (K.vacant ? K.inherit && !K.succ && !K.offered && !(K.offerAt > s.turn) : s.turn >= K.king.dies) && s.title < 6) { K.vacant = 1; K.offered = 1; s.queue.unshift("royal_inherit"); }
   if (_cs) _cs(s);
 };
 
@@ -663,7 +663,7 @@ ev({ id: "royal_inherit", valid: s => s.title < 6 && BL.royalMatch(s), title: "T
   choices: [
     { t: "Be crowned beside your spouse", req: s => (BL.churchOp(s) < -20 && !BL.hierWillCrown(s)) || s.suspicion >= 70 || (s.crown && s.crown.revealed) ? "The Church won't crown you." : null, go(s, h) { BL.becomeKing(s, false); chron(s, `Crowned beside ${SP(s).name}, by right of marriage.`, true); return `No war, no siege: the great houses kneel to the blood of Caddoc, and to you. ${h.gain(s, { renown: 30 })}.`; } },
     { t: "Take the crown yourself", hint: "The Church will never forgive it.", go(s, h) { BL.becomeKing(s, true); s.crown.church.op -= 30; return `You set it on your own head. ${h.gain(s, { infamy: 15, renown: 15 })}.`; } },
-    { t: "Not yet", go(s) { s.crown.offered = 0; s.crown.offerAt = s.turn + 4; return "The throne waits. Others won't."; } }] });
+    { t: "Not yet", hint: "They'll ask again in a year. In two, somebody else will ask.", go(s) { s.crown.offered = 0; s.crown.offerAt = s.turn + 4; s.crown.inherit = 1; return `The throne waits. Others won't. You'll be asked again in ${BL.dateAt(s, s.turn + 4)}.`; } }] });
 ev({ id: "spouse_suspects", valid: s => !!(s.intr && SP(s) && !SP(s).knows), title: s => `${SP(s).name} is watching you`,
   text: s => { const p = SP(s); return `${p.name} was awake when you came to bed, and smelled the grave-dirt on you. "Where do you go?" ${p.traits.includes("dark") ? `${cap(he(p))} doesn't sound afraid. ${cap(he(p))} sounds curious.` : p.traits.includes("pious") ? `${cap(he(p))} is holding ${his(p)} prayer beads.` : ""} (Bond ${Math.round(p.bond)}.)`; },
   choices: s => { const p = SP(s); return [

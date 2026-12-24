@@ -586,11 +586,12 @@ BL.fallChoices = function (s) {
 };
 BL.fallChoose = function (s, choice) {
   const p = s.pending; if (!p || p.type !== "fall") return;
-  const id = p.id, r = s.realm.hold[id], H = HD(id); let L = r.lord;
+  const id = p.id, r = s.realm.hold[id], H = HD(id); let L = r.lord, kingly = null;   // kingly: it was the King himself inside, and this is what you did with him
   if (p.seat && !L) {
-    const h = p.from, hn = C.HOUSES[h].name, head = C.HOUSES[h].head;
+    const h = p.from, hn = C.HOUSES[h].name, K = s.crown, king = !!(K && K.king && K.house === h && s.title < 6 && !K.vacant && BL.bareName(K.king.name) === BL.bareName(C.HOUSES[h].head)), head = king ? K.king.name : C.HOUSES[h].head;
+    if (king) kingly = choice;
     if (choice === "kneel") {
-      r.liege = "you"; r.lord = { name: head, sex: /^Lady /.test(head) ? "f" : "m", traits: ["proud"], gen: 5, op: 18, opL: 0, house: hn, banner: C.HOUSES[h].banner, head: h };
+      r.liege = "you"; r.lord = { name: king ? BL.uncrowned(head) : head, sex: /^(Lady|Queen) /.test(head) ? "f" : "m", traits: ["proud"], gen: 5, op: 18, opL: 0, house: hn, banner: C.HOUSES[h].banner, head: h };
       r.lord.kneeled = h; r.lord.knAt = s.turn;   // v6.0.0: the head remembers too, and can rise
       for (const id2 of BL.houseHoldings(s, h)) { const r2 = s.realm.hold[id2]; r2.liege = "you"; if (!r2.lord) r2.lord = genLord(s, id2, HD(id2)); r2.lord.op = ri(s, 8, 28); r2.lord.kneeled = h; }
       BL.endWar(s.realm.houses[h]); s.realm.houses[h].op = -40;
@@ -598,7 +599,7 @@ BL.fallChoose = function (s, choice) {
     } else {
       r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 150);
       if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. +15 infamy, +8 renown`); chron(s, `Executed ${head}.`, true); }
-      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }, [BL.houseHeadP(s, h)].find(p => p && BL.bareName(p.name) === BL.bareName(head))); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
+      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^(Lady|Queen) /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }, [BL.houseHeadP(s, h)].find(p => p && BL.bareName(p.name) === BL.bareName(head))); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
     BL.settleWars(s);   // v3.2.7: a house left with nothing stops fighting now
   } else if (L) {
@@ -608,10 +609,11 @@ BL.fallChoose = function (s, choice) {
     else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); s.infamy += 6; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 4; say(s, `${L.name} is put to death. ${gain(s, { renown: 2 })}. Your own lords watch, and remember.`); chron(s, `Executed ${L.name} at ${hm(id)}.`, true); }
   } else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); }
   if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
+  if (kingly === "execute") { s.crown.king.dead = 1; if (id !== "kingsreach") s.crown.king.dies = Math.min(s.crown.king.dies, s.turn); }   // v7.0.1: he was the King wherever you caught him, and the throne's empty now
   r.trouble = null; r.haunt = 0; r.fled = 0;
   const bt = BL.onFall(s, id, choice); if (bt) say(s, bt);
   pop(s);
-  if (id === "kingsreach" && r.liege === "you" && s.title < 6) { const K = s.crown; if (!K.vacant) { say(s, `${K.king.name} has fled Kingsreach. The throne stands empty, and you are sitting nearest to it.`); chron(s, `${K.king.name} fled Kingsreach before you.`, true); } K.vacant = 1; K.succ = null; K.backing = "you"; K.offered = 1; s.queue.unshift("coronation"); }
+  if ((id === "kingsreach" || kingly === "kneel") && BL.heldThrone(s) && s.title < 6) { const K = s.crown; if (!K.vacant) { const n = K.king.name, near = "The throne stands empty, and you are sitting nearest to it."; if (kingly) { say(s, near); if (kingly !== "execute") chron(s, kingly === "kneel" ? `${n} took off the crown at Kingsreach and knelt to you.` : `Took ${n} alive at Kingsreach.`, true); } else { say(s, `${n} has fled Kingsreach. ${near}`); chron(s, `${n} fled Kingsreach before you.`, true); } } K.vacant = 1; K.succ = null; K.backing = "you"; K.offered = 1; s.queue.unshift("coronation"); }
   const bodies = s.pendingAfterFall; s.pendingAfterFall = 0;
   if (bodies) push(s, X.raisePending(s, { bodies, champions: [], where: "dungeon", witnesses: 0 }));
   BL.checkHighLord(s); settle(s);
