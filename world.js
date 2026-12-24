@@ -226,7 +226,7 @@ function fallenFamily(s, h, seat, how) {
   const f = { h, seat, at: s.turn, how, ppl, grudge: how === "execute" ? 3 : 1, kind: 0, harsh: 0, rising: null };
   R.fallen = R.fallen.filter(x => x.h !== h).concat([f]);
   const heir = ppl.find(p => p.role === "heir"), sp = ppl.find(p => p.role === "spouse"), kids = ppl.filter(p => p.role === "child");
-  say(s, `House ${HN(h)}'s family was in ${hm(seat)} when it fell: ${[heir && `the heir, ${heir.name} (${pAge(s, heir)})`, sp && `${sp.name}, the lady of the house`, kids.length && `${kids.map(k => k.name).join(" and ")}`].filter(Boolean).join("; ")}. What becomes of them is up to you (Realm → The fallen).`);
+  say(s, `House ${HN(h)}'s family was in ${hm(seat)} when it fell: ${[heir && `the heir, ${heir.name} (${pAge(s, heir)})`, sp && `${sp.name}, ${head ? `${head.name.split(" ")[0]}'s` : "the"} ${sp.sex === "m" ? how === "execute" ? "widower" : "husband" : how === "execute" ? "widow" : "wife"}`, kids.length && `${kids.map(k => k.name).join(" and ")}`].filter(Boolean).join("; ")}. What becomes of them is up to you (Realm → The fallen).`);
   hist(s, h, `${hm(seat)} fell. The family was taken.`); tally(s, "claims", "taken");
 }
 const _fc = BL.fallChoose;
@@ -236,6 +236,7 @@ BL.fallChoose = function (s, choice) {
   if (info && C.HOUSES[info.from] && s.realm.hold[info.id].liege === "you") {
     s.realm.hold[info.id].was = info.from;
     if (info.seat && !info.lord && (choice === "hold" || choice === "execute")) fallenFamily(s, info.from, info.id, choice);
+    if (BL.fillHead) BL.fillHead(s, info.from);
   }
   return out;
 };

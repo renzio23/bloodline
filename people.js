@@ -66,10 +66,10 @@ B.legendKit = function (s, l, w) {
   if (!l || l.at === "hero") return l;
   if (w && w.arms && (B.armsGiven(w, l) || B.armsFit(l, w.arms.kind))) l.arms = { ...w.arms }; else if (!l.arms || !B.armsFit(l, l.arms.kind)) l.arms = forged(l);
   l.spear = SPEAR.test(l.arms.kind) ? 1 : 0; const g = w && w.build && !l.key ? w : ghost(l); B.buildOf(g); B.heightOf(g); if (!l.build) { l.build = g.build; l.cm = g.cm; }
-  if (w) { w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; bearer(s, l, w); } return l;
+  if (w) { w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; if (B.armourOf && B.armourOf(w) > (l.armour || 0)) l.armour = B.armourOf(w); else if (l.armour) w.armour = l.armour; bearer(s, l, w); } return l;
 };
 // what they carry, as any page should show it
-B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(() => { const w = l.at === "you" && s.court && s.court.wall.concat(s.court.wallC || []).find(w => w.poolId === l.id || w.id === l.wallId); if (w && (w.blade || s.court.wall.includes(w))) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
+B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(l.armour ? { armour: l.armour } : {}), ...(() => { const w = l.at === "you" && s.court && s.court.wall.concat(s.court.wallC || []).find(w => w.poolId === l.id || w.id === l.wallId); if (w && (w.blade || s.court.wall.includes(w))) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
 // the Starbearer brings Embertide, and it's Starcrest's: when they're gone from your side, so is it
 function bearer(s, l, w) { const E = s.crown && s.crown.blades && s.crown.blades.embertide; if (l.epithet !== "the Starbearer" || !E || E.at !== "starcrest" || w.blade || ((s.court || {}).wallC || []).includes(w)) return; E.at = "pil:" + w.id; E.own = "starcrest"; w.blade = "embertide"; }
 const KEEPS = b => `${B.bladeName(b)} is Starcrest's. It came with its Starbearer, and it goes when they go.`;
