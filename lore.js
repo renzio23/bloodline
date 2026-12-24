@@ -24,14 +24,14 @@ const HEAD0 = {}; for (const k in C.HOUSES) HEAD0[k] = C.HOUSES[k].head;
 /* ---------- families: made once, from the game's own dice, and they age and die ---------- */
 function person(s, house, role, age, sex) {
   sex = sex || (chance(s, 0.5) ? "f" : "m");
-  return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${C.HOUSES[house].name}`, sex), sex, born: s.year - age, role, die: ri(s, 55, 80) };
+  return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${C.HOUSES[house].name}`, sex), sex, born: BL.bornIn(s, age), role, die: ri(s, 55, 80) };
 }
 function initLore(s) {
   const R = s.realm; if (!R) return;
   for (const k in C.HOUSES) {
     const W = R.houses[k]; if (!W || W.fam) continue;
     const H = C.HOUSES[k], h0 = HEAD0[k], hs = /^Lady /.test(h0) ? "f" : "m", age = ri(s, 38, 58);
-    const head = { name: h0.replace(/^(Lord|Lady|King|Queen) /, ""), sex: hs, born: s.year - age, role: "head", die: ri(s, 64, 82) };
+    const head = { name: h0.replace(/^(Lord|Lady|King|Queen) /, ""), sex: hs, born: BL.bornIn(s, age), role: "head", die: ri(s, 64, 82) };
     W.fam = [head, person(s, k, "spouse", age - ri(s, 0, 8), hs === "f" ? "m" : "f"), person(s, k, "heir", ri(s, 12, age - 18)), person(s, k, "child", ri(s, 6, 16))];
     head.id=1; W.kinSeq=1;
     for(const child of W.fam.slice(2)){child.id=++W.kinSeq;child.parent=head.id}
@@ -46,7 +46,7 @@ function initLore(s) {
   if (!R.snap) R.snap = snapshot(s);
 }
 BL.initLore = initLore;
-const ageOf = (s, p) => s.year - p.born;
+const ageOf = (s, p) => BL.ageNow(s, p.born);
 BL.houseFamily = (s, k) => { initLore(s); return (s.realm.houses[k].fam || []).filter(p => !p.dead); };
 function hist(s, k, t) { const W = s.realm.houses[k]; if (!W) return; W.hist = W.hist || []; W.hist.push({ t, d: BL.date(s) }); if (W.hist.length > 30) W.hist.shift(); }
 BL.houseHist = hist;
@@ -54,10 +54,11 @@ BL.houseHist = hist;
 function teachHeads(s) {
   if (!s.realm) return;
   for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F) continue; const h = F.find(p => p.role === "head" && !p.dead), K = s.crown;
-    if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && K.king) C.HOUSES[k].head = !K.vacant && !K.succ ? K.king.name : K.heir && !K.heirDead ? K.heir : h && !h.king ? `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}` : C.HOUSES[k].head; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
+    if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && K.king) C.HOUSES[k].head = !K.vacant && !K.succ ? K.king.name : h && BL.castDown && BL.castDown(s) && BL.bareName(h.name) === BL.bareName(K.king.name) ? BL.uncrowned(K.king.name) : K.heir && !K.heirDead && !(h && !h.king && h.name.split(" ")[0] !== K.heir.split(" ")[1]) ? K.heir : h && !h.king ? `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}` : C.HOUSES[k].head; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
     if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
   if (BL.speaker) for (const k in C.HOUSES) if (BL.headHeld(s, k)) { const q = BL.speaker(s, k); if (q && !BL.houseHeadIs(s, k, q)) C.HOUSES[k].head = q.steward ? q.name : `${q.sex === "f" ? "Lady" : "Lord"} ${q.name}`; }   // v7.0.0: you hold the head, so somebody else answers for the house
 }
+BL.uncrowned = n => String(n).replace(/^King /, "Lord ").replace(/^Queen /, "Lady ");
 BL.houseHeadIs = (s, k, q) => BL.houseHeadP(s, k) === q;
 BL.teachHeads = teachHeads;
 // the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
@@ -66,9 +67,10 @@ function syncRoyals(s) {
   const head = F.find(p => p.role === "head" && !p.dead), heir = F.find(p => p.role === "heir" && !p.dead);
   if (K.heirDead && heir && !F.some(p=>p.mourned)) { heir.dead = 1; heir.mourned = 1; hist(s, "caddoc", `${heir.name}, the king's heir, was murdered.`); }
   const kingNow = K.house === "caddoc" && !K.vacant && !K.succ ? K.king.name : null;
+  if (head && head.king && head.king !== kingNow && BL.castDown && BL.castDown(s) && K.king.name === head.king) { hist(s, "caddoc", `${head.king} lost the crown.`); delete head.king; head.die = Math.max(ageOf(s, head) + 1, ageOf(s, head) + Math.ceil((K.king.dies - s.turn) / 4)); }   // v7.0.1: driven out isn't dead. He's a lord again, and lives as long as he would have
   if (head && head.king && head.king !== kingNow) { head.dead = 1; hist(s, "caddoc", `${head.king} died.`);
     if (kingNow) { const n = F.find(p => !p.dead && kingNow.includes(p.name.split(" ")[0])) || person(s, "caddoc", "head", ri(s, 20, 40)); if (!F.includes(n)) F.push(n); n.role = "head"; n.king = kingNow; n.die = 999; hist(s, "caddoc", `${kingNow} was crowned.`); }
-    else { const n = F.find(p => !p.dead && (p.role === "heir" || p.role === "child")); if (n) { n.role = "head"; n.die = Math.max(n.die, s.year - n.born + 15); } } }
+    else { const n = F.find(p => !p.dead && (p.role === "heir" || p.role === "child")); if (n) { n.role = "head"; n.die = Math.max(n.die, BL.ageNow(s, n.born) + 15); } } }
   if (head && head.king) head.die = 999;
 }
 // Prefer established designations. Only follow descent when an explicit link exists.
@@ -98,7 +100,7 @@ BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
 // v7.0.0: you beheaded the lord and hold the children, and the house still has walls: somebody answers for it. The dead went on signing its letters
 function fillHead(s, k) {
     const F = ((s.realm.houses[k] || {}).fam) || [];
-    if (F.length && !F.some(p => !p.dead && p.role === "head") && !(k === "caddoc" && s.crown && s.crown.house === k) && BL.houseHoldings(s, k).length) {
+    if (F.length && !F.some(p => !p.dead && p.role === "head") && !(k === "caddoc" && s.crown && s.crown.house === k && !s.crown.vacant) && BL.houseHoldings(s, k).length) {
       const f = (s.realm.fallen || []).find(f => f.h === k), held = p => p.fate || p.kept || f && f.ppl.some(q => q.name === p.name && q.born === p.born), q = F.find(p => !p.dead && !held(p) && /heir|child|elder/.test(p.role) && ageOf(s, p) >= 16), n = q || person(s, k, "head", ri(s, 25, 45));
       if (!q) { n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); F.push(n); } n.role = "head"; hist(s, k, `${q ? "" : "A cousin, "}${n.name}${q ? "" : ","} took the seat.`); if (BL.news) BL.news(s, `${q ? "" : "A cousin, "}${n.name}${q ? "" : ","} answers for House ${C.HOUSES[k].name} now.`); teachHeads(s); }
 }

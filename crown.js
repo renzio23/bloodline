@@ -185,8 +185,35 @@ function throneSeason(s) {
       endSuccession(s, win);
     }
   }
-  if (K.vacant && !S && s.title >= 5 && !K.offered && BL.acclaimers(s).length >= BL.acclaimNeed(s, 4)) { K.offered = 1; s.queue.unshift("acclamation"); }
+  if (K.vacant && !S && s.title >= 5 && !K.offered && !(K.offerAt > s.turn) && BL.acclaimers(s).length >= BL.acclaimNeed(s, 4)) { K.offered = 1; s.queue.unshift("acclamation"); }
   if (K.vacant && (R.hold.kingsreach.liege === "you" || K.wonWar) && !K.offered && !(K.offerAt > s.turn)) { K.offered = 1; s.queue.unshift("coronation"); }
+  emptyThrone(s);
+}
+/* v7.0.1: a throne nobody sits in doesn't stay empty for ever. While Kingsreach is yours, or the crown is yours to take, nobody else asks for it. Otherwise,
+   after a year somebody with a claim says so, you're told who and when, and a year after that they raise their banner: a war for the crown like any other,
+   and you're asked whose side you're on, your own included. s.crown.emp = { t: since when, w: the season you were warned } */
+const THRONE = /^(king_dies|throne_claimed|coronation|acclamation|royal_inherit|kf_protect|lent_again)/;
+BL.throneWait = 4;
+function emptyThrone(s) {
+  const K = s.crown; if (!K.vacant || K.succ || K.wonWar || K.offered || s.title >= 6 || BL.heldThrone(s) || (s.queue || []).some(q => THRONE.test(q)) || s.pending && THRONE.test(s.pending.id || "")) { delete K.emp; return; }
+  const E = K.emp || (K.emp = { t: s.turn }), c = claimsNow(s)[0]; if (!c || s.turn - E.t < BL.throneWait) return;
+  if (E.w == null || E.who !== c.name) { E.w = s.turn; E.who = c.name; const t = `${c.name} means to have the empty throne. The banners go up in ${dateAt(s, E.w + BL.throneWait)}`; BL.news(s, `${t}.`); say(s, `${t}, unless somebody sits in it first.${s.title >= 4 ? " You can take Kingsreach before then, or press your own claim when the others do." : ""}`); chron(s, `${c.name} laid claim to the empty throne of Thalmere.`, true); return; }
+  if (s.turn - E.w < BL.throneWait) return;
+  if (K.backing === "you") K.claim = Math.max(K.claim || 0, 1);   // you held the city once: nobody can say you've no business asking
+  K.backing = null; delete K.emp; s.queue.unshift("throne_claimed");
+}
+const dateAt = (s, t) => { const x = s.season + (t - s.turn); return `${C.SEASONS[((x % 4) + 4) % 4]}, year ${s.year + Math.floor(x / 4)}`; };
+BL.dateAt = dateAt;
+BL.heldThrone = s => !!(s.realm && s.realm.hold.kingsreach && s.realm.hold.kingsreach.liege === "you");
+// a king who was driven out, and not carried out: alive, and with a better claim than anybody. (Dead by now, in your cells, or on his knees to you? Then not)
+BL.castDown = function (s) { const K = s.crown; return !!(K && K.king && !K.king.dead && (K.vacant || s.title >= 6 && K.house === "you") && s.turn < K.king.dies); };
+const exile = s => { const K = s.crown, W = s.realm.houses[K.house]; if (!K.vacant || !BL.castDown(s) || !W) return null; const n = BL.bareName(K.king.name), p = (W.fam || []).find(p => !p.dead && BL.bareName(p.name) === n); return p && !p.fate && !p.kept && !BL.sworn(s).some(id => BL.bareName(s.realm.hold[id].lord.name) === n) ? p : null; };
+// who would ask for it, if anybody did: the blood first, then the strongest great house. Nothing is rolled for here
+function claimsNow(s) {
+  const K = s.crown, F = (s.realm.houses[K.house] || {}).fam || [], out = [], x = exile(s), kin = BL.nextKin(F.filter(p => !p.dead && !p.fate));
+  if (x) out.push({ name: K.king.name, house: K.house }); else if (!K.crownedHeir && K.house === "caddoc" && !K.heirDead && K.heir) out.push({ name: `${K.heir}, the royal heir`, house: K.house }); else if (kin && (K.house !== "caddoc" || !K.heirDead)) out.push({ name: kin.name, house: K.house });
+  const h = Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && BL.houseHoldings(s, h).length).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0]; if (h) out.push({ name: C.HOUSES[h].head, house: h });
+  return out;
 }
 // houses that would name you king: knelt to you, or think well of you
 BL.acclaimers = s => Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && ((s.realm.houses[h].op >= 50 && BL.houseStand(s, h) !== "gone") || (BL.houseHoldings(s, h).length === 0 && BL.sworn(s).some(id => s.realm.hold[id].lord.kneeled === h && s.realm.hold[id].lord.op >= 30))));
@@ -194,13 +221,15 @@ BL.startSuccession = function (s) {
   const K = s.crown, houses = Object.keys(C.HOUSES).filter(h => !BL.crownHouse(s, h) && BL.houseStrength(s, h) > 5000).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a));
   const family=s.realm.houses[K.house]?.fam||[];
   const next=BL.nextKin(family);
-  const claims={};
-  if(!K.crownedHeir&&K.house==="caddoc"&&!K.heirDead&&K.heir){
+  const claims={}, out=exile(s);
+  if(out)claims.heir={name:K.king.name,house:K.house,royalName:K.king.name,king:1};
+  else if(!K.crownedHeir&&K.house==="caddoc"&&!K.heirDead&&K.heir){
     claims.heir={name:`${K.heir}, the royal heir`,house:K.house};
   }else if(next&&(K.house!=="caddoc"||!K.heirDead)){
     claims.heir={name:next.name,house:K.house,royalName:(next.sex==="f"?"Queen ":"King ")+next.name};
   }
   for (const h of houses.slice(0, chance(s, 0.5) ? 2 : 1)) claims[h] = { name: `${C.HOUSES[h].head}`, house: h };
+  if(!Object.keys(claims).length&&!houses.length){const c=claimsNow(s)[0];if(c&&c.house!==K.house)claims[c.house]=c;}   // v7.0.1: the war's worn them all down, but somebody still asks
   if(!Object.keys(claims).length){BL.news(s,"No claimant has raised a banner. The throne stands empty.");return;}
   const backers = {};
   for (const h of houses) if (!claims[h]) backers[h] = pick(s, Object.keys(claims));
@@ -220,7 +249,8 @@ function endSuccession(s, win) {
   const K = s.crown, S = K.succ, c = S.claims[win], h = c.house;
   BL.afterContest(s,S,win);
   K.succ = null; K.vacant = 0; K.house = h;
-  if(win==="heir"){
+  if(win==="heir"&&c.king){const p=(s.realm.houses[h]?.fam||[]).find(p=>!p.dead&&BL.bareName(p.name)===BL.bareName(c.name));if(p&&h==="caddoc"){p.king=c.name;p.die=999;}}   // v7.0.1: the old king, home again
+  else if(win==="heir"){
     K.crownedHeir=true;
     const F=s.realm.houses[h]?.fam;
     if(F){
@@ -232,7 +262,7 @@ function endSuccession(s, win) {
       }
     }
   }
-  K.king = { name: win === "heir" ? c.royalName || `King ${K.heir.replace(/^Prince /, "")}` : (C.HOUSES[h].head.replace(/^(Lord|Lady) /, (m) => m === "Lady " ? "Queen " : "King ")), dies: s.turn + ri(s, 80, 200) };
+  K.king = win === "heir" && c.king ? { ...K.king, dies: Math.max(K.king.dies, s.turn + 8) } : { name: win === "heir" ? c.royalName || `King ${K.heir.replace(/^Prince /, "")}` : (C.HOUSES[h].head.replace(/^(Lord|Lady) /, (m) => m === "Lady " ? "Queen " : "King ")), dies: s.turn + ri(s, 80, 200) };
   for (const id of ["kingsreach", "brindle", "hollin"]) if (s.realm.hold[id].liege !== "you") s.realm.hold[id].liege = h;
   BL.news(s, `${K.king.name} is crowned.`); chron(s, `${K.king.name} took the throne of Thalmere.`, true);
   if (K.backing === win) { s.queue.unshift("claimant_wins"); }

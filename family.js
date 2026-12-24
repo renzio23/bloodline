@@ -49,6 +49,8 @@ function make(s, o, src) { const F = s.fam, id = "f" + F.next++; F.p[id] = Objec
 const ruling = s => (s.dyn && s.dyn.rulers) || [];
 const wed = (s, a, b, o) => { for (const [x, y] of [[a, b], [b, a]]) { const p = P(s, x); if (!p || !P(s, y)) continue; const L = p.m || (p.m = []), m = L.find(m => m.w === y); if (m) { for (const k in o) if (m[k] == null && o[k] != null) m[k] = o[k]; } else L.push(Object.assign({ w: y }, Object.fromEntries(Object.entries(o || {}).filter(e => e[1] != null)))); } };
 const born = (s, id, b, ab) => { const p = P(s, id); if (!p || b == null || (p.b != null && !p.ab)) return; p.b = Math.round(b); if (ab) p.ab = 1; else delete p.ab; };
+// (7.0.1) somebody whose day isn't known: the family page and every other page must give one age. day: when in the year they turn (0 as the Spring starts, 1 as it ends)
+const aged = (s, id, age, day) => { const p = P(s, id); if (!p || age == null || p.d != null || p.dead || p.b != null && !p.ab || B.famAge(s, id) === age && p.b != null && (p.b - day) % 4 === 0) return; const t = s.turn - day; p.b = t - ((t % 4) + 4) % 4 + day - age * 4; p.ab = 1; };
 const kin = (s, name, pa) => ids(s).filter(id => P(s, id).n === name && (P(s, id).pa || []).includes(pa));
 // how many brothers' and sisters' reigns back the parent of ruler i is
 const parentIx = (R, i) => { while (i > 0 && R[i].sib) i--; return i - 1; };
@@ -58,7 +60,7 @@ function sync(s) {
   const D = s.dyn; if (!D || !D.rulers || !D.rulers.length || !s.hero) return; const F = s.fam || (s.fam = { v: 1, next: 1, c: 0, i: 0, p: {} }), live = !!F.on || s.turn === 0, src = live ? "live" : "old", T = live ? s.turn : undefined, R = D.rulers, last = R.length - 1;
   R.forEach((r, i) => {   // the line
     if (!r.f || !P(s, r.f)) { const pi = parentIx(R, i); r.f = make(s, { n: r.name, sx: r.sex, ...(pi >= 0 ? { pa: [R[pi].f] } : {}) }, src); }
-    const p = P(s, r.f); if (p.r == null) p.r = i; if (i && p.left && p.left.back == null) p.left.back = r.from; if (i === last) { s.hero.f = r.f; if (!s.dead || r.to == null) { if (s.hero.born != null) born(s, r.f, s.hero.born); else if (s.hero.age != null && p.b == null) born(s, r.f, s.turn - s.hero.age * 4, 1); } }
+    const p = P(s, r.f); if (p.r == null) p.r = i; if (i && p.left && p.left.back == null) p.left.back = r.from; if (i === last) { s.hero.f = r.f; if (!s.dead || r.to == null) { if (s.hero.born != null) born(s, r.f, s.hero.born); else aged(s, r.f, s.hero.age, 0); } }
     else if (p.b == null && r.age != null && r.to != null) born(s, r.f, r.to - r.age * 4, 1);
     if (i < last && !p.t && r.peak && !/^Nobody/.test(r.peak)) p.t = [{ t: r.peak }];
     if (r.title && !p.st) p.st = r.title;
@@ -67,7 +69,7 @@ function sync(s) {
   });
   const me = R[last].f, prev = parentIx(R, last), par = prev >= 0 ? R[prev].f : null;
   const other = (k, pa) => { if (!k.other || !pa) return null; const m = (P(s, pa).m || []).find(m => P(s, m.w).n === k.other); if (m) return m.w; const id = make(s, { n: k.other }, "old"); wed(s, pa, id, {}); return id; };   // named beside the child, and nowhere else
-  const spouse = (p, to, o) => { if (!p || !p.name) return; if (!p.f || !P(s, p.f)) { const was = (P(s, to).m || []).find(m => P(s, m.w).n === p.name && (p.since == null || m.at == null || m.at === p.since)); p.f = was ? was.w : make(s, { n: p.name, sx: p.sex }, src); } const q = P(s, p.f); if (!q.sx && p.sex) q.sx = p.sex; if (p.age != null && q.b == null) born(s, p.f, s.turn - p.age * 4, 1); if (p.house && !q.h) q.h = p.house; wed(s, to, p.f, Object.assign({ at: p.since }, o)); if (p.dead && q.d == null && !q.dead) { if (live) q.d = s.turn; else q.dead = 1; close(s, p.f); } };
+  const spouse = (p, to, o) => { if (!p || !p.name) return; if (!p.f || !P(s, p.f)) { const was = (P(s, to).m || []).find(m => P(s, m.w).n === p.name && (p.since == null || m.at == null || m.at === p.since)); p.f = was ? was.w : make(s, { n: p.name, sx: p.sex }, src); } const q = P(s, p.f); if (!q.sx && p.sex) q.sx = p.sex; if (!p.dead) aged(s, p.f, p.age, 1); if (p.house && !q.h) q.h = p.house; wed(s, to, p.f, Object.assign({ at: p.since }, o)); if (p.dead && q.d == null && !q.dead) { if (live) q.d = s.turn; else q.dead = 1; close(s, p.f); } };
   // spouses first: a child's other parent is found among them
   if (s.intr && s.intr.spouse) spouse(s.intr.spouse, me);
   for (const w of D.widowed || []) { const i = Math.max(0, R.findIndex(r => r.to == null || w.died < r.to || r === R[last])), to = R[i].f; if (!w.f) { const was = (P(s, to).m || []).find(m => P(s, m.w).n === w.name); w.f = was ? was.w : make(s, { n: w.name }, src); wed(s, to, w.f, {}); if (w.house) P(s, w.f).h = w.house; } const q = P(s, w.f); if (q && (q.d == null || q.dead)) { q.d = w.died; delete q.dead; close(s, w.f); } }

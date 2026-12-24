@@ -9,11 +9,12 @@
 //   R somebody you know renamed, by a season or by opening the save again (every eighth season it's saved, opened and compared); "two people answered to" one name
 //   P one person in two places among your Pillars and those asking to be one
 //   U one person (one number, p.uid) who isn't the same in two jobs, or changed when the job did: name, sex, weapon, years. T somebody new with a name you knew already
+//   Y one person with two ages; somebody dead who answers for a house, or reigns; put to death and fled as well (v7.0.1)
 //   G two pages about the same person that say different things
 // usage: node tools/truthcheck.js [lives 12] [seasons 160]      LORD=1, FROM=n, SALT=n; SAVES=saves plays every save in a folder on for [seasons]
 //        ROOT=dir another copy of the game. TOP=n how many of each kind to print, KIND=D only that kind. Exit 1 if anything's wrong
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), argv = process.argv.slice(); process.argv = process.argv.slice(0, 2);
-const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, "..")), BL = require(ROOT + "/engine.js"), P = require(ROOT + "/tools/play.js"); process.argv = argv; const X = BL._, C = X.C;
+const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, "..")), BL = require(ROOT + "/engine.js"), P = require(ROOT + "/tools/play.js"); process.argv = argv; const X = BL._, C = X.C, { ages } = require("./ages.js")(BL);
 const core = n => String(n || "").replace(/,.*$/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Brother|Sister|Mother|Father|Captain) )+/, "").trim();
 /* ---- everybody you know, and what a page would say about them ---- */
 const look = p => ({ sex: p.sex || null, arms: BL.armsOf ? BL.armsText(BL.armsOf(p)).toLowerCase() : "", body: BL.buildText ? BL.buildText(p) : "", armour: BL.armourOf ? BL.armourOf(p) : 0 });
@@ -48,6 +49,10 @@ const newName = (a, b) => a !== b && !b.startsWith(a + " ") && !a.startsWith(b +
 const keys = w => [["w", w.id], ["u", w.uid], ["c", w.capId], ["c", w.ownId], ["q", w.sqId], ["k", w.sibId], ["l", w.poolId]].filter(x => x[1] != null).map(x => x.join(":"));
 const doubles = (s, how) => { const W = s.court ? s.court.wall.concat(s.court.wallC) : []; for (let i = 0; i < W.length; i++) for (let j = 0; j < i; j++) if (keys(W[i]).some(k => keys(W[j]).includes(k))) bad("P", "one person in two places among your Pillars", `${W[j].name} / ${W[i].name}${how}`); };
 function who(s, A) {   // A: the same look a season ago
+  if (BL.ageNow) for (const x of ages(s)) bad("Y", "one person, two ages", x);
+  if (s.realm && !s.dead) { for (const h in C.HOUSES) { const W = s.realm.houses[h] || {}, n = core(C.HOUSES[h].head), D = (W.fam || []).filter(p => core(p.name) === n); if (D.length && D.every(p => p.dead) && BL.houseHoldings(s, h).length && !(s.crown && s.crown.king && core(s.crown.king.name) === n)) bad("Y", "somebody dead answers for a house", `${C.HOUSES[h].head} of ${C.HOUSES[h].name}`); }
+    if (s.crown && s.crown.king && s.crown.king.dead && !s.crown.vacant && s.title < 6 && s.crown.king.dies < s.turn) bad("Y", "a dead king reigns", s.crown.king.name);
+    const E = written.map(t => (String(t).match(/Executed ((?:King|Queen) [^.]+)\./) || [])[1]).filter(Boolean); for (const k of E) if (written.some(t => String(t).includes(`${core(k)} fled`))) bad("Y", "executed, and fled", k); }
   const F = folk(s), by = new Map(F.map(x => [x.key, x])), said = heard.concat(written).join("\n"), U = {}; doubles(s, "");
   for (const x of F) if (x.uid != null) (U[x.uid] = U[x.uid] || []).push(x);
   for (const u in U) { const G = U[u], a = G[0]; for (const b of G.slice(1)) { if (newName(a.n, b.n) && newName(b.n, a.n)) bad("U", "one person, two names", `${a.k} ${a.n} / ${b.k} ${b.n}`); if (a.sex && b.sex && a.sex !== b.sex) bad("U", "one person, two sexes", `${a.k} / ${b.k} ${b.n}`); if (a.arms && b.arms && a.arms !== b.arms) bad("U", "one person, two weapons", `${a.k} ${a.n}: ${a.arms} / ${b.k}: ${b.arms}`); if (a.age != null && b.age != null && Math.abs(a.age - b.age) > 1) bad("U", "one person, two ages", `${a.k} ${a.n}: ${a.age} / ${b.k}: ${b.age}`); } }

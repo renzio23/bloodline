@@ -57,7 +57,7 @@ function kingBookSync(s) {
 }
 BL.kingBook = kingBookSync;
 BL.legends = s => { initLegends(s); return (s.legends || []).filter(l => l.alive); };
-BL.legendAge = (s, l) => s.year - l.born;
+BL.legendAge = (s, l) => l.at === "hero" && s.hero && l.name === s.hero.name ? s.hero.age : BL.ageNow(s, l.born);
 // who they serve, in words
 BL.legendWaits = (s, l) => l.at === "you" && !!s.court && !s.court.wall.some(w => w.poolId === l.id || w.legend === l.id) && (s.court.wallC || []).some(w => w.poolId === l.id);
 BL.legendServes = (s, l) => BL.legendWaits(s, l) ? "you, waiting for a seat among your Pillars" : l.at === "you" ? "you" : l.at === "king" ? (s.crown && s.crown.house === "you" ? "nobody yet: the old King's Crownguard, waiting for your word" : "the King, in his Crownguard") : l.at === "starcrest" ? "the Hallorans of Starcrest" : l.at.startsWith("h:") ? `House ${HN(l.at.slice(2))}` : l.at.startsWith("m:") ? `House ${l.banner || (C.HOLDINGS[l.at.slice(2)] ? C.HOLDINGS[l.at.slice(2)].minor : "")} of ${C.HOLDINGS[l.at.slice(2)] ? C.HOLDINGS[l.at.slice(2)].name : ""}` : l.at === "hero" ? "they are you" : l.at === "hedge" ? "no lord: a hedge knight" : "no one";
@@ -77,8 +77,8 @@ function legendSeason(s) {
   // the Crownguard: an empty Lord Commander's seat goes to the best of the rest; the Wall refills
   if (s.kc && K && !K.vacant && K.house !== "you") {
     const lc = s.legends.find(l => l.id === s.kc.lc); if (!lc || !lc.alive || lc.at !== "king") { const cand = s.legends.find(l => l.alive && l.at === "king"); s.kc.lc = cand ? cand.id : null; }
-    s.kc.wall = s.kc.wall.filter(w => s.year - w.born < 62 || !chance(s, 0.3)); while (s.kc.wall.length < 5) s.kc.wall.push({ name: knightName(s, chance(s, 0.15) ? "f" : "m"), born: s.year - ri(s, 22, 32), sword: ri(s, 3, 4) });
-    for (const k in s.kc.council) if (s.year - s.kc.council[k].born > ri(s, 66, 80)) s.kc.council[k] = councillor(s, 38, 55);
+    s.kc.wall = s.kc.wall.filter(w => BL.ageNow(s, w.born) < 62 || !chance(s, 0.3)); while (s.kc.wall.length < 5) s.kc.wall.push({ name: knightName(s, chance(s, 0.15) ? "f" : "m"), born: s.year - ri(s, 22, 32), sword: ri(s, 3, 4) });
+    for (const k in s.kc.council) if (BL.ageNow(s, s.kc.council[k].born) > ri(s, 66, 80)) s.kc.council[k] = councillor(s, 38, 55);
   }
   kingBookSync(s);
   // v2.8.6 (Renzio): when the Starbearer dies, Starcrest names the next worthy Halloran within a few years (outside the four)
@@ -103,7 +103,7 @@ function heroLegend(s) {
   if (s.legends.some(l => l.alive && l.at === "hero")) return;
   if (BL.swordRank(s) >= 5 && s.renown >= 250 && s.legends.filter(l => l.alive).length < LMAX + 1) {
     const used = s.legends.map(l => l.epithet), ep = pick(s, BL.epithets(used, { swordsman: 1 }));
-    s.legends.push({ id: (s.legendN = (s.legendN || 0) + 1), name: s.hero.name, heroName: s.hero.name, sex: s.hero.sex, born: s.year - s.hero.age, sword: BL.swordRank(s), epithet: ep, at: "hero", deed: "rose from nothing to carry a house", alive: 1 });
+    s.legends.push({ id: (s.legendN = (s.legendN || 0) + 1), name: s.hero.name, heroName: s.hero.name, sex: s.hero.sex, born: BL.bornIn(s, s.hero.age), sword: BL.swordRank(s), epithet: ep, at: "hero", deed: "rose from nothing to carry a house", alive: 1 });
     s.hero.epithet = ep; sys(s, `[SYSTEM] The realm has a name for you: ${s.hero.name}, ${ep}.`); chron(s, `The realm began to call ${s.hero.name} "${ep}". A legend in their own time.`, true);
     gain(s, { renown: 15 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
   }
@@ -155,7 +155,7 @@ BL.houseStaff = (s, k) => { initStaff(s); return s.realm.houses[k] && s.realm.ho
 function staffSeason(s) {
   if (s.season !== 0 || !s.realm) return; initStaff(s);
   for (const k in C.HOUSES) { const W = s.realm.houses[k]; if (!W || !W.staff) continue;
-    for (const r in C.HOUSE_STAFF) { const p = W.staff[r]; if (p.dead || s.year - p.born > ri(s, 62, 75)) { const why = p.dead ? `${p.name} was killed` : `${p.name} grew too old`; const n = staffPerson(s); W.staff[r] = n; if (BL.houseHist) BL.houseHist(s, k, `${why}; ${n.name} is the new ${C.HOUSE_STAFF[r].toLowerCase()}.`); } } }
+    for (const r in C.HOUSE_STAFF) { const p = W.staff[r]; if (p.dead || BL.ageNow(s, p.born) > ri(s, 62, 75)) { const why = p.dead ? `${p.name} was killed` : `${p.name} grew too old`; const n = staffPerson(s); W.staff[r] = n; if (BL.houseHist) BL.houseHist(s, k, `${why}; ${n.name} is the new ${C.HOUSE_STAFF[r].toLowerCase()}.`); } } }
 }
 // turn a house's steward: you see their books for good, and your agents work better against them
 BL.canTurnSteward = (s, k) => { const W = s.realm.houses[k]; return !W || !W.staff ? "No one to turn." : W.staff.steward.yours ? "Their steward is already yours." : s.gold < 250 ? "It costs 250 gold." : s.turn - (W.turnTry || -99) < 8 ? "You tried in the last two years." : ""; };
@@ -226,12 +226,12 @@ const guardPick = s => { const n = s.court ? BL.wallSeats(s) - s.court.wall.leng
 ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house === "you" && BL.kingsWall(s).length), title: "The Crownguard kneels",   // v2.8.24: not when none are left (": ." in the text); v3.2.9: the title was stuck inside this comment
   text: s => { const w = BL.kingsWall(s); return `The white cloaks of the old King's Crownguard stand in the throne room: ${w.map(x => x.name).slice(0, 3).join(", ")}${w.length > 3 ? ` and ${w.length - 3} more` : ""}. They swore to guard the King. You are the ${s.hero.sex === "f" ? "Queen" : "King"} now. They wait to hear what you'll do with them.`; },
   choices: [
-    { t: "Keep the best of them", hint: s => { const W = guardPick(s); return W.length ? `They'd fill your Pillars' open seats: ${W.map(x => `${x.name} (sword ${C.RANKS[x.sword]}, ${s.year - x.born})`).join(", ")}. What they think of you, you'd have to find out.` : ""; }, req: s => guardPick(s).length ? null : "Every seat among your Pillars is taken.", go(s) {
+    { t: "Keep the best of them", hint: s => { const W = guardPick(s); return W.length ? `They'd fill your Pillars' open seats: ${W.map(x => `${x.name} (sword ${C.RANKS[x.sword]}, ${BL.ageNow(s, x.born)})`).join(", ")}. What they think of you, you'd have to find out.` : ""; }, req: s => guardPick(s).length ? null : "Every seat among your Pillars is taken.", go(s) {
       const K = s.court, w = BL.kingsWall(s); let n = 0;
       const lc = s.legends.find(l => l.alive && l.at === "king" && l.id === s.kc.lc);
       if (lc && K.wall.length < BL.wallSeats(s)) { joinWall(s, lc, ""); n++; }
       for (const x of s.kc.wall.slice().sort((a, b) => b.sword - a.sword)) { if (K.wall.length >= BL.wallSeats(s)) break;
-        K.wall.push({ id: K.next++, name: x.name, sex: /^Dame/.test(x.name) ? "f" : "m", age: s.year - x.born, sword: x.sword, skill: ri(s, 3, 6), con: pick(s, ["honourable", "honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: ri(s, 5, 15), knows: 0, since: s.turn, src: "a knight of the old King's Crownguard", capId: null, battles: 0 }); BL.carry(x, K.wall[K.wall.length - 1]); K.roll.push(x.name); chron(s, `${x.name}, of the old King's Crownguard, swore to the Pillars.`); n++; }
+        K.wall.push({ id: K.next++, name: x.name, sex: /^Dame/.test(x.name) ? "f" : "m", age: BL.ageNow(s, x.born), sword: x.sword, skill: ri(s, 3, 6), con: pick(s, ["honourable", "honourable", "pragmatic", "ruthless"]), flaw: chance(s, 0.3) ? pick(s, ["greedy", "zealot", "bitter"]) : "none", conKnown: 0, flawKnown: 0, bond: ri(s, 5, 15), knows: 0, since: s.turn, src: "a knight of the old King's Crownguard", capId: null, battles: 0 }); BL.carry(x, K.wall[K.wall.length - 1]); K.roll.push(x.name); chron(s, `${x.name}, of the old King's Crownguard, swore to the Pillars.`); n++; }
       for (const l of s.legends) if (l.alive && l.at === "king") { free(s, l, `${l.name}, ${l.epithet}, has handed back the white cloak. ${l.sex === "f" ? "She" : "He"} serves nobody now.`); chron(s, `${l.name}, ${l.epithet}, handed back the white cloak.`); }
       s.queue = s.queue.filter(q => q !== "legend_free"); s.kc.lc = null; s.kc.wall = []; return `${n} of them take your oath. The rest hand back their cloaks and ride home.`; } },
     { t: "Dismiss them all", hint: "A new reign, new swords. They'll remember it.", go(s) { for (const l of s.legends) if (l.alive && l.at === "king") { l.sent = s.turn; free(s, l, `${l.name}, ${l.epithet}, has been dismissed from the Crownguard.`); } chron(s, "Dismissed the old King's Crownguard."); s.kc.lc = null; s.queue = s.queue.filter(q => q !== "legend_free"); s.kc.wall = []; return "They hand back their white cloaks and go. Some of them go to your enemies."; } }
@@ -245,17 +245,17 @@ ev({ id: "kw_kneel", manual: 1, valid: s => !!(s.kc && s.crown && s.crown.house 
 const SQ = s => { s.squires = s.squires || []; return s.squires; };
 BL.squires = s => SQ(s).filter(q => !q.done);
 BL.squireCap = s => s.court ? Math.max(1, s.court.wall.length + 1) : 1;   // a knighted sellsword: one
-BL.sqAge = (s, q) => s.year - q.born;
+BL.sqAge = (s, q) => BL.ageNow(s, q.born);
 BL.sqTutor = (s, q) => q.knight === "you" ? { name: BL.heroName(s), sword: BL.swordRank(s), you: 1 } : (s.court && s.court.wall.find(w => w.id === q.knight)) || null;
 function squireOffer(s) {
   const camp = s.title < 4 && BL.isKnight && BL.isKnight(s);   // v1.5.6: a knighted sellsword can take one (a commoner)
   if ((!camp && (s.title < 4 || !s.court)) || s.season !== 1 || BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s) || s.queue.includes("squire_offer") || (s.sqOfferT != null && s.turn - s.sqOfferT < 8) || !chance(s, 0.35)) return;   // v2.7.5: two years between offers
   const sex = chance(s, 0.2) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 10, 12), rank: 0, habits: [], knight: null, deed: 0 };
-  const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); });
+  const great = Object.keys(C.HOUSES).filter(k => { const W = s.realm.houses[k]; return W && W.fam && !W.war && W.op >= 0 && W.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 9 && BL.ageNow(s, p.born) <= 13 && !p.fostered && !p.kept); });
   const sworn = BL.sworn(s);
   const roll = X.rnd(s);
   if (camp) Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
-  else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept);
+  else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 9 && BL.ageNow(s, p.born) <= 13 && !p.fostered && !p.kept);
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); BL.link(s, p, o); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, sex), from: "lord:" + id }); }
   else Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
@@ -352,13 +352,13 @@ BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) retur
   if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
   s.wardAsk = s.wardAsk || {}; if (s.wardAsk[W.from] != null && s.turn - s.wardAsk[W.from] < 4) return "You asked them this year.";
   if (W.k) { const Wh = s.realm.houses[W.k]; if (Wh.war) return "You're at war with them."; if (Wh.op < 40) return `House ${HN(W.k)} would need to like you more (opinion ${Math.round(Wh.op)} of 40).`;
-    if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept)) return "They have no child of the right age (9 to 13)."; }
+    if (!Wh.fam.some(p => !p.dead && (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 9 && BL.ageNow(s, p.born) <= 13 && !p.fostered && !p.kept)) return "They have no child of the right age (9 to 13)."; }
   else if ((W.L.op || 0) < 30) return `${W.L.name} would need to like you more (opinion ${Math.round(W.L.op || 0)} of 30).`;
   if (s.gold < BL.wardCost(s, id)) return `The gift that goes with the asking costs ${BL.wardCost(s, id)} gold.`;
   return ""; };
 BL.askWard = function (s, id) { const why = BL.canAskWard(s, id); if (why) return why; const W = BL.wardSource(s, id); s.wardAsk[W.from] = s.turn; s.gold -= BL.wardCost(s, id);
   const sex = chance(s, 0.25) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 9, 13), rank: 0, habits: [], knight: null, deed: 0, ward: 1 };
-  if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); p.fostered = 1;
+  if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 9 && BL.ageNow(s, p.born) <= 13 && !p.fostered && !p.kept); p.fostered = 1;
     Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + W.k, heir: p.role === "heir" }); BL.link(s, p, o); s.realm.houses[W.k].op = clamp(s.realm.houses[W.k].op + 8, -100, 100); }
   else { const sur = W.L.house || W.L.name.split(" ").slice(-1)[0]; Object.assign(o, { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${sur}`, sex), from: "lord:" + id }); if (/^Halloran$/.test(sur)) o.halloran = 1; W.L.op = clamp((W.L.op || 0) + 6, 0, 100); }
   BL.sqTalent(s, o); SQ(s).push(o); chron(s, `${o.name} came to your hall as a ward.`);
@@ -461,7 +461,7 @@ function fellBack(s) {
     const bare = String(name).replace(/^(Ser|Dame) /, "").replace(/,.*$/, ""), q = (s.squires || []).find(x => x.name === bare);
     if (!(p && p.snap) && !q) continue;
     if (!p) { p = { id: null, name, src: "your own squire", battles: 0 }; B.push(p); }
-    const S = p.snap || { sword: Math.min(5, Math.floor(q.rank || 3)), skill: clamp(Math.round(2 + (BL.sqSkill ? BL.sqSkill(s, q, "command") : 2) * 0.6), 2, 10), con: (q.habits || []).find(h => C.CONSCIENCE[h]) || "honourable", flaw: (q.habits || []).find(h => C.FLAWS[h] && h !== "none") || "none", sex: q.sex, born: q.born != null ? q.born : s.year - 30 }, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, s.year - (S.born || s.year - 30)), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
+    const S = p.snap || { sword: Math.min(5, Math.floor(q.rank || 3)), skill: clamp(Math.round(2 + (BL.sqSkill ? BL.sqSkill(s, q, "command") : 2) * 0.6), 2, 10), con: (q.habits || []).find(h => C.CONSCIENCE[h]) || "honourable", flaw: (q.habits || []).find(h => C.FLAWS[h] && h !== "none") || "none", sex: q.sex, born: q.born != null ? q.born : s.year - 30 }, w = { id: K.next++, name, sex: S.sex || "m", age: Math.max(18, S.born ? BL.ageNow(s, S.born) : 30), sword: S.sword, skill: S.skill, con: S.con || "honourable", flaw: S.flaw || "none", conKnown: 1, flawKnown: 1, bond: 70, knows: 0, since: s.turn, src: p.src || "your own Pillar, home again", capId: null, battles: p.battles || 0 };
     const l = (s.legends || []).find(x => ["you", "gone"].includes(x.at) && (x.wallId === p.id || (x.own && name.startsWith(x.name)))); if (S.kit) Object.assign(w, S.kit); if (l) { l.alive = 1; l.at = "you"; w.legend = l.id; w.poolId = l.id; l.wallId = w.id; }
     if (K.wall.length < BL.wallSeats(s)) { K.wall.push(w); p.end = null; p.id = w.id; }
     else { w.ownId = -w.id; K.wallC.unshift(w); p.end = { d: BL.date(s), t: "Found alive, waiting at court for a seat." }; }

@@ -1,0 +1,7 @@
+// v7.0.1: does everybody have one age, on every page that gives one? Used by tests/repairs.js and tools/truthcheck.js: require("./ages.js")(BL).ages(s) lists what disagrees
+module.exports = B => {
+const ageOf = (s, x) => { const p = x.p; return x.k === "child" ? B.kidAge(s, p) : x.k === "legend" ? B.legendAge(s, p) : x.k === "lord" ? B.lordAge(s, p) : x.k === "squire" ? B.sqAge(s, p) : p.age != null ? p.age : p.born != null && p.born <= s.year ? (B.ageNow ? B.ageNow(s, p.born) : s.year - p.born) : null; };
+const ages = s => { const out = [], L = B.everyone(s).map(x => ({ x, a: ageOf(s, x) })).filter(o => o.a != null); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i].a !== L[j].a && B.sameOne(L[i].x, L[j].x)) out.push(`${L[i].x.p.name}: ${L[i].x.k} ${L[i].a}, ${L[j].x.k} ${L[j].a}`);
+  const tree = (p, a) => { const t = p && p.f && !p.dead && a != null ? B.famAge(s, p.f) : null; if (t != null && t !== a) out.push(`${p.name}: ${a}, in the family tree ${t}`); }; if (!s.dead) tree(s.hero, s.hero.age); if (s.intr) tree(s.intr.spouse, s.intr.spouse && s.intr.spouse.age); const D = s.dyn || {}; for (const k of (D.kids || []).concat(D.sibs || [])) if (k.alive) { tree(k, B.kidAge(s, k)); if (k.spouse && typeof k.spouse === "object") tree(k.spouse, k.spouse.age); } for (const e of [D.elder].concat(D.olders || [])) tree(e, e && e.age); return out; };
+return { ageOf, ages };
+};

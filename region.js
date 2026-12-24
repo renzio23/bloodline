@@ -99,7 +99,7 @@ ev({ id: "region_named", valid: s => !!(B.regionOf(s) && B.regionOf(s).say), tit
 
 /* The family in the castle. When the old lord dies and the next one is a child, or when you've married in and the old lord has started
    giving his things away, they may ask for you. It stands for three years. */
-const headP = (s, h) => (s.realm.houses[h] || {}).fam ? B.speaker(s, h) : null, ageP = (s, q) => s.year - q.born;
+const headP = (s, h) => (s.realm.houses[h] || {}).fam ? B.speaker(s, h) : null, ageP = (s, q) => B.ageNow(s, q.born);
 const fond = (s, h) => { const W = s.realm.houses[h]; return W && !W.war && !(W.trust && W.trust.broken) && (B.isAlly(s, h) ? W.op >= 0 : W.op >= 45); };
 B.regionLeft = (s, p) => { const L = Z0(s).left; if (!L || L.p !== p || !L.yes || s.turn - L.at > 12 || hold(s, C.PROVINCES[p].seat).liege !== L.h) return null; const q = headP(s, L.h); return L.k === "child" ? q && q.name === L.who && ageP(s, q) < 16 ? Object.assign({}, L, { age: ageP(s, q) }) : null : L; };
 function family(s, z, p) {

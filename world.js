@@ -32,7 +32,7 @@ const tally = (s, k, sub) => { const T = WS(s).wst; if (sub) T.fates[sub] = (T.f
 /* ================= 1. lords age and die ================= */
 // ages come from the lord's name (no game dice, so old saves and seeded games don't move)
 function ageLord(s, id, L) { if (L.born == null) { const h = hash(L.name + "|" + id); L.born = s.year - (24 + h % 34); L.die = 56 + (h >>> 7) % 26; } }
-BL.lordAge = (s, L) => L && L.born != null ? s.year - L.born : null;
+BL.lordAge = (s, L) => L && L.born != null ? BL.ageNow(s, L.born) : null;
 const LT = () => Object.keys(C.LORD_TRAITS);
 function heirOf(s, id, L) {
   const sex = chance(s, 0.3) ? "f" : "m", sur = L.house || L.name.split(" ").slice(-1)[0];
@@ -41,7 +41,7 @@ function heirOf(s, id, L) {
   const age = Math.max(16, (BL.lordAge(s, L) || 50) - ri(s, 20, 32));
   const n = { name: BL.unlike(s, `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, sex) : pick(s, C.NAMES[sex])} ${sur}`, sex), sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7),
     op: clamp(Math.round((L.op ?? 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
-    opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: s.year - age, die: ri(s, 56, 82), heirOf: L.name };
+    opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: BL.bornIn(s, age), die: ri(s, 56, 82), heirOf: L.name };
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
   if (L.tenure) { n.tenure = { ...L.tenure }; delete n.tenure.aid; }   // v5.2.0: the terms follow the family; each lord owes the aid once
   if (L.kneeled) n.kneeled = L.kneeled;
@@ -67,7 +67,7 @@ function lordsSeason(s) {
     if (L.head) { syncHead(s, id, r, L); continue; }   // a kneeling head follows the house's own family (lore.js)
     if (HD(id).seat && C.HOUSES[r.liege]) continue;      // a great house's head at its seat: lore.js
     ageLord(s, id, L);
-    const a = s.year - L.born;
+    const a = BL.ageNow(s, L.born);
     if ((a >= L.die && chance(s, 0.07)) || chance(s, 0.0012)) lordDies(s, id);
   }
 }
@@ -99,7 +99,7 @@ function alliancesSeason(s) {
     const cand = a ? hs.filter(h => h !== a && !R.aiwars.some(w => w.includes(a) && w.includes(h))) : [];
     const b = cand.find(h => pa.adj.includes(C.HOUSES[h].prov)) || (cand.length ? pick(s, cand) : null);
     if (a && b) {
-      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && s.year - p.born >= 16 && !p.wed && !p.kept), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && s.year - p.born >= 16 && !p.wed && !p.kept && (!fa || p.sex !== fa.sex));
+      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 16 && !p.wed && !p.kept), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && BL.ageNow(s, p.born) >= 16 && !p.wed && !p.kept && (!fa || p.sex !== fa.sex));
       const na = fa ? fa.name : `a ${chance(s, 0.5) ? "daughter" : "son"} of House ${HN(a)}`, nb = fb ? fb.name : `the heir of House ${HN(b)}`;
       if (fa) fa.wed = b; if (fb) fb.wed = a;
       R.alliances.push({ a, b, since: s.turn });
@@ -195,21 +195,23 @@ BL.defenders = function (s, id) { const D = _def(s, id), r = s.realm.hold[id], m
 /* ================= 4. a fallen great house's family ================= */
 BL.fallen = s => s.realm ? WS(s).fallen : [];
 BL.fallenOf = (s, h) => BL.fallen(s).find(f => f.h === h) || null;
-const pAge = (s, p) => s.year - p.born;
+const pAge = (s, p) => BL.ageNow(s, p.born);
 // the house's old lords: holdings it lost to you, and lords who knelt with it
 BL.oldLords = (s, h) => BL.sworn(s).filter(id => { const r = s.realm.hold[id]; return r.was === h || (r.lord && (r.lord.kneeled === h || r.lord.head === h)); });
 function soften(s, f, n) { for (const id of BL.oldLords(s, f.h)) { const L = s.realm.hold[id].lord; L.op = clamp(L.op + n, 0, 100); } f.kind = (f.kind || 0) + 1; }
 function mirror(s, f, p) {   // the fate shows in the house's own family (lore.js) too
   const F = s.realm.houses[f.h] && s.realm.houses[f.h].fam; const q = F && F.find(x => x.name === p.name && x.born === p.born); if (q) { q.fate = p.fate; if (p.fate === "dead") q.dead = 1; }
 }
-function fallenFamily(s, h, seat, how) {
-  const R = WS(s); if (R.fallen.some(f => f.h === h && f.ppl.some(p => p.fate === "" || p.fate === "claimant"))) return;
-  const F = BL.houseFamily(s, h), head = F.find(p => p.role === "head");
+function fallenFamily(s, h, seat, how, who) {
+  // v7.0.1: whoever it was goes on the family's page first, and by name. While an earlier capture was still unsettled nothing was written, and a king
+  // who had died on the block went on being the head of his house
+  const R = WS(s), F = BL.houseFamily(s, h), head = F.find(p => BL.bareName(p.name) === BL.bareName(who || "")) || F.find(p => p.role === "head");
   if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else {
     head.fate = "cells";
     const captive=s.court?.prisoners.findLast(p=>p.kind==="head" && p.house===h && p.from===seat && p.since===s.turn);
     if(captive) captive.headBorn=(F.find(p=>BL.bareName&&BL.bareName(p.name)===BL.bareName(captive.name))||head).born;
   } }
+  if (R.fallen.some(f => f.h === h && f.ppl.some(p => p.fate === "" || p.fate === "claimant"))) return;
   let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }
   const line=BL.nextKin(s.realm.houses[h].fam,head);
@@ -231,11 +233,11 @@ function fallenFamily(s, h, seat, how) {
 }
 const _fc = BL.fallChoose;
 BL.fallChoose = function (s, choice) {
-  const p = s.pending, info = p && p.type === "fall" ? { id: p.id, from: p.from, seat: p.seat, lord: !!s.realm.hold[p.id].lord } : null;
+  const p = s.pending, info = p && p.type === "fall" ? { id: p.id, from: p.from, seat: p.seat, lord: !!s.realm.hold[p.id].lord, who: C.HOUSES[p.from] ? C.HOUSES[p.from].head : "" } : null;
   const out = _fc.apply(this, arguments);
   if (info && C.HOUSES[info.from] && s.realm.hold[info.id].liege === "you") {
     s.realm.hold[info.id].was = info.from;
-    if (info.seat && !info.lord && (choice === "hold" || choice === "execute")) fallenFamily(s, info.from, info.id, choice);
+    if (info.seat && !info.lord && (choice === "hold" || choice === "execute")) fallenFamily(s, info.from, info.id, choice, info.who);
     if (BL.fillHead) BL.fillHead(s, info.from);
   }
   return out;
@@ -248,7 +250,8 @@ BL.recordHeadFate = function (s,P,how) {
   const candidates=heads.filter(x=>P.headBorn!=null ? x.born===P.headBorn : bare(x.name)===bare(P.name));
   const hd=candidates.length===1 ? candidates[0] : P.headBorn==null && heads.length===1 && heads[0];
   if (!hd) return;
-  const death=how==="execute" || how==="condemned";
+  const death=how==="execute" || how==="condemned", KC=s.crown;
+  if (death && KC && KC.king && KC.house===P.house && bare(KC.king.name)===bare(P.name)) { KC.king.dead=1; if (!KC.vacant) KC.king.dies=Math.min(KC.king.dies,s.turn); }   // v7.0.1: that was the King
   hd.fate=death?"dead":"free";
   if (death) {
     hd.dead=1;

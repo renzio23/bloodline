@@ -46,7 +46,7 @@ function resolvePending(s, smart) {
         if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
         if (p.id === "witch_dying") c = ok[0];
         if (p.id === "ty_open") c = (BL.swordRank(s) >= 3 && (!process.env.ALLROUNDS && ok.find(x => /never mind the early rounds|wait for the last two/.test(x.t)) || ok.find(x => /^(Ride|Go in|Fight)$/.test(x.t)))) || ok.find(x => /^Put /.test(x.t)) || ok[ok.length - 1]; if (p.id === "ty_bout") c = ok.find(x => /on to the last two/.test(x.t)) || ok.find(x => /over with/.test(x.t)) || c;
-        if (p.id === "king_dies") { const S = s.crown.succ, best = S ? Object.keys(S.claims).sort((a, b) => BL.houseStrength(s, S.claims[b].house) - BL.houseStrength(s, S.claims[a].house))[0] : null, top = best ? BL.houseStrength(s, S.claims[best].house) : 0;
+        if (p.id === "king_dies" || p.id === "throne_claimed") { const S = s.crown.succ, best = S ? Object.keys(S.claims).sort((a, b) => BL.houseStrength(s, S.claims[b].house) - BL.houseStrength(s, S.claims[a].house))[0] : null, top = best ? BL.houseStrength(s, S.claims[best].house) : 0;
           const D = BL.defenders(s, "kingsreach"), canKR = BL.armyPower(s) + BL.musterTotal(s) * 0.8 > D.field * 0.55 * 0.9 * D.q * 1.35;
           c = ((BL.yourStrength(s) >= top * 0.75 || canKR) && ok.find(x => /own claim/.test(x.t))) || (best && ok.find(x => x.t.includes(S.claims[best].name))) || ok[0]; }
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;

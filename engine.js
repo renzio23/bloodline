@@ -82,6 +82,8 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 const tidy = t => t.replace(/([.!?]["']?) \.(?=\s|$)/g, "$1").replace(/: \.(?=\s|$)/g, ": nothing.");   // v5.5.0: a gain of nothing left a full stop on its own
 const say = (s, t) => { s.report.push(typeof t === "string" ? tidy((BL.crownWord ? BL.crownWord(s, t, 1) : t).replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]? +|\n\n["“]?)(the|a|an)(?= [A-Za-z])/g, (m, a, b) => a + b[0].toUpperCase() + b.slice(1))).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
+// years (7.0.1): some people carry an age, others a year of birth. Everybody whose day isn't known is a year older when the Spring is over, on every page
+BL.ageNow = (s, born) => s.year - born - (s.season === 0 ? 1 : 0); BL.bornIn = (s, age) => s.year - age - (s.season === 0 ? 1 : 0);
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 
 /* ---------- applying gains with readable summaries ---------- */
