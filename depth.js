@@ -273,7 +273,7 @@ C.FOES.lists = { name: "a champion in the lists", hp: 44, atk: 9, def: 3, deceit
 BL.feastCost = s => s.title >= 6 ? 500 : s.title >= 5 ? 280 : 160;
 BL.tourneyCost = s => s.title >= 6 ? 700 : s.title >= 5 ? 420 : 300;
 BL.huntCost = s => 60;
-BL.huntGuests = s => { const out = BL.sworn(s).filter(id => !(BL.inField && BL.inField(s, id)) && !s.realm.threats.some(t => t.id === id)).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseFree(s, h) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
+BL.huntGuests = s => { const out = BL.sworn(s).filter(id => !(BL.inField && BL.inField(s, id)) && !s.realm.threats.some(t => t.id === id)).map(id => ({ key: "x:" + id, name: `${LORD(s, id).name} of ${hm(id)}` })); for (const h of Object.keys(C.HOUSES).filter(h => houseFree(s, h) && !(BL.headHeld && BL.headHeld(s, h)) && !s.realm.houses[h].war && s.realm.houses[h].op >= -30)) out.push({ key: "h:" + h, name: C.HOUSES[h].head }); return out; };
 const plotHeat = s => { const D = s.dep; return clamp(0.08 + D.factions.length * 0.08 + BL.atWar(s).length * 0.05 + (s.intr ? s.intr.moles.length * 0.06 : 0) + D.rivals.filter(r => !r.done && r.grudge >= 55).length * 0.04, 0, 0.5); };
 BL.plotHeat = plotHeat;
 X.ACT.feast = function (s) {
@@ -578,7 +578,7 @@ ev({ id: "faction_ultimatum", valid: s => !!(FA(s) && LORD(s, FA(s).leader)), ti
     { t: "Give them what they want", go(s2) { grantFaction(s2, F); return `It's done. ${L.name} and ${his(L)} friends go home satisfied, for now. +15 opinion with each of them.`; } },
     { t: `Arrest ${L.name}`, hint: "Cunning and your Marshal. If it fails, they rise.", go(s2, h) {
         const p = clamp(0.3 + s2.hero.stats.cunning * 0.02 + BL.seatWork(s2, "marshal") * 0.03 + (s2.title >= 6 ? 0.1 : 0), 0.1, 0.85);
-        if (h.chance(s2, p)) { const id = F.leader; BL.addPrisoner(s2, { name: L.name, sex: L.sex, kind: "lord", val: 120 }); s2.realm.hold[id].lord = Object.assign(BL.anew(L), { name: `${L.sex === "f" ? "Lord" : "Lady"} ${pick(s2, C.NAMES[L.sex === "f" ? "m" : "f"])} ${L.house}`, sex: L.sex === "f" ? "m" : "f", op: 45, grudge: 0, agenda: null, traits: L.traits.filter(t => t !== "ambitious") });
+        if (h.chance(s2, p)) { const id = F.leader; BL.addPrisoner(s2, { name: L.name, sex: L.sex, kind: "lord", val: 120 }); s2.realm.hold[id].lord = Object.assign(BL.anew(L), { name: BL.unlike(s2, `${L.sex === "f" ? "Lord" : "Lady"} ${pick(s2, C.NAMES[L.sex === "f" ? "m" : "f"])} ${L.house}`, L.sex === "f" ? "m" : "f"), sex: L.sex === "f" ? "m" : "f", op: 45, grudge: 0, agenda: null, traits: L.traits.filter(t => t !== "ambitious") });
           s2.dep.factions = s2.dep.factions.filter(x => x !== F); for (const id2 of F.members) if (id2 !== id && LORD(s2, id2)) LORD(s2, id2).op = clamp(LORD(s2, id2).op - 5, 0, 100);
           chron(s2, `Arrested ${L.name}, who led ${C.FACTIONS[F.kind].name}.`, true); return `Your guards take ${L.name} at the door. The rest scatter. ${cap(his(L))} kin holds ${hm(id)} now, and kneels quickly.`; }
         const rose = breakFaction(s2, F, true); return `${L.name} sees it coming and gets out. ${rose.length ? `${rose.join(", ")} rise against you.` : ""}`; } },
@@ -641,7 +641,7 @@ ev({ id: "tourney_lists", valid: s => !!s.dep, title: "The lists",
   after: (s, h, r) => r === "won" ? `You unhorse all three. The crowd chants your name. ${h.gain(s, { renown: 8, gold: 150 })}.${BL.knightDeed ? BL.knightDeed(s, 3, "tourney") || "" : ""}` : `You're unhorsed, and the crowd groans. ${h.gain(s, { hp: -8 })}.` });
 ev({ id: "hunt_accident", valid: s => !!LORD(s, arg(s)), title: "An accident in the woods",
   text: s => `Deep in the woods, ${LORD(s, arg(s)).name} rides ahead of the hunt with only your huntsman beside ${him(LORD(s, arg(s)))}. It would be easy.`,
-  choices: s => [{ t: "Let it happen", hint: "Murder. If anyone suspects, every lord fears you.", go(s2, h) { const id = arg(s2), L = LORD(s2, id), heirN = `${L.sex === "f" ? "Lord" : "Lady"} ${pick(s2, C.NAMES[L.sex === "f" ? "m" : "f"])} ${L.house}`;
+  choices: s => [{ t: "Let it happen", hint: "Murder. If anyone suspects, every lord fears you.", go(s2, h) { const id = arg(s2), L = LORD(s2, id), heirN = BL.unlike(s2, `${L.sex === "f" ? "Lord" : "Lady"} ${pick(s2, C.NAMES[L.sex === "f" ? "m" : "f"])} ${L.house}`, L.sex === "f" ? "m" : "f");
       s2.realm.hold[id].lord = Object.assign(BL.anew(L), { name: heirN, sex: L.sex === "f" ? "m" : "f", op: 40, grudge: 0, agenda: null, born: s2.year - 20, die: 62 }); s2.dep.factions.forEach(F => { F.members = F.members.filter(x => x !== id); }); chron(s2, `${L.name} died in a hunting accident.`);
       if (h.chance(s2, 0.3)) { s2.infamy += 8; for (const x of BL.sworn(s2)) LORD(s2, x).op = clamp(LORD(s2, x).op - 8, 0, 100); return `${L.name} is found under ${his(L)} horse. But a groom saw your huntsman. Whispers everywhere: −8 with every lord, infamy +8.`; }
       return `${L.name} is found under ${his(L)} horse, neck broken. A terrible accident. ${heirN} inherits, young and eager to please.`; } },

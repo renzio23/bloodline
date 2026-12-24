@@ -39,7 +39,7 @@ function heirOf(s, id, L) {
   const traits = []; if (L.traits.length && chance(s, 0.35)) traits.push(pick(s, L.traits));
   while (traits.length < (chance(s, 0.6) ? 1 : 2)) { const t = pick(s, LT()); if (!traits.includes(t)) traits.push(t); }
   const age = Math.max(16, (BL.lordAge(s, L) || 50) - ri(s, 20, 32));
-  const n = { name: `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, sex) : pick(s, C.NAMES[sex])} ${sur}`, sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7),
+  const n = { name: BL.unlike(s, `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, sex) : pick(s, C.NAMES[sex])} ${sur}`, sex), sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7),
     op: clamp(Math.round((L.op ?? 30) * 0.5 + 18 + ri(s, -15, 15) + (traits.includes("loyal") ? 10 : 0) - (traits.includes("proud") ? 5 : 0)), 0, 100),
     opL: clamp(Math.round((L.opL != null ? L.opL : 60) * 0.5 + 25 + ri(s, -20, 20)), 0, 100), house: L.house || sur, banner: L.banner || null, born: s.year - age, die: ri(s, 56, 82), heirOf: L.name };
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
@@ -208,7 +208,7 @@ function fallenFamily(s, h, seat, how) {
   if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else {
     head.fate = "cells";
     const captive=s.court?.prisoners.findLast(p=>p.kind==="head" && p.house===h && p.from===seat && p.since===s.turn);
-    if(captive) captive.headBorn=head.born;
+    if(captive) captive.headBorn=(F.find(p=>BL.bareName&&BL.bareName(p.name)===BL.bareName(captive.name))||head).born;
   } }
   let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }

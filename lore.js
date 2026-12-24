@@ -56,7 +56,9 @@ function teachHeads(s) {
   for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F) continue; const h = F.find(p => p.role === "head" && !p.dead), K = s.crown;
     if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && K.king) C.HOUSES[k].head = !K.vacant && !K.succ ? K.king.name : K.heir && !K.heirDead ? K.heir : h && !h.king ? `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}` : C.HOUSES[k].head; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
     if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
+  if (BL.speaker) for (const k in C.HOUSES) if (BL.headHeld(s, k)) { const q = BL.speaker(s, k); if (q && !BL.houseHeadIs(s, k, q)) C.HOUSES[k].head = q.steward ? q.name : `${q.sex === "f" ? "Lady" : "Lord"} ${q.name}`; }   // v7.0.0: you hold the head, so somebody else answers for the house
 }
+BL.houseHeadIs = (s, k, q) => BL.houseHeadP(s, k) === q;
 BL.teachHeads = teachHeads;
 // the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
 function syncRoyals(s) {
@@ -114,7 +116,7 @@ function familySeason(s) {
         if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
           const a = ageOf(s, heir); if (a > 22 && !heir.kept) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
           const rest = BL.nextKin(F); if (rest) rest.role = "heir"; else if(a>=18) addChild(heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
-        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`; F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
+        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
         teachHeads(s);
       } else if (p.role === "heir") { const c = BL.nextKin(F); if (c) { c.role = "heir"; } }
     }

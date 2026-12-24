@@ -70,7 +70,7 @@ function fertile(s) {
 }
 function newChild(s, o = {}) {
   const p = BL.spouse(s), sex = o.sex || (chance(s, 0.5) ? "f" : "m"), ps = p ? spouseStats(s, p) : null;
-  const pool = C.NAMES[sex].filter(n => n !== s.hero.name && !s.dyn.kids.some(k => k.name === n));
+  const near = new Set(s.dyn.kids.concat((s.dyn.sibs || []).filter(x => x.alive), (s.intr && s.intr.spouse) || []).map(k => k.name.split(" ")[0])), pool = C.NAMES[sex].filter(n => n !== s.hero.name && !near.has(n));   // v7.0.0: nor an aunt's
   const pot = {}; for (const k of C.STATS) pot[k] = clamp(Math.round(((s.hero.stats[k] + (ps ? ps[k] : 9)) / 2) * 0.75 + ri(s, 1, 5)), 3, 18);
   const traits = [];
   for (const t of s.hero.traits) if (C.TRAITS[t] && chance(s, 0.3) && traits.length < 2) traits.push(t);
@@ -230,7 +230,7 @@ BL.takeWard = function (s, hid) {
   const r = s.realm.hold[hid]; if (!r || r.liege !== "you" || !r.lord) return "";
   if (s.dyn.wards.some(w => w.from === hid)) return "You already hold one of theirs.";
   const L = r.lord, sex = chance(s, 0.5) ? "f" : "m";
-  const w = { id: nid(s), name: `${pick(s, C.NAMES[sex])} ${L.house}`, sex, from: hid, since: s.turn, hostage: L.op < 40 || !!L.kneeled };
+  const w = { id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${L.house}`, sex), sex, from: hid, since: s.turn, hostage: L.op < 40 || !!L.kneeled };
   s.dyn.wards.push(w); L.op = clamp(L.op + (w.hostage ? -6 : 6), 0, 100);
   return w.hostage ? `${L.name} sends ${w.name} to your hall, under protest. A hostage, whatever anyone calls it. The ${L.house} family won't rise while you hold them.` : `${L.name} sends ${w.name} to be raised at your court, and is proud of it.`;
 };
@@ -324,7 +324,7 @@ const houseOk = (s, h) => C.HOUSES[h] && !C.HOUSES[h].crown && s.realm && s.real
 function kidMatch(s, k, o) {
   const sex = k.sex === "f" ? "m" : "f", age = clamp(BL.kidAge(s, k) + ri(s, -3, 4), C.ADULT, 60);
   const sur = o.house ? C.HOUSES[o.house].name : o.surname;
-  return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${sur}`, sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
+  return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${sur}`, sex), sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
 }
 BL.kidMatches = function (s, k) {
   if (!k || !k.alive || k.out || k.spouse || k.ward || k.betrothed || BL.kidAge(s, k) < C.ADULT) return [];
@@ -711,7 +711,7 @@ BL.betroth = function (s, id, h) {
   const k = BL.kidById(s, id), why = BL.canBetroth(s, k); if (why) return why;
   if (!BL.betrothHouses(s, k).includes(h)) return "That house won't make the promise now.";
   const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 20 : 0; if (W.op < need - 30) return `House ${C.HOUSES[h].name} thinks too little of you (${Math.round(W.op)}).`;
-  const sex = k.sex === "f" ? "m" : "f", nm = `${pick(s, C.NAMES[sex])} ${C.HOUSES[h].name}`;
+  const sex = k.sex === "f" ? "m" : "f", nm = BL.unlike(s, `${pick(s, C.NAMES[sex])} ${C.HOUSES[h].name}`, sex);
   k.betrothed = { h, name: nm, at: s.turn }; W.op = clamp(W.op + 12, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 4);
   const D = s.dyn; D.ties = D.ties || []; if (!D.ties.includes(h)) D.ties.push(h);
   chron(s, `${k.name} was promised to ${nm} of House ${C.HOUSES[h].name}.`, true);

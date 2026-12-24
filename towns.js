@@ -63,7 +63,7 @@ B.townSeason = function (s) {
   const sour = own.find(id => { const t = T(s, id); return t && t.no && !t.led && s.turn - t.no >= 6 && pros(s, id) < POOR && !R.hold[id].trouble; }); if (sour && chance(s, 0.2)) { const t = T(s, sour); t.led = 1; B.startTrouble(s, sour, "bandits"); if (R.hold[sour].trouble) say(s, `They say ${t.name} leads them, the ${t.trade} you had nothing for.`); return; }
   if (s.turn - ((s.roll || {}).town ?? -99) < 16 || !chance(s, 0.12)) return;
   const need = own.filter(id => pros(s, id) < POOR && !R.hold[id].town && !R.hold[id].reeve).sort((a, b) => (R.hold[a].lord ? 1 : 0) - (R.hold[b].lord ? 1 : 0) || pros(s, a) - pros(s, b))[0]; if (!need) return;
-  const sex = chance(s, 0.5) ? "f" : "m"; R.hold[need].town = { name: `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex, trade: pick(s, TRADE), d: B.date(s), n: s.turn }; (s.roll = s.roll || { fell: [], done: [], hirers: [] }).town = s.turn; s.queue.push(`town_asks:${need}`);
+  const sex = chance(s, 0.5) ? "f" : "m"; R.hold[need].town = { name: B.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, trade: pick(s, TRADE), d: B.date(s), n: s.turn }; (s.roll = s.roll || { fell: [], done: [], hirers: [] }).town = s.turn; s.queue.push(`town_asks:${need}`);
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { _rs.apply(this, arguments); if (!s.dead && s.title >= 4 && s.realm) B.townSeason(s); };
 B._evmap = null;

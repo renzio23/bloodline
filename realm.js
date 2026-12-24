@@ -60,7 +60,7 @@ BL.migrate = function (s) {
 // Becoming a lord: the start region's lordless keep (Ashford in Kessmoor) is yours. How you got it decides who loves you.
 BL.onLord = function (s) {
   const R = s.realm; if (!R) return; const K = BL.start(s), eh = R.hold[K.enemy] && R.hold[K.enemy].liege;
-  const A = R.hold[K.grant]; A.liege = "you"; A.lord = null; A.gar = Math.max(A.gar, 60); A.cast = A.cast || { kind: "knight", name: K.grant === "ashford" ? "Ser Wendel Ashe" : `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: 3, greedy: 0, bond: 40 };
+  const A = R.hold[K.grant]; A.liege = "you"; A.lord = null; A.gar = Math.max(A.gar, 60); A.cast = A.cast || { kind: "knight", name: K.grant === "ashford" ? "Ser Wendel Ashe" : BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: 3, greedy: 0, bond: 40 };
   const patron = R.hold[K.patron].lord;
   if (s.flags.landWon === "service") { R.liege = K.house; R.houses[K.house].op = 25; if (patron) patron.op = 70; if (eh && R.houses[eh]) R.houses[eh].op = -15; if (R.hold[K.enemy].lord) R.hold[K.enemy].lord.op = 5; }
   else if (s.flags.landWon === "conquest") { R.liege = null; R.houses[K.house].op = -20; if (patron) patron.op = 5; }
@@ -606,7 +606,7 @@ BL.fallChoose = function (s, choice) {
     else if (choice === "cells") { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: p.from, val: Math.round(H.levy * 0.55), from: id }); s.realm.houses[p.from].op -= 6; say(s, `${L.name} goes to your cells in chains.`); }
     else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); s.infamy += 6; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 4; say(s, `${L.name} is put to death. ${gain(s, { renown: 2 })}. Your own lords watch, and remember.`); chron(s, `Executed ${L.name} at ${hm(id)}.`, true); }
   } else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); }
-  if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
+  if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
   r.trouble = null; r.haunt = 0; r.fled = 0;
   const bt = BL.onFall(s, id, choice); if (bt) say(s, bt);
   pop(s);
@@ -919,7 +919,7 @@ function campaignsTick(s) {
         tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`; tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
         say(s, `Dispatch from ${L.name}: ${tname} has fallen, and ${L.sex === "f" ? "she" : "he"} has given it to ${L.sex === "f" ? "her" : "his"} own kin. It's sworn to you, but House ${L.house} grows strong.`);
       } else {
-        tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }
+        tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }
         say(s, `Dispatch from ${L.name}: ${tname} has fallen and is yours.`);
       }
       chron(s, `${L.name} took ${tname} in your name.`, true); news(s, `${tname} falls to ${BL.heroName(s)}'s banners.`);

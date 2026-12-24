@@ -253,7 +253,7 @@ BL.releasePuppet = function (s, id, how, order) {
 // "Step down": he names you his heir and goes to the cloister; the keep is yours. His son becomes a claimant.
 function stepDown(s, id, how) {
   const R = s.realm, r = R.hold[id], L = r.lord, rem = how === "let" && chance(s, 1 / 3), h = L.domFrom;
-  const heirSex = chance(s, 0.75) ? "m" : "f", heir = `${pick(s, C.NAMES[heirSex])} ${L.house || bare(L.name).split(" ").slice(-1)[0]}`;
+  const heirSex = chance(s, 0.75) ? "m" : "f", heir = BL.unlike(s, `${pick(s, C.NAMES[heirSex])} ${L.house || bare(L.name).split(" ").slice(-1)[0]}`, heirSex);
   let t = `On your last order ${L.name} names you heir to ${hm(id)} before ${his(L)} lords and goes to the cloister. ${hm(id)} is yours to rule, or to grant.`;
   if (L.head && C.HOUSES[L.head]) t += ` The rest of House ${HN(L.head)} stays knelt, for now, with no head.`;
   r.lord = null; r.cast = null; r.gar = Math.max(r.gar || 0, 60);
