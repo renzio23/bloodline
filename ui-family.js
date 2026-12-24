@@ -20,16 +20,16 @@ function treeCard(s) {
 // opened on whoever rules now, unless you'd moved it
 function seatTree() {
   const b = document.querySelector(".ftree"); if (!b || b.dataset.set) return; b.dataset.set = 1; const p = V.treeAt; b.scrollLeft = p ? p[0] : +b.dataset.x - b.clientWidth / 2; b.scrollTop = p ? p[1] : +b.dataset.y - b.clientHeight / 2; treeSides(b);
-  b.addEventListener("scroll", () => { V.treeAt = [b.scrollLeft, b.scrollTop]; treeSides(b); }, { passive: true }); }
+  b.addEventListener("scroll", () => { V.treeAt = [b.scrollLeft, b.scrollTop]; treeSides(b); }, { passive: true }); b.addEventListener("pointerdown", () => { b.goingTo = null; }, { passive: true }); }
 /* v7.0.0 (the review: the fourth child was cut off, and nothing said there was one): the edge of the page is in shadow while there's more past it, and
    under the tree it says who, or how many. A tap goes there */
-function treeOut(b, side) { const L = b.scrollLeft, R = L + b.clientWidth; return [...b.querySelectorAll(".fp")].filter(f => side < 0 ? f.offsetLeft + f.offsetWidth * 0.35 < L : f.offsetLeft + f.offsetWidth * 0.65 > R); }
+function treeOut(b, side) { const L = b.goingTo != null ? b.goingTo : b.scrollLeft, R = L + b.clientWidth; return [...b.querySelectorAll(".fp")].filter(f => side < 0 ? f.offsetLeft + f.offsetWidth * 0.35 < L : f.offsetLeft + f.offsetWidth * 0.65 > R); }
 function treeSides(b) {
   const w = b.parentNode, C2 = w.parentNode; for (const side of [-1, 1]) { const O = treeOut(b, side), q = C2.querySelector(`[data-a="treeside"][data-d="${side}"]`), n = O.length; w.classList.toggle(side < 0 ? "ml" : "mr", n > 0); if (!q) continue;
     const who = n === 1 ? O[0].querySelector("b").textContent : `${n} more`, t = !n ? "" : side < 0 ? `‹ ${who}` : `${who} ›`; if (q.textContent !== t) { q.textContent = t; q.hidden = !n; if (n) q.setAttribute("aria-label", `${who}, to the ${side < 0 ? "left" : "right"}`); } }
   w.classList.toggle("mt", b.scrollTop > 12); w.classList.toggle("mb", b.scrollTop + b.clientHeight < b.scrollHeight - 12); }
 // to the nearest one you can't see, and as many after as fit
-function treeGo(side) { const b = document.querySelector(".ftree"); if (!b) return; const O = treeOut(b, side); if (!O.length) return; const f = O.sort((x, y) => side * (x.offsetLeft - y.offsetLeft))[0], far = side < 0 ? f.offsetLeft + f.offsetWidth + 10 - b.clientWidth : f.offsetLeft - 10, x = side < 0 ? Math.max(0, far) : Math.min(b.scrollWidth - b.clientWidth, far); b.scrollTo({ left: x, behavior: SET.motion ? "smooth" : "auto" }); }
+function treeGo(side) { const b = document.querySelector(".ftree"); if (!b) return; const O = treeOut(b, side); if (!O.length) return; const f = O.sort((x, y) => side * (x.offsetLeft - y.offsetLeft))[0], far = side < 0 ? f.offsetLeft + f.offsetWidth + 10 - b.clientWidth : f.offsetLeft - 10, x = side < 0 ? Math.max(0, far) : Math.min(b.scrollWidth - b.clientWidth, far); b.goingTo = x; treeSides(b); b.scrollTo({ left: x, behavior: SET.motion ? "smooth" : "auto" }); setTimeout(() => { b.goingTo = null; if (b.isConnected) treeSides(b); }, 700); }   // what it says is where you're going, not every step on the way
 /* one life: who they were in a sentence, what they left, and the rest folded under it */
 function sheetLife(s) {
   const id = V.lifeF, p = BL.famPage(s, id); if (!p) return `<h2>Not recorded</h2><button class="btn center" data-a="close"><b>Back</b></button>`;

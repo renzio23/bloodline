@@ -1,7 +1,7 @@
 // v7.0.0 phone test (Renzio, 24 Dec 2026): the two bars over a battle are measured with one ruler. Twice the men, twice the bar, however long the commander's name.
 // PLAYWRIGHT_BROWSERS_PATH=... NODE_PATH=$(npm root -g) node tests/battlebars.js     SAVE=file another save
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
-const ROOT = path.join(__dirname, ".."), TY = { ".js": "text/javascript", ".html": "text/html" }, PORT = 8432, errors = []; let n = 0;
+const ROOT = path.join(__dirname, ".."), TY = { ".js": "text/javascript", ".html": "text/html" }, PORT = 8452, errors = []; let n = 0;
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TY[path.extname(f)] || "application/octet-stream" }); r.end(b); }); }).listen(PORT);
 (async () => {
   const br = await chromium.launch(), F = process.env.SAVE ? [process.env.SAVE] : ["v3.2.9-lord-2", "v2.1.1-lord-2", "v3.2.9-mixed-2"].map(f => path.join(ROOT, `saves/${f}.json.gz`)).filter(f => fs.existsSync(f));
