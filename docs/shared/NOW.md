@@ -20,7 +20,7 @@ since: 2026-12-23T10:37Z
 
 5. Found by the gate's own `truthcheck` (older than 7.0.1): a son or daughter in a council chair had another weapon, height and build there than at home. One now, theirs (`kin.js`, `B.birthdays`).
 
-**7.0.1 is finished. The commit to release is the one named in the next checkpoint's note here; its code is `b4d9566`'s.** Nothing goes live without his "push it" for that exact version.
+**7.0.1 is finished: release exactly `9a0416a`, which has none of 7.5 in it.** Nothing goes live without his "push it" for that exact version.
 His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
