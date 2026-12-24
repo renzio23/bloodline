@@ -256,7 +256,7 @@ function squireOffer(s) {
   const roll = X.rnd(s);
   if (camp) Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
   else if (great.length && roll < 0.3) { const k = pick(s, great), p = s.realm.houses[k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept);
-    Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); }
+    Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + k, heir: p.role === "heir" }); BL.link(s, p, o); }
   else if (sworn.length && roll < 0.75) { const id = pick(s, sworn), L = s.realm.hold[id].lord; Object.assign(o, { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, sex), from: "lord:" + id }); }
   else Object.assign(o, { name: BL.freshName(s, sex), from: "common", rank: 0.3 });
   if (o.from.startsWith("lord:") && /Halloran$/.test(o.name)) o.halloran = 1; BL.sqTalent(s, o);
@@ -359,7 +359,7 @@ BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) retur
 BL.askWard = function (s, id) { const why = BL.canAskWard(s, id); if (why) return why; const W = BL.wardSource(s, id); s.wardAsk[W.from] = s.turn; s.gold -= BL.wardCost(s, id);
   const sex = chance(s, 0.25) ? "f" : "m", o = { id: (s.sqN = (s.sqN || 0) + 1), sex, born: s.year - ri(s, 9, 13), rank: 0, habits: [], knight: null, deed: 0, ward: 1 };
   if (W.k) { const p = s.realm.houses[W.k].fam.find(p => !p.dead && (p.role === "child" || p.role === "heir") && s.year - p.born >= 9 && s.year - p.born <= 13 && !p.fostered && !p.kept); p.fostered = 1;
-    Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + W.k, heir: p.role === "heir" }); s.realm.houses[W.k].op = clamp(s.realm.houses[W.k].op + 8, -100, 100); }
+    Object.assign(o, { name: p.name, sex: p.sex, born: p.born, from: "house:" + W.k, heir: p.role === "heir" }); BL.link(s, p, o); s.realm.houses[W.k].op = clamp(s.realm.houses[W.k].op + 8, -100, 100); }
   else { const sur = W.L.house || W.L.name.split(" ").slice(-1)[0]; Object.assign(o, { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${sur}`, sex), from: "lord:" + id }); if (/^Halloran$/.test(sur)) o.halloran = 1; W.L.op = clamp((W.L.op || 0) + 6, 0, 100); }
   BL.sqTalent(s, o); SQ(s).push(o); chron(s, `${o.name} came to your hall as a ward.`);
   return `${o.name}${sqFrom(s, o)}, ${BL.sqAge(s, o)}, arrives with a small chest and a letter from home. Put them with a knight on the Squires page.${o.halloran ? " A Halloran: Starcrest will watch how you raise them." : ""}`; };
