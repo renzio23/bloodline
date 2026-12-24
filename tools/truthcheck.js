@@ -32,7 +32,7 @@ const wrapAll = () => { for (const k in BL) { const f = BL[k]; if (typeof f !== 
 /* ---- one look ---- */
 // said yes, or was put forward: worked out here, not asked of the game
 // (the captain of a company you only hired is on the list while they're hired, and goes when they go)
-const promised = (s, w) => !(w.capId != null && (s.companies || []).some(c => !BL.ownCo(c) && c.captain && c.captain.id === w.capId)) && ["vow", "legend", "poolId", "kin", "sibId", "back", "squire", "champ", "fromLord", "ownId", "capId", "ward"].some(k => w[k] != null && w[k] !== 0);
+const promised = (s, w) => !(w.capId != null && !(s.companies || []).some(c => BL.ownCo(c) && [c.captain].concat(c.lts || []).some(k => k && k.id === w.capId)) && !((s.realm || {}).standouts || []).some(v => v.id === w.capId)) && ["vow", "legend", "poolId", "kin", "sibId", "back", "squire", "champ", "fromLord", "ownId", "capId", "ward"].some(k => w[k] != null && w[k] !== 0);
 const ROLE_OK = new Set(["captain", "lieutenant", "officer", "pillar", "councillor", "spouse", "child", "agent", "squire", "watch"]);
 function now(s) {
   const L = people(s); for (const x of L) x.look = look(x.role === "legend" ? BL.legendLook(s, x.p) : x.p); const blades = {}; for (const b in (s.crown && s.crown.blades) || {}) blades[b] = s.crown.blades[b].at;
@@ -61,7 +61,7 @@ function still(s, N) {   // one season, by itself
   for (const b in B) { const at = String(B[b].at || ""); let m; if ((m = /^pil:(.+)$/.exec(at))) { const w = K && K.wall.find(w => String(w.id) === m[1]); if (!w) bad("B", "a blade with a Pillar who's gone", `${b}`); else if (w.blade !== b) bad("G", "a Pillar's blade that their page doesn't show", `${b}: ${w.name}`); } if ((m = /^cap:(.+)$/.exec(at)) && !L.some(x => x.p.blade === b)) bad("B", "a blade with a captain who isn't there", `${b}: ${at}`); }
   // N: names and named weapons, over everybody alive. People who are one person in two places are let through (BL.sameOne), unless their sex or their years say they can't be
   if (BL.everyone) { const E = BL.everyone(s), by2 = {}, arm = {}, one = (a, b) => BL.sameOne(a, b) && !(a.p.sex && b.p.sex && a.p.sex !== b.p.sex) && !(a.age != null && b.age != null && Math.abs(a.age - b.age) > 3), sort = (a, b) => a.r - b.r;
-    for (const x of E) { const n = core(x.full || x.p.name); if (/ /.test(n)) (by2[n] = by2[n] || []).push(x); const a = x.p.arms || x.p.sword != null && x.k !== "you" && x.k !== "child" && BL.armsOwn({ ...x.p, ...(x.k === "legend" ? BL.legendLook(s, x.p) : {}), blade: null }); if (a && a.name) (arm[a.name] = arm[a.name] || []).push(x); }
+    for (const x of E) { const n = core(x.full || x.p.name); if (/ /.test(n)) (by2[n] = by2[n] || []).push(x); const a = x.p.arms || x.p.sword != null && x.k !== "you" && BL.armsOwn({ ...x.p, ...(x.k === "legend" ? BL.legendLook(s, x.p) : {}), blade: null }); if (a && a.name) (arm[a.name] = arm[a.name] || []).push(x); }
     for (const n in by2) { const G = by2[n].sort(sort); for (let i = 1; i < G.length; i++) if (!(G[i].k === "child" && G[0].k === "child") && !G.slice(0, i).some(y => one(y, G[i]))) bad("N", "two living people with one name", `${G[0].k} ${G[0].p.name} / ${G[i].k} ${G[i].p.name}`); }
     for (const w in arm) { const G = arm[w].sort(sort); for (let i = 1; i < G.length; i++) if (!G.slice(0, i).some(y => one(y, G[i]))) bad("N", "one named weapon in two hands", `${w}: ${G[0].k} ${G[0].p.name} / ${G[i].k} ${G[i].p.name}`); } }
   // Z: the dead hold nothing. A house's own family record says who's dead, by the year they were born; so does yours
