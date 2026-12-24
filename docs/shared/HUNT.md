@@ -63,7 +63,7 @@ Each has a test that failed first. Renzio's ten numbers.
 4. **Water names over place names**: rivers and seas give way to every keep's name, at every zoom, on four widths. `tests/maplabels.js`
 5. **Battle bars** share one scale whatever the names. `tests/battlebars.js`
 6. **Long pages**: a page or pop-up over a screen and a half closes up its spacing first; nothing is hidden and no type shrinks. `tests/length.js`
-7. **One name, one blade.** Nobody alive that you can meet shares a name, on the first morning, every season and when an old save opens. The one you know best keeps it; a stranger simply gets another; anybody you've dealt with becomes the Younger or the Elder, and the Chronicle says so. A child always keeps the name you gave. A second copy of a named blade is given a name of its own, and a gift of yours is never the one changed. A Halloran is never the Red Lance or the Red Spear (an existing one becomes the Red Blade). A house at war says what it wants to end it. Whoever's in your cells is the one who was taken, going by the year they were born. A beaten army on a coast runs along the beach. `tests/names.js`, `tests/battle.js`
+7. **One name, one blade.** Nobody new gets a name somebody else has, and a second copy of a named blade is given a name of its own (never a gift of yours). What this did to people you know was wrong, and is gone: see the recheck, below. A Halloran's nickname and who's in the cells: `tests/names.js`
 8. **Tournaments**: see `DECISIONS.md`. `tests/lists.js`
 9. **Words**: every line the review named, and what 24 whole lives read by machine turned up besides: "1 new ghouls", "They've come: .", "Wounded (NaN season)", "The yard has The at 88%", sentences starting with a small letter. Lines that came back word for word (the melee, a knighting, the ribbon, the sand) take turns. `tests/wording.js`
 10. **The family tree**: the edge is in shadow while there's more past it, and a button under it says who, or how many, and goes there. `tests/treeside.js`
@@ -72,7 +72,18 @@ Each has a test that failed first. Renzio's ten numbers.
 
 `truthcheck` looks for all of it now: people promised a place who vanish, shared names, one named blade in two hands, and the dead in cells, offices, keeps or marriages.
 
+## Found by the recheck (24 Dec 2026), and mended
+Each has a test that fails on `e76a74b`.
+1. **People he knew were renamed.** The game guessed who was one person from name, house and age, and guessed wrong when somebody's job changed. Everybody has one number for life now (`uid`), handed on with every job; nothing is guessed, and nobody known is ever renamed. The same change found more of the kind: a very old rule that gave a Pillar his house's surname at load, a lord who lost his battles in the cells, Pillars and rivals who lost or gained a year in Spring, somebody found alive who was "Dead" when you sent for them, and a jailed councillor who stayed lord of a keep. `tests/roles.js`, `tests/names.js`
+2. **One person in two places among the Pillars.** Every road there checks the number now, and an old save with somebody down twice gives the second seat back, says so, and keeps the higher record. `tests/roles.js`
+3. **The map** works out where names go once and keeps them until something on it changes. `tests/mapspeed.js`
+4. **A Pillar who comes back** has the weapon, rank, years and battles they left with. `tests/roles.js`
+5. **Aldwin Caddoc** has one title everywhere, and a squire's sender is bound to you by name. `tests/names.js`
+
+`truthcheck` looks for all of it (R, P, U and T), and opens the save again every eighth season. On `e76a74b` it finds both faults (881990 with `LORD=1`: one Pillar twice; 882003 and 883004 with `LORD=1`: "the Younger").
+
 ## Left alone, and why
+- Two people in an old save who have one name: they're both somebody, so they both keep it.
 - Years a lieutenant didn't age in an old save: nothing says how many, unless they came from a great house whose page has the year they were born.
 - Old Chronicle lines stay as they were written, right or wrong. Only their grammar is mended (a job's name where a place should be, "0 against 1,373").
 - What a house thinks of you and what its lord does are two numbers on purpose; both are labelled.

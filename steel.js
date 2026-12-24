@@ -32,7 +32,7 @@ const tally = (s, b, n) => { const L = page(s, b).by, f = n === B.heroName(s) ? 
 
 /* ================= whose it was ================= */
 const claim = s => { const b = P(s)[0], p = b && s.steel && s.steel.p[b]; return p && p.from && s.crown.blades[b].at === "you" && C.HOLDINGS[p.from.id] ? { b, f: p.from, c: p.ask } : null; };
-const kin = (s, f) => { const sur = first(String(f.lord).split(" ").slice(-1)[0]), g = f.lord.length % 2 ? "f" : "m"; return { sex: g, name: `${pick(s, C.NAMES[g])} ${sur}` }; };
+const kin = (s, f) => { const sur = first(String(f.lord).split(" ").slice(-1)[0]), g = f.lord.length % 2 ? "f" : "m"; return { sex: g, name: B.unlike(s, `${pick(s, C.NAMES[g])} ${sur}`, g) }; };
 ev({ id: "st_claim", wait: 1, valid: s => { const c = claim(s); return !!(c && c.c); }, title: s => `Whose ${bn(claim(s).b)} was`,
   text: s => { const { b, f, c } = claim(s), n = Math.max(1, Math.round((s.turn - f.at) / 4)), q = c.sex === "f" ? "she" : "he", rel = c.sex === "f" ? "father" : "uncle", yrs = n === 1 ? "a year" : `${n} years`;
     if (c.v === 1) return `The letter's come by three different carriers, and somebody's paid all of them. It's from ${c.name}, whose ${rel} was ${f.lord}.\n\nThere isn't any arguing in it. It's a list. It says that ${bn(b)} has a notch a hand's breadth from the point, on the left side, from a gatepost, and that the gatepost was ${c.sex === "f" ? "her" : "his"} fault. It says the grip was rewound with a bootlace one winter, and the bootlace may still be on it. It says where the second mark on the guard came from, and that ${q} was told never to say.\n\nYou go and look. The bootlace is still on it. ${c.name} is in the yard, it turns out. ${cap(q)} came with the letter, and has been too shy to say so.`;
