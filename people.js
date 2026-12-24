@@ -24,7 +24,7 @@ B.everyone = function (s) {
     for (const v of R.standouts || []) add("officer", 5, v, ck(v)); }
   for (const c of s.companies || []) { const mine = !B.ownCo || B.ownCo(c); add("captain", mine ? 3 : 6, c.captain, ck(c.captain || {}), { co: c.name }); for (const l of c.lts || []) add("lieutenant", mine ? 3 : 6, l, ck(l), { co: c.name }); for (const k of c.cands || []) add("would-be captain", 8, k, ck(k), { stranger: 1 }); }
   for (const w of K.wall || []) add("Pillar", 3, w, wk(w)); for (const w of K.wallC || []) { const y = B.waits && B.waits(w); add("would-be Pillar", y ? 5 : 8, w, wk(w), { stranger: y ? 0 : 1 }); }
-  for (const k in K.seats || {}) add("councillor", 3, K.seats[k], ["s:" + (K.seats[k] || {}).id, "k:" + (K.seats[k] || {}).sibId]); for (const k in K.cands || {}) for (const w of K.cands[k] || []) { const y = B.waits && B.waits(w); add("would-be councillor", y ? 5 : 8, w, ["s:" + w.id, "k:" + w.sibId, "c:" + (w.capId != null ? w.capId : w.ownId)], { stranger: y ? 0 : 1 }); }
+  for (const k in K.seats || {}) add("councillor", 3, K.seats[k], ["s:" + (K.seats[k] || {}).id, "k:" + (K.seats[k] || {}).sibId, "k:" + (K.seats[k] || {}).kin].concat((D.kids || []).concat(D.sibs || []).filter(x => x.seated === k && x.alive).map(x => "k:" + x.id))); for (const k in K.cands || {}) for (const w of K.cands[k] || []) { const y = B.waits && B.waits(w); add("would-be councillor", y ? 5 : 8, w, ["s:" + w.id, "k:" + w.sibId, "c:" + (w.capId != null ? w.capId : w.ownId)], { stranger: y ? 0 : 1 }); }
   for (const p of K.prisoners || []) add("prisoner", 4, p, "x:" + p.id); if (K.watch) add("watch commander", 3, K.watch.cmd);
   for (const a of I.agents || []) add("agent", 3, a, "a:" + a.id); for (const a of I.recruits || []) add("would-be agent", 8, a, "a:" + a.id, { stranger: 1 }); for (const m of I.matches || []) add("match", 8, m, "p:" + m.id, { stranger: 1 });
   for (const l of s.legends || []) if (l.alive && l.at !== "hero") add("legend", 4, l, ["l:" + l.id, "w:" + l.wallId]); for (const q of s.squires || []) if (!q.done && !q.dead) add("squire", 5, q, ["q:" + q.id]);
@@ -122,16 +122,17 @@ B.cells = function (s) {
 
 /* ================= nobody shares a name, and no two hands hold one named weapon =================
    New people are named so it can't happen; this is for what an old save already has, and for whatever slips past. The one you know keeps the name.
-   A stranger is simply somebody else; anybody you've dealt with keeps their own and is called the Younger or the Elder, and the Chronicle says so */
+   A stranger is simply somebody else; anybody you've dealt with keeps their own and is called the Younger or the Elder, and the Chronicle says so.
+   A child keeps the name you gave them, whoever else has it */
 const AGES = ["the Younger", "the Elder", "the Third"];
 function called(s, x, to) {   // a new name, everywhere the old one was kept
   const p = x.p, was = p.name, name = was.includes(",") ? was.replace(/^[^,]+/, to) : to, W = [p], K = s.court || {}; for (const w of (K.wall || []).concat(K.wallC || [], s.legends || [], s.squires || [])) if (w !== p && B.bareName(w.name) === B.bareName(was) && B.everyone(s).some(y => y.p === w && B.sameOne(x, y))) W.push(w);
   if (x.house && s.realm) for (const f of s.realm.fallen || []) if (f.h === x.house) for (const q of f.ppl || []) if (q.name === was && q.born === p.born) W.push(q);
-  for (const w of W) B.rename(w, w === p ? name : w.name.replace(B.bareName(was), B.bareName(to))); const pg = (K.book || []).find(b => !b.end && b.name === was && W.some(w => w.id === b.id)); if (pg) pg.name = name; if (s.crew && s.crew[bare(was)] && !B.everyone(s).some(y => bare(y.p.name) === bare(was) && y.r === 3)) { s.crew[bare(name)] = s.crew[bare(was)]; delete s.crew[bare(was)]; }
+  for (const w of W) B.rename(w, w === p ? name : w.name.replace(B.bareName(was), B.bareName(to))); for (const w of W) { const g = w.f && s.fam && s.fam.p[w.f]; if (g) g.n = w.name; } const pg = (K.book || []).find(b => !b.end && b.name === was && W.some(w => w.id === b.id)); if (pg) pg.name = name; if (s.crew && s.crew[bare(was)] && !B.everyone(s).some(y => bare(y.p.name) === bare(was) && y.r === 3)) { s.crew[bare(name)] = s.crew[bare(was)]; delete s.crew[bare(was)]; }
 }
 B.oneName = function (s, tell) {
   if (!s || !s.hero || !s.court) return []; const by = new Map(), out = []; for (const x of B.everyone(s)) { const n = B.bareName(x.full || x.p.name); if (!/ /.test(n)) continue; const G = by.get(n) || []; if (!G.length) by.set(n, G); G.push(x); }
-  for (const [n, G0] of by) { const G = G0.slice().sort((a, b) => a.r - b.r), kept = [G[0]]; for (const x of G.slice(1)) { if (kept.some(y => B.sameOne(x, y))) { kept.push(x); continue; }
+  for (const [n, G0] of by) { const G = G0.slice().sort((a, b) => (b.k === "child") - (a.k === "child") || a.r - b.r), kept = [G[0]]; for (const x of G.slice(1)) { if (x.k === "child" || kept.some(y => B.sameOne(x, y))) { kept.push(x); continue; }
     const was = x.p.name, plain = was.replace(/,.*$/, ""); let to = x.stranger ? B.unlike(s, plain, x.p.sex) : ""; const old = kept[0]; if (!to || to === plain) { const S = known(s), nick = C.NAMES.by.find(b => /^the /.test(b) && plain.endsWith(" " + b)), L = x.age != null && old.age != null && x.age > old.age ? [AGES[1], AGES[0], AGES[2]] : AGES; to = nick ? C.NAMES.by.filter(b => b !== nick && !/^of /.test(b)).map(b => plain.slice(0, -nick.length) + b).find(n => !S.has(B.bareName(n))) : L.map(a => `${plain} ${a}`).find(a => !S.has(B.bareName(a))) || `${plain} the Fourth`; }
     called(s, x, to); out.push({ k: x.k, was, to, st: x.stranger ? 1 : 0, by: old.k }); } }
   for (const o of out) if (!o.st) chron(s, `Two people answered to ${bare(o.was)}. The ${o.k} is called ${o.to} now.`);

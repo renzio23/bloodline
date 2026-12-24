@@ -70,7 +70,7 @@ function fertile(s) {
 }
 function newChild(s, o = {}) {
   const p = BL.spouse(s), sex = o.sex || (chance(s, 0.5) ? "f" : "m"), ps = p ? spouseStats(s, p) : null;
-  const pool = C.NAMES[sex].filter(n => n !== s.hero.name && !s.dyn.kids.some(k => k.name === n));
+  const near = new Set(s.dyn.kids.concat((s.dyn.sibs || []).filter(x => x.alive), (s.intr && s.intr.spouse) || []).map(k => k.name.split(" ")[0])), pool = C.NAMES[sex].filter(n => n !== s.hero.name && !near.has(n));   // v7.0.0: nor an aunt's
   const pot = {}; for (const k of C.STATS) pot[k] = clamp(Math.round(((s.hero.stats[k] + (ps ? ps[k] : 9)) / 2) * 0.75 + ri(s, 1, 5)), 3, 18);
   const traits = [];
   for (const t of s.hero.traits) if (C.TRAITS[t] && chance(s, 0.3) && traits.length < 2) traits.push(t);

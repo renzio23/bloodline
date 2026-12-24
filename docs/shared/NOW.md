@@ -17,7 +17,10 @@ since: 2026-12-23T10:37Z
 2. ~~The quiet pass~~ done.
 3. ~~The release candidate~~ done: 7.0.0, full gate clean, documents written.
 4. ~~The independent review~~ done (24 Dec 2026): not ready, close. Its report and Renzio's save are private; keep both out of here.
-5. **Fixing what it found, now** (Renzio, 24 Dec), each with a test that failed first. Done: people who were promised a place wait until you seat them (`court.js` `BL.waits`, `waitSeason`, `BL.sendAway`); no more one oath a season; a legend waiting for a seat isn't gone (`tests/waiting.js`). Also done: names on the map never touch (`tests/maplabels.js`), battle bars on one ruler (`tests/battlebars.js`), long pages tighten (`tests/length.js`). To do, in order: two people with one name, two with one weapon, lances for Hallorans; tournaments 24% of scenes, aim 10%; broken wording; the family tree's fourth child; `truthcheck` for all of that on 200 unseen lives; full gate; one-file build.
+5. **Fixing what it found, now** (Renzio, 24 Dec), each with a test that failed first. His ten numbers:
+   - Done: 1 to 3, promised people wait (`tests/waiting.js`); 4, names on the map (`tests/maplabels.js`); 5, battle bars (`tests/battlebars.js`); 6, long pages tighten (`tests/length.js`); 7, one name and one named blade each, a Halloran's nickname, who's in the cells, what a house at war wants, a forged blade's kind (`tests/names.js`), nobody runs across the sea (`tests/battle.js`).
+   - To do: 8, tournaments are 24% of scenes (goal 10%, or stop where it's right and say why); 9, broken wording and wrong facts, and the nephew line; 10, the family tree's fourth child.
+   - Then: `truthcheck` learns promised people vanishing, shared names, named blades, dead people in cells or offices, and runs on 200 lives with new seeds; phone suites; the full gate; HUNT.md; the one-file build.
 6. Then the reviewer checks the fixes, and Renzio's "push it" for this exact version. Nothing goes to `main` before both.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
