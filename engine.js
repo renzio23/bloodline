@@ -214,7 +214,7 @@ BL.newGame = function (o = {}) {
 /* ---------- pending stack ---------- */
 function push(s, p) { if (s.pending) s.stack.push(s.pending); s.pending = p; }
 function pop(s) { s.pending = s.stack.length ? s.stack.pop() : null; }
-function settle(s) { if (!s.pending && !s.dead) afterPending(s); }
+function settle(s) { if (!s.pending && !s.dead) afterPending(s); if (BL.tidy) BL.tidy(s); }   // v7.0.0: people.js, tidy
 BL.settle = settle;
 BL.skipScene = s => { if (s.pending) { pop(s); settle(s); } };   // v5.3.0: a scene that can't be drawn or answered is put away and the season goes on
 function afterPending(s) {

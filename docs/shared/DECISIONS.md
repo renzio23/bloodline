@@ -101,6 +101,9 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0): **who somebody is never comes from the name on the page** (`people.js`). Weapon, build, height and what's kept about them hang on the first name they had and move with them (`BL.carry`). New code that gives a person a new job calls it.
 - 23 Dec 2026 (7.0): a scene's price is paid in full or the button is refused with the reason. Losses and taxes say what they'll really take.
 - 23 Dec 2026 (7.0): councillors over 72 and officers over 64 go home, one in four a year, and say so (they'd never aged before). Renzio to look at.
+- 24 Dec 2026 (7.0, Renzio): **as many oaths in a season as there are seats and gold for.** The seat, the gold, renown, bond and a lord's opinion still count. Whoever agrees and has a seat free is sworn in at once.
+- 24 Dec 2026 (7.0): **tournaments stop at about a fifth of scenes, not a tenth.** Measured on equal lives they went from 26.5% to 19.5%, and from 4.9 screens each to 3.1. Every one left is a tournament somebody chose to go to, about one a year. Arriving and leaving are 13% by themselves, so a tenth would mean fewer tournaments, or one with nothing in it. No prize, chance or record changed.
+- 24 Dec 2026 (7.0): **two people never share a name.** The one you know best keeps it, a child always does, and anybody you've met who has to change is the Younger or the Elder, in the Chronicle.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.

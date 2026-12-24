@@ -1250,6 +1250,7 @@ function handle(a, d, el) {
     case "rpskip": window.BLM.skipReplay(d.id); window.BLM.startReplays(s, SET.motion); return;
     case "rpspeed": window.BLM.toggleSpeed(); return;
     case "life": V.lifeF = d.f; V.sheet = "life"; rerender(); { const b = document.querySelector(".sheet"); if (b) b.scrollTop = 0; } return;
+    case "treeside": treeGo(+d.d); return;
     case "famtree": V.sheet = null; V.tab = "chron"; (V.sec = V.sec || {}).chron = "tree"; V.treeAt = null; rerender(); window.scrollTo(0, 0); return;
     case "lastpick": V.lastP = V.lastP === d.k ? "" : d.k; rerender(); return;
     case "lastmore": V.lastMore = V.lastMore === d.k ? "" : d.k; rerender(); return;

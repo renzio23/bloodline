@@ -11,14 +11,25 @@ function famTreeBox(s) {
   for (const id of T.sib) { const n = by[id], b = T.n.filter(m => m.d === n.d && m.x < n.x).sort((p, q) => q.x - p.x)[0]; if (b) l.push(`M${b.x + W - 4} ${n.y + 14}L${n.x + 4} ${n.y + 14}`); }
   const lies = id => { const p = BL.famOf(s, id); return p && p.tomb ? ` tomb t${p.tomb.z}` : ""; }, card = (id, x, y, mate) => { const r = BL.famRow(s, id); return `<button class="fp${r.dead ? " dead" : ""}${r.ruled ? " rule" : ""}${r.now ? " now" : ""}${mate ? " mate" : ""}${lies(id)}" data-a="life" data-f="${id}" style="left:${x}px;top:${y}px" aria-label="${esc(r.name)}, ${esc(r.years)}${r.dead ? ", dead" : ""}"><b>${esc(famName(r.name))}</b><i>${esc(famYears(r))}</i></button>`; };
   const at = by[s.hero.f] || T.n.find(n => n.sp.includes(s.hero.f)) || T.n[0];
-  return `<div class="ftree" data-x="${at.x + W / 2}" data-y="${at.y + H}" tabindex="0" role="group" aria-label="The family tree"><div style="width:${T.w}px;height:${T.h}px">${T.rows.map(r => `<span class="fgen" style="top:${r.y + 12}px"><i>${["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"][r.g - 1] || r.g}</i></span>`).join("")}<svg width="${T.w}" height="${T.h}" aria-hidden="true"><path d="${l.join("")}"/></svg>${T.n.map(n => card(n.id, n.x, n.y) + n.sp.map((w, i) => card(w, n.x, n.y + H * (i + 1), 1)).join("")).join("")}</div></div>`;
+  return `<div class="ftwrap"><div class="ftree" data-x="${at.x + W / 2}" data-y="${at.y + H}" tabindex="0" role="group" aria-label="The family tree"><div style="width:${T.w}px;height:${T.h}px">${T.rows.map(r => `<span class="fgen" style="top:${r.y + 12}px"><i>${["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"][r.g - 1] || r.g}</i></span>`).join("")}<svg width="${T.w}" height="${T.h}" aria-hidden="true"><path d="${l.join("")}"/></svg>${T.n.map(n => card(n.id, n.x, n.y) + n.sp.map((w, i) => card(w, n.x, n.y + H * (i + 1), 1)).join("")).join("")}</div></div></div>`;
 }
 function treeCard(s) {
   if (!s.fam || BL.famIds(s).length < 3) return "";
-  return `<div class="card famcard" data-keep="1"><h2>${s.house ? `House ${esc(s.house.name)}` : "The family"}</h2>${famTreeBox(s)}<p class="tiny dim" style="margin:6px 0 0">Red for the living. Tap a name.</p></div>`;
+  return `<div class="card famcard" data-keep="1"><h2>${s.house ? `House ${esc(s.house.name)}` : "The family"}</h2>${famTreeBox(s)}<div class="ftside"><button class="chip" data-a="treeside" data-d="-1" hidden></button><p class="tiny dim">Red for the living. Tap a name.</p><button class="chip" data-a="treeside" data-d="1" hidden></button></div></div>`;
 }
 // opened on whoever rules now, unless you'd moved it
-function seatTree() { const b = document.querySelector(".ftree"); if (!b || b.dataset.set) return; b.dataset.set = 1; const p = V.treeAt; b.scrollLeft = p ? p[0] : +b.dataset.x - b.clientWidth / 2; b.scrollTop = p ? p[1] : +b.dataset.y - b.clientHeight / 2; b.addEventListener("scroll", () => { V.treeAt = [b.scrollLeft, b.scrollTop]; }, { passive: true }); }
+function seatTree() {
+  const b = document.querySelector(".ftree"); if (!b || b.dataset.set) return; b.dataset.set = 1; const p = V.treeAt; b.scrollLeft = p ? p[0] : +b.dataset.x - b.clientWidth / 2; b.scrollTop = p ? p[1] : +b.dataset.y - b.clientHeight / 2; treeSides(b);
+  b.addEventListener("scroll", () => { V.treeAt = [b.scrollLeft, b.scrollTop]; treeSides(b); }, { passive: true }); }
+/* v7.0.0 (the review: the fourth child was cut off, and nothing said there was one): the edge of the page is in shadow while there's more past it, and
+   under the tree it says who, or how many. A tap goes there */
+function treeOut(b, side) { const L = b.scrollLeft, R = L + b.clientWidth; return [...b.querySelectorAll(".fp")].filter(f => side < 0 ? f.offsetLeft + f.offsetWidth * 0.35 < L : f.offsetLeft + f.offsetWidth * 0.65 > R); }
+function treeSides(b) {
+  const w = b.parentNode, C2 = w.parentNode; for (const side of [-1, 1]) { const O = treeOut(b, side), q = C2.querySelector(`[data-a="treeside"][data-d="${side}"]`), n = O.length; w.classList.toggle(side < 0 ? "ml" : "mr", n > 0); if (!q) continue;
+    const who = n === 1 ? O[0].querySelector("b").textContent : `${n} more`, t = !n ? "" : side < 0 ? `‹ ${who}` : `${who} ›`; if (q.textContent !== t) { q.textContent = t; q.hidden = !n; if (n) q.setAttribute("aria-label", `${who}, to the ${side < 0 ? "left" : "right"}`); } }
+  w.classList.toggle("mt", b.scrollTop > 12); w.classList.toggle("mb", b.scrollTop + b.clientHeight < b.scrollHeight - 12); }
+// to the nearest one you can't see, and as many after as fit
+function treeGo(side) { const b = document.querySelector(".ftree"); if (!b) return; const O = treeOut(b, side); if (!O.length) return; const f = O.sort((x, y) => side * (x.offsetLeft - y.offsetLeft))[0], far = side < 0 ? f.offsetLeft + f.offsetWidth + 10 - b.clientWidth : f.offsetLeft - 10, x = side < 0 ? Math.max(0, far) : Math.min(b.scrollWidth - b.clientWidth, far); b.scrollTo({ left: x, behavior: SET.motion ? "smooth" : "auto" }); }
 /* one life: who they were in a sentence, what they left, and the rest folded under it */
 function sheetLife(s) {
   const id = V.lifeF, p = BL.famPage(s, id); if (!p) return `<h2>Not recorded</h2><button class="btn center" data-a="close"><b>Back</b></button>`;

@@ -47,6 +47,7 @@ B.speaker = (s, h) => {
   const q = F.sort((a, b) => (O.indexOf(a.role) + 9) % 9 - (O.indexOf(b.role) + 9) % 9 || a.born - b.born)[0], st = (W.staff || {}).steward; return q || (st ? { name: st.name, sex: st.sex, born: st.born, steward: 1 } : p);
 };
 B.houseVoice = (s, h) => { const st = B.houseStand(s, h); return st === "free" || st === "sworn"; };
+B.houseEnded = (s, h) => { const F = R(s) && R(s).houses[h] && R(s).houses[h].fam || []; return !C.HOUSES[h] || F.length > 0 && F.every(f => f.dead) && !B.houseHoldings(s, h).length; };   // v7.0.0: nobody left to go back to
 B.houseSworn = (s, h) => B.houseStand(s, h) === "sworn";
 B.voices = s => !R(s) ? [] : Object.keys(C.HOUSES).filter(h => B.houseVoice(s, h));
 B.houseKeeps = (s, h) => { const out = R(s) ? B.houseHoldings(s, h) : []; return out.length ? out : B.kneltKeeps(s, h); };

@@ -8,6 +8,7 @@ Renzio, 23 Dec 2026, from five minutes as king on a save carried through several
 - [x] 3. **The Red Spear vanished after an offered seat.** In `legend_free` a refusal (about 1 in 5) is easy to miss and permanent. Make the outcome unmistakable and recorded. A legend who accepts mustn't retire the next season, or be said to have served "years" when he hasn't.
 - [x] 4. **Legends still the King's Crownguard after you're crowned.** `kw_kneel` comes 1 to 4 seasons late and `changeSeason` skips it if `kc.house` was never set. Settle it at the coronation, and once for old saves.
 - [x] 5. **The Red Spear carries a sword.** `newLegend` sets `l.spear`, `BL.armsOf` ignores it and hashes the name; `joinWall` puts the epithet in the name, so the weapon changes again. Store a legend's weapon once and carry it through every role: legend, free, Pillar, duel, battle champion, tournament, gift, death. It agrees with the epithet, the deed, the spear mark and how they fight: every named legend, every generated epithet.
+  *(This was ticked too early. It was mended for a legend among your Pillars and not for one still waiting for a seat, or marked as gone. The independent review found it in a real save. Mended 24 Dec, below.)*
 
 ## Hunt by kind
 A. Stale world: after a crowning, abdication, succession, marriage, death, a house falling or a keep changing hands, every page, title, office, oath and scene agrees.
@@ -54,8 +55,24 @@ H. An offer's promised result happens.
 - A king's children, or his fifteen companies, were a bare heading on their own page, because the biggest card always folded first. What a page is about folds last now, shows what fits, and says how many more. The heir is always among them.
 - The family page named the heir your law would choose, even when you'd named somebody else. It says both.
 
+## Found by the independent review (24 Dec 2026), and mended
+Each has a test that failed first. Renzio's ten numbers.
+1. **People promised a place vanished in Spring.** `refreshCands` threw the whole waiting list away every year. Now only strangers go. Anybody who said yes, or was put forward, waits until they're seated, sent away (a button), or leave for a reason that's said and in the Chronicle. The other lists that turn over with the seasons (recruits, matches, adventurers, would-be captains, the watch) only ever hold strangers, or already say who went. `tests/waiting.js`
+2. **One oath a season** is gone (Renzio's decision), from the rule, the buttons, the hints, the Codex and the tests. Whoever says yes and has a free seat is sworn in there and then. If something stops it, that scene says what. `tests/waiting.js`
+3. **The Red Spear on the waiting list**: a legend who is waiting counts as alive and yours, with the weapon the name says; the Chronicle says he agreed.
+4. **Water names over place names**: rivers and seas give way to every keep's name, at every zoom, on four widths. `tests/maplabels.js`
+5. **Battle bars** share one scale whatever the names. `tests/battlebars.js`
+6. **Long pages**: a page or pop-up over a screen and a half closes up its spacing first; nothing is hidden and no type shrinks. `tests/length.js`
+7. **One name, one blade.** Nobody alive that you can meet shares a name, on the first morning, every season and when an old save opens. The one you know best keeps it; a stranger simply gets another; anybody you've dealt with becomes the Younger or the Elder, and the Chronicle says so. A child always keeps the name you gave. A second copy of a named blade is given a name of its own, and a gift of yours is never the one changed. A Halloran is never the Red Lance or the Red Spear (an existing one becomes the Red Blade). A house at war says what it wants to end it. Whoever's in your cells is the one who was taken, going by the year they were born. A beaten army on a coast runs along the beach. `tests/names.js`, `tests/battle.js`
+8. **Tournaments**: see `DECISIONS.md`. `tests/lists.js`
+9. **Words**: every line the review named, and what 24 whole lives read by machine turned up besides: "1 new ghouls", "They've come: .", "Wounded (NaN season)", "The yard has The at 88%", sentences starting with a small letter. Lines that came back word for word (the melee, a knighting, the ribbon, the sand) take turns. `tests/wording.js`
+10. **The family tree**: the edge is in shadow while there's more past it, and a button under it says who, or how many, and goes there. `tests/treeside.js`
+
+**What the new checks turned up themselves**, over some 300 new lives: two people sharing a name on a life's first morning; doubles when a season stopped for a scene and went on from there; a Pillar's blade renamed because a stranger turned up with the same one (whoever had it first keeps it now); an officer waiting for a seat with two different blades; a new lieutenant with a dead legend's name; and a great house, dead to the last child, that went on with its old war and took a keep six seasons later. All in `tests/names.js`.
+
+`truthcheck` looks for all of it now: people promised a place who vanish, shared names, one named blade in two hands, and the dead in cells, offices, keeps or marriages.
+
 ## Left alone, and why
-- Two people who already share a name in an old save: nothing in the save says which should change.
 - Years a lieutenant didn't age in an old save: nothing says how many.
 - Old Chronicle lines stay as they were written, right or wrong. Only their grammar is mended (a job's name where a place should be, "0 against 1,373").
 - What a house thinks of you and what its lord does are two numbers on purpose; both are labelled.

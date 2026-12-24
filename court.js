@@ -119,7 +119,7 @@ BL.sendAway = function (s, id, seat) {
   if (seat) K.cands[seat] = L.filter(x => x !== w); else K.wallC = L.filter(x => x !== w); unlegend(s, w); const x = w.sibId != null && BL.sibById && BL.sibById(s, w.sibId); if (x) delete x.knighted;
   chron(s, `Told ${w.name} not to wait for ${seat ? `the ${BL.seatName(s, seat)}'s chair` : "a seat among the Pillars"}.`); return `You tell ${w.name} not to wait. ${w.sex === "f" ? "She" : "He"} thanks you for saying so, and goes.`;
 };
-BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
+BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); if (BL.tidy) BL.tidy(s); };
 // v1.3.8: a captain who reaches B with the sword shows up among the candidates straight away, not next spring
 // v3.2.5: a candidate who is your captain is read from the captain (sword, command, age), never a stale copy
 const capLive = (s, w) => { if (!w || !w.capId) return; const co = s.companies.find(c => c.captain && c.captain.id === w.capId); if (!co) return; const k = co.captain; if (k.sword != null) w.sword = k.sword; if (k.skill != null) w.skill = k.skill; if (k.age) w.age = k.age; if (k.name) w.name = k.name; BL.carry(k, w); };
