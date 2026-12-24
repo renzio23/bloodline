@@ -52,7 +52,7 @@ B.keptOf = (s, h, name) => list(s).find(c => c.h === h && c.name === name) || nu
 /* ================= what they can become ================= */
 const swordOf = (s, c) => Object.assign(B.newCaptain(s, { traits: 0, bond: Math.max(40, heart(c)), skill: 3 + (c.born % 3) }), { name: c.name, sex: c.sex, age: age(s, c), sword: 2, from: "your own hall" }, B.carry(c, {}));
 function toSquire(s, c) {
-  const q = { id: (s.sqN = (s.sqN || 0) + 1), name: c.name, sex: c.sex, born: c.born, rank: 0.3, habits: [], knight: null, deed: 0, from: "house:" + c.h, heir: (kinOf(s, c) || {}).role === "heir", ward: 1, kept: 1 };
+  const q = { id: (s.sqN = (s.sqN || 0) + 1), name: c.name, sex: c.sex, born: c.born, rank: 0.3, habits: [], knight: null, deed: 0, from: "house:" + c.h, heir: (kinOf(s, c) || {}).role === "heir", ward: 1, kept: 1 }; if (kinOf(s, c)) B.link(s, kinOf(s, c), q);
   B.sqTalent(s, q); (s.squires = s.squires || []).push(q); c.sq = q.id;
 }
 const deskFor = s => ["treasurer", "scholar", "spymaster", "hand"].filter(k => B.seatsFor(s).includes(k)).sort((a, b) => !!s.court.seats[a] - !!s.court.seats[b])[0] || null;

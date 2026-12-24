@@ -228,7 +228,7 @@ function poolSeed(s) {
   const order = C.LEGENDS.slice().sort((a, b) => ((F[b.id] || {}).status ? 1 : 0) - ((F[a.id] || {}).status ? 1 : 0) || ri(s, -1, 1));
   for (const t of order) {
     const st = F[t.id] || {}; if (st.status === "dead") continue;
-    const f = t.from || "house", l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - (AGE0[t.id] || 30), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0,
+    const f = t.from || "house", l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: (s.chronicle || []).some(c => c && String(c.t || c).includes(t.name)) || st.status ? t.name : BL.unlike(s, t.name, t.sex), sex: t.sex, born: s.year - (AGE0[t.id] || 30), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0,
       at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99, askT: st.askT, duelT: st.duelT, wins: st.wins, won: st.won }; BL.legendKit(s, l); if (f === "house" && C.HOUSES[t.house] && !BL.houseHoldings(s, t.house).length) l.at = "free";   // v7.0.0: nobody serves a house with no hall
     if (st.status === "yours") { const w = K && K.wall.find(x => x.legend === t.id); if (!w) continue; l.at = "you"; l.wallId = w.id; w.poolId = l.id; l.born = s.year - (w.age || AGE0[t.id] || 35); }
     else { const w = K && K.wallC.find(x => x.legend === t.id); if (w) w.poolId = l.id; }
@@ -246,7 +246,7 @@ function tmplNext(s) {   // one of the named ten not yet seen in this realm (and
   const P = pool(s), F = BD(s).leg || {};
   const T = C.LEGENDS.filter(t => !P.some(l => l.key === t.id) && (F[t.id] || {}).status !== "dead" && ((t.from || "house") !== "house" || (C.HOUSES[t.house] && s.realm.hold[C.HOUSES[t.house].seat] && s.realm.hold[C.HOUSES[t.house].seat].liege === t.house)) && (!t.hold || s.realm.hold[t.hold]));
   if (!T.length) return null; const t = pick(s, T), f = t.from || "house";
-  const l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: t.name, sex: t.sex, born: s.year - ri(s, 22, 32), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0, at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99 }; BL.legendKit(s, l);
+  const l = { id: (s.legendN = (s.legendN || 0) + 1), key: t.id, name: BL.unlike(s, t.name, t.sex), sex: t.sex, born: s.year - ri(s, 22, 32), sword: t.sword, skill: t.skill, con: t.con, flaw: t.flaw, epithet: t.title, deed: "", desc: t.desc, banner: t.banner, hp: t.hp, atk: t.atk, def: t.def, spear: t.id === "lance" ? 1 : 0, at: f === "house" ? `h:${t.house}` : f === "minor" ? `m:${t.hold}` : "hedge", alive: 1, courted: -99 }; BL.legendKit(s, l);
   P.push(l); if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}. ${BL.legendOrigin(s, l).line}.`); return l;
 }
 function genLegend(s, toKing) {
