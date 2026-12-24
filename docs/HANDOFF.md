@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.0.0 • Painted (release candidate, 23 Dec 2026; not released)
+## v7.0.0 • Painted (released 24 Dec 2026)
 Pictures painted by the game itself, from the record and nothing else; a family that is remembered; and a pass over every word and page. Progress by part: `docs/shared/PROGRESS.md`. Decisions: `docs/shared/DECISIONS.md`, "7.0". Save schema stays at 2: old saves load and carry on, and a life saved by 7.0 opens in 6.0.0. Prices, incomes and odds unchanged.
 **What you see**
 - The realm map is painted country at four zooms: the season, wars, the Gloam and great works are on it, and any place can be stood in. No keep, border or road moved (`atlas.js`, `art-land.js`, `geo.js`, `marks.js`).

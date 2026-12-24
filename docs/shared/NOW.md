@@ -5,28 +5,23 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v6.0.0** (`main`; Renzio said "Push it", 23 Dec 2026; that covers 6.0.0 and nothing later). Save schema 2.
+**Live game: v7.0.0** (`main` at `d16989e`; Renzio said "Push it" for exactly that, 24 Dec 2026; it covers 7.0.0 and nothing later). Before it: v6.0.0, `6de94db`. Save schema 2, and a life saved by 7.0 opens in 6.0.0.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**7.0 is under way** (Renzio, 23 Dec 2026: the whole of it, milestone after milestone, without waiting; milestones by plain name in `PROGRESS.md`). His brief is private: never quote it, name its files or add its pictures here. A session without it asks him for it.
-1. ~~Ceremonies and sound~~ done.
-2. ~~The quiet pass~~ done.
-3. ~~The release candidate~~ done: 7.0.0, full gate clean, documents written.
-4. ~~The independent review~~ done (24 Dec 2026): not ready, close. Its report and Renzio's save are private; keep both out of here.
-5. ~~Fixing what it found~~ done (24 Dec 2026), each bug with a test that failed first. His ten numbers:
-   - Done: 1 to 3, promised people wait (`tests/waiting.js`); 4, names on the map (`tests/maplabels.js`); 5, battle bars (`tests/battlebars.js`); 6, long pages tighten (`tests/length.js`); 7, one name and one named blade each, a Halloran's nickname, who's in the cells, what a house at war wants, a forged blade's kind (`tests/names.js`), nobody runs across the sea (`tests/battle.js`).
-   - Done too: 8, tournaments (`tests/lists.js`): a short way in, asked once whether it's yearly; 4.9 screens each to 3.1, 26.5% of scenes to 19.5% in equal lives. Every one is a tournament the bot chose to go to, about one a year; coming and going alone is 13%, so 10% would need fewer tournaments. Stopped there. 9, wording and wrong facts (`tests/wording.js`), and lines that came back word for word.
-   - Done too: 10, the family tree (`tests/treeside.js`). `truthcheck` looks for vanished promises, shared names, doubled blades and the dead in office. HUNT.md and DECISIONS.md are written.
-   - The game's code is final at `8786dd0`; what came after is the gate's running order and these notes.
-6. ~~The recheck~~ done (24 Dec 2026): it said not ready, two faults. Renzio asked for one last small round: causes only, nothing added. His five:
-   - 1, nobody he knows is ever renamed: one lasting number a person (`uid`, `people.js`) through every job; only a true stranger gets another name, and whoever is new never comes with a name that's taken. 2, nobody twice among the Pillars or their candidates (`tests/roles.js`, `tests/names.js`).
-   - 3, the map keeps its names until something on it changes (`tests/mapspeed.js`). 4, a Pillar who comes back has their own weapon. 5, Aldwin Caddoc is one thing everywhere; a squire Lady Agnes sends is bound to her.
-   - `truthcheck` finds both faults on the version the reviewer had, and none now.
-7. **Next: the reviewer checks those five, then Renzio's "push it" for this exact version.** Nothing goes to `main` before both.
+**Nothing is under way.** 7.0.0 is out: built, reviewed by a session that built none of it, and released on Renzio's word. The next task is his to give.
+
+**Written down for 7.0.1, not started (Renzio, 24 Dec 2026: record these, don't begin them):**
+1. The throne page says "Take Kingsreach" when he already holds it, and "Not yet" should say when the offer comes back.
+2. A king who was executed is still marked as head of his house, and the Chronicle can say he was both executed and fled.
+3. If he loses Kingsreach while the throne is empty, nobody else ever claims it.
+4. Ages can be a year apart between pages, or after reloading in Spring.
+
+Each gets a test that fails first. No release without his "push it" for that exact version.
+His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).

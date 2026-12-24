@@ -8,7 +8,7 @@
 - [x] **5.2.0**: next season in the Treasury, rent works priced by the town, grant terms, the book of debts, great works and hall customs. Full gate and `tests/upgrade.js` (5.1.1 to 5.2.0) passed.
 - [x] **5.3.0 to 5.6.0**: released together as 5.6.0 (`72a8d24`), 22 Dec 2026.
 
-## 7.0 (started 23 Dec 2026)
+## 7.0 (released as 7.0.0, 24 Dec 2026)
 - [x] Ground: 6.0 reviewed by a session that built none of it, its findings mended, the numbers to beat written down (`BASELINE7.md`).
 - [x] The family record (`family.js`): everybody once, for good; old saves filled in only from what they hold. A brother or sister may inherit (`BL.nextInLine`).
 - [x] The painter: brushes, a service with short steps, a cache and a way back, the Pictures setting (`tests/painter.js`).
@@ -19,8 +19,9 @@
 - [x] Ceremonies and sound: nine moments of a life painted from its own facts, the whole page the first time and a strip after, one tap and never a timer; the sound of a place, made in the browser, a few seconds at a time (`moments.js`, `art-rites.js`, `ui-rites.js`, `tests/moments.js`, `tests/ceremony.js`).
 - [x] The quiet pass: the consistency hunt and its checker (`HUNT.md`, `tests/truth.js`, `tools/truthcheck.js`), scenes that wait in the report (`tests/quiet.js`), three lines that open what they're about, more tellings, every page of every save in a screen and a half (`tests/length.js`), finger room, painted menu, first and last pages (`tests/polish.js`), the look of the same thing (`VISUAL_SPEC.md`).
 - [x] Release candidate: full gate clean, upgrade from the live 6.0.0, documents
-- [ ] Independent review by somebody who built none of 7.0
-- [ ] Renzio says "push it"
+- [x] Independent review by somebody who built none of 7.0, and what it found is mended (`HUNT.md`)
+- [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
+- [ ] 7.0.1: four things written down in `NOW.md`, not started
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).
