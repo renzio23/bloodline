@@ -12,7 +12,9 @@ since: 2026-12-23T10:37Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 ## Exact next task
-**7.0.1 is done and waits for his word. Next is 7.5, illustrated armies: how a battle looks, nothing else.** 7.0.1 is its own checkpoint, so it can go out without any of 7.5. The four repairs, all in `tests/repairs.js` (11 of its 13 checks fail on 7.0.0):
+**7.5.0, illustrated armies, is built and in here: how a battle looks, nothing else.** Left: its phone tests and speed with nothing else running, `talecheck`, `truthcheck` (`sh tools/gate.sh talecheck` does all of it), then the one-file build and a short report with pictures. Its pieces are listed at the top of `docs/HANDOFF.md`, its rules in `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
+
+**7.0.1 is done and waits for his word.** 7.0.1 is its own checkpoint, so it can go out without any of 7.5. The four repairs, all in `tests/repairs.js` (11 of its 13 checks fail on 7.0.0):
 1. The throne page never says "Take Kingsreach" to somebody who has it, and "Not yet" says when they'll ask again (`throneNext` in ui-realm.js; `offerAt` now holds for the acclamation and the marriage road too).
 2. What was done with a king at his gate, or in the cells, is the only thing that happened to him: his family page is marked by name, before anything else (`fallenFamily`), and nobody dead heads a house. A king who only lost his city isn't buried by the clerks (`BL.castDown`).
 3. An empty throne (`emptyThrone` in crown.js): a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, his own claim open. Nobody is asked while Kingsreach is his. A king driven out is the first to ask.

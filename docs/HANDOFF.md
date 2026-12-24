@@ -2,6 +2,15 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.5.0 • Illustrated armies (built 25 Dec 2026, not released)
+How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1's (lives compared season by season).
+- **Painted soldiers** in place of blocks, in every battle and on every kind of ground. A dozen men are a dozen figures; 100,000 are rank behind rank to the edge of the field. Both armies are drawn to one scale, so a hopeless fight looks hopeless and an overwhelming one overwhelming.
+- **Real colours, real banners.** Your men wear yours, allies and sworn lords' men their own, enemy houses theirs; levies wear a sash, raiders whatever they have. Two armies that would look alike are told apart, for colour-blind eyes too, and each formation has a quiet edge underfoot. Tap a banner to hear whose it is.
+- **You, your Pillars, your captains and their commander** stand out, with the weapon they really carry. Tap to hear who. If the record says somebody fell, was hurt or fought a duel, you see it.
+- **Powers** show when you use them: fire that grows with your rank, the Wraith Host, the raised dead climbing out, every creature its own shape.
+- **New files:** `field.js` (what the record keeps), `art-men.js` (one painted man, beast or horror), `art-army.js` (crowds), `art-coats.js` (colours, banners), `art-powers.js` (heroes and powers). The painting only loads when a battle is shown.
+- `tests/field.js` 18, `tests/coats.js` 13, `tests/armies.js` (phone). Save schema stays at 2.
+
 ## v7.0.1 • Four small repairs (built 24 Dec 2026, not released)
 - **The throne page** never says "Take Kingsreach" to somebody who has it. "Not yet" and "Refuse it, for now" say when they'll ask again, on the button, in the answer and on the page, and that's when they do.
 - **A king put to death** is dead on every page, by name, and the Chronicle says one thing about him. One who only lost his city lives on as a lord; the clerks used to bury him the season after.

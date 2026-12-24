@@ -116,3 +116,9 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 ## 7.0.1 (24 Dec 2026)
 - An empty throne waits a year before anybody asks for it and another before they march, so there's always a year with a name and a date in it. While Kingsreach is Renzio's nobody else is asked. Whoever held it once may press a claim when the war comes.
 - Somebody whose birthday isn't known is a year older when Spring is over (`BL.ageNow`), everywhere. New code asks that, never `s.year - born`.
+
+## 7.5 (25 Dec 2026)
+- Renzio chose painted realism for battles and took back "my side blue, theirs red" for clothes and flags: real house colours and arms everywhere, blue and red only for names, bars and the edge under each formation.
+- A house without arms in the game's data (22 of the 24 minor ones) gets none. Its men wear plain clothes with your sash and march under your banner.
+- A company's own standard has no recorded design, so it's your banner with a gold edge and a gilded finial.
+- What a battle's picture needs is written as it's fought (`there`, `arts`, `coats` in the record). An old battle shows less; nothing is guessed. `coats` keeps your banner as it was that day.
