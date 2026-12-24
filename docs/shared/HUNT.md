@@ -79,7 +79,7 @@ Each has a test that fails on `e76a74b`.
 3. **The map** works out where names go once and keeps them until something on it changes. `tests/mapspeed.js`
 4. **A Pillar who comes back** has the weapon, rank, years and battles they left with. `tests/roles.js`
 5. **Aldwin Caddoc** has one title everywhere, and a squire's sender is bound to you by name. `tests/names.js`
-6. **Found by the wider run, same kinds:** a town's eldest, a smith, a merchant who hires you, an heir the crown names and a challenger could each come with a name you knew; a house's head in your cells, and one of a house in a keep you gave back, each counted as two people; a spymaster who left wasn't in the Chronicle; the Quiet Blade once had a morningstar. `tests/names.js`
+6. **Found by the wider run, same kinds:** a town's eldest, a smith, a merchant who hires you, an heir the crown names and a challenger could each come with a name you knew; a house's head in your cells, and one of a house in a keep you gave back, each counted as two people; a spymaster who left wasn't in the Chronicle; the Quiet Blade once had a morningstar. Then every place in the code that makes up a person's name was read, and the rest of them mended: the three men who step forward for captain, captains and knights for hire, a keep's first lord when he lives elsewhere now, claimants, and whoever stands in your court. `tests/names.js`, `tests/region.js`
 
 `truthcheck` looks for all of it (R, P, U and T), and opens the save again every eighth season. On `e76a74b` it finds both faults (881990 with `LORD=1`: one Pillar twice; 882003 and 883004 with `LORD=1`: "the Younger").
 

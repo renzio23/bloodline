@@ -247,7 +247,7 @@ B.claimTargets = function (s) {
   return Object.keys(R.hold).filter(id => { const r = R.hold[id]; return HD(id) && !HD(id).seat && r.lord && C.HOUSES[r.liege] && near.has(HD(id).prov) && !r.lord.owes && !B.risingAt(s, id) && !B.isFallen(s, id) && !(s.siege && s.siege.target === id) && (r.lord.heirOf || (r.lord.opL != null && r.lord.opL < 50)); })
     .map(id => { const L = R.hold[id].lord, z = hash(L.name + id), sex = z % 4 ? "m" : "f", nm = C.NAMES[sex][z % C.NAMES[sex].length], sur = L.house || L.name.split(" ").pop();
       return { id, name: `${sex === "f" ? "Dame" : "Ser"} ${nm} ${sur}`, sex, rel: L.heirOf ? `passed over when ${L.heirOf} died` : `${L.name}'s own ${sex === "f" ? "sister" : "brother"}, and ashamed of ${him(L)}`, cost: Math.round((250 + R.hold[id].levy * 0.12 + B.steadyRent(s, id) * 2.5) / 10) * 10 }; })
-    .filter(c => !R.hold[c.id].lord.name.includes(c.name.split(" ")[1])).sort((a, b) => a.cost - b.cost).slice(0, 4);
+    .filter(c => !R.hold[c.id].lord.name.includes(c.name.split(" ")[1])).sort((a, b) => a.cost - b.cost).slice(0, 4).map(c => ({ ...c, name: B.unlike(s, c.name, c.sex) }));
 };
 B.claimOdds = (s, id, term) => { const r = s.realm.hold[id], L = r && r.lord; if (!L) return 0; const h = r.liege; return clamp(0.42 + (L.opL != null && L.opL < 35 ? 0.12 : 0) + (s.realm.houses[h] && s.realm.houses[h].war ? 0.12 : 0) + (B.prosOf(s, id) < 40 ? 0.08 : 0) + (term === "friend" ? 0.1 : 0) - Math.min(0.15, B.houseStrength(s, h) / 500000), 0.1, 0.8); };
 B.claimWhy = s => s.turn - (peek(s).claimed ?? -99) < 8 ? "One claimant every two years, or the realm will see your hand in all of it." : "";

@@ -119,7 +119,7 @@ const TR = {
   ford: { t: "Carts go into the river and don't come out", line: "Four this year" },
   boy: { t: "A nephew who can't come home", line: "He lost at cards to the wrong people" }
 };
-const solve = (s, k, w, t) => { const z = Z(s); if (!z.tr.done.includes(k)) z.tr.done.push(k); delete z.tr.k; if (w) word(s, "tr_" + k, w, t); }, clerk = s => { const z = Z(s).tr; if (!z.nm) z.nm = `${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`; return z.nm; };
+const solve = (s, k, w, t) => { const z = Z(s); if (!z.tr.done.includes(k)) z.tr.done.push(k); delete z.tr.k; if (w) word(s, "tr_" + k, w, t); }, clerk = s => { const z = Z(s).tr; if (!z.nm) z.nm = B.unlike(s, `${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"); return z.nm; };
 const nextTr = s => { const z = Z0(s).tr; return z.k || Object.keys(TR).find(k => !z.done.includes(k)); };
 ev({ id: "land_books", valid: s => B.landOpen(s), title: "The rents come up short",
   text: s => { Z(s).tr.k = "books"; return `${B.home(s).patronShort} is polite about it, which is how you know it's bad. The rents come up short every quarter, by the same amount, and have for four years. {He}'s got a steward, ${clerk(s)}, twenty-two years in the place, who taught {him} to swim. {He}'d rather it wasn't ${clerk(s)}. {He}'d rather somebody else found out.`; },
@@ -169,7 +169,7 @@ ev({ id: "land_beast2", title: "It has to have been somebody", text: "It's lying
     { t: "Go home", hint: "Nobody will ever know. The pass is open all the same.", go: s => { Z(s).beast = 1; if (rider(s)) { s.night.legend = clamp(s.night.legend + 6, 0, 100); s.night.creed = clamp(s.night.creed + 5, -100, 100); } return `A pedlar finds it. By noon he's fought it. By the end of the week ${rider(s) ? `it was ${s.night.name}, and the pedlar held the horse` : "it was a landslide, and the pedlar was very nearly under it"}. Salt goes down either way.`; } }] });
 
 /* ---------- what he owes ---------- */
-const lender = s => { const z = Z(s); if (!z.lend) z.lend = `${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`; return z.lend; }, half = Math.round(C.LAND.note / 2);
+const lender = s => { const z = Z(s); if (!z.lend) z.lend = B.unlike(s, `${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"); return z.lend; }, half = Math.round(C.LAND.note / 2);
 ev({ id: "land_debt", valid: s => B.landOpen(s), title: "What {he} owes", text: s => `${lender(s)}, who lends money in {town}, would like you to know that he's worried about {patronShort}. He's so worried that he tells you the sum. It's from the war before last: ${fmt(C.LAND.note)} gold, and {he}'s paid the interest every year and never got near the rest. He'd sell you the paper. He'd be sorry to see it go.`,
   choices: s => [
     { t: "Buy it", hint: `${fmt(C.LAND.note)} gold. Then {patronShort} owes you instead.`, req: gold(C.LAND.note), go: s2 => { spend(s2); pay(s2, C.LAND.note); then(s2, "land_note"); return "He counts it twice, and is sorry to see the paper go for about as long as it takes to say so."; } },
