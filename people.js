@@ -138,8 +138,8 @@ B.proven = function (s) {
 };
 /* One seat, one Pillar (the recheck: a veteran who'd put himself forward was sent to lead a company, and in Spring he was on the list twice). Two entries
    with one number are one person: whoever's sworn stays, and whatever the other one had is theirs */
-const keysOf = w => [["u", w.uid], ["c", w.capId], ["c", w.ownId], ["q", w.sqId], ["k", w.sibId], ["l", w.poolId]].filter(x => x[1] != null).map(x => x.join(":"));
-const twins = (a, b) => { const A = keysOf(a); return keysOf(b).some(k => A.includes(k)) || !!a.nk && a.nk === b.nk && a.sex === b.sex && a.age === b.age && a.cm === b.cm && a.build === b.build && !!a.arms && !!b.arms && a.arms.kind === b.arms.kind && a.arms.name === b.arms.name; };
+const keysOf = w => [["w", w.id], ["u", w.uid], ["c", w.capId], ["c", w.ownId], ["q", w.sqId], ["k", w.sibId], ["l", w.poolId]].filter(x => x[1] != null).map(x => x.join(":"));
+const twins = (a, b) => { const A = keysOf(a); return keysOf(b).some(k => A.includes(k)); };
 B.onePlace = function (s) {
   const K = s.court; if (!K || !K.wall || !K.wallC) return; const L = K.wall.concat(K.wallC), kept = [];
   for (const w of L) { const a = kept.find(a => twins(a, w)); if (!a) { kept.push(w); continue; } const sworn = K.wall.includes(w);
@@ -166,8 +166,7 @@ B.onePerson = function (s) {
 const _sw = B.swear; B.swear = function (s, id) { const w = (s.court.wallC || []).find(x => x.id === +id), t = _sw.apply(this, arguments), l = w && w.poolId != null && s.court.wall.includes(w) && (s.legends || []).find(l => l.id === w.poolId); if (l) B.legendKit(s, l, w); return t; };
 const _mg = B.migrate; B.migrate = function (s) { for (const m of JSON.stringify(s).matchAll(/"uid":(\d+)/g)) UID = Math.max(UID, +m[1]);
   for (const v of (s && s.dep && s.dep.rivals) || []) if (v.was && v.born == null) { const { t, age, ...q } = v.was; for (const k in q) if (v[k] == null) v[k] = q[k]; if (age) v.born = t - age; delete v.was; }
-  if (s) remember(s);   // what a rival carried and how old they were, on the rival
-  const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.candSync(s); } catch (e) { /* never breaks a load */ } try { B.trueAge(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } return r; };
+  const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.candSync(s); } catch (e) { /* never breaks a load */ } try { B.trueAge(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } if (s) remember(s); return r; };
 
 /* v7.0.0: an officer from before officers aged. If a great house's own family page says when they were born, that's how old they are (a squire of House
    Talbrook was 36 at home and 18 at the head of your company). Nothing else says, so nobody else changes */
@@ -272,7 +271,8 @@ const _et = B.endTurn; B.endTurn = function (s) { B.sameFolk(s); B.whoLeft(s); c
 const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { if (s.legends && s.realm && !s.dead) B.lordless(s); if (!s.dead) B.oneOfEach(s); B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
 // a season stopped by a scene or a battle goes on from there, and Spring's new faces come in then
 B.tidy = s => { if (s && s.hero && !s.dead && s.court && s.realm) B.oneOfEach(s); };
-for (const fn of ["release", "grantLand"]) { const f = B[fn]; B[fn] = function (s) { if (s.court && B.bookSync) B.bookSync(s); const mine = (s.legends || []).filter(l => l.alive && l.at === "you"), r = f.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); if (s.season === 0) for (const l of mine) if (l.at !== "you" && l.born != null) l.born--; return r; }; }
+for (const fn of ["release", "grantLand"]) { const f = B[fn]; B[fn] = function (s, id, who) { if (fn === "release" ? !(s.court && s.court.wall.some(w => w.id === id)) : !B.grantables(s).includes(id) || !B.grantees(s).some(g => g.id === who)) return f.apply(this, arguments);   // (a "no" changes nothing)
+  if (s.court && B.bookSync) B.bookSync(s); const mine = (s.legends || []).filter(l => l.alive && l.at === "you"), r = f.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); if (s.season === 0) for (const l of mine) if (l.at !== "you" && l.born != null) l.born--; return r; }; }
 
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);
