@@ -148,6 +148,8 @@ B.oneBlade = function (s, tell) {
 };
 // a Halloran fights with a sword, so nobody calls one the Red Lance
 B.swordName = function (s) { for (const l of s.legends || []) if (l.alive && HAL(l) && SPEAR.test(l.epithet || "")) { const was = l.epithet, to = was.replace(/spear|lance/i, "Blade"); l.epithet = to; for (const w of (s.court ? s.court.wall.concat(s.court.wallC || []) : [])) if (w.poolId === l.id && w.name.includes(was)) B.rename(w, w.name.replace(was, to)); if (l.name.includes(was)) B.rename(l, l.name.replace(was, to)); chron(s, `Nobody calls ${bare(l.name)} ${was} any more. A Halloran fights with a sword: it's ${to} now.`); } };
+// (and on the first morning of a life too: people.js loads last, so this is after the whole realm has been named)
+const _ng = B.newGame; B.newGame = function () { const s = _ng.apply(this, arguments); if (s && s.hero) B.oneOfEach(s); return s; };
 B.oneOfEach = (s, tell) => { B.swordName(s); return B.oneName(s, tell).concat(B.oneBlade(s, tell)); };
 
 /* ================= your own men, waiting to be Pillars: read from the men themselves, never from an old copy ================= */
