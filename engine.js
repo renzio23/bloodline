@@ -637,7 +637,7 @@ BL.runPlan = function (s, max = 12) {
 BL.namesInUse = s => { const u = new Set(s.met || []), add = n => { if (n) u.add(String(n)); };
   const H = s.hollow || {}; (H.dkNames || []).forEach(add); (H.creatures || []).forEach(c => add(c && c.name)); ((s.legion || {}).fallen || []).forEach(f => add(f && f.name));
   for (const c of s.companies || []) { if (c.captain) add(c.captain.name); (c.lts || []).forEach(l => add(l && l.name)); }
-  ((s.court || {}).wall || []).forEach(w => add(w && w.name)); return u; };
+  ((s.court || {}).wall || []).forEach(w => add(w && w.name)); Object.keys(s.crew || {}).forEach(add); return u; };   // v7.0.0: crew, whoever was yours a moment ago (Bastian the Red fell, and Bastian the Red was pushed forward to take his place)
 const nameClash = (u, n) => { for (const x of u) if (x === n || x.startsWith(n + " ") || x.endsWith(" " + n) || x.includes(" " + n + " ")) return true; return false; };
 const byOf = n => C.NAMES.by.find(b => n.endsWith(" " + b)) || "";
 BL.freshName = (s, sex) => { const u = BL.namesInUse(s), bys = new Set([...u].map(byOf).filter(Boolean)); let ok = null;
