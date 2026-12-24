@@ -23,6 +23,16 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, not released): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.5 Illustrated armies (built 25 Dec 2026, not released)
+- [x] Painted soldiers in every battle: field, siege, skirmish, every kind of ground; foot, horse, bows, beasts, the raised dead, the Gloam (`art-men.js`, `art-army.js`).
+- [x] Size you can feel, on one honest scale for both armies, up to 100,000 a side.
+- [x] Everybody in their own house's colours under its real banner; two that look alike told apart by any eyes (`art-coats.js`, `tests/coats.js`).
+- [x] Arms for the 22 small houses that had none (Renzio, 25 Dec), for you or against you, and on their keeps' pages.
+- [x] The people the record says were there, with their own weapon; tap one, or a banner, to hear who it is.
+- [x] Fire, the Wraith Host, raised dead, creatures, night marches, star arrows and false camps, each when it was used. New battles write that down; old ones never get one (`field.js`, `tests/field.js`).
+- [x] Same results as 7.0.1, 30 pictures a second or better at four times slower (`tests/armies.js`).
+- [ ] Portraits: 7.6.
+
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).
 - [x] B: roads to land without the war (`grants.js`), High Lord without a seat (`region.js`), who saw grave work (`traces.js`), why wars start and end (`cause.js`).

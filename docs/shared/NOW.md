@@ -11,20 +11,29 @@ since: 2026-12-23T10:37Z
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
+
+**In hand (25 Dec):** arms for the 22 small houses (Renzio: yes). Built and rule-tested; wider checks, phone tests, notes and a new one-file build still to do. The finished 7.5.0 before this is `d60825c`.
+
 ## Exact next task
-**7.0.1, under way (Renzio, 24 Dec 2026). Then 7.5, illustrated armies: how a battle looks, nothing else.** 7.0.1 is saved as its own checkpoint first, so it can go out without any of 7.5. The four repairs are coded and `tests/repairs.js` covers them (11 of its 13 checks fail on 7.0.0):
+**7.5.0, illustrated armies, is finished and tested: how a battle looks, nothing else.** Next: Renzio plays it. Whether somebody who built none of it reviews it first is his call. Then his "push it" for an exact version: 7.5.0 holds 7.0.1 as well, or 7.0.1 can go alone. Portraits are 7.6 and not started. What it's made of: top of `docs/HANDOFF.md`; its rules: `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
+
+**7.0.1 is done and waits for his word.** 7.0.1 is its own checkpoint, so it can go out without any of 7.5. The four repairs, all in `tests/repairs.js` (11 of its 13 checks fail on 7.0.0):
 1. The throne page never says "Take Kingsreach" to somebody who has it, and "Not yet" says when they'll ask again (`throneNext` in ui-realm.js; `offerAt` now holds for the acclamation and the marriage road too).
 2. What was done with a king at his gate, or in the cells, is the only thing that happened to him: his family page is marked by name, before anything else (`fallenFamily`), and nobody dead heads a house. A king who only lost his city isn't buried by the clerks (`BL.castDown`).
 3. An empty throne (`emptyThrone` in crown.js): a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, his own claim open. Nobody is asked while Kingsreach is his. A king driven out is the first to ask.
 4. One age a person: `BL.ageNow`, `BL.bornIn` (engine.js), `B.birthdays` (people.js). Checked every season by `tools/ages.js` in truthcheck.
 
-Left: rule tests, lives and old saves, the phone tests it touches, bump to 7.0.1, the full gate, its commit written here. No release without his "push it" for that exact version.
+5. Found by the gate's own `truthcheck` (older than 7.0.1): a son or daughter in a council chair had another weapon, height and build there than at home. One now, theirs (`kin.js`, `B.birthdays`).
+
+**7.0.1 is finished: release exactly `9a0416a`, which has none of 7.5 in it.** Nothing goes live without his "push it" for that exact version.
 His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
-## Last tests (24 Dec 2026)
+## Last tests (25 Dec 2026)
+- **7.5.0, everything in the gate** (32 phone suites, `truthcheck` 16 lives and 66 old saves, his king, and `talecheck 3` at `72e534f`; 57 rule tests, 480 fuzz lives and 66 old saves one step earlier at `8fb6804`, which differs only in how fire is painted on a slow phone): 0 failed, 0 errors, 0 finds. 17 lives play exactly as in 7.0.1 (`IGNORE=there,arts,bk,coats node tools/samecheck.js`). `tests/upgrade.js` from the live 7.0.0: save kept, opens offline; `oldopen`: 66 saves written by 7.5 open in 7.0.0. Slowed four times at 390 px, average pictures a second: 37 to 46 in every kind of battle, 100,000 a side 44, the greatest fire 39 (about 20 for its first two seconds). No graphics chip here, so a real phone should do better; not tried on one.
+- **7.0.1, full gate with `talecheck` at `b4d9566`** (the code is final there; only notes after it): 31 phone suites, 55 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (16 lives and 66 old saves, 0 finds), `talecheck 3`: 0 failed, 0 errors. `tests/repairs.js` 16.
 - **v7.0.0, live**: all 131 files on https://renzio23.github.io/bloodline/ are the same, byte for byte, as `d16989e`. In a real browser at that address, four 6.0.0 saves (13, 59 and 129 seasons, and a king's) went from 6.0.0 to 7.0.0: name, age, money, land, family, companies, officers and Pillars kept; the only changes were the repairs meant for old saves, each said in the report or the Chronicle. All four opened again offline, the same, with every tab. No page errors. To go back: put `6de94db`'s files on `main` as a new commit (never a force-push) with a new `VERSION` in `sw.js`; 6.0.0 opens 7.0 saves.
 - **7.0.0 after the recheck, full gate with `talecheck` at `dc35f64`** (the game's code is final there; only notes after it): 31 phone suites, 54 rule tests (`roles` 243 checks, `names` 43), 480 fuzz lives, 66 old saves, `truthcheck`, `talecheck 3`: 0 failed, 0 errors. `truthcheck` on 126 unused lives (90000 to 90059, `LORD=1` 90500 to 90559, 882003 and 883004 both ways, two more): 0 finds; the runs before it on 74000, 76000 and 78000 found eight rarer cases, all mended, and one false alarm of the checker's own. On Renzio's own save (kept out of here): `truthcheck` 0 finds, `roles` 16 of 16 for six of his people, 864 map views and 30 battles with nothing wrong, 92 screens inside the budget, family tree 135 checks, a season in 20 ms, as before the round. Map at four times slower: 74, 76 and 127 ms at Fit, 1.6x and 2.4x.
 - **7.0.0 after the review, full gate with `talecheck` at `8786dd0`**: 30 phone suites, 53 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (16 lives and 66 old saves, 0 finds), `talecheck 3`: 0 failed, 0 errors. `truthcheck` on 200 more unused lives (27000 to 27099, `LORD=1` 27500 to 27599) at `49d3f17`: 1 find, mended, then 30 more unused lives, 0 finds. On Renzio's own save (kept out of here): 92 screens inside the budget, 864 map views and 30 battles with nothing wrong, family tree 135 checks, `truthcheck` 0 finds.

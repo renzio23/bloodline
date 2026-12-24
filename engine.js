@@ -3,7 +3,7 @@
 (function (root) {
 const C = root.BLC || (typeof require !== "undefined" ? require("./content.js") : null);
 const BL = {};
-BL.VERSION = "7.0.1";
+BL.VERSION = "7.5.0";
 BL.SAVE_V = 2;
 let EVENTS = null;
 const events = () => EVENTS || (EVENTS = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []));
@@ -1568,7 +1568,7 @@ function closeBattle(s, b, bodies, champs = []) {
   s.battles.push({ id: b.id, ...(s.hero.f ? { f: s.hero.f } : {}), name: b.name, date: BL.date(s), place: b.place, terrain: b.terrain, att: b.att, result: b.result, tYou: b.tYou, tThem: b.tThem,
     start: b.start, ...(b.turnMen ? { turnMen: b.turnMen } : {}), end: { you: sumMen(b.you), them: sumMen(b.them) }, rounds: b.rounds, summoned: b.summoned, dead: BL.deadShow(s, b),
     you: b.you.units.filter(u => !u.hero).map(u => ({ name: u.name, type: u.type, men: u.men, m0: u.m0 || u.men, ally: u.ally ? 1 : 0 })), them: b.them.units.map(u => ({ type: u.type, men: u.men, m0: u.m0 || u.men })), heroDown: b.heroDown ? 1 : 0, champDead: b.champDead ? 1 : 0, foe: b.them.name, cmd: b.cmd || null,
-    ...(b.chase == null ? {} : filmOf(s, b)),
+    ...(b.chase == null ? {} : filmOf(s, b)), ...(BL.fieldRec ? BL.fieldRec(s, b) : {}),   // v7.5.0: who was there, and your powers
     night: b.hollowHost || b.terrain === "hollow" || (b.war && /hollow|dark|gloam|threat/i.test(b.war.kind || "")) || /Gloam|Hollow|the grey/.test(b.name || "") ? 1 : 0 });   // v2.8.18: the Night page's battles
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
