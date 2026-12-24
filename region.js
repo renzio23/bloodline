@@ -120,7 +120,7 @@ ev({ id: "region_family", valid: s => { const L = Z0(s).left; return !!L && !L.y
 
 /* ================= when somebody asks ================= */
 // v: which telling; w: does the claim lie with the lord who sits there (heir)
-const WHO = (s, a) => { const n = (a.n * 37 + a.i * 13) >>> 0, x = n % 2 ? "f" : "m", N = C.NAMES[x]; return { name: `${N[n % N.length]} ${(hold(s, a.id).lord || {}).house || C.MINOR_SURNAMES[n % C.MINOR_SURNAMES.length]}`, sex: x }; };
+const WHO = (s, a) => { const n = (a.n * 37 + a.i * 13) >>> 0, x = n % 2 ? "f" : "m", N = C.NAMES[x]; return { name: a.nm || `${N[n % N.length]} ${(hold(s, a.id).lord || {}).house || C.MINOR_SURNAMES[n % C.MINOR_SURNAMES.length]}`, sex: x }; };
 const L1 = (s, a) => hold(s, a.id).lord, L2 = (s, a) => hold(s, a.x).lord, grain = (s, a) => Math.max(40, Math.round(HD(a.id).levy * 0.09 / 10) * 10), bridge = (s, a) => Math.max(120, Math.round((HD(a.id).levy + (a.x ? HD(a.x).levy : 0)) * 0.08 / 10) * 10), spears = (s, a) => Math.max(60, Math.round(a.men * 0.7 / 10) * 10);
 const FEUD = [["the mill", "a second mill"], ["the ford", "a bridge"], ["the bell", "a second bell"]];
 const others = (s, a, n) => { for (const id of B.regionLords(s, HD(a.id).prov)) if (id !== a.id && id !== a.x) hold(s, id).lord.op = clamp((hold(s, id).lord.op || 0) + n, 0, 100); };
@@ -220,7 +220,7 @@ B.regionSeason = function (s) {
   const W = L.map(id => ({ id, n: B.regionDeeds(s, id).length })).sort((a, b) => a.n - b.n), low = W.filter(w => w.n === W[0].n).map(w => w.id), id = pick(s, low), last = z.last, can = ["raid", "feud", "heir", "road", "bread"].filter(k => k !== last && (k !== "feud" || L.length > 1) && (k !== "heir" || (!hold(s, id).lord.head && hold(s, id).liege !== "you" && (z.heir == null || s.turn - z.heir > 16))) && (k !== "road" || s.turn - (z.road == null ? -99 : z.road) > 32) && (k !== "bread" || B.prosOf(s, id) < 55 || s.realm.harvest <= 1));
   if (!can.length) return; const k = can.includes("bread") && chance(s, 0.4) ? "bread" : pick(s, can), a = { i: z.nid++, k, v: ri(s, 0, 2), id, n: s.turn, until: s.turn + 5 };
   if (k === "feud") a.x = pick(s, L.filter(x => x !== id)); if (k === "heir") { a.w = chance(s, 0.5) ? 1 : 0; z.heir = s.turn; } if (k === "raid") a.men = Math.max(60, Math.round(HD(id).levy * X.rf(s, 0.12, 0.26) / 10) * 10);
-  z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 4, 7); say(s, `${ASK[k].line(s, a).replace(/([^.?!])$/, "$1.")} Somebody has asked for you (Realm, Houses).`);
+  if (k === "heir") { const p = WHO(s, a); a.nm = B.unlike(s, p.name, p.sex); } z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 4, 7); say(s, `${ASK[k].line(s, a).replace(/([^.?!])$/, "$1.")} Somebody has asked for you (Realm, Houses).`);
 };
 // what was given can be taken back: by whoever gave it, if you broke with them, or by the lords, if they've stopped meaning it
 function keepWord(s, z) {
