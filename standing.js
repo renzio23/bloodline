@@ -39,6 +39,13 @@ B.houseStand = function (s, h) {
 };
 B.houseHeadP = (s, h) => R(s) && C.HOUSES[h] ? headOf(s, h) : null;
 B.houseHead = (s, h) => { const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; return p ? p.name : ""; };   // the living head's name, or nothing
+/* v7.0.0 (the review, 24 Dec 2026: "Lord Aldwin Caddoc is in your cells and will hear terms"): while you hold the head, somebody else sits in the
+   chair. The heir if they're grown and free, then whoever's left of the family, then their steward */
+B.headHeld = (s, h) => { const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; return p && (p.fate === "cells" || (s.court && (s.court.prisoners || []).some(q => q.kind === "head" && q.house === h && (q.headBorn != null ? q.headBorn === p.born : bare(q.name) === bare(p.name))))) ? p : null; };
+B.speaker = (s, h) => {
+  const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; if (!p || !B.headHeld(s, h)) return p; const W = R(s).houses[h], ok = q => q !== p && !q.dead && !q.kept && !["cells", "exile", "ward", "hostage", "holy"].includes(q.fate) && s.year - q.born >= 16, F = (W.fam || []).filter(ok), O = ["heir", "spouse", "child", "widow", "elder"];
+  const q = F.sort((a, b) => (O.indexOf(a.role) + 9) % 9 - (O.indexOf(b.role) + 9) % 9 || a.born - b.born)[0], st = (W.staff || {}).steward; return q || (st ? { name: st.name, sex: st.sex, born: st.born, steward: 1 } : p);
+};
 B.houseVoice = (s, h) => { const st = B.houseStand(s, h); return st === "free" || st === "sworn"; };
 B.houseSworn = (s, h) => B.houseStand(s, h) === "sworn";
 B.voices = s => !R(s) ? [] : Object.keys(C.HOUSES).filter(h => B.houseVoice(s, h));

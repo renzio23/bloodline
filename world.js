@@ -208,7 +208,7 @@ function fallenFamily(s, h, seat, how) {
   if (head) { if (how === "execute") { head.dead = 1; head.fate = "dead"; } else {
     head.fate = "cells";
     const captive=s.court?.prisoners.findLast(p=>p.kind==="head" && p.house===h && p.from===seat && p.since===s.turn);
-    if(captive) captive.headBorn=head.born;
+    if(captive) captive.headBorn=(F.find(p=>BL.bareName&&BL.bareName(p.name)===BL.bareName(captive.name))||head).born;
   } }
   let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }

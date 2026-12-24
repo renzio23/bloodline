@@ -56,7 +56,9 @@ function teachHeads(s) {
   for (const k in C.HOUSES) { const F = s.realm.houses[k] && s.realm.houses[k].fam; if (!F) continue; const h = F.find(p => p.role === "head" && !p.dead), K = s.crown;
     if (k === "caddoc" && (!K || K.house === k && s.title < 6)) { if (K && K.king) C.HOUSES[k].head = !K.vacant && !K.succ ? K.king.name : K.heir && !K.heirDead ? K.heir : h && !h.king ? `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}` : C.HOUSES[k].head; continue; }   // v6.0.0: the old royal house has a head like any other once the crown has gone (a king cast down went on signing letters as king)
     if (h) C.HOUSES[k].head = `${h.sex === "f" ? "Lady" : "Lord"} ${h.name}`; }
+  if (BL.speaker) for (const k in C.HOUSES) if (BL.headHeld(s, k)) { const q = BL.speaker(s, k); if (q && !BL.houseHeadIs(s, k, q)) C.HOUSES[k].head = q.steward ? q.name : `${q.sex === "f" ? "Lady" : "Lord"} ${q.name}`; }   // v7.0.0: you hold the head, so somebody else answers for the house
 }
+BL.houseHeadIs = (s, k, q) => BL.houseHeadP(s, k) === q;
 BL.teachHeads = teachHeads;
 // the royal family follows the Crown: the old king's death, a murdered heir, a new king of the blood
 function syncRoyals(s) {

@@ -19,9 +19,11 @@ const LMAX = 7;   // v2.8.7 (Renzio: "make it 7, so my Pillars CAN be made up en
 
 /* ================= state ================= */
 const knightName = (s, sex) => BL.unlike(s, `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex || "m"])} ${pick(s, C.MINOR_SURNAMES)}`, sex);
+// v7.0.0: a name that fits the hand. A Halloran fights with a sword, so do you, and whoever already has a weapon is called after that one or none
+BL.epithets = (used, p = {}, more = []) => { const own = p.arms && p.arms.kind, hal = p.swordsman || p.halloran || BL.isHalloran(p), L = C.EPITHETS.filter(e => !used.includes(e) && !(hal && /spear|lance/i.test(e)) && !(own && !BL.armsFit({ epithet: e }, own))); return L.concat(["the Bright"], more).filter(e => e === "the Bright" || !used.includes(e)); };
 function newLegend(s, o) {
   const sex = o.sex || (chance(s, 0.15) ? "f" : "m"), used = (s.legends || []).map(l => l.epithet);
-  const ep = o.epithet || pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
+  const ep = o.epithet || pick(s, BL.epithets(used, o));
   const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: BL.freshDeed(s), alive: 1, courted: -99 }, o);
   if (l.spear == null && chance(s, l.at === "h:aurel" ? 0.8 : 0.1)) l.spear = 1;   // v1.1.1: Sunvale's great warriors are mostly spearmen
   return BL.legendKit(s, l);
@@ -100,7 +102,7 @@ function heroLegend(s) {
   if (mine && mine.heroName !== s.hero.name) { mine.alive = 0; }
   if (s.legends.some(l => l.alive && l.at === "hero")) return;
   if (BL.swordRank(s) >= 5 && s.renown >= 250 && s.legends.filter(l => l.alive).length < LMAX + 1) {
-    const used = s.legends.map(l => l.epithet), ep = pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
+    const used = s.legends.map(l => l.epithet), ep = pick(s, BL.epithets(used, { swordsman: 1 }));
     s.legends.push({ id: (s.legendN = (s.legendN || 0) + 1), name: s.hero.name, heroName: s.hero.name, sex: s.hero.sex, born: s.year - s.hero.age, sword: BL.swordRank(s), epithet: ep, at: "hero", deed: "rose from nothing to carry a house", alive: 1 });
     s.hero.epithet = ep; sys(s, `[SYSTEM] The realm has a name for you: ${s.hero.name}, ${ep}.`); chron(s, `The realm began to call ${s.hero.name} "${ep}". A legend in their own time.`, true);
     gain(s, { renown: 15 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
@@ -363,7 +365,7 @@ BL.askWard = function (s, id) { const why = BL.canAskWard(s, id); if (why) retur
 function squireLegend(s, q, w) {
   if (!s.legends || Math.floor(q.rank) < 4) return "";
   const star = q.halloran && Math.floor(q.rank) >= 5 && !s.legends.some(l => l.alive && l.halloran && l.epithet === "the Starbearer") && s.crown && s.crown.blades.embertide && s.crown.blades.embertide.at === "starcrest";
-  const used = s.legends.map(l => l.epithet), ep = star ? "the Starbearer" : pick(s, C.EPITHETS.filter(e => !used.includes(e)).concat(["the Bright"]));
+  const used = s.legends.map(l => l.epithet), ep = star ? "the Starbearer" : pick(s, BL.epithets(used, { halloran: q.halloran, name: w.name, arms: BL.armsOwn(w) }));
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name: w.name, sex: q.sex, born: q.born, sword: Math.min(5, Math.floor(q.rank)), epithet: ep, at: "you", deed: star ? "was raised in your hall and judged worthy of Embertide by the elders of Starcrest" : "was raised in your hall, and outgrew every knight who taught them", alive: 1, halloran: q.halloran ? 1 : 0, mine: 1 };
   l.own = 1; s.legends.push(l); w.legend = l.id; w.poolId = l.id; l.wallId = w.id; w.sword = 5; w.skill = Math.max(w.skill, 5); BL.rename(w, `${w.name}, ${ep}`); l.sword = w.sword; l.skill = w.skill; l.con = w.con; l.flaw = w.flaw; BL.legendKit(s, l, w); gain(s, { renown: 10 }); if (s.pop) s.pop.fav = clamp(s.pop.fav + 4, 0, 100);
   chron(s, `${w.name.replace(/,.*$/, "")}, your own squire, became a legend of the realm: ${ep}.`, true);

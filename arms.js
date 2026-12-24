@@ -39,6 +39,8 @@ BL.armsOwn = function (p) {
   const r = rng("arms:" + (p.nk || p.name)), sw = p.sword || 0, kind = pk(r, isHalloran(p) ? C.SWORDS : C.WEAPONS), master = r() < [0, 0.03, 0.12, 0.3, 0.6, 0.9][Math.min(5, sw)];
   return (p.arms = master ? { name: pk(r, W1) + pk(r, W2), kind, q: "master" } : { kind, q: "common" });
 };
+// v7.0.0: the next name a smith would have thought of, when somebody else already carries this one
+BL.armsNamed = (was, taken) => { const i = Math.max(0, W1.findIndex(w => was.startsWith(w))), j = Math.max(0, W2.findIndex(w => was.endsWith(w))); for (let n = 1; n < W1.length * W2.length; n++) { const x = W1[(i + Math.floor((j + n) / W2.length)) % W1.length] + W2[(j + n) % W2.length]; if (!taken(x)) return x; } return was; };
 BL.armsText = a => !a ? "" : a.q === "common" ? cap(a.kind) : `${a.name} (${a.q === "starfall" ? "starfall " : ""}${a.kind})`;
 BL.armsTag = a => !a ? "" : a.q === "starfall" ? "Starfall" : a.q === "master" ? "Mastercrafted" : "Plain steel";
 

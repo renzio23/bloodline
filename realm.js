@@ -606,7 +606,7 @@ BL.fallChoose = function (s, choice) {
     else if (choice === "cells") { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: p.from, val: Math.round(H.levy * 0.55), from: id }); s.realm.houses[p.from].op -= 6; say(s, `${L.name} goes to your cells in chains.`); }
     else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); s.infamy += 6; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 4; say(s, `${L.name} is put to death. ${gain(s, { renown: 2 })}. Your own lords watch, and remember.`); chron(s, `Executed ${L.name} at ${hm(id)}.`, true); }
   } else { r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 80); }
-  if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
+  if (r.liege === "you" && !r.lord && !r.cast) r.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 };
   r.trouble = null; r.haunt = 0; r.fled = 0;
   const bt = BL.onFall(s, id, choice); if (bt) say(s, bt);
   pop(s);

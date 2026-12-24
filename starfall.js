@@ -18,7 +18,7 @@ const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
 const SF = s => { if (!s.sf) s.sf = { iron: 0, raw: 0, lore: 0, forged: {}, n: 0, taught: 0, stars: 0, walks: 0, mv: 1, arrows: 0, store: "vault" }; const F = s.sf; if (F.raw == null) F.raw = 0;
   if (!F.mv) { F.mv = 1; F.raw *= 3; F.iron *= 2; } if (F.arrows == null) F.arrows = 0; if (!F.store) F.store = "vault"; return F; };
 BL.sf = SF;
-function teach(s) { for (const k in SF(s).forged) { const D = SF(s).forged[k]; if (D.desc) D.desc = D.desc.replace(/^A 1 of/, "An arming sword of").replace(/^A axe/, "An axe"); }   // v7.0.0: how older saves wrote it down
+function teach(s) { for (const k in SF(s).forged) { const D = SF(s).forged[k]; if (typeof D.short === "string") D.short = D.kind === "short" ? 1 : 0; if (D.desc) D.desc = D.desc.replace(/^A 1 of/, "An arming sword of").replace(/^A axe/, "An axe"); }   // v7.0.0: how older saves wrote it down
   for (const k in SF(s).forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, SF(s).forged[k]); }
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); if (s.sf) teach(s); };
