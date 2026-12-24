@@ -91,7 +91,7 @@ CH.trouble = function (s, res, b) {
   const id = b.war && b.war.id, r = id && s.realm.hold[id], kind = r && r.trouble && r.trouble.kind, L = r && r.lord, uns = r && r.unseating;
   _tr.apply(this, arguments);
   if (res === "won" && kind === "rebel" && L) {
-    if (uns) { r.unseating = 0; if (BL.addPrisoner) BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: r.liege === "you" ? null : r.liege, val: Math.round(HD(id).levy * 0.4), from: id }); empty(s, id); say(s, `${L.name} goes to your cells. ${hm(id)} is yours to grant.`); chron(s, `Took ${hm(id)} from ${L.name} by force.`, true); }
+    if (uns) { r.unseating = 0; if (BL.addPrisoner) BL.addPrisoner(s, { name: L.name, sex: L.sex, kind: "lord", house: r.liege === "you" ? null : r.liege, val: Math.round(HD(id).levy * 0.4), from: id }, L); if (L.uid != null && s.court) for (const k in s.court.seats) if (s.court.seats[k] && s.court.seats[k].uid === L.uid) s.court.seats[k] = null; empty(s, id); say(s, `${L.name} goes to your cells. ${hm(id)} is yours to grant.`); chron(s, `Took ${hm(id)} from ${L.name} by force.`, true); }
     else L.rebelled = s.turn;
   }
 };

@@ -318,7 +318,7 @@ BL.grantLand = function (s, hid, who) {
   const op = kin ? 88 : p.stranger ? 60 : lordOp({ bond: k === "cou" ? p.op : p.bond });
   const loyal = kin || (p.traits && p.traits.includes("loyal")) || (!p.stranger && (k === "cou" ? p.op : p.bond || 0) >= 60) || (p.stranger && chance(s, 0.25));
   r.lord = { name: `${sex === "f" ? "Lady" : "Lord"} ${nm}`, sex, traits: loyal ? ["loyal"] : [], gen: clamp(Math.round((p.skill || 3) * 0.7), 1, 7), op, opL: 0, house: kin && s.house ? s.house.name : nm.split(" ").slice(-1)[0], banner: kin && s.house ? s.house.banner || null : null, granted: 1 };
-  if (!p.stranger) { BL.carry(p, r.lord); if (p.sword != null) r.lord.sword = p.sword; const a = kin ? BL.kidAge(s, p) : p.age; if (a) { r.lord.born = s.year - a; r.lord.die = Math.max(a + 6, 56 + (a * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
+  if (!p.stranger) { BL.carry(p, r.lord); if (!kin) BL.landed(p, r.lord); if (p.sword != null) r.lord.sword = p.sword; const a = kin ? BL.kidAge(s, p) : p.age; if (a) { r.lord.born = kin ? s.year - a : BL.bornIn(s, a); r.lord.die = Math.max(a + 6, 56 + (a * 7 + nm.length * 5) % 26); } }   // v7.0.0: the same person, the same years
   if(k==="cap") BL.landedService(s,p,r.lord,s.companies.find(c=>c.id===+a).name);
   if (kin) r.lord.kin = 1;
   r.cast = null;

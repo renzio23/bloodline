@@ -2,7 +2,9 @@
    A name isn't a person. A knight is dubbed "Ser", a legend's name grows "the Red Spear", a captain becomes a Pillar or a lord; and until now
    the weapon, the build, the height and the past were read off the name each time, so the same man had a sword in one chair and a hammer in the
    next. What belongs to somebody is settled once, here, and goes with them through every door: B.rename when the name changes, B.carry when the
-   job does, B.anew when it's truly somebody else. No dice are thrown, so nothing in an old save moves by itself. */
+   job does, B.anew when it's truly somebody else. No dice are thrown, so nothing in an old save moves by itself.
+   (24 Dec 2026, the recheck) And everybody has one number of their own, p.uid. B.carry hands it on with the job, so your Right Hand and your lord at
+   Brightwater, a legend and a Pillar, a Pillar you released and the rival at the gate are known to be one person, and never by the look of a name. */
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), { C } = B._, X = B._, { cap, chron, say } = X;
@@ -12,40 +14,58 @@ root.BLPEOPLE = 1;
 B.nameKey = p => p.nk || p.name;   // the name they had when their weapon and build were settled
 /* Everybody alive you could meet, wherever they are: k what they are to you, r whose name comes first when two share one (the lowest keeps it), id what
    makes them the same person in two places, a stranger is somebody nobody's been introduced to yet */
-const low = x => String(x || "").toLowerCase().split(" ").pop(), KIN = new Set(["lord", "head of a house", "family", "spouse", "match", "squire", "prisoner", "rival", "ward", "in-law"]);
+const low = x => String(x || "").toLowerCase().split(" ").pop();
 B.everyone = function (s) {
-  const L = [], K = s.court || {}, R = s.realm, I = s.intr || {}, D = s.dyn || {}, add = (k, r, p, id = [], o = {}) => { if (p && typeof p === "object" && p.name && !p.companion && !p.dead) L.push({ k, r, p, id: [].concat(id).filter(x => !/(null|undefined)$/.test(x)), h: low(o.h || p.house || B.bareName(p.name)), age: p.age != null ? p.age : p.born != null && p.born <= s.year ? s.year - p.born : null, ...o }); };
+  const L = [], K = s.court || {}, R = s.realm, I = s.intr || {}, D = s.dyn || {}, add = (k, r, p, id = [], o = {}) => { if (p && typeof p === "object" && p.name && !p.companion && !p.dead) L.push({ k, r, p, id: [].concat(id, "u:" + p.uid).filter(x => !/(null|undefined)$/.test(x)), h: low(o.h || p.house || B.bareName(p.name)), age: p.age != null ? p.age : p.born != null && p.born <= s.year ? s.year - p.born : null, ...o }); };
   const wk = w => ["w:" + w.id, "c:" + (w.capId != null ? w.capId : w.ownId), "l:" + w.poolId, "q:" + w.sqId, "k:" + w.sibId], ck = c => ["c:" + c.id, "q:" + c.sqId, "k:" + c.sibId];
   add("you", 0, s.hero); if (I.spouse) add("spouse", 1, I.spouse, "p:" + I.spouse.id); const sur = s.house && s.house.name || "";
-  for (const k of (D.kids || []).concat(D.sibs || [])) if (k.alive) { L.push({ k: "child", r: 1, p: k, id: ["k:" + k.id], h: low(sur), age: null, full: / /.test(k.name) ? k.name : `${k.name} ${sur}`.trim() }); add("in-law", 6, k.spouse && typeof k.spouse === "object" ? k.spouse : null, "p:" + (k.spouse || {}).id); add("in-law", 6, k.betrothed, "b:" + k.id); }
+  for (const k of (D.kids || []).concat(D.sibs || [])) if (k.alive) { L.push({ k: "child", r: 1, p: k, id: ["k:" + k.id].concat(k.uid != null ? "u:" + k.uid : []), h: low(sur), age: null, full: / /.test(k.name) ? k.name : `${k.name} ${sur}`.trim() }); add("in-law", 6, k.spouse && typeof k.spouse === "object" ? k.spouse : null, "p:" + (k.spouse || {}).id); add("in-law", 6, k.betrothed, "b:" + k.id); }
   for (const w of D.wards || []) add("ward", 5, w, "p:" + w.id);
   if (R) { for (const h in R.hold) { const r = R.hold[h]; add("lord", 2, r.lord); add("knight in a keep", 6, r.cast, [], { at: h, stranger: 1 }); if (r.town && r.town.name) add("townsman", 6, r.town, [], { stranger: 1 }); }
     for (const h in R.houses) { const W = R.houses[h]; for (const f of W.fam || []) add(f.role === "head" ? "head of a house" : "family", f.role === "head" ? 2 : 6, f, [], { h, house: h, stranger: f.role === "head" ? 0 : 1 }); if (B.houseHoldings(s, h).length) for (const k in W.staff || {}) add("knight of a great house", 7, W.staff[k], [], { house: h, stranger: 1 }); }
     for (const v of R.standouts || []) add("officer", 5, v, ck(v)); }
   for (const c of s.companies || []) { const mine = !B.ownCo || B.ownCo(c); add("captain", mine ? 3 : 6, c.captain, ck(c.captain || {}), { co: c.name }); for (const l of c.lts || []) add("lieutenant", mine ? 3 : 6, l, ck(l), { co: c.name }); for (const k of c.cands || []) add("would-be captain", 8, k, ck(k), { stranger: 1 }); }
   for (const w of K.wall || []) add("Pillar", 3, w, wk(w)); for (const w of K.wallC || []) { const y = B.waits && B.waits(w); add("would-be Pillar", y ? 5 : 8, w, wk(w), { stranger: y ? 0 : 1 }); }
-  for (const k in K.seats || {}) add("councillor", 3, K.seats[k], ["s:" + (K.seats[k] || {}).id, "k:" + (K.seats[k] || {}).sibId, "k:" + (K.seats[k] || {}).kin].concat((D.kids || []).concat(D.sibs || []).filter(x => x.seated === k && x.alive).map(x => "k:" + x.id))); for (const k in K.cands || {}) for (const w of K.cands[k] || []) { const y = B.waits && B.waits(w); add("would-be councillor", y ? 5 : 8, w, ["s:" + w.id, "k:" + w.sibId, "c:" + (w.capId != null ? w.capId : w.ownId)], { stranger: y ? 0 : 1 }); }
+  for (const k in K.seats || {}) add("councillor", 3, K.seats[k], ["s:" + (K.seats[k] || {}).id, "q:" + (K.seats[k] || {}).sqId, "k:" + (K.seats[k] || {}).sibId, "k:" + (K.seats[k] || {}).kin].concat((D.kids || []).concat(D.sibs || []).filter(x => x.seated === k && x.alive).map(x => "k:" + x.id))); for (const k in K.cands || {}) for (const w of K.cands[k] || []) { const y = B.waits && B.waits(w); add("would-be councillor", y ? 5 : 8, w, ["s:" + w.id, "k:" + w.sibId, "c:" + (w.capId != null ? w.capId : w.ownId)], { stranger: y ? 0 : 1 }); }
   for (const p of K.prisoners || []) add("prisoner", 4, p, "x:" + p.id); if (K.watch) add("watch commander", 3, K.watch.cmd);
   for (const a of I.agents || []) add("agent", 3, a, "a:" + a.id); for (const a of I.recruits || []) add("would-be agent", 8, a, "a:" + a.id, { stranger: 1 }); for (const m of I.matches || []) add("match", 8, m, "p:" + m.id, { stranger: 1 });
   for (const l of s.legends || []) if (l.alive && l.at !== "hero") add("legend", 4, l, ["l:" + l.id, "w:" + l.wallId]); for (const q of s.squires || []) if (!q.done && !q.dead) add("squire", 5, q, ["q:" + q.id]);
-  for (const v of (s.dep && s.dep.rivals) || []) if (!v.done && !v.dead) add("rival", 5, v, "v:" + v.id); if (s.knightPool) for (const k of s.knightPool.list || []) add("would-be knight", 8, k, [], { stranger: 1 });
+  for (const v of (s.dep && s.dep.rivals) || []) if (!v.done && !v.dead) add("rival", 5, v, ["v:" + v.id, "k:" + v.sibId]); if (s.knightPool) for (const k of s.knightPool.list || []) add("would-be knight", 8, k, [], { stranger: 1 });
   if (s.smiths) { add("smith", 4, s.smiths.master); add("smith", 4, s.smiths.halloran); } if (s.kc) { for (const w of s.kc.wall || []) add("King's guard", 7, w, [], { stranger: 1 }); if (s.title < 6) for (const k in s.kc.council || {}) add("King's councillor", 7, s.kc.council[k], [], { stranger: 1 }); }
   for (const r of B.listsRiders ? B.listsRiders(s) : []) add("rider in the lists", 6, r);
   for (const q of s.squires || []) if (q.done && /^house:/.test(q.from || "")) for (const x of L) if (!x.stranger && x.r <= 6 || x.k === "family") if (B.bareName(x.p.name) === B.bareName(q.name) && (x.k !== "family" || q.from === "house:" + x.house)) x.qf = q.id;
   return L;
 };
-// one person in two places? The same object, the same number, or two of one house with one name and the same years
-// (a squire of a great house who became your captain is still their son)
-const BORN = new Set(["family", "squire", "ward"]), near = (a, b, n) => a.age != null && b.age != null && Math.abs(a.age - b.age) <= n;
-B.sameOne = (a, b) => a.p === b.p || a.id.some(i => b.id.includes(i)) || a.h === b.h && (BORN.has(a.k) && b.r <= 6 && !(b.stranger && b.k !== "family") || BORN.has(b.k) && a.r <= 6 && !(a.stranger && a.k !== "family")) && a.k !== b.k && near(a, b, 1) || a.qf != null && a.qf === b.qf && (a.k === "family") !== (b.k === "family") || KIN.has(a.k) && KIN.has(b.k) && a.h === b.h && !(a.k === b.k && a.k !== "family") && (a.age == null || b.age == null || Math.abs(a.age - b.age) <= 2);
-// two of your Pillars can't both be Ser Berold Quill. If the name's taken by somebody you know of, the next first name along; no dice
-const known = s => { const S = new Set(); for (const x of B.everyone(s)) S.add(B.bareName(x.full || x.p.name)); if (s.court) for (const p of s.court.book || []) if (p && p.name) S.add(B.bareName(p.name)); for (const l of s.legends || []) S.add(B.bareName(l.name)); for (const n of (s.met || []).concat(Object.keys(s.crew || {}))) S.add(B.bareName(n)); return S; };   // the dead legends too: nobody turns up next season with a name the whole realm is still talking about
-B.unlike = (s, name, sex, not) => { const S = not ? new Set([...known(s)].filter(n => !not.includes(n))) : known(s), b = B.bareName(name); if (!S.has(b)) return name; const f = b.split(" ")[0], rest = b.slice(f.length), N = C.NAMES[sex === "f" ? "f" : "m"], i = Math.max(0, N.indexOf(f)); for (let n = 1; n < N.length; n++) { const x = N[(i + n) % N.length]; if (!S.has(x + rest)) return name.replace(f, x); } return name; };
+// one person in two places? The same record, or the same number. Never the same name, house or age: that was a guess, and it guessed wrong
+// (a squire of a great house who became your captain is still their son: the squire's own record says so)
+B.sameOne = (a, b) => a.p === b.p || a.id.some(i => b.id.includes(i)) || a.qf != null && a.qf === b.qf && (a.k === "family") !== (b.k === "family");
+let UID = 0; B.uid = p => p.uid != null ? p.uid : (p.uid = ++UID);
+// two records turn out to be one person's: one number for both, and for everybody who had the other
+B.link = function (s, a, b) {
+  if (!a || !b || a === b) return b; const u = B.uid(a), was = b.uid; b.uid = u; if (was == null || was === u) return b; const K = s.court || {};
+  for (const p of B.everyone(s).map(x => x.p).concat(s.legends || [], s.squires || [], (s.dep && s.dep.rivals) || [], (K.book || []).map(p => p.snap && p.snap.kit), Object.values(K.seats || {}).map(c => c && c.capWas))) if (p && p.uid === was) p.uid = u; return b;
+};
+// where in your service, your lands or your cells somebody is now
+const PLACE = new Set(["captain", "lieutenant", "officer", "Pillar", "would-be Pillar", "councillor", "would-be councillor", "prisoner", "spouse", "child", "agent", "squire", "watch commander"]);
+B.placesOf = (s, uid) => uid == null ? [] : B.everyone(s).filter(x => x.p.uid === uid && (PLACE.has(x.k) || x.k === "lord" && Object.values(s.realm.hold).some(r => r.lord === x.p && r.liege === "you")));
+/* Two of your Pillars can't both be Ser Berold Quill, so somebody new never gets a name that's taken: by anybody alive, by anybody who was yours or was ever
+   in the Book, by the dead legends the realm still talks about, or by the Chronicle. The next first name along; no dice */
+const known = s => { const S = new Set(), K = s.court || {}, add = n => { if (n) S.add(B.bareName(n)); }; for (const x of B.everyone(s)) add(x.full || x.p.name); for (const L of [K.book, s.legends, s.squires, s.dep && s.dep.rivals, K.prisoners]) for (const p of L || []) add(p && p.name); for (const L of [K.roll, s.met, Object.keys(s.crew || {})]) for (const n of L || []) add(n); return S; };
+const written = (s, n) => / /.test(n) && (s.chronicle || []).some(c => c && String(c.t || c).includes(n));
+B.unlike = (s, name, sex, not) => { const S = not ? new Set([...known(s)].filter(n => !not.includes(n))) : known(s), b = B.bareName(name), free = n => !S.has(n) && (not && not.includes(n) || !written(s, n)); if (free(b)) return name; const f = b.split(" ")[0], rest = b.slice(f.length), N = C.NAMES[sex === "f" ? "f" : "m"], i = Math.max(0, N.indexOf(f)); let ok = null; for (let n = 1; n < N.length; n++) { const x = N[(i + n) % N.length]; if (free(x + rest)) return name.replace(f, x); if (!ok && !S.has(x + rest)) ok = name.replace(f, x); } return ok || name; };
+const _nu = B.namesInUse; B.namesInUse = s => { const u = _nu(s); for (const n of known(s)) u.add(n); return u; };   // a champion, a bandit or a new captain, too
 B.asTheyAre = p => { if (!p || !p.name) return p; if (B.armsOwn) B.armsOwn(p); if (B.buildOf) { B.buildOf(p); B.heightOf(p); } return p; };
 B.rename = (p, name) => { if (!p || p.name === name) return p; B.asTheyAre(p); p.nk = B.nameKey(p); p.name = name; return p; };
-const OWN = ["nk", "arms", "armour", "build", "cm", "before", "knighted", "sqId", "sibId", "f", "giftT", "ranks", "wounds"];
+const OWN = ["uid", "nk", "arms", "armour", "build", "cm", "before", "knighted", "sqId", "sibId", "f", "giftT", "ranks", "wounds"];
 // from one job to the next: whatever the new place didn't set for itself comes along
-B.carry = (from, to) => { if (!from || !to || from === to) return to; B.asTheyAre(from); to.nk = B.nameKey(from); for (const k of OWN) if (k !== "nk" && from[k] != null) to[k] = k === "arms" ? { ...from[k] } : from[k]; if (to.sex == null) to.sex = from.sex; return to; };
+B.carry = (from, to) => { if (!from || !to || from === to) return to; B.asTheyAre(from); if (from.uid == null) from.uid = to.uid; B.uid(from); to.nk = B.nameKey(from); for (const k of OWN) if (k !== "nk" && from[k] != null) to[k] = k === "arms" ? { ...from[k] } : from[k]; if (to.sex == null) to.sex = from.sex; return to; };
+// years: your people have a birthday when the Spring is over, everybody else's year of birth is written down. From one to the other nobody gains or loses a year
+B.bornIn = (s, age) => s.year - age - (s.season === 0 ? 1 : 0); B.ageNow = (s, born) => s.year - born - (s.season === 0 ? 1 : 0);
+// somebody goes out of your sight, to your cells or down the road: everything it takes to know them again goes along
+B.goes = (s, from, to, age) => { if (!from) return to; B.carry(from, to); const a = age != null ? age : from.age; if (a != null) to.born = B.bornIn(s, a); else if (from.born != null && from.born <= s.year) to.born = from.born; const was = from.was && typeof from.was === "object" ? from.was : {}; for (const k of PAST) { const v = was[k] != null ? was[k] : from[k]; if (v != null && to[k] == null) to[k] = Array.isArray(v) ? v.slice() : v; } return to; };
+const PAST = ["sword", "skill", "con", "flaw", "battles", "traits", "seat"];
+// a lord has a lord's traits and a lord's worries. What they were before is kept for the day they aren't one
+B.landed = (p, L) => { const w = {}; for (const k of PAST) if (p[k] != null) w[k] = Array.isArray(p[k]) ? p[k].slice() : p[k]; for (const k in p.was || {}) if (w[k] == null) w[k] = p.was[k]; if (Object.keys(w).length) L.was = w; return L; };
 // a successor built on the old one's chair: the chair passes on, the body doesn't
 B.anew = o => { const n = { ...o }; for (const k of OWN) delete n[k]; delete n.blade; delete n.born; delete n.die; return n; };
 
@@ -66,7 +86,7 @@ B.legendKit = function (s, l, w) {
   if (!l || l.at === "hero") return l;
   if (w && w.arms && (B.armsGiven(w, l) || B.armsFit(l, w.arms.kind))) l.arms = { ...w.arms }; else if (!l.arms || !B.armsFit(l, l.arms.kind)) l.arms = forged(l);
   l.spear = SPEAR.test(l.arms.kind) ? 1 : 0; const g = w && w.build && !l.key ? w : ghost(l); B.buildOf(g); B.heightOf(g); if (!l.build) { l.build = g.build; l.cm = g.cm; }
-  if (w) { w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; if (B.armourOf && B.armourOf(w) > (l.armour || 0)) l.armour = B.armourOf(w); else if (l.armour) w.armour = l.armour; bearer(s, l, w); } return l;
+  if (w) { if (l.uid == null) l.uid = w.uid; B.link(s, l, w); w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; if (B.armourOf && B.armourOf(w) > (l.armour || 0)) l.armour = B.armourOf(w); else if (l.armour) w.armour = l.armour; bearer(s, l, w); } return l;
 };
 // what they carry, as any page should show it
 B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(l.armour ? { armour: l.armour } : {}), ...(() => { const w = l.at === "you" && s.court && s.court.wall.concat(s.court.wallC || []).find(w => w.poolId === l.id || w.id === l.wallId); if (w && (w.blade || s.court.wall.includes(w))) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
@@ -97,15 +117,57 @@ function waiter(s, l) {
       const beat = L.findIndex(c => c && c.n === w.since && String(c.t).includes(l.name)); if (beat >= 0) i = beat; if (i >= 0) L.splice(i + 1, 0, { ...L[i], t, big: 1 }); else chron(s, t, true); } }
   w.poolId = l.id; return w;
 }
+/* what the save itself proves, and nothing it doesn't: a number that's written on both records; a chair whose holder was given that keep; the page in the
+   Book that ends "Given lands at Brightwater"; a head of a house who holds a keep as its head; a bride, a squire or a prisoner with the house, the name and
+   the year of birth of somebody in that house's own family record */
+const pageGone = pg => pg && pg.end && !pg.end.died;
+B.proven = function (s) {
+  const K = s.court, R = s.realm, D = s.dyn || {}, bn = p => B.bareName(p && p.name), kids = (D.kids || []).concat(D.sibs || []), W = K ? (K.wall || []).concat(K.wallC || []) : [], S = K ? Object.values(K.seats || {}).filter(c => c && !c.companion) : [], ld = id => { const r = R && R.hold[id]; return r && r.lord; };
+  for (const w of W.concat(S, K ? Object.values(K.cands || {}).flat() : [])) { const k = w && w.sibId != null && kids.find(k => k.id === w.sibId); if (k) B.link(s, k, w); const q = w && w.sqId != null && (s.squires || []).find(q => q.id === w.sqId); if (q) B.link(s, q, w); }
+  for (const o of own(s).values()) { const q = o.p.sqId != null && (s.squires || []).find(q => q.id === o.p.sqId); if (q) B.link(s, q, o.p); }
+  for (const k in (K && K.seats) || {}) { const c = K.seats[k], x = c && kids.find(x => x.alive && x.seated === k); if (x) B.link(s, x, c); }
+  for (const c of S) { const L = c.landed && ld(c.landed); if (L && L.granted && bn(L) === bn(c)) B.link(s, c, L); } for (const k of kids) { const L = k.landed && ld(k.landed); if (L && L.kin && bn(L).split(" ")[0] === String(k.name).split(" ")[0]) B.link(s, k, L); }
+  if (K && K.book) { const lords = {}; for (const h in (R || {}).hold || {}) { const r = R.hold[h]; if (r.lord && r.lord.granted) lords[C.HOLDINGS[h].name] = r.lord; }
+    for (const pg of K.book) { const kit = pg.snap && pg.snap.kit; if (!pg.end) { const w = kit && K.wall.find(w => w.id === pg.id); if (w) B.link(s, w, kit); continue; } if (!pageGone(pg)) continue; const me = kit || pg; const m = /^Given lands at (.+)\.$/.exec(pg.end.t || ""), L = m && lords[m[1]]; if (L && bn(L) === bn(pg)) B.link(s, me, L);
+      const l = (s.legends || []).find(l => l.at !== "hero" && (l.wallId != null && l.wallId === pg.id || bn(l) === bn(pg) && l.epithet && `${pg.name} ${pg.src}`.includes(l.epithet))); if (l) B.link(s, me, l);
+      const v = ((s.dep && s.dep.rivals) || []).find(v => v.from === "wall" && v.uid == null && bn(v) === bn(pg)); if (v && K.book.filter(p => bn(p) === bn(pg)).length === 1) { if (kit && v.born == null) B.goes(s, { ...pg.snap, ...kit, kit: undefined }, v); B.link(s, me, v); } } }
+  for (const h in (R && R.houses) || {}) { const F = (R.houses[h].fam || []).filter(f => !f.dead); if (!F.length) continue; const same = (p, by) => p && by != null && F.find(f => bn(f) === bn(p) && f.born === by), hd = F.find(f => f.role === "head");
+    if (hd) for (const id in R.hold) { const L = R.hold[id].lord; if (L && (L.head === h || L.kneeled === h) && bn(L) === bn(hd)) B.link(s, hd, L); }
+    const sp = s.intr && s.intr.spouse; for (const p of [sp].concat(kids.map(k => k.spouse))) if (p && typeof p === "object" && p.house === h) { const f = p.age != null && (same(p, s.year - p.age) || same(p, s.year - p.age - 1) || same(p, s.year - p.age + 1)); if (f) B.link(s, f, p); }
+    for (const q of s.squires || []) if (q.from === "house:" + h) { const f = same(q, q.born); if (f) B.link(s, f, q); } for (const p of (K && K.prisoners) || []) if (p.house === h && p.headBorn != null) { const f = same(p, p.headBorn); if (f) B.link(s, f, p); } }
+};
+/* One seat, one Pillar (the recheck: a veteran who'd put himself forward was sent to lead a company, and in Spring he was on the list twice). Two entries
+   with one number are one person: whoever's sworn stays, and whatever the other one had is theirs */
+const keysOf = w => [["u", w.uid], ["c", w.capId], ["c", w.ownId], ["q", w.sqId], ["k", w.sibId], ["l", w.poolId]].filter(x => x[1] != null).map(x => x.join(":"));
+const twins = (a, b) => { const A = keysOf(a); return keysOf(b).some(k => A.includes(k)) || !!a.nk && a.nk === b.nk && a.sex === b.sex && a.age === b.age && a.cm === b.cm && a.build === b.build && !!a.arms && !!b.arms && a.arms.kind === b.arms.kind && a.arms.name === b.arms.name; };
+B.onePlace = function (s) {
+  const K = s.court; if (!K || !K.wall || !K.wallC) return; const L = K.wall.concat(K.wallC), kept = [];
+  for (const w of L) { const a = kept.find(a => twins(a, w)); if (!a) { kept.push(w); continue; } const sworn = K.wall.includes(w);
+    for (const k in w) if (a[k] == null && !["capId", "ownId", "ownKind", "ownCo", "vow", "keeper", "post"].includes(k) && !(k === "blade")) a[k] = w[k]; if (w.giftT != null && !(a.giftT >= w.giftT)) { a.giftT = w.giftT; a.arms = w.arms; } if (sworn) { a.battles = Math.max(a.battles || 0, w.battles || 0); a.bond = Math.max(a.bond || 0, w.bond || 0); a.since = Math.min(a.since, w.since); }
+    if (!K.wall.includes(a) && w.capId != null && a.capId == null) { a.capId = w.capId; delete a.ownId; delete a.ownKind; }
+    const E = w.blade && s.crown && s.crown.blades[w.blade]; if (E && sworn) { if (!a.blade) { a.blade = w.blade; E.at = "pil:" + a.id; } else E.at = "you"; }
+    for (const l of s.legends || []) if (l.wallId === w.id) l.wallId = a.id; for (const q of s.squires || []) if (q.knight === w.id) q.knight = a.id; K.wall = K.wall.filter(x => x !== w); K.wallC = K.wallC.filter(x => x !== w); B.link(s, a, w);
+    if (sworn) { if (w.keeper) a.keeper = 1; if (K.book) { const pg = K.book.find(p => p.id === w.id && !p.end), pa = K.book.find(p => p.id === a.id && !p.end); if (pg && pa) K.book = K.book.filter(p => p !== pg); else if (pg) pg.id = a.id; } const i = (K.roll || []).lastIndexOf(w.name); if (i >= 0 && K.roll.filter(n => B.bareName(n) === B.bareName(a.name)).length > 1) K.roll.splice(i, 1); if (B.arrangePosts) B.arrangePosts(s);
+      const t = `${a.name} was down twice among your Pillars. There's one of ${a.sex === "f" ? "her" : "him"}, with one seat; the other is free.`; say(s, t); chron(s, t); } }
+};
+// somebody who's back with you, or gone into another lord's service, isn't also out there with a grudge
+B.settled = function (s) {
+  for (const v of (s.dep && s.dep.rivals) || []) if (!v.done && v.uid != null) { const l = (s.legends || []).find(l => l.uid === v.uid); if (B.placesOf(s, v.uid).length || l && l.alive && (l.at === "king" || /^[hm]:/.test(l.at))) v.done = 1; }
+};
 // one person, two pages: rank, wits and years are the same on both. Once at a load, then every season
 B.onePerson = function (s) {
+  B.onePlace(s);
   // the man you sent home from your council is still your lord at Cragmoor: he isn't a stranger who'll be back at the gate one day with a grudge
   const mine = new Set(); for (const h in (s.realm || {}).hold || {}) { const r = s.realm.hold[h]; if (r.liege === "you" && r.lord) mine.add(B.bareName(r.lord.name)); } for (const v of (s.dep && s.dep.rivals) || []) if (!v.done && mine.has(B.bareName(v.name))) v.done = 1;
   const K = s.court; for (const l of s.legends || []) { let w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (!w && l.at !== "hero") w = waiter(s, l); if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
     if (w) { B.asTheyAre(w); w.poolId = l.id; if (w.sword) l.sword = w.sword; if (w.skill) l.skill = w.skill; if (w.con) l.con = w.con; if (w.flaw) l.flaw = w.flaw; if (w.age) l.born = s.year - w.age; l.wallId = w.id; } B.legendKit(s, l, w); }
+  B.proven(s); B.settled(s);
 };
 const _sw = B.swear; B.swear = function (s, id) { const w = (s.court.wallC || []).find(x => x.id === +id), t = _sw.apply(this, arguments), l = w && w.poolId != null && s.court.wall.includes(w) && (s.legends || []).find(l => l.id === w.poolId); if (l) B.legendKit(s, l, w); return t; };
-const _mg = B.migrate; B.migrate = function (s) { const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.candSync(s); } catch (e) { /* never breaks a load */ } try { B.trueAge(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } return r; };
+const _mg = B.migrate; B.migrate = function (s) { for (const m of JSON.stringify(s).matchAll(/"uid":(\d+)/g)) UID = Math.max(UID, +m[1]);
+  for (const v of (s && s.dep && s.dep.rivals) || []) if (v.was && v.born == null) { const { t, age, ...q } = v.was; for (const k in q) if (v[k] == null) v[k] = q[k]; if (age) v.born = t - age; delete v.was; }
+  if (s) remember(s);   // what a rival carried and how old they were, on the rival
+  const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.candSync(s); } catch (e) { /* never breaks a load */ } try { B.trueAge(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } return r; };
 
 /* v7.0.0: an officer from before officers aged. If a great house's own family page says when they were born, that's how old they are (a squire of House
    Talbrook was 36 at home and 18 at the head of your company). Nothing else says, so nobody else changes */
@@ -128,23 +190,20 @@ B.cells = function (s) {
   }
 };
 
-/* ================= nobody shares a name, and no two hands hold one named weapon =================
-   New people are named so it can't happen; this is for what an old save already has, and for whatever slips past. The one you know keeps the name.
-   A stranger is simply somebody else; anybody you've dealt with keeps their own and is called the Younger or the Elder, and the Chronicle says so.
-   A child keeps the name you gave them, whoever else has it */
-const AGES = ["the Younger", "the Elder", "the Third"];
-function called(s, x, to) {   // a new name, everywhere the old one was kept
-  const p = x.p, was = p.name, name = was.includes(",") ? was.replace(/^[^,]+/, to) : to, W = [p], K = s.court || {}; for (const w of (K.wall || []).concat(K.wallC || [], s.legends || [], s.squires || [])) if (w !== p && B.bareName(w.name) === B.bareName(was) && B.everyone(s).some(y => y.p === w && B.sameOne(x, y))) W.push(w);
-  if (x.house && s.realm) for (const f of s.realm.fallen || []) if (f.h === x.house) for (const q of f.ppl || []) if (q.name === was && q.born === p.born) W.push(q);
-  for (const w of W) B.rename(w, w === p ? name : w.name.replace(B.bareName(was), B.bareName(to))); for (const w of W) { const g = w.f && s.fam && s.fam.p[w.f]; if (g) g.n = w.name; } const pg = (K.book || []).find(b => !b.end && b.name === was && W.some(w => w.id === b.id)); if (pg) pg.name = name; if (s.crew && s.crew[bare(was)] && !B.everyone(s).some(y => bare(y.p.name) === bare(was) && y.r === 3)) { s.crew[bare(name)] = s.crew[bare(was)]; delete s.crew[bare(was)]; }
-}
-B.oneName = function (s, tell) {
-  if (!s || !s.hero || !s.court) return []; const by = new Map(), out = []; for (const x of B.everyone(s)) { const n = B.bareName(x.full || x.p.name); if (!/ /.test(n)) continue; const G = by.get(n) || []; if (!G.length) by.set(n, G); G.push(x); }
-  for (const [n, G0] of by) { const G = G0.slice().sort((a, b) => (b.k === "child") - (a.k === "child") || a.r - b.r), kept = [G[0]]; for (const x of G.slice(1)) { if (x.k === "child" || kept.some(y => B.sameOne(x, y))) { kept.push(x); continue; }
-    const was = x.p.name, plain = was.replace(/,.*$/, ""); let to = x.stranger ? B.unlike(s, plain, x.p.sex) : ""; const old = kept[0]; if (!to || to === plain) { const S = known(s), nick = C.NAMES.by.find(b => /^the /.test(b) && plain.endsWith(" " + b)), L = x.age != null && old.age != null && x.age > old.age ? [AGES[1], AGES[0], AGES[2]] : AGES; to = nick ? C.NAMES.by.filter(b => b !== nick && !/^of /.test(b)).map(b => plain.slice(0, -nick.length) + b).find(n => !S.has(B.bareName(n))) : L.map(a => `${plain} ${a}`).find(a => !S.has(B.bareName(a))) || `${plain} the Fourth`; }
-    called(s, x, to); out.push({ k: x.k, was, to, st: x.stranger ? 1 : 0, by: old.k }); } }
-  for (const o of out) if (!o.st) chron(s, `Two people answered to ${bare(o.was)}. The ${o.k} is called ${o.to} now.`);
-  const T = out.filter(o => o.st); if (tell && T.length) chron(s, `Some people shared a name with somebody else, and don't now: ${T.map(o => `${o.was}, a ${o.k}, is ${o.to}`.replace(", a family,", ", of a great house,").replace("King's", "royal").replace(/ a (officer|agent)/, " an $1")).join("; ")}.`);
+/* ================= nobody you know is ever renamed =================
+   (Renzio, 24 Dec 2026: his Right Hand, made a lord, became "the Younger" at the next load.) A clash is stopped when somebody new gets a name (B.unlike).
+   This is for what still slips past: a stranger on one of your lists, whom nobody has met, who never served or sat or was written about. If there's any
+   doubt, nothing happens; and if two people you know really have one name, so they do. On the first morning of a life everybody's still a stranger */
+const LISTS = new Set(["would-be captain", "would-be Pillar", "would-be councillor", "would-be agent", "would-be knight", "match"]), MARKS = ["capId", "ownId", "poolId", "legend", "sibId", "sqId", "kin", "back", "vow", "fromLord", "ward", "squire", "champ", "capWas", "f", "giftT"];
+const nobody = (s, x, G) => { if (!LISTS.has(x.k) || !x.stranger || MARKS.some(k => x.p[k] != null && x.p[k] !== 0) || x.p.battles) return false; const n = B.bareName(x.p.name), K = s.court || {};
+  if ((s.chronicle || []).some(c => c && c.n >= s.turn - 5 && String(c.t).includes(n)) || G.some(y => y !== x && y.p.uid != null && y.p.uid === x.p.uid)) return false;   // (these lists are new every Spring: older lines are about somebody else)
+  if (x.k === "match" && G.some(y => y !== x && x.p.house && (y.house === x.p.house || y.p.house === x.p.house))) return false;   // that may well be the same daughter of the same house
+  return G.some(y => !y.stranger) || ![].concat(K.roll || [], s.met || [], Object.keys(s.crew || {}), (K.book || []).map(p => p.name)).some(m => B.bareName(m) === n); };
+B.oneName = function (s, tell, first) {
+  if (!s || !s.hero || !s.court && !first) return []; const by = new Map(), out = []; for (const x of B.everyone(s)) { const n = B.bareName(x.full || x.p.name); if (!/ /.test(n)) continue; const G = by.get(n) || []; if (!G.length) by.set(n, G); G.push(x); }
+  for (const G0 of by.values()) { if (G0.length < 2) continue; const G = G0.slice().sort((a, b) => a.r - b.r), kept = []; for (const x of G) { if (!kept.length || kept.some(y => B.sameOne(x, y)) || !(first ? x.stranger : nobody(s, x, G))) { kept.push(x); continue; }
+    const was = x.p.name, plain = was.replace(/,.*$/, ""), to = B.unlike(s, plain, x.p.sex); if (to === plain) { kept.push(x); continue; } B.rename(x.p, was.replace(plain, to)); out.push({ k: x.k, was, to, by: kept[0].k }); } }
+  if (tell && out.length) chron(s, `Some strangers at your gate shared a name with somebody else, and don't now: ${out.map(o => `${o.was}, a ${o.k}, is ${o.to}`.replace(/ a (officer|agent)/, " an $1")).join("; ")}.`);
   return out;
 };
 const HAD = new WeakMap();   // who carried what the last time round; never saved, because a load settles it again
@@ -152,7 +211,7 @@ B.oneBlade = function (s, tell) {
   if (!s || !s.hero || !s.court) return []; const by = new Map(), out = [], hands = x => { const p = x.p; if (p.sword == null || x.k === "you") return null; return p.arms || B.armsOwn({ ...p, ...(x.k === "legend" ? B.legendLook(s, p) : {}), blade: null }); };
   const rank = x => !tell && x.k === "legend" ? 2.5 : x.r;   // a captain who has just earned a blade with a name finds another name, not the legend who's had theirs for years;
   const had = x => { const a = !tell && hands(x); return a && a.name && HAD.get(x.p) === a.name ? 0 : 1; };   // and whoever carried it last time this was asked keeps it from anybody new
-  const all = B.everyone(s); for (const x of all.slice().sort((a, b) => (b.p.giftT != null) - (a.p.giftT != null) || had(a) - had(b) || rank(a) - rank(b))) { const a = hands(x); if (!a || !a.name) continue; HAD.set(x.p, a.name); const G = by.get(a.name) || []; if (G.some(y => B.sameOne(x, y))) { G.push(x); continue; } if (!G.length) { by.set(a.name, [x]); continue; }
+  const all = B.everyone(s); for (const x of all.slice().sort((a, b) => (b.p.giftT != null) - (a.p.giftT != null) || had(a) - had(b) || rank(a) - rank(b))) { const a = hands(x); if (!a || !a.name) continue; HAD.set(x.p, a.name); const G = by.get(a.name) || []; if (G.some(y => B.sameOne(x, y) || B.bareName(y.full || y.p.name) === B.bareName(x.full || x.p.name))) { G.push(x); continue; } if (!G.length) { by.set(a.name, [x]); continue; }
     const n = B.armsNamed(a.name, z => by.has(z) || Object.keys(C.BLADES).some(b => B.bladeName(b) === z)), was = a.name; if (n === was) continue; x.p.arms = { ...a, name: n }; HAD.set(x.p, n); for (const y of all) if (y.p !== x.p && y.p.sword != null && B.sameOne(x, y)) { y.p.arms = { ...x.p.arms }; HAD.set(y.p, n); }   // an officer who's also waiting for a seat is one person, with one blade
      by.set(n, [x]); out.push({ k: x.k, n: x.p.name, was, to: n }); if (x.r <= 5 && s.court.wall.concat(s.court.wallC || []).includes(x.p)) { const l = (s.legends || []).find(l => l.id === x.p.poolId); if (l) l.arms = { ...x.p.arms }; }
     if (x.r <= 5 && (tell || x.r === 3)) chron(s, `Two people carried a blade called ${was}. ${bare(x.p.name)}'s is ${n}.`); }
@@ -161,24 +220,26 @@ B.oneBlade = function (s, tell) {
 // a Halloran fights with a sword, so nobody calls one the Red Lance
 B.swordName = function (s) { for (const l of s.legends || []) if (l.alive && HAL(l) && SPEAR.test(l.epithet || "")) { const was = l.epithet, to = was.replace(/spear|lance/i, "Blade"); l.epithet = to; for (const w of (s.court ? s.court.wall.concat(s.court.wallC || []) : [])) if (w.poolId === l.id && w.name.includes(was)) B.rename(w, w.name.replace(was, to)); if (l.name.includes(was)) B.rename(l, l.name.replace(was, to)); chron(s, `Nobody calls ${bare(l.name)} ${was} any more. A Halloran fights with a sword: it's ${to} now.`); } };
 // (and on the first morning of a life too: people.js loads last, so this is after the whole realm has been named)
-const _ng = B.newGame; B.newGame = function () { const s = _ng.apply(this, arguments); if (s && s.hero) B.oneOfEach(s); return s; };
-B.oneOfEach = (s, tell) => { B.swordName(s); return B.oneName(s, tell).concat(B.oneBlade(s, tell)); };
+const _ng = B.newGame; B.newGame = function () { const s = _ng.apply(this, arguments); if (s && s.hero) B.oneOfEach(s, 0, 1); return s; };
+B.oneOfEach = (s, tell, first) => { B.swordName(s); return B.oneName(s, tell, first).concat(B.oneBlade(s, tell)); };
 
 /* ================= your own men, waiting to be Pillars: read from the men themselves, never from an old copy ================= */
 const own = s => { const M = new Map(); for (const c of s.companies || []) { if (c.captain && c.captain.id != null) M.set(c.captain.id, { p: c.captain, k: "cap", c }); for (const l of c.lts || []) if (l.id != null) M.set(l.id, { p: l, k: "lt", c }); } for (const v of (s.realm && s.realm.standouts) || []) if (v.id != null) M.set(v.id, { p: v, k: "vet" }); return M; };
 B.ownMan = (s, id) => own(s).get(id);
 B.candSync = function (s) {
-  const K = s.court; if (!K || !K.wallC) return; const M = own(s);
+  const K = s.court; if (!K || !K.wallC) return; const M = own(s); B.onePlace(s);
   K.wallC = K.wallC.filter(w => { const id = w.capId != null ? w.capId : w.ownId; if (id == null || id < 0) return true; const o = M.get(id); if (!o || K.wall.some(x => x.ownId === id)) return false;
     const p = o.p; w.name = p.name; w.sex = p.sex; if (p.sword != null) w.sword = p.sword; if (p.skill != null) w.skill = p.skill; if (p.age) w.age = p.age; if (p.bond != null) w.bond = p.bond; B.carry(p, w);
     if (o.k === "cap") { w.capId = id; w.src = `captain of ${o.c.name}`; delete w.ownId; delete w.ownKind; delete w.ownCo; } else { w.capId = null; w.ownId = id; w.ownKind = o.k; if (o.k === "lt") { w.ownCo = o.c.id; w.src = `your lieutenant in ${o.c.name}`; } else { delete w.ownCo; w.src = "a veteran who stood out in your service"; } } return true; });
 };
+// (sworn already, under another line of the list? Then there's nothing to swear)
+const _sw1 = B.swear; B.swear = function (s, id) { B.onePlace(s); return _sw1.apply(this, arguments); };
 const _wcs = B.wallCapSync; B.wallCapSync = function (s) { B.candSync(s); _wcs(s); B.candSync(s); };
 
 /* ================= nobody goes without a word, and the word is written down =================
    s.crew: who was yours when we last looked, by post. When somebody isn't anywhere any more, the Chronicle has a line about it: the one you were
    told, or, if nobody told you anything, that they're gone. s.crew is only names, so an old save simply starts looking now */
-const bare = B.bareName = n => String(n || "").replace(/,.*$/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Captain) )+/, "").trim(), POST = { w: "of the Pillars", c: "of your council", o: "an officer of yours", a: "in your pay", s: "your spouse" };
+const bare = B.bareName = n => String(n || "").replace(/,.*$/, "").replace(/ "[^"]*"/, "").replace(/^((Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Captain) )+/, "").trim(), POST = { w: "of the Pillars", c: "of your council", o: "an officer of yours", a: "in your pay", s: "your spouse" };
 const crew = s => { const L = {}, add = (k, p) => { if (p && p.name) { const n = bare(p.name); if (!L[n]) L[n] = k; } }, K = s.court; if (s.intr && s.intr.spouse && !s.intr.spouse.dead) add("s", s.intr.spouse); if (K) { K.wall.forEach(w => add("w", w)); for (const k in K.seats) if (K.seats[k] && !K.seats[k].companion) add("c", K.seats[k]); }
   for (const c of s.companies || []) if (B.ownCo(c)) { add("o", c.captain); (c.lts || []).forEach(l => add("o", l)); } ((s.realm && s.realm.standouts) || []).forEach(v => add("o", v)); ((s.intr && s.intr.agents) || []).forEach(a => add("a", a)); return L; };
 // still about somewhere, in another chair: a lord of a keep, one of the family, your cells
@@ -204,11 +265,13 @@ B.sameFolk = function (s) {
   for (const M of [s.hh && s.hh.mates, s.ty && s.ty.mem, s.yard && s.yard.rec]) if (M) for (const k of Object.keys(M)) { const x = to(k); if (x) { if (M[x] === undefined) M[x] = M[k]; delete M[k]; } if (M === (s.hh && s.hh.mates)) { const y = x || k; if (M[y]) { const z = to(M[y]); if (z) M[y] = z; } } }
 };
 // (and a keep can change hands after the legends were asked who they serve)
-const _et = B.endTurn; B.endTurn = function (s) { B.sameFolk(s); B.whoLeft(s); const r = _et.apply(this, arguments); if (s.legends && s.realm && !s.dead && B.lordless) B.lordless(s); if (!s.dead) B.oneOfEach(s); B.whoLeft(s); return r; };
+// what each of them was like when you last saw them, at the end of the season and not in the middle of it: that's who comes back
+const remember = s => { const N = s.dep && s.dep.snap, K = s.court; if (N && K) for (const [L, now] of [[N.wall, K.wall], [N.seats, Object.values(K.seats || {})]]) for (const x of L || []) { const w = (now || []).find(w => w && w.id === x.id); if (w) x.who = B.goes(s, w, {}); } };
+const _et = B.endTurn; B.endTurn = function (s) { B.sameFolk(s); B.whoLeft(s); const r = _et.apply(this, arguments); remember(s); if (s.legends && s.realm && !s.dead && B.lordless) B.lordless(s); if (!s.dead) B.oneOfEach(s); B.whoLeft(s); return r; };
 const _ch = B.choose; B.choose = function (s) { const r = _ch.apply(this, arguments); if (s && s.pending && s.pending.result) hear(s, String(s.pending.result)); if (s && s.crew) { if (s.legends && s.realm && !s.dead) B.lordless(s); if (!s.dead) B.oneOfEach(s); B.whoLeft(s); if (s.legends) B.legendsLeft(s); } return r; };
 // a season stopped by a scene or a battle goes on from there, and Spring's new faces come in then
 B.tidy = s => { if (s && s.hero && !s.dead && s.court && s.realm) B.oneOfEach(s); };
-const _rl = B.release; B.release = function (s) { const r = _rl.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); return r; };
+for (const fn of ["release", "grantLand"]) { const f = B[fn]; B[fn] = function (s) { if (s.court && B.bookSync) B.bookSync(s); const mine = (s.legends || []).filter(l => l.alive && l.at === "you"), r = f.apply(this, arguments); B.bladesHome(s); if (s.legends) B.legendsLeft(s); if (s.season === 0) for (const l of mine) if (l.at !== "you" && l.born != null) l.born--; return r; }; }
 
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);
