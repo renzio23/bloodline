@@ -185,7 +185,9 @@ B.birthdays = function (s) {
   if (h.born == null && !s.dead && me && me.b != null && !me.ab && Math.abs(B.famAge(s, h.f) - h.age) <= 1) { h.born = me.b; h.age = B.famAge(s, h.f); }   // born in the house: the day is written down
   for (const k of (D.kids || []).concat(D.sibs || [])) { const p = k.spouse; if (!p || typeof p !== "object" || p.dead || p.age == null) continue; if (p.day == null) { const t = (p.since ?? s.turn) - 1; p.day = t - ((t % 4) + 4) % 4 + 1 - p.age * 4; } p.age = Math.floor((s.turn - p.day) / 4); }
   for (const e of [D.elder].concat(D.olders || [])) if (e && !e.dead && e.f && B.famAge) { const a = B.famAge(s, e.f); if (a != null && Math.abs(a - e.age) <= 1) e.age = a; }
-  for (const l of s.legends || []) if (l.alive && l.at !== "hero") { const w = (K.wall || []).concat(K.wallC || []).find(w => w.poolId === l.id); if (w && w.age) l.born = B.bornIn(s, w.age); }
+  // whoever holds two places at once (a child with a keep or a chair, a Pillar on the page of legends) has one birthday: the most exact one we know
+  const at = new Map(), G = new Set(); for (const x of B.everyone(s)) { let g = [x]; for (const i of x.id) { const o = at.get(i); if (o && o !== g) { G.delete(o); for (const y of o) if (!g.includes(y)) g.push(y); } } G.add(g); for (const y of g) for (const i of y.id) at.set(i, g); }
+  for (const L of G) { if (L.length < 2) continue; const kid = L.find(x => x.k === "child"), me = L.find(x => x.k === "you" || x.k === "spouse" || x.k === "in-law"), o = kid || me || L.filter(x => x.p.age != null).sort((a, b) => a.r - b.r)[0]; if (!o) continue; const a = o === kid ? B.kidAge(s, o.p) : o.p.age; if (a == null) continue; for (const { p, k } of L) if (p !== o.p && k !== "child") { if (p.age != null) p.age = a; if (p.born != null && p !== h) p.born = B.bornIn(s, a); } }
   if (B.famSync) B.famSync(s);
 };
 
