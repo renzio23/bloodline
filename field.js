@@ -31,12 +31,18 @@ const HOUSE = n => { for (const h in C.HOUSES) if (C.HOUSES[h].name === n) retur
 const named = n => { const w = String(n || "").replace(/^House /, "").replace(/^(Lord|Lady|Ser|Dame|King|Queen|Prince|Princess) /, "").replace(/\s*\(.*$/, "").replace(/['\u2019]s\b.*$/, "").replace(/ (men|levies|riders|host)$/, "").trim().split(" ").pop(), h = HOUSE(w), m = !h && MINOR(w); return h || (m ? "m:" + m : null); };
 const flies = (s, u) => { const h = /^House /.test(u.name || "") && named(u.name); if (h) return h; const r = s.realm && u.from && s.realm.hold && s.realm.hold[u.from], L = r && r.lord; if (r && !L && r.liege === "you") return "y"; if (L) { if (L.banner && L.banner.field) { for (const k in C.HOUSES) if (C.HOUSES[k].banner === L.banner || C.HOUSES[k].name === L.house) return k; return MINOR(L.house) ? "m:" + MINOR(L.house) : { ...L.banner }; } return named(L.house); } return named(u.name); };
 B.fieldNamed = named;
+// a host led by a small lord by name ("Lord Osric Bale's host") is that lord's own house. "Rook's riders" may be anybody
+B.fieldFoe = n => { const k = /^(Lord|Lady) \S/.test(n || "") ? named(n) : null; return k && k.startsWith("m:") ? k : null; };
+B.houseArms = n => { const k = HOUSE(n) || MINOR(n); return k ? (C.HOUSES[k] || C.HOLDINGS[k]).banner : null; };   // every great house and every small one with a keep. Anybody else has none
+B.lordArms = L => !L ? null : L.banner && L.banner.field ? L.banner : B.houseArms(L.house);   // a lord in a save from before 7.5 has the banner of their house
 B.fieldCoats = (s, b) => {
   const mine = s.house && s.house.sigil || s.company && s.company.banner, foot = b.you.units.filter(u => !u.hero), A = [], o = {}, put = (k, i) => { const j = JSON.stringify(k), q = A.find(z => JSON.stringify(z[0]) === j); if (q) q[1].push(i); else A.push([k, [i]]); }; let t = "";
   if (mine) o.y = { ...mine };
   foot.forEach((u, i) => { const c = !u.ally && u.co != null && own(s).find(x => x.id === u.co); t += c ? c.std ? "s" : String(Math.max(0, Math.min(3, c.gear || 0))) : "l"; if (u.ally) { const k = flies(s, u); if (k !== "y") put(k || 0, i); } });   // 0: sworn to you, with no arms anybody's written down
   if (A.length) o.a = A; if (t) o.t = t;
-  const cm = b.cmd && b.cmd.them, w = b.war, R = s.realm; if (!(cm && cm.house) && w && w.id && R && R.hold && R.hold[w.id] && /^(rebel|lord)$/.test((R.hold[w.id].trouble || {}).kind || "")) { const k = flies(s, { from: w.id }); if (k && k !== "y") o.e = k; }   // a lord in revolt still has his own arms
+  const cm = b.cmd && b.cmd.them, w = b.war, R = s.realm; const H = w && w.id && R && R.hold && R.hold[w.id], led = B.fieldFoe(cm && cm.house && cm.n) || B.fieldFoe(b.them && b.them.name);
+  if (led) o.e = led;   // the lord whose host it is
+  else if (H && H.lord && (cm && cm.house ? w.kind === "storm" && H.liege !== "you" : /^(rebel|lord)$/.test((H.trouble || {}).kind || ""))) { const k = flies(s, { from: w.id }); if (k && k !== "y") o.e = k; }   // the keep's own lord on the walls, or in revolt
   return o;
 };
 const guard = f => { try { return f(); } catch (e) { return null; } };   // a picture is never worth a battle

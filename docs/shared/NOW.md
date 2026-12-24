@@ -11,6 +11,9 @@ since: 2026-12-23T10:37Z
 
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
+
+**In hand (25 Dec):** arms for the 22 small houses (Renzio: yes). Built and rule-tested; wider checks, phone tests, notes and a new one-file build still to do. The finished 7.5.0 before this is `d60825c`.
+
 ## Exact next task
 **7.5.0, illustrated armies, is finished and tested: how a battle looks, nothing else.** Next: Renzio plays it. Whether somebody who built none of it reviews it first is his call. Then his "push it" for an exact version: 7.5.0 holds 7.0.1 as well, or 7.0.1 can go alone. Portraits are 7.6 and not started. What it's made of: top of `docs/HANDOFF.md`; its rules: `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
 
