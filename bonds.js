@@ -178,8 +178,8 @@ BL.lordSwordAsk = function (s, id) {
   if (L.op < 40) return `${L.name} doesn't trust you with ${his(L)} children.`;
   if (K.wallC.some(w => w.fromLord === id)) return "They're already among the candidates.";
   const sex = chance(s, 0.3) ? "f" : "m", p = { name: BL.unlike(s, `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex])} ${L.house || first(L.name)}`, sex), sex, sword: chance(s, 0.25) ? 4 : 3, skill: ri(s, 2, 6), bond: 15, age: ri(s, 18, 28) };
-  K.wallC.unshift(pillarOf(s, p, { src: `${sex === "f" ? "a daughter" : "a son"} of ${L.name} of ${C.HOLDINGS[id].name}`, extra: { fromLord: id } }));
-  return `${L.name} sends ${p.name} to your court, proud to be asked. Swear ${him(p)} in from the Pillars' candidates.`;
+  K.wallC.unshift(pillarOf(s, p, { src: `${sex === "f" ? "a daughter" : "a son"} of ${L.name} of ${C.HOLDINGS[id].name}`, extra: { fromLord: id, fam: L.house } }));
+  return `${L.name} sends ${p.name} to your court, proud to be asked. ${cap(he(p))}'ll wait at court until you swear ${him(p)} in, from the Pillars' candidates.`;
 };
 function lordChildSeason(s) {
   const K = s.court; if (!K || !s.realm) return;
@@ -332,8 +332,8 @@ BL.legendCost = (s, id) => { const l = LEG(s, id); if (!l) return 0; const f = f
 function joinLegend(s, l) {
   const K = s.court, f = fromOf(l), h = houseOf(l), O = BL.legendOrigin(s, l);
   const w = pillarOf(s, { name: l.name, sex: l.sex, sword: l.sword, skill: l.skill || 5, bond: 15, age: BL.legendAge(s, l) }, { con: l.con || "honourable", flaw: l.flaw || "none", src: f === "house" ? `${l.epithet} of House ${HN(h)}` : f === "minor" ? `${l.epithet}, of ${O.line.replace(/, sworn.*$/, "")}` : `${l.epithet}, a hedge knight`, extra: { legend: l.key || "p" + l.id, poolId: l.id, house: h, conKnown: 1, flawKnown: 1 } });
-  w.vow = 1; delete l.retired; BL.legendKit(s, l, w); K.wallC.unshift(w);
-  return BL.swear(s, w.id);
+  w.vow = 1; delete l.retired; K.wallC.unshift(w); BL.legendKit(s, l, w); l.at = "you"; l.wallId = w.id;   // v7.0.0: theirs is the first seat free, and no other house's
+  const t = BL.joinNow(s, w); if (!K.wall.includes(w)) chron(s, `${l.name}, ${l.epithet}, gave you ${l.sex === "f" ? "her" : "his"} word, and waits for a seat among your Pillars.`, true); return t;
 }
 BL.legendAsk = function (s, id, mind) {
   const l = LEG(s, id), K = s.court; if (!l || !boardOk(l)) return "They're no longer to be found.";
@@ -367,9 +367,9 @@ X.DONE.eventFight = function (s, r, d, f) {
   const l = LEG(s, d.leg); if (!l) return;
   if (r === "won") { s.renown += 8; l.won = 1; chron(s, `Beat ${l.name}, ${l.epithet}, in single combat.`, true); if (BL.knightDeed) BL.knightDeed(s, 3, "a legend");
     const swears = l.con !== "ruthless" || (l.wins || 0) >= 1 || chance(s, 0.5), K = s.court;   // v2.8.7 (Renzio): beat a ruthless one twice and he always swears
-    if (swears && K && K.wall.length < BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
+    if (swears && K && BL.wallSeats(s)) { say(s, `${l.name} yields, and laughs, and kneels. "I said I'd follow whoever beat me." ${joinLegend(s, l)} +8 renown.`); return; }
     l.wins = (l.wins || 0) + 1;
-    say(s, `${l.name} yields. ${swears ? "There's no open seat among your Pillars, or they'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
+    say(s, `${l.name} yields. ${swears ? "If you were a lord with Pillars of your own, they'd have sworn to you." : `${cap(he(l))} respects you now, and goes home.`} +8 renown.`); return; }
   say(s, `${l.name} beats you, and helps you up. ${gain(s, { renown: -1 })}. You can try again next year.`);
 };
 /* ================= each season ================= */
@@ -383,7 +383,7 @@ function legendSeason(s) {   // a legend who joined from another house talks to 
 BL._evmap = null;
 /* ================= v3.0.5 (Renzio: "it shouldn't be easy as pie to swear anyone into my Pillars when I'm not even King") =================
    Seats: a Lord keeps 1 Pillar, a High Lord 3, a King 7 (Pillars sworn before keep their seats). Swearing is a ceremony: arms
-   and armour (100 gold) and one oath a season. And they must be willing: your own captains, lieutenants and veterans once
+   and armour (100 gold), as many in a season as you've seats and gold for (v7.0.0, Renzio: it was one). And they must be willing: your own captains, lieutenants and veterans once
    their bond is 40+, a lord's son or daughter once that lord's opinion of you is 50+, knights you raised or kin at once,
    a legend as before (their vow, or beaten), and a stranger (a tourney champion, a younger son) only to a name with 150 renown. */
 C.SWEAR_COST = 100;
@@ -395,7 +395,6 @@ BL.wallWilling = function (s, w) {
   const K = s.court; if (!w) return "They're gone.";
   if (K.wall.length >= BL.wallSeats(s)) return `Every seat is taken (${BL.wallSeats(s)}). ${s.title < 5 ? "A High Lord keeps three Pillars, a King seven." : s.title < 6 ? "A King keeps seven." : ""}`.trim();
   if (w.vow) return "";   // v7.0.0: they've given you their hand already, and been paid for. The promise is kept today
-  if (K.sworeAt === s.turn) return "One oath a season: the vigil takes the night, the oath the morning.";
   if (s.gold < C.SWEAR_COST) return `The arms and armour for the oath cost ${C.SWEAR_COST} gold.`;
   if (w.legend || w.kin || w.squire || w.back || w.champ) return "";
   if (w.capId || w.ownId) { const b = Math.round(liveBond(s, w)); return b >= 40 ? "" : `Not ready to give you their life (bond ${b} of 40).`; }
@@ -406,7 +405,14 @@ BL.wallWilling = function (s, w) {
 const _sw5 = BL.swear;
 BL.swear = function (s, cid) {
   const K = s.court, w = K.wallC.find(x => x.id === +cid), why = BL.wallWilling(s, w); if (why) return why;
-  const t = _sw5(s, cid); if (K.wall.includes(w) && w.vow) { delete w.vow; return t; } if (K.wall.includes(w)) { s.gold -= C.SWEAR_COST; K.sworeAt = s.turn; return `${t} (${C.SWEAR_COST} gold for arms and armour.)`; } return t;
+  const t = _sw5(s, cid); if (K.wall.includes(w) && w.vow) { delete w.vow; return t; } if (K.wall.includes(w)) { s.gold -= C.SWEAR_COST; return `${t} (${C.SWEAR_COST} gold for arms and armour.)`; } return t;
+};
+
+/* v7.0.0 (Renzio, 24 Dec 2026): anybody who says yes to you is sworn in there and then if there's a seat. If something stops it you're told what,
+   that moment, and they wait safely */
+BL.joinNow = function (s, w) {
+  const why = BL.wallWilling(s, w); if (!why) return BL.swear(s, w.id); const no = /^Every seat/.test(why) ? "there's no seat free among your Pillars" : why.replace(/\.$/, "").replace(/^[A-Z](?=[a-z]+ )/, c => c.toLowerCase());
+  const t = `${w.name} isn't sworn in yet: ${no}. ${w.sex === "f" ? "She" : "He"}'ll wait at court until you say.`; say(s, t); return t;
 };
 
 if (typeof module !== "undefined" && module.exports) module.exports = BL;

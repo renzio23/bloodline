@@ -680,7 +680,7 @@ BL.sibKnight = function (s, id) {
     con: "honourable", flaw: "none", conKnown: 1, flawKnown: 1, bond: 70, knows: x.knows || 0, since: s.turn, src: `your ${x.sex === "f" ? "sister" : "brother"}`, kin: 1, sibId: x.id, battles: 0 }); BL.carry(x, K.wallC[0]);
   x.knighted = 1; x.resent = Math.max(0, (x.resent || 0) - 15);
   chron(s, `Knighted ${x.sex === "f" ? "your sister" : "your brother"} ${first}.`);
-  return `You knight ${first} in front of the hall. ${x.sex === "f" ? "She" : "He"} can swear to your Pillars whenever a seat is open.`;
+  return `You knight ${first} in front of the hall. ${x.sex === "f" ? "She" : "He"} can swear to your Pillars whenever a seat is open, and will wait until you say.`;
 };
 
 // v3.0.7: a marriage as the price of peace (realm.js BL.peaceTerm): into their house, no dowry

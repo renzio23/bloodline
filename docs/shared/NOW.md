@@ -16,7 +16,9 @@ since: 2026-12-23T10:37Z
 1. ~~Ceremonies and sound~~ done.
 2. ~~The quiet pass~~ done.
 3. ~~The release candidate~~ done: 7.0.0, full gate clean, documents written.
-4. **The independent review, next.** Somebody who built none of 7.0 reviews all of it (what the session did counts, not which account it's on). Start at `docs/HANDOFF.md`, top entry, then `HUNT.md`, `DECISIONS.md` ("7.0") and `git diff 6de94db..HEAD`. Whoever built it fixes what they find; they check the fixes. Then Renzio's "push it" for this exact version. Nothing goes to `main` before both.
+4. ~~The independent review~~ done (24 Dec 2026): not ready, close. Its report and Renzio's save are private; keep both out of here.
+5. **Fixing what it found, now** (Renzio, 24 Dec), each with a test that failed first. Done: people who were promised a place wait until you seat them (`court.js` `BL.waits`, `waitSeason`, `BL.sendAway`); no more one oath a season; a legend waiting for a seat isn't gone (`tests/waiting.js`). To do, in order: water names over place names (`atlas.js`); battle strength bars on one scale; two pages too long on a rich king; two people with one name, two with one weapon, lances for Hallorans; tournaments 24% of scenes, aim 10%; broken wording; the family tree's fourth child; `truthcheck` for all of that on 200 unseen lives; full gate; one-file build.
+6. Then the reviewer checks the fixes, and Renzio's "push it" for this exact version. Nothing goes to `main` before both.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).

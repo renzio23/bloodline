@@ -145,8 +145,8 @@ function botCourt(s, smart) {
   }
   for (const k in K.seats) { const c = K.seats[k]; if (!c) continue; if (s.turn - c.audited >= 4 && s.gold > 600 && Math.random() < 0.3) BL.audit(s, k); if (c.caught && smart) BL.dismiss(s, k, true); else if (smart && c.op < 40 && s.gold > 500) BL.reward(s, k); }
   for (const a of K.asks.slice()) BL.answerAsk(s, a.id, smart ? a.def : pickR(a.opts)[0]);
-  // v3.0.5: one oath a season, and only the willing (a candidate who won't swear yet stays a candidate)
-  for (const w of K.wallC.slice()) { if (K.wall.length >= BL.wallSeats(s)) break; if (K.seats.spymaster) BL.vetWall(s, w.id, "spy"); if (smart && w.flawKnown && w.flaw === "zealot") { K.wallC = K.wallC.filter(x => x !== w); continue; } if (BL.wallWilling && BL.wallWilling(s, w)) continue; BL.swear(s, w.id); break; }
+  // v7.0.0: as many oaths as there are seats and gold for, and only the willing (a candidate who won't swear yet stays a candidate)
+  for (const w of K.wallC.slice()) { if (K.wall.length >= BL.wallSeats(s)) break; if (K.seats.spymaster) BL.vetWall(s, w.id, "spy"); if (smart && w.flawKnown && w.flaw === "zealot") { K.wallC = K.wallC.filter(x => x !== w); continue; } if (BL.wallWilling && BL.wallWilling(s, w)) continue; BL.swear(s, w.id); }
   for (const w of K.wall) if (s.gold > 800 && Math.random() < 0.3) BL.wallGift(s, w.id);
   for (const p of K.prisoners.slice()) if (s.turn - p.since > 2 || !smart) BL.judge(s, p.id, smart ? "ransom" : pickR(["ransom", "release", "execute"]));
   if (BL.grantables(s).length > 2 && Math.random() < 0.05) { const g = BL.grantees(s); BL.grantLand(s, BL.grantables(s).slice(-1)[0], pickR(g).id, pickR(Object.keys(C.TENURES || { custom: 1 }))); }

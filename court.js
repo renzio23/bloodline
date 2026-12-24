@@ -47,7 +47,7 @@ function initCourt(s) {
 const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initCourt(s); };
 const _mig = BL.migrate;
-BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); kinFix(s); };
+BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); kinFix(s); if (s.court) delete s.court.sworeAt; };   // v7.0.0 (Renzio): there's no counting oaths by the season any more
 // old saves: knights from a house get the house's name (in the Book, the roll and the chronicle too)
 function kinFix(s) {
   const K = s.court; if (!K) return;
@@ -88,16 +88,37 @@ function newWallsworn(s, o = {}) {
     con: o.con || pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: o.flaw || (chance(s, 0.35) ? pick(s, ["greedy", "zealot", "bitter"]) : "none"),
     conKnown: 0, flawKnown: 0, bond: o.bond != null ? o.bond : ri(s, 8, 22), knows: 0, since: s.turn, src, capId: o.capId || null, battles: 0 };
 }
+/* v7.0.0 (Renzio, 24 Dec 2026: "people promised a place vanish in Spring"): the year brings new strangers to court, and only strangers. Anybody who
+   said yes to you, or was put forward for a chair or an oath, waits until you seat them (BL.swear, BL.appoint), send them away (BL.sendAway), or
+   they come and tell you they're going (waitSeason). A stranger is known by where the game drew them from; everybody else has a reason to be here */
+const PROMISED = ["vow", "legend", "poolId", "kin", "sibId", "back", "squire", "champ", "fromLord", "ownId", "capId", "ward"], KINFORM = src => String(src || "").replace("younger daughter", "younger son");
+BL.waits = w => !!w && (PROMISED.some(k => w[k] != null && w[k] !== 0) || !(C.WALL_SOURCES.includes(KINFORM(w.src)) || C.COUNCIL_SOURCES.includes(w.src)));
 function refreshCands(s, force) {
-  const K = s.court;
-  for (const k of BL.seatsFor(s)) if (force || !K.cands[k] || !K.cands[k].length || s.season === 0) K.cands[k] = [newCouncillor(s, k), newCouncillor(s, k), newCouncillor(s, k)];
+  const K = s.court;   // (put on the list one at a time, so that each can see who's there already)
+  for (const k of BL.seatsFor(s)) if (force || !K.cands[k] || !K.cands[k].length || s.season === 0) { K.cands[k] = (K.cands[k] || []).filter(BL.waits); for (let i = 0; i < 3; i++) K.cands[k].push(newCouncillor(s, k)); }
   if (BL.wallSeats(s) && (force || !K.wallC.length || s.season === 0)) {
-    const c = [];
-    for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id)) c.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id }));
-    while (c.length < 4) c.push(newWallsworn(s));
-    K.wallC = c.slice(0, 5);
+    K.wallC = K.wallC.filter(BL.waits); let own = 0;
+    for (const co of s.companies) if (co.captain && co.captain.sword >= 3 && !K.wall.some(w => w.capId === co.captain.id)) { own++; if (!K.wallC.some(w => w.capId === co.captain.id)) K.wallC.push(newWallsworn(s, { name: co.captain.name, sex: co.captain.sex, age: co.captain.age, sword: co.captain.sword, skill: co.captain.skill, bond: co.captain.bond, src: `captain of ${co.name}`, capId: co.captain.id })); }
+    for (; own < 4; own++) K.wallC.push(newWallsworn(s));
   }
 }
+// a year of waiting: they're a year older, and if they've a reason to go they give it, and it's written down
+function waitSeason(s) {
+  const K = s.court, bye = (w, why) => { say(s, `${w.name} won't wait at court any longer: ${why}.`); chron(s, `${w.name}, who was waiting at court, went away: ${why}.`); }, H = w => w.sex === "f" ? "she" : "he";
+  K.wallC = K.wallC.filter(w => { if (!BL.waits(w) || w.capId != null || w.ownId > 0) return true;
+    if (w.sibId != null && BL.sibById) { const x = BL.sibById(s, w.sibId) || BL.kidById && BL.kidById(s, w.sibId); if (x) { if (!x.alive) { bye(w, x.exiled ? "sent abroad" : "dead"); return false; } if (x.out || x.landed) { bye(w, x.landed ? "there's land to look after now" : "married, and gone to live there"); return false; } w.age = BL.kidAge(s, x); return true; } }
+    if (w.fromLord) { const r = s.realm && s.realm.hold[w.fromLord], L = r && r.lord; if (!L || r.liege !== "you" || w.fam && L.house && w.fam !== L.house) { bye(w, `${H(w)} came for a family that doesn't answer to you any more`); return false; } }
+    if (w.age != null) { w.age++; if (w.age >= 62 && chance(s, 0.25)) { bye(w, `${H(w)}'s ${w.age}, and too old for the oath`); unlegend(s, w, 1); return false; } }
+    return true; });
+  for (const k in K.cands) K.cands[k] = (K.cands[k] || []).filter(c => { if (!BL.waits(c)) return true; if (c.age == null) return true; c.age++; if (c.age >= 72 && chance(s, 0.25)) { bye(c, `${H(c)}'s ${c.age}, and too old to start`); return false; } return true; });
+}
+const unlegend = (s, w, old) => { const l = w.poolId != null && (s.legends || []).find(l => l.id === w.poolId); if (!l) return; l.at = "free"; l.wallId = null; l.askT = s.turn; if (old) l.retired = 1; };
+// or you can tell them not to wait
+BL.sendAway = function (s, id, seat) {
+  const K = s.court, L = seat ? K.cands[seat] || [] : K.wallC, w = L.find(x => x.id === +id); if (!w || w.capId != null || w.ownId > 0 || !BL.waits(w)) return "They're not waiting for you.";
+  if (seat) K.cands[seat] = L.filter(x => x !== w); else K.wallC = L.filter(x => x !== w); unlegend(s, w); const x = w.sibId != null && BL.sibById && BL.sibById(s, w.sibId); if (x) delete x.knighted;
+  chron(s, `Told ${w.name} not to wait for ${seat ? `the ${BL.seatName(s, seat)}'s chair` : "a seat among the Pillars"}.`); return `You tell ${w.name} not to wait. ${w.sex === "f" ? "She" : "He"} thanks you for saying so, and goes.`;
+};
 BL.refreshCourt = s => { initCourt(s); refreshCands(s, true); };
 // v1.3.8: a captain who reaches B with the sword shows up among the candidates straight away, not next spring
 // v3.2.5: a candidate who is your captain is read from the captain (sword, command, age), never a stale copy
@@ -503,7 +524,7 @@ if (_sn) X.ACT.siege_night = function (s, o) { wallSees(s, "the dead going over 
 BL.courtSeason = function (s) {
   if (s.title < 4) return;
   initCourt(s); const K = s.court, R = s.realm;
-  if (!Object.keys(K.cands).length || s.season === 0) refreshCands(s);
+  if (s.season === 0) waitSeason(s); if (!Object.keys(K.cands).length || s.season === 0) refreshCands(s);
   for (const k in K.seats) if (K.seats[k] && !BL.seatsFor(s).includes(k)) { const c = K.seats[k]; if (c.companion) K.seats[k] = null; else say(s, `You've no ${BL.seatName(s, k)}'s chair to offer any more. ${BL.dismiss(s, k)}`); }
   // companion gone?
   for (const k in K.seats) { const c = K.seats[k]; if (c && c.companion && !(s.companion && s.companion.alive)) K.seats[k] = null; }
@@ -754,10 +775,10 @@ BL.pillarSeek = function (s, id) {
   else { s.gold -= 150; if (!chance(s, clamp(0.3 + s.hero.stats.presence * 0.025 + (why === "released" ? 0.2 : 0), 0.15, 0.85))) return `You find ${p.name}, and talk long into the night. ${p.sex === "f" ? "She" : "He"} isn't ready. Try again in a year.`; }
   K.wallC = K.wallC || []; K.wallC.unshift({ id: p.id, name: p.name, sex: sn.sex || p.sex || "m", age: s.year - (sn.born || s.year - 30), sword: sn.sword || 3, skill: sn.skill || 4, con: sn.con || "honourable", flaw: sn.flaw || "none",
     conKnown: 1, flawKnown: 1, bond: 45, knows: 0, since: s.turn, src: "once of your Pillars, come back", back: 1, battles: p.battles || 0 }); if (sn.kit) Object.assign(K.wallC[0], sn.kit);
-  p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
+  const w = K.wallC[0]; p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
   const R = s.dep && s.dep.rivals && s.dep.rivals.find(r => !r.done && r.name === p.name); if (R) R.done = 1;
   chron(s, `${p.name} came back to your service.`, true);
-  return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. A candidate for your Pillars again.` : `${p.name} hears you out, and takes your hand. A candidate for your Pillars again, when a seat is open.`;
+  return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. ${BL.joinNow(s, w)}` : `${p.name} hears you out, and takes your hand. ${BL.joinNow(s, w)}`;
 };
 
 /* ================= v3.1.0 (Renzio: "Wardens of the realm") =================

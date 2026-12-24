@@ -38,7 +38,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       const mk = (id, name) => { const r = s.realm.hold[id]; r.liege = "you"; r.lord = { name, sex: "m", traits: ["ambitious"], gen: 3, op: 30, opL: 0, house: name.split(" ").pop() }; };
       mk("redford", "Lord Aldo Rook"); mk("greywood", "Lord Piers Hale"); mk("highgate", "Lord Corwin Vane"); s.realm.hold.harrowgate.liege = "you"; s.realm.hold.harrowgate.lord = null;
       BL.refreshCourt(s); const K = s.court; BL.appoint(s, "spymaster", K.cands.spymaster[0].id); BL.appoint(s, "treasurer", K.cands.treasurer[0].id); BL.appoint(s, "marshal", K.cands.marshal[0].id);
-      BL.wallSeats = () => 7; s.gold = Math.max(s.gold, 2000); for (const w of K.wallC.slice()) { if (K.wall.length >= 2) break; K.sworeAt = -1; w.back = 1; BL.swear(s, w.id); }   /* v3.0.5: seats, the ceremony and willingness aside: this test needs two Pillars */ if (K.wall[0]) { K.wall[0].con = "honourable"; K.wall[0].bond = 8; }
+      BL.wallSeats = () => 7; s.gold = Math.max(s.gold, 2000); for (const w of K.wallC.slice()) { if (K.wall.length >= 2) break; w.back = 1; BL.swear(s, w.id); }   /* v3.0.5: seats, the ceremony and willingness aside: this test needs two Pillars */ if (K.wall[0]) { K.wall[0].con = "honourable"; K.wall[0].bond = 8; }
       s.realm.hold.redford.lord.agenda = { kind: "lowtax", h: null, at: s.turn, until: s.turn + 12 }; s.realm.laws.tax = "high";
       s.realm.hold.greywood.lord.agenda = { kind: "war", h: "garrow", at: s.turn, until: s.turn + 12 };
       s.dep.factions.push({ id: 900, kind: "liberty", leader: "redford", members: ["redford", "greywood", "highgate"], since: s.turn - 6, warned: 0 });

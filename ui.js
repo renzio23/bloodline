@@ -805,7 +805,7 @@ function legendOath(s, l) {
   if (l.at === "king" && BL.oldGuardWaits && BL.oldGuardWaits(s)) return "The old King's Crownguard, waiting for your word";
   if (l.at === "king") return s.kc && s.kc.lc === l.id ? "Crownguard · Lord Commander" : "Crownguard";
   if (l.at === "hero") return "You";
-  if (l.at === "you") return "Your Pillars";
+  if (l.at === "you") return BL.legendWaits(s, l) ? "Yours · waiting for a seat" : "Your Pillars";
   if (l.at === "free" || l.at === "hedge") return l.retired ? "Retired · no lord" : "Free-roaming";
   return BL.legendServes(s, l);
 }
@@ -1116,6 +1116,7 @@ function handle(a, d, el) {
     case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;
     case "lore": V.loreHouse = d.h; V.sheet = "lore"; rerender(); return;
     case "dighouse": deedRes("Digging", () => BL.digHouse(s, d.h)); changed({ keep: true }); return;
+    case "candaway": deedRes("Not to wait", () => BL.sendAway(s, +d.id, d.seat)); V.sheet = V.candBack || null; changed({ keep: true }); return;   // v7.0.0
     case "candback": V.sheet = V.candBack || null; rerender(); return;
     case "repeat": V.repeat = +d.n; render(); return;
     case "info": OPEN[d.k] = OPEN[d.k] ? 0 : 1; store("bl-open", OPEN); rerender(); return;

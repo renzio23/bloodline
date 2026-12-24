@@ -42,9 +42,9 @@ B.legendKit = function (s, l, w) {
   if (w) { w.nk = B.nameKey(l); w.arms = { ...l.arms }; w.build = l.build; w.cm = l.cm; bearer(s, l, w); } return l;
 };
 // what they carry, as any page should show it
-B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(() => { const w = l.at === "you" && s.court && s.court.wall.find(w => w.poolId === l.id || w.id === l.wallId); if (w) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
+B.legendLook = (s, l) => ({ ...ghost(l), nk: B.nameKey(l), arms: l.arms, build: l.build, cm: l.cm, ...(() => { const w = l.at === "you" && s.court && s.court.wall.concat(s.court.wallC || []).find(w => w.poolId === l.id || w.id === l.wallId); if (w && (w.blade || s.court.wall.includes(w))) return w.blade ? { blade: w.blade } : {}; return l.epithet === "the Starbearer" && s.crown && (s.crown.blades.embertide || {}).at === "starcrest" ? { blade: "embertide" } : {}; })() });
 // the Starbearer brings Embertide, and it's Starcrest's: when they're gone from your side, so is it
-function bearer(s, l, w) { const E = s.crown && s.crown.blades && s.crown.blades.embertide; if (l.epithet !== "the Starbearer" || !E || E.at !== "starcrest" || w.blade) return; E.at = "pil:" + w.id; E.own = "starcrest"; w.blade = "embertide"; }
+function bearer(s, l, w) { const E = s.crown && s.crown.blades && s.crown.blades.embertide; if (l.epithet !== "the Starbearer" || !E || E.at !== "starcrest" || w.blade || ((s.court || {}).wallC || []).includes(w)) return; E.at = "pil:" + w.id; E.own = "starcrest"; w.blade = "embertide"; }
 const KEEPS = b => `${B.bladeName(b)} is Starcrest's. It came with its Starbearer, and it goes when they go.`;
 const _tb = B.takeBlade; B.takeBlade = function (s, b) { const E = s.crown && s.crown.blades[b]; return E && E.own && /^pil:/.test(E.at) ? KEEPS(b) : _tb.apply(this, arguments); };
 B.bladeKept = (s, b) => { const E = s.crown && s.crown.blades[b]; return E && E.own && /^pil:/.test(E.at) ? KEEPS(b) : ""; };
@@ -60,11 +60,21 @@ B.bladesHome = function (s) {
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); B.onePerson(s); return r; };
 for (const fn of ["onBattleEnd", "captainsAfterBattle", "realmSeason", "choose", "giveBlade", "givePillarBlade", "swear", "appoint", "grantLand"]) { const f = B[fn]; if (f) B[fn] = function (s) { const r = f.apply(this, arguments); B.bladesHome(s); return r; }; }
 
+/* v7.0.0 (Renzio, 24 Dec 2026: the Red Spear in his own save): a legend who gave you their hand and is waiting for a seat isn't gone, whatever the
+   legends' page was told. They're alive, they're yours, they carry what they always carried, and the Chronicle has the day they said so */
+function waiter(s, l) {
+  const K = s.court, w = K && (K.wallC || []).find(w => w.poolId === l.id || w.legend === "p" + l.id || l.key && w.legend === l.key); if (!w) return null;
+  if (l.at !== "you" || !l.alive) { l.at = "you"; l.alive = 1; l.wallId = w.id; const own = /^(your own|once of)/.test(w.src || ""); if (!own) w.vow = 1;
+    if (!(s.chronicle || []).some(c => c && c.n >= w.since && String(c.t).includes(l.name) && /(waits? for a seat|swore to your|swore to the)/.test(c.t))) { const t = `${l.name}, ${l.epithet}, gave you ${l.sex === "f" ? "her" : "his"} word, and waits for a seat among your Pillars.`, L = s.chronicle; let i = -1; for (let n = L.length - 1; n >= 0; n--) if (L[n] && L[n].n === w.since) { i = n; if (String(L[n].t).includes(l.name)) break; }
+      const beat = L.findIndex(c => c && c.n === w.since && String(c.t).includes(l.name)); if (beat >= 0) i = beat; if (i >= 0) L.splice(i + 1, 0, { ...L[i], t, big: 1 }); else chron(s, t, true); } }
+  w.poolId = l.id; return w;
+}
 // one person, two pages: rank, wits and years are the same on both. Once at a load, then every season
 B.onePerson = function (s) {
-  const K = s.court; for (const l of s.legends || []) { const w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
+  const K = s.court; for (const l of s.legends || []) { let w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (!w && l.at !== "hero") w = waiter(s, l); if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
     if (w) { B.asTheyAre(w); w.poolId = l.id; if (w.sword) l.sword = w.sword; if (w.skill) l.skill = w.skill; if (w.con) l.con = w.con; if (w.flaw) l.flaw = w.flaw; if (w.age) l.born = s.year - w.age; l.wallId = w.id; } B.legendKit(s, l, w); }
 };
+const _sw = B.swear; B.swear = function (s, id) { const w = (s.court.wallC || []).find(x => x.id === +id), t = _sw.apply(this, arguments), l = w && w.poolId != null && s.court.wall.includes(w) && (s.legends || []).find(l => l.id === w.poolId); if (l) B.legendKit(s, l, w); return t; };
 const _mg = B.migrate; B.migrate = function (s) { const r = _mg.apply(this, arguments); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } return r; };
 
 /* ================= your own men, waiting to be Pillars: read from the men themselves, never from an old copy ================= */
