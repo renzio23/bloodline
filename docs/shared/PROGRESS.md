@@ -21,7 +21,7 @@
 - [x] Release candidate: full gate clean, upgrade from the live 6.0.0, documents
 - [x] Independent review by somebody who built none of 7.0, and what it found is mended (`HUNT.md`)
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
-- [ ] 7.0.1: four things written down in `NOW.md`, not started
+- [x] 7.0.1 (built 24 Dec 2026, not released): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).

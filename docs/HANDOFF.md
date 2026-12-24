@@ -2,6 +2,13 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.0.1 • Four small repairs (built 24 Dec 2026, not released)
+- **The throne page** never says "Take Kingsreach" to somebody who has it. "Not yet" and "Refuse it, for now" say when they'll ask again, on the button, in the answer and on the page, and that's when they do.
+- **A king put to death** is dead on every page, by name, and the Chronicle says one thing about him. One who only lost his city lives on as a lord; the clerks used to bury him the season after.
+- **An empty throne** is asked for: a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, with your own claim open. Nobody else is asked while Kingsreach is yours. A king driven out is the first to ask, and gets it back as himself.
+- **One age a person**, on every page, in every season, before and after a reload. Everybody whose day isn't known is a year older when Spring is over.
+- `tests/repairs.js`: 11 of its 13 checks fail on 7.0.0. `tools/ages.js` and two new looks in `tools/truthcheck.js` keep it that way. No balance changes. Save schema stays at 2.
+
 ## v7.0.0 • Painted (released 24 Dec 2026)
 Pictures painted by the game itself, from the record and nothing else; a family that is remembered; and a pass over every word and page. Progress by part: `docs/shared/PROGRESS.md`. Decisions: `docs/shared/DECISIONS.md`, "7.0". Save schema stays at 2: old saves load and carry on, and a life saved by 7.0 opens in 6.0.0. Prices, incomes and odds unchanged.
 **What you see**

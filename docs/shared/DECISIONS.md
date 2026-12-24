@@ -112,3 +112,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
 - 22 Dec 2026: the full brief, audit and reference screenshots stay in Renzio's private backup, never in this public repo.
 - 23 Dec 2026: Renzio has two Claude accounts, both `claude`. The owner line now names one Claude session (`claude-` and eight characters taken from the session itself). Handoffs still go to a name; the first session to claim has it. A session that isn't the owner, or whose turn has passed, or whose copy is behind, can't save or back up. After a cut-off, his word moves the work and `rescue` brings back the last backup.
+
+## 7.0.1 (24 Dec 2026)
+- An empty throne waits a year before anybody asks for it and another before they march, so there's always a year with a name and a date in it. While Kingsreach is Renzio's nobody else is asked. Whoever held it once may press a claim when the war comes.
+- Somebody whose birthday isn't known is a year older when Spring is over (`BL.ageNow`), everywhere. New code asks that, never `s.year - born`.
