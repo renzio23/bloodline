@@ -41,7 +41,7 @@ function initLegends(s) {
   for (let i = 0; i < 5; i++) kc.wall.push({ name: knightName(s, chance(s, 0.15) ? "f" : "m"), born: s.year - ri(s, 24, 50), sword: ri(s, 3, 4) });
   for (const k in C.KC_SEATS) kc.council[k] = councillor(s, 38, 66);
 }
-function councillor(s, a, b) { const f = chance(s, 0.3); return { name: `${f ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, f ? "f" : "m") : pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.MINOR_SURNAMES)}`, born: s.year - ri(s, a, b) }; }
+function councillor(s, a, b) { const f = chance(s, 0.3); return { name: BL.unlike(s, `${f ? "Lady" : "Lord"} ${BL.freshFirst ? BL.freshFirst(s, f ? "f" : "m") : pick(s, C.NAMES[f ? "f" : "m"])} ${pick(s, C.MINOR_SURNAMES)}`, f ? "f" : "m"), born: s.year - ri(s, a, b) }; }
 function starbearer(s) {
   return newLegend(s, { name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} Halloran`, "m"), sex: "m", sword: 5, epithet: "the Starbearer", born: s.year - ri(s, 22, 30), at: "starcrest", halloran: 1, deed: "was judged worthy of Embertide by the elders of Starcrest" });
 }
@@ -263,8 +263,10 @@ function squireOffer(s) {
   s.sqOffer = o; s.sqOfferT = s.turn; s.queue.push("squire_offer");
 }
 const sqFrom = (s, q) => q.from.startsWith("house:") ? ` of House ${HN(q.from.slice(6))}${q.heir ? ", the heir" : ""}` : q.from.startsWith("lord:") ? `, ${q.sex === "f" ? "daughter" : "son"} of ${s.realm.hold[q.from.slice(5)].lord ? s.realm.hold[q.from.slice(5)].lord.name : "a lord"}` : ", a commoner's child who carries a sword like they were born to it";
+// v7.0.0 (the recheck, 24 Dec 2026: a squire sent by Lady Agnes Dunmere had "their father" bound to you): whoever sent them, by name
+BL.sqBound = (s, q) => { const r = s.realm && s.realm.hold[q.from.slice(5)], L = r && r.lord; return ` ${L ? L.name : "Their family"} would be bound to you by it.`; };
 ev({ id: "squire_offer", manual: 1, valid: s => !!s.sqOffer, title: "A squire for your house",
-  text: s => { const q = s.sqOffer; return `${q.name}${sqFrom(s, q)}, is ${BL.sqAge(s, q)}, and ${q.from === "common" ? (s.title < 4 ? "has followed your column for a week, asking to serve a knight" : "came to your gates asking to serve") : "has been sent to ask if you'll take them as a squire"}. They'd serve one of your knights, or you, and learn the sword.${q.from.startsWith("house:") ? " A great house's child raised in your hall remembers it when they rule." : q.from.startsWith("lord:") ? " Their father would be bound to you by it." : ""}`; },
+  text: s => { const q = s.sqOffer; return `${q.name}${sqFrom(s, q)}, is ${BL.sqAge(s, q)}, and ${q.from === "common" ? (s.title < 4 ? "has followed your column for a week, asking to serve a knight" : "came to your gates asking to serve") : "has been sent to ask if you'll take them as a squire"}. They'd serve one of your knights, or you, and learn the sword.${q.from.startsWith("house:") ? " A great house's child raised in your hall remembers it when they rule." : q.from.startsWith("lord:") ? BL.sqBound(s, q) : ""}`; },
   choices: [
     { t: "Take them", go(s) { const q = s.sqOffer; s.sqOffer = null; SQ(s).push(q);
       if (q.from.startsWith("house:")) { const k = q.from.slice(6), W = s.realm.houses[k]; W.op = clamp(W.op + 8, -100, 100); const p = W.fam && W.fam.find(x => x.name === q.name && !x.dead); if (p) p.fostered = 1; }

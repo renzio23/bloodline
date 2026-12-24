@@ -48,15 +48,13 @@ const _ic = BL.initCrown;
 BL.initCrown = function (s) { if (_ic) _ic(s); initCourt(s); };
 const _mig = BL.migrate;
 BL.migrate = function (s) { if (_mig) _mig(s); initCourt(s); kinFix(s); if (s.court) delete s.court.sworeAt; };   // v7.0.0 (Renzio): there's no counting oaths by the season any more
-// old saves: knights from a house get the house's name (in the Book, the roll and the chronicle too)
+// old saves: knights from a house get the house's name. (24 Dec 2026, Renzio: never anybody he knows. Only strangers still asking; a cousin of a house can have another name)
 function kinFix(s) {
   const K = s.court; if (!K) return;
   for (const w of [...(K.wall || []), ...(K.wallC || [])]) {
-    w.src = kinSrc(w.src, w.sex); const fam = kinName(w.src); if (!fam || w.capId) continue;
-    const parts = w.name.split(" "); if (parts[parts.length - 1] === fam || parts.length < 3) continue;
-    const old = w.name, nw = parts.slice(0, -1).concat(fam).join(" "); BL.rename(w, nw);
-    K.roll = (K.roll || []).map(n => n === old ? nw : n); for (const p of K.book || []) if (p.name === old) p.name = nw;
-    for (const c of s.chronicle || []) if (c && typeof c === "object" && typeof c.t === "string") c.t = c.t.split(old).join(nw);
+    w.src = kinSrc(w.src, w.sex); const fam = kinName(w.src); if (!fam || w.capId || K.wall.includes(w) || BL.waits && BL.waits(w)) continue;
+    const parts = w.name.split(" "); if (parts[parts.length - 1] === fam || parts.length < 3 || (s.chronicle || []).some(c => c && String(c.t || c).includes(BL.bareName(w.name)))) continue;
+    BL.rename(w, parts.slice(0, -1).concat(fam).join(" "));
   }
 }
 BL.seatsFor = s => s.title < 4 ? [] : Object.keys(C.SEATS).filter(k => s.title >= C.SEATS[k].from);
