@@ -22,7 +22,10 @@ since: 2026-12-23T10:37Z
    - Done too: 8, tournaments (`tests/lists.js`): a short way in, asked once whether it's yearly; 4.9 screens each to 3.1, 26.5% of scenes to 19.5% in equal lives. Every one is a tournament the bot chose to go to, about one a year; coming and going alone is 13%, so 10% would need fewer tournaments. Stopped there. 9, wording and wrong facts (`tests/wording.js`), and lines that came back word for word.
    - Done too: 10, the family tree (`tests/treeside.js`). `truthcheck` looks for vanished promises, shared names, doubled blades and the dead in office. HUNT.md and DECISIONS.md are written.
    - The game's code is final at `8786dd0`; what came after is the gate's running order and these notes.
-6. **Next: the reviewer checks the fixes** (a session that built none of 7.0; change nothing, report to Renzio). `git diff 571d1df 8786dd0` is everything since the version they read. Then Renzio's "push it" for this exact version. Nothing goes to `main` before both.
+6. The recheck (24 Dec) said: not ready, two faults. **Renzio's last, small round, now.** Fix the causes, add nothing, touch nothing else:
+   - Done: 3, the map keeps its names until something on it changes (`tests/mapspeed.js`).
+   - To do: 1, nobody he knows is ever renamed; one lasting number a person (`uid`, people.js) through every job; only true strangers get another name, new people never clash. 2, nobody twice among the Pillars or their candidates. 4, a Pillar who comes back has their own weapon. 5, Aldwin Caddoc's title; "their father" for a squire Lady Agnes sent. Then a role-change test (reload and a season after every move), both faults in `truthcheck`, 100 unused lives with 882003 (`LORD=1`) and 883004, the full gate, the one-file build.
+   - Then the reviewer once more, and Renzio's "push it" for this exact version. Nothing goes to `main` before both.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
