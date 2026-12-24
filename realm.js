@@ -597,7 +597,7 @@ BL.fallChoose = function (s, choice) {
     } else {
       r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 150);
       if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. +15 infamy, +8 renown`); chron(s, `Executed ${head}.`, true); }
-      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
+      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }, [BL.houseHeadP(s, h)].find(p => p && BL.bareName(p.name) === BL.bareName(head))); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
     BL.settleWars(s);   // v3.2.7: a house left with nothing stops fighting now
   } else if (L) {

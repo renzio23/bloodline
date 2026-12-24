@@ -131,8 +131,8 @@ const TRADES = { escort: ["salt", "wool", "wine", "grain", "silver", "spice"] };
 const hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const HIRE = { escort: (s, c) => `${(/Guard a (\w+) caravan/.exec(c.name) || [0, "salt"])[1]} merchant`, bandits: s => `reeve of ${B.home(s).town}`, raiders: (s, c) => `alderman of ${(/^Defend (.+) from/.exec(c.name) || [0, B.home(s).town])[1]}` };
 B.hirerFor = function (s, c) {   // no dice: the same board always has the same names on it
-  if (s.title >= 4 || !HIRE[c.kind]) return null; const key = c.kind === "raiders" ? c.name : c.kind, z = hash(s.seed + key), sex = z % 5 < 2 ? "f" : "m", N = C.NAMES[sex], S = C.MINOR_SURNAMES;
-  return { key, name: `${N[(z >>> 3) % N.length]} ${S[(z >>> 9) % S.length]}`, sex, trade: HIRE[c.kind](s, c), kind: c.kind }; };
+  if (s.title >= 4 || !HIRE[c.kind]) return null; const key = c.kind === "raiders" ? c.name : c.kind, z = hash(s.seed + key), sex = z % 5 < 2 ? "f" : "m", N = C.NAMES[sex], S = C.MINOR_SURNAMES, was = B.hirerKnown(s, key), nm = `${N[(z >>> 3) % N.length]} ${S[(z >>> 9) % S.length]}`;
+  return { key, name: was ? was.name : B.unlike(s, nm, sex), sex, trade: HIRE[c.kind](s, c), kind: c.kind }; };
 const hirerOf = (s, c) => { const h = c.hirer; if (!h) return null; const L = R(s).hirers; let x = L.find(x => x.key === h.key); if (!x) { L.push(x = { ...h, jobs: 0, won: 0, paid: 0, first: { job: c.name, at: spot((C.PLACES[c.place] || {}).name), d: B.date(s), n: s.turn, pay: c.pay, men: B.men(s) } }); if (L.length > 8) L.sort((a, b) => b.jobs - a.jobs).length = 8; } return x; };
 B.hirerKnown = (s, key) => peek(s).hirers.find(x => x.key === key) || null;
 B.dressJob = function (s, c) { const h = B.hirerFor(s, c); if (!h) return; c.hirer = h; const x = B.hirerKnown(s, h.key); if (x && x.won >= 3 && x.won > x.jobs - x.won) { c.pay = Math.round(c.pay * 1.1); c.known = 1; } };
