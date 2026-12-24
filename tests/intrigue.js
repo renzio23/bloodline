@@ -48,7 +48,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="misopen"]'); await shot("07-mission-types");
     await tap('[data-a="misset"][data-v="assassinate"]'); await shot("08-mission-targets");
     // v1.8.22: a Pillar can ride with them; quiet work suits small men; a Pillar's own blade work is loud
-    await ev(() => { const s = window.__BL_UI.S, K = s.court; if (K && !K.wall.length && K.wallC && K.wallC[0]) { K.wallC[0].back = 1; K.sworeAt = -1; s.gold = Math.max(s.gold, 500); window.BL.swear(s, K.wallC[0].id); } window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, K = s.court; if (K && !K.wall.length && K.wallC && K.wallC[0]) { K.wallC[0].back = 1; s.gold = Math.max(s.gold, 500); window.BL.swear(s, K.wallC[0].id); } window.__BL_UI.render(); });
     { const r = await ev(() => { const s = window.__BL_UI.S, B = window.BL, a = s.intr.agents[0], keep = a && a.build; if (!a) return null;
         a.build = "slight"; const sl = B.missionOdds(s, "spy", "ag:" + a.id, "h:garrow"); a.build = "huge"; const hu = B.missionOdds(s, "spy", "ag:" + a.id, "h:garrow"); a.build = keep;
         const w = s.court && s.court.wall[0], loud = w ? B.operatives(s, "assassinate").find(o => o.ref === "wall:" + w.id) : null;

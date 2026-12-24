@@ -62,7 +62,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (lid && !(await ev(id => window.__BL_UI.S.court.wall.some(w => String(w.poolId) === id), lid))) errors.push(`${tag}: asking for a legend never worked`);
     await back(); await shot("03-pillars");
     // First Pillar at Lord: needs two Pillars
-    await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; s.court.sworeAt = -1; if (w) { const r = window.BL.swear(s, w.id); if (!s.court.wall.includes(w)) { s.court.sworeAt = -1; window.BL.swear(s, (s.court.wallC.find(x => !window.BL.wallWilling(s, x)) || w).id); } } window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, w = s.court.wallC[0]; if (w) { const r = window.BL.swear(s, w.id); if (!s.court.wall.includes(w)) { window.BL.swear(s, (s.court.wallC.find(x => !window.BL.wallWilling(s, x)) || w).id); } } window.__BL_UI.render(); });
     // v1.8.15: a Details button opens the Pillar's page: weapon, before the Pillars, in your Pillars, and the actions
     if (!(await has('[data-a="pillar"]'))) errors.push(`${tag}: no Details on a Pillar`);
     else { await page.locator('[data-a="pillar"]').last().scrollIntoViewIfNeeded(); await shot("03a-pillar-rows"); await page.locator('[data-a="pillar"]').last().click(); await page.waitForTimeout(150);
