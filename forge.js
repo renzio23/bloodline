@@ -141,7 +141,7 @@ BL.masterCost = s => 300;
 BL.canHireMaster = s => SM(s).master ? "You already have a master smith." : s.title < 4 ? "A master smith works for a lord with a forge of their own." : s.gold < 300 ? "It costs 300 gold." : "";
 BL.hireMaster = function (s) {
   const why = BL.canHireMaster(s); if (why) return why;
-  s.gold -= 300; const sex = chance(s, 0.2) ? "f" : "m"; SM(s).master = { name: `${pick(s, C.NAMES[sex])} ${pick(s, ["Hammerhand", "Smith", "Anvil", "Forgewright", "Coalbrook", "Tongs"])}`, sex, since: s.turn };
+  s.gold -= 300; const sex = chance(s, 0.2) ? "f" : "m"; SM(s).master = { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, ["Hammerhand", "Smith", "Anvil", "Forgewright", "Coalbrook", "Tongs"])}`, sex), sex, since: s.turn };
   chron(s, `Took ${SM(s).master.name} on as master smith.`);
   return `${SM(s).master.name} moves into the forge with three apprentices and a great deal of opinion. Re-equipping companies and your own gear cost less now${BL.direct(s).some(id => C.HOLDING_RES[id] === "iron") ? ", and less again with your iron mine" : ""}.`;
 };
@@ -149,7 +149,7 @@ BL.canHireHalloran = s => { const M = SM(s), r = s.realm && s.realm.hold.starcre
   const ok = r.liege === "you" || BL.direct(s).includes("starcrest") || (r.lord && r.lord.op >= 50) || (s.crown && BL.bladesAt(s, "you").includes("embertide")); return !ok ? "The Hallorans of Starcrest would need to think well of you (their lord's opinion 50+)." : s.gold < 500 ? "It costs 500 gold." : ""; };
 BL.hireHalloran = function (s) {
   const why = BL.canHireHalloran(s); if (why) return why;
-  s.gold -= 500; const F = SF(s); F.lore = 100; F.ready = 1; SM(s).halloran = { name: `${pick(s, C.NAMES.m)} Halloran`, since: s.turn };
+  s.gold -= 500; const F = SF(s); F.lore = 100; F.ready = 1; SM(s).halloran = { name: BL.unlike(s, `${pick(s, C.NAMES.m)} Halloran`, "m"), since: s.turn };
   chron(s, `${SM(s).halloran.name} of Starcrest came to work your forge.`);
   return `${SM(s).halloran.name}, a younger son of Starcrest who knows the old way, comes to work your forge. He knows starfall iron when he sees it, and he will want to know where yours comes from.`;
 };

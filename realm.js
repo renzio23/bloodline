@@ -21,7 +21,8 @@ BL.freshFirst = function (s, sex) {
 };
 function genLord(s, hid, H) {
   const sex = H.lord ? (/^Lady /.test(H.lord) ? "f" : "m") : (chance(s, 0.25) ? "f" : "m");
-  const name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, sex)} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
+  let name = H.lord || `${sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, sex)} ${H.minor || pick(s, C.MINOR_SURNAMES)}`;
+  if (s.realm && s.realm.hold[hid]) name = BL.unlike(s, name, sex);   // v7.0.0: the first lord of a keep may live somewhere else by now, or be dead
   const T = Object.keys(C.LORD_TRAITS), traits = H.traits ? H.traits.slice() : [];
   while (!H.traits && traits.length < (chance(s, 0.6) ? 1 : 2)) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   return { name, sex, traits, gen: clamp(ri(s, 1, 4) + (traits.includes("able") ? 2 : 0), 1, 7), op: ri(s, 25, 45), opL: ri(s, 45, 80),
@@ -597,7 +598,7 @@ BL.fallChoose = function (s, choice) {
     } else {
       r.liege = "you"; r.lord = null; r.gar = Math.max(r.gar, 150);
       if (choice === "execute") { s.infamy += 15; s.renown += 8; for (const id2 of BL.sworn(s)) s.realm.hold[id2].lord.op -= 8; say(s, `${head} dies on the block. Every lord in Thalmere hears of it. +15 infamy, +8 renown`); chron(s, `Executed ${head}.`, true); }
-      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
+      else { if (BL.addPrisoner) BL.addPrisoner(s, { name: head, sex: /^Lady /.test(head) ? "f" : "m", kind: "head", house: h, val: Math.round(BL.houseStrength(s, h) * 0.1 + 800), from: id }, [BL.houseHeadP(s, h)].find(p => p && BL.bareName(p.name) === BL.bareName(head))); say(s, `${head} goes to your cells. House ${hn} fights on without its seat.`); }
     }
     BL.settleWars(s);   // v3.2.7: a house left with nothing stops fighting now
   } else if (L) {
@@ -916,7 +917,7 @@ function campaignsTick(s) {
       if (--c.food > 0) { say(s, `Dispatch from ${L.name}: the siege of ${tname} goes on.`); return true; }
       const old = tr.liege; R.houses[old].weary += 3;
       if (L.traits.includes("ambitious") && !minder && chance(s, 0.45)) {
-        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`; tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
+        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = BL.unlike(s, `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`, L.sex); tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
         say(s, `Dispatch from ${L.name}: ${tname} has fallen, and ${L.sex === "f" ? "she" : "he"} has given it to ${L.sex === "f" ? "her" : "his"} own kin. It's sworn to you, but House ${L.house} grows strong.`);
       } else {
         tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }
