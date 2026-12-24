@@ -64,7 +64,8 @@ function frame(m, bg, wall) {
 }
 function words(m) {
   const el = m.el, q = s => el.querySelector(s), t = m.t, cap = R.cap(m.pl, t), [a, b] = R.count(m.pl, t), [A, Z] = m.X.D.start, set = (e, v) => { if (e && e.textContent !== v) e.textContent = v; }, open = m.X.live && m.X.r.phase === "setup" && !m.X.r.known; set(q(".st-cap"), cap);
-  set(q(".you .st-n"), m.X.D.you.length ? `${fmt(a)} men` : "the dead"); set(q(".them .st-n"), `${open ? "about " : ""}${fmt(b)}${m.X.D.gloam || m.X.D.under ? "" : " men"}`); for (const [k, v] of [["you", a / Math.max(1, A)], ["them", b / Math.max(1, Z)]]) { const u = q(`.${k} .st-men u`); if (u) u.style.width = `${Math.round(100 * (m.X.D.you.length || k === "them" ? v : 1))}%`; }
+  set(q(".you .st-n"), m.X.D.you.length ? `${fmt(a)} men` : "the dead"); set(q(".them .st-n"), `${open ? "about " : ""}${fmt(b)}${m.X.D.gloam || m.X.D.under ? "" : " men"}`); const men = m.X.D.you.length, most = Math.max(1, men ? A : 0, Z);   // v7.0.0 (Renzio, 24 Dec 2026): one ruler for both, as long as the bigger army was at the start
+  for (const [k, v] of [["you", a / most], ["them", b / most]]) { const u = q(`.${k} .st-men u`); if (!u) continue; u.style.width = `${(100 * Math.min(1, v)).toFixed(1)}%`; if (k === "you" && !men) u.parentNode.style.visibility = "hidden"; }
   const pb = q('[data-a="stplay"]'); if (pb) { const done = m.t >= m.pl.dur - 0.01, now = m.play ? "Pause" : done ? "Again" : "Play"; if (pb.dataset.n !== now) { pb.dataset.n = now; pb.setAttribute("aria-label", now === "Again" ? "Watch it again" : now); pb.innerHTML = ICON[now]; } const sk = q('[data-a="stskip"]'); if (sk) sk.style.visibility = done ? "hidden" : ""; }
 }
 const end = m => { m.play = false; m.hold = 0; m.drawn = 0; m.t = m.pl.dur; if (!m.X.live) m.seen = 1; show(m.el); };
