@@ -2,7 +2,7 @@
 // province picked, and with every keep picked in turn; and close up, where every keep has its name, every keep's name is there.
 // PLAYWRIGHT_BROWSERS_PATH=... NODE_PATH=$(npm root -g) node tests/maplabels.js     SAVE=file another save, WIDTH=390 one width, V=1 what it saw
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
-const ROOT = path.join(__dirname, ".."), TY = { ".js": "text/javascript", ".html": "text/html" }, PORT = +(process.env.LABEL_PORT || 8431); let n = 0; const bad = {};
+const ROOT = path.join(__dirname, ".."), TY = { ".js": "text/javascript", ".html": "text/html" }, PORT = +(process.env.LABEL_PORT || 8451); let n = 0; const bad = {};
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TY[path.extname(f)] || "application/octet-stream" }); r.end(b); }); }).listen(PORT);
 const read = f => { const b = fs.readFileSync(f); return (/gz$/.test(f) ? zlib.gunzipSync(b) : b).toString(); };
 const look = async (br, w, file) => {

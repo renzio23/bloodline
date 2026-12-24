@@ -39,7 +39,7 @@ B.everyone = function (s) {
 const BORN = new Set(["family", "squire", "ward"]), near = (a, b, n) => a.age != null && b.age != null && Math.abs(a.age - b.age) <= n;
 B.sameOne = (a, b) => a.p === b.p || a.id.some(i => b.id.includes(i)) || a.h === b.h && (BORN.has(a.k) && b.r <= 6 && !(b.stranger && b.k !== "family") || BORN.has(b.k) && a.r <= 6 && !(a.stranger && a.k !== "family")) && a.k !== b.k && near(a, b, 1) || a.qf != null && a.qf === b.qf && (a.k === "family") !== (b.k === "family") || KIN.has(a.k) && KIN.has(b.k) && a.h === b.h && !(a.k === b.k && a.k !== "family") && (a.age == null || b.age == null || Math.abs(a.age - b.age) <= 2);
 // two of your Pillars can't both be Ser Berold Quill. If the name's taken by somebody you know of, the next first name along; no dice
-const known = s => { const S = new Set(); for (const x of B.everyone(s)) S.add(B.bareName(x.full || x.p.name)); if (s.court) for (const p of s.court.book || []) if (p && p.name) S.add(B.bareName(p.name)); for (const l of s.legends || []) S.add(B.bareName(l.name)); return S; };   // the dead legends too: nobody turns up next season with a name the whole realm is still talking about
+const known = s => { const S = new Set(); for (const x of B.everyone(s)) S.add(B.bareName(x.full || x.p.name)); if (s.court) for (const p of s.court.book || []) if (p && p.name) S.add(B.bareName(p.name)); for (const l of s.legends || []) S.add(B.bareName(l.name)); for (const n of (s.met || []).concat(Object.keys(s.crew || {}))) S.add(B.bareName(n)); return S; };   // the dead legends too: nobody turns up next season with a name the whole realm is still talking about
 B.unlike = (s, name, sex, not) => { const S = not ? new Set([...known(s)].filter(n => !not.includes(n))) : known(s), b = B.bareName(name); if (!S.has(b)) return name; const f = b.split(" ")[0], rest = b.slice(f.length), N = C.NAMES[sex === "f" ? "f" : "m"], i = Math.max(0, N.indexOf(f)); for (let n = 1; n < N.length; n++) { const x = N[(i + n) % N.length]; if (!S.has(x + rest)) return name.replace(f, x); } return name; };
 B.asTheyAre = p => { if (!p || !p.name) return p; if (B.armsOwn) B.armsOwn(p); if (B.buildOf) { B.buildOf(p); B.heightOf(p); } return p; };
 B.rename = (p, name) => { if (!p || p.name === name) return p; B.asTheyAre(p); p.nk = B.nameKey(p); p.name = name; return p; };
@@ -105,7 +105,15 @@ B.onePerson = function (s) {
     if (w) { B.asTheyAre(w); w.poolId = l.id; if (w.sword) l.sword = w.sword; if (w.skill) l.skill = w.skill; if (w.con) l.con = w.con; if (w.flaw) l.flaw = w.flaw; if (w.age) l.born = s.year - w.age; l.wallId = w.id; } B.legendKit(s, l, w); }
 };
 const _sw = B.swear; B.swear = function (s, id) { const w = (s.court.wallC || []).find(x => x.id === +id), t = _sw.apply(this, arguments), l = w && w.poolId != null && s.court.wall.includes(w) && (s.legends || []).find(l => l.id === w.poolId); if (l) B.legendKit(s, l, w); return t; };
-const _mg = B.migrate; B.migrate = function (s) { const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } return r; };
+const _mg = B.migrate; B.migrate = function (s) { const r = _mg.apply(this, arguments); for (const a of s.intr ? (s.intr.agents || []).concat(s.intr.recruits || []) : []) if (a.cover && a.sex) a.cover = B.coverFor(a.cover, a.sex); try { if (B.lordless) B.lordless(s); } catch (e) { /* never breaks a load */ } try { B.onePerson(s); } catch (e) { /* never breaks a load */ } try { B.sameFolk(s); } catch (e) { /* never breaks a load */ } try { B.candSync(s); } catch (e) { /* never breaks a load */ } try { B.trueAge(s); } catch (e) { /* never breaks a load */ } try { B.cells(s); if (B.teachHeads) B.teachHeads(s); } catch (e) { /* never breaks a load */ } try { B.oneOfEach(s, 1); } catch (e) { /* never breaks a load */ } return r; };
+
+/* v7.0.0: an officer from before officers aged. If a great house's own family page says when they were born, that's how old they are (a squire of House
+   Talbrook was 36 at home and 18 at the head of your company). Nothing else says, so nobody else changes */
+B.trueAge = function (s) {
+  // and a lord of a great house who was written down without a title, and as a man whoever they were
+  for (const id in (s.realm || {}).hold || {}) { const L = s.realm.hold[id].lord, h = L && (L.head || L.kneeled), W = h && s.realm.houses[h]; if (!L || !W || /^(Lord|Lady|King|Queen|Prince|Princess|Ser|Dame) /.test(L.name)) continue; const p = (W.fam || []).find(f => f.name === L.name && f.sex); if (p) { L.sex = p.sex; L.name = `${p.sex === "f" ? "Lady" : "Lord"} ${L.name}`; } }
+  const L = B.everyone(s); for (const f of L) if (f.k === "family" && f.qf != null && f.p.born != null && f.p.sex) { const a = s.year - f.p.born; for (const x of L) if (x !== f && x.qf === f.qf && x.k !== "family" && x.p.sex === f.p.sex && x.p.age != null && Math.abs(x.p.age - a) > 1) x.p.age = a; }
+};
 
 /* ================= who's really in the cells =================
    (the review, 24 Dec 2026: a king his own house had buried three years before could still be ransomed). The family's page knows who was taken by the year they
@@ -141,7 +149,7 @@ B.oneName = function (s, tell) {
 };
 const HAD = new WeakMap();   // who carried what the last time round; never saved, because a load settles it again
 B.oneBlade = function (s, tell) {
-  if (!s || !s.hero || !s.court) return []; const by = new Map(), out = [], hands = x => { const p = x.p; if (p.sword == null || x.k === "you" || x.k === "child") return null; return p.arms || B.armsOwn({ ...p, ...(x.k === "legend" ? B.legendLook(s, p) : {}), blade: null }); };
+  if (!s || !s.hero || !s.court) return []; const by = new Map(), out = [], hands = x => { const p = x.p; if (p.sword == null || x.k === "you") return null; return p.arms || B.armsOwn({ ...p, ...(x.k === "legend" ? B.legendLook(s, p) : {}), blade: null }); };
   const rank = x => !tell && x.k === "legend" ? 2.5 : x.r;   // a captain who has just earned a blade with a name finds another name, not the legend who's had theirs for years;
   const had = x => { const a = !tell && hands(x); return a && a.name && HAD.get(x.p) === a.name ? 0 : 1; };   // and whoever carried it last time this was asked keeps it from anybody new
   const all = B.everyone(s); for (const x of all.slice().sort((a, b) => (b.p.giftT != null) - (a.p.giftT != null) || had(a) - had(b) || rank(a) - rank(b))) { const a = hands(x); if (!a || !a.name) continue; HAD.set(x.p, a.name); const G = by.get(a.name) || []; if (G.some(y => B.sameOne(x, y))) { G.push(x); continue; } if (!G.length) { by.set(a.name, [x]); continue; }
@@ -179,7 +187,8 @@ const HEARD = new WeakMap(), hear = (s, t) => { if (typeof t !== "string" || t.l
 const plain = t => String(t).replace(/<[^>]*>/g, "").replace(/ ?\((?:[+−-]|\d+% it was)[^)]*\)/g, "").trim();
 B.whoLeft = function (s) {
   if (!s || !s.hero || s.dead) return; const was = s.crew, now = crew(s); if (was) for (const n in was) {
-    if (now[n] || about(s, n, was[n])) continue; const f = n.split(" ")[0], re = new RegExp("(^|[^\\w])" + f.replace(/[^\w' -]/g, ".") + "([^\\w]|$)"), recent = (s.chronicle || []).slice(-40).filter(e => e && e.n >= s.turn - 1);
+    if (now[n]) continue; s.met = s.met || []; if (!s.met.includes(n)) { s.met.push(n); if (s.met.length > 300) s.met.shift(); }   // the name goes with them: nobody new is given it
+    if (about(s, n, was[n])) continue; const f = n.split(" ")[0], re = new RegExp("(^|[^\\w])" + f.replace(/[^\w' -]/g, ".") + "([^\\w]|$)"), recent = (s.chronicle || []).slice(-40).filter(e => e && e.n >= s.turn - 1);
     if (recent.some(e => re.test(e.t))) continue; const said = (s.report || []).filter(t => typeof t === "string").concat(HEARD.get(s) || []).map(plain).filter(t => re.test(t)).pop();
     if (said) { const S = said.replace(/\n+/g, " ").match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || [said], i = S.findIndex(x => re.test(x)); let t = S.slice(i, i + 2).join("").trim(); if (t.length > 190) t = S[i].trim(); chron(s, t.slice(0, 220)); }
     else { say(s, `${n}, ${POST[was[n]]}, is gone from your service.`); chron(s, `${n}, ${POST[was[n]]}, left your service.`); }
