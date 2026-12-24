@@ -17,7 +17,7 @@ const C = BL._.C, X = BL._;
 const { ri, rf, chance, pick, clamp, say, chron } = X;
 root.BLYARD = 1;
 const YD = s => s.yard || (s.yard = { rec: {}, riv: {}, last: null, tour: null, tY: -99 });
-const first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(/[ ,]/)[0];
+const first = n => /^the /i.test(n || "") ? String(n).replace(/^The /, "the ") : String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(/[ ,]/)[0];   // v7.0.0: "The yard has The at 88%"
 const heS = p => p && p.sex === "f" ? "she" : "he", hisS = p => p && p.sex === "f" ? "her" : "his", himS = p => p && p.sex === "f" ? "her" : "him";
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -57,7 +57,7 @@ BL.yardFighters = function (s) {
   for (const f of out) {
     const rc = R[f.name]; f.rec = rc || { w: 0, l: 0, elo: 1000 };
     f.why = f.you ? "" : f.dead ? (away.includes(f.ref) ? "Out on an errand" : f.cr && BL.creHurt && BL.creHurt(s, f.cr) ? "Hurt" : "")
-      : BL.hurt && BL.hurt(s, f.p) ? `Wounded (${Math.max(1, f.p.hurt - s.turn)} season${f.p.hurt - s.turn > 1 ? "s" : ""})` : f.grp === "pillar" && BL.postOf && BL.postOf(s, f.p) === "away" ? "Away" : "";
+      : f.p && f.p.held && !(f.p.hurt > s.turn) ? "Held captive" : BL.hurt && BL.hurt(s, f.p) ? `Wounded (${Math.max(1, f.p.hurt - s.turn)} season${f.p.hurt - s.turn > 1 ? "s" : ""})` : f.grp === "pillar" && BL.postOf && BL.postOf(s, f.p) === "away" ? "Away" : "";
     f.fought = !!(rc && rc.t === s.turn);
   }
   return out;
