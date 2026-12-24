@@ -188,6 +188,8 @@ B.birthdays = function (s) {
   // whoever holds two places at once (a child with a keep or a chair, a Pillar on the page of legends) has one birthday: the most exact one we know
   const at = new Map(), G = new Set(); for (const x of B.everyone(s)) { let g = [x]; for (const i of x.id) { const o = at.get(i); if (o && o !== g) { G.delete(o); for (const y of o) if (!g.includes(y)) g.push(y); } } G.add(g); for (const y of g) for (const i of y.id) at.set(i, g); }
   for (const L of G) { if (L.length < 2) continue; const kid = L.find(x => x.k === "child"), me = L.find(x => x.k === "you" || x.k === "spouse" || x.k === "in-law"), o = kid || me || L.filter(x => x.p.age != null).sort((a, b) => a.r - b.r)[0]; if (!o) continue; const a = o === kid ? B.kidAge(s, o.p) : o.p.age; if (a == null) continue; for (const { p, k } of L) if (p !== o.p && k !== "child") { if (p.age != null) p.age = a; if (p.born != null && p !== h) p.born = B.bornIn(s, a); } }
+  // and one of your blood in a chair is who they were at home: a weapon you gave them last, or else their own
+  for (const c of Object.values(K.seats || {})) { const k = c && c.kin != null && B.kidById(s, c.kin); if (k) { const g = c.giftT != null && !(k.giftT >= c.giftT); if (g) { k.arms = { ...c.arms }; k.giftT = c.giftT; } B.carry(k, c); } }
   if (B.famSync) B.famSync(s);
 };
 

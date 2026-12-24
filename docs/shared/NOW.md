@@ -18,7 +18,9 @@ since: 2026-12-23T10:37Z
 3. An empty throne (`emptyThrone` in crown.js): a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, his own claim open. Nobody is asked while Kingsreach is his. A king driven out is the first to ask.
 4. One age a person: `BL.ageNow`, `BL.bornIn` (engine.js), `B.birthdays` (people.js). Checked every season by `tools/ages.js` in truthcheck.
 
-Left: rule tests, lives and old saves, the phone tests it touches, bump to 7.0.1, the full gate, its commit written here. No release without his "push it" for that exact version.
+5. Found by the gate's own `truthcheck` (older than 7.0.1): a son or daughter in a council chair had another weapon, height and build there than at home. One now, theirs (`kin.js`, `B.birthdays`).
+
+The full gate on `08be720` was clean but for that. Left: the same gate on the commit with the mend, then that commit is written here as the one to release. No release without his "push it" for that exact version.
 His brief for 7.0, his save and the reviews are private: never quote them, name their files or add their pictures here.
 New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` and `family` read every save there as one from before them, and `relay.sh save` leaves them out.
 
