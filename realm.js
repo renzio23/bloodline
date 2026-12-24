@@ -940,7 +940,7 @@ BL.setGarrison = function (s, id, n) {
   const add = n - r.gar; if (add > 0) { const cost = add * 2; if (cost > s.gold) { n = r.gar + Math.floor(s.gold / 2); s.gold -= (n - r.gar) * 2; } else s.gold -= cost; }
   r.gar = n; return `${hm(id)} garrison: ${fmt(n)} men.`;
 };
-BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [0, 1].map(() => ({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 })) }; s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
+BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s.knightPool = { t: s.turn, list: [] }; for (const _ of [0, 1]) s.knightPool.list.push({ kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 7), greedy: chance(s, 0.22) ? 1 : 0, bond: ri(s, 15, 35), cost: 0 }); s.knightPool.list.forEach(k => k.cost = 25 + k.skill * 10); } return s.knightPool.list; };
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });
@@ -990,7 +990,7 @@ function captainsSeason(s) {
   }
 }
 BL.captainHires = function (s) {
-  if (!s.capPool || s.capPool.t !== s.turn) { s.capPool = { t: s.turn, list: [0, 1].map(() => { const k = BL.newCaptain(s, { bond: ri(s, 10, 25) }); k.cost = 20 + k.skill * 18; k.hire = 1; return k; }) }; }
+  if (!s.capPool || s.capPool.t !== s.turn) { s.capPool = { t: s.turn, list: [] }; for (const _ of [0, 1]) { const k = BL.newCaptain(s, { bond: ri(s, 10, 25) }); k.cost = 20 + k.skill * 18; k.hire = 1; s.capPool.list.push(k); } }
   return s.capPool.list;
 };
 BL.vetToLt = function (s, coId, key) {

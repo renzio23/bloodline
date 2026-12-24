@@ -9,7 +9,7 @@ const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" :
 const fav = (s, n) => { if (s.pop) s.pop.fav = clamp(s.pop.fav + n, 0, 100); }, church = (s, n) => { if (s.crown) s.crown.church.gift = (s.crown.church.gift || 0) + n; }, lords = (s, n) => { for (const id of B.sworn(s)) { const l = s.realm.hold[id].lord; if (l) l.op = clamp(l.op + n, 0, 100); } };
 const visit = (s, k) => Math.max(0, ((s.seen || {})[k] || 1) - 1);
 // who it is this time: from the season and the case, so that looking never changes it
-const WHO = (s, k, sex) => { const h = (s.turn * 31 + k.length * 17 + k.charCodeAt(6) * 7) >>> 0, x = sex || (h % 2 ? "f" : "m"), N = C.NAMES[x], M = C.MINOR_SURNAMES; return { name: `${N[h % N.length]} ${M[(h >> 2) % M.length]}`, sex: x }; };
+const WHO = (s, k, sex) => { const h = (s.turn * 31 + k.length * 17 + k.charCodeAt(6) * 7) >>> 0, x = sex || (h % 2 ? "f" : "m"), N = C.NAMES[x], M = C.MINOR_SURNAMES; return { name: B.unlike(s, `${N[h % N.length]} ${M[(h >> 2) % M.length]}`, x), sex: x }; };
 const CASE = {
   court_land: [p => `Two families claim the same field by the river. Both have witnesses; both witnesses are lying. The Marrows have brought a jar of the soil. So has ${p.name}. It's the same soil.`,
     p => `It's a wall this time. ${p.name} says it moved. Next door say walls don't. Somebody's grandfather is buried on one side of it, or, depending on the wall, the other.`,
