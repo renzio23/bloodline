@@ -27,7 +27,7 @@ B.fieldWho = (s, b) => {
 };
 /* ---------- whose colours everybody wears, as they were that day ---------- */
 const HOUSE = n => { for (const h in C.HOUSES) if (C.HOUSES[h].name === n) return h; return null; }, MINOR = n => { for (const k in C.HOLDINGS) if (C.HOLDINGS[k].minor === n && C.HOLDINGS[k].banner) return k; return null; };
-// a banner by the name of whoever flies it: a great house's key, a small house's keep ("m:highgate"), their own if the game holds one, or nothing. Nobody's arms are made up
+// a banner by the name of whoever flies it: a great house's key, a small house's keep ("m:highgate"), their own if the game holds one, or nothing. Nobody's arms are made up here: they're all in content.js
 const named = n => { const w = String(n || "").replace(/^House /, "").replace(/^(Lord|Lady|Ser|Dame|King|Queen|Prince|Princess) /, "").replace(/\s*\(.*$/, "").replace(/['\u2019]s\b.*$/, "").replace(/ (men|levies|riders|host)$/, "").trim().split(" ").pop(), h = HOUSE(w), m = !h && MINOR(w); return h || (m ? "m:" + m : null); };
 const flies = (s, u) => { const h = /^House /.test(u.name || "") && named(u.name); if (h) return h; const r = s.realm && u.from && s.realm.hold && s.realm.hold[u.from], L = r && r.lord; if (r && !L && r.liege === "you") return "y"; if (L) { if (L.banner && L.banner.field) { for (const k in C.HOUSES) if (C.HOUSES[k].banner === L.banner || C.HOUSES[k].name === L.house) return k; return MINOR(L.house) ? "m:" + MINOR(L.house) : { ...L.banner }; } return named(L.house); } return named(u.name); };
 B.fieldNamed = named;

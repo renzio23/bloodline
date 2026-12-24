@@ -119,6 +119,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 
 ## 7.5 (25 Dec 2026)
 - Renzio chose painted realism for battles and took back "my side blue, theirs red" for clothes and flags: real house colours and arms everywhere, blue and red only for names, bars and the edge under each formation.
-- A house without arms in the game's data (22 of the 24 minor ones) gets none. Its men wear plain clothes with your sash and march under your banner.
+- **Every small house has arms (Renzio, 25 Dec 2026: "Yes u should").** All 24 are in `C.HOLDINGS[id].banner`; no two houses in the realm have the same, and no two small houses bear the same thing. `BL.houseArms(name)` and `BL.lordArms(lord)` find them by the name of the house, so older saves have them with nothing in the save changed. Their men wear and fly them, for you or against you: a host the record says a small lord led ("Lord Osric Bale's host") is that house's, not their liege's, and so are the walls of a keep whose lord is home. The keep's page shows the shield by the lord's name.
+- Whoever still has none (a lord you raised yourself, hired men, families without a keep) wears plain clothes with your sash under your banner. Don't invent any without asking him.
 - A company's own standard has no recorded design, so it's your banner with a gold edge and a gilded finial.
 - What a battle's picture needs is written as it's fought (`there`, `arts`, `coats` in the record). An old battle shows less; nothing is guessed. `coats` keeps your banner as it was that day.
