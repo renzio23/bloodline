@@ -80,7 +80,7 @@ BL.vet = c => rankOf(c.xp, C.VETERANCY.map(v => v.xp));
 
 /* ---------- logging ---------- */
 const tidy = t => t.replace(/([.!?]["']?) \.(?=\s|$)/g, "$1").replace(/: \.(?=\s|$)/g, ": nothing.");   // v5.5.0: a gain of nothing left a full stop on its own
-const say = (s, t) => { s.report.push(typeof t === "string" ? tidy((BL.crownWord ? BL.crownWord(s, t, 1) : t).replace(/\b(the|a|an) \1\b/gi, "$1")).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
+const say = (s, t) => { s.report.push(typeof t === "string" ? tidy((BL.crownWord ? BL.crownWord(s, t, 1) : t).replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]? +|\n\n["“]?)(the|a|an)(?= [A-Za-z])/g, (m, a, b) => a + b[0].toUpperCase() + b.slice(1))).replace(/^[a-z]/, c => c.toUpperCase()) : t); };   // v2.8.22: a name that starts with "the" after a template's "the"
 const sys = (s, t) => { s.sys.push(t); s.stop = s.stop || "rank"; };
 const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age: s.hero.age, t: BL.htext ? BL.htext(s, t) : t, big: !!big }); };
 
@@ -877,10 +877,11 @@ const DONE = {
   }
 };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const STARTS = /([.!?]["”]? +|\n\n["“]?)(the|a|an)(?= [A-Za-z])/g;   // v7.0.0: "two cups out. a nameless witch": a name that starts with "the" or "a" can start a sentence anywhere
 const clean = t => String(t).replace(/\s+\./g, ".").replace(/\.(\s*\.)+/g, ".").replace(/^\s*[.,]\s*/, "").replace(/:\s*\./g, ".").trim();   // v2.8.24: a gain of nothing at the start (". The clerk writes...") or after a colon
 BL.clean = clean;
 const aTac = k => `${/^[aeiou]/i.test(C.TACTICS[k].name) ? "an" : "a"} ${C.TACTICS[k].name.toLowerCase()}`;
-const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]?) \.(?=\s|$)/g, "$1").replace(/(^|[^\d,.])1 (year|season|day|battle)s\b/g, "$11 $2");   // "the" and then a name that starts with "the"
+const once = t => t.replace(/\b(the|a|an) \1\b/gi, "$1").replace(/([.!?]["”]?) \.(?=\s|$)/g, "$1").replace(/(^|[^\d,.])1 (year|season|day|battle)s\b/g, "$11 $2").replace(STARTS, (m, a, b) => a + b[0].toUpperCase() + b.slice(1));   // "the" and then a name that starts with "the"
 const up1 = t => t.replace(/^(["“]?)([a-z])/, (m, q, c) => q + c.toUpperCase());
 
 /* ---------- dungeons ---------- */
@@ -1848,7 +1849,7 @@ function openEvent(s, full) {
 }
 function evChoices(s, e) {
   const ch = typeof e.choices === "function" ? e.choices(s, H) : e.choices;
-  const L = ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t), hint: c.hint ? BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint) : "", ok: !why, why: why || "" }; });
+  const L = ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: up1(once(BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t))), hint: c.hint ? up1(once(BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint))) : "", ok: !why, why: why || "" }; });
   // v6.0.0: a scene never keeps you in it because you can't afford any of the answers
   if (L.length && !L.some(c => c.ok)) L.push({ i: L.length, t: "You can't do any of that", hint: "It goes by without you.", ok: true, why: "", out: 1 });
   return L;

@@ -45,7 +45,7 @@ function resolvePending(s, smart) {
         if (p.id === "inquisitor") c = ok.find(x => /Donate/.test(x.t)) || ok.find(x => /Leave/.test(x.t)) || c;
         if (p.id === "pact_price") c = ok.find(x => /captain/.test(x.t)) || c;
         if (p.id === "witch_dying") c = ok[0];
-        if (p.id === "ty_open") c = (BL.swordRank(s) >= 3 && ok.find(x => /^(Ride|Go in|Fight)$/.test(x.t))) || ok.find(x => /^Put /.test(x.t)) || ok[ok.length - 1]; if (p.id === "ty_bout") c = ok.find(x => /on to the last two/.test(x.t)) || ok.find(x => /over with/.test(x.t)) || c;
+        if (p.id === "ty_open") c = (BL.swordRank(s) >= 3 && (!process.env.ALLROUNDS && ok.find(x => /never mind the early rounds|wait for the last two/.test(x.t)) || ok.find(x => /^(Ride|Go in|Fight)$/.test(x.t)))) || ok.find(x => /^Put /.test(x.t)) || ok[ok.length - 1]; if (p.id === "ty_bout") c = ok.find(x => /on to the last two/.test(x.t)) || ok.find(x => /over with/.test(x.t)) || c;
         if (p.id === "king_dies") { const S = s.crown.succ, best = S ? Object.keys(S.claims).sort((a, b) => BL.houseStrength(s, S.claims[b].house) - BL.houseStrength(s, S.claims[a].house))[0] : null, top = best ? BL.houseStrength(s, S.claims[best].house) : 0;
           const D = BL.defenders(s, "kingsreach"), canKR = BL.armyPower(s) + BL.musterTotal(s) * 0.8 > D.field * 0.55 * 0.9 * D.q * 1.35;
           c = ((BL.yourStrength(s) >= top * 0.75 || canKR) && ok.find(x => /own claim/.test(x.t))) || (best && ok.find(x => x.t.includes(S.claims[best].name))) || ok[0]; }
@@ -301,7 +301,7 @@ function botDepthAction(s, has) {
 const LANDPICK = {
   land_gate: [/roof/], land_family: [/something to say/, /Mend it/, /winter/, /^Ask him$/, /Ask about/, /put in a word/, /Walk the walls/, /Leave/], land_brother: [/He told me/],
   land_books: [/Look at/, /clerk who/, /kitchen/, /Sit up/, /Leave/], land_books2: [/everything/], land_ford: [/dead in/, /drink/, /Ride with/, /Leave/], land_ford2: [/my men/], land_boy: [/Watch/, /Dine/, /Pay/, /Leave/],
-  ty_open: [/^(Ride|Go in|Fight)$/], ty_bout: [/killed/, /on to the last two/, /over with/], ty_pass: [/./], ty_melee: [/^Listen/, /Back to back/, /edge/, /^Go now/], ty_end: [/Say what/, /^Go/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
+  ty_open: [/never mind the early rounds|wait for the last two/, /^(Ride|Go in|Fight)$/], ty_bout: [/killed/, /on to the last two/, /over with/], ty_pass: [/./], ty_melee: [/^Listen/, /Back to back/, /edge/, /^Go now/], ty_end: [/Say what/, /^Go/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
   land_debt: [/partner/, /Look at/, /Buy/, /Leave/], land_debt2: [/Offer/], land_note: [/fire/], land_threat: [/who else/, /apart/, /company/, /paper/, /Stand/], land_petition: [/Make up/, /Leave/], land_plea: [/wet keep/, /Alric/, /Leave/] };
 const DARKPICK = /^Ask him$|clerk who|dead in|doesn't tire|partner|who else|killed here|^Look at|^Watch|a little apart/;
 // v6.0.0: a crowned head sends for somebody most seasons

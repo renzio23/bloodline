@@ -434,9 +434,9 @@ BL.deadJob = function (s, id, pick, sel) {
   const room = BL.dominion(s) - BL.hollowUsed(s), k = Math.max(0, BL.artRankRaw(s));
   const got = Math.max(1, Math.min(room, Math.round(ri(s, 12, 30) * (1 + k * 0.35))));
   H.skeleton = (H.skeleton || 0) + got; X.addNecro(s, Math.round(got / 2));
-  let t = BL.hollowCount(s) === got ? `You call into the grey. ${got} answer.` : `Your dead come back up out of the grey with ${got} more of their own: souls that never found rest, now bound to you.`;
+  let t = BL.hollowCount(s) === got ? `You call into the grey. ${got === 1 ? "One answers" : `${got} answer`}.` : `Your dead come back up out of the grey with ${got} more of their own: souls that never found rest, now bound to you.`;
   if (chance(s, 0.2) && n20(s)) { t += " Something followed them back."; s.report.push(t); BL.hostBattle(s, "gather", L); return "They brought back more of their own, and something followed."; }
-  say(s, t); return `${got} more skeletons.`;
+  say(s, t); return `${got} more skeleton${got === 1 ? "" : "s"}.`;
 };
 const n20 = s => BL.hollowCount(s) >= 20;
 // in a host battle the dead come free and uncapped, as in any Hollow fight

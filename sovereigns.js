@@ -118,7 +118,7 @@ BL.battleContinue = function (s) {
   const b = s.pending;
   if (b && b.type === "battle" && b.summoned && !b.sovDone && s.sov) { b.sovDone = 1; SV(s).fed = s.turn;
     for (const id of BL.sovOwned(s)) if (inSel(s, b.summonSel, id)) { const st = SV(s).st[id], r0 = BL.sovRank(s, id); st.xp = (st.xp || 0) + 1; st.loyal = clamp(st.loyal + 2, 0, 100); if (BL.sovRank(s, id) > r0) { syncPow(s, id); say(s, `${BL.sovName(s, id)} is ${BL.sovRankName(s, id)} now.`); chron(s, `${BL.sovName(s, id)} rose to ${BL.sovRankName(s, id)}.`, true); } }
-    if (b.result === "won" && BL.sovHas(s, "gravemother") && inSel(s, b.summonSel, "gravemother")) { const sel = b.summonSel || {}, room = BL.dominion(s) - BL.hollowUsed(s), n = Math.max(0, Math.min(Math.floor(room / 2), Math.round(((sel.skeleton || 0) + (sel.ghoul || 0)) * 0.1))); if (n) { s.hollow.ghoul += n; say(s, `The Gravemother's brood: ${fmt(n)} new ghouls crawl out of the field.`); } } }
+    if (b.result === "won" && BL.sovHas(s, "gravemother") && inSel(s, b.summonSel, "gravemother")) { const sel = b.summonSel || {}, room = BL.dominion(s) - BL.hollowUsed(s), n = Math.max(0, Math.min(Math.floor(room / 2), Math.round(((sel.skeleton || 0) + (sel.ghoul || 0)) * 0.1))); if (n) { s.hollow.ghoul += n; say(s, `The Gravemother's brood: ${n === 1 ? "one new ghoul crawls" : `${fmt(n)} new ghouls crawl`} out of the field.`); } } }
   return _bc.apply(this, arguments);
 };
 // Ferrus: a better blade, and raw iron burned clean
@@ -182,7 +182,7 @@ function rise(s, id, h) {
   s.hollow.creatures.push({ key: "sov_" + id, name: BL.sovName(s, id), sov: id, pw: S.power });
   sys(s, `[SYSTEM] ${BL.sovName(s, id)} is yours: a Hollow sovereign.`); chron(s, `Raised ${BL.sovName(s, id)}, a sovereign of the Hollow.`, true);
   if (!(s.crown && s.crown.revealed)) s.suspicion = clamp(s.suspicion + 5, 0, 100);
-  return `${BL.sovName(s, id)} rises, and looks at you,${crumble} and you feel it weigh you up: mind, will, blood. Then it kneels. "${{ firstknight: "I held the line for a king once. I'll hold it for you.", gravemother: "Feed me, little lord, and my children are yours.", ferrus: "Bring me iron. I'll show you what it's for.", drownedking: "The water forgets nothing. Neither will I.", greyherald: "I have no master now. Give me one.", shepherd: "Every flock needs a shepherd. Show me yours.", sexton: "I know where they're all buried. All of them.", returned: "You've done well with what we left you. Let me help." }[id]}"`;
+  return `${BL.sovName(s, id)} rises.${crumble} It looks at you, and you feel it weigh you up: mind, will, blood. Then it kneels. "${{ firstknight: "I held the line for a king once. I'll hold it for you.", gravemother: "Feed me, little lord, and my children are yours.", ferrus: "Bring me iron. I'll show you what it's for.", drownedking: "The water forgets nothing. Neither will I.", greyherald: "I have no master now. Give me one.", shepherd: "Every flock needs a shepherd. Show me yours.", sexton: "I know where they're all buried. All of them.", returned: "You've done well with what we left you. Let me help." }[id]}"`;
 }
 
 /* ---------- events ---------- */

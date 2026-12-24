@@ -537,7 +537,7 @@ BL.dub = function (s, ref, field) {
   const p = p0, old = p.name; if (!field) s.dubTurn = s.turn;
   BL.rename(p, `${p.sex === "f" ? "Dame" : "Ser"} ${p.name}`); BL.sameFolk(s); p.bond = Math.min(100, (p.bond || 0) + 15); p.knighted = s.year; s.renown += 2;
   chron(s, `${BL.styledName(s)} knighted ${old}.`, true);
-  return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." The yard roars. ${p.sex === "f" ? "She" : "He"}'ll remember who knighted ${p.sex === "f" ? "her" : "him"}. Bond +15, renown +2.`;
+  return `${old} kneels before your men. You touch your blade to one shoulder, then the other: "Rise, ${p.name}." ${(h => ["The yard roars. H'll remember who knighted M.", "H forgets to. Somebody has to tell M that it's finished.", "H gets up, and is knocked straight down again by the people who are pleased.", "It's very quiet, and then a voice at the back says H's name with the new word on the front of it, to see how it sounds.", "H says thank you to the sword."])().map(t => t.replace(/\bH\b/g, p.sex === "f" ? "She" : "He").replace(/\bM\b/g, p.sex === "f" ? "her" : "him").replace(/says (She|He)'s/, (m, a) => `says ${a === "She" ? "her" : "his"}`))[((s.kdub = (s.kdub || 0) + 1) - 1) % 5]} Bond +15, renown +2.`;
 };
 BL.knightDeed = function (s, n, how) {
   const h = KN(s); if (s.dead || h.knight || BL.minor && BL.minor(s)) return "";   // v7.0.0: somebody else held the line. The heir was five

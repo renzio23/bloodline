@@ -220,7 +220,7 @@ B.regionSeason = function (s) {
   const W = L.map(id => ({ id, n: B.regionDeeds(s, id).length })).sort((a, b) => a.n - b.n), low = W.filter(w => w.n === W[0].n).map(w => w.id), id = pick(s, low), last = z.last, can = ["raid", "feud", "heir", "road", "bread"].filter(k => k !== last && (k !== "feud" || L.length > 1) && (k !== "heir" || (!hold(s, id).lord.head && hold(s, id).liege !== "you" && (z.heir == null || s.turn - z.heir > 16))) && (k !== "road" || s.turn - (z.road == null ? -99 : z.road) > 32) && (k !== "bread" || B.prosOf(s, id) < 55 || s.realm.harvest <= 1));
   if (!can.length) return; const k = can.includes("bread") && chance(s, 0.4) ? "bread" : pick(s, can), a = { i: z.nid++, k, v: ri(s, 0, 2), id, n: s.turn, until: s.turn + 5 };
   if (k === "feud") a.x = pick(s, L.filter(x => x !== id)); if (k === "heir") { a.w = chance(s, 0.5) ? 1 : 0; z.heir = s.turn; } if (k === "raid") a.men = Math.max(60, Math.round(HD(id).levy * X.rf(s, 0.12, 0.26) / 10) * 10);
-  z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 4, 7); say(s, `${ASK[k].line(s, a)}. Somebody has asked for you (Realm, Houses).`);
+  z.asks.push(a); z.last = k; z.next = s.turn + ri(s, 4, 7); say(s, `${ASK[k].line(s, a).replace(/([^.?!])$/, "$1.")} Somebody has asked for you (Realm, Houses).`);
 };
 // what was given can be taken back: by whoever gave it, if you broke with them, or by the lords, if they've stopped meaning it
 function keepWord(s, z) {

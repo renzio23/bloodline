@@ -692,7 +692,7 @@ CHAIN.warfield = function (s, res, b) {
   for (const u of W.levies) { const bu = b.you.units.find(x => x.from === u.from); u.m0 = u.men; u.men = bu ? bu.men : 0; }
   W.levies = W.levies.filter(u => !(b.turned || []).includes(u.from));
   s.realm.hold[id].levy = Math.max(0, Math.round(b.them.units.reduce((a, u) => a + u.men, 0)));
-  if (res === "won") { say(s, `The road to ${hm(id)} is open.`); beginSiege(s, id, BL.defenders(s, id).gar * 0.7); }
+  if (res === "won") { say(s, `The road to ${hm(id).replace(/^The /, "the ")} is open.`); beginSiege(s, id, BL.defenders(s, id).gar * 0.7); }
   else { s.siege = { target: id, gar: 0, food: 0, seasons: 0, levies: W.levies, supply: "haul" }; endSiege(s, false); s.warp = null; say(s, "Your banners scatter home."); }
 };
 CHAIN.storm = function (s, res, b) {

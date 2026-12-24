@@ -130,13 +130,15 @@ const AGE = 90;   // nobody wrote it down, but nobody lives to that
 B.famBattles = (s, id) => (s.battles || []).filter(b => { if (b.f) return b.f === id; const at = B.chapTurnOf(s, { d: b.date }), R = ruling(s).filter(r => (r.from || 0) <= at && (r.to == null || r.to >= at)); return R.length === 1 && R[0].f === id; });
 B.famDead = (s, id) => { const p = P(s, id); return !!(p && (p.d != null || p.dead || p.b != null && s.turn - p.b > AGE * 4 && !(s.hero.f === id && !s.dead) && !(s.dyn.elder && s.dyn.elder.f === id && !s.dyn.elder.dead))); };
 B.famRow = (s, id) => { const p = P(s, id); return p ? { id, name: p.n, st: p.st || "", sx: p.sx, dead: B.famDead(s, id), ruled: p.r != null, now: s.hero.f === id && !s.dead, left: p.left && p.left.back == null ? p.left.how : "", years: `${p.b == null ? "?" : p.b < 0 ? "" : (p.ab ? "about " : "") + yr(p.b)}${p.d != null ? "–" + yr(p.d) : B.famDead(s, id) ? "–?" : ""}` } : null; };
+// v7.0.0: a ruler of four didn't steal Highwatch. Somebody did it for them
+B.famSmall = (s, id, d) => { const a = B.famAge(s, id, d.at); return a != null && a < 14 && !/^(found|high|crown|yard|knight|lists)$/.test(d.k); };
 B.famPage = function (s, id) {
   const p = P(s, id); if (!p) return null; const nm = x => P(s, x) ? P(s, x).n : NR, dead = B.famDead(s, id), age = B.famAge(s, id), y = t => t == null ? NR : `year ${yr(t)}`, pl = x => C.HOLDINGS[x] ? hm(x) : C.PLACES[x] ? C.PLACES[x].name : x;
   const facts = [["Born", p.b == null ? NR : p.b < 0 ? "before the first page" : (p.ab ? "about " : "") + y(p.b)], ["Parents", p.pa && p.pa.length ? p.pa.map(nm).join(" and ") : NR]]; for (const m of p.m || []) facts.push(["Married", `${nm(m.w)}${P(s, m.w) && P(s, m.w).h ? ` of House ${HN(P(s, m.w).h)}` : ""}${m.at != null ? `, ${y(m.at)}` : ""}`]);
   for (const t of p.t || []) facts.push([t.at == null ? (p.t.length > 1 ? "At the last" : "Was") : cap(y(t.at)), t.t]); if (p.down != null) facts.push([cap(y(p.down)), "Stepped down"]);
   if (p.left) facts.push([p.left.at == null ? "Left" : cap(y(p.left.at)), { wed: `Married away${p.left.h ? `, to House ${HN(p.left.h)}` : ""}`, exile: "Sent abroad", church: "Went to the Church" }[p.left.how] + (p.left.back != null ? `, and came home in ${y(p.left.back)}` : "")]);
   if (dead) { facts.push(["Died", `${y(p.d)}${age != null ? `, aged ${age}` : ""}`]); facts.push(["How", (p.end && p.end.how || "").replace(/,? at \d+$/, "") || NR]); if (p.end && p.end.at) facts.push(["Where", pl(p.end.at)]); if (p.end && p.end.rest) facts.push(["Rests at", pl(p.end.rest)]); }
-  return { id, name: p.n, st: p.st || "", dead, age, facts, did: (p.did || []).slice().sort((a, b) => a.at - b.at).map(d => ({ y: yr(d.at), t: d.t, x: d.x ? 1 : 0, k: d.k, id: d.id })), kids: B.famKids(s, id), pa: (p.pa || []).slice(), m: (p.m || []).map(m => m.w), old: p.src === "old" };
+  return { id, name: p.n, st: p.st || "", dead, age, facts, did: (p.did || []).slice().sort((a, b) => a.at - b.at).map(d => ({ y: yr(d.at), t: B.famSmall(s, id, d) ? `In ${p.sx === "f" ? "her" : "his"} name: ${/^(The|A|An|House) /.test(d.t) ? d.t : d.t.charAt(0).toLowerCase() + d.t.slice(1)}` : d.t, x: d.x ? 1 : 0, k: d.k, id: d.id })), kids: B.famKids(s, id), pa: (p.pa || []).slice(), m: (p.m || []).map(m => m.w), old: p.src === "old" };
 };
 
 /* ================= when it's written ================= */

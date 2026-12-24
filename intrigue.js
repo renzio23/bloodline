@@ -193,10 +193,12 @@ BL.arrangeMatch = function (s, hid, h) {
 BL.agentCap = s => s.title < 4 ? 0 : 2 + (s.court && s.court.seats.spymaster ? Math.floor(BL.seatWork(s, "spymaster") / 3) : 0) + (s.title >= 6 ? 1 : 0);
 BL.agentWage = (s, a) => Math.round((6 + a.skill * 3) * (s.title >= 6 ? 1.5 : 1));
 BL.agentWages = s => s.intr ? s.intr.agents.reduce((n, a) => n + BL.agentWage(s, a), 0) : 0;
+// v7.0.0: a man was paid off, and "went back to being a smith's widow"
+BL.coverFor = (c, sex) => sex === "f" ? c : c === "a smith's widow" ? "a smith" : c === "a laundress" ? "a launderer" : c;
 function newAgent(s) {
   const sex = chance(s, 0.4) ? "f" : "m", kind = pick(s, Object.keys(C.AGENT_KINDS));
   return { id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${pick(s, C.MINOR_SURNAMES)}`, sex), sex, kind, skill: clamp(ri(s, 2, 6) + (s.court && s.court.seats.spymaster && BL.seatWork(s, "spymaster") >= 6 ? 1 : 0), 1, 10),
-    loyal: ri(s, 35, 85), loyalKnown: 0, cover: pick(s, C.AGENT_COVERS), away: null, planted: null, done: 0, since: s.turn };
+    loyal: ri(s, 35, 85), loyalKnown: 0, cover: BL.coverFor(pick(s, C.AGENT_COVERS), sex), away: null, planted: null, done: 0, since: s.turn };
 }
 function refreshRecruits(s, force) { const I = s.intr; if (force || !I.recruits.length || s.season === 0) I.recruits = [newAgent(s), newAgent(s), newAgent(s)]; }
 BL.refreshRecruits = s => { initIntrigue(s); refreshRecruits(s, true); };
@@ -611,7 +613,7 @@ function intrigueSeason(s) {
     }
     // their spies in your court
     const hostile = Object.keys(C.HOUSES).filter(h => houseLive(s, h) && (R.houses[h].war || R.houses[h].op < -20) && !I.moles.some(m => m.house === h));
-    if (hostile.length && chance(s, 0.05 + hostile.length * 0.01)) { const h = pick(s, hostile); I.moles.push({ id: nid(s), house: h, since: s.turn, name: fresh(s), cover: pick(s, C.AGENT_COVERS) }); }
+    if (hostile.length && chance(s, 0.05 + hostile.length * 0.01)) { const h = pick(s, hostile), who = fresh(s); I.moles.push({ id: nid(s), house: h, since: s.turn, name: who, cover: BL.coverFor(pick(s, C.AGENT_COVERS), C.NAMES.f.includes(who.split(" ")[0]) ? "f" : "m") }); }
     for (const m of I.moles.slice()) {
       const p = BL.spouse(s), catchP = clamp(0.08 + (s.court && s.court.seats.spymaster ? BL.seatWork(s, "spymaster") * 0.035 : 0) + (p && p.focus === "shadows" ? BL.spouseSkill(s) * 0.02 : 0) + (BL.watcher && BL.watcher(s) ? 0.06 + BL.watcher(s).skill * 0.01 : 0), 0.05, 0.7);
       if (chance(s, catchP)) { I.st.moles++; I.moles = I.moles.filter(x => x !== m); s.queue.push("mole_caught:" + m.id); I.caught = I.caught || []; I.caught.push(m); }
