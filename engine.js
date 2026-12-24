@@ -171,7 +171,7 @@ function captain(s, o = {}) {
   const traits = []; const nt = o.traits != null ? o.traits : (chance(s, 0.55) ? 1 : chance(s, 0.5) ? 2 : 0);
   while (traits.length < nt) { const t = pick(s, T); if (!traits.includes(t)) traits.push(t); }
   const skill = clamp(o.skill != null ? o.skill : ri(s, 1, 5) + (traits.includes("veteran") ? 1 : 0), 1, 10);
-  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: BL.unlike ? BL.unlike(s, BL.freshName(s, sex), sex) : BL.freshName(s, sex), sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
+  return { id: (s.nextCap = (s.nextCap || 1) + 1), name: BL.freshName(s, sex), sex, age: ri(s, 21, 44), skill, sword: clamp(o.sword != null ? o.sword : ri(s, 0, 2), 0, 4),
     traits, known: traits.filter(t => !C.CAPTAIN_TRAITS[t].hidden), bond: o.bond != null ? o.bond : ri(s, 15, 35), battles: 0, kills: 0, since: s.turn || 0 };
 }
 BL.newCaptain = captain;

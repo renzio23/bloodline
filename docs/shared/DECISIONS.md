@@ -103,7 +103,10 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - 23 Dec 2026 (7.0): councillors over 72 and officers over 64 go home, one in four a year, and say so (they'd never aged before). Renzio to look at.
 - 24 Dec 2026 (7.0, Renzio): **as many oaths in a season as there are seats and gold for.** The seat, the gold, renown, bond and a lord's opinion still count. Whoever agrees and has a seat free is sworn in at once.
 - 24 Dec 2026 (7.0): **tournaments stop at about a fifth of scenes, not a tenth.** Measured on equal lives they went from 26.5% to 19.5%, and from 4.9 screens each to 3.1. Every one left is a tournament somebody chose to go to, about one a year. Arriving and leaving are 13% by themselves, so a tenth would mean fewer tournaments, or one with nothing in it. No prize, chance or record changed.
-- 24 Dec 2026 (7.0): **two people never share a name.** The one you know best keeps it, a child always does, and anybody you've met who has to change is the Younger or the Elder, in the Chronicle.
+- 24 Dec 2026 (7.0, Renzio; replaces "two people never share a name", with its Younger and Elder): **nobody he knows is ever renamed.** A clash is stopped when somebody new gets a name (`BL.unlike`, which every new person goes through). `BL.oneOfEach` only renames a stranger nobody has met, who never served, sat or was written about; in any doubt it does nothing. Two people he knows with one name keep it.
+- 24 Dec 2026 (7.0, Renzio): **everybody has one lasting number, `uid`** (`people.js`). A new job passes it on (`BL.carry`, `BL.goes`, `BL.landed`, `BL.comesBack`), and it alone says two records are one person, never a name, house or age. Old saves get it only where the save proves it (`BL.proven`).
+- 24 Dec 2026 (7.0): somebody who comes back to you waits at court, on the Pillars' list or for a chair, as themselves: same weapon, years, rank and battles. Those who never held either are among your veterans. They used to vanish "into the household".
+- 24 Dec 2026 (7.0): the old king's son is a prince while his house has the crown, and Lord Aldwin Caddoc everywhere once it hasn't.
 
 ## Working together
 - 22 Dec 2026: `development` is shared work, `main` is approved releases only, one active developer, ownership moves by handoff or by Renzio.
