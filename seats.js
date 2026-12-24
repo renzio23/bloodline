@@ -66,7 +66,7 @@ BL.unseatOpts = function (s, id) {
 };
 function rival(s, L, grudge) {
   if (!BL.addRival || grudge <= 0) return "";
-  const sx = chance(s, 0.75) ? "m" : "f", nm = `${pick(s, C.NAMES[sx])} ${L.house || L.name.split(" ").slice(-1)[0]}`;
+  const sx = chance(s, 0.75) ? "m" : "f", nm = BL.unlike(s, `${pick(s, C.NAMES[sx])} ${L.house || L.name.split(" ").slice(-1)[0]}`, sx);
   BL.addRival(s, { name: nm, sex: sx, from: "dispossessed", knows: 0, grudge }); return ` ${nm}, ${his(L)} ${sx === "f" ? "daughter" : "son"}, rides away from the keep that should have been ${sx === "f" ? "hers" : "his"}.`;
 }
 function empty(s, id) { const r = s.realm.hold[id]; r.lord = null; r.cast = null; r.gar = Math.max(r.gar || 0, 60); }

@@ -114,7 +114,7 @@ function familySeason(s) {
         if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
           const a = ageOf(s, heir); if (a > 22 && !heir.kept) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
           const rest = BL.nextKin(F); if (rest) rest.role = "heir"; else if(a>=18) addChild(heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
-        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`; F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
+        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
         teachHeads(s);
       } else if (p.role === "heir") { const c = BL.nextKin(F); if (c) { c.role = "heir"; } }
     }

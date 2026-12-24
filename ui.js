@@ -484,7 +484,7 @@ function fitRows(c, main, budget) {
 function fitPage() {
   const main = document.querySelector("main"); if (!main) return;
   V.cardOpen = V.cardOpen || {};
-  const budget = Math.round((window.innerHeight || 844) * 1.5);
+  const budget = pageBudget(); main.classList.remove("tight");
   const cards = [...main.querySelectorAll(":scope > .card")].filter(c => c.querySelector(":scope > h2") && !c.dataset.keep && !c.classList.contains("chapline") && !c.querySelector('[data-a="endturn"]'));
   for (const c of cards) { c.dataset.fold = cardKey(c); if (V.cardOpen[c.dataset.fold] === 0 || (c.dataset.empty && V.cardOpen[c.dataset.fold] !== 1)) c.classList.add("shut"); }   // v2.8.2: a card with nothing to show starts as its heading
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
@@ -492,7 +492,12 @@ function fitPage() {
     const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110 && (!x.dataset.lead || (x.dataset.rows && !x.dataset.fitted))).sort((a, b) => b.offsetHeight - a.offsetHeight)[0] || cards.find(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110);
     if (!c) break; if (c.dataset.rows && !c.dataset.fitted && c.querySelectorAll(c.dataset.rows).length > 3) { c.dataset.fitted = "1"; fitRows(c, main, budget); } else c.classList.add("shut");
   }
+  if (main.getBoundingClientRect().height > budget) main.classList.add("tight");
 }
+/* v7.0.0 (24 Dec 2026: a busy king's Home and his list of deeds): a page or a pop-up still a little over a screen and a half once everything that can fold
+   has folded gives up the air between things. Nothing on it goes, and no letter gets smaller */
+const pageBudget = () => Math.round((window.innerHeight || 844) * 1.5);
+function fitSheet() { const sh = $("#sheet"), p = sh && !sh.hidden && sh.querySelector(".pop"); if (p && sh.scrollHeight > pageBudget()) p.classList.add("tight"); }
 /* v2.7.13 (Renzio's pick from my list): quick Dawn. Hold Next season (or Dawn) for half a second: the season ends at once,
    with no "actions left?" check, and the season report only shows if something big happened. Events still come up. */
 let qdT = null;
@@ -911,7 +916,7 @@ function renderAll() {
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (BL.ariseNext && !V.sheet && BL.ariseNext(S)) V.sheet = "arise";   // v2.5.0: a jump in power stops the game for a moment (found at the season's end, after its report)
-  if (V.sheet) { try { renderSheet(V.sheet); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
+  if (V.sheet) { try { renderSheet(V.sheet); fitSheet(); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
   sh.hidden = true; sh.innerHTML = ""; unlockScroll(); shownKey = "";
 }
 /* v2.8.9 (Renzio: after closing a pop-up the page sometimes won't scroll, and "when i exit a pop up i land right back where i started"):

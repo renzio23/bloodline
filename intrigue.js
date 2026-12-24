@@ -10,7 +10,7 @@ const HD = id => C.HOLDINGS[id];
 const hm = id => HD(id).name.replace(/^the /, "The ");
 const HN = h => C.HOUSES[h].name;
 // v6.0.0: a spy never has the name of somebody already in your house
-const fresh = s => { const all = JSON.stringify([s.dyn && s.dyn.wards, s.court && s.court.wall, s.companies && s.companies.map(c => c.captain)]); let n = ""; for (let i = 0; i < 6; i++) { n = `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`; if (!all.includes(n)) break; } return n; };
+const fresh = s => { const all = JSON.stringify([s.dyn && s.dyn.wards, s.court && s.court.wall, s.companies && s.companies.map(c => c.captain)]); let n = ""; for (let i = 0; i < 6; i++) { n = `${pick(s, C.NAMES.m.concat(C.NAMES.f))} ${pick(s, C.MINOR_SURNAMES)}`; if (!all.includes(n)) break; } return BL.unlike(s, n, C.NAMES.f.includes(n.split(" ")[0]) ? "f" : "m"); };
 const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
 const nm1 = n => n.replace(/^(Ser|Lord|Lady|Prince|Princess) /, "").split(" ")[0];
 
@@ -98,7 +98,7 @@ function newMatch(s, house, o = {}) {
   const traits = [pick(s, T)]; if (house === "vael" && chance(s, 0.7)) traits.push("dark"); else if (chance(s, 0.3)) { const t = pick(s, T); if (!traits.includes(t) && !(t === "cold" && traits.includes("gentle")) && !(t === "gentle" && traits.includes("cold"))) traits.push(t); }
   const H = C.HOUSES[house]; const surname = H ? H.name : o.surname;
   const str = H ? BL.houseMen(s, house) : 0;
-  return Object.assign({ id: nid(s), name: `${pick(s, C.NAMES[sex])} ${surname}`, sex, age: ri(s, 17, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
+  return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${surname}`, sex), sex, age: ri(s, 17, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
     dowry: H ? Math.round(150 + str * 0.012) : 60, bond: ri(s, 25, 45), knows: 0, known: [] }, o);
 }
 X.newMatch = newMatch;
@@ -354,7 +354,7 @@ function kill(s, key, nm, mind) {
   if (key === "king") { K.king.dies = s.turn + 1; return `${nm} did it. ${K.king.name} won't see another season, and his physicians will call it the cough.`; }
   const id = key.slice(2), r = R.hold[id]; if (!r || !r.lord) return `${nm} found the hall empty.`;
   const old = r.lord.name, mine = r.liege === "you";
-  const heir = { name: `${r.lord.sex === "f" ? "Lord" : "Lady"} ${pick(s, C.NAMES[r.lord.sex === "f" ? "m" : "f"])} ${r.lord.house}`, sex: r.lord.sex === "f" ? "m" : "f", traits: chance(s, 0.5) ? [pick(s, Object.keys(C.LORD_TRAITS))] : [], gen: ri(s, 1, 4), op: mine ? 50 : ri(s, 20, 40), opL: ri(s, 30, 55), house: r.lord.house, banner: r.lord.banner };
+  const heir = { name: BL.unlike(s, `${r.lord.sex === "f" ? "Lord" : "Lady"} ${pick(s, C.NAMES[r.lord.sex === "f" ? "m" : "f"])} ${r.lord.house}`, r.lord.sex === "f" ? "m" : "f"), sex: r.lord.sex === "f" ? "m" : "f", traits: chance(s, 0.5) ? [pick(s, Object.keys(C.LORD_TRAITS))] : [], gen: ri(s, 1, 4), op: mine ? 50 : ri(s, 20, 40), opL: ri(s, 30, 55), house: r.lord.house, banner: r.lord.banner };
   if (r.lord.head) heir.head = r.lord.head; if (r.lord.kneeled) heir.kneeled = r.lord.kneeled;
   r.lord = heir;
   chron(s, `${old} of ${hm(id)} died suddenly.`, true); BL.news(s, `${old} of ${hm(id)} is dead.`);

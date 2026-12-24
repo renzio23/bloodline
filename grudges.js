@@ -60,7 +60,7 @@ function grSeason(s) {
   const due = g.list.find(x => !x.done && s.turn >= x.back);
   if (!due) return;
   const sex = chance(s, 0.75) ? "m" : "f";
-  due.kid = { name: `${sex === "m" ? "Ser" : "Dame"} ${pick(s, C.NAMES[sex])} ${due.fam}`, sex };
+  due.kid = { name: BL.unlike(s, `${sex === "m" ? "Ser" : "Dame"} ${pick(s, C.NAMES[sex])} ${due.fam}`, sex), sex };
   due.as = due.g >= 70 ? pick(s, ["raid", "duel"]) : due.g >= 40 ? pick(s, ["duel", "plot"]) : pick(s, ["peace", "plot"]);
   g.t = s.turn; g.st.back++;
   if (due.why === "took" && due.hold && s.realm.hold[due.hold] && s.realm.hold[due.hold].lord && s.realm.hold[due.hold].lord.name === due.lord) { due.done = 1; return; }   // v6.0.0: they've got it back

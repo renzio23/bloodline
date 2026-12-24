@@ -29,7 +29,7 @@ function pickRival(s, k) {
   if (w) return { name: w.name, sex: w.sex || (chance(s, 0.5) ? "m" : "f"), from: "ward", house: w.from };
   const sw = BL.sworn ? BL.sworn(s) : [];
   const sex = chance(s, 0.6) ? "m" : "f";
-  if (sw.length) { const id = pick(s, sw), L = s.realm.hold[id].lord; return { name: `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, sex, from: "lord", hold: id }; }
+  if (sw.length) { const id = pick(s, sw), L = s.realm.hold[id].lord; return { name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${L.house || L.name.split(" ").slice(-1)[0]}`, sex), sex, from: "lord", hold: id }; }
   return { name: BL.freshName(s, sex), sex, from: "yard" };
 }
 const ROLE = { sib: "your other child", ward: "the ward in your hall", lord: "a sworn lord's child, sent to your hall", yard: "a sergeant's child from the yard" };

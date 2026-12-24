@@ -6,7 +6,7 @@ export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NO
 node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree
 run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
 run ui crown intrigue darkness tales forge siege > /tmp/gA.log &
-run realm court dynasty depth replay fealty bonds length estate roster politics legacy worldmap frozen living painter steelart homeart ceremony polish > /tmp/gB.log &
+run realm court dynasty depth replay fealty bonds length estate roster politics legacy worldmap frozen living painter steelart homeart ceremony polish maplabels battlebars > /tmp/gB.log &
 wait; cat /tmp/gA.log /tmp/gB.log
 sh tools/rules.sh   # rule tests (v5.2.0: all of them; v7.0.0: four at a time, the list is in there)
 node tools/play.js fuzz 120 > /tmp/gf1.log 2>&1 & LORD=1 node tools/play.js fuzz 120 > /tmp/gf2.log 2>&1 & wait
