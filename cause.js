@@ -278,6 +278,8 @@ const OVER = [id => `the tolls at ${hm(id)}`, id => `whose river it is at ${hm(i
 B.houseWars = function (s) {
   const R = s.realm, border = (a, b) => B.houseHoldings(s, b).filter(id => !HD(id).seat && C.PROVINCES[HD(id).prov].adj.some(p => B.provOwner(s, p) === a || C.PROVINCES[p].house === a)); R.lostk = (R.lostk || []).filter(l => s.turn - l.at < 100 && hold(s, l.id).liege === l.to).slice(-16);
   R.aiwars = R.aiwars.filter(w => {
+    // v7.0.0: a house with no hall left can't take one. (House Skarde died to the last child in Gullrock, and six seasons later took Sallowford)
+    const out = [w[0], w[1]].find(h => !B.houseHoldings(s, h).length); if (out) { const o = out === w[0] ? w[1] : w[0]; news(s, `House ${HN(out)} has nothing left to fight for, or with. House ${HN(o)} goes home.`); return false; }
     w[2]--; const y = w[3]; if (w[2] <= 0) { const got = y && y.id && C.HOUSES[y.by] && hold(s, y.id).liege === y.by; news(s, `House ${HN(w[0])} and House ${HN(w[1])} make peace.${y && y.id ? got ? ` ${Hm(y.id)} stays with House ${HN(y.by)}.` : ` ${Hm(y.id)} is where it was.` : ""}`); return false; }
     if (!chance(s, 0.18)) return true; const [a, b] = chance(s, 0.5) ? [w[0], w[1]] : [w[1], w[0]], L = border(a, b); if (!L.length) return true;
     const aim = y && y.id && y.by === a && L.includes(y.id), id = aim ? y.id : pick(s, L), r = hold(s, id); r.liege = a; r.levy = Math.round(r.levy * 0.7); R.lostk.push({ h: b, to: a, id, at: s.turn, d: B.date(s) }); news(s, `${Hm(id)} falls to House ${HN(a)}.${aim ? " It's what they came for." : ""}`); if (aim) w[2] = Math.min(w[2], ri(s, 1, 3)); return true; });

@@ -197,7 +197,7 @@ BL.warmPuppet = function (s, id) {
 function landing(s, id, op, rem) {
   const L = s.realm.hold[id].lord, K = kindOf(L), h = L.domFrom;
   if (K === "head" && C.HOUSES[h]) { const ids = BL.sworn(s).filter(x => s.realm.hold[x].lord.kneeled === h); return rem || op < 35 ? { go: "house", t: `House ${HN(h)} breaks its oath: ${landsLine(s, ids)}${rem ? ", and war" : ""}` } : { go: "stay", t: `House ${HN(h)} stays knelt` }; }
-  if (K === "foe" && C.HOUSES[h]) return rem || op < 35 ? { go: "home", t: `goes back to House ${HN(h)} with ${landsLine(s, [id])}` } : { go: "stay", t: `stays sworn (House ${HN(h)} may call him back)`.replace(/\bhim\b/, him(L)) };
+  if (K === "foe" && C.HOUSES[h] && !BL.houseEnded(s, h)) return rem || op < 35 ? { go: "home", t: `goes back to House ${HN(h)} with ${landsLine(s, [id])}` } : { go: "stay", t: `stays sworn (House ${HN(h)} may call him back)`.replace(/\bhim\b/, him(L)) };
   return { go: "stay", t: op >= 35 ? "stays sworn" : op >= 15 ? "stays sworn, sullen: may hold back his levies".replace(/\bhis\b/, his(L)) : "may rise against you" };
 }
 BL.wakePreview = function (s, id) {
@@ -410,7 +410,7 @@ function feSeason(s) {
   if (s.suspicion >= 60 && P.length && !(s.crown && s.crown.revealed) && chance(s, Math.min(0.2, 0.03 * P.length))) { const id = pick(s, P), nm = R.hold[id].lord.name; const t = BL.wakePuppet(s, id, "found"); s.suspicion = clamp(s.suspicion + 12, 0, 100); say(s, `An inquisitor sits with ${nm} for an evening and asks the right questions. ${t} Suspicion +12.`); chron(s, `The inquisitors woke ${nm}.`, true); }
   // lords you took from another house may go home once they've woken
   for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (!L.wokeFrom) continue; const h = L.wokeFrom;
-    if (!C.HOUSES[h] || L.op >= 60) { delete L.wokeFrom; continue; }
+    if (!C.HOUSES[h] || L.op >= 60 || BL.houseEnded(s, h)) { delete L.wokeFrom; continue; }
     if (L.op < 35 && chance(s, 0.15)) { R.hold[id].liege = h; delete L.wokeFrom; say(s, `${L.name} of ${hm(id)} goes back to House ${HN(h)}, and takes ${his(L)} levies.`); BL.news && BL.news(s, `${L.name} returns to House ${HN(h)}.`); } }
   // new lords put down roots
   for (const id in R.hold) { const r = R.hold[id]; if (!(r.rootGap > 0)) continue;
