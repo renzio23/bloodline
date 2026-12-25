@@ -219,11 +219,13 @@ function deadSection(s, mine, tile, detail) {
   const body = V.sumOpen === "host" && sel && sel.id === "host" && sel.ok ? summonPanel(s, "host") : det + detail(own);
   return `<div class="deadbox"><h3 class="sub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 3a7 7 0 0 0-7 7v4l2 2v3h3v-2h4v2h3v-3l2-2v-4a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.3" cy="11" r="1.5" fill="currentColor"/><circle cx="14.7" cy="11" r="1.5" fill="currentColor"/></svg>${esc(cap1(C.ARMY_NAME || "Your dead"))} ${pill}</h3><div class="tiles rows">${dt}${own.map(tile).join("")}</div>${body}${graves(s)}</div>`;
 }
+const forgeName=s=>{const kind=C.FORGE_KINDS[V.forgeKind||"sword1"].short;return V.bladeName?.trim()||((s.house?.name||s.hero.name.split(" ")[0])+"'s "+(kind==="longsword"?"Star":kind.charAt(0).toUpperCase()+kind.slice(1)));};
+const forgeParts=s=>({...BL.lookParts(s,"forge")});
+const forgeStudy=(s,kind,name,taint,q)=>BLF.lk({...BLF.study(kind,name,q.m,taint),...BLF.sign(s.house&&s.house.sigil)},{g:q.g,k:q.k},s.house&&s.house.sigil);
 function weaponStudy(s){
-  const kind=C.FORGE_KINDS[V.forgeKind||"sword1"].short;
-  const name=V.bladeName?.trim()||((s.house?.name||s.hero.name.split(" ")[0])+"'s "+(kind==="longsword"?"Star":kind.charAt(0).toUpperCase()+kind.slice(1)));
+  const kind=C.FORGE_KINDS[V.forgeKind||"sword1"].short, name=forgeName(s);
   const taint=V.forgeAsk?.how==="taint";
-  return `<div class="steel">${weaponPic({...BLF.study(kind,name,V.fitting,taint),...BLF.sign(s.house&&s.house.sigil)},{still:1,name,what:kind,alt:weaponSvg(kind,{starfall:1,tainted:taint,label:name,motif:V.fitting})})}${esc(V.words||"")}</div>`;
+  return `<div class="steel">${weaponPic(forgeStudy(s,kind,name,taint,forgeSel()),{still:1,name,what:kind,alt:weaponSvg(kind,{starfall:1,tainted:taint,label:name,motif:V.fitting})})}${esc(V.words||"")}</div>`;
 }
 function bladeSvg(b, text) {   // text: just the name, to tap (v7.0.0)
   const D=C.BLADES[b],d=D.design,T=D.tainted;
@@ -258,10 +260,8 @@ function forgeCard(s) {
 function forgeOkSheet(s) {
   const A = V.forgeAsk || {}, kind = V.forgeKind || "sword1", K = C.FORGE_KINDS[kind], arrows = kind === "arrows";
   return `<h2>${arrows ? "Forge the arrows" : "Forge the blade"}</h2><p class="small muted" style="margin:0 0 8px">${esc(K.name)} · ${esc((FORGE_WAY[A.how] || [""])[0])}. ${esc(A.what || "")}${A.from ? " The old blade is melted down for good." : ""}</p>
-    ${arrows?"":`<div id="weaponStudy">${weaponStudy(s)}</div><details><summary>Fittings & inscription</summary>
-      <label>Metalwork<select id="fitting"><option value="">Smith’s choice</option>${Object.keys(WPN_STYLE).map(k=>`<option value="${k}" ${V.fitting===k?"selected":""}>${k}</option>`).join("")}</select></label>
-      <label>Cut into the steel<input ${NAMEBOX} id="dedication" maxlength="48" value="${esc(V.words||"")}"></label></details>`}
-    ${arrows ? "" : `<label class="lab" for="bladename">Name it</label><input ${NAMEBOX} id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}"><p class="small dim" style="margin:4px 0 8px">Leave it blank for the placeholder name. Once forged, the name is carved into the steel.</p>`}
+    ${arrows ? "" : lookPicker(forgeParts(s), forgeSel(), (q, at, n) => lookThumb(forgeStudy(s, K.short, forgeName(s), A.how === "taint", q), at, n), `<div id="weaponStudy">${weaponStudy(s)}</div>`)}
+    ${arrows ? "" : `<label class="lab" for="bladename">Name it</label><input ${NAMEBOX} id="bladename" maxlength="28" placeholder="${esc((s.house ? s.house.name : "Your") + "'s Star")}" value="${esc(V.bladeName || "")}">${fold("cutinto", "Cut words into the steel", `<input ${NAMEBOX} id="dedication" maxlength="48" aria-label="Cut into the steel" value="${esc(V.words || "")}">`, "row-fold")}`}
     <div class="row"><button class="btn primary center" data-a="forge" data-how="${esc(A.how || "")}" data-from="${esc(A.from || "")}" data-ok="1"><b>Forge it</b></button><button class="btn center" data-a="close"><b>Not yet</b></button></div>`;
 }
 function smithCard(s) {
@@ -269,7 +269,7 @@ function smithCard(s) {
   const M = BL.smiths(s), F = BL.sf ? BL.sf(s) : {}, iron = BL.direct(s).some(id => C.HOLDING_RES[id] === "iron");
   const row = (t, d) => `<div class="small" style="margin:4px 0"><b>${esc(t)}</b> <span class="muted">${esc(d)}</span></div>`;
   let h = "";
-  h += M.master ? row(M.master.name, `Master smith: arms cost less${iron ? " (less again with your mine)" : ""}. 15 gold a season.`)
+  h += M.master ? row(M.master.name, `Master smith: arms cost less${iron ? " (less again with your mine)" : ""}. 15 gold a season.`) + (s.hero.armour === 3 ? plateBtn(s) : "")
     : (() => { const why = BL.canHireMaster(s); return `<button class="btn" data-a="hiresmith" data-id="master" ${why ? "disabled" : ""}><b>Hire a master smith</b><span>${esc(why || `300 gold, then 15 a season. Re-equipping companies costs 15% less, your own arms 20% less${iron ? ", on top of your iron mine" : ""}.`)}</span></button>`; })();
   if (M.halloran) h += row(M.halloran.name, "Halloran of Starcrest: knows the old way. 20 gold a season.");
   else if (BL.sf && (F.n || F.iron || F.raw || F.lore)) { const why = BL.canHireHalloran(s); h += `<button class="btn" data-a="hiresmith" data-id="halloran" ${why ? "disabled" : ""}><b>Ask Starcrest for a Halloran smith</b><span>${esc(why || "500 gold, then 20 a season. Raw Hollow ore will make him wonder.")}</span></button>`; }
@@ -302,6 +302,7 @@ function sheetBlade(s) {
   const HB = bladeHolders(s), caps = mine ? s.companies.filter(c => c.captain && !BL.absent(c.captain) && !HB.has(c.captain.name)) : [], melt = mine && BL.canMelt ? BL.canMelt(s, b) : "x";
   let acts = "";
   if (mine && !carried) acts += bladeTrade(s,b) + `<button class="btn center primary" data-a="wield" data-b="${esc(b)}"><b>Carry it</b></button>`;
+  if (mine) acts += otherBtn(s, "b:" + b) + lookBtn(s, "b:" + b);
   let give = "", could = 0;   // v7.0.0: a rich house has thirty names here, so they wait behind one button
   if (caps.length) could += caps.length, give += `<label class="lab">Give it to a captain ${ibtn("i-giveb")}</label>${itxt("i-giveb", "Their company fights 8% harder, and it binds them to you (+25 bond). A starfall blade nobody has seen before makes men wonder where it came from.")}<div class="row" style="flex-wrap:wrap;gap:6px">${caps.map(c => `<button class="chip" data-a="giveblade" data-b="${esc(b)}" data-co="${c.id}">${esc(c.captain.name)}</button>`).join("")}</div>`;
   const pils = mine && s.court ? (s.court.wall || []).filter(w => !BL.absent(w) && !HB.has(w.name)) : [];   // v2.6.3 (Renzio): Pillars can carry starfall too
@@ -326,24 +327,6 @@ function bladeLife(s, b) {
 function buriedBlades(s) {
   const G = s.steel && s.steel.grave ? Object.keys(s.steel.grave).filter(b => s.crown.blades[b] && s.crown.blades[b].at === "grave") : []; if (!G.length) return "";
   return `<div class="card"><h2>In the ground</h2>${G.map(b => `<p class="small" style="margin:4px 0">${bladeSvg(b, esc(C.BLADES[b].name))} lies with ${esc(s.steel.grave[b].who)}.</p><button class="btn" data-a="unbury" data-b="${esc(b)}" ${BL.canUnbury(s, b) ? "disabled" : ""}><b>${V.unbAsk === b ? "Tap again to open the grave" : "Open the grave"}</b><span>${BL.gloamActive(s) ? "Nobody would blame you, this year." : "Infamy +8, your sworn lords −6, your people −5."}</span></button>`).join("")}</div>`;
-}
-function heroBlades(s) {
-  if (!s.crown) return "";
-  const mine = BL.bladesAt(s, "you"), given = Object.keys(s.crown.blades).filter(b => /^(cap|pil):/.test(s.crown.blades[b].at));
-  if (!mine.length && !given.length) return "";
-  // v1.6.0 (Renzio: screens too wordy): the blade you carry stays open; the rest fold to one line
-  const pills = b => `<span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}`;
-  const body = b => `${bladeSvg(b)}<p class="small muted" style="margin:2px 0 6px">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? bladeTrade(s,b) + `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain && !BL.absent(c.captain) && !bladeHolders(s).has(c.captain.name)).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(nm1(c.captain.name))}</button>`).join("")}</div>`;
-  const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
-  // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
-  const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
-  if (BL.renameBlade) return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield. Tap a blade to carry it, give it, rename it or melt it down.")}
-    ${carried.map(b => rowB(b, "you carry it")).join("")}${rest.map(b => rowB(b, "in your armoury")).join("")}${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at) || BL.pillarAt(s, s.crown.blades[b].at); return rowB(b, `carried by ${k ? k.name : "a captain who is gone"}`); }).join("")}</div>`;
-  return `<div class="card"><h2>Starfall blades ${ibtn("bladehelp")}</h2>${itxt("bladehelp", "Carry one: +8 sword power in duels, half again against the dead, and your army fights 6% harder when you lead it; your lords are prouder to serve. Give one to a captain: their company fights 8% harder, and it binds them to you. Six are known in the realm: five held, one lost. Forged weapons differ: an arming sword is quick, a spear has reach, an axe breaks guards, a greatsword or two-handed sword can take a head. Any one-handed weapon leaves room for a shield.")}
-    ${carried.map(b => `<div class="co"><div class="top"><b>${esc(C.BLADES[b].name)}</b> ${pills(b)}<span class="pill gold">You carry it</span></div>${body(b)}</div>`).join("")}
-    ${rest.map(b => fold("bl-" + b, `<b>${esc(C.BLADES[b].name)}</b> ${pills(b)}`, body(b), "row-fold")).join("")}
-    ${given.map(b => { const k = s.companies.map(c => c.captain).find(x => x && "cap:" + x.id === s.crown.blades[b].at) || BL.pillarAt(s, s.crown.blades[b].at); return `<p class="small" style="margin:4px 0"><b>${esc(C.BLADES[b].name)}</b> <span class="muted">carried by ${k ? esc(k.name) : "a captain who is gone"}.</span></p>`; }).join("")}</div>`;
 }
 function sheetLegend(s) {
   const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => String(x.id) === String(V.legId)), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
@@ -466,9 +449,9 @@ function siegeBanners(s) {
 }
 function nightCard(s) {
   const N = s.night, plan = N.plan && C.NIGHT_DEEDS[N.plan.deed];
-  return `<div class="card night"><h2>${esc(N.name.replace(/^./, c => c.toUpperCase()))} <span class="pill hollow">${esc(BL.legendTier(N.legend))}</span></h2>
+  return `<div class="card night"><h2>${esc(N.name.replace(/^./, c => c.toUpperCase()))} <span class="pill hollow">${esc(BL.legendTier(N.legend))}</span></h2><div class="nightrow">${armourPic(s, 92, 110, { down: 1 })}<div class="grow">
     <div class="barrow"><span>Legend</span><b>${Math.round(N.legend)} · ${esc(BL.creedName(N.creed))}</b></div>${bar(N.legend, 100, "#a796ff")}
-    <div class="barrow"><span>Trail to you</span><b style="color:${N.trail >= 60 ? "var(--bad)" : N.trail >= 30 ? "var(--warn)" : "inherit"}">${esc(BL.trailTier(N.trail))} · ${Math.round(N.trail)}%</b></div>${bar(N.trail, 100, N.trail >= 60 ? "#ea6767" : N.trail >= 30 ? "#e3a44a" : "#7d7381")}
+    <div class="barrow"><span>Trail to you</span><b style="color:${N.trail >= 60 ? "var(--bad)" : N.trail >= 30 ? "var(--warn)" : "inherit"}">${esc(BL.trailTier(N.trail))} · ${Math.round(N.trail)}%</b></div>${bar(N.trail, 100, N.trail >= 60 ? "#ea6767" : N.trail >= 30 ? "#e3a44a" : "#7d7381")}</div></div>
     ${N.fatigue >= 2 ? `<p class="small" style="color:var(--warn);margin:6px 0 0">${N.fatigue >= 3 ? "Exhausted: your days are much weaker." : "Tired: your days are weaker."} A night in will help.</p>` : ""}
     <button class="btn hollow" data-a="sheet" data-s="night" style="margin-top:8px"><b>Tonight: ${plan ? esc(plan.name) : "stay in"}</b><span>${plan ? `${N.plan.target ? esc(HNm(N.plan.target)) + ". " : ""}Rides out when you end the season. Change it.` : "Choose a night deed. It happens when you end the season."}</span></button></div>`;
 }

@@ -1145,7 +1145,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "look") { const b = V.lookBack; V.lookBack = V.lookSel = V.lookFor = null; if (b) { V.sheet = b; rerender(); return; } } if ((V.sheet === "sword" || V.sheet === "worn") && V.swordBack) { V.sheet = V.swordBack; V.swordBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
@@ -1170,14 +1170,14 @@ function handle(a, d, el) {
     case "melt": if (V.sheet !== "blade" && window.confirm && !window.confirm("Melt it down for good?")) return; V.meltAsk = null; if (V.sheet === "blade") V.sheet = null; deedRes("Melted down", () => BL.meltBlade(s, d.id)); changed({ keep: true }); return;
     case "orestore": { const t = BL.setOreStore(s, d.id); if (t) toast(t); changed({ keep: true }); return; }
     case "forge":   // v1.8.2 (Renzio): first a pop-up to name it and confirm; only then is anything spent
-      if (!d.ok) { const sp = el && el.querySelector("span"); V.fitting=""; V.words=""; V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
-      V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1",{motif:V.fitting,words:V.words})); V.bladeName = ""; changed({ keep: true }); return;
+      if (!d.ok) { const sp = el && el.querySelector("span"); V.fitting = V.fGrip = V.fMark = ""; V.words=""; V.lookPart = null; V.forgeAsk = { how: d.how, from: d.from || "", what: sp ? sp.textContent : "" }; V.sheet = "forgeok"; rerender(); return; }
+      V.sheet = null; V.forgeAsk = null; deedRes("The forge", () => BL.forgeBlade(s, V.bladeName, d.from || undefined, d.how, V.forgeKind || "sword1",{motif:V.fitting,grip:V.fGrip,mark:V.fMark,words:V.words})); V.bladeName = ""; changed({ keep: true }); return;
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "trykids": if (s.dyn) s.dyn.noKids = s.dyn.noKids ? 0 : 1; autosave(); rerender(); return;   // v2.6.2
     case "thrgrave": if (BL.thrGrave(s, d.id)) autosave(); rerender(); return;   // v2.6.2
     case "thrface": if (BL.threatFace(s)) autosave(); rerender(); return;   // v2.5.1
-    case "wkset": if (!s.hero.blade && C.TECH && C.TECH[d.k]) s.hero.wk = d.k; autosave(); rerender(); return;   // v2.4.0
+    case "wkset": if (!s.hero.blade && /^(sword1|short|axe|spear|great)$/.test(d.k)) s.hero.wk = d.k; autosave(); rerender(); return;   // v2.4.0
     case "guideok": BL.guideOk(s, d.id); autosave(); rerender(); return;   // v2.2.3
     case "guideoff": BL.guideOff(s); autosave(); rerender(); return;
     case "tile": case "sugt": V.tile = V.tile === d.id ? null : d.id; rerender(); return;   // v2.2.0: sugt = a suggestion on Home
@@ -1565,12 +1565,12 @@ function handle(a, d, el) {
       if (d.o === "contracts") { V.send = null; V.lead = "co:" + c.id; V.co2 = []; V.coOff = []; }
       if (d.o === "trouble") V.coOff = [];
       V.pick = d.o; V.sheet = "pick"; rerender(); return; }
-    case "blade": V.bladeId = d.b; V.meltAsk = null; V.reblade = null; V.bladeBack = V.sheet; V.sheet = "blade"; rerender(); return;   // 16 Dec
+    case "blade": V.bladeId = d.b; V.meltAsk = null; V.reblade = null; V.bladeBack = V.sheet === "blade" ? V.bladeBack : V.sheet; V.sheet = "blade"; rerender(); return;   // 16 Dec
     case "meltask": V.meltAsk = d.b; rerender(); return;
     case "meltno": V.meltAsk = null; rerender(); return;
     case "givepil": toast(BL.givePillar(s, d.b, +d.w)); changed({ keep: true }); return;   // v2.6.3
     case "takeblade": toast(BL.takeBlade(s, d.b)); changed({ keep: true }); return;
-    case "namesword": { const el = document.getElementById("swordname"), t = BL.nameSword(s, d.n || (el ? el.value : "")); toast(t); if (BL.heroSword(s) && !/^There's a /.test(t)) V.swordN = null; changed({ keep: true }); return; }
+    case "namesword": { const el = document.getElementById("swordname"), t = BL.nameSword(s, d.n || (el ? el.value : ""), V.sheet === "sword" ? V.swordRef : undefined); toast(t); if ((V.sheet === "sword" || BL.heroSword(s)) && !/^There's a /.test(t)) V.swordN = null; changed({ keep: true }); return; }
     case "renameblade": { const el = document.getElementById("rebladename"); toast(BL.renameBlade(s, d.b, el ? el.value : "")); V.reblade = null; changed({ keep: true }); return; }
     case "giveblade": if (V.sheet === "blade" || !window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
     case "reveal": if (!window.confirm || window.confirm("Reveal yourself to the realm? This can never be undone.")) { const t = BL.reveal(s, "choice"); s.report = [t]; s.repDate = "The reveal"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
@@ -1596,9 +1596,22 @@ function handle(a, d, el) {
       V["n_" + t] = null; SFX.coin(); toast(msg || "Done."); changed({ keep: true }); return;
     }
     case "food": { const n = BL.buyFood(s, +d.n); toast(n ? `Bought ${fmt(n)} food.` : "Not enough gold."); SFX.coin(); changed({ keep: true }); return; }
+    // v7.9.0: your own swords, two of them at once, what you wear, and how it all looks
+    case "sword": V.swordRef = d.r; V.swordN = null; V.swordBack = V.sheet; V.sheet = "sword"; rerender(); return;
+    case "carry": { const t = BL.carrySword(s, d.r); V.swordRef = BL.inHand(s); if (t) toast(t); changed({ keep: true }); return; }
+    case "givesword": { const t = BL.giveSword(s, d.r, d.to); if (!t) return; V.sheet = V.swordBack || null; V.swordBack = null; toast(t); changed({ keep: true }); return; }
+    case "twoswords": { const t = BL.setTwo(s, d.v === "1", d.r); if (t) toast(t); changed({ keep: true }); return; }
+    case "buysecond": { const t = BL.buySecond(s); if (t) { SFX.coin(); toast(t); } changed({ keep: true }); return; }
+    case "worn": V.wornDown = 0; V.swordBack = V.sheet; V.sheet = "worn"; rerender(); return;
+    case "wornway": V.wornDown = +d.v; rerender(); return;
+    case "look": V.lookRef = d.r; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; rerender(); return;
+    case "lookpart": V.lookPart = d.k; rerender(); return;
+    case "lookset": if (V.sheet === "forgeok") V[{ m: "fitting", g: "fGrip", k: "fMark" }[d.k]] = d.v; else V.lookSel = { ...lookSel(s), [d.k]: d.v }; rerender(); return;
+    case "looksmith": V.lookSel = V.lookRef === "armour" ? BL.smithLook(s) : { m: "", g: "", k: "" }; rerender(); return;
+    case "lookdo": { const t = BL.setLook(s, V.lookRef, lookSel(s)); if (t) { SFX.coin(); toast(t); } handle("close", {}, el); changed({ keep: true }); return; }
     case "buyshield": { const m = BL.buyShield(s); if (m) { SFX.coin(); toast(m); } changed({ keep: true }); return; }   // v1.8.44
     case "shield": { const m = BL.setShield(s, d.v === "1"); if (m) toast(m); rerender(true); return; }
-    case "buyhero": { if (BL.buyHeroGear(s, d.k)) { SFX.coin(); toast("Bought."); } changed({ keep: true }); return; }
+    case "buyhero": { if (BL.buyHeroGear(s, d.k)) { SFX.coin(); const ref = d.k === "armour" ? "armour" : "own"; if (BL.canLook(s, ref) && BL.lookFree(s, ref)) { V.lookRef = ref; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; } else toast("Bought."); } changed({ keep: true }); return; }
     case "buybook": { if (BL.buyBook(s, d.b)) { SFX.coin(); toast("Bought. Study it to learn the tactic."); } changed({ keep: true }); return; }
     case "gear": { if (BL.upgradeGear(s, +d.id)) { SFX.coin(); toast("Re-equipped."); } changed(); return; }
     case "rename": { const c = s.companies.find(x => x.id === +d.id); const n = window.prompt ? window.prompt("New name for the company", c ? c.name : "") : null; if (n) BL.renameCompany(s, +d.id, n.trim()); changed(); return; }

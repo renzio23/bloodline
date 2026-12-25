@@ -417,6 +417,7 @@ function botSetup(s) {
   // gear up the hero
   if (H.weapon < 2 && s.gold > BL.heroGearCost("weapon", H.weapon + 1) * 2 + 40) BL.buyHeroGear(s, "weapon");
   if (H.armour < 3 && s.gold > BL.heroGearCost("armour", H.armour + 1) * 2 + 40) BL.buyHeroGear(s, "armour");
+  if (H.armour === 3 && BL.plateWhy && !BL.plateWhy(s) && s.gold > 5000) BL.buyHeroGear(s, "armour");
   for (const b of s.market.books.slice()) if (s.gold > C.BOOKS[b].price * 2 + 60) BL.buyBook(s, b);
   for (const c of s.companies) if (c.gear < 2 && s.gold > BL.gearCost(c, c.gear + 1) * 2.5 + BL.wages(s) * 2) BL.upgradeGear(s, c.id);
   for (const c of s.companies) if (!c.captain && BL.ownCo && BL.ownCo(c) && !(BL.beastCo && BL.beastCo(c)) && c.men >= 5) { const L = BL.captainChoices(s, c.id); if (L.length) BL.raiseCaptain(s, c.id, L.indexOf(L.slice().sort((a, b) => b.skill - a.skill)[0])); }   // v1.7.5: the bot raises the best man

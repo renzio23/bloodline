@@ -143,9 +143,10 @@ function pFight(s, f) {
   ${BL.foeStrength && !f.over ? `<p class="tiny dim" style="margin:0 0 4px">Their strength ${fmt(BL.foeStrength(s, foe))} · yours ${fmt(BL.strength(s))}${f.ctx.data && f.ctx.data.warned ? ` · <b style="color:var(--bad)">this fight can kill you</b>` : ""}</p>` : ""}
   <div class="barrow"><span>Enemy</span><b>${Math.round(foe.hp)} / ${foe.max}</b></div>${bar(foe.hp, foe.max, "#a33a4c")}
   ${f.allies && f.allies.hp > 0 ? `<div class="barrow"><span>${esc(f.allies.desc)}</span><b>${f.allies.max ? `${Math.round(f.allies.hp)} / ${Math.round(f.allies.max)}` : "with you"}</b></div>${f.allies.max ? bar(f.allies.hp, f.allies.max, "#6c5fc4") : ""}` : ""}
-  ${hpBars(s, f.ctx.blunt ? "blunt sword" : s.hero.blade ? "" : BL.heroSword(s))}
+  ${hpBars(s, f.ctx.blunt ? "blunt sword" : BL.masked(s, f) ? "a plain sword" : s.hero.blade ? "" : BL.heroSword(s))}
   ${!f.over && (f.mo || BL.swordRank(s) >= 1) && C.MO_MAX ? `<div class="barrow"><span>Momentum${f.phase === 2 ? ` · <b style="color:var(--warn)">they've changed</b>` : ""}</span><b>${"◆".repeat(f.mo || 0)}${"◇".repeat(C.MO_MAX - (f.mo || 0))}</b></div>` : ""}
   ${f.over ? `<div class="tell">${f.over === "won" ? "Victory." : f.over === "fled" ? "You got away." : "Defeat."}</div>` : `<div class="tell">${esc(f.tell)}</div>`}
+  ${!f.over && !f.ctx.blunt && BL.twoOn(s) && V.sumOpen !== "fight" ? PT.slot("pair", BLF.pair(s, BL.masked(s, f)), { w: 360, h: 112, label: "Your two swords, crossed", style: "margin:6px 0" }) : ""}
   <div class="log">${f.log.slice(-4).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>
   ${f.over ? `<button class="btn primary center" data-a="fightcont"><b>Continue</b></button>` : V.sumOpen === "fight" ? summonPanel(s, "fight") : `<div class="mv">${BL.fightMoves(s).map(m => `<button class="btn ${m.id === "spell" || m.id === "summon" ? "hollow" : m.id === "fire" ? "fire" : ""}" data-a="move" data-m="${m.id}" ${m.ok ? "" : "disabled"}><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join("")}</div>
   ${BL.fightMoves(s).some(m => m.tech && m.ok && m.id !== "t_read") ? `<p class="small" style="margin:10px 0 0"><b style="color:var(--gold)">You've momentum to spend.</b> It's what wins the hard ones.</p>` : ""}${(s.fightN || 0) < 2 || OPEN["i-fight"] ? "" : `<p style="margin:10px 0 0;text-align:right">${ibtn("i-fight")}</p>`}<p class="tiny dim" style="margin-top:10px"${(s.fightN || 0) < 2 || OPEN["i-fight"] ? "" : " hidden"}>Read the tell. Parry an attack, feint a guard, and don't stand in front of a heavy blow. Clean reads build momentum (◆) for your techniques. Some foes lie with their bodies.</p>`}`;
@@ -222,7 +223,7 @@ function pFall(s, p) {
 }
 function pMask(s) {
   if (V.mask == null) V.mask = "";
-  return `<h2>A name for the night</h2><p class="muted">What will people call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>
+  return `<h2>A name for the night</h2><p class="muted">What will people call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>${armourPic(s, 130, 156, { down: 1 })}
   <label class="lab" for="maskname">Name</label><input ${NAMEBOX} id="maskname" maxlength="28" placeholder="${esc(C.MASK_NAMES[0])}" value="${esc(V.mask)}">
   <div class="row" style="margin-top:6px">${C.MASK_NAMES.map(n => `<button class="chip" data-a="maskpick" data-w="${esc(n)}">${esc(n)}</button>`).join("")}</div>
   <p class="tiny dim">Each season you can choose one night deed, on top of your day. Your day action is your alibi. Too many nights in a row and you'll be exhausted.</p>
