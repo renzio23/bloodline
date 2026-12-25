@@ -14,19 +14,21 @@ Your hooks (`.claude/settings.json`) back up unsaved work to `claude/backup-deve
 - Build and test (fuzz + sims + Playwright), then tell him what changed and the numbers.
 - **Keep releases small and testing tiered** (Renzio, 15 Dec: faster, without losing quality):
   - Releases hold 1-3 changes he checks each round; bigger asks are split into several releases.
-  - While building: only the phone tests that touch what changed, plus `fuzz 20-40`. Run long tests in the background while replying.
-  - **Test by risk (Renzio, 20 Dec 2026), not by how many runs were clean:**
-    - Text, layout, one screen: that screen's phone tests + `tests/length.js` + `fuzz 40` + `LORD=1 fuzz 40` + `play.js saves saves` (~5 min).
-    - A new feature in one system: the phone tests that touch it + `fuzz 120` x2 + saves + that system's sim (~10 min).
-    - Save format, the season flow, or many systems: the full gate below (~20 min).
-    - A run that finds a bug moves that build up a tier. A push that bundles several versions gets the full gate once.
-    - **Scale the count, not a flat number (Renzio, 21 Dec 2026):** start with the smallest run that covers the risk (e.g. `fuzz 40` each). If it comes back clean, stop: don't repeat it or run 120 "to be sure". Go bigger only when the change is risky (save format, the season flow, many systems) or a run finds a bug, and then only where the bug was.
-  - **The full gate:** all 15 phone tests (v2.0.0: + `tests/length.js`, page lengths), `fuzz 120` + `LORD=1 fuzz 120`, `node tools/play.js saves saves` (66 old saves kept in the repo), `talecheck 3` if events changed. Never push without it. **Run it two at a time** (the box has 2 cores; each test has its own port): phone tests as two parallel lists (ui crown intrigue darkness tales forge siege | realm court dynasty depth replay fealty bonds length), then both fuzzes in parallel, then saves. That takes about 8 minutes (15 Dec: 6 + 1.5 + 0.5); run one after another it was ~30. Never run the phone tests and the fuzz at the same time (they fight for the cores).
+  - **Scale tests to the risk of the change and to what the latest tests found** (Renzio; settled 25 Dec 2026, and nothing in this file overrules it):
+    - SMALL (words, looks, layout, one rule): only the tests that touch it, plus a quick check that old saves open.
+    - MEDIUM (a new screen or feature, or how battles look): the tests for everything it touches, the 66 old saves, and 8 to 16 lives.
+    - LARGE (save format, season flow, money, many systems, or several updates at once): the full gate, once, on the final version.
+    - A clean run means stop. Never repeat it to be sure.
+    - If a test finds a bug, fix it, rerun that test and its neighbours, and move up one level only if the bug shows the change is riskier than thought.
+    - Don't rerun anything after changes to notes only.
+    - Say the level and the reason in one line in each report.
+    - Never weaken or skip a test that fails. Run long tests in the background while replying.
+  - **The full gate** (LARGE only): `sh tools/gate.sh`, with `talecheck` if events changed: every phone test in two lists side by side, the rule tests, 480 lives, the 66 old saves, `truthcheck`. Never run the phone tests and the fuzz at the same time (they fight for the cores).
   - Sims only when balance changes (the sim for that system, plus `FOCUS=1 sim 120` if pacing could move). No before/after comparison runs unless he asks.
 - **Checkpoints go to `development` with `relay.sh save`. A release (`main`) goes out only when he says "push it".**
 - Commit as `renzio23` (`renzio23@users.noreply.github.com`; GitHub user renamed from zio23-byte on 11 Dec 2026), version in the subject line, ending with the Co-Authored-By / Claude-Session lines from the session's attribution.
 - A new rule module (v2.8.0): add it to `modules.js` (load order), a `<script>` tag in index.html in the same place, and sw.js `SHELL`; `node tools/modcheck.js` (in the gate) checks they agree. To prove a change plays exactly the same (refactors), `node tools/samecheck.js record /tmp/same.json` before and `check /tmp/same.json` after.
-- Helpers: `sh tools/bump.sh OLD NEW` bumps every version declaration below; `sh tools/gate.sh` runs the full gate (add `talecheck` when events changed). Run the gate with a long timeout or in the background (it takes ~8-10 minutes).
+- Helpers: `sh tools/bump.sh OLD NEW` bumps every version declaration below; `sh tools/gate.sh` runs the full gate (add `talecheck` when events changed; LARGE changes only). Run it in the background.
 - The interface is ui.js plus ui-home/hero/army/court/realm/fight/sheets.js (v2.0.3: one shared scope; new screens go in their tab's file, shared helpers and taps (`handle`) stay in ui.js).
 - Every release: bump `APP_VERSION` in ui.js, `VERSION` in sw.js, `BL.VERSION` in engine.js, and the version strings in tests/crown.js, tests/court.js, tests/intrigue.js, tests/dynasty.js, tests/darkness.js, tests/depth.js, tests/tales.js, tests/fealty.js, tests/siege.js and tests/bonds.js (tests/replay.js and tests/forge.js have none). Bump only those declarations (match `BL.VERSION = `, `APP_VERSION = `, `"bl-`, `text=v`): a blanket `s/1.5.8/1.5.9/` also rewrites old `// v1.5.x` comment tags.
 - Push with `git -c push.negotiate=true push`. Check the deploy with WebFetch on `https://renzio23.github.io/bloodline/sw.js?v=<something new>`.
