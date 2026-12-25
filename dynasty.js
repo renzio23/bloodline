@@ -471,6 +471,7 @@ function succeed(s, k, cause, title, retire) {
     if (H.mind >= 0 && k.edu === "arts" && !sib) nh.mind = 0;
   }
   if(k.apprenticeship)nh.apprenticeship={...k.apprenticeship};
+  const steel = BL.heroSword ? BL.heroSword(s) : ""; if (steel) { nh.swordName = steel; lines.push(`${steel} is ${k.name}'s now.`); }   // v7.7.1: a sword with a name keeps it
   s.hero = nh;
   D.usurp = D.liberator = 0; D.regent = null; if (!sib) D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen, ...(sib ? { sib: 1 } : {}), ...(k.f ? { f: k.f } : {}) });
   // the secret and the Hollow
@@ -523,7 +524,7 @@ function succeed(s, k, cause, title, retire) {
   if (s.flow === "dead") s.flow = "act";
   X.openEvent(s, "succeeded");
   s.stop = s.stop || "event";
-  chron(s, `${k.name} became head of House ${s.house ? s.house.name : BL.heroName(s)}.`, true);
+  chron(s, `${k.name} became head of House ${s.house ? s.house.name : BL.heroName(s)}.`, true); if (steel) chron(s, `${steel} passed to ${k.name}.`);
 }
 BL.sibById = (s, id) => s.dyn && (s.dyn.sibs || []).find(x => x.id === +id);
 

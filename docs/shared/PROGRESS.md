@@ -23,6 +23,13 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.7.1 From the playtest (built 26 Dec 2026, not released)
+- [x] One list of what your sword is called; "undefined" at a smith's best is gone (`tests/sword.js`)
+- [x] A smith's best can be named: at the smith's, on the Hero page, kept by the heir, lost by name (`tests/sword.js`, `tests/swordhand.js`)
+- [x] The melee's last two is a fight with blunt swords, or plays out (`tests/lists.js`, `tools/listsim.js`)
+- [x] A blunt bout never costs a captain, a child, a blade or gold (`tests/lists.js`)
+- [x] The privy seal says what it is
+
 ## 7.7 The war table (released as 7.7.0, 25 Dec 2026, `ae448a0`)
 - [x] Renzio approved the look at the Cinder Gorge, then every battle: field, siege, skirmish, the Gloam, beasts, allies, old records (`art-table.js`, `art-map.js`, `art-war.js`, `art-powers.js`)
 - [x] The little soldiers and the tilted view are gone. Simple pictures is the same map on plain ground; motion off gives three moments

@@ -2,6 +2,9 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.7.1 • From the playtest (built 26 Dec 2026, not released)
+Four small things and a bug found on the way. Your sword has one list of names (`C.SWORD_GRADES`) and a smith's best can carry one of its own. The melee's last two opens the ordinary fight with blunt swords, tired and all; "Let it play out" is the old dice. The privy seal says what it is. Losing a blunt bout in the lists used to cost a captain, a child, a starfall blade or gold, like a fight to the death: it doesn't now. How it works: `NOW.md`.
+
 ## v7.7.0 • The war table (released 25 Dec 2026, `ae448a0`)
 Renzio asked for battles like a historian's map: flat pieces seen from straight above, no little soldiers, no tilted view. He approved the look at the Cinder Gorge, then it was built for every battle. Orders, odds, losses and saves are 7.6.1's.
 - **The script is the same.** `film.js` still says where every body of men is and when. Each body is now one piece; `art-war.js` works out the whole battle's places once (`T.plan`: they press, turn with the line, overlap a little, and keep off cliffs, water and woods), and `T.at` reads any moment.

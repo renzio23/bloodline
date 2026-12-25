@@ -44,6 +44,25 @@ BL.armsNamed = (was, taken) => { const i = Math.max(0, W1.findIndex(w => was.sta
 BL.armsText = a => !a ? "" : a.q === "common" ? cap(a.kind) : `${a.name} (${a.q === "starfall" ? "starfall " : ""}${a.kind})`;
 BL.armsTag = a => !a ? "" : a.q === "starfall" ? "Starfall" : a.q === "master" ? "Mastercrafted" : "Plain steel";
 
+/* ---------- your own sword (v7.7.1, Renzio, 26 Dec 2026) ----------
+   Only a smith's best (hero.weapon 3) can have a name: hero.swordName, a name and nothing else. It goes with the sword: to your heir, or to whoever takes it. */
+C.SWORD_IDEAS = ["Last Word", "Fair Warning", "Long Answer", "Plain Speech", "Bram's Patience", "Kept Promise", "No Further", "Hard Winter", "Good Riddance", "Cold Welcome", "Daybreak", "Second Opinion"];
+BL.heroSword = s => s && s.hero && s.hero.weapon >= 3 && s.hero.swordName || "";
+BL.swordGrade = n => C.SWORD_GRADES[Math.max(0, Math.min(C.SWORD_GRADES.length - 1, n || 0))];
+BL.swordIdea = s => { const L = C.SWORD_IDEAS, i = Math.floor(rng(`own:${s.hero.name}:${s.dyn && s.dyn.gen || 1}`)() * L.length); for (let n = 0; n < L.length; n++) if (!bladeCalled(s, L[(i + n) % L.length])) return L[(i + n) % L.length]; return L[i]; };
+BL.askSword = s => { s.swordAsk = BL.swordIdea(s); };
+BL.swordAsk = s => s.swordAsk && s.pending && s.pending.id === "smith_offer" && s.hero.weapon >= 3 && !s.hero.swordName ? s.swordAsk : "";
+const bladeCalled = (s, nm) => { const n = nm.toLowerCase(), is = x => String(x || "").toLowerCase() === n; return Object.keys(C.BLADES || {}).some(b => is(BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name)) || !!BL.everyone && BL.everyone(s).some(x => !x.stranger && x.p.arms && is(x.p.arms.name)); };
+BL.nameSword = function (s, name) {
+  if (s.hero.weapon < 3) return "Only a smith's best can carry a name.";
+  const nm = String(name || "").replace(/\s+/g, " ").trim().slice(0, 28).trim(); if (!nm) return "Give it a name.";
+  const old = s.hero.swordName; if (nm === old) return "That's already its name."; if (bladeCalled(s, nm)) return `There's a ${nm} already, and somebody would mind.`;
+  s.hero.swordName = nm; X.chron(s, old ? `Renamed ${old} to ${nm}.` : `Named a sword: ${nm}, the best a smith ever made ${s.hero.sex === "f" ? "her" : "him"}.`);
+  return old ? `${old} is ${nm} now.` : `It's ${nm} now.`;
+};
+const _evs = BL.eventContinue;
+BL.eventContinue = function (s) { delete s.swordAsk; return _evs.apply(this, arguments); };
+
 /* ---------- before the Pillars ---------- */
 const PLACE = r => { const P = Object.values(C.PLACES || {}).map(x => x.name).filter(Boolean); return P.length ? pk(r, P) : "the river crossings"; };
 const FOES = ["a Skarde raiding party", "a Garrow war-band", "outlaws in the hills", "a rival lord's champion", "a wolf pack in the snow", "a company of sellswords", "a tusked boar the size of a pony", "three men at once"];

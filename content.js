@@ -165,6 +165,7 @@ C.UNITS = {
   clansmen: { name: "Clansmen", plural: "clansmen", cls: "inf", power: 0.95 },
   host: { name: "Sworn levies", plural: "sworn levies", cls: "inf", power: 0.85 }
 };
+C.SWORD_GRADES = ["Plain sword", "Good steel", "Master-forged blade", "A smith's best"];   // v7.7.1: your own sword, by hero.weapon. The only list of these
 C.GEAR = [
   { name: "Rags", mult: 0.8, wage: 0 },
   { name: "Leather", mult: 1, wage: 0, cost: 0 },

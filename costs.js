@@ -53,7 +53,9 @@ BL.lossCost = function (s, f) {
     s.queue.push("loss_blade");
     return `When you come to, ${BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name} is gone. ${cap(by)} took it.`;
   }
-  if (k === "steel") { s.hero.weapon = Math.max(0, s.hero.weapon - 1); return `${mindless(f) ? `Your sword broke on ${by}.` : `${cap(by)} took your sword as a trophy.`} You'll fight with worse steel until you buy better.`; }
+  if (k === "steel") {   // v7.7.1: a sword with a name goes by it, and the one you're left with hasn't got one
+    const nm = BL.heroSword ? BL.heroSword(s) : ""; s.hero.weapon = Math.max(0, s.hero.weapon - 1); delete s.hero.swordName;
+    const t = mindless(f) ? `${nm || "Your sword"} broke on ${by}.` : `${cap(by)} took ${nm || "your sword"} as a trophy.`; if (nm) X.chron(s, t, true); return `${t} You'll fight with worse steel until you buy better.`; }
   if (k === "kin") {
     const q = kinPick(s); if (!q) return lossPurse(s);
     q.p.taken = 1; L(s).kin = { kind: q.kind, id: q.kind === "kid" ? q.p.id : 0, name: q.p.name, by, key, sc: f.foe.max / Math.max(1, (C.FOES[key] || C.CREATURES[key] || { hp: f.foe.max }).hp) };
@@ -97,7 +99,7 @@ BL.realmSeason = function (s) { if (_rs) _rs.apply(this, arguments); const K = s
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending, r = _fi.apply(this, arguments);
-  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && f.ctx.data.noCost)) { f.ctx.costed = 1; const t = BL.lossCost(s, f); f.log.push(t); X.say(s, t); }   // v5.7.0: on the result page and in the season's report too
+  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && (f.ctx.data.noCost || /^ty_/.test(f.ctx.data.ev || "")))) { f.ctx.costed = 1; const t = BL.lossCost(s, f); f.log.push(t); X.say(s, t); }   // v5.7.0: on the result page and in the season's report too
   return r;
 };
 

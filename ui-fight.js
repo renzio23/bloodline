@@ -47,13 +47,15 @@ function eventWords(s, p) {
   const L = p.id === "succeeded" && p.result == null && momentStrip(s, "ev") && s.dyn.lastSucc.lines;
   return L ? `<p style="font-size:16px">${esc(L[0])}</p><ul class="lt-log">${L.slice(1).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : String(p.text || "").split(/\n\n+/).map(t => `<p style="font-size:16px">${esc(t)}</p>`).join("");
 }
+// v7.7.1: Bram hands it over, and it can have a name there and then, or not
+const swordAskBox = s => { const a = BL.swordAsk(s); return a ? `<label class="lab" for="swordask">Name it, if you like</label><input type="text" id="swordask" maxlength="28" placeholder="${esc(a)}" value="${esc(V.swordN || "")}" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn center" data-a="namesword" data-n="${esc(a)}"><b>Call it ${esc(a)}</b></button><p class="tiny dim" style="margin:2px 0 8px">Left blank, it has no name. You can give it one later on the Hero page.</p>` : ""; };
 function pEvent(s, p) {
   return `${momentStrip(s, "ev")}<h2>${esc(p.title)}</h2>${/^ty_/.test(p.id) && p.result == null ? listsBoard(s) : ""}${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}${eventWords(s, p)}
-  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
+  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}${swordAskBox(s)}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("") + (p.choices.some(c => c.ok) ? "" : `<button class="btn center" data-a="skipscene"><b>There's nothing you can do</b></button>`)}`;
 }
-function hpBars(s) {
-  return `<div class="barrow"><span>${esc(s.hero.name)}</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
+function hpBars(s, arm) {
+  return `<div class="barrow"><span>${esc(s.hero.name)}${arm ? ` <span class="dim">· ${esc(arm)}</span>` : ""}</span><b>${Math.round(s.hero.hp)} / ${BL.maxHp(s)}</b></div>${bar(s.hero.hp, BL.maxHp(s), "#c2485a")}
   ${s.origin ? `<div class="barrow"><span>Mana</span><b>${Math.round(s.hero.mana)} / ${BL.maxMana(s)}</b></div>${bar(s.hero.mana, BL.maxMana(s), "#8c7cf0")}` : ""}`;
 }
 /* v2.8.12 (Renzio: tapping the greater dead made them pop in and out of "Led by", the screen jumped, and it didn't look good):
@@ -141,7 +143,7 @@ function pFight(s, f) {
   ${BL.foeStrength && !f.over ? `<p class="tiny dim" style="margin:0 0 4px">Their strength ${fmt(BL.foeStrength(s, foe))} · yours ${fmt(BL.strength(s))}${f.ctx.data && f.ctx.data.warned ? ` · <b style="color:var(--bad)">this fight can kill you</b>` : ""}</p>` : ""}
   <div class="barrow"><span>Enemy</span><b>${Math.round(foe.hp)} / ${foe.max}</b></div>${bar(foe.hp, foe.max, "#a33a4c")}
   ${f.allies && f.allies.hp > 0 ? `<div class="barrow"><span>${esc(f.allies.desc)}</span><b>${f.allies.max ? `${Math.round(f.allies.hp)} / ${Math.round(f.allies.max)}` : "with you"}</b></div>${f.allies.max ? bar(f.allies.hp, f.allies.max, "#6c5fc4") : ""}` : ""}
-  ${hpBars(s)}
+  ${hpBars(s, f.ctx.blunt ? "blunt sword" : s.hero.blade ? "" : BL.heroSword(s))}
   ${!f.over && (f.mo || BL.swordRank(s) >= 1) && C.MO_MAX ? `<div class="barrow"><span>Momentum${f.phase === 2 ? ` · <b style="color:var(--warn)">they've changed</b>` : ""}</span><b>${"◆".repeat(f.mo || 0)}${"◇".repeat(C.MO_MAX - (f.mo || 0))}</b></div>` : ""}
   ${f.over ? `<div class="tell">${f.over === "won" ? "Victory." : f.over === "fled" ? "You got away." : "Defeat."}</div>` : `<div class="tell">${esc(f.tell)}</div>`}
   <div class="log">${f.log.slice(-4).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>

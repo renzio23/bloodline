@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.7.0";              // keep in step with sw.js
+const APP_VERSION = "v7.7.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -974,6 +974,7 @@ document.addEventListener("input", e => {
     const box=$("#weaponStudy");if(box){box.innerHTML=weaponStudy(S);PT.mount();}
   }
   if (t.id === "rebladename") V.reblade = t.value;
+  if (t.id === "swordname" || t.id === "swordask") V.swordN = t.value;
   if (t.id === "sumshare") { V.sumShare = +t.value; const o = Object.assign({}, V.sum || {}, V.sumPick || {}); /* v1.7.4: your lead and riders stay picked while you drag */ V.sum = BL.summonShare(S, V.sumShare / 100, t.dataset.w, o.creatures, { lead: o.lead, co: o.co }); sumLive(S, t.dataset.w); return; }
   if (t.id === "barA" || t.id === "barC") { const A = $("#barA"), Cv = $("#barC"); let a = +A.value, c = +Cv.value; if (a + c > 100) { if (t.id === "barA") { c = 100 - a; Cv.value = c; } else { a = 100 - c; A.value = a; } } const m = BL.setBarMix(S, a, c), K = BL.barracksInfo(S); const l = $("#barmixlab"); if (l) l.textContent = barMixLab(m); const bl = $("#barline"); if (bl && K) bl.textContent = barLine(K); if(K&&$("#localOrders"))$("#localOrders").innerHTML=intakeRows(S,K); autosave(); return; }
   if (t.dataset && t.dataset.letgo) { const id = +t.dataset.letgo, c = S.companies.find(x => x.id === id); if (!c) return; V.letgo = Object.assign({}, V.letgo, { [id]: +t.value }); const l = $("#golab_" + id), b = document.querySelector(`[data-a="letgo"][data-id="${id}"]`); if (l) l.textContent = goLab(c, +t.value); if (b) b.disabled = !+t.value; return; }   // v5.7.0
@@ -1190,7 +1191,7 @@ function handle(a, d, el) {
     // events and fights
     case "skipscene": BL.skipScene(s); changed(); return;
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
-    case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); } BL.eventContinue(s); changed(); return;
+    case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); const sw = $("#swordask"); if (sw && BL.swordAsk(s) && sw.value.trim()) toast(BL.nameSword(s, sw.value)); V.swordN = null; } BL.eventContinue(s); changed(); return;
     case "beastren": V.beastRen = !V.beastRen; rerender(); return;
     case "beastname": { const nb = $("#beastrename"); const r = BL.nameBeast(s, nb ? nb.value : ""); V.beastRen = 0; if (r) toast(r); changed({ keep: true }); return; }
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
@@ -1539,6 +1540,7 @@ function handle(a, d, el) {
     case "meltno": V.meltAsk = null; rerender(); return;
     case "givepil": toast(BL.givePillar(s, d.b, +d.w)); changed({ keep: true }); return;   // v2.6.3
     case "takeblade": toast(BL.takeBlade(s, d.b)); changed({ keep: true }); return;
+    case "namesword": { const el = document.getElementById("swordname"), t = BL.nameSword(s, d.n || (el ? el.value : "")); toast(t); if (BL.heroSword(s) && !/^There's a /.test(t)) V.swordN = null; changed({ keep: true }); return; }
     case "renameblade": { const el = document.getElementById("rebladename"); toast(BL.renameBlade(s, d.b, el ? el.value : "")); V.reblade = null; changed({ keep: true }); return; }
     case "giveblade": if (V.sheet === "blade" || !window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
     case "reveal": if (!window.confirm || window.confirm("Reveal yourself to the realm? This can never be undone.")) { const t = BL.reveal(s, "choice"); s.report = [t]; s.repDate = "The reveal"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
