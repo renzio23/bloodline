@@ -5,7 +5,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, chron } = X; root.BLTW = 1; const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
-C.TWO = { rank: 5, pow: 3.5, star: 3, take: 1.1, heavy: 0.58, feint: 1.3, cut: 1.7, deep: 2.8, through: 0.4 };   // tuned with tools/twosim.js against sword and shield and the greatsword
+C.TWO = { rank: 5, pow: 3.5, star: 3, take: 1.05, heavy: 0.54, feint: 1.3, cut: 1.7, deep: 2.8, through: 0.4 };   // tuned with tools/twosim.js against sword and shield and the greatsword
 C.TECH.two = { name: "Both at once", cost: 2, rank: 5, desc: "One blade takes theirs, the other goes in. Deepest into a guard; a heavy blow still gets through." };
 C.STAR_TECH.two = { name: "Star and steel", cost: 2, rank: 5, desc: "One blade takes theirs, the starfall one goes in. Deepest into a guard; a heavy blow still gets through." };
 const oneHand = w => !!w && w.g >= 2 && (w.star ? !C.BLADES[w.blade].dagger && !C.BLADES[w.blade].two && !C.BLADES[w.blade].great : true) && /^(sword1|short)$/.test(w.k);

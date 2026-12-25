@@ -49,6 +49,8 @@ B.setLook = function (s, ref, L) {
 // 0 for a life that never had the dark arts. Grander as you are
 B.hollowGrade = s => { if (!s.origin) return 0; const r = s.hero.lich ? 5 : B.artRank(s); return r >= 4 ? 4 : r >= 3 ? 3 : r >= 2 ? 2 : 1; };
 B.secretOut = s => !!(s.crown && s.crown.revealed);
+// a fight where nobody may know it's you: down in the Hollow, or as the rider. The sword's yours, but nothing about it says so
+B.masked = (s, f) => !!(s.origin && f && f.ctx && (f.ctx.hollow || f.ctx.evId === "rider_hunter" || (f.ctx.data || {}).ev === "rider_hunter") && !B.secretOut(s));
 
 /* ---------- whose arms somebody wears ---------- */
 B.wornArms = (s, p) => { const h = B.fieldHouse && B.fieldHouse(s, p); return (h && (typeof h === "object" ? h : (C.HOUSES[h] || C.HOLDINGS[String(h).replace(/^m:/, "")] || {}).banner)) || sig(s) || (s.company && s.company.banner) || null; };

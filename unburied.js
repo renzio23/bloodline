@@ -401,7 +401,7 @@ BL.hostBattle = function (s, where, lead, sel) {
 };
 const _obs = BL.onBattleStart;
 BL.onBattleStart = function (s, b) {
-  if (s._hostNext) { b.hollowHost = 1; b.soulless = 1; b.terrain = "hollow"; if (b.cmd && b.led && b.cmd.you && b.cmd.you.sym === "helm") b.cmd.you.sym = "deathknight"; }
+  if (s._hostNext) { b.hollowHost = 1; b.soulless = 1; b.terrain = "hollow"; if (b.cmd && b.led && b.cmd.you && b.cmd.you.sym === "helm") b.cmd.you.sym = "deathknight"; else if (b.cmd && b.cmd.you && !b.led && !(s.crown && s.crown.revealed)) { b.cmd.you.sym = "deathknight"; delete b.cmd.you.crest; delete b.cmd.you.crown; } }
   if (_obs) return _obs.apply(this, arguments);
 };
 /* v1.6.8 (Renzio's pick): the Unburied get their own job each season, like your companies. Your marshal leads them

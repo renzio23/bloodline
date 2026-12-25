@@ -58,7 +58,7 @@ B.raiseArms = s => { const H = s && s.realm && s.realm.hold, out = []; if (H) fo
 B.blazon = b => { const T = k => C.TINCTURES[k].name.toLowerCase(), c = T(b.c3) === "bone" ? "pale" : T(b.c3), w = C.CHARGES[b.charge].name.toLowerCase(); return `${b.charge === "none" ? "" : `${/s$/.test(w) ? "" : "a "}${c} ${w} on `}${T(b.c1)}${b.field === "plain" ? "" : b.field === "bordure" ? ` with a ${T(b.c2)} border` : ` and ${T(b.c2)}`}`; };
 B.fieldCoats = (s, b) => {
   const mine = s.house && s.house.sigil || s.company && s.company.banner, foot = b.you.units.filter(u => !u.hero), A = [], o = {}, put = (k, i) => { const j = JSON.stringify(k), q = A.find(z => JSON.stringify(z[0]) === j); if (q) q[1].push(i); else A.push([k, [i]]); }; let t = "";
-  if (mine) o.y = { ...mine };
+  if (b.hollowHost && !B.secretOut(s)) o.hid = 1; else if (mine) o.y = { ...mine };
   foot.forEach((u, i) => { const c = !u.ally && u.co != null && own(s).find(x => x.id === u.co); t += c ? c.std ? "s" : String(Math.max(0, Math.min(3, c.gear || 0))) : "l"; if (u.ally) { const k = flies(s, u); if (k !== "y") put(k || 0, i); } });   // 0: sworn to you, with no arms anybody's written down
   if (A.length) o.a = A; if (t) o.t = t;
   const cm = b.cmd && b.cmd.them, w = b.war, R = s.realm; const H = w && w.id && R && R.hold && R.hold[w.id], led = B.fieldFoe(cm && cm.house && cm.n) || B.fieldFoe(b.them && b.them.name);
