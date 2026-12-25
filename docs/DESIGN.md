@@ -487,3 +487,10 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Each loss belongs to its story.** A friendly fight costs a wound and a little renown. Serious ones say what they could cost before you say yes, and nobody pays who wasn't there.
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
+
+## Your arms and armour (v7.9.0; Renzio, 27 Dec 2026)
+- Steel you own is a thing, not a number, but the number still decides strength, so no save moved. Only master-forged and better is worth a place on the rack.
+- Three ways to fight one-handed or two, each best at something: a shield is hurt least, a greatsword hits hardest, two swords end it soonest and are the worst at stopping a heavy blow.
+- Best gear has a look you can choose, by picture. The smith's choice is always there and always good, so nobody has to.
+- What you wear in the dark is what you own, changed. While it's a secret it says nothing about you; once it isn't, your sigil is on it in old red.
+- The proving ground has two fields. Somebody living only faces the dead if they know, or everybody does, and may say no.

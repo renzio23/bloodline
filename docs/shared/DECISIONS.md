@@ -3,6 +3,8 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (7.9.0, Renzio): your own steel is a sword you own; master-forged and better is kept, the rest isn't. Giving it away never weakens a starfall blade. Two swords is a way of fighting, at S rank, not a better one. Master plate is a small step. A look never adds strength.
+- 27 Dec 2026 (7.9.0, Renzio): the living fight the living and the dead the dead, unless whoever's living knows, or the secret is out. While it's a secret nothing worn or carried in the dark says whose it is: no arms, colours, crown, or named sword.
 - 26 Dec 2026 (Renzio, after 7.8.0): a king's chest keeps the first shirt and half a loaf; Varn, the lordling and the stolen-arms knight stay serious as they are; the vision scene's two answers should lead to different, about equally good, results; a weapon is drawn about the same size at every quality. The last two are for the next small update.
 - 26 Dec 2026 (7.8.0): a page shows what matters now and what you can do; about 90 words, the Chronicle 120. Costs, risk of death and what can't be undone always show before the tap. Story scenes, letters and voices aren't cut.
 - 26 Dec 2026 (7.8.0): each fight says what's at stake in it (`BL.FIGHTS`). Friendly ones cost a wound, some health and a little renown. Nobody dies for you or is taken who wasn't in the story. A new fight must be listed.

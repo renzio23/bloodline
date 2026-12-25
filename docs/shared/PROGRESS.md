@@ -23,6 +23,15 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.9 Your arms and armour (7.9.0, on `development`, waiting for "push it")
+- [x] Your old sword is a real one: in the armoury, switched, given, lost by name, inherited
+- [x] Two swords at S rank, with a moment, a move and its numbers
+- [x] Master plate with your sigil; four kinds of armour on a stand; your people's too
+- [x] The Hollow look, and nothing that gives you away while it's a secret
+- [x] The look of your best gear, chosen by picture (the forge's list of words is gone)
+- [x] The proving ground: the living and the dead apart; short names; one Back
+- [x] The vision's two answers; one size a kind in the weapon strip
+
 ## 7.8 Calmer screens, real weapons, stories that hold (7.8.0, released 26 Dec 2026, `47d049f`)
 - [x] 1 Far fewer words on every page and pop-up, with a budget a screen (`tests/words.js`); "Saved armies"
 - [x] 2 Every kind of weapon its own look at every quality (`tests/steelart.js`)

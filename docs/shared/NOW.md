@@ -13,11 +13,17 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**Wait for Renzio. He's playing 7.8.0 and may add more.** His four decisions for the next small update (26 Dec), NOT to be started until he says so:
-1. The vision scene (`gloam_vision`): its two answers lead to different results that fit the story, about equally good.
-2. The keepsake chest keeps the first shirt and half a loaf, even for a king. Nothing to do.
-3. Varn, the lordling and the stolen-arms knight stay as they are. Nothing to do.
-4. The better axes and hammers are drawn smaller than the plain ones in the weapon strip: each kind about the same size at every quality (`art-smith.js`, `BETTER`).
+**v7.9.0 is built on `development`. Wait for Renzio's "push it", for the exact commit in the last report.** Level MEDIUM. Results of the tests: just below.
+Where things are:
+- **Your own swords** (`armoury.js`): refs `own`, `r:<id>`, `b:<starfall>`; the rack is `s.arm`. `hero.under` keeps a starfall blade as strong after the steel behind it was given away.
+- **Two swords** (`twoswords.js`): S rank, `C.TWO`, the event `two_swords`, `BL.offHand`, `BL.moveKind`. Tuned with `node tools/twosim.js`.
+- **Looks** (`looks.js`): master plate is `hero.armour` 4; `BL.lookOf / setLook`; only what was chosen is saved; free while it's on the bench, 60 gold after. `BL.masked(s, f)`: a fight nobody may know you in.
+- **Pictures** (`art-armour.js`, `art-smith.js`, `facts.js`): `F.armour(s, { down })` is the only way the Hollow look is asked for, and it carries no arms, colours or crown until `BL.secretOut(s)`.
+- **Screens** (`ui-arms.js`): the Arms card, the armoury, a sword's page, what you wear, the design screen; `lookPicker` serves the forge too.
+- **The proving ground** (`yard.js`): the living and the dead apart (`BL.yardFoes`, `BL.yardFace`). `BL.given(name)` is what people call somebody.
+- **The vision** (`gloam_vision`): +30 necromancy xp, or +1 arcana.
+TESTS_HERE
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.8.0 is live.** Checked there: all 137 root files match the commit, his king and an old save go from 7.7.2 to 7.8.0 with nothing changed, and both open offline. Level LARGE. What's in it:
 - **1 Far fewer words.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life; `node tools/words.js DIR` prints the table and takes the pictures. "Saved armies" was "Orders of march".
