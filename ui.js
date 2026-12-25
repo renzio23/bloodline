@@ -1261,7 +1261,7 @@ function handle(a, d, el) {
     case "lastmore": V.lastMore = V.lastMore === d.k ? "" : d.k; rerender(); return;
     case "lastdo": { const [g, id, z] = d.k.split("|"), t = BL.lastDo(S, g, id, +z); V.lastP = ""; SFX.click(); toast(t); changed(); return; }
     case "chestat": V.chestAt = +d.i; rerender(); return;   // v7.0.0: which thing in the chest
-    case "stplay": case "stspeed": case "stskip": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
+    case "stplay": case "stspeed": case "stskip": case "ststill": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
     case "flmend": { const r = BL.flMend(s, d.n); if (r) toast(r); changed({ keep: true }); return; }
