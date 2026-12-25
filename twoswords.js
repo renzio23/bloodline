@@ -5,12 +5,13 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, chron } = X; root.BLTW = 1; const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
-C.TWO = { rank: 5, pow: 3.5, star: 3, take: 1.1, heavy: 0.58, feint: 1.3, cut: 1.7, deep: 2.8, through: 0.4 };   // tuned with tools/twosim.js against sword and shield and the greatsword
+C.TWO = { rank: 5, pow: 3.5, star: 3, take: 1.05, heavy: 0.54, feint: 1.3, cut: 1.7, deep: 2.8, through: 0.4 };   // tuned with tools/twosim.js against sword and shield and the greatsword
 C.TECH.two = { name: "Both at once", cost: 2, rank: 5, desc: "One blade takes theirs, the other goes in. Deepest into a guard; a heavy blow still gets through." };
 C.STAR_TECH.two = { name: "Star and steel", cost: 2, rank: 5, desc: "One blade takes theirs, the starfall one goes in. Deepest into a guard; a heavy blow still gets through." };
 const oneHand = w => !!w && w.g >= 2 && (w.star ? !C.BLADES[w.blade].dagger && !C.BLADES[w.blade].two && !C.BLADES[w.blade].great : true) && /^(sword1|short)$/.test(w.k);
 const all = s => (s.crown ? B.bladesAt(s, "you").map(b => "b:" + b) : []).concat(["own"], ((s.arm && s.arm.rack) || []).map(w => "r:" + w.id)).map(r => B.swordAt(s, r)).filter(Boolean);
-B.pairFor = s => { const me = B.inHand(s); return all(s).filter(w => w.ref !== me && oneHand(w)).sort((a, b) => b.g - a.g || (b.n ? 1 : 0) - (a.n ? 1 : 0)); };
+// beside a starfall blade, your own best steel first
+B.pairFor = s => { const me = B.inHand(s); return all(s).filter(w => w.ref !== me && oneHand(w)).sort((a, b) => (s.hero.blade ? (b.g === 3) - (a.g === 3) : 0) || b.g - a.g || (b.n ? 1 : 0) - (a.n ? 1 : 0)); };
 B.twoWhy = s => (s.hero.two == null || B.swordRank(s) < C.TWO.rank ? "Not yet." : !oneHand(B.swordAt(s, B.inHand(s))) ? "Needs a one-handed sword in your hand, master-forged or better." : !B.pairFor(s).length ? "Needs a second one-handed sword, master-forged or better." : "");
 // the second blade, if you're really fighting with two
 B.offHand = s => { const h = s.hero; if (!h.twoOn || h.two == null || B.minor(s) || B.swordRank(s) < C.TWO.rank || !oneHand(B.swordAt(s, B.inHand(s)))) return null; const L = B.pairFor(s); return L.find(w => w.ref === h.off) || L[0] || null; };
