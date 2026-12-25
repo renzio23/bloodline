@@ -1,7 +1,7 @@
 /* v7.7.0: the ground of the war table, from straight above. A height at every point, lit from the upper left, so a cliff throws a shadow and a dry bed
    shows; then the country's own earth over it in short strokes, water where there's water, woods from above, and walls where walls are being stormed.
    Quiet on purpose: the pieces are what you're meant to see. Where men may stand comes from film.js (F.floor, F.river, F.shore), the same numbers.
-     T.ground({ t, p, se, at, dark, wall, up, gl }, r)   → a canvas, T.W by T.H points, r pixels to a point. T.paint is the same, a little at a time.
+     T.ground({ t, p, se, at, dark, wall, up, gl }, r)   → a canvas, T.W by T.H points, r pixels to a point. T.paint is the same, a little at a time; rough: the same ground sooner and softer, to stand on until the other is ready.
        up: which side holds the high ground ("you" | "them"). gl: the Gloam is on the far side. plain: colours only (Simple pictures)
    Nothing here reads the save. */
 (function (G) {
@@ -61,8 +61,8 @@ const LIE = {
 };
 const lay = (o, c, a) => { if (a <= 0) return; o[0] += (c[0] - o[0]) * a; o[1] += (c[1] - o[1]) * a; o[2] += (c[2] - o[2]) * a; };
 /* ================= painting it ================= */
-T.paint = function* (g, r) {
-  const S = look(g), lie = (LIE[S.t] || LIE.plains)(S), q = Math.min(1.5, r), w = Math.round(W * q), h = Math.round(H * q), Z = new Float32Array((w + 2) * (h + 2)), c = canvas(w, h), x = c.getContext("2d"), st = w + 2, out = canvas(W * r, H * r), y = out.getContext("2d");
+T.paint = function* (g, r, rough) {
+  const S = look(g), lie = (LIE[S.t] || LIE.plains)(S), q = Math.min(rough || 1.5, r), w = Math.round(W * q), h = Math.round(H * q), Z = new Float32Array((w + 2) * (h + 2)), c = canvas(w, h), x = c.getContext("2d"), st = w + 2, out = canvas(W * r, H * r), y = out.getContext("2d");
   if (g.plain) { y.scale(r, r); flat(y, S, lie); if (S.wall) walls(y, S); night(y, S); return out; }
   const I = x.createImageData(w, h), D = I.data;
   for (let j = 0; j < h + 2; j++) { for (let i = 0; i < w + 2; i++) Z[j * st + i] = lie.h((i - 1) / q, (j - 1) / q); if (j % 6 === 5) yield; }
