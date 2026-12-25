@@ -3,7 +3,7 @@
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
 ## v7.7.2 • Legends' duels (built 26 Dec 2026, not released)
-A duel "to the yield, not the death" was paid for like a fight to the death when you lost it. Now it costs a little renown and maybe a wound (`BL.toTheYield`, costs.js), and the button says so.
+A duel "to the yield, not the death" was paid for like a fight to the death when you lost it. Now it costs a little renown and a wound (`BL.toTheYield`, costs.js), and the button says so.
 
 ## v7.7.1 • From the playtest (released 26 Dec 2026, `eb2923b`)
 Four small things and a bug found on the way. Your sword has one list of names (`C.SWORD_GRADES`) and a smith's best can carry one of its own. The melee's last two opens the ordinary fight with blunt swords, tired and all; "Let it play out" is the old dice. The privy seal says what it is. Losing a blunt bout in the lists used to cost a captain, a child, a starfall blade or gold, like a fight to the death: it doesn't now. How it works: `NOW.md`.

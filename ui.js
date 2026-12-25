@@ -1371,7 +1371,7 @@ function handle(a, d, el) {
     case "spar": s.sparWith = d.r || null; rerender(true); return;
     case "lordsword": toast(BL.lordSwordAsk(s, d.id)); changed({ keep: true }); return;
     case "legask": deedRes("A legend", () => BL.legendAsk(s, d.id, +d.m)); return;
-    case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield. Losing costs a little renown, and maybe a wound. You can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
+    case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield. Lose or yield, and you take a wound, drop to 30% health and lose a little renown. You can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
     case "relieve": if (!s.realm.threats.some(t => t.id === d.id)) return; V.sheet = null; BL._.openEvent(s, "besieged:" + d.id); changed(); return;   // v3.0.4: the besieged pop-up again, from Home or the keep
     case "deadgar": toast(BL.deadGarrison(s, d.id, +d.n)); changed({ keep: true }); return;   // v3.1.0

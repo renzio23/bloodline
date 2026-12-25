@@ -24,7 +24,7 @@
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
 ## 7.7.2 Legends' duels (built 26 Dec 2026, not released)
-- [x] Losing or yielding to a legend costs a little renown and maybe a wound: no captain, child, blade or gold (`tests/lists.js`)
+- [x] Losing or yielding to a legend costs a little renown and a wound: no captain, child, blade or gold (`tests/lists.js`)
 
 ## 7.7.1 From the playtest (released as 7.7.1, 26 Dec 2026, `eb2923b`)
 - [x] One list of what your sword is called; "undefined" at a smith's best is gone (`tests/sword.js`)
