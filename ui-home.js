@@ -518,7 +518,7 @@ function sealPage(s) {
     if(!groups.has(o.group)) groups.set(o.group,[]);
     groups.get(o.group).push(`<button class="btn" data-a="sealact" data-id="${esc(o.key)}" ${o.why?"disabled":""}><b>${esc(o.title)}</b><span>${esc(o.detail)}${o.why?" · "+esc(o.why):""}</span></button>`);
   }
-  return `<h2>The privy seal</h2>${s.seals?.exile?`<p class="ledger-note">${esc(BL.exileLine(s))}</p>`:""}${tabs}${s.seals?.last? `<p class="advice">${esc(s.seals.last)}</p>`:""}${groups.size?"<p class='small muted'>Decide now · no action needed</p>":""}`+
+  return `<h2>The privy seal</h2><p class="small muted" style="margin:0 0 8px">Your private orders: small favours, lessons and letters. All optional.</p>${s.seals?.exile?`<p class="ledger-note">${esc(BL.exileLine(s))}</p>`:""}${tabs}${s.seals?.last? `<p class="advice">${esc(s.seals.last)}</p>`:""}${groups.size?"<p class='small muted'>Decide now · no action needed</p>":""}`+
   [...groups].map(([title,buttons],i)=>`<details class="writ" ${(V.sealSubject?title.includes(V.sealSubject):i===0)?"open":""}><summary>${esc(title)}</summary>${buttons.join("")}</details>`).join("")+
   (s.seals?.history.length?`<details ${groups.size?"":"open"}><summary>Recent instruments</summary>${s.seals.history.map(r=>`<p><b>${esc(r.date)} · ${esc(r.name)}</b><br>${esc(r.line)}</p>`).join("")}</details>`:"");
 }

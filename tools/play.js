@@ -302,7 +302,7 @@ function botDepthAction(s, has) {
 const LANDPICK = {
   land_gate: [/roof/], land_family: [/something to say/, /Mend it/, /winter/, /^Ask him$/, /Ask about/, /put in a word/, /Walk the walls/, /Leave/], land_brother: [/He told me/],
   land_books: [/Look at/, /clerk who/, /kitchen/, /Sit up/, /Leave/], land_books2: [/everything/], land_ford: [/dead in/, /drink/, /Ride with/, /Leave/], land_ford2: [/my men/], land_boy: [/Watch/, /Dine/, /Pay/, /Leave/],
-  ty_open: [/never mind the early rounds|wait for the last two/, /^(Ride|Go in|Fight)$/], ty_bout: [/killed/, /on to the last two/, /over with/], ty_pass: [/./], ty_melee: [/^Listen/, /Back to back/, /edge/, /^Go now/], ty_end: [/Say what/, /^Go/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
+  ty_open: [/never mind the early rounds|wait for the last two/, /^(Ride|Go in|Fight)$/], ty_bout: [/killed/, /on to the last two/, /over with/], ty_pass: [/./], ty_melee: [/^Listen/, /Back to back/, /edge/, /play out/], ty_end: [/Say what/, /^Go/], land_boon: [/^"[A-Z]/], land_beast: [/doesn't tire/, /Take the company/, /Go up alone/, /Leave/], land_beast2: [/head/],
   land_debt: [/partner/, /Look at/, /Buy/, /Leave/], land_debt2: [/Offer/], land_note: [/fire/], land_threat: [/who else/, /apart/, /company/, /paper/, /Stand/], land_petition: [/Make up/, /Leave/], land_plea: [/wet keep/, /Alric/, /Leave/] };
 const DARKPICK = /^Ask him$|clerk who|dead in|doesn't tire|partner|who else|killed here|^Look at|^Watch|a little apart/;
 // v6.0.0: a crowned head sends for somebody most seasons
