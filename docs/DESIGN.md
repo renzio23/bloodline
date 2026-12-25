@@ -481,3 +481,9 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Who comes next.** Children and their children first, always. Then a brother or sister, by the law of the house. The pact goes sideways only to somebody who knows the secret and descends from whoever made it.
 - **Wealth at the end of a reign** can go into things that last. None of them pays, and none is asked for.
 
+
+## Fewer words, and moments that count (v7.8.0; Renzio, 26 Dec 2026)
+- **A page has one job:** what matters now, then what you can do. About 90 words in view, 120 for the Chronicle. A line nobody needs is removed, not folded. Costs, risk of death and what can't be undone always show before the tap. Scenes, letters and voices are the game; they stay.
+- **Each loss belongs to its story.** A friendly fight costs a wound and a little renown. Serious ones say what they could cost before you say yes, and nobody pays who wasn't there.
+- **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
+- **A weapon says what it is and how good it is by its shape**, not only its colour.
