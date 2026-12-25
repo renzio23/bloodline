@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.9 Your arms and armour (7.9.0, on `development`, waiting for "push it")
+## 7.9 Your arms and armour (7.9.0, released 26 Dec 2026, `10956c7`)
 - [x] Your old sword is a real one: in the armoury, switched, given, lost by name, inherited
 - [x] Two swords at S rank, with a moment, a move and its numbers
 - [x] Master plate with your sigil; four kinds of armour on a stand; your people's too

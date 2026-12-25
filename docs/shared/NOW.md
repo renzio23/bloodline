@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.8.0** (`main` at `47d049f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.2, `d0bf256`. Save schema 2.
+**Live game: v7.9.0** (`main` at `10956c7`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.8.0, `47d049f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,9 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**v7.9.0 is built on `development`. Wait for Renzio's "push it", for the exact commit in the last report.** Level MEDIUM. Results of the tests: just below.
+**Wait for Renzio. He's playing 7.9.0 first and doesn't want anything new started.** He decided these stay as they are: the starfall greatsword wins slightly more than anything else; master plate needs a master smith; a disguised death knight can ride in a tourney in a closed helm; raising a fallen lord can reach their family's ears.
+
+**7.9.0 is live.** Checked there: all 139 root files match the commit, his king and an old save go from 7.8.0 to 7.9.0 with nothing changed (sword strength too), and both open offline. Level MEDIUM.
 Where things are:
 - **Your own swords** (`armoury.js`): refs `own`, `r:<id>`, `b:<starfall>`; the rack is `s.arm`. `hero.under` keeps a starfall blade as strong after the steel behind it was given away.
 - **Two swords** (`twoswords.js`): S rank, `C.TWO`, the event `two_swords`, `BL.offHand`, `BL.moveKind`. Tuned with `node tools/twosim.js`.

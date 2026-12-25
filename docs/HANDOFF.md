@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.9.0 • Your arms and armour (on `development`, 27 Dec 2026, not released)
+## v7.9.0 • Your arms and armour (released 26 Dec 2026, `10956c7`)
 Renzio: "My old sword stays mine." Then two swords at S rank, master plate with his sigil, a different look in the dark, choosing how the best gear looks, and the living and the dead apart in the proving ground.
 - **Swords:** the steel behind a starfall blade is in the armoury with its name and grade. Carry it, give it, inherit it. A fight that costs you a blade says which.
 - **Two swords, S rank, a hard champion, a swordmaster and a giant (250 fights each):** smith's best: sword 81.7%, shield 88.8%, greatsword 82.8%, two swords 86.9% (quickest: 4.5 to 6 exchanges against 6.6 to 10.4). Starfall: 94.5%, 95.7%, 98.7%, 94.8%. The shield is hurt least, the greatsword is best with starfall, two swords end it soonest.

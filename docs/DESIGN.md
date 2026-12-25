@@ -488,7 +488,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
-## Your arms and armour (v7.9.0; Renzio, 27 Dec 2026)
+## Your arms and armour (v7.9.0; Renzio, 26 Dec 2026)
 - Steel you own is a thing, not a number, but the number still decides strength, so no save moved. Only master-forged and better is worth a place on the rack.
 - Three ways to fight one-handed or two, each best at something: a shield is hurt least, a greatsword hits hardest, two swords end it soonest and are the worst at stopping a heavy blow.
 - Best gear has a look you can choose, by picture. The smith's choice is always there and always good, so nobody has to.
