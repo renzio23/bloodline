@@ -27,15 +27,15 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (/\{[a-zA-Z]+\}/.test(st.txt)) errors.push(`${tag}: raw token on screen in ${rid}: ${st.txt.match(/\{[a-zA-Z]+\}/)[0]}`);
       if (!st.txt.includes(town)) errors.push(`${tag}: ${rid} start never names ${town} (its own battle)`);
     }
-    // v5 accessibility contract (master brief `7) supersedes the 1.3.7 zoom lock.
-    // Verify both the iOS gesture path and a real change of scale in Chromium.
-    const allowed = await page.evaluate(() => {
+    // v7.6.0: the zoom lock is back (Renzio and the director, 25 Dec 2026), in place of v5's rule that a pinch must enlarge.
+    // Verify both the iOS gesture path and that Chromium's scale really stays put..
+    const locked = await page.evaluate(() => {
       const event = new Event("gesturestart", { cancelable: true });
       document.dispatchEvent(event);
       const viewport = document.querySelector('meta[name="viewport"]').content;
-      return !event.defaultPrevented && !/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1\b/i.test(viewport);
+      return event.defaultPrevented && /user-scalable\s*=\s*(no|0)/i.test(viewport) && /maximum-scale\s*=\s*1\b/i.test(viewport);
     });
-    if (!allowed) errors.push(`${tag}: browser zoom disabled by the page`);
+    if (!locked) errors.push(`${tag}: the page still lets the browser zoom`);
     const cdp = await ctx.newCDPSession(page);
     const initial = await page.evaluate(() => visualViewport.scale);
     const x = Math.floor(vp.width/2), y = Math.floor(vp.height/2);
@@ -50,7 +50,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await page.waitForTimeout(400);
     const enlarged = await page.evaluate(() => visualViewport.scale);
     console.log(`${tag}: pinch ${initial} → ${enlarged}`);
-    if (!(enlarged > initial * 1.2)) errors.push(`${tag}: pinch did not enlarge the page`);
+    if (enlarged !== initial) errors.push(`${tag}: a pinch enlarged the page`);
     await cdp.send("Emulation.setPageScaleFactor", {pageScaleFactor:initial});
     await cdp.detach();
     // v1.3.4: a typed name survives Random and Begin, and the next New life remembers it
