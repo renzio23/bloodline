@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 25 Dec 2026 (7.6.1): a formation changes where men stand in the picture and nothing else; an enemy nobody has scouted is always drawn as a plain line until the first round is fought.
 - Claude and Astra both have explicit creative freedom, including beyond the roadmap: invent, expand and redesign individual mechanics wherever we believe he'd love it. "Surprise me."
 - This replaces the older "brainstorm new content with him first" rule for the Ultimate Update.
 - Ask him first only for: a change to the game's fundamental identity, removing something he loves, a major departure from his preferences, or any release.

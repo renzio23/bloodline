@@ -23,6 +23,12 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.6.1 Battles show the plan (built 25 Dec 2026, not released)
+- [x] Every formation its own shape for both sides, 300 to 100,000 men, and the army walks into it when it's chosen (`F.FORMS`, `F.form` in film.js)
+- [x] The enemy takes their real shape when the scouts report; a failed scout or none shows a plain line
+- [x] Nobody on the cliffs, in the sea or under the trees (`P.fit`), haze with no edges, orders clear of the picture
+- [ ] Tried on a real iPhone
+
 ## 7.6 A chair for one of the family (released as 7.6.0, 25 Dec 2026)
 - [x] Renzio said "Push it" for `11a435b`, 25 Dec 2026: released as 7.6.0, with 7.0.1 and 7.5.0
 - [x] Choose a councillor, "Someone from a noble family": regions, then houses with their shields, then who they could send, their skill, and what they are to the lord (`chairs.js`).
