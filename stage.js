@@ -56,12 +56,12 @@ function open(s, el) {
   m.play = motion && m.t < pl.dur - 0.01; m.t0 = performance.now(); if (m.play) for (const q of waits(el)) q.classList.add("wait"); else { show(el); m.seen = !live; } words(m); return true;
 }
 function step(m, now, dt) {
-  if (!m.fine) { paintGround(m, m.play && m.drawn ? 6 : 26); if (m.play && !m.laid && now - m.t0 < 1400) { if (!m.drawn) frame(m); return; } } if (m.play) { m.t += dt * speed; if (m.t >= m.pl.dur) { m.t = m.pl.dur; end(m); } } const mo = m.pl.mo; if (mo) { mo.t += dt / 1.5; if (mo.t >= 1) { m.pl.mo = null; m.drawn = 0; } } if (!m.play && !mo && m.drawn) return; frame(m); words(m);
+  if (!m.fine) { const run = m.play && m.drawn; if (!run || !m.laid || m.lagN > 9 && m.lag < 18) paintGround(m, !run ? 26 : m.laid ? 3 : 6);   /* a slow phone keeps the soft ground until the film stops */ if (m.play && !m.laid && now - m.t0 < 1400) { if (!m.drawn) frame(m); return; } } if (m.play) { m.t += dt * speed; if (m.t >= m.pl.dur) { m.t = m.pl.dur; end(m); } } const mo = m.pl.mo; if (mo) { mo.t += dt / 1.5; if (mo.t >= 1) { m.pl.mo = null; m.drawn = 0; } } if (!m.play && !mo && m.drawn) return; frame(m); words(m);
 }
 // a phone that can't keep up gets the pieces a little less sharp while they move, before it gets them late. Held still they're as sharp as ever, and so are the ground, the names and the numbers always
 let soft = 1; const want = m => m.play || m.pl.mo ? soft : 1;
 function soften(m) { const c = m.cv[2], r = Math.max(Math.min(1.15, m.rr), m.rr * want(m)); m.qs = want(m); if (!m.Q || m.Q.r !== r) { c.width = Math.round(G.BLT.W * r); c.height = Math.round(G.BLT.H * r); m.Q = G.BLT.env(m.pl, r, m.g); } m.lag = 0; m.lagN = -6; }
-const pace = (m, ms) => { if (!m.play || !m.fine || ms > 400 || ++m.lagN < 0) return; m.lag = m.lagN ? m.lag + (ms - m.lag) * 0.12 : ms; if (m.lagN > 9 && m.lag > 20.5 && m.Q.r > 1.16) soft = Math.max(0.35, m.Q.r / m.rr * clamp(Math.sqrt(15 / m.lag), 0.45, 0.8)); };
+const pace = (m, ms) => { if (!m.play || !m.laid || ms > 400 || ++m.lagN < 0) return; m.lag = m.lagN ? m.lag + (ms - m.lag) * 0.12 : ms; if (m.lagN > 9 && m.lag > 20.5 && m.Q.r > 1.16) soft = Math.max(0.35, m.Q.r / m.rr * clamp(Math.sqrt(15 / m.lag), 0.45, 0.8)); };
 function frame(m) { if (m.qs !== want(m)) soften(m); const T = G.BLT, P = m.pl, [, mk, tl] = m.cv; let q = m.pick; const z = !q && m.play ? (P.mom || []).find(z => m.t >= z.t && m.t < z.t + z.d) : null; T.marks(mk.getContext("2d"), P, m.t, m.E); const w = q ? T.who(P, q.id, m.t) : null; T.draw(tl.getContext("2d"), P, m.t, m.Q, { on: w ? w.on : null, c: m.t, still: !motion }); m.drawn = 1; m.el.classList.add("on"); plaque(m, w, z); }
 // one name plaque at a time: whoever you tapped, or the moment as it happens
 function plaque(m, w, z) {
