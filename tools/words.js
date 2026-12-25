@@ -12,13 +12,13 @@ const count = () => { let all = 0; const seen = [], W = innerWidth, H = innerHei
   return { all, seen }; };
 const clean = `s.queue=[];s.pending=null;s.stack=[];s.newborns=null;s.arise=[];s.siege=null;s.stop=null;s.flow="act";delete s.then;`;
 const TABS = ["home", "hero", "army", "court", "realm", "chron"];
-module.exports = { serve, old, count, clean, TABS };
+
 
 // the screens: name, view state, code run on the life first (s, V, B), page or pop-up
 const SCREENS = [...TABS.map(t => [t, { tab: t }, "", "page"]),
-  ["a job", { sheet: "pick", pick: "contracts" }, "", "pop"], ["who goes", { sheet: "pick", pick: "contracts" }, "V.folds=V.folds||{};V.fold=V.fold||{};", "pop"], ["battle", { tab: "home" }, "", "pop"], ["season report", { sheet: "season" }, "for(let i=0;i<2;i++){B.endTurn(s);let g=0;while(s.pending&&g++<30){const p=s.pending;if(p.type==='event'){if(p.result!=null)B.eventContinue(s);else{const c=p.choices.find(c=>c.ok)||p.choices[0];B.choose(s,c.i)}}else s.pending=null}}" + clean, "pop"], ["council", { tab: "court", sheet: "council", seat: "marshal" }, "", "pop"], ["recruit", { sheet: "recruit" }, "", "pop"],
+  ["a job", { sheet: "pick", pick: "contracts" }, "", "pop"], ["who goes", { sheet: "pick", pick: "contracts" }, "V.folds=V.folds||{};V.fold=V.fold||{};", "pop"], ["battle", { tab: "home" }, "", "pop"], ["season report", { sheet: "season" }, "for(let i=0;i<2;i++){B.endTurn(s);let g=0;while(s.pending&&g++<30){const p=s.pending;if(p.type==='event'){if(p.result!=null)B.eventContinue(s);else{const c=p.choices.find(c=>c.ok)||p.choices[0];B.choose(s,c.i)}}else s.pending=null}}" + clean, "pop"], ["council", { tab: "court", sheet: "council", councilSeat: "marshal" }, "", "pop"], ["recruit", { sheet: "recruit" }, "", "pop"],
   ["a captain", { sheet: "capone" }, "V.offCo=(s.companies.find(c=>c.captain)||{}).id;", "pop"], ["a Pillar", { sheet: "pillar" }, "V.pid=(s.court&&s.court.wall[0]||{}).id;", "pop"], ["treasury", { sheet: "treasury" }, "", "pop"], ["send a lord", { sheet: "send" }, "", "pop"]];
-module.exports = { serve, old, count, clean, TABS, SCREENS };
+module.exports = { serve, old, count, clean, TABS, SCREENS, open };
 if (require.main === module) (async () => {
   const { chromium } = require("playwright"), out = process.argv[2], W = +process.env.W || 390, only = process.env.ONLY && new RegExp(process.env.ONLY), srv = await serve(process.env.ROOT || HERE), b = await chromium.launch();
   const LIVES = [["new", ""], ["middle", old("v1.1.0-0")], ["lord", old("v3.2.9-lord-2")]].concat(process.env.SAVE ? [["king", fs.readFileSync(process.env.SAVE, "utf8")]] : []).filter(l => !process.env.LIFE || l[0] === process.env.LIFE), R = {};

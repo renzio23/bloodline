@@ -119,6 +119,8 @@ const I = {
   find: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
+// v7.8.0 (Renzio): iPhone kept offering his own name and card in every naming box. A search box is the one kind Safari never fills in for you
+const NAMEBOX = `type="search" class="namebox" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true"`;
 // v7.8.0: the five stores in the top bar, and the free errands on Home
 const gl = (d, x = "") => `<svg class="gl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
 const GLYPH = {
@@ -442,7 +444,7 @@ function renderCreate() {
     <label class="lab">Where you start</label>
     <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `${placePic(R.town, 0)}<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
     <label class="lab" for="cname">Name</label>
-    <input type="text" id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <input ${NAMEBOX} id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}">
     <label class="lab">Born</label>
     <div class="seg"><button data-a="sex" data-v="m" class="${c.sex === "m" ? "on" : ""}">Male</button><button data-a="sex" data-v="f" class="${c.sex === "f" ? "on" : ""}">Female</button></div>
     <div class="row" style="margin-top:12px"><button class="btn center" data-a="randomlife"><b>Random</b></button><button class="btn primary center" data-a="begin" ${bg ? "" : "disabled"}><b>Begin</b></button></div>
@@ -618,18 +620,20 @@ function digestStrip(s) {
   const cell = (k, a, b, sub, cls, go) => { const d = (b || 0) - (a || 0); return `<button class="dg-c ${cls || ""}" ${go} aria-label="${k}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></button>`; };
   const cells = [cell("Gold", F.gold, T.gold, "", "gold", 'data-a="sheet" data-s="treasury"'), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : "", 'data-a="sheet" data-s="market"'), cell("Men", F.men, T.men, "", "", 'data-a="goto" data-t="army" data-v="forces"'), cell("Renown", F.renown, T.renown, "", "", 'data-a="goto" data-t="hero" data-v="you"')];
   if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead", 'data-a="goto" data-t="army" data-v="hollow"'));
-  const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs < 1 && s.food > 0 ? "under 1 season" : `${fs} season${fs === 1 ? "" : "s"}`}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
-  return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
+  const more = fs <= 3 ? `Food lasts <b style="color:${fs <= 1 ? "var(--bad)" : "var(--warn)"}">${fs < 1 && s.food > 0 ? "under 1 season" : `${fs} season${fs === 1 ? "" : "s"}`}</b>` : "";
+  return `<div class="dg-strip n${cells.length}">${cells.join("")}</div>${more ? `<p class="tiny dim" style="margin:6px 0 0">${more}</p>` : ""}${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
+// v7.8.0: a line that matters says the first of it, up to a sentence or two; the whole of it is under "In full"
+const brief = t => { t = String(t); if (t.length <= 130) return t; const P = t.match(/[^.!?]+[.!?]+["”']?\s*/g) || [t]; let o = ""; for (const p of P) { if (o && (o + p).trim().length > 120) break; o += p; } o = o.trim(); return o.length > 190 || o.length < 12 ? t : o; };
 function seasonDigest(s) {
   const go = lineDoors(s);
   const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)));
   const li = x => x.t != null ? `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}">${paintLine(x.t)}</li>` : `<li class="${x.items.every(y => /^\[SYSTEM\]/.test(y)) ? "sys" : ""}"><details class="grp" data-n="${x.n}"><summary><b>${esc(x.label)}</b>${x.sum ? `: ${paintLine(x.sum)}` : ""}</summary>${x.items.map(y => `<p>${paintLine(y)}</p>`).join("")}</details></li>`;
   const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
-  return `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
+  return `<div class="lt-head"><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
     ${L.from ? digestStrip(s) : ""}
-    ${D.top.length ? `<div class="lt-sec">What matters</div><ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(x.t)}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
-    ${topics ? `<div class="lt-sec">Everything else</div>${topics}` : ""}`;
+    ${D.top.length ? `<ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(brief(x.t))}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
+    ${(L => L.length ? `<details class="grp dg-t"><summary><b>In full</b> <span class="dim">${L.length}</span></summary><ul class="lt-log">${L.map(t => li({ t })).join("")}</ul></details>` : "")(D.top.filter(x => x.t != null && brief(x.t) !== x.t).map(x => x.t))}${topics}`;
 }
 // v2.0.0: groupLines and lineSum moved to digest.js
 const groupLines = BL.groupLines, lineSum = BL.lineSum;
@@ -754,7 +758,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
 const barLine = K => K.next ? `At current funds · ${fmt(K.next)} recruits · ${fmt(K.cost)} gold` : K.room ? "Idle · check local limits and gold." : "Idle: your household is full.";
 // v1.8.1: death knights pop-up: the list, or one knight's card
-const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
+const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input ${NAMEBOX} id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
 /* v0.6.6: sections inside a tab. One part at a time, picked from a row of pills. */
 function sections(s, tab, list) {
   const L = list.filter(x => x[2] && x[2].trim()); if (L.length <= 1) return L.map(x => x[2]).join("");

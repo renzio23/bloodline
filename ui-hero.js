@@ -6,7 +6,7 @@ function loreLine(h) {
   const cur = C.LORE_NEED[h.lore], nxt = C.LORE_NEED[h.lore + 1];
   return nxt ? { text: `level ${h.lore} · ${h.lorePts - cur}/${nxt - cur} to ${h.lore + 1}`, v: h.lorePts - cur, max: nxt - cur } : { text: `level ${h.lore} · complete`, v: 1, max: 1 };
 }
-const swordBox = (s, label, val) => `<label class="lab" for="swordname">${label}</label><div class="row"><input type="text" id="swordname" maxlength="28" value="${esc(val)}" placeholder="${esc(BL.swordIdea(s))}" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn center" data-a="namesword" style="flex:0 0 auto"><b>Save</b></button></div>`;
+const swordBox = (s, label, val) => `<label class="lab" for="swordname">${label}</label><div class="row"><input ${NAMEBOX} id="swordname" maxlength="28" value="${esc(val)}" placeholder="${esc(BL.swordIdea(s))}"><button class="btn center" data-a="namesword" style="flex:0 0 auto"><b>Save</b></button></div>`;
 // v1.8.44 (Renzio): your weapon, how many hands it takes, and the shield if you want it
 function armsCard(s) {
   if (!BL.shieldOn) return "";
