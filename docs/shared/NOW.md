@@ -13,13 +13,16 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.8.0 is being built (Renzio's overnight ask, 26 Dec), level LARGE. Not live, never push it without his "push it".** In order: 1 far fewer words; 2 every weapon its own look at every quality; 3A what a lost fight costs; 3B rules that don't fit their story; 3C three lives played by hand; 3D big outcomes get their own moment; 4 the full gate once.
-- **1 done.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life. "Saved armies" was "Orders of march".
-- **2 done.** `art-smith.js` `BETTER[kind][tier]`: common, good, master, best (a smith's best: gold and a ruby), star (dark star-metal with the owner's sigil, `F.sign`). Your own weapon: `F.hero(s)`. `tests/steelart.js` measures that no two qualities of a kind look alike.
-- **3A done.** `BL.FIGHTS` in costs.js: each story says what's at stake (`fair` = friendly: a wound, 30% health, a little renown), who you're fighting (`as`), and the button says it (`BL.fightSays`). `tests/stakes.js` fails if a new fight isn't listed.
+**7.8.0 is built (Renzio's overnight ask, 26 Dec), level LARGE. Not live: it waits for his "push it" for the exact commit.** Test results below. What's in it:
+- **1 Far fewer words.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life; `node tools/words.js DIR` prints the table and takes the pictures. "Saved armies" was "Orders of march".
+- **2 Weapons.** `art-smith.js` `BETTER[kind][tier]`: common, good, master, best (a smith's best: gold and a ruby), star (dark star-metal with the owner's sigil, `F.sign`). Your own weapon: `F.hero(s)`. `tests/steelart.js` measures that no two qualities of a kind look alike.
+- **3A What a lost fight costs.** `BL.FIGHTS` in costs.js: each story says what's at stake (`fair` = friendly: a wound, 30% health, a little renown), who you're fighting (`as`), and the button says it (`BL.fightSays`). `tests/stakes.js` fails if a new fight isn't listed.
+- **3B Rules that didn't fit their story.** `BL.absent(p)`: in a cell, taken or away means not in this scene. `tests/fits.js`; `node tools/choicecheck.js` (answers that do nothing, or all the same) and `node tools/presentcheck.js` (who's in every scene, and were they there) print lists to read, not verdicts.
+- **3C Three lives played by hand.** `tests/played.js` (phone) holds what they found. Bandits never wear your bar's blue (`T.colours`); a house holds its lists at a keep it still has (`listsSeat`); a plain greatsword takes two hands.
+- **3D Big outcomes get a page of their own.** `tidings.js` (last in modules.js): `B.tidings(s)`, several in a season share one page, worst first, shown once, never for what happened before the save was opened in 7.8. `tests/tidings.js`, `tests/told.js`.
 
-**Nothing is waiting. 7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
-- **Offered, not asked for:** other challenges sound friendly and still cost a captain, a child, a blade or gold when lost: the knight on the bridge, a wife or husband insulted ("blunted swords"), the stolen arms, the lordling at the inn, the old knight's son, Varn, court_duel (tales.js, events.js, court.js).
+**7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
+- The other challenges it named are done in 7.8.0 (3A).
 
 **7.7.1 is live: four small things from Renzio's playtest.** Level SMALL.
 - **One list of what your sword is** (`C.SWORD_GRADES`, `BL.swordGrade`): the Hero page said "undefined" at level 3.

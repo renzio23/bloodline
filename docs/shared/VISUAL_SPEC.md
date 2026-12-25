@@ -49,6 +49,8 @@ The page feels like a small book a household has kept for centuries. The emotion
 - No portraits, photorealism, emoji in place of icons, or full-screen interruptions.
 
 ## Weapons
+**Kind and quality by shape (7.8.0, `BETTER` in `art-smith.js`):** plain is honest and worn; good has cleaner steel and a better shape; master has brass fittings and a line of runes; a smith's best has gold, engraving and a ruby; starfall is dark star-metal, small jewels and the owner's sigil. No glow. See them all at phone size before changing one.
+
 **The rule:** the whole weapon, lying flat, hilt left and point right, end to end in its strip, true proportions, quiet ground. Never cropped, zoomed or scrolled. A tap may open a larger painting, and only there does the setting tell whose it is.
 
 Six great blades, each known by its outline alone:
