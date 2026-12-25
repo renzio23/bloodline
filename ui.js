@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.8.0";              // keep in step with sw.js
+const APP_VERSION = "v7.9.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1220,7 +1220,7 @@ function handle(a, d, el) {
     // events and fights
     case "skipscene": BL.skipScene(s); changed(); return;
     case "choose": BL.choose(s, +d.i); SFX.click(); changed(); return;
-    case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); const sw = $("#swordask"); if (sw && BL.swordAsk(s) && sw.value.trim()) toast(BL.nameSword(s, sw.value)); V.swordN = null; } BL.eventContinue(s); changed(); return;
+    case "evcont": { const nb = $("#beastname"); if (nb && s.wolf && s.wolf.unnamed) BL.nameBeast(s, nb.value); const sw = $("#swordask"); if (sw && BL.swordAsk(s) && sw.value.trim()) toast(BL.nameSword(s, sw.value)); V.swordN = null; } { const bram = s.pending && s.pending.id === "smith_offer"; BL.eventContinue(s); changed(); if (bram && !s.pending && s.hero.weapon === 3 && BL.canLook(s, "own") && BL.lookFree(s, "own")) handle("look", { r: "own" }, el); } return;
     case "beastren": V.beastRen = !V.beastRen; rerender(); return;
     case "beastname": { const nb = $("#beastrename"); const r = BL.nameBeast(s, nb ? nb.value : ""); V.beastRen = 0; if (r) toast(r); changed({ keep: true }); return; }
     case "sumpreset": V.sum = BL.summonPreset(s, d.k, d.w); V.sumPick = null; V.sumShare = d.k === "all" ? 100 : d.k === "beasts" ? 0 : -1; rerender(true); return;
@@ -1601,7 +1601,7 @@ function handle(a, d, el) {
     case "carry": { const t = BL.carrySword(s, d.r); V.swordRef = BL.inHand(s); if (t) toast(t); changed({ keep: true }); return; }
     case "givesword": { const t = BL.giveSword(s, d.r, d.to); if (!t) return; V.sheet = V.swordBack || null; V.swordBack = null; toast(t); changed({ keep: true }); return; }
     case "twoswords": { const t = BL.setTwo(s, d.v === "1", d.r); if (t) toast(t); changed({ keep: true }); return; }
-    case "buysecond": { const t = BL.buySecond(s); if (t) { SFX.coin(); toast(t); } changed({ keep: true }); return; }
+    case "buysecond": { const t = BL.buySecond(s); if (t) { SFX.coin(); toast(t); const w = BL.mySwords(s).find(w => w.t === s.turn && w.g === 2); if (w) { changed({ keep: true }); handle("look", { r: w.ref }, el); return; } } changed({ keep: true }); return; }
     case "worn": V.wornDown = 0; V.swordBack = V.sheet; V.sheet = "worn"; rerender(); return;
     case "wornway": V.wornDown = +d.v; rerender(); return;
     case "look": V.lookRef = d.r; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; rerender(); return;
