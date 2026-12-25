@@ -70,7 +70,7 @@ if (_cf) BL.canForge = function (s, from, how, kind) {
   try {
     if (how === "holy") { const K = C.FORGE_KINDS[kind || "sword1"]; if (!K) return "Unknown weapon."; if (F.raw < K.m) return `Needs ${K.m} measure${K.m > 1 ? "s" : ""} of raw iron (you have ${F.raw}).`;
       const need = 30 + (F.store === "hollow" ? 10 : 0); if (s.hero.mana < need) return `Needs ${need} mana.`;
-      const cost = kind === "arrows" ? Math.round(BL.forgeCost(s) / 2) : BL.forgeCost(s); if (s.gold < cost) return "Not enough gold."; return ""; }
+      const cost = BL.forgeCost(s, kind); if (s.gold < cost) return "Not enough gold."; return ""; }
     return _cf(s, from, how, kind);
   } finally { F.lore = old; }
 };

@@ -2,6 +2,14 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.9.0 • Your arms and armour (released 26 Dec 2026, `10956c7`)
+Renzio: "My old sword stays mine." Then two swords at S rank, master plate with his sigil, a different look in the dark, choosing how the best gear looks, and the living and the dead apart in the proving ground.
+- **Swords:** the steel behind a starfall blade is in the armoury with its name and grade. Carry it, give it, inherit it. A fight that costs you a blade says which.
+- **Two swords, S rank, a hard champion, a swordmaster and a giant (250 fights each):** smith's best: sword 81.7%, shield 88.8%, greatsword 82.8%, two swords 86.9% (quickest: 4.5 to 6 exchanges against 6.6 to 10.4). Starfall: 94.5%, 95.7%, 98.7%, 94.8%. The shield is hurt least, the greatsword is best with starfall, two swords end it soonest.
+- **Master plate:** 1,500 gold, 1,200 from the master smith it needs. Three quarters of a point more than plate in a fight.
+- **Looks:** 15 metalworks, 9 grips, 3 marks; 5 helms (one only a king's), 3 finishes, 3 capes. Nothing about strength.
+- **In the dark:** the same armour, blackened, hooded, grander with your art. The Hollow's battles no longer fly your banner, and a fight as the rider doesn't name your sword, until the secret is out.
+
 ## v7.8.0 • Calmer screens, real weapons, stories that hold (released 26 Dec 2026, `47d049f`)
 Renzio: "I get discouraged from playing because every screen looks like a page from a book." Then: every weapon its own look, everything that doesn't make sense, and big outcomes that only showed as a line in the news. How each part works: `NOW.md`.
 - **Words:** main pages 135 to 335 words in view before, 58 to 102 after; the busiest pop-ups about half or less. Lines nobody needed were removed, not folded; the five stores are icons; explanations live behind the "i"; the map has one row under it instead of two above.

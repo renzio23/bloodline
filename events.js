@@ -37,13 +37,13 @@ ev({ id: "witch_hunter", once: 1, when: s => O(s) === "witch" && s.turn >= 4, w:
     { t: "Refuse", go(s, h) { h.bond(s, -15); return "Morwen says nothing for three days. Then she teaches you again, more coldly."; } }
   ],
   after(s, h, r) { if (r === "won") { h.bond(s, 25); return `Gideon Marsh is dead. Morwen weeps, then laughs. ${h.gain(s, { lore: 2, suspicion: 8 })}.`; } return "The old witch-hunter was stronger than he looked."; } });
-ev({ id: "witch_dying", once: 1, when: s => O(s) === "witch" && s.turn >= 14 && comp(s), w: 4, title: "Morwen is dying",
+ev({ id: "witch_dying", when: s => O(s) === "witch" && s.turn >= 14 && comp(s) && (!s.seen.witch_dying || !!(s.flags.morwenKept && root.BL.artRank(s) >= 2)), w: 4, title: "Morwen is dying",
   text: "Morwen can't stand any more. \"There's one thing left to teach,\" she wheezes, \"and you won't like the price.\"",
   choices: [
     { t: "Let her teach you, and let her go", hint: "Deep lore, and a grave to dig.", go(s, h) { s.companion.alive = false; h.chron(s, "Old Morwen died in the fen and left everything she knew."); return `She whispers until dawn, then stops. ${h.gain(s, { lore: 4, necro: 120 })}.`; } },
-    { t: "Pay a physician to keep her alive", hint: "80 gold.", req: s => s.gold < 80 ? "Needs 80 gold." : null, go(s, h) { h.bond(s, 20); return `The physician is expensive and baffled. Morwen lives, and is grudgingly grateful. ${h.gain(s, { gold: -80, lore: 1 })}.`; } },
+    { t: "Pay a physician to keep her alive", hint: "80 gold.", req: s => s.gold < 80 ? "Needs 80 gold." : null, go(s, h) { if (root.BL.artRank(s) < 2) s.flags.morwenKept = 1; else delete s.flags.morwenKept; h.bond(s, 20); return `The physician is expensive and baffled. Morwen lives, and is grudgingly grateful. ${h.gain(s, { gold: -80, lore: 1 })}.`; } },
     { t: "Bind her when she dies", hint: "Necromancy C. She'll stay, after a fashion.", req: s => root.BL.artRank(s) < 2 ? "Needs C rank necromancy." : null,
-      go(s, h) { s.companion.role = "the deathless witch of the fen"; h.bond(s, -10); s.companion.bound = 1; h.chron(s, "Bound Old Morwen's spirit when she died. She did not thank you."); return `She dies at dawn, and at dusk she opens her eyes again. "You fool," she says. "You clever, terrible fool." ${h.gain(s, { lore: 3, infamy: 3 })}.`; } }
+      go(s, h) { delete s.flags.morwenKept; s.companion.role = "the deathless witch of the fen"; h.bond(s, -10); s.companion.bound = 1; h.chron(s, "Bound Old Morwen's spirit when she died. She did not thank you."); return `She dies at dawn, and at dusk she opens her eyes again. "You fool," she says. "You clever, terrible fool." ${h.gain(s, { lore: 3, infamy: 3 })}.`; } }
   ] });
 ev({ id: "book_page", cd: 7, when: s => O(s) === "book" && s.turn >= 2, w: 2, title: "A page in a chapel",
   text: "Brother Aldous is excited. \"One of the missing pages is pressed inside a psalter at the chapel in Millbrook. The priest won't sell it. He doesn't know what it is.\"",

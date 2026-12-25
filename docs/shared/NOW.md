@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.8.0** (`main` at `47d049f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.2, `d0bf256`. Save schema 2.
+**Live game: v7.9.0** (`main` at `10956c7`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.8.0, `47d049f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,11 +13,21 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**Wait for Renzio. He's playing 7.8.0 and may add more.** His four decisions for the next small update (26 Dec), NOT to be started until he says so:
-1. The vision scene (`gloam_vision`): its two answers lead to different results that fit the story, about equally good.
-2. The keepsake chest keeps the first shirt and half a loaf, even for a king. Nothing to do.
-3. Varn, the lordling and the stolen-arms knight stay as they are. Nothing to do.
-4. The better axes and hammers are drawn smaller than the plain ones in the weapon strip: each kind about the same size at every quality (`art-smith.js`, `BETTER`).
+**Wait for Renzio. He's playing 7.9.0 first and doesn't want anything new started.** He decided these stay as they are: the starfall greatsword wins slightly more than anything else; master plate needs a master smith; a disguised death knight can ride in a tourney in a closed helm; raising a fallen lord can reach their family's ears.
+
+**7.9.0 is live.** Checked there: all 139 root files match the commit, his king and an old save go from 7.8.0 to 7.9.0 with nothing changed (sword strength too), and both open offline. Level MEDIUM.
+Where things are:
+- **Your own swords** (`armoury.js`): refs `own`, `r:<id>`, `b:<starfall>`; the rack is `s.arm`. `hero.under` keeps a starfall blade as strong after the steel behind it was given away.
+- **Two swords** (`twoswords.js`): S rank, `C.TWO`, the event `two_swords`, `BL.offHand`, `BL.moveKind`. Tuned with `node tools/twosim.js`.
+- **Looks** (`looks.js`): master plate is `hero.armour` 4; `BL.lookOf / setLook`; only what was chosen is saved; free while it's on the bench, 60 gold after. `BL.masked(s, f)`: a fight nobody may know you in.
+- **Pictures** (`art-armour.js`, `art-smith.js`, `facts.js`): `F.armour(s, { down })` is the only way the Hollow look is asked for, and it carries no arms, colours or crown until `BL.secretOut(s)`.
+- **Screens** (`ui-arms.js`): the Arms card, the armoury, a sword's page, what you wear, the design screen; `lookPicker` serves the forge too.
+- **The proving ground** (`yard.js`): the living and the dead apart (`BL.yardFoes`, `BL.yardFace`). `BL.given(name)` is what people call somebody.
+- **The vision** (`gloam_vision`): +30 necromancy xp, or +1 arcana.
+- **Tested, level MEDIUM** (new screens, plus how fights and pictures work; no change to the save format). Phone tests, 22 of them, all pass on the version they touch: `arms steelart swordhand forge painter words told ui crown bonds roster darkness tales nozoom frozen kinseats comfort played dynasty length armies homeart`. 69 rule tests, 0 failed. The 66 old saves and his king play on, 0 errors. 48 random lives, 0 errors. `truthcheck` 10 lives, 0 finds. Every story choice clean (three parts). `armsim` and `duelsim` give the same numbers as 7.8.0 for every way of fighting that was there before.
+- **Found by the tests and mended:** the armour painting held a slow phone up (it paints 20 strokes at a time now), the Arms card had stopped saying one hand or two, plain armour was a button with an empty page, and the two-swords moment never came to somebody carrying a two-handed blade (his king does).
+- `armies` and `painter` have speed checks: run them alone, not beside other tests.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.8.0 is live.** Checked there: all 137 root files match the commit, his king and an old save go from 7.7.2 to 7.8.0 with nothing changed, and both open offline. Level LARGE. What's in it:
 - **1 Far fewer words.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life; `node tools/words.js DIR` prints the table and takes the pictures. "Saved armies" was "Orders of march".

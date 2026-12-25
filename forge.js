@@ -26,6 +26,9 @@ C.FORGE_KINDS = {
   arrows: { name: "Arrowheads", short: "quiver", m: 1, arrows: 1, desc: "A dozen arrows: your first shot at the dead or a great beast hits twice as hard, or your bows ×1.3 in one battle against the Gloam." }
 };
 BL.forgeKinds = () => Object.keys(C.FORGE_KINDS);
+// v7.9.1 (Renzio): the iron stays as it was; the gold goes by how much work it is. Without a kind, what a one-handed longsword costs
+const WORK = { short: 0.85, dagger: 0.8, sword2: 1.25, great: 1.4, arrows: 0.5 }, _gold = BL.forgeCost;
+BL.forgeCost = (s, kind) => WORK[kind] ? Math.round(_gold(s) * WORK[kind] / 5) * 5 : _gold(s);
 const an = w => (/^[aeiou]/.test(w) ? "an " : "a ") + w;   // v7.0.0: "an axe". (An arming sword was called "1": its kind had two values called short.)
 const blade = b => (b && C.BLADES[b]) || {};
 const measures = b => blade(b).m || (blade(b).great ? 3 : 2);
@@ -42,7 +45,7 @@ BL.canForge = (s, from, how, kind) => {
   if (F.lore < 100) return `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`;
   if (!BL.starSmith(s)) return "No smith of yours can work starfall iron. Hire a master smith, a Halloran, or bind one of the old smiths.";
   if (how !== "iron" && F.store === "hollow" && s.hero.mana < 10 + (how === "fire" ? 30 : 0)) return how === "fire" ? "Needs 40 mana (10 to bring the ore up out of the Hollow)." : "Needs 10 mana to bring the ore up out of the Hollow.";
-  const extra = how === "church" ? 600 : 0, cost = kind === "arrows" ? Math.round(BL.forgeCost(s) / 2) : BL.forgeCost(s);
+  const extra = how === "church" ? 600 : 0, cost = BL.forgeCost(s, kind);
   if (s.gold < cost + extra) return "Not enough gold.";
   if (how === "fire" && BL.fireRank(s) < 1) return "Burning it clean takes Fire at D rank.";
   if (how === "fire" && s.hero.mana < 30) return "Needs 30 mana.";
@@ -65,7 +68,7 @@ BL.forgeBlade = function (s, name, from, how, kind, design) {
   if (from) { const m = BL.meltBlade(s, from); if (/^You|^Your/.test(m)) return m; const f2 = BL.forgeBlade(s, name, null, "iron", kind, design); return /^Needs|^Not|^Your|^You /.test(f2) ? m : `${m} ${f2}`; }
   const F = SF(s), K = C.FORGE_KINDS[kind]; how = how || (F.iron >= K.m ? "iron" : "fire");
   const why = BL.canForge(s, null, how, kind); if (why) return why;
-  s.gold -= kind === "arrows" ? Math.round(BL.forgeCost(s) / 2) : BL.forgeCost(s);
+  s.gold -= BL.forgeCost(s, kind);
   let pre = "", post = "";
   if (how === "iron") F.iron -= K.m;
   else {

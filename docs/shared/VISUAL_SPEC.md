@@ -66,6 +66,12 @@ Six great blades, each known by its outline alone:
 
 Four more live on in old saves, plainer: Riverglass (clear, slender, a wave for a guard), Saltgrief (pitted, sea green, notched), Redthorn (red in the grain, thorns), the Nameless Blade (leaf-shaped, almost no guard). Forged blades keep the kind, fittings, name and words their owner chose. Quality changes metal and finish, never size or glow. A mark of age or repair needs a line in the blade's own log.
 
+## Armour (7.9)
+- On a stand, with no face and nobody in it. Dark fine steel, layered plates, etched edges. Gold trim, never jewels. Knights, not fantasy.
+- Leather, mail, plate and master plate are told apart by outline and surface at the size of a thumbnail.
+- In the dark: blackened steel, a hood, ribs beaten out of the plate, a still bone mask or your own helm, torn cloth, horns of bone only when the art is strong. Never a skeleton costume. No arms on it while it's a secret.
+- `art-armour.js`; a weapon kind lies at the same size at every quality (`SIZE`, art-smith.js).
+
 ## Home, the chest and the family tree
 - One painted room, edge to edge, 162 px high at 390 wide; the place's name and one line on a dark foot. The room is a button, and so is the chest. No other picture on Home, so the header has none there.
 - Wealth is furniture: cup metal, chair, cloth, tapestry, rug, curtains, candles, plaster. Rank is only the building.

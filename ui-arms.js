@@ -16,8 +16,8 @@ function armsCard(s) {
   const seg = [h.shield && (!two || off) ? `<button data-a="shield" data-v="1" class="${on ? "on" : ""}">Shield</button>` : "", `<button data-a="${off ? "twoswords" : "shield"}" data-v="0" class="${on || off ? "" : "on"}">${two && !off ? "Two hands" : h.shield ? "No shield" : "One sword"}</button>`, can ? `<button data-a="twoswords" data-v="1" class="${off ? "on" : ""}" ${why ? "disabled" : ""}>Two swords</button>` : ""].filter(Boolean);
   const row = seg.length > 1 ? `<div class="seg" role="group" aria-label="What's in your hands" style="margin-top:8px">${seg.join("")}</div>${why ? `<p class="tiny dim" style="margin:4px 0 0">${esc(why)}</p>` : ""}` : two ? "" : `<p class="small muted" style="margin:6px 0 0">No shield. Buy one at the market (${fmt(C.SHIELD_COST)} gold).</p>`;
   return `<div class="card" data-arms="${off ? "two" : on ? "shield" : "free"}"><h2>Arms ${ibtn("i-arms")}</h2>${itxt("i-arms", `A shield fits any one-handed weapon. With it you take less from every blow, and much less from a heavy blow you parry; but you're slower: feints hit 15% softer, running is harder, and you hit a little lighter. Two-handed blades leave no hand for it, and hit harder instead.${can ? " Two swords hit hardest and find the best openings, but you're easier to hurt, and a heavy blow is harder to stop." : ""}`)}
-    ${pic}<div class="row" style="gap:6px;margin-top:6px">${chip(w)}${off ? chip(off) : ""}</div>${row}
-    <button class="wornrow" data-a="worn">${armourPic(s, 84, 101)}<span class="grow"><b>${esc(BL.armourName(s))}</b></span><span class="dim">›</span></button></div>`;
+    ${pic}<div class="row" style="gap:6px;margin-top:6px;align-items:center">${chip(w)}${off ? chip(off) : seg.length > 1 ? "" : `<b class="small" style="margin-left:auto">${two ? "two hands" : "one hand"}</b>`}</div>${row}
+    ${BL.hollowGrade(s) || h.armour > 2 ? `<button class="wornrow" data-a="worn">${armourPic(s, 84, 101)}<span class="grow"><b>${esc(BL.armourName(s))}</b></span><span class="dim">›</span></button>` : `<div class="wornrow" style="cursor:default">${armourPic(s, 84, 101)}<b>${esc(BL.armourName(s))}</b></div>`}</div>`;
 }
 /* ---------- the armoury ---------- */
 function heroBlades(s) {
@@ -43,13 +43,14 @@ function sheetSword(s) {
 function sheetWorn(s) {
   const dark = BL.hollowGrade(s) > 0, down = dark && V.wornDown, a = s.hero.armour;
   return `<h2>${esc(BL.armourName(s))}</h2>${armourPic(s, 280, 336, { down })}${dark ? `<div class="seg" role="group" aria-label="Which way" style="margin-top:10px"><button data-a="wornway" data-v="0" class="${down ? "" : "on"}">By day</button><button data-a="wornway" data-v="1" class="${down ? "on" : ""}">In the dark</button></div>${down ? `<p class="small muted" style="margin:8px 0 0">${BL.secretOut(s) ? "They know whose it is now." : "The same armour. Nobody would know it, or you."}</p>` : ""}` : ""}
-    ${a === 3 ? plateBtn(s) : ""}${lookBtn(s, "armour")}`;
+    ${(m => m && !down ? `<p class="small muted" style="margin:8px 0 0">Made by ${esc(m.n)}${m.k === "first" ? `, the first smith.${BL.secretOut(s) ? "" : " Only you know."}` : "."}</p>` : "")(BL.plateBy(s))}${a === 3 ? plateBtn(s) : ""}${lookBtn(s, "armour")}`;
 }
-const plateBtn = s => { const why = BL.plateWhy(s); return `<button class="btn" data-a="buyhero" data-k="armour" ${why ? "disabled" : ""}><b>Master plate</b><span>${esc(why || `${fmt(BL.heroGearCost("armour", 4, s))} gold. A little better than plate, with your arms on the front.`)}</span></button>`; };
+const plateBtn = s => { const why = BL.plateWhy(s), L = BL.plateMakers(s), by = (L.find(m => m.k === V.plateBy) || L[0] || {}).k;
+  return `${!why && L.length > 1 ? `<div class="seg" role="group" aria-label="Who makes it" style="margin-top:10px">${L.map(m => `<button data-a="plateby" data-k="${m.k}" class="${m.k === by ? "on" : ""}">${esc(m.k === "first" ? "Wendric" : m.n)}</button>`).join("")}</div>` : ""}<button class="btn" data-a="buyhero" data-k="armour" data-by="${by || ""}" ${why ? "disabled" : ""}><b>Master plate</b><span>${esc(why || `${fmt(BL.heroGearCost("armour", 4, s))} gold. ${L.length === 1 ? `${L[0].k === "first" ? "Wendric" : L[0].n} makes it. ` : ""}A little better than plate, with your arms on the front.`)}</span></button>`; };
 
 /* ---------- how it looks: one picture, and small ones to tap ---------- */
 const PART = { m: "Hilt", g: "Grip", k: "Mark", h: "Helm", s: "Finish", c: "Cape" }, ZOOM = { m: "hilt", g: "grip", k: "mark" };
-const LOOKN = { sigil: "your arms", beast: "your emblem", none: "nothing", house: "your colours", gilt: "gilded edges", bright: "bright steel", black: "blackened", great: "great helm", crest: "a plume", visor: "visor", barbute: "open face", crown: "crowned" };
+const LOOKN = { sigil: "your arms", beast: "your emblem", none: "nothing", house: "your colours", gilt: "gilded edges", bright: "bright steel", black: "blackened", star: "star steel", great: "great helm", crest: "a plume", visor: "visor", barbute: "open face", crown: "crowned" };
 // parts: { m: [...] }; pic(sel, size, zoom): the picture; o.key names which picker, so the forge's and the smith's don't share a tab
 function lookPicker(parts, sel, pic, big) {
   const K = Object.keys(parts).filter(k => parts[k].length > 1), at = K.includes(V.lookPart) ? V.lookPart : K[0], L = parts[at];

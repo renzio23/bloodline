@@ -157,7 +157,7 @@ X.ACT.wilds = function (s, o) {
   const ok = chance(s, BL.wildsOdds(s, land)), out = [];
   D.scouted[land] = (D.scouted[land] || 0) + 1;
   out.push(`You rode into ${W.name} for a season.`);
-  if (!ok) { const dmg = Math.round(BL.maxHp(s) * rf(s, 0.2, 0.45)); s.hero.hp = Math.max(1, s.hero.hp - dmg); if (chance(s, 0.25)) s.hero.wounds = (s.hero.wounds || 0) + 1; out.push(`It nearly killed you: −${dmg} health. You came back with little.`); }
+  if (!ok) { const dmg = Math.round(BL.maxHp(s) * rf(s, 0.2, 0.45)); s.hero.hp = Math.max(1, s.hero.hp - dmg); if (chance(s, 0.25)) s.hero.wounds = Math.min(3, (s.hero.wounds || 0) + 1); out.push(`It nearly killed you: −${dmg} health. You came back with little.`); }
   else {
     D.pressure = Math.max(0, D.pressure - 10 - W.danger * 3);
     out.push(`You broke up what was gathering there. The Wilds press less on your lands. ${gain(s, { renown: 2 + W.danger, gold: ri(s, 20, 60) * W.danger })}.`);

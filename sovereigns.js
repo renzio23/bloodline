@@ -89,7 +89,7 @@ X.DONE.dgFight = function (s, r, d, f) {
 const _dig = X.ACT.dig;
 if (_dig) X.ACT.dig = function (s, o) { const r = _dig.apply(this, arguments); if (s.origin && BL.artRank(s) >= 3 && !SV(s).st.ferrus && chance(s, 0.08)) offer(s, "ferrus", "sov_found"); return r; };
 // each tide's general, when its tide is broken
-BL.tideGeneral = function (s, kind) { const id = TIDE_GEN[kind]; if (id && s.origin && BL.artRank(s) >= 2) offer(s, id, "sov_found"); };
+BL.tideGeneral = function (s, kind) { const id = TIDE_GEN[kind]; if (id && s.origin) { if (BL.artRank(s) >= 2) offer(s, id, "sov_found"); else if (!SV(s).st[id]) SV(s).miss = [...new Set([...(SV(s).miss || []), id])]; } };   // v7.9.1: below C rank it waits for you
 
 /* ---------- what they do ---------- */
 const _sp = BL.summonPower;
@@ -144,6 +144,7 @@ BL.realmSeason = function (s) {
   if (BL.sovHas(s, "drownedking") && s.suspicion > 0) s.suspicion = Math.max(0, s.suspicion - (top(s, "drownedking") ? 2 : 1));
   // the Gravemother, once you've seen the bottom of the deep Hollow
   if (V.deep && BL.artRank(s) >= 3 && !V.st.gravemother && chance(s, 0.03)) offer(s, "gravemother", "sov_found");
+  if (V.miss && V.miss.length && BL.artRank(s) >= 2) offer(s, V.miss.shift(), "sov_found");
   // a sovereign waiting to be raised or faced comes back round
   for (const id in V.st) { const st = V.st[id]; if (st.later && s.turn >= st.later && !st.yours && !st.lost) { st.later = 0; s.queue.push(`${st.beaten ? "sov_rise" : "sov_found"}:${id}`); } }
   // they speak
@@ -211,7 +212,8 @@ ev({ id: "sov_rise", valid: s => !!(C.SOVS[A(s)] && SV(s).st[A(s)] && !SV(s).st[
     { t: "Raise it", hint: `${Math.round(BL.sovOdds(s, A(s)) * 100)}% it holds. ${BL.sovCost(A(s))} mana, ${C.SOVS[A(s)].dom} room${BL.dominion(s) - BL.hollowUsed(s) < C.SOVS[A(s)].dom ? " (your weakest dead crumble to make it)" : ""}. One chance.`,
       req: s2 => s2.hero.mana < BL.sovCost(A(s2)) ? `Needs ${BL.sovCost(A(s2))} mana.` : !roomFor(s2, A(s2)) ? `Needs ${C.SOVS[A(s2)].dom} room in the Hollow.` : null,
       go(s2, h) { return rise(s2, A(s2), h); } },
-    { t: "Not yet", hint: "Bind it where it lies and come back within the year, with more mana or more room.", show: s2 => (SV(s2).st[A(s2)].waits || 0) < 3,
+    { t: "Not yet", hint: "Bind it where it lies and come back within the year, with more mana or more room.", show: s2 => (SV(s2).st[A(s2)].waits || 0) < 3 || s2.hero.mana < BL.sovCost(A(s2)) || !roomFor(s2, A(s2)),   // v7.9.1: never lost only because you were short
+     
       go(s2) { const st = SV(s2).st[A(s2)]; st.waits = (st.waits || 0) + 1; st.beaten = 1; st.later = s2.turn + 2; return "You bind it where it lies with what you have. It won't hold forever."; } },
     { t: "Let it go", go(s2) { SV(s2).st[A(s2)].lost = 1; return "You let it go back into the grey. Some things should stay dead."; } }
   ] });

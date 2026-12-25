@@ -204,9 +204,10 @@ function seasonCard(s) {
   if (!hasNight(s)) h += deadSection(s, mine, tile, detail);   // v2.7.2: with the pact, your dead are on the Night page
   return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)
 }
-// v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise
-const graves = s => { const G = BL.thrGraves ? BL.thrGraves(s) : []; if (!G.length) return "";
-  return `<label class="lab" style="margin-top:8px">Graves <span class="dim">(threats you killed: 40 mana and 30 room each · you have ${Math.round(s.hero.mana)} mana, ${fmt(Math.max(0, BL.dominion(s) - BL.hollowUsed(s)))} room)</span></label><div class="row" style="flex-wrap:wrap">${G.map(id => `<button class="chip" data-a="thrgrave" data-id="${id}">${esc(cap1(C.THREATS[id].name))}</button>`).join("")}</div>`; };
+// v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise. v7.9.1: so do great beasts, and the greatest of your own (graves.js)
+const graveBtn = g => `<button class="btn hollow grave" data-a="grave" data-id="${esc(g.ref)}"><b>${esc(g.name)}</b><span>${g.where ? `${esc(cap1(g.where))} · ` : ""}${esc(g.need || (g.cost ? `Ready · ${g.cost}` : "Ready"))}</span></button>`;
+const graves = s => { const G = BL.gravesOf(s); if (!G.length) return ""; const n = G.filter(g => !g.need).length, L = G.slice().sort((a, b) => !!a.need - !!b.need).map(graveBtn).join("");
+  return G.length < 3 ? `<h3 class="sub" style="margin-top:12px">Graves</h3>${L}` : fold("graves", `<b>Graves</b> <span class="pill${n ? " good" : ""}">${n ? `${n} of ${G.length} ready` : G.length}</span>`, L); };
 /* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
 function deadSection(s, mine, tile, detail) {
   const J = BL.deadJobs ? BL.deadJobs(s) : []; if (!J.length) return "";
@@ -233,6 +234,12 @@ function bladeSvg(b, text) {   // text: just the name, to tap (v7.0.0)
   if (text) return W("");
   return `<div class="steel">${W(weaponSvg(BL.bladeKind(b),{starfall:1,tainted:T,label:D.name,seed:d?.seed||(!D.forged?D.name:b),relic:b,motif:d?.motif||(b==="nameless"?"nameless":b==="sunder"?"sun":""),gold:T?"#6c6078":null}))}${d?.words?esc(d.words):""}</div>${d?`<p class="tiny">Commissioned by ${esc(d.maker)} · ${esc(d.date)}</p>`:""}`;
 }
+// v7.9.1 (Renzio): the first smith, where you'd look for a smith. Before: the way to raise him, or what you still need. After: that he's here
+function firstSmith(s) {
+  const F = BL.sf(s); if (F.smith) return `<p class="small" data-first="1" style="margin:0 0 8px"><b>Wendric Halloran</b>, the first smith, works your forge.</p>`;
+  if (!s.origin || !s.dark || !s.dark.ring) return ""; const A = BL.actions(s).find(a => a.id === "raisesmith"), why = A ? (A.ok ? "" : A.why || BL.canRaiseSmith(s) || "Next season.") : BL.canRaiseSmith(s);
+  return `<button class="btn hollow" data-first="0" data-a="go" data-id="raisesmith" ${why || !A ? "disabled" : ""} style="margin-bottom:8px"><b>Raise the first smith</b><span>${esc(why || "Wendric Halloran, under the burnt ring. 40 mana, by night.")}</span></button>`;
+}
 // v1.1.2: pick a weapon, then how to work the iron; ore you keep goes in a vault or the Hollow
 function forgeCard(s) {
   if (!s.crown || s.title < 4 || !BL.sf) return "";
@@ -240,21 +247,21 @@ function forgeCard(s) {
   if (!F.iron && !F.raw && !F.n && !F.arrows) {   // v1.5.9 (Renzio: "how do I make a starfall blade?"): the road, step by step
     const st = (ok, t, d) => `<div class="small" style="margin:6px 0"><b>${ok ? "✓" : "·"} ${t}</b> <span class="muted">${d}</span></div>`, held = BL.bladesAt(s, "you").length;
     const smith = BL.starSmith(s), clean = (BL.fireRank && BL.fireRank(s) >= 1);
-    return `<div class="card"><h2>Forging starfall</h2><p class="small muted" style="margin:0 0 4px">You can't forge yet: you have no star iron. The road:</p>
+    return `<div class="card"><h2>Forging starfall</h2>${firstSmith(s)}<p class="small muted" style="margin:0 0 4px">You can't forge yet: you have no star iron. The road:</p>
       ${st(false, "1. Find star iron.", s.origin ? `Your dead will call you down into the deep Hollow (an event that comes as a lord; it needs 30 mana, and something guards the iron). Win and you bring up 2 measures. After that, <b>Seek star iron below</b> in Fight and explore finds more, rarely.${F.calls ? " You've turned it down or failed before; it comes back about every two years." : ""}${held ? " Or melt down a blade you hold." : ""}` : `Only those with the dark art can find more, deep in the Hollow.${held ? " You can melt down a blade you hold." : " You could win or buy a blade, then melt it down."}`)}
-      ${st(!!smith, "2. A smith who knows the old way.", smith ? "You have one." : "Ask Starcrest for a Halloran (500 gold; their lord must think well of you, 50+), or bind one of the old smiths found dead in the deep Hollow.")}
+      ${st(!!smith, "2. A smith who knows the old way.", F.smith ? "Wendric knows it." : smith ? "You have one." : "Ask Starcrest for a Halloran (500 gold; their lord must think well of you, 50+), or bind one of the old smiths found dead in the deep Hollow.")}
       ${st(clean, "3. Make raw iron clean.", `Burn it with your own Fire (D rank and 30 mana${clean ? ", you can" : ""}), pay the Church 600 gold, or forge it raw (it cuts harder, but draws the Gloam on).`)}
-      ${st(s.gold >= BL.forgeCost(s), "4. Gold for the forge.", `${fmt(BL.forgeCost(s))} gold for a blade.`)}</div>`;
+      ${st(s.gold >= BL.forgeCost(s), "4. Gold for the forge.", `${fmt(BL.forgeCost(s, "dagger"))} to ${fmt(BL.forgeCost(s, "great"))} gold for a blade.`)}</div>`;
   }
-  const cost = BL.forgeCost(s), ready = BL.forgeReady ? BL.forgeReady(s) : F.lore >= 100, ways = BL.forgeWays(s), melts = ready ? BL.bladesAt(s, "you") : [];
+  const ready = BL.forgeReady ? BL.forgeReady(s) : F.lore >= 100, ways = BL.forgeWays(s), melts = ready ? BL.bladesAt(s, "you") : [];
   const kind = V.forgeKind && C.FORGE_KINDS[V.forgeKind] ? V.forgeKind : "sword1", K = C.FORGE_KINDS[kind];
-  const kinds = `<div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${BL.forgeKinds().map(k => `<button class="pill${k === kind ? " good" : ""}" style="font-size:12px;padding:6px 10px;cursor:pointer" data-a="fkind" data-id="${k}">${esc(C.FORGE_KINDS[k].name)} · ${C.FORGE_KINDS[k].m}</button>`).join("")}</div><p class="tiny muted" style="margin:0 0 4px">${esc(K.desc)} Takes ${K.m} measure${K.m > 1 ? "s" : ""}.</p>`;
-  const btns = ready ? ways.map(w => { const why = BL.canForge(s, null, w, kind); return `<button class="btn${w === "iron" || w === "fire" || w === "holy" ? " primary" : w === "taint" ? " hollow" : ""}" data-a="forge" data-how="${w}" ${why ? "disabled" : ""}><b>${esc(FORGE_WAY[w][0])}</b><span>${esc(why || `${fmt((kind === "arrows" ? Math.round(cost / 2) : cost) + (w === "church" ? 600 : 0))} gold. ${FORGE_WAY[w][1].replace("600 gold more. ", "")}`)}</span></button>`; }).join("") : "";
+  const kinds = `<div class="fkinds">${BL.forgeKinds().map(k => `<button class="${k === kind ? "on" : ""}" aria-pressed="${k === kind}" data-a="fkind" data-id="${k}"><b>${esc(C.FORGE_KINDS[k].name)}</b><span>${C.FORGE_KINDS[k].m} iron · ${fmt(BL.forgeCost(s, k))} gold</span></button>`).join("")}</div><p class="tiny muted" style="margin:0 0 4px">${esc(K.desc)}</p>`;
+  const btns = ready ? ways.map(w => { const why = BL.canForge(s, null, w, kind); return `<button class="btn${w === "iron" || w === "fire" || w === "holy" ? " primary" : w === "taint" ? " hollow" : ""}" data-a="forge" data-how="${w}" ${why ? "disabled" : ""}><b>${esc(FORGE_WAY[w][0])}</b><span>${esc(why || `${fmt(BL.forgeCost(s, kind) + (w === "church" ? 600 : 0))} gold. ${FORGE_WAY[w][1].replace("600 gold more. ", "")}`)}</span></button>`; }).join("") : "";
   const meltBtns = melts.map(b => `<button class="btn" data-a="melt" data-id="${b}"><b>Melt down ${esc(C.BLADES[b].name)}</b><span>${C.BLADES[b].m || (C.BLADES[b].great ? 3 : 2)} measures of clean iron. ${C.BLADES[b].forged ? "" : "Its name and story are gone for good; every house will hear. "}</span></button>`).join("");
   const stores = BL.oreStores(s), store = F.store || "vault";
   const storeRow = (F.raw + F.iron > 0 || s.origin) ? `<div class="row" style="margin-top:6px">${stores.map(w => `<button class="btn center${store === w ? " primary" : ""}" data-a="orestore" data-id="${w}"><b>${w === "vault" ? "A vault in your keep" : "Down in the Hollow"}</b><span>${w === "vault" ? "Heirs inherit it. A thief or spy may find it." : "No thief can reach it. Raw ore draws the Gloam a little; 10 mana to fetch."}</span></button>`).join("")}</div>` : "";
-  return `<div class="card"><h2>The starfall forge ${ibtn("forgehelp")}</h2>${itxt("forgehelp", "A star did fall, in the First Dark: a star of black shadow ore that fell out of the Hollow, not from heaven, and came down at Starcrest. The old smiths burned it clean in holy fire and forged the blades, and when it ran out they followed its road down into the Hollow for more. The common folk think it fell from the heavens, and that the Hollow and the First Dark are stories for children. Only someone who can walk the Hollow can find more: your first find comes soon, then at most one a generation. A find is three measures of iron; a sword takes two. Any lord can melt an old blade down. The Hallorans of Starcrest know the old way; otherwise your scholar works it out over years (a library doubles the pace).")}
-    <dl class="kv"><dt>Clean iron</dt><dd>${F.iron} measure${F.iron === 1 ? "" : "s"}</dd>${F.raw || s.origin ? `<dt>Raw Hollow iron</dt><dd>${F.raw} measure${F.raw === 1 ? "" : "s"}</dd>` : ""}${F.raw + F.iron > 0 ? `<dt>Kept</dt><dd>${store === "hollow" ? "down in the Hollow" : "in a vault in your keep"}</dd>` : ""}${F.arrows ? `<dt>Starfall arrows</dt><dd>${F.arrows} quiver${F.arrows > 1 ? "s" : ""}</dd>` : ""}<dt>The old way</dt><dd>${Math.round(F.lore)}%${F.taught ? " · taught by the Hallorans" : ""}</dd>${F.n ? `<dt>Forged</dt><dd>${F.n}</dd>` : ""}${F.smith ? `<dt>At your forge</dt><dd>Wendric, the first smith</dd>` : ""}</dl>
+  return `<div class="card"><h2>The starfall forge ${ibtn("forgehelp")}</h2>${itxt("forgehelp", "A star did fall, in the First Dark: a star of black shadow ore that fell out of the Hollow, not from heaven, and came down at Starcrest. The old smiths burned it clean in holy fire and forged the blades, and when it ran out they followed its road down into the Hollow for more. The common folk think it fell from the heavens, and that the Hollow and the First Dark are stories for children. Only someone who can walk the Hollow can find more: your first find comes soon, then at most one a generation. A find is three measures of iron; a sword takes two. Any lord can melt an old blade down. The Hallorans of Starcrest know the old way; otherwise your scholar works it out over years (a library doubles the pace).")}${firstSmith(s)}
+    <dl class="kv"><dt>Clean iron</dt><dd>${F.iron} measure${F.iron === 1 ? "" : "s"}</dd>${F.raw || s.origin ? `<dt>Raw Hollow iron</dt><dd>${F.raw} measure${F.raw === 1 ? "" : "s"}</dd>` : ""}${F.raw + F.iron > 0 ? `<dt>Kept</dt><dd>${store === "hollow" ? "down in the Hollow" : "in a vault in your keep"}</dd>` : ""}${F.arrows ? `<dt>Starfall arrows</dt><dd>${F.arrows} quiver${F.arrows > 1 ? "s" : ""}</dd>` : ""}<dt>The old way</dt><dd>${Math.round(F.lore)}%${F.taught ? " · taught by the Hallorans" : ""}</dd>${F.n ? `<dt>Forged</dt><dd>${F.n}</dd>` : ""}</dl>
     ${ready && (F.raw || F.iron) ? `${kinds}${btns}` : `<p class="tiny dim" style="margin:6px 0 0">${esc(ready ? "No iron to forge. Melt down a blade you hold, or find more in the deep Hollow." : `Your smiths don't know the old way yet (${Math.round(F.lore)}%).`)}</p>`}${meltBtns ? `<details class="fold"><summary>Melt down a blade</summary><div class="fold-body">${meltBtns}</div></details>` : ""}${storeRow}</div>`;
 }
 function forgeOkSheet(s) {
@@ -269,11 +276,13 @@ function smithCard(s) {
   const M = BL.smiths(s), F = BL.sf ? BL.sf(s) : {}, iron = BL.direct(s).some(id => C.HOLDING_RES[id] === "iron");
   const row = (t, d) => `<div class="small" style="margin:4px 0"><b>${esc(t)}</b> <span class="muted">${esc(d)}</span></div>`;
   let h = "";
-  h += M.master ? row(M.master.name, `Master smith: arms cost less${iron ? " (less again with your mine)" : ""}. 15 gold a season.`) + (s.hero.armour === 3 ? plateBtn(s) : "")
+  h += M.master ? row(M.master.name, `Master smith: arms cost less${iron ? " (less again with your mine)" : ""}. 15 gold a season.`)
     : (() => { const why = BL.canHireMaster(s); return `<button class="btn" data-a="hiresmith" data-id="master" ${why ? "disabled" : ""}><b>Hire a master smith</b><span>${esc(why || `300 gold, then 15 a season. Re-equipping companies costs 15% less, your own arms 20% less${iron ? ", on top of your iron mine" : ""}.`)}</span></button>`; })();
   if (M.halloran) h += row(M.halloran.name, "Halloran of Starcrest: knows the old way. 20 gold a season.");
   else if (BL.sf && (F.n || F.iron || F.raw || F.lore)) { const why = BL.canHireHalloran(s); h += `<button class="btn" data-a="hiresmith" data-id="halloran" ${why ? "disabled" : ""}><b>Ask Starcrest for a Halloran smith</b><span>${esc(why || "500 gold, then 20 a season. Raw Hollow ore will make him wonder.")}</span></button>`; }
-  if (M.dead || F.smith) h += row(`${(M.dead || 0) + (F.smith ? 1 : 0)} of the old smiths`, `Bound to your forge: the old way, but no holy fire${F.smith ? " (Wendric among them)" : ""}.`);
+  if (F.smith) h += row("Wendric Halloran", `The first smith, raised. The old way, and fine armour, by night. No fire of his own.`);
+  if (M.dead) h += row(`${M.dead} of the old smiths`, "Bound to your forge: the old way, but no holy fire.");
+  if (s.hero.armour === 3 && BL.plateMakers(s).length) h += plateBtn(s);
   return `<div class="card"><h2>Your smiths</h2>${h}</div>`;
 }
 // v2.8.3 (Renzio): anyone already carrying a starfall blade is left off the give lists (captain or Pillar, or both)
