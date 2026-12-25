@@ -21,16 +21,17 @@
 - [x] Release candidate: full gate clean, upgrade from the live 6.0.0, documents
 - [x] Independent review by somebody who built none of 7.0, and what it found is mended (`HUNT.md`)
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
-- [x] 7.0.1 (built 24 Dec 2026, not released): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
+- [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.6 A chair for one of the family (built 25 Dec 2026, not released)
+## 7.6 A chair for one of the family (released as 7.6.0, 25 Dec 2026)
+- [x] Renzio said "Push it" for `11a435b`, 25 Dec 2026: released as 7.6.0, with 7.0.1 and 7.5.0
 - [x] Choose a councillor, "Someone from a noble family": regions, then houses with their shields, then who they could send, their skill, and what they are to the lord (`chairs.js`).
 - [x] Great houses send the family they've always had; every small lord sworn to you has a few people of their own, kept in the save and passed to the heir.
 - [x] The family's opinion rises, a sworn lord keeps faith while one of theirs is with you, sending them home offends, a second chair for one house offends the proud, and they must choose if their family turns on you.
 - [x] `tests/chairs.js` (16), `tests/kinseats.js` (phone), and `truthcheck` watches them.
 - [x] The director's polish round (25 Dec), nine points: the chooser in three tabs with "Best for this job", one region at a time and a page a person; the busy screens shortened (`tests/comfort.js`); no pinch or double-tap zoom (`tests/nozoom.js`); a huge army stays huge in the charge and the pursuit; every captain told apart; fire and the Wraith Host said in the words; a Pillar and a councillor of one family are two places; House Wace's colours and House Mire's symbol.
 
-## 7.5 Illustrated armies (built 25 Dec 2026, not released)
+## 7.5 Illustrated armies (released with 7.6.0, 25 Dec 2026)
 - [x] Painted soldiers in every battle: field, siege, skirmish, every kind of ground; foot, horse, bows, beasts, the raised dead, the Gloam (`art-men.js`, `art-army.js`).
 - [x] Size you can feel, on one honest scale for both armies, up to 100,000 a side.
 - [x] Everybody in their own house's colours under its real banner; two that look alike told apart by any eyes (`art-coats.js`, `tests/coats.js`).
