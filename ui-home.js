@@ -184,7 +184,7 @@ function seasonCard(s) {
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
   // v7.8.0: how many actions are left is the dots by Next season. How long to plan for sits in the title row; what's done is one quiet line
   const span = U.h ? "" : `<div class="seg" role="group" aria-label="For how long">${[[1, "Season", "This season"], [4, "Year", "A year"], [8, "2 years", "Two years"]].map(([n, t, l]) => `<button data-a="repeat" data-n="${n}" aria-label="${l}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>`;
-  let h = `<div class="card" data-keep="1"><div class="yourow"><h2>${s.siege ? "Field orders" : "Your season"}</h2>${span}</div>${U.h ? `<p class="small dim" style="margin:0 0 8px">Done: ${esc(mineDone)}</p>` : ""}
+  let h = `<div class="card" data-keep="1"><div class="yourow"><h2>${s.siege ? "Field orders" : "Your season"}</h2>${span}</div>${U.h && mineDone ? `<p class="small dim" style="margin:0 0 8px">Done: ${esc(mineDone)}</p>` : ""}
     ${wordDone(s) && (!U.h || left) ? "" : wordBtn(s)}`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything

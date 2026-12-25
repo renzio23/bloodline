@@ -216,7 +216,7 @@ BL.foster = function (s, id, h) {
   const k = BL.kidById(s, id); if (!k || !k.alive) return "";
   const a = BL.kidAge(s, k); if (a < 7 || a >= C.ADULT) return "Wards go between seven and sixteen.";
   if (!BL.fosterTargets(s).includes(h)) return "Not there.";
-  k.ward = h; k.edu = null; k.tutor = null; s.realm.houses[h].op = clamp(s.realm.houses[h].op + 20, -100, 100);
+  k.ward = h; delete k.hostage; k.edu = null; k.tutor = null; s.realm.houses[h].op = clamp(s.realm.houses[h].op + 20, -100, 100);
   chron(s, `Sent ${k.name} to be fostered by House ${C.HOUSES[h].name}.`);
   return `${k.name} rides to ${C.HOUSES[h].head}'s hall as a ward. House ${C.HOUSES[h].name} takes it as an honour (+20), and holds a piece of your heart.`;
 };

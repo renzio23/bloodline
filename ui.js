@@ -187,6 +187,7 @@ const WPN_STYLE = {
   hawk: { m: ["#f6e2c4", "#b58a52", "#5a3e1e"], pom: "hawk", guard: "swept", grip: "leather", hue: 30, mark: "rune", gem: "#c97a2a" },
   knight: { m: ["#f0d68a", "#c9a24a", "#7d5f22"], pom: "wheel", guard: "cross", grip: "leather", hue: 210, mark: "rune", gem: "#b8323a" },
   nameless: { m: ["#5a5a60", "#2c2c31", "#111114"], pom: "disc", guard: "cross", grip: "leather", hue: 250, mark: "none", gem: "#2c2c31" },
+  plain: { m: ["#aab0b6", "#6a7077", "#2c3035"], pom: "disc", guard: "cross", grip: "leather", hue: 210, mark: "none", gem: "#4a4e54" },   // v7.8.0: with simple pictures a farmhand's sword had a gold hilt and runes
   crown: { m: ["#fff0b8", "#d6aa3a", "#7d5c16"], pom: "crown", guard: "flame", grip: "wire", hue: 8, mark: "flame", gem: "#c8323a" },
   salt: { m: ["#dfe8ec", "#7d97a3", "#2e4450"], pom: "shell", guard: "crescent", grip: "ring", hue: 186, mark: "wave", gem: "#1f6f80" },
   moon: { m: ["#f8fafc", "#c3ccd6", "#5d6875"], pom: "crescent", guard: "crescent", grip: "wire", hue: 228, mark: "frost", gem: "#dfe7ff" }

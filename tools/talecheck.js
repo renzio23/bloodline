@@ -39,7 +39,7 @@ for (const e of E) {
       X.openEvent(s, e.id); const c = s.pending.choices[i];
       try {
         BL.choose(s, c.i);
-        const r = s.pending && s.pending.result; if (r != null && SLIP.test(String(r))) bad.push(`${e.id}#${i}: ${r}`);
+        const r = s.pending && s.pending.result; if (r != null && SLIP.test(String(r))) bad.push(`${e.id}#${i}: ${r}`); if (r && /\d/.test(r) && !/[a-z]/i.test(String(r).replace(/[+\u2212-]\d[\d,]* [a-z ]+/gi, ""))) bad.push(`${e.id}#${i}: only a number: ${r}`);   // v7.8.0
         P.resolvePending(s, true);
         if (s.pending && !s.dead) bad.push(`${e.id}#${i}: stuck on ${s.pending.type} ${s.pending.id || ""}`);
         if (SLIP.test(JSON.stringify(s.report || []) + JSON.stringify(s.chronicle.slice(-3)))) bad.push(`${e.id}#${i}: bad report`);
