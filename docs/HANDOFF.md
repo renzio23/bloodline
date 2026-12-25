@@ -2,6 +2,13 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.9.1 • Graves, health and the old smiths (built 26 Dec 2026)
+Renzio killed the Basilisk one rank short of raising it, and it was gone for good. Now nothing rare is.
+- **Graves:** a beast you didn't raise waits where it fell, in old saves too; so do the greatest of your own dead, a spouse, and sovereigns you were short for. No second trophy, gold or renown. Lives without the dark arts see none of it.
+- **The first smith:** on the forge page once the burnt ring is found, with what you still need. He and a Halloran make master plate; star steel is his alone.
+- **Forging gold:** arming sword 0.85, dagger 0.8, two-handed longsword 1.25, greatsword 1.4 of the longsword's price. The iron is as it was.
+- **Health:** full each season up to your wounds. Sensible play barely changes (98% of fights won before and after; dead in 15 years 44% before, 40% after); random play wins 67% where it won 59%.
+
 ## v7.9.0 • Your arms and armour (released 26 Dec 2026, `10956c7`)
 Renzio: "My old sword stays mine." Then two swords at S rank, master plate with his sigil, a different look in the dark, choosing how the best gear looks, and the living and the dead apart in the proving ground.
 - **Swords:** the steel behind a starfall blade is in the armoury with its name and grade. Carry it, give it, inherit it. A fight that costs you a blade says which.
