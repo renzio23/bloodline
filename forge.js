@@ -82,7 +82,7 @@ BL.forgeBlade = function (s, name, from, how, kind, design) {
   F.n++;
   const taint = how === "taint", nm = String(name || "").trim().slice(0, 28) || `${s.house ? s.house.name : s.hero.name.split(" ")[0]}'s ${K.short === "longsword" ? "Star" : K.short === "quiver" ? "Quiver" : cap2(K.short)}`;
   const key = `forged${F.n}_${s.turn}`;
-  F.forged[key] = { name: nm, design:{seed:nm,maker:s.hero.name,date:BL.date(s),motif:String(design?.motif||"").slice(0,16),words:String(design?.words||"").trim().slice(0,48)}, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.quick || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
+  F.forged[key] = { name: nm, design:{seed:nm,maker:s.hero.name,date:BL.date(s),motif:String(design?.motif||"").slice(0,16),words:String(design?.words||"").trim().slice(0,48),...(C.LOOK&&C.LOOK.g.includes(design?.grip)?{grip:design.grip}:{}),...(C.LOOK&&C.LOOK.k.includes(design?.mark)?{mark:design.mark}:{})}, forged: 1, tainted: taint ? 1 : 0, kind, m: K.m, pow: K.pow, spear: K.spear || 0, great: K.great || 0, axe: K.axe || 0, short: K.quick || 0, two: K.two || 0, dagger: K.dagger || 0, headsman: K.headsman || 0,
     desc: `${an(K.short).replace("a", "A")} of starfall iron. ${taint ? "Forged raw out of Hollow iron, never burned clean. It cuts like nothing else, and the dead turn toward it." : `Forged in your own hall, the first in an age. ${pick(s, FORGE_LINES)}`}` };
   for (const k in F.forged) C.BLADES[k] = Object.assign({ at: "nowhere" }, F.forged[k]);
   s.crown.blades[key] = { at: "you" };

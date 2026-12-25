@@ -290,7 +290,7 @@ function renderSheet(name) {
     <div class="card"><h2>Your arms</h2>
       ${s.hero.weapon < 2 ? `<button class="btn" data-a="buyhero" data-k="weapon" ${s.gold >= BL.heroGearCost("weapon", s.hero.weapon + 1, s) ? "" : "disabled"}>${geared("sword", s.hero.weapon + 1, `<b>${esc(BL.swordGrade(s.hero.weapon + 1))}</b><span>${fmt(BL.heroGearCost("weapon", s.hero.weapon + 1, s))} gold. Hits harder.</span>`)}</button>` : `<p class="small muted">Your blade is as good as ${s.title >= 5 ? "anybody" : "anybody round here"} can make.</p>`}
       ${BL.buyShield && !s.hero.shield ? `<button class="btn" data-a="buyshield" ${s.gold >= C.SHIELD_COST ? "" : "disabled"}>${geared("shield", 0, `<b>A shield</b><span>${fmt(C.SHIELD_COST)} gold. Carry it with any one-handed weapon: you take less from every blow, but you're slower.</span>`)}</button>` : ""}
-      ${s.hero.armour < 3 ? `<button class="btn" data-a="buyhero" data-k="armour" ${s.gold >= BL.heroGearCost("armour", s.hero.armour + 1, s) ? "" : "disabled"}>${geared("coat", s.hero.armour + 1, `<b>${C.GEAR[s.hero.armour + 1].name} armour</b><span>${fmt(BL.heroGearCost("armour", s.hero.armour + 1, s))} gold. Blunts every blow.</span>`)}</button>` : `<p class="small muted">You wear the best plate ${s.title >= 5 ? "there is" : "there is round here"}.</p>`}</div>
+      ${s.hero.armour < 3 ? `<button class="btn" data-a="buyhero" data-k="armour" ${s.gold >= BL.heroGearCost("armour", s.hero.armour + 1, s) ? "" : "disabled"}>${geared("coat", s.hero.armour + 1, `<b>${C.GEAR[s.hero.armour + 1].name} armour</b><span>${fmt(BL.heroGearCost("armour", s.hero.armour + 1, s))} gold. Blunts every blow.</span>`)}</button>` : s.hero.armour === 3 && s.title >= 4 ? plateBtn(s) : `<p class="small muted">You wear the best plate ${s.title >= 5 ? "there is" : "there is round here"}.</p>`}${BL.needsSecond && BL.needsSecond(s) ? `<button class="btn" data-a="buysecond" ${s.gold >= BL.secondCost(s) ? "" : "disabled"}><b>A second sword</b><span>${fmt(BL.secondCost(s))} gold. Master-forged, for your other hand.</span></button>` : ""}</div>
     <div class="card"><h2>War books</h2>${s.market.books.length ? s.market.books.map(b => `<button class="btn" data-a="buybook" data-b="${b}" ${s.gold >= C.BOOKS[b].price ? "" : "disabled"}><b>${esc(C.BOOKS[b].name)}</b><span>${fmt(C.BOOKS[b].price)} gold. ${esc(C.BOOKS[b].blurb)} Teaches the ${esc(C.TACTICS[C.BOOKS[b].tactic].name.toLowerCase())}.</span></button>`).join("") : `<p class="small muted" style="margin:0">No war books for sale this season. Booksellers come and go.</p>`}</div>${close}`;
   } else if (name === "orders") {
     const o = s.orders, tog = (k, on, label, desc) => `<button class="btn" data-a="order" data-k="${k}" data-v="${on ? 0 : 1}"><b>${label}: ${on ? "On" : "Off"}</b><span>${desc}</span></button>`;
@@ -390,6 +390,9 @@ function renderSheet(name) {
   else if (name === "legend") h = sheetLegend(s);
   else if (name === "blade") h = sheetBlade(s);
   else if (name === "lay") h = sheetLay(s);
+  else if (name === "sword") h = sheetSword(s);
+  else if (name === "worn") h = sheetWorn(s);
+  else if (name === "look") h = sheetLook(s);
   else if (name === "grant") h = sheetGrant(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);

@@ -138,6 +138,7 @@ const HOL = (T, f) => {
 const N = BLP.armour = {};
 N.draw = (T, f, W, H) => {
   const k = Math.min(W / W0, H / H0), hol = f.hol || 0; T.x.save(); T.x.translate(W / 2, H / 2); T.x.scale(k, k); T.x.translate(0, -H0 / 2); if (W / H > W0 / H0) { const e = (W / k - W0) / 2; T.fill([[-150 - e - 1, 0], [150 + e + 1, 0], [150 + e + 1, H0], [-150 - e - 1, H0]], hol ? "#141119" : "#251d26"); }
+  if (f.z) { const [x, y, s] = { h: [4, 58, 3], s: [4, 158, 2.1] }[f.z] || [0, 180, 1]; T.x.translate(0, 180); T.x.scale(s, s); T.x.translate(-x, -y); }
   room(T, hol); const z = hol > 3 ? 0.88 : 0.93; T.x.translate(0, 340 - 340 * z - 6 + (hol > 3 ? 3 : 0)); T.x.scale(z, z); stand(T, hol); T.x.translate(5, 0); const a = f.a, cp = f.c || "house";
   if (hol) cape(T, "#211d27", null, { torn: hol, long: 306 + hol * 6 }); else if (f.q >= 4 && cp !== "none") cape(T, cp === "house" && a ? a.c[0] : "#2a2229", cp === "house" && a ? a.c[1] : "#7a6340", {}); T.x.translate(-5, 0);
   hol ? HOL(T, f) : GRADE[Math.max(0, Math.min(4, f.q || 0))](T, f); T.x.restore(); T.grain(0.4);
