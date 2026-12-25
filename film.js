@@ -36,9 +36,9 @@ F.plan = (D, o = {}) => {
   const lean = (d, u, t) => { if (t < tc || storm) return 0; const m = clamp(u / Math.max(0.1, d.hw), -1.4, 1.4), a = Math.abs(m), T0 = T[0] || tc + rl; return d.tac === "envelop" ? 0.085 * (Math.min(1.1, a * a) - 0.45) * sm(tc + 0.3 * k, T0 + rl * 0.6, t) : d.tac === "spearhead" ? 0.07 * Math.max(0, 1 - a * 1.5) * sm(tc, tc + 1.6 * k, t) * (1 - 0.6 * sm(T0, T0 + rl, t)) : d.tac === "oblique" ? 0.045 * clamp(-m, -0.7, 1) * sm(tc, tc + 2 * k, t) : 0; };
   const line = P.line = (u, t) => vcAt(t) + bend(u, t) + lean(S.you, u, t) - lean(S.them, u, t), turnOf = (u, t) => -Math.atan((line(u + 0.04, t) - line(u - 0.04, t)) / 0.08 * ASP);
   /* ---- who stands where ---- */
-  const room = Math.max(3, Math.floor((storm ? 0.9 : ({ pass: 1.62, marsh: 1.6, ford: 1.9 })[D.t] || 2.1) / (BW * 1.04)));
+  const room = Math.max(3, Math.floor((storm ? 1.7 : ({ pass: 1.62, marsh: 1.6, ford: 1.9 })[D.t] || 2.1) / (BW * 1.04)));
   for (const side of ["you", "them"]) {
-    const d = S[side], dir = d.dir, small = over && side !== more, tac = d.tac = side === "you" ? D.tY : D.tT, foot = [], arch = [], cav = [], back = [];
+    const d = S[side], dir = d.dir, small = over && side !== more, tac = d.tac = side === "you" ? D.tY : storm ? "line" : D.tT, foot = [], arch = [], cav = [], back = [];
     let U = D[side].map((u, i) => ({ ...u, ids: [i], from: side })); if (side === "you") U = U.concat(D.them.map((u, i) => ({ ...u, ids: [i], from: "them" })).filter(u => u.tc != null)); else U = U.filter(u => u.tc == null);
     // too many small companies to give each its own block: like stands with like
     { const big = [], by = {}; for (const u of U) { if (u.n0 >= per * 0.4 || u.tc != null || side === "you" && (u.ids[0] === D.van || u.ids[0] === D.res2)) big.push(u); else { const bk = u.c + (u.al ? 1 : 0) + "/" + (u.lv || 0), q = by[bk]; if (!q) big.push(by[bk] = u); else { q.ids.push(u.ids[0]); q.n0 += u.n0; } } } U = big; }
@@ -145,7 +145,7 @@ F.plan = (D, o = {}) => {
   F.powers(P, { tk, rl, tail, left: i => i < 0 ? sT : R[i].nT });
   // v7.0.0 (the review, 24 Dec 2026: at Gullrock a beaten army ran off across the sea): a coast stops at the water. Whoever would go further goes along it
   F.form(P);
-  if (D.t === "coast") { const [z, k1, top] = storm ? [F.WALL, 0.27, 0.8] : [0.5, 0.445, 0.745], far = v => v <= z ? v : Math.min(top, z + (v - z) * k1); for (const b of P.B) { b.v = far(b.v); const s0 = b.wing || Math.sign(b.u) || (b.h < 0.5 ? -1 : 1); let u0 = 9; for (const q of b.k) { if (q.v > 0.84 && q.t > te) q.u = storm ? q.u * 0.6 + 0.31 : clamp(q.u + s0 * (q.v - 0.84) * 2.1, -2.1, 2.1); q.v = storm ? Math.min(far(q.v), Math.min(u0, q.u) < 0.05 ? (q === b.k[b.k.length - 1] ? 0.782 : 0.7595) : 1) : far(q.v); u0 = q.u; } } for (const e of P.ev) if (e.v != null) e.v = far(e.v); }   // (behind a castle the beach is widest on the right)
+  if (D.t === "coast") { const [z, k1, top] = storm ? [F.WALL, 0.5, 0.9] : [0.5, 0.71, 0.89], far = v => v <= z ? v : Math.min(top, z + (v - z) * k1); for (const b of P.B) { b.v = far(b.v); const s0 = b.wing || Math.sign(b.u) || (b.h < 0.5 ? -1 : 1); for (const q of b.k) { if (!storm && q.v > 0.95 && q.t > te) q.u = clamp(q.u + s0 * (q.v - 0.95) * 2.1, -2.1, 2.1); q.v = far(q.v); } } for (const e of P.ev) if (e.v != null) e.v = far(e.v); }
   /* ---- the running count and the words ---- */
   P.men = [[0, sY, sT], [form, sY, sT], ...R.map((r, i) => [T[i], r.nY, r.nT])]; if (res) P.men.push([te + tail * 0.8, D.end[0], D.end[1]]); else if (P.burn) { const l = P.men[P.men.length - 1]; P.men.push([P.burn[0], l[1], Math.min(l[2], P.burn[1])]); } P.marks = n ? [[form, "The advance"], [tc, "The lines meet"], ...T.slice(0, -1).map((t, i) => [t, i ? "The decision" : "The turning point"])] : []; if (res) P.marks.push([te, res === "withdrew" ? "You fall back" : lose === "you" ? (P.how === "order" ? "You give way" : "Your line breaks") : P.how === "order" ? "They give way" : "They break"]);
   const W = F.words(D, P); P.caps = [[0, W.form], ...W.rounds.map((w, i) => [i ? T[i - 1] + 0.1 * k : tc - 0.4 * k, w])]; if (res) P.caps.push([te + 0.1 * k, W.end]); F.powerCaps(P); P.ev.sort((a, b) => a.t - b.t); return P;
@@ -174,7 +174,7 @@ F.FORMS = (tac, o) => {
   else if (tac === "night") { const n = 4, w = Math.max(aF / (2 * n * 0.27 * Math.sqrt(z)), su * 1.6), p = 2 * W * 0.9 / n; for (let i = 0; i < n; i++) put("F", (i - (n - 1) / 2) * p * 0.86, Math.min(w, p * 0.32), i % 2 ? 0 : -0.04 * z, 1 / n, { bow: ["wedge", 0.05 * z] }); if (aA) for (let i = 0; i < n - 1; i++) put("A", (i - (n - 2) / 2) * p * 0.86, p * 0.18, -0.16 * z, 1 / (n - 1)); if (aC) wings(W * 0.85, W * 0.05, -0.02 * z); }   // narrow columns, side by side, to go in fast
   else if (tac === "gravetide") { const w = W * 0.4, d = dep(aF * 0.5, w); put("F", 0, w, 0, 0.5); for (const q of [-1, 1]) put("F", q * W * 0.74, W * 0.2, 0.09 * z, 0.25, { bow: ["slant", q * 0.16 * z] }); if (aA) put("A", 0, w * 0.9, -(d + g)); if (aC) wings(W * 0.64, W * 0.2, -0.16 * z); }   // the middle holds, and both flanks pour round
   else if (tac === "spearhead") { const w = W * 0.62, H = 0.26 * z, d = dep(aF, w); put("F", 0, w, H * 0.5, 1, { bow: ["wedge", H] }); if (aA) put("A", 0, W * 0.5, -(H * 0.1 + d + g)); if (aC) wings(W * 0.74, W * 0.15, -H * 0.5); }
-  else { const nC = Math.round(aC / (su * sv)), wc = su * Math.max(1, Math.ceil(nC / 2 / 4)), Wf = Math.min(W - (aC ? wc + su * 0.35 : 0), su * 0.5 * Math.max(4, Math.ceil(aF / (su * sv) / 2))), nF = aF / (su * sv), c0 = Math.min(Math.floor(2 * Wf / (su * 1.02)), Math.max(1, Math.ceil(nF / 2))), c = Math.ceil(nF / Math.ceil(nF / c0 - 1e-6) - 1e-6), g2 = Math.max(1, Math.round(c / 4)), rows = Math.ceil(nF / c); if (g2 > 1) row("F", Wf, g2, 0, 1, 0.1); else put("F", 0, c * su / 2, 0); if (aC) wings(Math.min(W - wc / 2, Wf + su * 0.4 + wc / 2), wc / 2, -sv * 0.5); if (aA) put("A", 0, Math.min(Wf, su * 0.5 * Math.max(3, Math.ceil(aA / (su * sv) / 2))), -(rows * sv + g * 0.5)); }   // ranks and files, a lane or two through them, horse on the wings, bows behind
+  else { const nC = Math.round(aC / (su * sv)), wc = su * Math.max(1, Math.ceil(nC / 2 / 4)), Wf = Math.min(W - (aC ? wc + su * 0.35 : 0), su * 0.5101 * Math.max(4, Math.ceil(aF / (su * sv) / 2 - 1e-6))), nF = aF / (su * sv), c0 = Math.min(Math.floor(2 * Wf / (su * 1.02)), Math.max(1, Math.ceil(nF / 2))), c = Math.ceil(nF / Math.ceil(nF / c0 - 1e-6) - 1e-6), g2 = Math.max(1, Math.round(c / 4)), rows = Math.ceil(nF / c); if (g2 > 1) row("F", Wf, g2, 0, 1, 0.1); else put("F", 0, c * su / 2, 0); if (aC) wings(Math.min(W - wc / 2, Wf + su * 0.4 + wc / 2), wc / 2, -sv * 0.5); if (aA) put("A", 0, Math.min(Wf, su * 0.5 * Math.max(3, Math.ceil(aA / (su * sv) / 2))), -(rows * sv + g * 0.5)); }   // ranks and files, a lane or two through them, horse on the wings, bows behind
   return L;
 };
 const BOW = { slant: (x, H) => H * x, horns: (x, H) => H * x * x, wedge: (x, H) => -H * Math.abs(x), bulge: (x, H) => -H * x * x };
@@ -184,15 +184,15 @@ F.floor = (t, v) => {
   if (t === "forest") { const e = (c, r, k, r2, y) => { const q = (v - y) / r2; return q * q < 1 ? c + k * r * Math.sqrt(1 - q * q) : c + k * 0.2; }; return [Math.max(-1.45, e(-1.28, 0.56, 1, 0.44, 0.72) + 0.08), Math.min(1.5, e(1.4, 0.54, -1, 0.44, 0.7) - 0.08)]; }
   return null;
 };
-const shore = F.shore = u => 0.8 + 0.03 * Math.sin(u * 5) + 0.02 * Math.sin(u * 13);
+const shore = F.shore = u => 0.97 + 0.03 * Math.sin(u * 5) + 0.02 * Math.sin(u * 13);
 F.form = P => {
-  const { D, size: Z, bw: BW, bd: BD } = P, t = D.t, storm = P.storm, k = P.k, form = P.form, tc = P.tc, n = P.T.length, te = P.te, coast = t === "coast", farv = v => coast && v > 0.5 ? Math.min(0.745, 0.5 + (v - 0.5) * 0.445) : v;
+  const { D, size: Z, bw: BW, bd: BD } = P, t = D.t, storm = P.storm, k = P.k, form = P.form, tc = P.tc, n = P.T.length, te = P.te, coast = t === "coast", farv = v => coast && v > 0.5 ? Math.min(0.89, v) : v;
   const half = (v0, v1) => { let h = 9; for (let i = 0; i <= 4; i++) { const f = F.floor(t, lerp(v0, v1, i / 4)); if (f) h = Math.min(h, (f[1] - f[0]) / 2); } return h; };
   P.sh = {};
   for (const side of ["you", "them"]) {
     const d = P.S[side], dir = d.dir, q = d.sq; if (!q || storm && side === "them" || D.gloam && side === "them") continue; const room2 = () => Z.su * Z.sv, keep = L => L.filter(b => b.tc == null && b.role !== "res" && !b.risen && b.c !== "beast"), al = side === "you" && !D.you.length, own = f => P.B.filter(b => b.side === side && b.risen && !b.bk && f(b.ty)), Q = al ? { F: own(y => y === "sk").concat(own(y => y === "gh")), A: [], C: own(y => y === "dk" || y === "be") } : { F: keep(q.F), A: keep(q.A), C: keep(q.C) }, area = L => L.reduce((a, b) => a + room2(b), 0); let aF = area(Q.F), aA = area(Q.A), aC = area(Q.C); if (!aF) { if (!al || !aC) continue; Q.F = Q.C; Q.C = []; aF = aC; aC = 0; }   // al: your Unburied, fighting alone
    
-    const z = side === "them" ? 1.5 : 1, all = aF + aA + aC, lim = Math.min(1.24, half(...(side === "you" ? [0.02, 0.42] : [0.62, 1.05]))), W = Math.min(lim, Math.max(all / (2 * 0.13), 0.3)), g = Math.max(0.045, Z.sv * 1.1) * (side === "them" ? 1.25 : 1), L = F.FORMS(d.tac, { W, aF, aA, aC, g, z, s: dir, su: Z.su, sv: Z.sv });
+    const z = side === "them" && !coast ? 1.5 : 1, all = aF + aA + aC, lim = Math.min(1.24, half(...(side === "you" ? [0.02, 0.42] : [0.62, 1.05]))), W = Math.min(lim, Math.max(all / (2 * 0.1), 0.36)), g = Math.max(0.045, Z.sv * 1.1) * (side === "them" && !coast ? 1.25 : 1), L = F.FORMS(d.tac, { W, aF, aA, aC, g, z, s: dir, su: Z.su, sv: Z.sv });
     // everybody gets a place: the van first, from the middle out. A body that all but fits a piece isn't cut in two
     let deep = 0, ahead = -9; for (const G2 of ["F", "A", "C"]) {
       const S = L.filter(p => p.g === G2 && p.s > 0), tot = area(Q[G2]), sum = S.reduce((a, p) => a + p.s, 0), B = Q[G2].slice(); if (!S.length || !tot) continue; for (const p of S) p.on = []; let i = 0, left = S[0].s / sum * tot; for (const b of B) { let a = room2(b); const a0 = a; b.sh = []; while (a > 1e-9) { const last = i === S.length - 1; if (last || a <= left + a0 * 0.22) { S[i].on.push([b, a / a0, a]); left -= a; a = 0; if (!last && left < a0 * 0.1) { i++; left += S[i].s / sum * tot; } } else if (left < a0 * 0.22) { i++; left += S[i].s / sum * tot; } else { S[i].on.push([b, left / a0, left]); a -= left; i++; left = S[i].s / sum * tot; } } }
@@ -201,7 +201,7 @@ F.form = P => {
     // whose front is the front: what's furthest forward at each place across it is what meets the enemy
     const PL = L.filter(p => p.on && p.on.length); for (const p of PL) { const o2 = PL.some(r => r !== p && r.y > p.y + 0.02 && Math.min(r.c + r.w, p.c + p.w) - Math.max(r.c - r.w, p.c - p.w) > p.w * 0.5); p.lead = o2 || p.ring ? 0 : 1; }
     // stood where you can see them: not off the bottom of the picture, not in the river, not in the other army
-    const f0 = d.v + dir * BD / 2, you = side === "you", top = t === "ford" ? (you ? 0.345 : 0.6) : you ? (coast ? 0.42 : 0.47) : 0.6; let up = you ? Math.min(top - ahead - f0, Math.max(0, deep + 0.03 - f0)) : Math.max(0, top + ahead - f0); if (you && up < 0 && t !== "ford") up = Math.min(0, top - ahead - f0); if (!you && !coast && t !== "ford") up = Math.max(0, Math.min(up, Math.max(0, 1.27 - deep - f0) + 0.02)); d.up = you ? up : -up;   // up: toward the enemy, for either side
+    const f0 = d.v + dir * BD / 2, you = side === "you", top = t === "ford" ? (you ? 0.345 : 0.6) : you ? (coast ? 0.42 : 0.47) : 0.6; let up = you ? Math.min(top - ahead - f0, Math.max(0, deep + 0.03 - f0)) : Math.max(0, top + ahead - f0); if (you && up < 0 && t !== "ford") up = Math.min(0, top - ahead - f0); if (!you && !coast && t !== "ford") up = Math.max(0, Math.min(up, Math.max(0, 1.27 - deep - f0) + 0.02)); if (!you && coast) up = -clamp(f0 + deep - 0.87, 0, 0.12); d.up = you ? up : -up;   // up: toward the enemy, for either side
     d.f0 = f0; P.sh[side] = { L: PL, W, deep, ahead, z }; d.keep = 1;
     for (const G2 of ["F", "A", "C"]) for (const b of Q[G2]) if (b.sh && b.sh.length) { b.fg = G2; b.ur = b.u; b.vr = b.v; }
   }
@@ -211,7 +211,7 @@ F.form = P => {
     if (!b.sh) return null; const d = P.S[b.side], h = {}; let w = 1; const go = n ? sm(tc - 1.1 * k, tc, t2) : 0; if (n) { if (storm) w = 1 - sm(form + 0.2 * k, tc - 0.6 * k, t2); else { if (b.fg === "A" && d.tac !== "longbow") w = 1 - sm(form - 0.2 * k, form + 1.2 * k, t2); else if (b.fg === "C" || b.role === "cav") w = 1 - sm(form + 0.2 * k, tc - 0.7 * k, t2); } }
     if (b.role !== "cav" && !(storm && b.fg === "C")) w = 1; if (U) { w *= 1 - sm(0.05, 0.22, Math.abs(U.u - b.u)); w *= 1 - clamp((Math.abs(U.r) - 0.3) / 0.5); } h.w = w; h.f = go; h.up = d.up * (n ? 1 - sm(form, tc - 0.2 * k, t2) : 1); return h;
   };
-  // e: a place in the formation (F.spotIn). x, y: the same man's place in his company, from its middle, y toward the enemy. → how far to step, across and away
+  // e: a place in the formation (F.slots). x, y: the same man's place in his company, from its middle, y toward the enemy. → how far to step, across and away
   P.step = (b, e, x, y, t2, U, h) => { h = h || P.hold(b, t2, U); if (!h || h.w <= 0) return [0, 0]; const d = P.S[b.side], dir = d.dir; return [h.w * (e[0] - b.ur - x), h.w * (farv(d.f0 + dir * (e[1] - h.f * e[2])) - farv(b.vr) - dir * y + dir * h.up)]; };
   P.fit = (u, v, m = 0) => { const f = F.floor(t, v); if (f) { const c = (f[0] + f[1]) / 2, w = Math.max(0.05, (f[1] - f[0]) / 2 - m), x = (u - c) / w, a = Math.abs(x); if (a > 0.86) u = c + Math.sign(x) * w * (0.86 + 0.14 * (1 - Math.exp(-(a - 0.86) / 0.14))); } if (coast) v = Math.min(v, shore(u) - 0.03); return [u, v]; };
 };
@@ -221,10 +221,6 @@ F.tileSize = (hi, per) => { const n = hi / per, w = clamp(25.5 - n * 0.085, 17, 
 F.slots = (L, Z, dir) => { for (const p of L) { const on = p.on; if (!on || !on.length) continue; const n = on.length, B = on.map(q => q[0]).sort((a, b) => (b.van || 0) - (a.van || 0) || (a.row ? 1 : 0) * 0 || (a.ids[0] - b.ids[0])), at = (b, c, y, a) => { b.slot = [c, y, 0]; b.sa = a; b.pc = p; b.sf = 0; };
   if (p.ring) { const R = Math.max(p.ring, n * Z.su * 0.92 / (2 * PI)); B.forEach((b, i) => { const a = (i + 0.5) / n * 2 * PI; at(b, p.c + R * Math.sin(a), p.y - R / ASP + R * Math.cos(a) / ASP, a * dir); }); p.d = 0.5; continue; }
   const C = clamp(Math.round(2 * p.w / (Z.su * 1.0)), 1, n), rows = Math.ceil(n / C), pitch = Math.max(Z.su, Math.min(2 * p.w / C, Z.su * 1.5)); const V = B.filter(b => b.van), Q = B.filter(b => !b.van), cell = Array.from({ length: rows }, () => []); { const c0 = Math.max(0, Math.floor((C - V.length) / 2)); V.forEach((b, i) => { cell[Math.floor(i / C)][V.length < C ? c0 + i : i % C] = b; }); let last = n - (rows - 1) * C, l0 = Math.floor((C - last) / 2); for (let j = 0; j < C; j++) for (let r = 0; r < rows; r++) if (!cell[r][j] && (r < rows - 1 || j >= l0 && j < l0 + last) && Q.length) cell[r][j] = Q.shift(); for (let r = 0; Q.length && r < rows; r++) for (let j = 0; j < C && Q.length; j++) if (!cell[r][j]) cell[r][j] = Q.shift(); } for (let r = 0; r < rows; r++) { const mid = cell[r].filter(Boolean), m = mid.length; mid.forEach((b, j) => { const x = (j - (m - 1) / 2) * pitch, e = clamp(x / p.w, -1.15, 1.15), f = p.bow ? BOW[p.bow[0]](e, p.bow[1]) : 0, g = p.bow ? (BOW[p.bow[0]](e + 0.05, p.bow[1]) - BOW[p.bow[0]](e - 0.05, p.bow[1])) / 0.1 / p.w * ASP : 0; at(b, p.c + x, p.y + f - r * Z.sv * 1.02, -Math.atan(g) * 0.85 * dir); b.sf = p.y + f; b.srow = r; }); } p.d = rows * Z.sv; } };
-// one place in a piece: x across it, y back from its front, both 0 to 1. → [across, ahead of the army's front, how far its own front is ahead there]
-F.spot = (p, x, y) => { if (p.ring) { const a = PI * (x * 2 - 1), r = p.ring * (1 - p.d * y); return [p.c + r * Math.sin(a), p.y - p.ring / ASP + r * Math.cos(a) / ASP, 0]; } const e = x * 2 - 1, f = p.y + (p.bow ? BOW[p.bow[0]](e, p.bow[1]) : 0); return [p.c + p.w * e, f - p.d * y, p.lead ? f : 0]; };
-// the same, across a whole body of men, which may stand in two pieces
-F.spotIn = (b, x, y) => { let a = 0; const S = b.sh; for (let i = 0; i < S.length; i++) { const s = S[i]; if (x <= a + s.part || i === S.length - 1) { const q = clamp((x - a) / (s.part || 1)); return F.spot(s.p, lerp(s.x0, s.x1, q), clamp(y)); } a += s.part; } };
 /* ================= your powers, at the moment you used them (v7.5.0) =================
    The record says which, and before which round. Fire falls on fixed places, so what it burns stays burnt; the Host stands in among the companies it
    was sent to and moves with them. Everything they change is only how the men on the field hold themselves: the numbers were in the record already.
@@ -237,47 +233,23 @@ F.powers = (P, o) => {
       const W = P.S.them.hw, rk = e.n || 1, half = e.all ? 9 : Math.max(P.bw * 0.6, W * Math.min(1, 0.34 + 0.16 * rk)), c0 = e.all || e.k === "wraith" ? 0 : (hs(D.sd || 5, 91) - 0.5) * W * 0.5, hit = foes.map(b => [b, F.pos(b, Math.min(t0 + 0.7 * beat, P.dur))]).filter(([b, p]) => (e.all || e.k === "wraith" ? Math.abs(p.u) < W + 0.9 : Math.abs(p.u - c0) <= half + P.bw * 0.3) && (e.all || b.role !== "res")), A = hit.length ? hit : foes.map(b => [b, F.pos(b, t0)]).sort((a, b) => Math.abs(a[1].u - c0) - Math.abs(b[1].u - c0)).slice(0, 1); if (!A.length) continue;
       const m = e.k === "wraith" ? clamp(Math.round(5 + A.length * 0.9), 5, 13) : e.all ? clamp(A.length * 3 + 6, 14, 30) : 3 + rk * 3; q.d = (e.k === "wraith" ? 4.2 : e.all ? 3.8 : 3.2) * beat; for (const [b] of A) q.b[b.id] = e.k === "wraith" ? 0.75 : e.all ? 1 : clamp(0.6 + rk * 0.12);
       for (let j = 0; j < m; j++) { const [b, p] = A[j % A.length], h1 = hs(j, D.sd || 5, 93), h2 = hs(j, D.sd || 5, 94), at = e.k === "wraith" ? 0.15 + 0.9 * h2 : (e.all ? 0.1 + 0.75 * clamp((p.u + W) / (2 * W || 1)) + 0.25 * h2 : 0.1 + 0.8 * j / m + 0.15 * h2) * beat, p2 = F.pos(b, Math.min(t0 + at, P.dur)); const x = (h1 - 0.5) * (b.wd || P.bw) * 0.95, y = (h2 - 0.5) * (b.dp || P.bd) * 1.2; let u = p2.u + x, v = p2.v + y; q.pts.push({ b: b.id, x, y, u, v, t: t0 + at, s: 0.8 + 0.5 * hs(j, 7, 95) + (e.all ? 0.25 : 0.06 * rk) }); }
-      if (D.t === "coast") for (const z of q.pts) z.v = Math.min(z.v, 0.74);
+      if (D.t === "coast") for (const z of q.pts) z.v = Math.min(z.v, 0.88);
       // their line wavers, and those it killed fall there and then. By the end of the round the count is what the record says
       for (const [b] of A) { const w = F.lin(b.o, t0), a = q.b[b.id] * (e.k === "wraith" ? 0.62 : 0.8) * (D.gloam ? 0.5 : 1), t1 = t0 + q.d, end = F.lin(b.o, t1 + 0.4 * k); b.o = b.o.filter(z => z[0] < t0 || z[0] > t1).concat([[t0, w], [t0 + 0.8 * beat, w * (1 - a * 0.7)], [t0 + 0.55 * q.d, end * (1 - a * 0.5)], [t1, end * (1 - a * 0.12)]]).sort((x, y) => x[0] - y[0]); }
       if (e.k === "fire") for (const b of foes) { const f0 = F.lin(b.f, t0), next2 = i < n ? T[i] : null, f1 = next2 == null ? b.now == null ? f0 : b.now : F.lin(b.f, next2), z = q.b[b.id] ? 0.55 : 0; if (next2 == null) { b.f.push([t0, f0], [t0 + 1.9 * beat, f1]); continue; } if (z) b.f = b.f.filter(y => y[0] <= t0 || y[0] >= next2 - 1e-6).concat([[t0 + 0.01, f0], [t0 + 1.9 * beat, lerp(f0, f1, z)]]).sort((x, y) => x[0] - y[0]); }
     } else if (e.k === "dk") { q.t = P.risen && P.risen.t != null ? P.risen.t + 2.1 * k : t0 + k; q.d = 1.6 * k; }
-    else if (e.k === "camp") { q.t = 0; q.d = P.dur; for (let j = 0; j < 7; j++) q.pts.push({ u: (j - 3) * 0.17 + (hs(j, D.sd || 5, 97) - 0.5) * 0.09, v: Math.min(D.t === "coast" ? 0.74 : 1.1, P.S.them.v + 0.15 + 0.1 * hs(j, 3, 98)), t: 0, s: 0.8 + 0.4 * hs(j, 5, 99), lit: hs(j, 6, 99) < 0.7 ? 1 : 0 }); }
+    else if (e.k === "camp") { q.t = 0; q.d = P.dur; for (let j = 0; j < 7; j++) q.pts.push({ u: (j - 3) * 0.17 + (hs(j, D.sd || 5, 97) - 0.5) * 0.09, v: Math.min(D.t === "coast" ? 0.86 : 1.1, P.S.them.v + 0.15 + 0.1 * hs(j, 3, 98)), t: 0, s: 0.8 + 0.4 * hs(j, 5, 99), lit: hs(j, 6, 99) < 0.7 ? 1 : 0 }); }
     else if (e.k === "march") { q.t = 0; q.d = form + 0.7 * (tc - form); }
     else if (e.k === "star") q.d = P.dur;
     if (next && P.live) { q.next = 1; dur = Math.max(dur, (n ? te : form) + 0.12 * k + q.d); } P.pw.push(q);
   }
   if (dur > P.dur) { P.dur = dur; if (P.pw.some(q => q.next && q.k === "fire") && !D.open) P.burn = [dur - 0.6 * beat, D.them.reduce((a, u) => a + u.n1, 0)]; }   // (what's left of them, counted once it has burnt: P.men, below)
 };
-/* ================= who was there (v7.5.0) =================
-   You, your Pillars, your captains, whoever led them: only people the record names, each with a place in a body of men. x and y are measured in it,
-   the way soldiers' own places are. fall: when, and how. An older record names only who led, so an older battle shows only them. */
-F.leaders = P => {
-  if (P.L) return P.L; const D = P.D, k = P.k, W = (D.who || []).slice(), Z = P.size, HH = P.hh = Math.max(Z.h * 1.24, 92 + Z.h * 0.3), g = P.hg = HH / 640 * 0.62, out = P.L = [], used = { you: [], them: [] };
-  if (!D.who) { if (D.you.length && D.names.you) W.push({ r: D.self ? "you" : "cmd", n: D.names.you, a: 2, lead: 1, old: 1 }); if (D.lord) W.push({ r: "cmd", n: D.names.them, a: 2, lead: 1, them: 1, old: 1 }); }
-  if (D.dead && D.dead.lead && !W.some(e => e.n === D.dead.lead)) W.push({ r: "dk", n: D.dead.lead, a: 3, lead: D.you.length ? 0 : 1 });
-  const homes = (side, e) => { const L = P.B.filter(b => b.side === side && b.tc == null); if (e.r === "dk") return L.filter(b => b.risen && b.ty === "dk").concat(L.filter(b => b.risen)); if (e.u != null) { const Q = L.filter(b => b.from === "you" && b.ids.includes(e.u)); if (Q.length) return Q.sort((a, b) => (b.flag || 0) - (a.flag || 0)); } const M = L.filter(b => !b.risen && b.role === "front").concat(L.filter(b => !b.risen && b.role === "cav" && b.c === "cav")); return (M.length ? M : L.filter(b => !b.risen).concat(L)).sort((a, b) => Math.abs(a.u) - Math.abs(b.u)); };
-  // where that is in the formation, standing, when they've met, and where they go when they leave it (v7.6.1): two of them never share a place in any
-  const at2 = (b, x, y, dir) => { if (!b.sh) return [b.u + x, b.v + dir * y, b.u + x, b.v + dir * y, b.u + x, b.v + dir * y]; const d = P.S[b.side], e = F.spotIn(b, x / (b.wd || P.bw) + 0.5, 0.5 - y / (b.dp || P.bd)), z = e[1]; return [e[0], d.f0 + dir * (z + d.up * dir), e[0], d.f0 + dir * (z - e[2]), b.u + x, b.v + dir * y]; };
-  const free = (side, p) => used[side].every(q => [0, 2, 4].every(i => Math.hypot((q[i] - p[i]) / g, (q[i + 1] - p[i + 1]) / (g * 1.25)) >= 1));
-  for (const e of W) {
-    const side = e.them ? "them" : "you", H = homes(side, e); if (!H.length) continue; const dir = side === "you" ? 1 : -1; let best = null;
-    for (const b of H) { const hw = (b.wd || P.bw) * 0.5, y0 = (b.dp || P.bd) / 2 - Z.sv * 0.2; for (const dy of [0, 1, 2]) for (const x of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const X = x * g; if (Math.abs(X) > Math.max(hw, 0.01) || dy * g * 0.45 > P.bd + 0.03) continue; const y = y0 - dy * g * 0.45; if (free(side, at2(b, X, y, dir))) { best = [b, X, y]; break; } if (best) break; } if (best) break; }
-    if (!best) { const b = H[used[side].length % H.length]; best = [b, (hs(used[side].length, 5, 88) - 0.5) * P.bw, P.bd / 2 - Z.sv * 0.2 - g * 0.3]; }
-    const [b, x, y] = best; used[side].push(at2(b, x, y, dir)); const H2 = String(e.n).split("").reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7); let dye = 1 + (H2 >>> 0) % 7; for (let j = 0; j < 7 && out.some(z => z.side === side && z.dye === dye); j++) dye = dye % 7 + 1; out.push({ e, side, dye, b: b.id, x, y, i: out.length, h: hs(out.length, D.sd || 5, 87), mount: b.c === "cav" || b.c === "harch", fall: null });
-  }
-  // who goes down, and when: in single combat then and there, the rest in the last of the fighting
-  const duel = P.ev.find(q => q.k === "duel"), dk = (P.pw || []).find(q => q.k === "dk"), end = P.T.length ? P.te - 0.35 * k : null, me = out.find(q => q.e.r === "you"), ch = out.find(q => q.e.r === "champ");
-  if (duel) { if (me && ch) P.ring = t => { const on = sm(duel.t - 0.7 * k, duel.t + duel.d * 0.2, t) * (1 - sm(duel.t + duel.d * 0.92, duel.t + duel.d + 1.1 * k, t)); return on > 0.02 ? [on, P.hg * 2, P.line(0, t), Math.max(0.09, P.hg * 0.55)] : null; };   // both armies draw back and give them room
-    duel.a = me ? me.i : -1; duel.z = ch ? ch.i : -1; if (me) me.duel = duel; if (ch) ch.duel = duel; }
-  if (end != null) for (const q of out) { if (q === me && (D.heroDown || duel && !duel.win)) q.fall = [duel && !duel.win ? duel.t + duel.d * 0.74 : end, "hurt"]; else if (q === ch && (D.champDead || duel && duel.win || dk)) q.fall = [duel && duel.win ? duel.t + duel.d * 0.74 : dk ? dk.t + 0.5 * k : end, "fell"]; else if (q.e.out) q.fall = [end - q.h * 0.8 * k, q.e.out]; }
-  return out;
-};
-/* what one of your captains wears (v7.6.0): a cloak, a crest and a helm that are theirs for good. It comes from the number they've had since the day they
+/* how one of your captains is known (v7.6.0): a colour and a mark that are theirs for good, on their crest. It comes from the number they've had since the day they
    signed on, so a new title, a new company or a new war changes nothing. Any two within a few hundred of each other differ in something you can see */
-F.CAP = { cloak: 9, crest: 7, trim: 4, helm: 5 };
+F.CAP = { cloak: 9, crest: 7 };
 F.isCap = e => !!e && !e.them && (e.r === "cap" || e.r === "cmd" && !!e.cap);
-F.capLook = e => { const z = e.id != null && isFinite(+e.id) ? +e.id : String(e.n || "").split("").reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0; return { cloak: z % F.CAP.cloak, crest: z % F.CAP.crest, trim: z % F.CAP.trim, helm: z % F.CAP.helm }; };
+F.capLook = e => { const z = e.id != null && isFinite(+e.id) ? +e.id : String(e.n || "").split("").reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0; return { cloak: z % F.CAP.cloak, crest: z % F.CAP.crest }; };
 /* ================= the words under it: one short line at a time, from the same record ================= */
 const ROUND = ["The opening", "The turning point", "The decision"], num = x => String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ",");
 F.words = (D, P) => {
@@ -308,7 +280,6 @@ F.unit = (b, t) => {
 F.at = (P, t) => P.B.map(b => F.unit(b, t));
 F.count = (P, t) => [Math.round(F.lin(P.men, t, 1)), Math.round(F.lin(P.men, t, 2))];
 F.cap = (P, t) => { let c = P.caps[0][1]; for (const [a, w] of P.caps) if (a <= t) c = w; return c; };
-F.camera = (P, t) => ({ u: along(P.cam, t, "u"), v: along(P.cam, t, "v"), z: along(P.cam, t, "z") });
 // three moments that tell it without moving: before, the worst of it, and how it ended
 F.stills = P => P.T.length ? [P.form * 0.9, P.T.length > 1 ? P.T[P.T.length - 2] + 0.55 * (P.te - P.T[P.T.length - 2]) : P.te * 0.95, P.dur - (P.dur - P.te) * 0.35] : [0];
 if (typeof module !== "undefined" && module.exports) module.exports = F;

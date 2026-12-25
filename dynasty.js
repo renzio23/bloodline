@@ -80,6 +80,7 @@ function newChild(s, o = {}) {
   const kid = Object.assign({ id: nid(s), name: pick(s, pool.length ? pool : C.NAMES[sex]), sex, born: s.turn, alive: 1, pot, traits, blood, other: p ? p.name : null,
     edu: null, tutor: null, eduPts: 0, love: ri(s, 55, 75), knows: 0, ward: null, wed: null, resent: 0 }, o);
   if (BL.inheritBuild && !kid.build) kid.build = BL.inheritBuild(s, kid);   // v1.8.21: built like a parent (no dice used)
+  if (BL.bornTall && !kid.cm) BL.bornTall(kid);   // v7.7.0: and tall, like the ruler
   return kid;
 }
 BL.addChild = (s, o) => { initDyn(s); const k = newChild(s, o || {}); s.dyn.kids.push(k); return k; };
