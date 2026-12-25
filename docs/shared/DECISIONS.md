@@ -3,6 +3,8 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (7.7.2): a legend's duel is to the yield and means it: lose it and you lose a little renown, a year's wait and some skin.
+- 26 Dec 2026 (7.7.1): only a smith's best and starfall blades have names; a name adds no strength. The melee's last two is fought like the swords, tired and all, or left to play out. Nothing in the lists can cost you a person or a blade.
 - 25 Dec 2026 (7.6.1): a formation changes where men stand in the picture and nothing else; an enemy nobody has scouted is always drawn as a plain line until the first round is fought.
 - 25 Dec 2026: testing follows the risk of the change, SMALL, MEDIUM or LARGE (`AGENTS.md`, "Testing by risk"). The full gate is for LARGE only, once, on the final version. This replaces "never push without it".
 - 25 Dec 2026 (7.7.0): battles are pieces on a map seen from straight above, the only view there is. A piece never says what an unscouted enemy means to do, not even when tapped. Crests, not faces.
