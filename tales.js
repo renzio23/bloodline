@@ -521,7 +521,7 @@ ev({ id: "spouse_insulted", cd: 24, when: s => CT(s) && spouse(s) && sworn(s).le
   text: s => `Deep in the cups, ${LORD(s, SL(s)).name} says something about ${spouse(s).name} that the whole hall hears.`,
   choices: [
     { t: "Demand an apology, on bended knee", go(s, h) { lop(s, SL(s), -8); sp(s, 8); return "The apology comes, on one knee, and will never be forgiven."; } },
-    { t: "Challenge him", go(s, h) { h.fight(s, "knight", 0.8, "In the yard, with blunted swords that aren't quite blunt enough.", "spouse_insulted", { risk: 0.06 }); return ""; } },
+    { t: s => LORD(s, SL(s)).sex === "f" ? "Challenge her" : "Challenge him", go(s, h) { h.fight(s, "knight", 0.8, "In the yard, with blunted swords that aren't quite blunt enough.", "spouse_insulted", { risk: 0.06, as: LORD(s, SL(s)).name }); return ""; } },
     { t: "Laugh it off", go(s, h) { sp(s, -10); return `${spouse(s).name} doesn't laugh.`; } }
   ],
   after: (s, h, r) => { sp(s, r === "won" ? 12 : 4); lop(s, SL(s), r === "won" ? -4 : 2); return r === "won" ? `Your opponent yields, bloody and sober. ${h.gain(s, { renown: 3 })}.` : `You're bested, and get an apology anyway. ${h.gain(s, { renown: -1 })}.`; } });

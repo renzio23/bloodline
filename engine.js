@@ -1853,6 +1853,7 @@ function openEvent(s, full) {
 function evChoices(s, e) {
   const ch = typeof e.choices === "function" ? e.choices(s, H) : e.choices;
   const L = ch.filter(c => !c.show || c.show(s, H)).map((c, i) => { let why = null; try { why = c.req ? c.req(s, H) : null; } catch (er) { why = "Not possible."; } return { i, t: up1(once(BL.htext(s, typeof c.t === "function" ? c.t(s, H) : c.t))), hint: c.hint ? up1(once(BL.htext(s, typeof c.hint === "function" ? c.hint(s, H) : c.hint))) : "", ok: !why, why: why || "" }; });
+  if (BL.fightSays) for (const c of L) { const w = BL.fightSays(s, e.id, c.t); if (w) c.hint = [c.hint, w].filter(Boolean).join(" "); }   // v7.8.0: what losing it could cost, before you say yes (costs.js)
   // v6.0.0: a scene never keeps you in it because you can't afford any of the answers
   if (L.length && !L.some(c => c.ok)) L.push({ i: L.length, t: "You can't do any of that", hint: "It goes by without you.", ok: true, why: "", out: 1 });
   return L;
@@ -1889,9 +1890,10 @@ BL.die = die;
 const H = {
   C, BL, rnd, ri, rf, chance, pick, wpick, gain, say, sys, chron, fmt, cap, has,
   fight(s, key, scale, intro, ev, data) {
+    const foe = foeFrom(s, key, scale || 1), as = data && data.as || BL.FIGHTS && BL.FIGHTS[ev] && BL.FIGHTS[ev].as; if (as) foe.name = typeof as === "function" ? as(s) : as;   // v7.8.0: whoever the story says it is, not "an enemy champion"
     // v5.7.0: a child doesn't duel grown men (seen: a lord of eight answering an insult at dawn): the best sword in the house goes instead, and it's settled at once
-    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foeFrom(s, key, scale || 1), intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}), who: f.who }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
-    startFight(s, foeFrom(s, key, scale || 1), { kind: "event", witnesses: !(data && data.unseen), flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
+    if (BL.minor(s) && BL.standIn) { const p = s.pending, e = EVMAP()[ev], f = BL.standIn(s, foe, intro), t = e && e.after ? clean(e.after(s, H, f.r, { ev, ...(data || {}), who: f.who }) || "") : ""; if (p && p.data) p.data.stood = [f.text, s.dead ? "" : t].filter(Boolean).join(" "); return; }
+    startFight(s, foe, { kind: "event", witnesses: !(data && data.unseen), flee: true, yield: true, risk: data && data.risk != null ? data.risk : null, done: "eventFight", data: { ev, ...(data || {}) } }, intro); },
   battle(s, o) { startBattle(s, o); },
   enemy: (s, kind, men) => enemyArmy(s, kind, men),
   setOrigin(s, o) {
