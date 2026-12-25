@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.7.2** (`main` at `d0bf256`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.1, `eb2923b`. Save schema 2.
+**Live game: v7.8.0** (`main` at `47d049f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.2, `d0bf256`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,13 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.8.0 is built (Renzio's overnight ask, 26 Dec), level LARGE. Not live: it waits for his "push it" for the exact commit.** Test results below. What's in it:
+**Wait for Renzio. He's playing 7.8.0 and may add more.** His four decisions for the next small update (26 Dec), NOT to be started until he says so:
+1. The vision scene (`gloam_vision`): its two answers lead to different results that fit the story, about equally good.
+2. The keepsake chest keeps the first shirt and half a loaf, even for a king. Nothing to do.
+3. Varn, the lordling and the stolen-arms knight stay as they are. Nothing to do.
+4. The better axes and hammers are drawn smaller than the plain ones in the weapon strip: each kind about the same size at every quality (`art-smith.js`, `BETTER`).
+
+**7.8.0 is live.** Checked there: all 137 root files match the commit, his king and an old save go from 7.7.2 to 7.8.0 with nothing changed, and both open offline. Level LARGE. What's in it:
 - **1 Far fewer words.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life; `node tools/words.js DIR` prints the table and takes the pictures. "Saved armies" was "Orders of march".
 - **2 Weapons.** `art-smith.js` `BETTER[kind][tier]`: common, good, master, best (a smith's best: gold and a ruby), star (dark star-metal with the owner's sigil, `F.sign`). Your own weapon: `F.hero(s)`. `tests/steelart.js` measures that no two qualities of a kind look alike.
 - **3A What a lost fight costs.** `BL.FIGHTS` in costs.js: each story says what's at stake (`fair` = friendly: a wound, 30% health, a little renown), who you're fighting (`as`), and the button says it (`BL.fightSays`). `tests/stakes.js` fails if a new fight isn't listed.
@@ -23,7 +29,6 @@ since: 2026-12-23T10:37Z
 
 - **Tested, level LARGE, full gate once** (on `719a26e`; what it found is mended and rerun on the code after it): 39 phone tests, 65 rule tests, 480 random lives 0 errors, 66 old saves 0 errors, `truthcheck` 16 lives and the 66 old saves 0 finds, every story choice clean, his king 200 seasons 0 errors and opened with nothing changed but the version. Found: a line in the season report that opened the report it was in (old, live in 7.7.2 too; `tests/played.js`), and `tests/forge.js` asked for "Trail +" where the page now says "Trail about +3". Lives of 100 years found one more (live since 7.6): a ward who grew up in his hall and waited for a chair was asked for again as her sister's relative, and sat in two; `away` in chairs.js counts whoever is waiting, `B.oneChair` puts an older save right, `tests/chairs.js`. And a brother on the council lost his chair without a word when the next ruler took over (`B.kinSeason`, `tests/kin.js`). On the code with both mended: 7 rule tests around them, phone `kinseats` and `politics`, the 66 old saves and his king 0 errors; `truthcheck` on 12 ruler lives of 50 years and the 100-year ruler lives 7804 to 7806, 8201, 8202, 8204, 8205: 0 finds (7804, 7806 and the 50-year ones ran just before the second fix, which only adds a line of news).
 - **Two speed checks miss on this machine, in 7.7.2 as well** (same evening, one after the other): `armies` (fire on 100,000: 38 pictures a second, 7.7.2 35, wants 42) and `painter` (some paintings take steps of 54 to 98 ms, 7.7.2 51 to 107, wants 50). Nothing 7.8 touched draws those. The limits are as they were: run both again on a faster machine.
-- **For Renzio to decide:** gloam_vision's two answers give the same reward; the chest keeps the first shirt and half a loaf even for a king; the most serious fights (Varn, the lordling, the stolen arms) can still take a sword or gold, and say so.
 - **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
