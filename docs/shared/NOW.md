@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.7.1** (`main` at `eb2923b`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.0, `ae448a0`. Save schema 2.
+**Live game: v7.7.2** (`main` at `d0bf256`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.1, `eb2923b`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.7.2 is built on `development`, not released: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Wait for his "push it" for the exact commit. Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
+**Nothing is waiting. 7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
 - **Offered, not asked for:** other challenges sound friendly and still cost a captain, a child, a blade or gold when lost: the knight on the bridge, a wife or husband insulted ("blunted swords"), the stolen arms, the lordling at the inn, the old knight's son, Varn, court_duel (tales.js, events.js, court.js).
 
 **7.7.1 is live: four small things from Renzio's playtest.** Level SMALL.
