@@ -36,7 +36,7 @@ const near = (a, to) => { while (a - to > PI / 2) a -= PI; while (a - to < -PI /
 // no part of a piece on a cliff, under the trees or in the sea
 const keepOff = (P, x, y, a) => { const g = P.D.t; if (g !== "pass" && g !== "forest" && g !== "coast") return [x, y]; const cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), hx = (P.w * cs + P.h * sn) / 2 + 1, hy = (P.h * cs + P.w * sn) / 2 + 1; if (g === "coast") return [x, Math.max(y, ...[-hx, 0, hx].map(d => T.y(F.shore(T.u(x + d))) + hy))]; let lo = -1e9, hi = 1e9; for (const d of [-hy, 0, hy]) { const f = F.floor(g, T.v(y + d)); if (f) { lo = Math.max(lo, T.x(f[0]) + hx); hi = Math.min(hi, T.x(f[1]) - hx); } } return [hi > lo ? clamp(x, lo, hi) : x, y]; };
 const bake = (P, pw, ph) => {
-  const B = P.B, n = B.length, N = P.N, { form, tc, te, k } = P, X = [], Y = [], A = [], px = new Float32Array(n), py = new Float32Array(n), pa = new Float32Array(n), free = new Uint8Array(n), m = P.w / 2 / T.KX, fights = P.T.length, pairs = new Uint16Array(n * n); let np = 0;
+  const B = P.B, n = B.length, N = P.N, { form, tc, te, k } = P, X = [], Y = [], A = [], px = new Float32Array(n), py = new Float32Array(n), pa = new Float32Array(n), free = new Uint8Array(n), gone2 = new Uint8Array(n), tidy = Math.max(...P.D.start) < 20000, m = P.w / 2 / T.KX, fights = P.T.length, pairs = new Uint16Array(n * n); let np = 0;
   for (let i = 0; i < n; i++) { X.push(new Float32Array(N)); Y.push(new Float32Array(N)); A.push(new Float32Array(N)); }
   // ranks stay ranks: whoever stands behind the front goes as far as the front has gone, not where he'd have walked on his own
   const lead = {}; for (const side of ["you", "them"]) { const L = B.filter(b => b.side === side && b.role === "front" && b.slot).sort((a, b) => Math.abs(a.u) - Math.abs(b.u)); if (L.length) lead[side] = L[0]; }
@@ -46,7 +46,7 @@ const bake = (P, pw, ph) => {
     for (let i = 0; i < n; i++) {
       const b = B[i], U = F.unit(b, t); keep(b, U, t); let u = U.u, v = U.v, w = 0; if (b.slot && P.hold) { const H = P.hold(b, t, U.k ? { ...U, u: b.u, r: 0 } : U); if (H && H.w > 0) { const [a, c] = P.step(b, b.slot, 0, 0, t, U, H); u += a; v += c; w = H.w * (1 - 0.8 * H.f); } } free[i] = b.role === "cav" || Math.abs(U.r) > 0.5 || U.g === "charge" ? 1 : 0; 
       if (P.fit) [u, v] = P.fit(u, v, m + 0.02); const dir = b.side === "you" ? 1 : -1, foe = U.g === "melee", j = hs(b.id, 9, 9) * 6.28; if (foe) { v += dir * 0.006 * Math.sin(t * 2.3 + j); u += 0.004 * Math.sin(t * 1.3 + j * 2); }
-      const run = U.g === "rout" || U.g === "break", tx = T.x(u), ty = T.y(v), ta = lerp(-U.r * (fights ? 1 : 1), -(b.sa || 0) * dir * dir, w) * 1 + (hs(b.id, 11, 3) - 0.5) * (run ? 1.5 : foe ? 0.2 : 0.07) + (foe ? 0.05 * Math.sin(t * 1.7 + j) : 0);
+      if (U.g === "rout" || U.g === "break") gone2[i] = 1; const run = U.g === "rout" || U.g === "break", tx = T.x(u), ty = T.y(v), ta = lerp(-U.r * (fights ? 1 : 1), -(b.sa || 0) * dir * dir, w) * 1 + (hs(b.id, 11, 3) - 0.5) * (run ? 1.5 : foe ? 0.2 : 0.07) + (foe ? 0.05 * Math.sin(t * 1.7 + j) : 0);
       if (!s) { px[i] = tx; py[i] = ty; pa[i] = near(ta, 0); } else { const e = 1 - Math.exp(-DT * (U.g === "charge" || U.g === "ride" ? 7 : 4.5)); px[i] += (tx - px[i]) * e; py[i] += (ty - py[i]) * e; pa[i] += (near(ta, pa[i]) - pa[i]) * (1 - Math.exp(-DT * 4)); }
     }
     // room for everybody: clear gaps on your own side, and only a little give where the two sides meet
@@ -56,6 +56,8 @@ const bake = (P, pw, ph) => {
       const g = 0.3; if (foe ? oy * (tilt > 0.5 ? 1 : 0.45) < ox : oy * 1.5 < ox) { const p = oy * g * (ly < 0 ? -1 : 1); px[i] += sn * p; py[i] -= cs * p; px[j] -= sn * p; py[j] += cs * p; } else { const p = ox * g * (lx < 0 ? -1 : 1); px[i] -= cs * p; py[i] -= sn * p; px[j] += cs * p; py[j] += sn * p; } } }
     // the line is where the record has it: nobody stands on the wrong side of it while it holds
     if (fights && !P.storm && t > tc - 0.4 * k && t < te) for (let i = 0; i < n; i++) if (!free[i]) { const b = B[i], y = T.y(P.line(T.u(px[i]), Math.max(t, tc))), g = P.h * 0.4 + Math.abs(Math.sin(pa[i])) * P.w * 0.3 + (b.srow && b.fg !== "A" ? b.srow * ph * 0.96 : 0); py[i] = b.side === "you" ? Math.max(py[i], y + g) : Math.min(py[i], y - g); }
+    // an army that fits on the table stays on it: nobody who's still standing in line is squeezed off the side
+    if (tidy) for (let i = 0; i < n; i++) if (B[i].role !== "cav" && !gone2[i]) { const e = P.w * 0.55 * Math.abs(Math.cos(pa[i])) + P.h * 0.5; px[i] = clamp(px[i], e, T.W - e); }
     for (let i = 0; i < n; i++) { if (P.fit) [px[i], py[i]] = keepOff(P, px[i], py[i], pa[i]); X[i][s] = px[i]; Y[i][s] = py[i]; A[i][s] = pa[i]; }
   }
   // a deep army still ends on the page: the whole field moves up a little, and only as far as there's room for
