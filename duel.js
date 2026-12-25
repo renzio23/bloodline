@@ -70,7 +70,7 @@ function checkPhase(s, f) {
   f.phase = 2; f.foe.deceit = Math.min(0.6, (f.foe.deceit || 0) + 0.15); f.foe.atk *= 1.1;
   f.log.push(`${nameOf(f)} changes. No more testing you: the blows come harder, and the tells lie more.`);
 }
-const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
+const armour = s => [0, 1.5, 3, 4.5, 5.25][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
 function blowOf(s, f, i) {   // what their move would do to you, as the engine reckons it
   if (i !== "attack" && i !== "heavy") return 0;
   const KB = (s.hero.blade && C.BLADES[s.hero.blade]) || {}, SH = BL.shieldOn ? BL.shieldOn(s) : !!KB.shield;

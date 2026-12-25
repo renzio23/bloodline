@@ -15,7 +15,7 @@ const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul
 const kindOf = h => KIND[h.wk] ? h.wk : "sword1", skOf = h => h.sk != null ? h.sk : hash(h.name) % 97, first = p => B.bareName ? B.bareName(p.name).split(" ")[0] : p.name.split(" ")[0], he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him";
 
 /* ---------- what you have ---------- */
-B.ownSword = s => ({ ref: "own", g: s.hero.weapon || 0, k: kindOf(s.hero), n: (s.hero.weapon >= 3 && s.hero.swordName) || "", sk: skOf(s.hero), t: s.hero.got });
+B.ownSword = s => ({ ref: "own", g: s.hero.weapon || 0, k: kindOf(s.hero), n: (s.hero.weapon >= 3 && s.hero.swordName) || "", sk: skOf(s.hero), t: s.hero.got, ...(s.hero.lk && s.hero.weapon >= 2 ? { lk: s.hero.lk } : {}) });
 B.swordAt = (s, ref) => { if (ref === "own") return B.ownSword(s); if (/^r:/.test(ref || "")) { const w = rack(s).find(w => "r:" + w.id === ref); return w ? { ...w, ref } : null; }
   const b = String(ref || "").slice(2), E = s.crown && s.crown.blades[b]; return /^b:/.test(ref || "") && E && E.at === "you" && C.BLADES[b] ? { ref, g: 4, k: B.bladeWk(b), n: B.bladeName(b), blade: b, star: 1 } : null; };
 B.inHand = s => s.hero.blade ? "b:" + s.hero.blade : "own";
@@ -27,8 +27,8 @@ B.mySwords = s => (!s.hero.blade || s.hero.weapon >= KEEP ? [B.ownSword(s)] : []
 B.swordsNamed = s => B.mySwords(s).map(w => w.n).filter(Boolean).concat(s.hero.weapon >= 3 && s.hero.swordName ? [s.hero.swordName] : []);
 
 /* ---------- in and out of your hand ---------- */
-const put = (s, w) => { const A = arm(s), r = { id: A.n++, g: w.g, k: w.k, sk: w.sk != null ? w.sk : skOf(s.hero), ...(w.n ? { n: w.n } : {}), ...(w.t != null ? { t: w.t } : {}) }; A.rack.push(r); return r; };
-const make = (s, w) => { const h = s.hero; h.weapon = w.g; if (w.k === "sword1") delete h.wk; else h.wk = w.k; h.sk = w.sk; if (w.n) h.swordName = w.n; else delete h.swordName; if (w.t != null) h.got = w.t; else delete h.got; };
+const put = (s, w) => { const A = arm(s), r = { id: A.n++, g: w.g, k: w.k, sk: w.sk != null ? w.sk : skOf(s.hero), ...(w.n ? { n: w.n } : {}), ...(w.t != null ? { t: w.t } : {}), ...(w.lk ? { lk: { ...w.lk } } : {}) }; A.rack.push(r); return r; };
+const make = (s, w) => { const h = s.hero; h.weapon = w.g; if (w.k === "sword1") delete h.wk; else h.wk = w.k; h.sk = w.sk; if (w.n) h.swordName = w.n; else delete h.swordName; if (w.t != null) h.got = w.t; else delete h.got; if (w.lk) h.lk = { ...w.lk }; else delete h.lk; };
 const stow = s => { const w = B.ownSword(s); if (w.g >= KEEP) put(s, w); };
 const pull = (s, id) => { const A = arm(s), w = A.rack.find(w => w.id === id); A.rack = A.rack.filter(x => x !== w); return w; };
 const best = s => rack(s).slice().sort((a, b) => b.g - a.g || (b.n ? 1 : 0) - (a.n ? 1 : 0) || a.id - b.id)[0];
@@ -39,10 +39,10 @@ B.carrySword = function (s, ref) {
 // a sword comes to you: into your hand if you've nothing as good, into the armoury if you have
 B.takeSword = (s, w) => { if (s.hero.weapon < KEEP) make(s, w); else put(s, w); };
 // Bram's best is a new sword. The master-forged one you came with is still yours
-B.smithBest = s => { stow(s); const h = s.hero; h.weapon = 3; h.sk = hash("best:" + h.name + s.turn) % 97; h.got = s.turn; delete h.swordName; };
+B.smithBest = s => { stow(s); const h = s.hero; h.weapon = 3; h.sk = hash("best:" + h.name + s.turn) % 97; h.got = s.turn; delete h.swordName; delete h.lk; };
 const _bh = B.buyHeroGear; B.buyHeroGear = function (s, slot) { const r = _bh.apply(this, arguments); if (r && slot === "weapon") s.hero.got = s.turn; return r; };
 // lost or broken, with you holding it: the next best you own, or something a grade worse off the rack in the hall
-B.steelGone = s => { const h = s.hero, was = B.ownSword(s), b = best(s), now = b && b.g >= was.g - 1 ? b : null; if (now) make(s, pull(s, now.id)); else { h.weapon = Math.max(0, was.g - 1); delete h.swordName; h.got = s.turn; } return { was, now }; };
+B.steelGone = s => { const h = s.hero, was = B.ownSword(s), b = best(s), now = b && b.g >= was.g - 1 ? b : null; if (now) make(s, pull(s, now.id)); else { h.weapon = Math.max(0, was.g - 1); delete h.swordName; delete h.lk; h.got = s.turn; } return { was, now }; };
 B.steelCalled = s => { const w = B.ownSword(s), more = rack(s).length || s.crown && B.bladesAt(s, "you").length; return w.n || (more && w.g >= 3 ? "your best sword" : more && w.g === 2 ? `your master-forged ${SHORT[w.k]}` : "your sword"); };
 
 /* ---------- a name ---------- */
@@ -67,8 +67,8 @@ B.giveSword = function (s, ref, to) {
   const w = B.swordAt(s, ref), p = T.p, h = s.hero, A = arm(s), carried = B.inHand(s) === ref; let nm = w.n, own = "";
   if (!nm) { nm = B.armsNamed("Heartkeeper", x => B.bladeCalled(s, x) || hash(x + p.name) % 7 !== 0); own = ` ${X.cap(he(p))} calls it ${nm}.`; }
   if (ref === "own") { h.under = Math.max(h.under || 0, w.g); const b = best(s); if (b) make(s, pull(s, b.id)); else make(s, { g: 0, k: "sword1", sk: 2 }); if (carried && !b && s.crown && B.bladesAt(s, "you").some(x => !(C.BLADES[x] || {}).dagger)) h.blade = B.bladesAt(s, "you").find(x => !(C.BLADES[x] || {}).dagger); } else pull(s, w.id);
-  const id = A.n++, arms = { name: nm, kind: KIND[w.k], q: "master", sw: id, sk: w.sk, ...(w.g >= 3 ? { g: 3 } : {}) }; const E = B.everyone ? B.everyone(s) : [], me = E.filter(x => x.p === p); p.arms = arms; for (const y of E) if (y.p !== p && me.some(x => B.sameOne(x, y))) y.p.arms = { ...arms };
-  A.out.push({ id, g: w.g, k: w.k, n: nm, sk: w.sk, to: p.name, at: s.turn, sv: 1 }); const was = p[T.key] == null ? 60 : p[T.key]; p[T.key] = clamp(was + T.up, 0, 100); if (T.key !== "love") p.giftT = s.turn;
+  const id = A.n++, arms = { name: nm, kind: KIND[w.k], q: "master", sw: id, sk: w.sk, ...(w.g >= 3 ? { g: 3 } : {}), ...(w.lk ? { lk: { ...w.lk } } : {}) }; const E = B.everyone ? B.everyone(s) : [], me = E.filter(x => x.p === p); p.arms = arms; for (const y of E) if (y.p !== p && me.some(x => B.sameOne(x, y))) y.p.arms = { ...arms };
+  A.out.push({ id, g: w.g, k: w.k, n: nm, sk: w.sk, ...(w.lk ? { lk: { ...w.lk } } : {}), to: p.name, at: s.turn, sv: 1 }); const was = p[T.key] == null ? 60 : p[T.key]; p[T.key] = clamp(was + T.up, 0, 100); if (T.key !== "love") p.giftT = s.turn;
   chron(s, `Gave ${nm} to ${p.name}. ${B.heroName(s)} had carried it.`); if (B.bookDeed && /^wall:/.test(to)) B.bookDeed(s, p, `Given ${nm}, ${B.heroName(s)}'s own sword.`);
   return `${w.g >= 3 ? `${p.name} doesn't take it at first. "This is yours," ${he(p)} says. Not any more.` : `${p.name} draws it halfway, looks along it, and stops talking.`}${own} ${T.key === "love" ? "Love" : "Bond"} ${Math.round(was)} → ${Math.round(p[T.key])}.${carried && !h.blade && h.weapon < KEEP ? " You've a plain sword now." : ""}`;
 };

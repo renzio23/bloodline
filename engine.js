@@ -662,7 +662,7 @@ BL.foeFrom = foeFrom;
 // v7.9.0: what your own steel is worth. Behind a starfall blade it's the better of the sword you have and the one you gave away, never both
 BL.steelOf = s => s.hero.blade ? Math.max(s.hero.weapon || 0, s.hero.under || 0) : s.hero.weapon;
 BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + BL.steelOf(s) * 2 + (has(s, "strong") ? 1.5 : 0) + (s.hero.blade ? 8 : 0);   // v0.7.6: a starfall blade is worth far more (was +5)
-const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
+const armour = s => [0, 1.5, 3, 4.5, 5.25][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
 // v1.5.9 (seen in Renzio's screenshot: "the the red lion of the lionrocks"): named beasts keep their name; others get "the" and keep place names capitalised
 function theBeast(c) { const n = c.name; return /^the /i.test(n) ? n.replace(/^The /, "the ") : "the " + n.charAt(0).toLowerCase() + n.slice(1); }
 function startFight(s, foe, ctx, intro) {
@@ -1260,7 +1260,7 @@ BL.takeLt = function (c, skip) { const L = (c.lts || []).filter(l => !(skip || [
 function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : k.arms && k.arms.q === "master" ? 0.02 : 0); }   // v3.3.2: a master blade +2%
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
-BL.heroWorth = s => BL.minor(s) ? 0 : Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + BL.steelOf(s)) * 1.5);
+BL.heroWorth = s => BL.minor(s) ? 0 : Math.round(BL.swordPow(s) * 0.9 + (Math.min(3.5, s.hero.armour) + BL.steelOf(s)) * 1.5);
 // v3.2.0: what they might use, without the dice (for the warning before you lock in a formation)
 BL.theirLikely = function (s, b) { try { const seen = new Set(); const r0 = s.rng; for (let i = 0; i < 12; i++) seen.add(aiTactic(s, b)); s.rng = r0; return [...seen]; } catch (e) { return []; } };
 function aiTactic(s, b) {

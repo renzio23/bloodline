@@ -364,9 +364,9 @@ ev({ id: "squire_armour", once: 1, when: s => s.hero.bg === "squire" && root.BL.
   text: "Your old knight's son has come of age. He wants his father's armour back, and he's willing to fight for it.",
   choices: [
     { t: "Fight him", go(s, h) { h.fight(s, "knight", 0.85, "He's brave and badly trained.", "squire_armour"); return "You faced the boy."; } },
-    { t: "Give it back", go(s, h) { s.hero.armour = Math.max(0, s.hero.armour - 1); return `He takes it with tears in his eyes. ${h.gain(s, { renown: 4 })}.${h.addTrait(s, "silver")}`; } }
+    { t: "Give it back", go(s, h) { s.hero.armour = s.hero.armour > 3 ? 4 : Math.max(0, s.hero.armour - 1); return `He takes it with tears in his eyes. ${h.gain(s, { renown: 4 })}.${h.addTrait(s, "silver")}`; } }
   ],
-  after(s, h, r) { return r === "won" ? `You spare him. ${h.gain(s, { renown: 2 })}.` : `He wins, and the armour. ${(s.hero.armour = Math.max(0, s.hero.armour - 1), "")}`; } });
+  after(s, h, r) { return r === "won" ? `You spare him. ${h.gain(s, { renown: 2 })}.` : `He wins, and the armour. ${(s.hero.armour = s.hero.armour > 3 ? 4 : Math.max(0, s.hero.armour - 1), "")}`; } });
 ev({ id: "sellchild_company", once: 1, when: s => s.hero.bg === "sellchild" && T(s) >= 1, w: 3, title: "Your father's company",
   text: "Thirty survivors of your father's old company have heard his child flies a banner now.",
   choices: [{ t: "Welcome them", go(s, h) { const t = h.hireFree(s, "infantry", 30, "the Remnant"); s.companies[s.companies.length - 1].xp = 3; return `They kneel to your banner.${t}`; } }] });

@@ -34,7 +34,7 @@ const HOUSE = n => { for (const h in C.HOUSES) if (C.HOUSES[h].name === n) retur
 // a banner by the name of whoever flies it: a great house's key, a small house's keep ("m:highgate"), their own if the game holds one, or nothing. Nobody's arms are made up here: they're all in content.js
 const named = n => { const w = String(n || "").replace(/^House /, "").replace(/^(Lord|Lady|Ser|Dame|King|Queen|Prince|Princess) /, "").replace(/\s*\(.*$/, "").replace(/['\u2019]s\b.*$/, "").replace(/ (men|levies|riders|host)$/, "").trim().split(" ").pop(), h = HOUSE(w), m = !h && MINOR(w); return h || (m ? "m:" + m : null); };
 const flies = (s, u) => { const h = /^House /.test(u.name || "") && named(u.name); if (h) return h; const r = s.realm && u.from && s.realm.hold && s.realm.hold[u.from], L = r && r.lord; if (r && !L && r.liege === "you") return "y"; if (yours(s, L)) return "y"; if (L) { if (L.banner && L.banner.field) { for (const k in C.HOUSES) if (C.HOUSES[k].banner === L.banner || C.HOUSES[k].name === L.house) return k; return MINOR(L.house) ? "m:" + MINOR(L.house) : { ...L.banner }; } return named(L.house); } return named(u.name); };
-B.fieldNamed = named;
+B.fieldNamed = named; B.fieldHouse = ofHouse;
 // a host led by a small lord by name ("Lord Osric Bale's host") is that lord's own house. "Rook's riders" may be anybody
 B.fieldFoe = n => { const k = /^(Lord|Lady) \S/.test(n || "") ? named(n) : null; return k && k.startsWith("m:") ? k : null; };
 B.houseArms = n => { const k = HOUSE(n) || MINOR(n); return k ? (C.HOUSES[k] || C.HOLDINGS[k]).banner : null; };   // every great house and every small one with a keep. Anybody else has none
