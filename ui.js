@@ -625,12 +625,12 @@ function digestStrip(s) {
 }
 // v7.8.0: a line that matters says the first of it, up to a sentence or two; the whole of it is under "In full"
 const brief = t => { t = String(t); if (t.length <= 130) return t; const P = t.match(/[^.!?]+[.!?]+["”']?\s*/g) || [t]; let o = ""; for (const p of P) { if (o && (o + p).trim().length > 120) break; o += p; } o = o.trim(); return o.length > 190 || o.length < 12 ? t : o; };
-function seasonDigest(s) {
+function seasonDigest(s, told = []) {
   const go = lineDoors(s);
-  const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)));
+  const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)).filter(t => !told.includes(t)));
   const li = x => x.t != null ? `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}">${paintLine(x.t)}</li>` : `<li class="${x.items.every(y => /^\[SYSTEM\]/.test(y)) ? "sys" : ""}"><details class="grp" data-n="${x.n}"><summary><b>${esc(x.label)}</b>${x.sum ? `: ${paintLine(x.sum)}` : ""}</summary>${x.items.map(y => `<p>${paintLine(y)}</p>`).join("")}</details></li>`;
   const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
-  return `<div class="lt-head"><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
+  return `${told.length ? "" : `<div class="lt-head"><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>`}
     ${L.from ? digestStrip(s) : ""}
     ${D.top.length ? `<ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(brief(x.t))}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
     ${(L => L.length ? `<details class="grp dg-t"><summary><b>In full</b> <span class="dim">${L.length}</span></summary><ul class="lt-log">${L.map(t => li({ t })).join("")}</ul></details>` : "")(D.top.filter(x => x.t != null && brief(x.t) !== x.t).map(x => x.t))}${topics}`;
@@ -861,6 +861,7 @@ function bannerEditor() {
 }
 // 16 Dec (Renzio): a Back button pinned at the top left of every pop-up, doing what the page's own Back (or Done) does
 function popBar(h) {
+  if (h.startsWith('<div class="tdn only">')) return "";   // v7.8.0: big news has one button
   const all = [...h.matchAll(/<button([^>]*)>\s*<b>(Back|Done|Close|Cancel)<\/b>/g)].filter(m => /data-a="/.test(m[1]) && !/disabled/.test(m[1]));
   const m = all[all.length - 1], attrs = m ? m[1].replace(/\s*class="[^"]*"/, "").replace(/\s*style="[^"]*"/, "") : ' data-a="close"';
   return `<div class="popbar"><button class="popback"${attrs} aria-label="Back">‹ Back</button></div>`;
@@ -939,9 +940,12 @@ function renderAll() {
       V.lastErr = `${APP_VERSION} scene ${S.pending.type} ${S.pending.id || ""}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e);
       sh.innerHTML = `<div class="wrap fade"><div class="pop">${errCard()}<button class="btn primary center" data-a="skipscene"><b>Close this and go on</b></button></div></div>`; sh.hidden = false; lockScroll(); }
     topIfNew("p:" + S.pending.type + ":" + (S.pending.id || "")); return; }
+  if (V.sheet == null) V.tellOn = null;
+  if (!V.sheet && BL.tidings(S).some(m => m.big)) V.sheet = "tidings";   // v7.8.0: straight after the duel
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
+  if (!V.sheet && BL.tidings(S).length) V.sheet = "tidings";   // v7.8.0: big news with no page of its own to stand on
   if (BL.ariseNext && !V.sheet && BL.ariseNext(S)) V.sheet = "arise";   // v2.5.0: a jump in power stops the game for a moment (found at the season's end, after its report)
   if (V.sheet) { try { renderSheet(V.sheet); fitSheet(); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
   sh.hidden = true; sh.innerHTML = ""; unlockScroll(); shownKey = "";
