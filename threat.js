@@ -233,7 +233,7 @@ BL.fight = function (s, move, arg) {
   const f = s.pending;
   if (f && f.type === "fight" && !f.over && f.ctx.kind !== "pit" && !(f.ctx.data && f.ctx.data.warned) && f.ctx.risk !== 0) { f.ctx.spared = 1; f.ctx.risk = 0; }
   const r = _fi.apply(this, arguments);
-  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.spareNote && !s.dead) { f.ctx.spareNote = 1; f.log.push("It was close. A hand's width deeper and you'd be dead."); }   // v2.6.0: what it costs instead is in costs.js
+  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.spareNote && !s.dead && !(BL.toTheYield && BL.toTheYield(f))) { f.ctx.spareNote = 1; f.log.push("It was close. A hand's width deeper and you'd be dead."); }   // v2.6.0: what it costs instead is in costs.js
   return r;
 };
 

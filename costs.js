@@ -95,11 +95,13 @@ ev({ id: "loss_kin", valid: s => !!L(s).kin && !!whoKin(s), title: s => `${L(s).
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) { if (_rs) _rs.apply(this, arguments); const K = s.loss && s.loss.kin; if (K && K.back && s.turn >= K.back && !s.dead) { const t = kinHome(s, "left"); if (t) X.say(s, t); } };
 
+// a fight nobody means to die of: the lists (v7.7.1) and a duel with a legend, "to the yield, not the death" (v7.7.2). Losing it is all you lose
+BL.toTheYield = f => { const d = f && f.ctx && f.ctx.data; return !!d && (!!d.leg || /^ty_/.test(d.ev || "")); };
 // hook: a spared loss pays here (threat.js marks f.ctx.spared)
 const _fi = BL.fight;
 BL.fight = function (s, move, arg) {
   const f = s.pending, r = _fi.apply(this, arguments);
-  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && (f.ctx.data.noCost || /^ty_/.test(f.ctx.data.ev || "")))) { f.ctx.costed = 1; const t = BL.lossCost(s, f); f.log.push(t); X.say(s, t); }   // v5.7.0: on the result page and in the season's report too
+  if (f && f.type === "fight" && f.over === "lost" && f.ctx.spared && !f.ctx.costed && !s.dead && !f.ctx.trial && !(f.ctx.data && f.ctx.data.noCost) && !BL.toTheYield(f)) { f.ctx.costed = 1; const t = BL.lossCost(s, f); f.log.push(t); X.say(s, t); }   // v5.7.0: on the result page and in the season's report too
   return r;
 };
 
