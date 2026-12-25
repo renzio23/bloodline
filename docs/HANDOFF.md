@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.7.2 • Legends' duels (built 26 Dec 2026, not released)
+## v7.7.2 • Legends' duels (released 26 Dec 2026, `d0bf256`)
 A duel "to the yield, not the death" was paid for like a fight to the death when you lost it. Now it costs a little renown and a wound (`BL.toTheYield`, costs.js), and the button says so.
 
 ## v7.7.1 • From the playtest (released 26 Dec 2026, `eb2923b`)

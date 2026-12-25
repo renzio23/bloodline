@@ -168,7 +168,7 @@ function renderSheet(name) {
   else if (name === "found") {
     if (!V.banner) V.banner = BL.randomBanner(s);
     h = `<h2>Found your company</h2><p class="muted">Every company needs a name to shout and a banner to follow. 15 gold buys the cloth and the first round of drinks.</p>
-    <label class="lab" for="fname">Company name</label><input type="text" id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
+    <label class="lab" for="fname">Company name</label><input ${NAMEBOX} id="fname" maxlength="32" placeholder="the Grey Lances" value="${esc(V.found.name)}">
     <label class="lab">Banner</label>${bannerEditor()}
     <button class="btn primary center" data-a="founddo"><b>Raise the banner</b></button><button class="btn center" data-a="close"><b>Not yet</b></button>`;
   } else if (name === "endwarn") {   // v1.5.7 (Renzio): are you sure? you still have actions
@@ -216,7 +216,7 @@ function renderSheet(name) {
     const K = (S.newborns || []).map(id => ((s.dyn && s.dyn.kids) || []).find(k => k.id === id)).filter(Boolean), p = BL.spouse ? BL.spouse(s) : null;
     if (!K.length) { S.newborns = null; h = `<button class="btn center" data-a="close"><b>Continue</b></button>`; }
     else h = `<div class="lt-head"><div class="tiny dim">${esc(BL.date(s))}</div><h2 class="cr-won">${K.length > 2 ? `${["Three", "Four"][K.length - 3] || K.length} to name` : K.length > 1 ? "Twins!" : K[0].sex === "f" ? "A daughter" : "A son"}</h2><p class="small muted" style="margin:4px 0 0">${K.length > 2 ? "They've been called \"the baby\" for some time, all of them, and it's getting confusing." : p ? `${esc(p.name)} has given you ${K.length > 1 ? "two children" : `a ${K[0].sex === "f" ? "daughter" : "son"}`}.` : ""} Choose ${K.length > 1 ? "their names" : `${K[0].sex === "f" ? "her" : "his"} name`}, or keep the one the family suggests.</p></div>
-      ${K.map(k => `<label class="lab">${k.sex === "f" ? "Daughter" : "Son"}${k.blood ? ` <span class="dim">· something of the dark in ${k.sex === "f" ? "her" : "him"}</span>` : ""}</label><input type="text" id="kidname_${k.id}" value="${esc(k.name)}" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" style="width:100%">`).join("")}
+      ${K.map(k => `<label class="lab">${k.sex === "f" ? "Daughter" : "Son"}${k.blood ? ` <span class="dim">· something of the dark in ${k.sex === "f" ? "her" : "him"}</span>` : ""}</label><input ${NAMEBOX} id="kidname_${k.id}" value="${esc(k.name)}" maxlength="24" style="width:100%">`).join("")}
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
   } else if (name === "season") {   // v2.0.0 (Bloodline 2.0, rule 6): a digest: the numbers in one strip, the 3 lines that matter, the rest folded by topic
     h = momentStrip(s, "season") + seasonDigest(s) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`;
@@ -799,7 +799,7 @@ function fchips(s, send) {
   const chips = Object.keys(NEED).filter(t => s.tactics[t]).map(t => { const miss = NEED[t].filter(([k, f]) => p(k) < f).map(([k, f]) => `needs ${Math.round(f * 100)}% ${NM[k]}, you have ${Math.round(p(k) * 100)}%`).concat((DRILL[t] || []).filter(cls => !dr(t, cls)).map(cls => `drill your ${NM[cls]} in it first`));
     const why = `${C.TACTICS[t].name}: ${miss.length ? cap1(miss.join("; ")) + "." : "ready."}${WHERE[t] ? " " + WHERE[t] : ""}`;
     return `<button class="chip${miss.length ? " no" : " on"}" data-a="fwhy" data-w="${esc(why)}">${esc(C.TACTICS[t].name)}</button>`; });
-  return chips.length ? `<label class="lab" style="margin-top:6px">Formations this mix allows</label><div class="row" style="flex-wrap:wrap;gap:6px">${chips.join("")}</div>` : "";
+  return chips.length ? `<label class="lab" style="margin-top:6px">Formations</label><div class="row" style="flex-wrap:wrap;gap:6px">${chips.join("")}</div>` : "";
 }
 function boardLive(s) {
   const A = boardArmy(s), men = Object.values(A.send).reduce((a, n) => a + n, 0), l = $("#sndtot"); if (l) l.textContent = `${fmt(men)} men`;
@@ -819,8 +819,10 @@ function jobForecast(s, c, A) {
 // v5.3.1: orders of march by name. Whoever can't go is named, with the reason, and nobody takes their place.
 function rosterRow(s) {
   const L = BL.rosters(s), on = V.rost && L.find(r => r.n === V.rost.n);
-  return `<label class="lab" style="margin-top:10px">Orders of march</label><div class="row" style="flex-wrap:wrap;gap:6px">${L.map(r => `<button class="chip${on === r ? " on" : ""}" data-a="reuseMen" data-n="${r.n}">${esc(r.name)}</button>`).join("")}${L.length < 3 && !V.rostNew ? `<button class="chip" data-a="rostnew">Keep this one…</button>` : ""}</div>
-    ${V.rostNew ? `<div class="row" style="margin-top:6px"><input id="rostName" maxlength="24" placeholder="The wall party" aria-label="Name this order of march" style="flex:1;min-width:0"><button class="btn" data-a="rememberMen"><b>Keep</b></button></div>` : ""}
+  // v7.8.0 (Renzio): "Saved armies", and only once there's something to choose between
+  if (!L.length && new Set(freeC(s).filter(c => c.men > 0).map(c => grpOf(s, c))).size < 2) return "";
+  return `<label class="lab" style="margin-top:12px">Saved armies</label><div class="row" style="flex-wrap:wrap;gap:6px">${L.map(r => `<button class="chip${on === r ? " on" : ""}" data-a="reuseMen" data-n="${r.n}">${esc(r.name)}</button>`).join("")}${L.length < 3 && !V.rostNew ? `<button class="chip" data-a="rostnew">Save this one</button>` : ""}</div>
+    ${V.rostNew ? `<div class="row keepname"><input ${NAMEBOX} id="rostName" maxlength="24" placeholder="The wall party" aria-label="Call it"><button class="btn center" data-a="rememberMen"><b>Keep</b></button></div>` : ""}
     ${on ? `<div class="note" style="margin-top:6px">${V.rost.miss.length ? `<p class="small" style="margin:0 0 4px"><b>Not as you left it</b></p>${V.rost.miss.map(m => `<p class="small" style="margin:2px 0">${esc(cap1(m))}.</p>`).join("")}<p class="tiny dim" style="margin:4px 0 0">Nobody has been put in their place.</p>` : `<p class="small" style="margin:0">Everyone is here.</p>`}<div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-a="rememberMen" data-n="${on.n}">Change it to what's set now</button><button class="chip" data-a="rostdrop" data-n="${on.n}">Forget it</button></div></div>` : ""}`;
 }
 function contractBoard(s) {
@@ -829,7 +831,7 @@ function contractBoard(s) {
   const chip = (x, on, act) => `<button class="chip${on ? " on" : ""}" data-a="${act}" data-v="${x.k}">${esc(x.name)}${x.k !== "you" && x.sub && x.sub !== x.name ? ` <span class="dim">${esc(x.sub)}</span>` : ""}${x.skill ? ` <span class="dim">· cmd ${x.skill}</span>` : ""}</button>`;
   const all = boardLeaders(s), wide = !!V.boardAll, cut = L => wide ? L : L.filter(x => !x.co || x === lead).slice(0, 4).concat(L.filter(x => x.co && x !== lead).slice(0, 5));
   const leaders = cut(all), moreChip = all.length > leaders.length || wide ? `<button class="chip" data-a="ball">${wide ? "Fewer" : `+${all.length - leaders.length} more`}</button>` : "";
-  let h = `<h2>${s.title >= 4 ? `Deeds ${ibtn("deedhelp")}` : "The contract board"}</h2>${s.title >= 4 ? itxt("deedhelp", "A lord doesn't hire out for pay. These are your duties: outlaws and reavers in your lands, the pass, your liege's summons. They pay in renown, your people's love, your liege's favour and what you take from the beaten; outlaws and reavers carry the crown's bounty, and clearing them makes your lands richer. Your rents pay your army. What a job clears is what's left once the likely dead are replaced.") : ""}${s.title >= 4 ? `<p class="small muted" style="margin:0 0 4px">Each earns renown and your people's love.</p>` : ""}
+  let h = `<h2>${s.title >= 4 ? `Deeds ${ibtn("deedhelp")}` : "The contract board"}</h2>${s.title >= 4 ? itxt("deedhelp", "A lord doesn't hire out for pay. These are your duties: outlaws and reavers in your lands, the pass, your liege's summons. They pay in renown, your people's love, your liege's favour and what you take from the beaten; outlaws and reavers carry the crown's bounty, and clearing them makes your lands richer. Your rents pay your army. What a job clears is what's left once the likely dead are replaced. Only the men you send can fall; the rest can take other work this season.") : ""}
     `;
   // v2.8.2 (Renzio: cleaner before the playtest): who leads and who goes fold away under one line each; the jobs come first
   let lh = `<label class="lab">Who leads <span class="dim">(their men · cmd = command skill)</span></label><div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>
@@ -842,13 +844,12 @@ function contractBoard(s) {
   const G = [], BU = BL.used(s), AWAY = BL.awayCompanies ? BL.awayCompanies(s) : [];
   for (const c of F.slice().sort((a, b) => kindRank(a) - kindRank(b))) { if (!(c.men > 0)) continue; const fr = true; const g = grpOf(s, c); let e = G.find(x => x.g === g); if (!e) G.push(e = { g, cos: [], busy: [] }); (fr ? e.cos : e.busy).push(c); }
   const busyLine = c => `${fmt(c.men)} ${esc(kindName(c).toLowerCase())}${c.captain ? ` with ${esc(c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}` : ""}${AWAY.includes(c.id) ? " (away with a lord)" : BU.cos[c.id] ? "" : " (busy)"}`;
-  let mh = `<p class="tiny dim" style="margin:2px 0 0">Men you hold back stay free for other work this season.</p>` + G.map(e => { const B = BL.bands(s)[e.g];
+  let mh = G.map(e => { const B = BL.bands(s)[e.g];
     return `<div class="co"><div class="top"><b>${esc(cap1(grpName(s, e.g)))} <span class="small muted" style="font-weight:400">· ${fmt(e.cos.reduce((a, c) => a + c.men, 0))} free</span></b>${B ? `<span class="pill">${BL.bandLeft(s, e.g) > 0 ? `${BL.bandLeft(s, e.g)} season${BL.bandLeft(s, e.g) === 1 ? "" : "s"} left` : "last season"}</span>` : ""}</div>${(() => { const K = []; for (const c of e.cos) { let k = K.find(x => x.type === c.type); if (!k) K.push(k = { type: c.type, cos: [] }); k.cos.push(c); } return K; })().map(k => { const tot = k.cos.reduce((a, c) => a + c.men, 0), v = k.cos.reduce((a, c) => a + A.send[c.id], 0), st = Math.max(1, Math.round(tot / 40)), ids = k.cos.map(c => c.id).join(",");
       // v1.6.5 (Renzio): one slider per kind under each heading, not "Spearmen 1, 2, 3"; the men are shared out across that kind's companies
       return `<div class="hrow small" style="margin-top:4px"><span class="grow">${esc(kindName(k.cos[0]))}${k.cos.some(c => drilledFree(s, c)) ? ` <span class="dim">· drilled: short jobs only, -10%</span>` : ""}</span><b id="snd_${ids.replace(/,/g, "_")}">${fmt(v)} of ${fmt(tot)}</b></div><input type="range" data-send="${ids}" min="0" max="${tot}" step="${st}" value="${v}" style="width:100%" aria-label="${esc(kindName(k.cos[0]))} sent">`; }).join("")}</div>`; }).join("");
   mh += rosterRow(s);
   mh += `<div id="fchips">${fchips(s, A.send)}</div>`;
-  mh += `<p class="tiny dim" style="margin:4px 0 8px">The rest stay home and can take other work. Only the men you send can fall. Spears hold a charge, archers loose before the lines meet, horse runs down the beaten.</p>`;
   const nCo = A.on.length;
   h += fold("bd-lead", `<span>Led by <b>${esc(lead.name)}</b>${nCo ? ` <span class="dim">+ ${nCo} beside</span>` : ""}</span>`, lh, "bdfold");
   h += fold("bd-men", `<span>Who goes: <b id="sndtot">${fmt(men)} men</b></span>`, mh, "bdfold");
@@ -860,8 +861,9 @@ function contractBoard(s) {
     const why = dr || (lead.k === "you" ? BL.canLead(s, "contracts", { id: c.id }) : ""), n = BL.leadSlots(s, "contracts", { id: c.id });
     const stay = long ? dSent.reduce((a, id) => a + (+A.send[id] || 0), 0) : 0;   // v2.6.2: say how many really go
     const note = long && stay && !dr ? `<br><b style="color:var(--warn)">Only ${fmt(men - stay)} of ${fmt(men)} go: your drilled men can't take a long job this season.</b>` : "";
-    return `<div class="co"><div class="top"><b>${esc(c.name)}</b></div><p class="small muted" style="margin:2px 0 2px">${esc(c.desc)}${c.deed ? ` ${esc(BL.deedAlso(s, c))}` : ""}</p><p class="small" style="margin:0 0 6px">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())} · about ${fmt(c.est)} of them<br>${boardOdds(s, c, A)} <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold bounty + loot` : "loot only") : `${fmt(c.pay)} gold + loot`}</b>${c.hirer ? `<br><span class="tiny dim">${esc(BL.hirerLine(s, c))}</span>` : ""}<br><span class="small" data-jobf="${esc(c.id)}">${jobForecast(s, c, A)}</span></p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
-      <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${lead.k === "you" ? (n > 1 ? "both actions" : "one action") : "your actions stay free"}</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`; });   // v2.8.23: one line unless there's a reason it can't go
+    // v7.8.0: the job, how it looks, what it pays and what it's likely to cost. Where it is and why are under its name
+    return `<div class="co job">${fold("job-" + c.id, `<b>${esc(c.name)}</b>`, `<p class="small muted" style="margin:0 0 4px">${esc(c.desc)}${c.deed ? ` ${esc(BL.deedAlso(s, c))}` : ""}</p><p class="small muted" style="margin:0">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())}.${c.hirer ? ` ${esc(BL.hirerLine(s, c))}` : ""}</p>`, "row-fold")}<p class="small" style="margin:2px 0 8px">${boardOdds(s, c, A)} <span class="muted">${fmt(c.est)} of them ·</span> <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold` : "loot only") : `${fmt(c.pay)} gold`}</b><br><span class="small" data-jobf="${esc(c.id)}">${jobForecast(s, c, A)}</span></p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
+      <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why || lead.k !== "you" || n < 2 ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${n} actions</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`; });   // v2.8.23: one line unless there's a reason it can't go
   h += more("jobs", jobs, 4, 0);
   return h;
 }

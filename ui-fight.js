@@ -48,10 +48,10 @@ function eventWords(s, p) {
   return L ? `<p style="font-size:16px">${esc(L[0])}</p><ul class="lt-log">${L.slice(1).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : String(p.text || "").split(/\n\n+/).map(t => `<p style="font-size:16px">${esc(t)}</p>`).join("");
 }
 // v7.7.1: Bram hands it over, and it can have a name there and then, or not
-const swordAskBox = s => { const a = BL.swordAsk(s); return a ? `<label class="lab" for="swordask">Name it, if you like</label><input type="text" id="swordask" maxlength="28" placeholder="${esc(a)}" value="${esc(V.swordN || "")}" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn center" data-a="namesword" data-n="${esc(a)}"><b>Call it ${esc(a)}</b></button><p class="tiny dim" style="margin:2px 0 8px">Left blank, it has no name. You can give it one later on the Hero page.</p>` : ""; };
+const swordAskBox = s => { const a = BL.swordAsk(s); return a ? `<label class="lab" for="swordask">Name it, if you like</label><input ${NAMEBOX} id="swordask" maxlength="28" placeholder="${esc(a)}" value="${esc(V.swordN || "")}"><button class="btn center" data-a="namesword" data-n="${esc(a)}"><b>Call it ${esc(a)}</b></button><p class="tiny dim" style="margin:2px 0 8px">Left blank, it has no name. You can give it one later on the Hero page.</p>` : ""; };
 function pEvent(s, p) {
   return `${momentStrip(s, "ev")}<h2>${esc(p.title)}</h2>${/^ty_/.test(p.id) && p.result == null ? listsBoard(s) : ""}${p.id==="tbc_champ"&&p.result==null?trialFrieze(s.tbc?.stakes==="death"):""}${eventWords(s, p)}
-  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input type="text" id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}" autocomplete="off" autocapitalize="words" spellcheck="false"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}${swordAskBox(s)}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
+  ${p.result != null ? `<div class="card" style="border-color:#6d5a2a">${String(p.result || "").split(/\n\n+/).map((t, i) => `<p style="margin:${i ? "8px 0 0" : "0"}">${esc(t)}</p>`).join("")}</div>${s.wolf && s.wolf.unnamed ? `<label class="lab" for="beastname">Name your ${esc(BL.tameOf(s).one)}</label><input ${NAMEBOX} id="beastname" maxlength="24" placeholder="${esc(s.wolf.name)}"><p class="tiny dim" style="margin:2px 0 8px">Leave it blank for ${esc(s.wolf.name)}.</p>` : ""}${swordAskBox(s)}<button class="btn primary center" data-a="evcont"><b>Continue</b></button>`
     : p.choices.map(c => `<button class="btn ${c.ok ? "" : ""}" data-a="choose" data-i="${c.i}" ${c.ok ? "" : "disabled"}><b>${esc(c.t)}</b>${c.ok ? (c.hint ? `<span>${esc(c.hint)}</span>` : "") : `<span>${esc(c.why)}</span>`}</button>`).join("") + (p.choices.some(c => c.ok) ? "" : `<button class="btn center" data-a="skipscene"><b>There's nothing you can do</b></button>`)}`;
 }
 function hpBars(s, arm) {
@@ -223,7 +223,7 @@ function pFall(s, p) {
 function pMask(s) {
   if (V.mask == null) V.mask = "";
   return `<h2>A name for the night</h2><p class="muted">What will people call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>
-  <label class="lab" for="maskname">Name</label><input type="text" id="maskname" maxlength="28" placeholder="${esc(C.MASK_NAMES[0])}" value="${esc(V.mask)}">
+  <label class="lab" for="maskname">Name</label><input ${NAMEBOX} id="maskname" maxlength="28" placeholder="${esc(C.MASK_NAMES[0])}" value="${esc(V.mask)}">
   <div class="row" style="margin-top:6px">${C.MASK_NAMES.map(n => `<button class="chip" data-a="maskpick" data-w="${esc(n)}">${esc(n)}</button>`).join("")}</div>
   <p class="tiny dim">Each season you can choose one night deed, on top of your day. Your day action is your alibi. Too many nights in a row and you'll be exhausted.</p>
   <button class="btn primary center" data-a="maskdone"><b>Ride as ${esc(V.mask || C.MASK_NAMES[0])}</b></button>`;
@@ -257,8 +257,8 @@ function pHouse(s) {
   if (!V.banner) V.banner = Object.assign({}, s.company ? s.company.banner : BL.randomBanner(s));
   if (!V.houseDefault) V.houseDefault = C.HOUSE_NAMES[s.seed % C.HOUSE_NAMES.length];
   return `<h2>Found your house</h2><p class="muted">A lord needs a name the realm will remember.</p>
-  <label class="lab" for="hname">House name</label><input type="text" id="hname" maxlength="20" placeholder="${esc(V.houseDefault)}" value="${esc(V.house.name)}">
-  <label class="lab" for="hwords">Words</label><input type="text" id="hwords" maxlength="60" placeholder="${esc(C.WORDS_SUGGEST[0])}" value="${esc(V.house.words)}">
+  <label class="lab" for="hname">House name</label><input ${NAMEBOX} id="hname" maxlength="20" placeholder="${esc(V.houseDefault)}" value="${esc(V.house.name)}">
+  <label class="lab" for="hwords">Words</label><input ${NAMEBOX} id="hwords" maxlength="60" placeholder="${esc(C.WORDS_SUGGEST[0])}" value="${esc(V.house.words)}">
   <div class="row" style="margin-top:6px">${C.WORDS_SUGGEST.map(w => `<button class="chip" data-a="words" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
   <label class="lab">Sigil</label>${bannerEditor()}
   <button class="btn primary center" data-a="housedone"><b>Found House ${esc(V.house.name || V.houseDefault)}</b></button>`;

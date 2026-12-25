@@ -119,6 +119,22 @@ const I = {
   find: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
+// v7.8.0 (Renzio): iPhone kept offering his own name and card in every naming box. A search box is the one kind Safari never fills in for you
+const NAMEBOX = `type="search" class="namebox" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true"`;
+// v7.8.0: the five stores in the top bar, and the free errands on Home
+const gl = (d, x = "") => `<svg class="gl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
+const GLYPH = {
+  Gold: gl('<ellipse cx="12" cy="7" rx="7.5" ry="3.4"/><path d="M4.5 7v5c0 1.9 3.4 3.4 7.5 3.400s7.5-1.5 7.5-3.400V7M4.5 12v5c0 1.9 3.4 3.4 7.5 3.400s7.5-1.5 7.5-3.400v-5"/>'),
+  Food: gl('<path d="M12 21V8M12 8c-2.2-1.3-2.2-3.7 0-5.5 2.2 1.8 2.2 4.2 0 5.500zM12 13.500c-3.2.3-5-1.3-5-4.3 3 0 5 1.5 5 4.300zM12 13.500c3.2.3 5-1.3 5-4.3-3 0-5 1.5-5 4.300zM12 19c-3.2.3-5-1.3-5-4.3 3 0 5 1.5 5 4.300zM12 19c3.2.3 5-1.3 5-4.3-3 0-5 1.5-5 4.300z"/>'),
+  Men: gl('<path d="M5 20V11a7 7 0 0 1 14 0v9l-4-1.500V12H9v6.500zM12 4v8M9 12h6"/>'),
+  Health: gl('<path d="M12 20.500S3.5 15.4 3.5 9.300A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2.300c0 6.1-8.5 11.2-8.5 11.200z"/>'),
+  Mana: gl('<path d="M12 3s6.5 7 6.5 11.500a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3zM9 15a3 3 0 0 0 2.5 2.8"/>'),
+  Seal: gl('<circle cx="12" cy="9.5" r="6"/><circle cx="12" cy="9.5" r="2.3"/><path d="M8.5 14.500L7 21.500l5-2.5 5 2.5-1.5-7"/>'),
+  Recruit: gl('<path d="M3.5 20V11.500a5.5 5.5 0 0 1 11 0V20l-3-1.200V12.500h-5v6.300zM9 6.500v6M19 7v7M15.5 10.500h7"/>'),
+  Market: gl('<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>'),
+  Orders: gl('<path d="M7 4h11a2 2 0 0 1 2 2v1h-4M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6M7 4a2 2 0 0 1 2 2M8.5 11h6M8.5 15h6"/>'),
+  Dispatch: gl('<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>')
+};
 let bid = 0;
 /* v3.1.0 (Renzio: "redo the weapon arts, more realistic and cool, still 2D: the starfall weapons and named weapons"):
    one code-drawn weapon, flat 2D, hilt left and point right: a shaded blade with a fuller and a bright edge, a real guard,
@@ -428,7 +444,7 @@ function renderCreate() {
     <label class="lab">Where you start</label>
     <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `${placePic(R.town, 0)}<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
     <label class="lab" for="cname">Name</label>
-    <input type="text" id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <input ${NAMEBOX} id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}">
     <label class="lab">Born</label>
     <div class="seg"><button data-a="sex" data-v="m" class="${c.sex === "m" ? "on" : ""}">Male</button><button data-a="sex" data-v="f" class="${c.sex === "f" ? "on" : ""}">Female</button></div>
     <div class="row" style="margin-top:12px"><button class="btn center" data-a="randomlife"><b>Random</b></button><button class="btn primary center" data-a="begin" ${bg ? "" : "disabled"}><b>Begin</b></button></div>
@@ -558,22 +574,25 @@ function statsBlock(s) {
     ${s.origin ? `<div class="stat"><div class="k">The Hollow</div><div class="v" style="color:#cfc4ff">${fmt(BL.hollowUsed(s))}<small>/ ${fmt(BL.dominion(s))}</small></div></div>` : `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div>`}
     ${s.origin ? `<div class="stat"><div class="k">Renown</div><div class="v">${fmt(s.renown)}</div></div><div class="stat"><div class="k">Infamy</div><div class="v">${fmt(s.infamy)}</div></div>` : ""}
     ${prog}
-  </div>`;
+  </div>${(t => t ? `<div class="tierrow">${t}</div>` : "")(meterTiers(s, tier))}`;
 }
 /* v2.7.0 (Renzio, UI redesign; like A Dark Room's stores): gold, food, men, health and mana in the top bar on every page,
    amber or red when low; each opens where you'd deal with it */
 function hstrip(s) {
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = BL.wages(s) || 0, hp = Math.min(Math.round(s.hero.hp), BL.maxHp(s)), mh = BL.maxHp(s);
-  const cell = (k, v, cls, a) => `<button class="hs ${cls}" ${a} aria-label="${k} ${String(v).replace(/<[^>]+>/g, "")}"><span>${k}</span><b>${v}</b></button>`;
+  // v7.8.0 (Renzio: every screen read like a page of a book): a coin, an ear of wheat, a helm, a heart and a drop, not five words
+  const cell = (k, v, cls, a, full) => `<button class="hs ${cls}" ${a} aria-label="${k} ${full || String(v).replace(/<[^>]+>/g, "")}">${GLYPH[k]}<b>${v}</b></button>`, big = n => n >= 1e5 ? shortN(n) : fmt(n);
   const n5 = (men || s.title >= 1) && s.origin;   // v2.8.2: five cells get the smaller number size so "1,613 ▾" fits
-  return `<div class="wrap hstrip${n5 ? " n5" : ""}">${cell("Gold", fmt(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"')}${cell("Food", fmt(Math.floor(s.food)) + (men && fs <= 1 && !n5 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", fmt(men), "", 'data-a="tab" data-t="army"') : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
+  return `<div class="wrap hstrip${n5 ? " n5" : ""}">${cell("Gold", big(Math.floor(s.gold)), s.gold < wages ? "bad" : s.gold < wages * 2 ? "warn" : "gold", 'data-a="sheet" data-s="treasury"', fmt(Math.floor(s.gold)))}${cell("Food", big(Math.floor(s.food)) + (men && fs <= 1 && !n5 ? " ▾" : ""), men && fs < 1 ? "bad" : men && fs <= 1 ? "warn" : "", 'data-a="sheet" data-s="market"')}${men || s.title >= 1 ? cell("Men", big(men), "", 'data-a="tab" data-t="army"', fmt(men)) : ""}${cell("Health", `${hp}<small>/${mh}</small>`, hp < mh * 0.4 ? "bad" : s.hero.wounds ? "warn" : "", 'data-a="tab" data-t="hero"')}${s.origin ? cell("Mana", `${Math.round(s.hero.mana)}<small>/${BL.maxMana(s)}</small>`, "mana", 'data-a="tab" data-t="hero"') : ""}</div>`;
 }
 /* v2.2.0 (2.0 plan: fewer meters on screen; rule 8, tier chips for state): the people, your men and suspicion as one row of tier chips */
 function meterTiers(s, tier, cut) {   // cut (v7.0.0): Home leaves suspicion to the Night page while nobody has any
+  // v7.8.0: Home only says so when your people or your men have turned on you; the rest of the time it's in Your house
+  const low = cut === 1;
   const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
-  if (s.title >= 4 && BL.pop(s)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
-  if (s.title >= 1 && BL.pop(s) && BL.men(s)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
-  if (s.origin && (!s.title || s.suspicion >= 20 || s.crown && s.crown.revealed || cut !== 1)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", cut === 1 && c.length > 1 ? `${Math.round(s.suspicion)}%` : `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
+  if (s.title >= 4 && BL.pop(s) && (!low || s.pop.fav < 40)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
+  if (s.title >= 1 && BL.pop(s) && BL.men(s) && (!low || s.pop.bond <= -25)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
+  if (s.origin && (s.suspicion >= 20 || s.crown && s.crown.revealed || !low)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", cut === 1 && c.length > 1 ? `${Math.round(s.suspicion)}%` : `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
   return c.join("");
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
@@ -640,7 +659,7 @@ function chapLine(s, slim) {   // slim (v7.0.0): one line, for a season when oth
   const a = BL.chapPinned(s);
   const next = BL.chapWant && BL.chapWant(s) !== c.kind && ["climb", "land", "crown"].includes(c.kind) && BL.chapWant(s) !== "tide";   // v7.0.0: the card is the button; what a chapter's for is in the Chronicle
   if (slim && a && !next) return `<div class="card chapline slim" data-chap="${c.n}"><button data-a="tab" data-t="chron"><span class="hrow small"><span class="tiny dim">Chapter ${c.n}</span><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)} ›</span></span></button></div>`;
-  return `<div class="card chapline" data-chap="${c.n}"><button data-a="tab" data-t="chron"><span class="tiny dim">Chapter ${c.n} · ${esc(c.name)} ›</span>${a ? `<div class="hrow small" style="margin:4px 0 2px"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<span class="small" style="display:block;margin:4px 0 0">Every ambition of this chapter is done.</span>`}${next ? `<span class="small gold" style="display:block">The next chapter opens when this season ends.</span>` : ""}</button></div>`;
+  return `<div class="card chapline" data-chap="${c.n}"><button data-a="tab" data-t="chron">${a ? "" : `<span class="tiny dim">Chapter ${c.n} · ${esc(c.name)} ›</span>`}${a ? `<div class="hrow small" style="margin:2px 0"><b class="grow">${esc(a.name)}</b><span class="dim">${fmt(a.now)} / ${fmt(a.of)} ›</span></div>${rungChips(s, a) || bar(a.now, a.of, "var(--gold)")}` : `<span class="small" style="display:block;margin:4px 0 0">Every ambition of this chapter is done.</span>`}${next ? `<span class="small gold" style="display:block">The next chapter opens when this season ends.</span>` : ""}</button></div>`;
 }
 // v5.4.0: the small book with the lock. What the Chronicle says, and what happened, and who knows
 function bookCard(s) {
@@ -650,11 +669,12 @@ function bookCard(s) {
 function chapCard(s) {
   const P = s.chap; if (!P || !P.cur) return "";
   const c = P.cur, A = BL.chapAmbitions(s), pin = BL.chapPinned(s);
-  const amb = A.map((a, i) => `${a.own && !(A[i - 1] || {}).own ? `<p class="tiny dim" style="margin:8px 0 0">From your own life</p>` : !a.own && (A[i - 1] || {}).own ? `<p class="tiny dim" style="margin:10px 0 0">The chapter's</p>` : ""}<div class="amb" data-amb="${a.id}"><div class="hrow small" style="margin:8px 0 2px"><span class="grow">${a.done ? "✓ " : ""}${esc(a.name)}</span>${a.done ? `<span class="pill good">Done</span>` : pin && pin.id === a.id ? `<span class="pill">Chasing</span>` : `<button class="chip" data-a="chpin" data-id="${a.id}">Chase</button>`}</div>${a.done ? "" : `${bar(a.now, a.of, "var(--gold)")}<p class="tiny dim" style="margin:0">${fmt(a.now)} / ${fmt(a.of)}</p>`}</div>`).join("");
+  const amb = A.map((a, i) => `<div class="amb${a.done ? " done" : ""}" data-amb="${a.id}"><div class="hrow small"><span class="grow">${a.done ? "✓ " : ""}${esc(a.name)}</span>${a.done ? "" : a.of > 1 ? `<span class="dim">${fmt(a.now)} / ${fmt(a.of)}</span>` : ""}${a.done ? "" : pin && pin.id === a.id ? `<span class="pill">Chasing</span>` : `<button class="chip" data-a="chpin" data-id="${a.id}">Chase</button>`}</div>${a.done || a.of < 2 ? "" : bar(a.now, a.of, "var(--gold)")}</div>`).join("");
   const moments = (x) => { const L = BL.chapEntries(s, x).filter(e => e.big); return L.length ? L.slice(-8).map(e => `<p>${esc(e.t)}<small>${esc(e.d)}</small></p>`).join("") : `<p class="small muted">Nothing written down.</p>`; };
-  const past = P.list.slice().reverse().map(x => fold("chap-" + x.n, `<b>${x.n} · ${esc(x.title || x.name)}</b> <span class="dim small">${esc(BL.chapYears(s, x))}</span>`, `<p class="small" style="margin:0 0 6px">${esc(x.ruler ? `${x.ruler}: ` : "")}${esc(x.how)}.${x.got ? ` ${x.got} ambition${x.got === 1 ? "" : "s"} fulfilled.` : ""}${x.left && x.left.length ? ` Left undone: ${esc(x.left.slice(-3).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join("; "))}.` : ""}</p><div class="chron">${moments(x)}</div>`)).join("");
-  return `<div class="card"><p class="tiny dim" style="margin:0">${esc(c.ruler || s.hero.name)} · Chapter ${c.n} · ${esc(BL.chapYears(s, c))}${C.BEATS && C.BEATS[c.kind] ? ` · scene ${Math.min(c.beats || 0, C.BEATS[c.kind].length)} of ${C.BEATS[c.kind].length}` : ""}</p><h2 style="margin:2px 0 4px">${esc(c.name)}</h2><p class="small muted" style="margin:0">${esc(C.CHAPTERS[c.kind].goal)} Fulfil an ambition for +5 renown.</p>${amb}</div>
-    ${past ? `<div class="card"><h2>Earlier chapters</h2>${past}</div>` : ""}`;
+  const past = P.list.slice().reverse().map(x => fold("chap-" + x.n, `<b>${x.n} · ${esc(x.title || x.name)}</b> <span class="dim small">${esc(BL.chapYears(s, x))}</span>`, `<p class="small" style="margin:0 0 6px">${esc(x.ruler ? `${x.ruler}: ` : "")}${esc(x.how)}.${x.got ? ` ${x.got} ambition${x.got === 1 ? "" : "s"} fulfilled.` : ""}${x.left && x.left.length ? ` Left undone: ${esc(x.left.slice(-3).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join("; "))}.` : ""}</p><div class="chron">${moments(x)}</div>`));
+  // v7.8.0: the chapter, and what you're after. Its years, its scenes and when it ends are behind the "i"
+  return `<div class="card"><h2>${esc(c.name)} <span class="pill">${c.n}</span> ${ibtn("i-chap")}</h2>${itxt("i-chap", `Chapter ${c.n}, ${esc(BL.chapYears(s, c))}${C.BEATS && C.BEATS[c.kind] ? `. Scene ${Math.min(c.beats || 0, C.BEATS[c.kind].length)} of ${C.BEATS[c.kind].length}` : ""}. ${esc(C.CHAPTERS[c.kind].goal)} Fulfil an ambition for +5 renown. The one you chase is the one your advisers talk about.`)}${amb}</div>
+    ${past.length ? `<div class="card"><h2>Earlier chapters</h2>${more("chaps", past, 3)}</div>` : ""}`;
 }
 const actName = id => { const a = BL.actions(S).find(x => x.id === id); return a ? a.name : ({ contracts: "A contract", rideout: "Rode out to the fallen", trouble: "Trouble", siege_storm: "Stormed the walls", siege_night: "Sent the dead over the walls", siege_lift: "Lifted the siege", siege_supply: "Changed supply", siege_burn: "Burned supplies", siege_seize: "Seized supplies", siege_starve: "The siege goes on", drill: "Drill" }[id] || id); };
 /* v0.6.6: your actions sit in groups that open as pop-ups (Renzio asked) */
@@ -736,7 +756,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
 const barLine = K => K.next ? `At current funds · ${fmt(K.next)} recruits · ${fmt(K.cost)} gold` : K.room ? "Idle · check local limits and gold." : "Idle: your household is full.";
 // v1.8.1: death knights pop-up: the list, or one knight's card
-const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input type="text" id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
+const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input ${NAMEBOX} id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
 /* v0.6.6: sections inside a tab. One part at a time, picked from a row of pills. */
 function sections(s, tab, list) {
   const L = list.filter(x => x[2] && x[2].trim()); if (L.length <= 1) return L.map(x => x[2]).join("");
@@ -1271,7 +1291,8 @@ function handle(a, d, el) {
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;
     case "words": V.house.words = d.w; rerender(true); return;
     // v0.2a: the realm
-    case "lens": V.lens=d.k;rerender(true);return;
+    case "lens": V.lens=d.k;V.lensMenu=0;rerender(true);return;
+    case "lensmenu": V.lensMenu=V.lensMenu?0:1;rerender(true);return;
     case "place": { V.placeBack = V.sheet && V.sheet !== "place" && V.sheet !== "which" ? V.sheet : null; V.placeId = BL.markPlace(d.id); V.sheet = "place"; SFX.click(); rerender(); return; }   // v7.0.0: a wild place, or what happened at a keep
     case "stand": V.standAt = V.standAt === d.id ? null : d.id; SFX.click(); rerender(true); return;   // v7.0.0
     case "which": V.which = d.ids; V.sheet = "which"; SFX.click(); rerender(); return;
