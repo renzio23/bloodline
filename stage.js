@@ -37,7 +37,8 @@ function open(s, el) {
     <p class="st-cap" aria-live="${live || el.dataset.auto ? "polite" : "off"}"></p>${motion && !(live && !X.P.T.length) ? `<div class="st-bar"><button class="btn st-b" data-a="stplay" aria-label="Pause"></button><button class="btn st-b" data-a="stspeed" aria-label="How fast: ${speed} times">${speed}×</button><button class="btn st-b" data-a="stskip" aria-label="Skip to the end">${ic("M5 5l8 7-8 7zM18 5v14")}</button></div>` : ""}`;
   m.cv = [...el.querySelectorAll(".st-pic>canvas")]; const r = Math.min(P.level() === 1 ? 1 : 2, G.devicePixelRatio || 1); for (const c of m.cv) { c.width = Math.round((c.clientWidth || W) * r); c.height = Math.round(c.width * 2 / 3); }
   const from = X.P.T.length > 1 && !X.P.res ? X.P.T[X.P.T.length - 2] : X.P.res && X.P.T.length > 1 ? X.P.T[X.P.T.length - 2] : 0;
-  if (!motion) m.t = X.P.dur; else if (live) m.t = clamp(m.t, X.P.T.length ? from : X.P.dur * 0.9, X.P.dur); else if (m.live && !m.seen) m.t = clamp(m.t, from, X.P.dur); else if (el.dataset.auto && !m.seen) m.t = m.t || 0; else m.t = X.P.dur;
+  const old2 = live && motion && old && old.live && !old.D.res && R.army && m.E ? [old, m.t] : null; if (!motion) m.t = X.P.dur; else if (live) m.t = clamp(m.t, X.P.T.length ? from : X.P.dur * 0.9, X.P.dur); else if (m.live && !m.seen) m.t = clamp(m.t, from, X.P.dur); else if (el.dataset.auto && !m.seen) m.t = m.t || 0; else m.t = X.P.dur;
+  if (old2 && (old.D.tY !== X.D.tY || old.D.tT !== X.D.tT || old.D.open !== X.D.open)) try { R.army.clothe(X.P, m.E); R.army.move(old2[0], X.P, old2[1], m.t); } catch (e) { X.P.mo = null; }   // v7.6.1: they walk from one formation to the other. It waits for you to be looking
   m.play = motion && m.t < X.P.dur - 0.01; m.t0 = performance.now(); if (m.play) for (const q of waits(el)) q.classList.add("wait"); else { show(el); m.seen = !live; }
   if (!ready && P.need) P.need(FILES).then(() => { ready = 1; go(); }, () => { St.bad = 1; if (G.__BL_UI && G.__BL_UI.render) G.__BL_UI.render(); }); words(m); return true;
 }
@@ -53,7 +54,7 @@ function tick(now) {
        if (w > 1.2 && !m.lite) { m.lite = w > 3 ? 2 : 1; m.E.slim = m.lite; smaller(m); } }   // how long each soldier takes to paint says what this phone can do, before the first step is taken
     if (m.play && (!painted || !set) && now - m.t0 < 2600) { if (!m.drawn && set) frame(m, null, null); continue; }   // the ground first, but it's never a long wait
     if (m.play) { m.t += dt * speed; if (m.t >= m.pl.dur) { m.t = m.pl.dur; end(m); } }
-    const idle = !m.play; m.c = (m.c || 0) + (m.play ? dt * speed : motion && m.X.live && !m.hold ? dt : 0); if (idle && m.drawn === bg && m.dw === wall && !(motion && m.X.live && !m.hold)) continue; if (idle && m.X.live && now - (m.fr || 0) < 45) continue;   // held: a slower beat is enough
+    const mo = m.pl.mo; if (mo) { mo.t += dt / 1.8; if (mo.t >= 1) m.pl.mo = null; else mo.k = mo.t * mo.t * (3 - 2 * mo.t); } const idle = !m.play; m.c = (m.c || 0) + (m.play ? dt * speed : motion && m.X.live && !m.hold ? dt : 0); if (idle && m.drawn === bg && m.dw === wall && !(motion && m.X.live && !m.hold)) continue; if (idle && m.X.live && !mo && now - (m.fr || 0) < 45) continue;   // held: a slower beat is enough
     const gap = now - (m.fr || now); m.fr = now; frame(m, bg, wall); if (m.play) pace(m, gap); words(m);
   }
   if (more) raf = G.requestAnimationFrame(tick);

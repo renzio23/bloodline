@@ -180,7 +180,7 @@ function pBattle(s, b) {
     <button class="btn primary center stay" data-a="bcont"><b>Continue</b></button>`;
   } else {
     const pos = Math.max(2, Math.min(98, 50 + b.mom * 16));
-    // v7.0.0: the orders lie on the near ground of the field itself. The words, the count and the armies are below, for whoever wants them
+    // v7.6.1 (Zio): the orders start under the picture, never over your own front rank. The words, the count and the armies are below, for whoever wants them
     const log = `<div class="log">${b.log.slice(-3).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>`, orders = `<div class="orders" role="group" aria-label="${esc(["", "The opening", "The turning point", "The decision"][b.round])}: your orders">${BL.roundChoices(s).map(c => `<button class="btn ${c.id === "summon" || c.id === "wraiths" ? "hollow" : c.id === "firestorm" ? "fire" : ""}" data-a="bround" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}</div>`, F = field(s, b), staged = window.BLS.on(), open = V.sumOpen === "battle";
     h += (staged ? `<div class="${open ? "" : "onfield"}">${F}${open ? summonPanel(s, "battle") : orders}</div>` : F) + `<div class="barrow"><span>They're winning</span><b>${["", "The opening", "The turning point", "The decision"][b.round]}</b><span>You're winning</span></div><div class="momentum st-after"><i style="left:calc(${pos}% - 2px)"></i></div>
     <p class="small muted" style="margin:0">Your ${esc(C.TACTICS[b.tYou].name.toLowerCase())} against ${b.known || b.round > 1 ? `their ${esc(C.TACTICS[b.tThem].name.toLowerCase())}` : "an unknown formation"}.</p>
