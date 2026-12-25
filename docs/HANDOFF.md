@@ -2,6 +2,14 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.6.1 • Battles show the plan (released 25 Dec 2026, `62fd31d`)
+Renzio, from his iPhone: his formation didn't show, a scout's report didn't show, men stood on the cliffs, pale stripes crossed the gorge, and the order buttons hid his front rank. Only the picture changed.
+- **Formations are a layer over the film.** The script (who marches, meets, breaks, and the men in each body) is as it was. `F.FORMS` says what pieces each formation is made of (whose, how wide, how far forward, how its front bends, or a ring); `F.form` fits each piece to its number of men and gives everybody a place, and `P.step` is how far a man stands from where the script has him. It's kept on the march and in the line, and let go by whoever rides off, steps out to shoot or runs.
+- **They walk.** Before the battle every choice makes a new picture; `A.move` (art-army.js) starts each man where he was and walks him to his new place in 1.8 seconds. The same when the scouts report. Motion off: no walk.
+- **The floor.** `F.floor` has the numbers art-ground.js cuts a gorge and a wood by, and `P.fit` is the last word on where anybody stands.
+- **Also:** a second quick tap on another captain was swallowed by the zoom guard (ui.js); it's a tap again, and still no zoom.
+- In a marsh men still stand in the shallow water, as before: that's what fighting in a marsh is.
+
 ## v7.6.0 • A chair for one of the family (released 25 Dec 2026, `11a435b`, with 7.0.1 and 7.5.0)
 - **Someone from a noble family**: a fold when you choose a councillor. Regions, a drop-down for each house, then everybody they could send: "Second son of Lord Talbrook", age, skill, wages, what's known of them. Houses that won't send anyone say why.
 - **What it's worth**: +10 with the family, and a sworn lord keeps faith while one of theirs is with you. Sending them home is −15, and the button says so. A second chair for one house offends the proud and ambitious (−5 each, said first).
