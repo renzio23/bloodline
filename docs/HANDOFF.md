@@ -2,6 +2,17 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.7.0 • The war table (built 25 Dec 2026, not released)
+Renzio asked for battles like a historian's map: flat pieces seen from straight above, no little soldiers, no tilted view. He approved the look at the Cinder Gorge, then it was built for every battle. Orders, odds, losses and saves are 7.6.1's.
+- **The script is the same.** `film.js` still says where every body of men is and when. Each body is now one piece; `art-war.js` works out the whole battle's places once (`T.plan`: they press, turn with the line, overlap a little, and keep off cliffs, water and woods), and `T.at` reads any moment.
+- **The pieces** (`art-table.js`): a cross for foot (thick for the well armed), a stroke for horse, a dot for bows, signs for beasts and each kind of dead. The number a piece stands for is in the corner. Cracks as men fall; a broken piece spins off.
+- **The ground** (`art-map.js`): eight kinds from overhead, each province's own earth, four seasons, walls. A soft one shows in about half a second and sharpens by itself.
+- **Leaders**: crests on their pieces, a tap for one plaque, their pieces lit and the rest dimmed. Great moments say themselves, one at a time (`mom` in `T.plan`), never over the fighting, never something the player couldn't know.
+- **Colour**: one a side from its banner; the enemy changes to another of its own colours when the two look alike to anybody's eyes (`T.colours`).
+- **Speed**: pieces are painted once and kept already turned (`T.turned`), and a slow phone gets moving pieces less sharp (`soften`, `pace` in `stage.js`).
+- **Gone:** `art-field.js`, `art-men.js`, `art-army.js`, `art-coats.js`.
+- **A ruler is tall** (Renzio, 25 Dec): `C.TALL`, `BL.bornTall`, `BL.liftRuler` (`builds.js`). Once for an old save (`s.tall`), never shorter, only for show.
+
 ## v7.6.1 • Battles show the plan (released 25 Dec 2026, `62fd31d`)
 Renzio, from his iPhone: his formation didn't show, a scout's report didn't show, men stood on the cliffs, pale stripes crossed the gorge, and the order buttons hid his front rank. Only the picture changed.
 - **Formations are a layer over the film.** The script (who marches, meets, breaks, and the men in each body) is as it was. `F.FORMS` says what pieces each formation is made of (whose, how wide, how far forward, how its front bends, or a ring); `F.form` fits each piece to its number of men and gives everybody a place, and `P.step` is how far a man stands from where the script has him. It's kept on the march and in the line, and let go by whoever rides off, steps out to shoot or runs.
