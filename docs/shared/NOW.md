@@ -13,13 +13,13 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.6 polish round** (the director's review of `dfcd498`, 25 Dec; still 7.6.0, release nothing, don't start 7.7). The design is approved: +10, the floor of 30 and the costs stay. Then the FULL gate: every phone test, `talecheck`, `courtsim 40`.
-- [x] 4 a huge army stays huge (`host` and `P.warp` in film.js, `b.wd`/`b.dp`), 5 captains told apart (`F.capLook`, `captain` in art-powers.js), 6 fire and the Wraith Host in the words (`F.powerCaps`). Tests in `tests/field.js`.
-- [x] 1 the council chooser: three tabs, "Best for this job", one region at a time, a page a person (ui-court.js, `tests/kinseats.js`); 7 a Pillar and a councillor of one family are two places (`chairs.js`)
-- [x] 2 comfort check of every other screen at 360 and 390: Home (6 to 7% shorter, 12% fewer words, every button kept), Send a lord (3 screens to 1.2), the Pillars' candidates (a row each, buttons on their page), the Mind, drill, the night's halls, sworn lords, family (`tests/comfort.js`)
-- [ ] the FULL gate on the final code, then the one-file build, pictures and report
-- [x] 3 no pinch or double-tap zoom (`:where(*){touch-action}` in index.html, the gesture stopped at the top of ui.js; `tests/nozoom.js`)
-- [x] 8 House Wace's colours, 9 House Mire's symbol (content.js)
+**7.6.0 is finished, with the director's polish round in it; it waits for Renzio.** He plays it, then says what goes out. Nothing goes live without his "push it" for that exact version, and 7.7 (portraits) isn't started. Nobody independent has reviewed 7.0.1, 7.5.0 or 7.6.0, and none has been on a real iPhone.
+The nine points, all done:
+- 1 the chooser: three tabs, "Best for this job", one region at a time, a page a person (ui-court.js, `tests/kinseats.js`); 7 a Pillar and a councillor of one family are two places (`chairs.js`)
+- 2 the busy screens at 360 and 390 (`tests/comfort.js`): Send a lord 3 screens to 1.2, the Pillars' candidates a row each with their buttons on their page, the night's halls folded, Home 6% shorter with 12% fewer words and every button kept
+- 3 no pinch or double-tap zoom (index.html, the top of ui.js; `tests/nozoom.js`, and `tests/forge.js` which used to ask for the opposite)
+- 4 a huge army stays huge (`host`, `P.warp` in film.js), 5 captains told apart (`F.capLook`), 6 fire and the Wraith Host in the words (`F.powerCaps`): `tests/field.js`
+- 8 House Wace's colours, 9 House Mire's symbol (content.js)
 
 **7.6.0, a council chair for one of a noble family, is built** (Renzio, 25 Dec: "go for it"; `chairs.js`, `tests/chairs.js`, `tests/kinseats.js`). It sits on top of 7.5.0, so releasing 7.6.0 releases 7.0.1 and 7.5.0 with it. Next: Renzio plays it and says which version goes out. Then portraits, 7.7. Nobody independent has reviewed 7.0.1, 7.5.0 or 7.6.0.
 
@@ -40,6 +40,7 @@ New lives never go in `saves/`: `lent`, `steel`, `shade`, `service`, `hierarch` 
 **Trap:** `fuzz` can end with "0 errors" while an error inside a scene's choice was caught and only printed. Search the log for `Error` too (`tools/gate.sh` does).
 
 ## Last tests (25 Dec 2026)
+- **7.6.0 with the polish round, full gate with `talecheck` at `cfc3139`**: 35 phone suites (four needed a look: `intrigue` and `forge` followed the new way, `roster` was 10 px too tall and is mended, `painter`'s speed check still fails on this machine: the wedding and crowning pictures take a step of 93 to 103 ms where 50 is the most allowed, but 7.0.1 and 7.5.0, which passed it at their own gates, measure the same here side by side, so the machine is slower and the game isn't; run `painter` again on the next one), 58 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (16 lives and 66 old saves, 0 finds), `talecheck 3`: 0 errors. After it only layout changed (the battle line's rows, two headings in the chooser), with `roster`, `siege`, `kinseats` and `comfort` run again. `courtsim 40`: 28 kings, 5.4 seats filled, 31 grants with noble relatives; 26, 5.2 and 36 without (`NOKIN=1`), so they don't tip the balance. No pacing sim: nothing here moves it.
 - **7.6.0**: 58 rule tests (one, `closeout`, found a refused land grant writing something down; mended and run again), 12 phone suites (ui, court, politics, realm, intrigue, depth, dynasty, estate, legacy, polish, length, kinseats), 164 fuzz lives, 66 old saves played on, `truthcheck` on 21 lives and 66 old saves: 0 faults. With the bot asking no families (`NOKIN=1`), two lives compared season by season differ from 7.5.0 only in a background line and a stranger's first name. Not run: the other 21 phone suites, `talecheck`, `courtsim`.
 - **7.5.0, everything in the gate** (32 phone suites, `truthcheck` 16 lives and 66 old saves, his king, and `talecheck 3` at `72e534f`; 57 rule tests, 480 fuzz lives and 66 old saves one step earlier at `8fb6804`, which differs only in how fire is painted on a slow phone): 0 failed, 0 errors, 0 finds. 17 lives play exactly as in 7.0.1 (`IGNORE=there,arts,bk,coats node tools/samecheck.js`). `tests/upgrade.js` from the live 7.0.0: save kept, opens offline; `oldopen`: 66 saves written by 7.5 open in 7.0.0. Slowed four times at 390 px, average pictures a second: 37 to 46 in every kind of battle, 100,000 a side 44, the greatest fire 39 (about 20 for its first two seconds). No graphics chip here, so a real phone should do better; not tried on one.
 - **7.0.1, full gate with `talecheck` at `b4d9566`** (the code is final there; only notes after it): 31 phone suites, 55 rule tests, 480 fuzz lives, 66 old saves, `truthcheck` (16 lives and 66 old saves, 0 finds), `talecheck 3`: 0 failed, 0 errors. `tests/repairs.js` 16.
