@@ -16,5 +16,5 @@ echo "caught errors in fuzz: $(cat /tmp/gf1.log /tmp/gf2.log | grep -c Error)"
 node tools/play.js saves saves 2>&1 | tail -n1
 # v7.0.0: does the realm agree with itself? People, blades, offices and what two pages say, every season
 node tools/truthcheck.js 8 160 > /tmp/gt1.log 2>&1 & LORD=1 FROM=50 node tools/truthcheck.js 8 160 > /tmp/gt2.log 2>&1 & SAVES=saves node tools/truthcheck.js 66 8 > /tmp/gt3.log 2>&1 & wait; tail -qn1 /tmp/gt1.log /tmp/gt2.log /tmp/gt3.log
-[ "$1" = "talecheck" ] && node tools/talecheck.js 3 2>&1 | tail -n1
+if [ "$1" = "talecheck" ]; then for i in 0 1 2; do FROM=$i node tools/talecheck.js 1 > /tmp/gc$i.log 2>&1 & done; wait; tail -qn1 /tmp/gc0.log /tmp/gc1.log /tmp/gc2.log; fi   # v7.8.0: the same three sets of lives as talecheck 3, side by side
 echo "gate done"
