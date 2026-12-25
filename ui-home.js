@@ -21,18 +21,17 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
-    rep = `<div class="card log${seasonBusy(s) ? " sofar" : ""}"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `This season so far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
-    if (seasonBusy(s)) { h += rep; rep = ""; }   // this season's lines stay with the season; last season's go under it
+    rep = `<div class="card log${seasonBusy(s) ? " sofar" : ""}"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `So far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
   }
   // free actions: small tiles, no words beyond the name
-  const free = [];
-  if(!urgent&&(letter||s.seals?.history.length))free.push(`<button class="btn center gold" data-a="sheet" data-s="seal" aria-label="Privy seal and dispatches"><b>Seal</b></button>`);
+  const free = [], fb = (k, attr, cls = "") => free.push(`<button class="btn center${cls}" ${attr}>${GLYPH[k]}<b>${k}</b></button>`);
+  if(!urgent&&(letter||s.seals?.history.length))fb("Seal", 'data-a="sheet" data-s="seal" aria-label="Privy seal and dispatches"', " gold");
   if (BL.canFound(s)) h += `<button class="btn primary" data-a="sheet" data-s="found"><b>Found your company</b><span>15 gold. Choose a name and a banner.</span></button>`;
   // v2.2.0: the free actions are one row of buttons, not a card (Home was 2.4 screens)
-  if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="recruit"><b>Recruit</b></button>`);
-  free.push(`<button class="btn center" data-a="sheet" data-s="market"><b>Market</b></button>`);
-  if (s.title >= 1) free.push(`<button class="btn center" data-a="sheet" data-s="orders"><b>Orders</b></button>`);
-  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length && !/data-a="sendopen"/.test(lands)) free.push(`<button class="btn center" data-a="sendopen"><b>Dispatch</b></button>`);
+  if (s.title >= 1) fb("Recruit", 'data-a="sheet" data-s="recruit"');
+  fb("Market", 'data-a="sheet" data-s="market"');
+  if (s.title >= 1) fb("Orders", 'data-a="sheet" data-s="orders"');
+  if (BL.sworn(s).length && s.realm.campaigns.length < BL.sworn(s).length && !/data-a="sendopen"/.test(lands)) fb("Dispatch", 'data-a="sendopen"');
   h += `<div class="freerow" aria-label="Free: doesn't use your season">${free.join("")}</div>`;
   h += tierLine(s);   // v2.7.0: health and mana moved to the top bar; the tier chips stay here in one line
   // main action
@@ -45,12 +44,12 @@ function tabHome(s) {
 /* v7.0.0: where you live tonight. The room is a button (who's in, and the evening), and so is the chest. BLF.home says what's in the picture */
 const homeFacts = (s, where) => BLF.home(s, BLA.colour(s), where);
 function homeSays(s, f) {   // one line under the name: grief first, then who's waiting, then how it stands
-  const D = BLF.grief(s), n = BL.hearth && BL.hearth(s) ? BL.callers(s).length : 0; if (D && D.ago < 2) return `${D.n.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0]} died ${D.ago ? "last season" : "this season"}`; if (n) return n === 1 ? "Somebody's waiting for a word" : `${n} people are waiting for a word`; if (f.k === "road") return ""; if (f.dark) return "They keep the shutters closed"; return BL.hearth && BL.hearth(s) && !BL.eveningWhy(s) ? "The evening's free" : cap1(BLF.COMFORT[f.w]);
+  const D = BLF.grief(s), n = BL.hearth && BL.hearth(s) ? BL.callers(s).length : 0; if (D && D.ago < 2) return `${D.n.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0]} died ${D.ago ? "last season" : "this season"}`; return n ? n === 1 ? "Somebody's waiting" : `${n} are waiting` : "";   // v7.8.0: nobody waiting, nothing said: the picture says how it stands
 }
 const roomPic = (s, f, name) => PT.slot("home", f, { w: 390, h: 162, alt: woodcut(s, s.title >= 4 ? BL.seatOf(s) : null), label: `${name}: ${BLF.COMFORT[f.w]}, ${C.SEASONS[f.se].toLowerCase()} outside${f.m ? ", and in mourning" : ""}` });
 function homeView(s, low) {
   let f; try { f = homeFacts(s); } catch (e) { console.error(e); return ""; } const nm = BLF.homeName(s, f), H = BL.hearth && BL.hearth(s), n = (BL.chest ? BL.chest(s) : []).length;
-  return `<div class="room${low ? " low" : ""}">${roomPic(s, f, nm)}<button class="room-in" data-a="sheet" data-s="${H ? "hearth" : "chest"}"><b>${esc(nm)}</b><span>${esc(homeSays(s, f))}</span></button><button class="room-chest" data-a="sheet" data-s="chest" aria-label="The chest${n ? `, with ${n} thing${n === 1 ? "" : "s"} in it` : ""}"></button></div>`;
+  return `<div class="room${low ? " low" : ""}">${roomPic(s, f, nm)}<button class="room-in" data-a="sheet" data-s="${H ? "hearth" : "chest"}"><b>${esc(cap1(nm))}</b><span>${esc(homeSays(s, f))}</span></button><button class="room-chest" data-a="sheet" data-s="chest" aria-label="The chest${n ? `, with ${n} thing${n === 1 ? "" : "s"} in it` : ""}"></button></div>`;
 }
 /* the chest, open. A tap on a thing says whose it was */
 function sheetChest(s) {
@@ -113,13 +112,14 @@ function nextBar(s) {
   // v2.7.0 (Renzio, UI redesign): pinned above the tabs on every page; dots for the actions you have left
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
   const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s), all = BL.heroSlots ? BL.heroSlots(s) : left;
-  const coTxt = !co ? "" : !freeN ? "" : U.co ? (s.orders.idlework && !s.siege && s.title < 4 ? "Your free companies hire out." : "") : s.siege ? "The siege goes on without orders." : s.title >= 4 ? "Your companies rest at home." : s.orders.idlework ? "Your company hires out." : "Your company sits idle.";
-  const night = BL.nightOpen(s) && s.night.plan ? ` Tonight: ${s.night.plan.name}.` : "";
+  // v7.8.0 (Renzio): the dots already say what's left, so words only when something would go wrong or somebody rides tonight
+  const coTxt = !co || !freeN || U.co ? "" : s.siege ? "The siege has no orders" : s.title >= 4 || s.orders.idlework ? "" : "Your company sits idle";
+  const night = BL.nightOpen(s) && s.night.plan ? `Tonight: ${s.night.plan.name}` : "";
   const dots = all > 0 && all <= 10 ? `<i class="dots" aria-hidden="true">${Array.from({ length: all }, (_, k) => `<i class="${k < left ? "" : "u"}"></i>`).join("")}</i>` : "";
-  const sub = `${left ? `${left === 1 ? "1 action" : left + " actions"} left. ` : ""}${coTxt}${night}`.trim() || "Everything's done for this season.";
+  const sub = coTxt || night, say = `${left ? `${left === 1 ? "1 action" : left + " actions"} left` : "No actions left"}${sub ? `. ${sub}` : ""}`;
   // v2.7.2: with the pact, a Night button sits beside it on Home (and Day on the Night page); Next season becomes Dawn at night
   const nb = V.tab === "home" && hasNight(s) ? (V.night ? `<button class="btn dn" data-a="dayview" aria-label="Back to the day">☀<span>Day</span></button>` : `<button class="btn dn" data-a="nightview" aria-label="Nightfall">☾<span>Night</span></button>`) : "";
-  return `<div class="nextdock"><div class="wrap">${nb}<button class="btn primary next${V.night && V.tab === "home" ? " dawn" : ""}" data-a="endturn"><b>${V.night && V.tab === "home" ? "Dawn →" : "Next season →"}</b><span>${dots}${esc(sub)}</span></button></div></div>`;
+  return `<div class="nextdock"><div class="wrap">${nb}<button class="btn primary next${V.night && V.tab === "home" ? " dawn" : ""}" data-a="endturn" aria-label="${V.night && V.tab === "home" ? "Dawn" : "Next season"}. ${esc(say)}"><b>${V.night && V.tab === "home" ? "Dawn →" : "Next season →"}</b><span>${dots}${esc(sub)}</span></button></div></div>`;
 }
 function deedRes(title, fn) {
   cresSnap(S, title, "deed"); const t = fn();
@@ -160,7 +160,7 @@ function actGroups(list, tile, detail) {
   const groups = ACT_GROUPS.map(([k, n, ids]) => [k, n, list.filter(a => ids.includes(a.id))]).filter(g => g[2].length);
   // anything ungrouped (siege orders) stays on the page; the groups open as pop-ups
   return (other.length ? `<div class="tiles">${other.map(tile).join("")}</div>${detail(other)}` : "") + `<div class="tiles t2">${groups.map(([k, n, acts]) => { const ok = acts.filter(a => a.ok).length;
-    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b><i class="dim">${ok === acts.length ? ok : `${ok} of ${acts.length}`} ready</i></button>`; }).join("")}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">') + (() => { const L = [landTile(S), wordTile(S), listsTile(S), sqTile(S)].filter(Boolean); return !L.length ? "" : `<div class="tiles own" style="grid-template-columns:repeat(${L.length === 4 ? 2 : L.length},minmax(0,1fr))">${L.join("")}</div>`; })();   // v6.0.0: yours, side by side
+    return `<button class="tile grpt${ok ? "" : " no"}" data-a="grp" data-k="${k}"><b>${esc(n)}</b>${ok ? "" : '<i class="dim">nothing now</i>'}</button>`; }).join("")}</div>`.replace('<div class="tiles t2">', '<div class="tiles rows">') + (() => { const L = [landTile(S), wordTile(S), listsTile(S), sqTile(S)].filter(Boolean); return !L.length ? "" : `<div class="tiles own" style="grid-template-columns:repeat(${L.length === 4 ? 2 : L.length},minmax(0,1fr))">${L.join("")}</div>`; })();   // v6.0.0: yours, side by side
 }
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
@@ -179,28 +179,26 @@ function seasonCard(s) {
   const left = BL.slotsLeft(s), F = BL.freeCos(s), FS = BL.freeCos(s, true), nDr = FS.length - F.length, all = s.companies.filter(c => c.men > 0).length;
   const mineDone = (U.ids && U.ids.length ? U.ids : [U.hero, U.hero2].filter(Boolean)).map(actName).join(", ");
   // v1.5.9 (Renzio): actions grow with your options: 1 training action per 2 trainings, 1 venture action per 3 ventures
-  const CP = BL.caps ? BL.caps(s) : { t: 1, v: 1 }, poolTxt = "";   // v1.6.6: one pooled total now; the action count already shows it
-  const youPill = !U.h ? `<span class="pill">${BL.heroSlots ? BL.heroSlots(s) : 2} actions${poolTxt}</span>` : `<span class="pill good" style="white-space:normal">Done: ${esc(mineDone)}</span>`;   // v7.6.0: how many are left is by Next season, on every page
   const jobs = [...new Set(Object.values(U.cos || {}))].map(actName).join(", ");
   const coPill = (jobs ? `<span class="pill good" style="white-space:normal">Done: ${esc(jobs)}</span> ` : "") + (F.length || nDr ? `<span class="pill" style="white-space:normal">${all > 1 ? `${F.length} of ${all} free` : F.length ? "free" : ""}${nDr ? `${F.length ? ", " : ""}${all > 1 ? `${nDr} drilled` : "drilled"} (short jobs only)` : ""}</span>` : "");   // v1.8.37
-  let h = `<div class="card" data-keep="1"><h2>${s.siege ? "Field orders" : "Your season"} ${ibtn("seasonhelp")}</h2>
-    ${itxt("seasonhelp", "You earn actions from your options and spend them in any mix; each company does one job. Every rule of the season is in the Codex (Chronicle tab).")}
-    ${wordDone(s) && (!U.h || left) ? "" : wordBtn(s)}${U.h ? "" : `<div class="yourow">`}<h3 class="sub">You ${youPill}</h3>`;
+  // v7.8.0: how many actions are left is the dots by Next season. How long to plan for sits in the title row; what's done is one quiet line
+  const span = U.h ? "" : `<div class="seg" role="group" aria-label="For how long">${[[1, "Season", "This season"], [4, "Year", "A year"], [8, "2 years", "Two years"]].map(([n, t, l]) => `<button data-a="repeat" data-n="${n}" aria-label="${l}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  let h = `<div class="card" data-keep="1"><div class="yourow"><h2>${s.siege ? "Field orders" : "Your season"}</h2>${span}</div>${U.h ? `<p class="small dim" style="margin:0 0 8px">Done: ${esc(mineDone)}</p>` : ""}
+    ${wordDone(s) && (!U.h || left) ? "" : wordBtn(s)}`;
   const AG = BL.agenda ? BL.agenda(s) : { you: [], cos: [] }, sugIds = new Set(AG.you.map(x => x.id));
   // v2.2.0 (2.0 plan, phase 3: agenda): up to 3 suggestions lead the slot, each with its reason; the groups below hold everything
   // v2.7.2 (Renzio's pick: Day and Night, after King of Dragon Pass's advisors): each suggestion is spoken by someone at your side,
   // in a line of their own; the night's suggestions are the Envoy's, on the Night page
   const dayAg = AG.you.filter(x => !(hasNight(s) && NIGHT_IDS.has(x.id)));
   const sugg = (U.h && !left) || !dayAg.length || !SET.sugg ? "" : `<div class="sugg voices" data-sugg="${dayAg.length}">${dayAg.map(x => { const a = mine.find(m => m.id === x.id) || A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => sugIds.has(a.id) && a.track !== "both" && !HOLLOW_ACTS.includes(a.id)))}</div>`;
-  if (!U.h) h += `<div class="seg" role="group" aria-label="For how long">${[[1, "Season", "This season"], [4, "Year", "A year"], [8, "2 years", "Two years"]].map(([n, t, l]) => `<button data-a="repeat" data-n="${n}" aria-label="${l}" class="${V.repeat === n ? "on" : ""}">${t}</button>`).join("")}</div></div>${sugg}${actGroups(mine, tile, detail)}`;
-  else if (left) h += sugg + actGroups(mine, tile, detail);
+  if (!U.h || left) h += sugg + actGroups(mine, tile, detail);
   if (co && theirs.length) {
     // v2.7.1 (UI redesign): your companies in one row: what's free, the suggestion, and the list of jobs behind it
     const cs = AG.cos.map(x => [theirs.find(a => a.id === x.id), x]).filter(z => z[0]);
     const ok = theirs.filter(a => a.ok).length, sug = FS.length && cs.length ? `<span class="cosug" data-cosugg="1">★ ${cs.map(([a, x]) => `<b>${esc(a.name)}</b> <span class="dim">${esc(x.why)}</span>`).join(", ")}</span>` : "";
     const plain = FS.length && !jobs && !nDr;   // v7.6.0: nothing done yet: one row says it all, and no heading over it
     if (!plain) h += `<h3 class="sub" style="margin-top:14px">${all > 1 ? "Your companies" : "Your company"} ${coPill}</h3>`;
-    if (FS.length) h += `<div class="tiles rows"${plain ? ' style="margin-top:8px"' : ""}><button class="tile grpt cos${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>${plain ? (all > 1 ? "Your companies" : "Your company") : "Choose their job"}${sug || (plain ? '<span class="cosug dim">Choose their job</span>' : "")}</b><i class="dim">${plain ? all > 1 ? `${F.length} of ${all} free` : "free" : `${ok} ready`}</i></button></div>`;
+    if (FS.length) h += `<div class="tiles rows"${plain ? ' style="margin-top:8px"' : ""}><button class="tile grpt cos${ok ? "" : " no"}" data-a="grp" data-k="cos"><b>${plain ? (all > 1 ? "Your companies" : "Your company") : "Choose their job"}${sug}</b>${ok ? "" : '<i class="dim">nothing now</i>'}</button></div>`;
   }
   if (!hasNight(s)) h += deadSection(s, mine, tile, detail);   // v2.7.2: with the pact, your dead are on the Night page
   return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)
@@ -368,7 +366,7 @@ function sheetLegend(s) {
 const wordDone = s => !s.siege && !!BL.reignOpen && BL.reignOpen(s) && BL.reignSaid(s) && !BL.reignComing(s)[0];
 const wordTile = s => wordDone(s) ? `<button class="tile grpt" data-a="sheet" data-s="word"><b>Your word</b><i class="dim">said</i></button>` : "";
 function wordBtn(s) { if (s.siege || !BL.reignOpen || !BL.reignOpen(s)) return ""; const W = BL.reignWords(s), D = BL.reignComing(s)[0], said = BL.reignSaid(s); if (!W.length && !D) return "";
-  return `<button class="btn oneline" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${said ? (D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "Said, for this season") : `${W.slice(0, 2).map(w => esc(w.t)).join(" · ")}${W.length > 2 ? ` · ${W.length - 2} more` : ""}`}</span></button>`; }
+  return `<button class="btn oneline" data-a="sheet" data-s="word" style="margin:0 0 10px"><b>Your word</b>${said ? `<span>${D ? `Coming: ${esc(D.t)}, ${esc(D.when)}` : "said"}</span>` : ""}</button>`; }
 // v6.0.0: your own house: who's waiting for a word, and an evening that's yours
 // v6.0.0: what's on this season, if anything
 function listsTile(s) { if (!BL.listsOn || s.siege) return ""; const c = BL.listsOn(s), o = s.ty && s.ty.own; if (!c && s.title < 4 && !BL.listsRec(s)) return ""; return `<button class="tile grpt${c ? c.why ? " no" : "" : s.title >= 4 ? "" : " no"}" data-a="sheet" data-s="lists"><b>${esc(c ? c.name.replace(/^House /, "") : "The lists")}</b><i class="dim">${c ? c.why ? esc(c.why.replace(/\.$/, "")) : "this season" : o ? `yours, every ${C.SEASONS[o.se].toLowerCase()}` : s.title >= 4 ? "hold one" : "nothing on"}</i></button>`; }
@@ -378,20 +376,20 @@ function needsYou(s, lands) {
   const men = BL.men(s), fs = BL.foodSeasons(s), wages = Math.round(BL.wages(s) || 0);
   // v2.8.23 (polish): with the "buy food" standing order and the gold for it, they won't go hungry: say what happens instead
   const fNeed = BL.foodNeed(s), fBuy = Math.max(0, fNeed * 2 - s.food), fCost = Math.ceil(fBuy * BL.foodPrice(s)), auto = s.orders && s.orders.autobuy && (s.gold >= fCost + Math.max(0, wages) || BL.foodOnRents(s) >= Math.max(0, wages));   // v5.7.0: or this season's rents cover it
-  if (men > 0 && fs <= 1 && !auto) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} in store; your men eat ${fmt(fNeed)} a season.${s.orders && s.orders.autobuy ? " Your standing order can't pay for it." : ""}`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);   // v2.8.26: handled by the standing order = doesn't need you
-  else if (men > 0 && !auto && s.title >= 4 && s.realm) { const F = BL.coinForecast(s); if (F.food < 0 && F.foodRuns < 3) card("warn", "Food is running short", `Your people eat ${fmt(-F.food)} more than your lands grow. Food for ${F.foodRuns} season${F.foodRuns === 1 ? "" : "s"}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }   // v5.2.0
+  if (men > 0 && fs <= 1 && !auto) card(fs < 1 ? "bad" : "warn", fs < 1 ? "Your men will go hungry" : "Food for 1 season", `${fmt(s.food)} left, ${fmt(fNeed)} eaten a season.${s.orders && s.orders.autobuy ? " Your standing order can't pay for it." : ""}`, `<button class="go" data-a="sheet" data-s="market">Market</button>`);   // v2.8.26: handled by the standing order = doesn't need you
+  else if (men > 0 && !auto && s.title >= 4 && s.realm) { const F = BL.coinForecast(s); if (F.food < 0 && F.foodRuns < 3) card("warn", "Food is running short", `${fmt(-F.food)} short a season · lasts ${F.foodRuns}`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }   // v5.2.0
   const rentsDue = s.title >= 4 && s.realm && BL.realmIncome ? Math.max(0, BL.realmIncome(s).gold - BL.realmIncome(s).wages) : 0;   // v2.8.23: wages can draw on this season's rents
   if (wages > 0 && s.gold + rentsDue < wages) card("bad", "Wages due", `${fmt(wages)} gold a season; you have ${fmt(Math.floor(s.gold))}${rentsDue ? ` and ${fmt(rentsDue)} in rents coming` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`);
   // v3.2.0 (Renzio: a lord's wages outran his rents and it snuck up on him): a lord whose costs outrun his lands is told while there's time
   else if (s.title >= 4 && s.realm) { const F = BL.coinForecast(s), big = F.out.slice().sort((a, b) => b[1] - a[1])[0]; if (F.net < 0 && F.goldRuns < 4) card(F.goldRuns < 1 ? "bad" : "warn", "Gold is running short", `${F.goldRuns < 1 ? "It won't last the season" : `Gone in ${F.goldRuns} season${F.goldRuns === 1 ? "" : "s"}`}, at ${fmt(-F.net)} a season${big ? `, mostly ${esc(big[0].toLowerCase())}` : ""}.`, `<button class="go" data-a="sheet" data-s="treasury">Treasury</button>`); }
   { const L = BL.landNews(s); if (L) card("", esc(L.t), `${esc(L.line)}${/[.!?]$/.test(L.line) ? "" : "."}`, `<button class="go" data-a="landgo" data-k="${L.k}">Go</button>`); }   // v6.0.0: the empty keep
   for (const a of BL.regionAsks(s)) card("", esc(a.t), `${esc(a.line)}. ${a.left} season${a.left === 1 ? "" : "s"} left.`, `<button class="go" data-a="regionask" data-i="${a.i}">Hear it</button>`);   // v6.0.0: a neighbour is asking
-  if (s.title === 4 && BL.homeProv(s) && !BL.regionWhy(s)) { const n = BL.regionNamers(s, BL.homeProv(s)).find(x => x.ok); if (n) card("", `They'd say your name`, `Enough lords in ${esc(C.PROVINCES[BL.homeProv(s)].name)} would have you speak for them.`, `<button class="go" data-a="regionwho">Who says it</button>`); }
+  if (s.title === 4 && BL.homeProv(s) && !BL.regionWhy(s)) { const n = BL.regionNamers(s, BL.homeProv(s)).find(x => x.ok); if (n) card("", `They'd say your name`, `Enough lords in ${esc(C.PROVINCES[BL.homeProv(s)].name)}`, `<button class="go" data-a="regionwho">Who says it</button>`); }
   // v3.0.4 (play-as-Renzio pass): at war, Home says with whom and how it goes; Sue for peace is one tap (it was in Realm > Houses)
   // one card for every war: the house most worth ending first (the weariest... no: the strongest), the rest in its line
   const wars = s.title >= 4 && s.realm ? BL.atWar(s).sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a)) : [];
   if (wars.length) { const k = wars[0], W = s.realm.houses[k], wy = W.weary || 0, cost = BL.whitePeace(s,k)?.cost ?? BL.peaceCost(s, k);
-    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}. Peace from ${fmt(Math.min(...wars.map(h => BL.whitePeace(s, h)?.cost ?? BL.peaceCost(s, h))))} gold.` : `${BL.warWhy(s, k).k === "old" || C2.length + (/class="card need/.test(lands) ? 1 : 0) > 1 ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold`}`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
+    card("warn", wars.length === 1 ? `At war with House ${esc(C.HOUSES[k].name)}` : `At war with ${wars.length} houses`, `${wars.length > 1 ? `<span class="crests" aria-label="${wars.map(h => esc(C.HOUSES[h].name)).join(", ")}">${wars.slice(0, 7).map(h => bannerSVG(C.HOUSES[h].banner, 20)).join("")}</span>` : `${BL.warWhy(s, k).k === "old" || C2.length + (/class="card need/.test(lands) ? 1 : 0) > 1 ? "" : `${esc(BL.warWhy(s, k).t)} `}${fmt(BL.houseStrength(s, k))} swords · ${wy < 3 ? "fresh" : wy < 7 ? "tiring" : wy < 11 ? "weary of it" : "close to breaking"} · peace from ${fmt(cost)} gold`}`, wars.length === 1 ? `<span class="nbtns"><button class="go" data-a="warsopen">The war</button><button class="go" data-a="peace" data-h="${k}">Sue for peace</button></span>` : `<button class="go" data-a="warsopen">Your wars</button>`); }
   // v2.8.22: the Gloam close to breaking the realm says so on Home
   const D = s.dark, kr = D && BL.gloamActive && BL.gloamActive(s) && BL.gloamFront(s).slice(0, 3).includes("kingsreach");
   if (D && BL.gloamActive && BL.gloamActive(s) && (D.fallen.length >= 6 || kr)) card(D.fallen.length >= 10 || kr ? "bad" : "warn", "The realm is breaking", `${D.fallen.length} of 14 holdings fallen${kr ? " · Kingsreach is in its path" : ""}`, `<button class="go" data-a="goto" data-t="realm" data-v="north">The North</button>`);
@@ -399,13 +397,12 @@ function needsYou(s, lands) {
   else if (D && BL.gcNear && BL.gcNear(s)) { const L = BL.gcList(s), n = k => L.filter(p => p.st === k).length, act = BL.gloamActive(s), nx = act && BL.gcNext(s);
     card(act ? "warn" : "", act ? `${esc(C.DARK_NAME.charAt(0).toUpperCase() + C.DARK_NAME.slice(1))}: ${fmt(D.host)} left` : BL.gcOpen(s) ? "They're all here until the season's out" : "Something's coming", `${act ? `${fmt(D.host0 || D.host)} came. ${nx ? `It's turning towards ${esc(HNm(nx))}. ` : ""}` : ""}${L.length ? [n("here") && `${n("here")} came`, n("road") && `${n("road")} on the road`, n("word") && `${n("word")} promised`, n("no") && `${n("no")} not coming`].filter(Boolean).join(" · ") : "Nobody's promised you anything"}`, `<button class="go" data-a="sheet" data-s="table">Who's coming</button>`); }
   // v2.8.25 (polish; 4 in 20 sim lines ended with an old ruler and no heir, unwarned): no heir and getting on says so
-  if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 && !(BL.nextInLine && BL.nextInLine(s)) ? "bad" : "warn", BL.nextInLine && BL.nextInLine(s) ? "No child of your own" : "No heir", `You're ${s.hero.age}. ${(n => n ? `You have no child to follow you. If you die, your ${n.sex === "f" ? "sister" : "brother"} ${esc(n.name)} takes the seat${n.out ? `, back from ${n.married && n.married.house && C.HOUSES[n.married.house] ? `House ${esc(C.HOUSES[n.married.house].name)}` : "another house"}` : ""}.` : "If you die with no child to follow you, the line ends.")(BL.nextInLine && BL.nextInLine(s))}`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);
+  if (BL.heir && s.dyn && !s.hero.lich && !BL.heir(s) && s.hero.age >= 38) card(s.hero.age >= 50 && !(BL.nextInLine && BL.nextInLine(s)) ? "bad" : "warn", BL.nextInLine && BL.nextInLine(s) ? "No child of your own" : "No heir", `You're ${s.hero.age}. ${(n => n ? `If you die, your ${n.sex === "f" ? "sister" : "brother"} ${esc(n.name)} takes the seat${n.out ? `, back from ${n.married && n.married.house && C.HOUSES[n.married.house] ? `House ${esc(C.HOUSES[n.married.house].name)}` : "another house"}` : ""}.` : "If you die, the line ends.")(BL.nextInLine && BL.nextInLine(s))}`, `<button class="go" data-a="goto" data-t="court" data-v="family">Family</button>`);
   const th = BL.threat && BL.threat(s);
   // v2.8.26 (polish): a threat you'd likely lose to isn't a red call to action: it says grow stronger first, and the button is quiet
   const weak = th && th.odds < 30;
-  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${oddCls(th.word)}">${th.word}</span>`, `Theirs ${fmt(th.them)} · ${th.by ? esc(th.by) : "yours"} ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : weak ? " · grow stronger first" : ""}`, `<button class="go" data-a="thrface"${weak ? ' style="background:var(--panel2);color:var(--soft)"' : ""}>${weak ? "Look" : "Face"}</button>`);
-  const n = C2.length + (/class="card need alert/.test(lands) ? 1 : 0);
-  return (n ? `<h3 class="sect">Needs you · ${n}</h3>` : "") + lands + C2.join("");
+  if (th) card("thr", `${esc(cap1(th.name))} <span class="pill ${oddCls(th.word)}">${th.word}</span>`, `${fmt(th.them)} against ${th.by ? `${esc(th.by)}'s` : "your"} ${fmt(th.you)}${th.quiet ? ` · paid off ${th.quiet} more season${th.quiet === 1 ? "" : "s"}` : weak ? " · grow stronger first" : ""}`, `<button class="go" data-a="thrface"${weak ? ' style="background:var(--panel2);color:var(--soft)"' : ""}>${weak ? "Look" : "Face"}</button>`);
+  return lands + C2.join("");   // v7.8.0: the coloured edge says it needs you; no heading over it
 }
 function tierLine(s) { const t = meterTiers(s, BL.suspicionTier(s), 1); return t ? `<div class="tierrow solo">${t}</div>` : ""; }
 function homeAlerts(s) {

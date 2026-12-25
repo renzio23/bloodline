@@ -113,7 +113,7 @@ function councilCard(s) {
   const K = s.court; if (!K) return "";
   const seats = BL.seatsFor(s); if (!seats.length) return "";
   const log = K.log.slice(0, 5);
-  return `<div class="card"><h2>Your council <span class="pill">${seats.filter(k => K.seats[k]).length}/${seats.length}</span></h2>${councilTable(s)}<p class="tiny dim" style="margin:0 0 6px;text-align:center">Tap a seat. <span style="color:#74c487">●</span> loyal <span style="color:#d8ac3c">●</span> wary <span style="color:#ea6767">●</span> unhappy <span style="color:#9b8cf2">●</span> knows your secret · wages ${fmt(BL.councilWages(s))} a season</p>${log.length ? fold("coulog", "What your council did lately", log.map(t => `<p class="small" style="margin:3px 0">${esc(t)}</p>`).join("")) : ""}</div>`;
+  return `<div class="card"><h2>Your council <span class="pill">${seats.filter(k => K.seats[k]).length}/${seats.length}</span> ${ibtn("i-council")}</h2>${itxt("i-council", `Tap a seat to see who's in it. <span style="color:#74c487">●</span> loyal <span style="color:#d8ac3c">●</span> wary <span style="color:#ea6767">●</span> unhappy <span style="color:#9b8cf2">●</span> knows your secret. They cost ${fmt(BL.councilWages(s))} gold a season.`)}${councilTable(s)}${log.length ? fold("coulog", "What your council did lately", log.map(t => `<p class="small" style="margin:3px 0">${esc(t)}</p>`).join("")) : ""}</div>`;
 }
 function wallCard(s) {
   const K = s.court; if (!K) return "";

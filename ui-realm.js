@@ -236,6 +236,11 @@ function atlasFacts(s,lens) {
   }
   return rows.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
 }
+/* v7.8.0 (Renzio: "avoid stacked rows of tabs and filters, as on Realm"): one bar under the map: what it shows, how much of the realm is yours, nearer and further */
+function mapBar(s,Z,z,lens,paint) {
+  const N={...(paint?{land:"Land"}:{}),realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"},i=Z.indexOf(z),step=(q,t,l)=>`<button class="chip mz" ${q?`data-a="atlas" data-z="${q}"`:"disabled"} aria-label="${l}">${t}</button>`;
+  return `<div class="mapbar"><button class="chip" data-a="lensmenu" aria-expanded="${!!V.lensMenu}" aria-label="What the map shows: ${N[lens]}">${N[lens]} ▾</button><span class="grow small dim">${BL.provincesHeld(s).length} of 8</span>${step(Z[i-1],"−","Further away")}${step(Z[i+1],"+","Nearer")}</div>${V.lensMenu?`<div class="lenses">${Object.entries(N).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>`:""}`;
+}
 function lensPanel(rows,lens) {
   if(lens==="realm"||lens==="land")return "";
   const explanation=lens==="front"?"Active wars and warnings":lens==="rent"?"Rents before upkeep":"Oaths, family and foundations";
@@ -251,12 +256,9 @@ function tabRealm(s) {
   const lairName = k => C.CREATURES[k].name;
   const B = { north: "", trade: "", houses: "", news: "" };
   const paint=!!(window.BLA&&BLA.on()), Z=paint?BLA.ZOOMS:[1,1.6,2.4], z=Z.includes(V.atlas)?V.atlas:1, lens=V.lens&&(paint||V.lens!=="land")?V.lens:paint?"land":"realm", rows=atlasFacts(s,lens), lit=lens==="realm"||lens==="land"?null:new Set(rows.map(r=>r.id));   // v7.0.0: painted (atlas.js), or the drawn map
-  let h = `<div class="card" style="padding:10px"><div class="atlasbar">${Z.map(q=>`<button class="chip" data-a="atlas" data-z="${q}" aria-pressed="${z===q}">${q===1?"Fit":q+"×"}</button>`).join("")}<span>${BL.provincesHeld(s).length}/8 provinces</span></div>
-    <div class="lenses">${Object.entries({...(paint?{land:"Land"}:{}),realm:"Houses",front:"Wars",rent:"Income",line:"Legacy"}).map(([k,n])=>`<button data-a="lens" data-k="${k}" aria-pressed="${k===lens}">${n}</button>`).join("")}</div>
-    ${paint?BLA.html(s,sel,V.keepId,lens,lit,z,!!V.prov):`<div id="atlas" class="${z===1?"fit":""}"><div style="width:${z*100}%">${window.BLM.realm(s,sel,V.keepId,lit)}</div></div>`}
-    ${lensPanel(rows,lens)}<div class="legend">${Object.keys(C.HOUSES).filter(k => Object.values(s.realm.hold).some(r => r.liege === k)).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>
-    ${(L => L.length ? `<p class="small dim" style="margin:6px 0 0">Drawn on it now: ${esc(L.join(", "))}.</p>` : "")(window.BLM.signKey ? window.BLM.signKey(s) : [])}
-    ${fold("mapmarks", "What the marks mean", `<p class="small dim" style="margin:6px 0 0">Tap a keep, or choose its province. Gold rings: yours (solid) or a sworn lord's (dashed). ${paint?"A crown marks a seat, ! is trouble, a red ring a siege. A small stone marks where something happened.":"A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine."}</p>`)}</div>`;
+  let h = `<div class="card" style="padding:10px">${paint?BLA.html(s,sel,V.keepId,lens,lit,z,!!V.prov):`<div id="atlas" class="${z===1?"fit":""}"><div style="width:${z*100}%">${window.BLM.realm(s,sel,V.keepId,lit)}</div></div>`}
+    ${mapBar(s,Z,z,lens,paint)}${lensPanel(rows,lens)}${lens!=="realm"?"":`<div class="legend">${Object.keys(C.HOUSES).filter(k => Object.values(s.realm.hold).some(r => r.liege === k)).map(k => `<span><i style="background:${C.HOUSES[k].color}"></i>${esc(C.HOUSES[k].name)}</span>`).join("")}<span><i style="background:${window.BLM.youColor(s)}"></i>You</span></div>`}
+    ${fold("mapmarks", "What the marks mean", `${(L => L.length ? `<p class="small dim" style="margin:6px 0 0">Drawn on it now: ${esc(L.join(", "))}.</p>` : "")(window.BLM.signKey ? window.BLM.signKey(s) : [])}<p class="small dim" style="margin:6px 0 0">Tap a keep, or choose its province. Gold rings: yours (solid) or a sworn lord's (dashed). ${paint?"A crown marks a seat, ! is trouble, a red ring a siege. A small stone marks where something happened.":"A pennant marks a seat, ! is trouble, a red ring a siege, a gold diamond a gold mine."}</p>`)}</div>`;
   B.north += gloamCard(s) + wildsCard(s);
   const dispatch=BL.sealChoices(s).find(o=>/^(aid|ruin|tablet|road|approveRoad|revokeRoad|street|keys)/.test(o.key));
   if(dispatch&&B.north)B.north=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="North" data-subject="${esc(dispatch.group)}">${waxOf(s)}<b>${esc(dispatch.group)}</b><span>Review dispatches</span></button>`+B.north; B.trade += tradeCard(s);
