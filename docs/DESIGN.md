@@ -488,6 +488,14 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Graves, a season's health, and the old smiths (v7.9.1; Renzio, 26 Dec 2026)
+- **Nothing rare is lost for being one rank short.** A great beast's bones stay where it fell, trophy taken or not. The greatest of your own dead, a husband or wife, a tide's general and a beaten sovereign wait too, for as long as you were short of the art, mana or dominion. A choice you made (let them rest, a roll that failed) still stands. Raising later costs the same and pays nothing again.
+- **The hunt says what raising takes** before you ride, to somebody who can raise the dead. Nobody else ever hears of graves.
+- **A season gives your health back, up to what your wounds allow.** Mana is still half, so magic costs something. Rest is for wounds: it always closes one, fills both and quiets suspicion. Going hungry still takes 5.
+- **Hardy** keeps its health, quicker wounds and lower risk of death; a lost fight leaves a hardy hero without a wound one time in four.
+- **Master plate can be a master smith's, a Halloran's or the first smith's**, at one price and one strength. Star steel is a finish only he makes. While the secret holds, his name is on your own page and nowhere else.
+- **Gold follows the work, iron follows the blade.** A two-handed longsword is 1.25 of the price, a greatsword 1.4, an arming sword 0.85, a dagger 0.8.
+
 ## Your arms and armour (v7.9.0; Renzio, 26 Dec 2026)
 - Steel you own is a thing, not a number, but the number still decides strength, so no save moved. Only master-forged and better is worth a place on the rack.
 - Three ways to fight one-handed or two, each best at something: a shield is hurt least, a greatsword hits hardest, two swords end it soonest and are the worst at stopping a heavy blow.

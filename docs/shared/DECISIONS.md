@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (7.9.1, Renzio): a season fills health up to what wounds allow, mana half; Rest always closes a wound. What you couldn't raise for want of rank, mana or dominion keeps a grave; what you chose, or a roll that failed, stands. The first smith and a Halloran make master plate too (this widens the line below); while it's a secret nobody hears it was him. Iron per weapon stays; only the gold differs.
 - 26 Dec 2026 (Renzio, with the 7.9.0 push): the starfall greatsword keeps its slight edge; master plate needs a master smith; a disguised death knight may ride in a closed helm; raising a fallen lord can reach their family.
 - 26 Dec 2026 (7.9.0, Renzio): your own steel is a sword you own; master-forged and better is kept, the rest isn't. Giving it away never weakens a starfall blade. Two swords is a way of fighting, at S rank, not a better one. Master plate is a small step. A look never adds strength.
 - 26 Dec 2026 (7.9.0, Renzio): the living fight the living and the dead the dead, unless whoever's living knows, or the secret is out. While it's a secret nothing worn or carried in the dark says whose it is: no arms, colours, crown, or named sword.

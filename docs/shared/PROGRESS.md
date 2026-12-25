@@ -23,6 +23,13 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.9.1 Graves, health and the old smiths (built 26 Dec 2026, waiting for "push it")
+- [x] A great beast you can't raise yet leaves a grave (old saves too); the hunt says what raising takes; nothing else rare is lost for being short
+- [x] The first smith on the forge page: raise him, what you still need, his name
+- [x] Health full each season, up to your wounds; Hardy and Rest to match; before and after numbers
+- [x] The first smith and a Halloran make master plate; star steel is his alone
+- [x] Forging gold by the weapon; the iron as it was
+
 ## 7.9 Your arms and armour (7.9.0, released 26 Dec 2026, `10956c7`)
 - [x] Your old sword is a real one: in the armoury, switched, given, lost by name, inherited
 - [x] Two swords at S rank, with a moment, a move and its numbers
