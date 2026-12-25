@@ -954,7 +954,7 @@ ev({ id: "inquisitor_guest", cd: 30, when: s => ART(s) && T(s) >= 4, title: "An 
   choices: [
     { t: "Welcome him", hint: "Risky, and the best cover there is.", go(s, h) { if (h.chance(s, 0.25)) return `He finds a rat bone in the crypt that shouldn't be there. Just a bone. He writes it down. ${h.gain(s, { suspicion: 10 })}.`; church(s, 4); return `He leaves with a full stomach and a good report. ${h.gain(s, { suspicion: -10 })}.`; } },
     { t: "Lodge him in the far tower", go(s, h) { return `He notices that, of course. ${h.gain(s, { suspicion: 3 })}.`; } },
-    { t: "Refuse him", go(s, h) { church(s, -8); return `${h.gain(s, { suspicion: 10 })}. He goes, and writes to the Hierarch.`; } }
+    { t: "Refuse him", hint: "He'll put it in writing. Suspicion.", go(s, h) { church(s, -8); return `${h.gain(s, { suspicion: 10 })}. He goes, and writes to the Hierarch.`; } }
   ] });
 ev({ id: "confessor", cd: 24, when: s => ART(s) && T(s) >= 3, title: "Your confessor",
   text: "Your chaplain notes, gently, that you haven't confessed in two years.",

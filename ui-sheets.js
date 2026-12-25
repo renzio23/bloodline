@@ -161,6 +161,19 @@ function sheetFind(s) {
   <div id="findres" style="margin-top:8px">${findRows(s, V.findQ)}</div><button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
 }
 
+// v7.8.0 (tidings.js): what you'd be upset to miss, told when it happens, once. Taken out of the save as it's shown, so a reload never says it twice
+function tellTake(s, sheet) {
+  const q = BL.tidings(s); if (V.tellOn !== sheet) V.tell = null; V.tellOn = sheet;
+  if (q.length) { V.tell = (V.tell || []).concat(q); BL.tidingsSeen(s); autosave(); } return V.tell || [];
+}
+const tellCrest = (s, m, n) => { const L = m.h && String(m.h).slice(0, 2) === "x:" ? ((s.realm || { hold: {} }).hold[m.h.slice(2)] || {}).lord : null, b = !m.h ? null : m.h === "me" ? (s.house ? s.house.sigil : s.company ? s.company.banner : null) : L ? (BL.lordArms ? BL.lordArms(L, s) : null) : (C.HOUSES[m.h] || {}).banner || null; return b ? bannerSVG(b, n) : ""; };
+function tellCards(s, L) {
+  return L.map(m => {
+    if (m.big) { const l = (s.legends || []).find(l => l.id === m.lid), pic = l && BL.armsOf ? armsPic(BL.armsOf(l), (C.HOUSES[m.h] || {}).banner, m.end === "sworn" ? "wall" : "legend", l.name) : "";
+      return `<div class="tell-big${m.bad ? " bad" : ""}">${tellCrest(s, m, 54)}<h1>${esc(m.t)}</h1><p class="ep">${esc(m.ep || "")}</p>${pic}<p class="say">${esc(m.x)}</p><p class="to">${esc(m.to)}</p>${m.ren ? `<p class="ren"><b class="${m.ren > 0 ? "pos" : "neg"}">${m.ren > 0 ? "+" : "−"}${Math.abs(m.ren)} renown</b></p>` : ""}</div>`; }
+    return `<div class="tell-one${m.bad ? " bad" : ""}">${tellCrest(s, m, 30)}<div><h2>${esc(m.t)}</h2><p>${esc(m.x)}</p>${m.to ? `<p class="to">${esc(m.to)}</p>` : ""}</div></div>`; }).join("");
+}
+
 function renderSheet(name) {
   const s = S, sh = $("#sheet"); let h = "";
   const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
@@ -188,8 +201,10 @@ function renderSheet(name) {
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => a === z ? "" : `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
     const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
+    const TL = tellTake(s, "cresult"), srcs = TL.map(m => m.src); if (srcs.length) for (let i = lines.length; i--;) if (srcs.includes(lines[i])) lines.splice(i, 1);
     h = momentStrip(s, "cresult") + `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}${R.why && BL.whyLine ? (() => { const w = BL.whyLine(s, R.why, R.pv, R.kind); return w ? `<p class="whyl">${esc(w)}</p>` : ""; })() : ""}</div>
       <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
+      ${TL.length ? `<div class="tdn in">${tellCards(s, TL)}</div>` : ""}
       ${b && b.you && b.you[0] && b.you[0].m0 != null && b.rounds.length && window.BLM ? `<div class="lt-sec">The battle</div>${window.BLS.can(b) ? window.BLS.box(b, { auto: 1 }) : window.BLM.replay(b, s, SET.motion)}` : ""}
       ${lines.length ? `<div class="lt-sec">What happened</div><ul class="lt-log">${lines.map(x => `<li>${paint(x)}</li>`).join("")}</ul>` : ""}
       ${(() => { const nb = s.crown && BL.bladesAt ? BL.bladesAt(s, "you").filter(b => !(R.blades || []).includes(b) && s.hero.blade !== b) : []; return nb.map(b => `<button class="btn center" data-a="wield" data-b="${b}" style="margin-top:10px"><b>Carry ${esc(C.BLADES[b] ? C.BLADES[b].name : "it")} now</b></button>`).join(""); })()}
@@ -218,8 +233,10 @@ function renderSheet(name) {
     else h = `<div class="lt-head"><div class="tiny dim">${esc(BL.date(s))}</div><h2 class="cr-won">${K.length > 2 ? `${["Three", "Four"][K.length - 3] || K.length} to name` : K.length > 1 ? "Twins!" : K[0].sex === "f" ? "A daughter" : "A son"}</h2><p class="small muted" style="margin:4px 0 0">${K.length > 2 ? "They've been called \"the baby\" for some time, all of them, and it's getting confusing." : p ? `${esc(p.name)} has given you ${K.length > 1 ? "two children" : `a ${K[0].sex === "f" ? "daughter" : "son"}`}.` : ""} Choose ${K.length > 1 ? "their names" : `${K[0].sex === "f" ? "her" : "his"} name`}, or keep the one the family suggests.</p></div>
       ${K.map(k => `<label class="lab">${k.sex === "f" ? "Daughter" : "Son"}${k.blood ? ` <span class="dim">· something of the dark in ${k.sex === "f" ? "her" : "him"}</span>` : ""}</label><input ${NAMEBOX} id="kidname_${k.id}" value="${esc(k.name)}" maxlength="24" style="width:100%">`).join("")}
       <button class="btn primary center" data-a="nameborn" style="margin-top:14px"><b>Name ${K.length > 1 ? "them" : K[0].sex === "f" ? "her" : "him"}</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Keep the suggested name${K.length > 1 ? "s" : ""}</b></button>`;
+  } else if (name === "tidings") {   // on its own: a duel with a legend, or whatever a scene or a fight changed
+    const L = tellTake(s, "tidings"); h = `<div class="tdn only">${L.some(m => m.big) ? "" : `<div class="tiny dim">${esc(BL.date(s))}</div>`}${tellCards(s, L)}</div><button class="btn primary center" data-a="close" style="margin-top:14px"><b>Go on</b></button>`;
   } else if (name === "season") {   // v2.0.0 (Bloodline 2.0, rule 6): a digest: the numbers in one strip, the 3 lines that matter, the rest folded by topic
-    h = momentStrip(s, "season") + seasonDigest(s) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button><p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`;
+    const L = tellTake(s, "season"); h = momentStrip(s, "season") + (L.length ? `<div class="tdn"><div class="tiny dim">${esc((s.ledger || {}).date || s.repDate || "")}</div>${tellCards(s, L)}</div><details class="grp dg-t tellrest"><summary><b>The rest of the season</b></summary>${seasonDigest(s, L.map(m => m.src))}</details>` : seasonDigest(s)) + `<button class="btn primary center" data-a="close" style="margin-top:14px"><b>Continue</b></button>${L.length ? "" : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Turn this pop-up off in Settings</p>`}`;
   } else if (name === "yard") {   // v3.2.0: the proving ground
     h = yardSheet(s);
   } else if (name === "year") {   // v3.1.3 (Renzio): once a year, what went on without you
