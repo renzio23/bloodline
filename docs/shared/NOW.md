@@ -21,6 +21,11 @@ since: 2026-12-23T10:37Z
 - **3C Three lives played by hand.** `tests/played.js` (phone) holds what they found. Bandits never wear your bar's blue (`T.colours`); a house holds its lists at a keep it still has (`listsSeat`); a plain greatsword takes two hands.
 - **3D Big outcomes get a page of their own.** `tidings.js` (last in modules.js): `B.tidings(s)`, several in a season share one page, worst first, shown once, never for what happened before the save was opened in 7.8. `tests/tidings.js`, `tests/told.js`.
 
+- **Tested, level LARGE, full gate once** (on `719a26e`; what it found is mended and rerun on the code after it): 39 phone tests, 65 rule tests, 480 random lives 0 errors, 66 old saves 0 errors, `truthcheck` 82 lives 0 finds, every story choice clean, his king 200 seasons 0 errors and opened with nothing changed but the version. Found: a line in the season report that opened the report it was in (old, live in 7.7.2 too; `tests/played.js`), and `tests/forge.js` asked for "Trail +" where the page now says "Trail about +3".
+- **Two speed checks miss on this machine, in 7.7.2 as well** (same evening, one after the other): `armies` (fire on 100,000: 38 pictures a second, 7.7.2 35, wants 42) and `painter` (some paintings take steps of 54 to 98 ms, 7.7.2 51 to 107, wants 50). Nothing 7.8 touched draws those. The limits are as they were: run both again on a faster machine.
+- **For Renzio to decide:** gloam_vision's two answers give the same reward; the chest keeps the first shirt and half a loaf even for a king; the most serious fights (Varn, the lordling, the stolen arms) can still take a sword or gold, and say so.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
 **7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
 - The other challenges it named are done in 7.8.0 (3A).
 

@@ -61,7 +61,7 @@ const relOf = (F, p) => F.h ? greatRel(F.ppl, F.hd, p) : smallRel(F.L, p);
 const no = (s, F) => F.W && F.W.war ? "at war with you" : rising(s, F) ? "in revolt against you" : F.h && B.headHeld(s, F.h) ? `${F.by} is your prisoner` : !(F.L && F.L.dominated) && op(F) < need(F) ? `opinion ${Math.round(op(F))}, needs ${need(F)}` : "";
 // where that person is now, going by their number: whoever already works for you, is married to you or yours, or sits in your cells isn't at home to be asked
 function away(s) {
-  const all = B.everyone(s), at = new Map(); for (const x of all) if (x.p.uid != null && !/^(family|would-be|match|rider)/.test(x.k)) at.set(x.p.uid, x.k); const D = s.dyn || {}, wed = new Set(), put = p => { if (p && typeof p === "object" && p.name) wed.add(B.bareName(p.name)); };
+  const all = B.everyone(s), at = new Map(); for (const x of all) if (x.p.uid != null && !/^(family|match|rider)/.test(x.k) && !(/^would-be/.test(x.k) && x.stranger)) at.set(x.p.uid, x.k);   /* v7.8.0: a ward who grew up in your hall and waits for a chair was asked for again as her sister's sister, and sat in two */ const D = s.dyn || {}, wed = new Set(), put = p => { if (p && typeof p === "object" && p.name) wed.add(B.bareName(p.name)); };
   put(s.intr && s.intr.spouse); for (const k of (D.kids || []).concat(D.sibs || [])) { put(k.spouse); put(k.betrothed); } return p => at.get(p.uid) || (wed.has(p.name) ? "family of yours" : "");
 }
 const free = (s, F, p, out) => p.uid != null && !p.dead && (!F.h || /child|heir/.test(p.role) && p !== F.hd && !p.kept && !p.withYou && !p.king && (!p.fate || p.fate === "free")) && age(s, p) >= 16 && age(s, p) < 66 && !out(p);
@@ -121,7 +121,7 @@ const _sw = B.swear; B.swear = function (s, cid) { const K = s.court, w = K && (
 
 /* ---------- each season ---------- */
 B.chairSeason = function (s) {
-  B.folkSeason(s); const K = s.court; if (!K || !s.realm || s.dead) return;
+  B.folkSeason(s); B.oneChair(s); const K = s.court; if (!K || !s.realm || s.dead) return;
   for (const seat in K.seats) { const c = K.seats[seat]; if (!c || !c.rel) continue; const q = B.kinFamily(s, c), R = c.rel, go = t => { K.seats[seat] = null; say(s, `${t} The ${B.seatName(s, seat)}'s chair is empty.`); chron(s, t); };
     if (!q) { if (!R.lost) { R.lost = 1; c.op = clamp(c.op - LOSS, 0, 100); say(s, `${R.by}'s family has lost its keep. ${c.name} hasn't said a word at your table since (−${LOSS}).`); } continue; }
     const { F, p } = q; c.age = age(s, p); keep(c, p); if (!holds(s, q)) { if (!R.lost) { R.lost = 1; c.op = clamp(c.op - LOSS, 0, 100); say(s, `House ${F.n} has fallen. ${c.name} hasn't said a word at your table since (−${LOSS}).`); } continue; } delete R.lost;
@@ -130,6 +130,12 @@ B.chairSeason = function (s) {
     R.by = F.by; R.w = relOf(F, p); c.src = `${R.w} of ${F.by}`;
     if (against(s, q)) { if (!R.torn) { R.torn = 1; if (!s.queue.includes("rel_torn")) s.queue.push("rel_torn"); } } else { if (R.torn === 1 || R.torn === 3) delete R.torn; if (F.L && F.L.op < 30) F.L.op = 30; }   // (as with a child among the Pillars: they rarely rise while one of theirs is with you)
   }
+};
+// v7.8.0: whoever was in two places in an older save, by their lasting number: off the waiting list once they've a chair, and one chair a person
+B.oneChair = function (s) {
+  const K = s.court, S = (K && K.seats) || {}, at = new Map(); if (!K) return;
+  for (const seat in S) { const c = S[seat]; if (!c || c.companion || c.uid == null) continue; const o = at.get(c.uid); if (!o) { at.set(c.uid, seat); continue; } const go = S[o].rel ? o : seat; S[go] = null; if (go === o) at.set(c.uid, seat); say(s, `${c.name} has been doing two jobs at your table, and gives one back. The ${B.seatName(s, go)}'s chair is empty.`); }
+  for (const k in K.cands || {}) if (Array.isArray(K.cands[k])) K.cands[k] = K.cands[k].filter(w => !(w && w.uid != null && at.has(w.uid)));
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (!s.dead) B.chairSeason(s); return r; };
 const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s && s.realm) B.folkSeason(s); } catch (e) { /* never breaks a load */ } return s; };
