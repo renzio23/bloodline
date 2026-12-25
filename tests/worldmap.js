@@ -25,7 +25,7 @@ const ok = (t, v, more = "") => { n++; if (!v) errors.push(`${t} ${more}`); };
   // rebuilding takes the mark away
   await ev(() => { window.__BL_UI.S.realm.hold.ashford.scar = 0; }); m = await signs(); ok("a mended field loses its mark", !/burnt/.test(m.at.ashford));
   // a keep's own mark never takes the tap from the keep
-  await ev(() => { const U = window.__BL_UI; U.V.tab = "realm"; U.V.sec = { realm: "map" }; U.render(); }); ok("the key is on the page", /Drawn on it now/.test(await page.locator("#app, body").first().innerText()));
+  await ev(() => { const U = window.__BL_UI; U.V.tab = "realm"; U.V.sec = { realm: "map" }; U.render(); }); await page.locator('details[data-k="mapmarks"] > summary').click(); ok("the key is on the page, under What the marks mean", /Drawn on it now/.test(await page.locator("#app, body").first().innerText()));
   ok("marks let taps through", await ev(() => [...document.querySelectorAll("svg.realm-map [data-sign]")].every(g => g.getAttribute("pointer-events") === "none")));
   // touch: pills and "i" buttons answer 22 px from their middle
   const reach = async sel => ev(q => [...document.querySelectorAll(q)].filter(b => { const r = b.getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < 640 && r.left > 24 && r.right < 340; }).slice(0, 4).map(b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(dy => { const e = document.elementFromPoint(x, y + dy); return e && e.closest(q) === b; }); }), sel);
