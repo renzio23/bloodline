@@ -31,6 +31,20 @@ BL.heightOf = function (p) {
   if (!p) return 0; if (p.cm) return p.cm; const B = C.BUILDS[BL.buildOf(p)], f = p.sex === "f" ? -10 : 0, h = hash("cm:" + (p.nk || p.name));
   p.cm = B.cm[0] + f + (h % (B.cm[1] - B.cm[0] + 1)); return p.cm;
 };
+/* v7.7.0 (Renzio, 25 Dec 2026): his ruler is tall. Only for show: nothing about a fight reads a height. A new life starts so; the ruler in an old save moves
+   up once, the first time it opens (s.tall says it's been done), to the same place in the taller range, and never comes out shorter; a child born to the
+   ruler from now on grows into it too. Everybody else, and every child already born, keeps the height they have, whoever rules next */
+C.TALL = { slight: [183, 185], lean: [184, 188], average: [185, 190], broad: [188, 194], huge: [198, 211] };
+const tallOf = p => { const T = C.TALL[BL.buildOf(p)], f = p.sex === "f" ? -10 : 0; return T[0] + f + hash("cm:" + (p.nk || p.name)) % (T[1] - T[0] + 1); };
+BL.bornTall = p => { p.cm = tallOf(p); return p; };
+BL.liftRuler = function (s) {
+  if (!s || !s.hero || s.tall) return s; s.tall = 1; const b = BL.heroBuildOf(s), h = s.hero, O = C.BUILDS[b].cm, T = C.TALL[b], f = h.sex === "f" ? -10 : 0, cm = BL.heightOf(h), at = Math.max(0, Math.min(1, (cm - f - O[0]) / (O[1] - O[0])));
+  h.cm = Math.max(cm, T[0] + f + Math.round(at * (T[1] - T[0]))); return s;
+};
+const _ng = BL.newGame; BL.newGame = function () { const s = _ng.apply(this, arguments); s.tall = 1; BL.heroBuildOf(s); BL.bornTall(s.hero); return s; };
+const _ld = BL.load; BL.load = function () { return BL.liftRuler(_ld.apply(this, arguments)); };
+// "small" doesn't fit a tall one, and never fits the ruler
+BL.buildDesc = (p, ruler) => { const b = BL.buildOf(p), d = C.BUILDS[b].desc; return b === "slight" && (ruler || (p.cm || 0) >= C.TALL.slight[0] - (p.sex === "f" ? 10 : 0)) ? d.replace("Small and quick", "Light and quick") : d; };
 BL.buildText = p => { const b = BL.buildOf(p); return `${C.BUILDS[b].name}, ${BL.heightOf(p)} cm`; };
 function heroB(s) { const h = s.hero; if (!h) return C.BUILDS.average; if (!h.build && (h.traits || []).includes("giant")) h.build = "huge"; if (!h.build) h.build = fromName((h.name || "hero") + ":" + (s.dyn ? s.dyn.gen : 1)); return C.BUILDS[h.build] || C.BUILDS.average; }
 BL.heroBuildOf = s => { heroB(s); return s.hero.build; };
