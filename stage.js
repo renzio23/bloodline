@@ -20,9 +20,10 @@ const ic = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tr
 const crest = (m, side) => G.BLM && G.BLM.medal ? `<svg viewBox="-23 -29 46 52" class="st-crest" aria-hidden="true">${G.BLM.medal(m, side, side === "you" ? "#4678ae" : "#ad3547", 0)}</svg>` : "";
 /* ================= putting it on the page: after every render, and when a fold opens ================= */
 const broken = (e, el) => { St.bad = 1; console.error("Stage:", e); if (el) { el.innerHTML = ""; show(el); } if (G.__BL_UI && G.__BL_UI.render) G.__BL_UI.render(); };
+let ready = 0;   // every one of the table's files is here, not just the first of them
 St.start = (s, mo) => {
   if (s) game = s; if (mo != null) motion = mo && !(G.matchMedia && G.matchMedia("(prefers-reduced-motion:reduce)").matches); if (!game || !St.on()) return; const all = [...document.querySelectorAll(".stage")];
-  if (!G.BLT || !G.BLT.plan) { if (all.some(el => el.clientWidth >= 8 && !P.folded(el)) && P.need && !asked) { asked = 1; for (const el of all) hold(el); P.need(FILES).then(() => { asked = 0; St.start(null); }, e => { asked = 0; for (const el of document.querySelectorAll(".stage")) show(el); broken(e); }); } return; }
+  if (!ready) { const L = all.filter(el => el.clientWidth >= 8 && !P.folded(el)); for (const el of L) { hold(el); try { shell(game, el); } catch (e) {} } if (L.length && P.need && !asked) { asked = 1; P.need(FILES).then(() => { asked = 0; ready = 1; St.start(null); }, e => { asked = 0; for (const el of document.querySelectorAll(".stage")) show(el); broken(e); }); } return; }
   for (const el of all) { if (el.dataset.run || el.clientWidth < 8 || P.folded(el)) continue; el.dataset.run = "1"; try { open(game, el); } catch (e) { broken(e, el); return; } }
   for (const id of [...mem.keys()]) if (!all.some(e => e.dataset.st === id) && !(game.pending && game.pending.id === id)) mem.delete(id);
   go();
@@ -34,6 +35,11 @@ const grounds = new Map(), side = (k, mm) => `<div class="st-side ${k}">${crest(
 const lay = m => { const c = m.cv[0], g = grounds.get(m.key); if (!g || !g.c) return; c.getContext("2d").drawImage(g.c, 0, 0, c.width, c.height); m.laid = 1; c.classList.add("on"); };
 const paintGround = (m, ms) => { const g = grounds.get(m.key); if (!g || m.laid) return; if (g.c) return lay(m); const t0 = performance.now(); do { const q = g.job.next(); if (q.done) { g.c = q.value; g.job = null; return lay(m); } } while (performance.now() - t0 < ms); };
 const bar = (live, P) => live && !P.T.length ? "" : motion ? `<div class="st-bar"><button class="btn st-b" data-a="stplay" aria-label="Pause"></button><button class="btn st-b" data-a="stspeed" aria-label="How fast: ${speed} times">${speed}×</button><button class="btn st-b" data-a="stskip" aria-label="Skip to the end">${ic("M5 5l8 7-8 7zM18 5v14")}</button></div>` : live || !P.res ? "" : `<div class="st-bar" role="group" aria-label="Three moments of it">${["Before", "The fighting", "After"].map((n, i) => `<button class="btn st-b st-still" data-a="ststill" data-n="${i}" aria-pressed="${i === 2}">${n}</button>`).join("")}</div>`;
+// until the table's files are here (a moment, once): who's fighting, how many, and bare ground
+function shell(s, el) {
+  const live = el.dataset.live, r = live ? s.pending : (s.battles || []).find(b => b.id === el.dataset.st); if (!r || !r.start || el.firstChild && el.querySelector(".st-top") || el.clientWidth < 8) return; const M = G.BLM.cmdOf(r, s), D = F.film(r, { live, s }), [a, b] = D.start, most = Math.max(1, a, b), about = live && r.phase === "setup" && !r.known;
+  el.classList.toggle("quiet", !!live && r.phase === "setup"); el.innerHTML = `<div class="st-top">${side("you", M.you)}${side("them", M.them)}</div><div class="st-pic"></div><p class="st-cap"></p>`; [["you", D.you.length ? a : 0], ["them", b]].forEach(([k, v]) => { el.querySelector(`.${k} .st-n`).textContent = k === "you" && !D.you.length ? "the dead" : `${about && k === "them" ? "about " : ""}${fmt(v)}${k === "them" && (D.gloam || D.under) ? "" : " men"}`; el.querySelector(`.${k} .st-men u`).style.width = `${(100 * v / most).toFixed(1)}%`; });
+}
 function open(s, el) {
   const id = el.dataset.st, live = el.dataset.live, r = live ? s.pending : (s.battles || []).find(b => b.id === id), T = G.BLT; if (!r || live && r.type !== "battle") return false; const D = F.film(r, { live, s }), was = mem.get(id), kind = live || was && was.live && !was.over ? (was && was.kind) || R.kind({ ...D, res: null }) : was && was.kind || R.kind(D);
   const mine = Array.isArray(r.you) ? r.you : (r.you.units || []).filter(u => !u.hero);   // a battle being fought, or the record of one
