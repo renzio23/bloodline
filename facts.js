@@ -113,7 +113,7 @@ F.rite = (s, colour, m) => {
   if (k === "gloam") return { ...out, g: { ...spot(at), dark: 1, war: undefined }, ...(T.kin ? { kin: 1 } : {}), se: s.season };
   return { ...out, g: { ...spot(at), dark: undefined }, n: Math.min(9, (s.dark && s.dark.fallen || []).length), ...(s.dark && (s.dark.warden || s.dark.credit >= 20) ? { led: 1 } : {}), gs: few(P && P.t === (s.dark.tide || 0) ? P.came.map(c => armsOf(c.h)) : [], 6) };
 };
-/* ================= a battle: what its record says (film.js tells it, art-field.js paints it) =================
+/* ================= a battle: what its record says (film.js tells it, art-war.js paints it) =================
    A saved one, or one still being fought (live). While it's fought, a plan nobody has scouted looks like a plain line and their numbers are only
    a guess, as on the page beside it. An old record without a fact goes without it: no pursuit, no reserve, nothing made up */
 const GLOAM = /^(gloamed|horrors)$/, BEAST = /^(wildbeasts|warwolves|huntcats|deephounds|horrors)$/, SEASON = d => { const i = (C.SEASONS || []).findIndex(n => String(d || "").startsWith(n)); return i < 0 ? null : i; };

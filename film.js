@@ -3,8 +3,8 @@
    record is silent (older battles) the film shows less. Three parts, kept apart so that one can change without the others:
      film.js        F.plan(D)       the script, from plain facts (facts.js, F.film)
                     F.at(P, t)      the whole field at any moment. Nothing is remembered between frames, so it can be paused, skipped or run back
-     art-field.js   F.draw(...)     paints that moment. F.skins holds how a body of men looks: blocks now, figures one day
-   u runs left to right, v away from you (0 front, 1.2 far): the same ground as art-ground.js. You fight from the near side.
+     art-war.js     T.plan, T.draw  lays every piece where the script has its men, and paints that moment (v7.7.0: one body of men, one piece on the war table)
+   u runs left to right, v away from you (0 near, 1.2 far): art-map.js paints that same ground from above. You fight from the near side.
    A battle still being fought is the same script with fewer rounds in it, so the next order carries straight on. Never the game's dice here. */
 (function (G) {
 "use strict";
@@ -174,11 +174,11 @@ F.FORMS = (tac, o) => {
   else if (tac === "night") { const n = 4, w = Math.max(aF / (2 * n * 0.27 * Math.sqrt(z)), su * 1.6), p = 2 * W * 0.9 / n; for (let i = 0; i < n; i++) put("F", (i - (n - 1) / 2) * p * 0.86, Math.min(w, p * 0.32), i % 2 ? 0 : -0.04 * z, 1 / n, { bow: ["wedge", 0.05 * z] }); if (aA) for (let i = 0; i < n - 1; i++) put("A", (i - (n - 2) / 2) * p * 0.86, p * 0.18, -0.16 * z, 1 / (n - 1)); if (aC) wings(W * 0.85, W * 0.05, -0.02 * z); }   // narrow columns, side by side, to go in fast
   else if (tac === "gravetide") { const w = W * 0.4, d = dep(aF * 0.5, w); put("F", 0, w, 0, 0.5); for (const q of [-1, 1]) put("F", q * W * 0.74, W * 0.2, 0.09 * z, 0.25, { bow: ["slant", q * 0.16 * z] }); if (aA) put("A", 0, w * 0.9, -(d + g)); if (aC) wings(W * 0.64, W * 0.2, -0.16 * z); }   // the middle holds, and both flanks pour round
   else if (tac === "spearhead") { const w = W * 0.62, H = 0.26 * z, d = dep(aF, w); put("F", 0, w, H * 0.5, 1, { bow: ["wedge", H] }); if (aA) put("A", 0, W * 0.5, -(H * 0.1 + d + g)); if (aC) wings(W * 0.74, W * 0.15, -H * 0.5); }
-  else { const nC = Math.round(aC / (su * sv)), wc = su * Math.max(1, Math.ceil(nC / 2 / ((aF + aA + aC) / (su * sv) > 45 ? 8 : 4))), Wf = Math.min(W - (aC ? wc + su * 0.35 : 0), su * 0.5101 * Math.max(4, Math.ceil(aF / (su * sv) / 2 - 1e-6))), nF = aF / (su * sv), c0 = Math.min(Math.floor(2 * Wf / (su * 1.02)), Math.max(1, Math.ceil(nF / 2))), c = Math.ceil(nF / Math.ceil(nF / c0 - 1e-6) - 1e-6), g2 = Math.max(1, Math.round(c / 4)), rows = Math.ceil(nF / c); if (g2 > 1) row("F", Wf, g2, 0, 1, 0.1); else put("F", 0, c * su / 2, 0); if (aC) wings(Math.min(W - wc / 2, Wf + su * 0.4 + wc / 2), wc / 2, -sv * 0.5); if (aA) put("A", 0, Math.min(Wf, su * 0.5 * Math.max(3, Math.ceil(aA / (su * sv) / 2))), -(rows * sv + g * 0.5)); }   // ranks and files, a lane or two through them, horse on the wings, bows behind
+  else { const nC = Math.round(aC / (su * sv)), wc = su * Math.max(1, Math.ceil(nC / 2 / ((aF + aA + aC) / (su * sv) > 45 ? 8 : 4))), Wf = Math.min(W - (aC ? wc + su * 0.35 : 0), su * 0.5101 * Math.max(4, Math.ceil(aF / (su * sv) / 2 - 1e-6))), nF = aF / (su * sv), c0 = Math.min(Math.floor(2 * Wf / (su * 1.02)), Math.max(1, Math.ceil(nF / 2))), c = Math.ceil(nF / Math.ceil(nF / c0 - 1e-6) - 1e-6), g2 = nF < 15.5 ? 1 : Math.max(1, Math.round(c / 4)), rows = Math.ceil(nF / c); if (g2 > 1) row("F", Wf, g2, 0, 1, 0.1); else put("F", 0, c * su / 2, 0); if (aC) wings(Math.min(W - wc / 2, Wf + su * 0.4 + wc / 2), wc / 2, -sv * 0.5); if (aA) put("A", 0, Math.min(Wf, su * 0.5 * Math.max(3, Math.ceil(aA / (su * sv) / 2))), -(rows * sv + g * 0.5)); }   // ranks and files, a lane or two through them, horse on the wings, bows behind
   return L;
 };
 const BOW = { slant: (x, H) => H * x, horns: (x, H) => H * x * x, wedge: (x, H) => -H * Math.abs(x), bulge: (x, H) => -H * x * x };
-/* the ground men can stand on, from one side to the other (v7.6.1, Zio: "nobody stands on the cliffs"): the same numbers art-ground.js cuts it by */
+/* the ground men can stand on, from one side to the other (v7.6.1, Zio: "nobody stands on the cliffs"): the same numbers art-map.js cuts it by */
 F.floor = (t, v) => {
   if (t === "pass") { const c = -0.035 * Math.sin(v * 5), w = 0.98 - 0.22 * sm(0.15, 0.72, v) + 0.1 * sm(0.8, 1.2, v); return [c - w, c + w]; }
   if (t === "forest") { const e = (c, r, k, r2, y) => { const q = (v - y) / r2; return q * q < 1 ? c + k * r * Math.sqrt(1 - q * q) : c + k * 0.2; }; return [Math.max(-1.45, e(-1.28, 0.56, 1, 0.44, 0.72) + 0.08), Math.min(1.5, e(1.4, 0.54, -1, 0.44, 0.7) - 0.08)]; }

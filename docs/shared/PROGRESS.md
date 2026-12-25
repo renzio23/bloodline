@@ -23,6 +23,13 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.7 The war table (built 25 Dec 2026, not released)
+- [x] Renzio approved the look at the Cinder Gorge, then every battle: field, siege, skirmish, the Gloam, beasts, allies, old records (`art-table.js`, `art-map.js`, `art-war.js`, `art-powers.js`)
+- [x] The little soldiers and the tilted view are gone. Simple pictures is the same map on plain ground; motion off gives three moments
+- [x] Crests for leaders, a tap for who that is, great moments said one at a time
+- [x] A ruler is tall (Renzio, 25 Dec): `C.TALL`, `BL.liftRuler`, `tests/tall.js`
+- [ ] Tried on a real iPhone
+
 ## 7.6.1 Battles show the plan (released 25 Dec 2026, `62fd31d`)
 - [x] Every formation its own shape for both sides, 300 to 100,000 men, and the army walks into it when it's chosen (`F.FORMS`, `F.form` in film.js)
 - [x] The enemy takes their real shape when the scouts report; a failed scout or none shows a plain line
@@ -46,7 +53,7 @@
 - [x] The people the record says were there, with their own weapon; tap one, or a banner, to hear who it is.
 - [x] Fire, the Wraith Host, raised dead, creatures, night marches, star arrows and false camps, each when it was used. New battles write that down; old ones never get one (`field.js`, `tests/field.js`).
 - [x] Same results as 7.0.1, 30 pictures a second or better at four times slower (`tests/armies.js`).
-- [ ] Portraits: 7.7.
+- [ ] Portraits: not started; 7.7 became the war table, whose crests leave room for them.
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).

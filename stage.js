@@ -60,8 +60,8 @@ function step(m, now, dt) {
 }
 // a phone that can't keep up gets the pieces a little less sharp while they move, before it gets them late. Held still they're as sharp as ever, and so are the ground, the names and the numbers always
 let soft = 1; const want = m => m.play || m.pl.mo ? soft : 1;
-function soften(m) { const c = m.cv[2], r = Math.max(Math.min(1.15, m.rr), m.rr * want(m)); m.qs = want(m); if (!m.Q || m.Q.r !== r) { c.width = Math.round(G.BLT.W * r); c.height = Math.round(G.BLT.H * r); m.Q = G.BLT.env(m.pl, r, m.g); } m.lag = 0; m.lagN = -10; }
-const pace = (m, ms) => { if (!m.play || !m.laid || ms > 400 || ++m.lagN < 0) return; m.lag = m.lagN ? m.lag + (ms - m.lag) * 0.08 : ms; if (m.lagN > 16 && m.lag > 20.5 && m.Q.r > 1.16) soft = Math.max(0.4, m.Q.r / m.rr * 0.74); };
+function soften(m) { const c = m.cv[2], r = Math.max(Math.min(1.15, m.rr), m.rr * want(m)); m.qs = want(m); if (!m.Q || m.Q.r !== r) { c.width = Math.round(G.BLT.W * r); c.height = Math.round(G.BLT.H * r); m.Q = G.BLT.env(m.pl, r, m.g); } m.lag = 0; m.lagN = -6; }
+const pace = (m, ms) => { if (!m.play || !m.laid || ms > 400 || ++m.lagN < 0) return; m.lag = m.lagN ? m.lag + (ms - m.lag) * 0.12 : ms; if (m.lagN > 9 && m.lag > 20.5 && m.Q.r > 1.16) soft = Math.max(0.35, m.Q.r / m.rr * clamp(Math.sqrt(15 / m.lag), 0.45, 0.8)); };
 function frame(m) { if (m.qs !== want(m)) soften(m); const T = G.BLT, P = m.pl, [, mk, tl] = m.cv; let q = m.pick; const z = !q && m.play ? (P.mom || []).find(z => m.t >= z.t && m.t < z.t + z.d) : null; T.marks(mk.getContext("2d"), P, m.t, m.E); const w = q ? T.who(P, q.id, m.t) : null; T.draw(tl.getContext("2d"), P, m.t, m.Q, { on: w ? w.on : null, c: m.t, still: !motion }); m.drawn = 1; m.el.classList.add("on"); plaque(m, w, z); }
 // one name plaque at a time: whoever you tapped, or the moment as it happens
 function plaque(m, w, z) {

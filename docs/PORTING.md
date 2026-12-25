@@ -91,7 +91,7 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | map.js | Drawing the plain realm map and the plain battle replays (UI only) |
 | facts.js, painter.js, paint.js, art-*.js, atlas.js | v7.0: the paintings, and the only bridge from the save to them (UI only) |
 | field.js | v7.5: what a battle's record keeps for its picture: who was there, which powers and when, whose colours |
-| art-men.js, art-army.js, art-coats.js, art-powers.js | v7.5: painted soldiers, crowds, colours and banners, heroes and powers (UI only, loaded with the stage) |
+| art-table.js, art-map.js, art-war.js, art-powers.js | v7.7: the war table: the pieces and crests, the ground from above, where every piece is and whose colour, and fire, fog, the dead rising, siege ladders and weather (UI only, loaded with the stage) |
 | film.js, stage.js | v7.0: the script of a battle from its record, and the stage that plays it (UI only) |
 | keepsake.js, ui-family.js | v7.0: what a life leaves: the chest, a sentence a person, the family tree's places, the rare "somebody of yours was here" (`BL.remembers`); and the pages that show them |
 | lasting.js | v7.0: what late wealth can be turned into: `BL.lastWays`, `BL.lastDo`, `BL.lastDone`; places finish in `BL.lastSeason` |
