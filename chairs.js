@@ -20,15 +20,15 @@ const seats = s => Object.values((s.court && s.court.seats) || {}).filter(c => c
 B.atTable = (s, p) => p.uid != null && seats(s).some(c => c.uid === p.uid);   // sits on your council today, so nobody else marries them off, takes them for a debt or rounds them up
 
 /* ---------- a lord's own people, written down once ---------- */
-function fill(s, id, L) {
+function fill(s, id, L, name) {
   if (!small(s, L) || L.folk) return; if (L.born == null) B.ageLord(s, id, L); const A = B.lordAge(s, L); if (A == null) return; const z = hash(`${id}|${L.born}|${L.sex}|folk`), F = L.folk = [];
-  const add = (r, a, i) => { const q = hash(z + "|" + i), sex = q % 100 < 45 ? "f" : "m", N = C.NAMES[sex]; F.push({ k: i, name: B.unlike(s, `${N[(q >>> 7) % N.length]} ${sur(L)}`, sex), sex, born: B.bornIn(s, a), die: 62 + (q >>> 11) % 20, r }); };
+  const add = (r, a, i) => { const q = hash(z + "|" + i), sex = q % 100 < 45 ? "f" : "m", N = C.NAMES[sex]; F.push({ k: i, name: name()(N[(q >>> 7) % N.length], sur(L), sex), sex, born: B.bornIn(s, a), die: 62 + (q >>> 11) % 20, r }); };
   if (A < 64 && z % 100 < 75) add("sib", Math.max(16, A - 1 - (z >>> 8) % 9), 1);
   if (A >= 37 && (z >>> 3) % 100 < 80) { const a = A - 21 - (z >>> 12) % Math.min(11, A - 36); add("child", a, 2); if (a > 18 && (z >>> 5) % 100 < 45) add("child", a - 1 - (z >>> 16) % 3, 3); }
 }
 B.folkSeason = function (s) {
-  if (!s || !s.realm || !s.realm.hold || s.title < 4 || s.dead) return; const here = new Set(seats(s).map(c => c.uid));
-  for (const id of B.sworn(s)) { const L = s.realm.hold[id].lord; fill(s, id, L); if (!L.folk) continue;
+  if (!s || !s.realm || !s.realm.hold || s.title < 4 || s.dead) return; const here = new Set(seats(s).map(c => c.uid)); let nm = null; const name = () => nm || (nm = B.unlikeAll(s));
+  for (const id of B.sworn(s)) { const L = s.realm.hold[id].lord; fill(s, id, L, name); if (!L.folk) continue;
     if (s.season === 1) { L.folk = L.folk.filter(p => here.has(p.uid) || age(s, p) < p.die); const A = B.lordAge(s, L);
       if (A >= 38 && L.folk.length < 4 && !L.folk.some(p => !here.has(p.uid) && p.r === "child") && hash(`${id}|${s.year}|grown`) % 6 === 0) { const q = hash(`${id}|${s.year}|who`), sex = q % 2 ? "f" : "m", N = C.NAMES[sex]; L.folk.push({ k: 1 + Math.max(3, ...L.folk.map(p => p.k)), name: B.unlike(s, `${N[(q >>> 7) % N.length]} ${sur(L)}`, sex), sex, born: B.bornIn(s, 16), die: 62 + (q >>> 11) % 20, r: "child" }); } }
     for (const p of L.folk) if (p.uid == null) B.uid(p); }
@@ -124,13 +124,13 @@ B.chairSeason = function (s) {
 };
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (!s.dead) B.chairSeason(s); return r; };
 const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s && s.realm) B.folkSeason(s); } catch (e) { /* never breaks a load */ } return s; };
-const _gl = B.grantLand; B.grantLand = function (s) { const r = _gl.apply(this, arguments); B.folkSeason(s); return r; };
+const _gl = B.grantLand; B.grantLand = function (s, id) { const at = () => s.realm && s.realm.hold[id] && s.realm.hold[id].lord, was = at(), r = _gl.apply(this, arguments); if (at() && at() !== was) B.folkSeason(s); return r; };   // (a "no" changes nothing)
 
 /* ---------- when their family and you are on two sides ---------- */
 const torn = s => { for (const k in (s.court || {}).seats || {}) { const c = s.court.seats[k]; if (c && c.rel && c.rel.torn === 1) { const q = B.kinFamily(s, c); if (q && against(s, q)) return { k, c, ...q }; } } return null; };
 const odds = c => clamp(0.35 + c.op / 250 + (c.traits.includes("loyal") ? 0.2 : 0) - (c.traits.includes("ambitious") ? 0.15 : 0), 0.2, 0.9);
 ev({ id: "rel_torn", valid: s => !!torn(s), title: s => `${torn(s).c.name}'s empty plate`,
-  text: s => { const { c, k, F } = torn(s); return `${F.by} has turned against you, and your ${B.seatName(s, k)} is ${relOf(F, torn(s).p)} of ${F.by}. ${c.name} came to council anyway. Nobody has sat next to ${him(c)}. "I'll do whatever you say," ${he(c)} says. "I'd just like it if you said it soon."`; },
+  text: s => { const { c, k, F } = torn(s); return `${F.by} has turned against you, and your ${B.seatName(s, k)} is ${his(F.hd || F.L)} ${relOf(F, torn(s).p)}. ${c.name} came to council anyway. Nobody has sat next to ${him(c)}. "I'll do whatever you say," ${he(c)} says. "I'd just like it if you said it soon."`; },
   choices: s => { const x = torn(s); if (!x) return [{ t: "Go on", go: () => "" }]; const { c, F, k } = x, n = B.seatName(s, k).toLowerCase(), reb = !!rising(s, F), leaks = reb ? "the revolt grows by a tenth" : "renown −10", vac = (s2, y, t) => { s2.court.seats[y.k] = null; chron(s2, t, true); }; return [
     { t: `"Your chair's where it was."`, hint: `About ${Math.round(odds(c) * 100)}% ${he(c)} stays, and is yours for good (opinion +25). Otherwise ${he(c)} goes to ${his(c)} family with what ${he(c)}'s heard here: ${leaks}.`, go: s2 => { const y = torn(s2); y.c.rel.torn = 2; if (chance(s2, odds(y.c))) { y.c.op = clamp(y.c.op + 25, 0, 100); chron(s2, `${y.c.name} kept the ${B.seatName(s2, y.k)}'s chair, against ${his(y.c)} own family.`, true); return `${cap(he(y.c))} nods for rather a long time. Then ${he(y.c)} asks what was next on the list.`; } keep(y.c, y.p); vac(s2, y, `${y.c.name} left your council in the night, for ${his(y.c)} own family.`); const T = s2.realm.hold[y.F.at] && s2.realm.hold[y.F.at].trouble; if (rising(s2, y.F) && T && T.men) T.men = Math.round(T.men * 1.1); else s2.renown = Math.max(0, s2.renown - 10); return `In the morning the chair's pushed in, neatly, and the seal is on the table. ${cap(he(y.c))} took nothing. ${cap(he(y.c))} didn't need to. ${cap(he(y.c))} has a good memory.`; } },
     { t: `Send ${him(c)} home with an escort`, hint: `You'll need a new ${n}. ${F.by} thinks better of you (+10).`, go: s2 => { const y = torn(s2); keep(y.c, y.p); like(y.F, GAIN); vac(s2, y, `Sent ${y.c.name} home to ${y.F.by} with an escort.`); return `You send six riders and a good horse. ${cap(he(y.c))} looks back once, from the bridge, where everybody does.`; } },
