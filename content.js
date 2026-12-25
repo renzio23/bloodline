@@ -33,7 +33,7 @@ C.TRAITS = {
   gifted: { name: "Gifted", desc: "The hidden arts come easier.", good: 1 },
   strategist: { name: "Strategist", desc: "Learns war faster; a better general.", good: 1 },
   silver: { name: "Silver-tongued", desc: "Talks past trouble; more renown from deeds.", good: 1 },
-  hardy: { name: "Hardy", desc: "Heals faster; shrugs off winter.", good: 1 },
+  hardy: { name: "Hardy", desc: "More health, wounds heal faster, and one lost fight in four leaves none.", good: 1 },
   pious: { name: "Pious", desc: "The Church trusts you more; the dead trouble you.", good: 0 },
   cruel: { name: "Cruel", desc: "Feared, not loved. Infamy comes easily.", good: 0 },
   scarred: { name: "Scarred", desc: "Marked by an old wound. Men respect it.", good: 0 },

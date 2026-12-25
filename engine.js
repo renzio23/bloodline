@@ -368,7 +368,7 @@ function baseActions(s) {
   const unread = s.books.filter(b => !s.tactics[C.BOOKS[b].tactic]);
   add("study", "Study a war book", unread.length ? `${unread.map(b => C.BOOKS[b].name).join("; ")}` : "You own no unread war books. The market sometimes sells them.", unread.length > 0, "No unread war books.");
   if (BL.extActions) BL.extActions(s, add);
-  add("rest", "Rest and lie low", "Heal, recover mana, and let suspicion fade.");
+  add("rest", "Rest and lie low", `${s.hero.wounds ? "Closes a wound. " : ""}Fills your health and mana, and suspicion fades.`);
   return A;
 }
 function seekDesc(s) {
@@ -512,7 +512,7 @@ const ACT = {
   rest(s) {
     s.hero.hp = BL.maxHp(s); s.hero.mana = BL.maxMana(s);
     let t = `You rested and kept your head down. ${gain(s, { suspicion: -8 })}.`;
-    if (s.hero.wounds > 0 && chance(s, 0.7)) { s.hero.wounds--; t += " An old wound closed."; s.hero.hp = BL.maxHp(s); }
+    if (s.hero.wounds > 0) { s.hero.wounds--; t += " A wound closed."; s.hero.hp = BL.maxHp(s); }   // v7.9.1: always one (it was 7 in 10): a season gives your health back by itself now, so this is what the rest is for
     s.restedThisSeason = 1; say(s, t);
   }
 };
@@ -822,9 +822,9 @@ function endFight(s, f, result, lastHit = 0) {
     if (chance(s, risk * over * (has(s, "hardy") ? 0.7 : 1))) dead = true;
   }
   if (result === "lost") {
-    const w0 = s.hero.wounds || 0; s.hero.wounds = Math.min(3, w0 + 1); if (!dead) say(s, s.hero.wounds > w0 ? "You took a wound: your top health is a tenth lower until it heals." : "You're carrying three wounds already. Rest until one closes."); s.hero.hp = Math.max(1, Math.round(BL.maxHp(s) * 0.3));
+    const w0 = s.hero.wounds || 0, off = !dead && w0 < 3 && has(s, "hardy") && chance(s, 0.25); s.hero.wounds = Math.min(3, w0 + (off ? 0 : 1)); if (!dead) say(s, off ? "Anyone else would have a wound from that. You're hardy: it's only bruises." : s.hero.wounds > w0 ? "You took a wound: your top health is a tenth lower until it heals." : "You're carrying three wounds already. Rest until one closes."); s.hero.hp = Math.max(1, Math.round(BL.maxHp(s) * 0.3));
     if (dead) { f.log.push("Darkness takes you."); return die(s, `Slain by ${f.foe.name}`); }
-    f.log.push("You go down, but you live. A wound that will need time.");
+    f.log.push(off ? "You go down, but you live, and nothing's broken." : "You go down, but you live. A wound that will need time.");
     if (BL.markScar) BL.markScar(s, f.foe.name, f.ctx.at || "");   // v5.4.0: scars with a cause
   }
   if (result === "won") { s.hero.hp = Math.max(1, s.hero.hp); s.hero.kills++; addSword(s, f.foe.boss ? 40 : Math.round(8 + f.foe.max / 6)); }
@@ -1753,7 +1753,7 @@ function endSeason(s) {
     }
   }
   // food
-  const need = hired ? 1 : BL.foodNeed(s);
+  let hungry = 0; const need = hired ? 1 : BL.foodNeed(s);
   if (s.orders.autobuy && s.food < BL.foodNeed(s) * 2) { const n = BL.buyFood(s, BL.foodNeed(s) * 2 - s.food); if (n) say(s, `Bought ${fmt(n)} food.`); }
   // v5.7.0: food is bought before the rents come in, as wages were (v2.8.23): the order may buy this season's meals against them, so a lord with the income never starves his men for the timing
   if (s.orders.autobuy && s.food < need && s.title >= 4 && s.realm) { const short = Math.ceil(need - s.food), p = BL.foodPrice(s), n = Math.min(short, Math.floor((BL.foodOnRents(s) + Math.ceil(short * p)) / p)), cost = Math.ceil(n * BL.foodPrice(s)); if (n > 0) { s.gold -= cost; s.food += n; if (s.gold < 0) s.owedRents = 1; say(s, `Bought ${fmt(n)} food against this season's rents: -${fmt(cost)} gold.`); } }
@@ -1761,16 +1761,16 @@ function endSeason(s) {
   else {
     const lack = clamp((need - s.food) / need, 0, 1), go = clamp(0.15 * lack, 0.02, 0.15), fed = Math.round((1 - lack) * 100); s.food = 0;   // v5.7.0: in proportion, as unpaid wages are; it was 15% for a single missing sack
     if (men) { for (const c of s.companies) c.men = Math.floor(c.men * (1 - go)); s.companies = s.companies.filter(c => c.men > 0); say(s, `There wasn't enough food${fed > 0 ? `, only ${fed}% of it` : ""}. Hungry men deserted (${Math.round(go * 100)}%).`); s.stop = s.stop || "food"; }
-    else { s.hero.hp = Math.max(1, s.hero.hp - 5); say(s, "You went hungry this season."); }
+    else { hungry = 1; say(s, "You went hungry this season: −5 health."); }
   }
   // recovery
+  // v7.9.1 (Renzio): three months gives you your health back, up to what your wounds allow. Mana is still half a season's
   if (!s.restedThisSeason) {
-    s.hero.hp = Math.min(BL.maxHp(s), s.hero.hp + Math.round(BL.maxHp(s) * (has(s, "hardy") ? 0.45 : 0.3)));
     s.hero.mana = Math.min(BL.maxMana(s), s.hero.mana + Math.round(BL.maxMana(s) * 0.5));
     if (s.hero.wounds && chance(s, has(s, "hardy") ? 0.35 : 0.2)) { s.hero.wounds--; say(s, "An old wound healed."); }
   }
   s.restedThisSeason = 0;
-  s.hero.hp = Math.min(s.hero.hp, BL.maxHp(s)); s.hero.mana = Math.min(s.hero.mana, BL.maxMana(s));
+  s.hero.hp = Math.max(1, BL.maxHp(s) - (hungry ? 5 : 0)); s.hero.mana = Math.min(s.hero.mana, BL.maxMana(s));
   s.suspicion = clamp(s.suspicion - 2, 0, 100);
   if (s.companion && s.companion.alive) s.companion.bond = clamp(s.companion.bond - 1, 0, 100);
   // lordship income

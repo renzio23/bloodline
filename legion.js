@@ -134,7 +134,7 @@ function scan(s, present) {
   SNAP.set(s, now); SEEN.set(s, r.length);
 }
 function fallen(s, f, present) {
-  if (!s.origin || BL.artRank(s) < 2) return;
+  if (!s.origin) return; if (BL.artRank(s) < 2) { if (BL.graveGreat) BL.graveGreat(s, f); return; }   // v7.9.1: the greatest of them keep a grave till you can (graves.js)
   const L = s.legion || (s.legion = { fallen: [] }); if (L.fallen.some(x => x.name === f.name)) return;
   L.fallen.push(Object.assign({}, f, { t: s.turn, present: present ? 1 : 0 })); if (L.fallen.length > 6) L.fallen.shift();
   s.queue.push("lg_revenant:" + f.name);
@@ -155,6 +155,7 @@ const pro = f => f.sex === "f" ? { he: "she", him: "her", his: "her" } : { he: "
 const first = f => BL.given(f.name);
 function raiseCost(f) { return BL.isGreatFallen(f) ? { mana: 40, dom: C.CREATURES.fallenlegend.dom } : { mana: 25, dom: C.CREATURES.revenant.dom }; }
 function canRide(s) { return BL.slotsLeft ? BL.slotsLeft(s) > 0 : true; }
+BL.raiseFallen = (s, f, h) => raiseFallen(s, f, h);
 function raiseFallen(s, f, h) {
   const great = BL.isGreatFallen(f), cost = raiseCost(f), P = pro(f);
   s.hero.mana -= cost.mana; X.addNecro(s, great ? 90 : 50);
@@ -175,7 +176,7 @@ function raiseFallen(s, f, h) {
   if (dk && me && me.name === f.name && H(s).creatures.some(c => c !== me && c.dark === dk)) out += ` ${cap(P.he)} reaches for a blade that isn't there: ${BL.darkBladeName(dk)} already walks with another of your dead, and a blade casts only one shadow.`;   // v2.8.8 (Renzio): one dark echo of each blade
   else if (dk && me && me.name === f.name) { me.dark = dk; me.pw += 10; if (me.fl) me.fl.pw0 += 10; chron(s, `${f.name} rose carrying ${BL.darkBladeName(dk)}.`, false);
     out += ` In ${P.his} hand is ${BL.darkBladeName(dk)}: not the blade ${P.he} died with, which went home, but its shadow, grey iron out of the Hollow that remembers the shape. Strength +10.`; }
-  s.legion.fallen = s.legion.fallen.filter(x => x !== f);
+  if (s.legion) s.legion.fallen = s.legion.fallen.filter(x => x !== f);
   if (BL.judgeChoice) BL.judgeChoice(s, "cruel");
   if (!(s.crown && s.crown.revealed)) out += ` ${h.gain(s, { suspicion: great ? 9 : 6 })}.`;
   // the family finds out
@@ -192,6 +193,7 @@ ev({ id: "lg_revenant", valid: s => !!(F(s) && s.origin && BL.artRank(s) >= 2 &&
     { t: `${f.present ? "Raise" : "Ride out and raise"} ${first(f)}`, hint: `${c.mana} mana, ${c.dom} room${f.present ? "" : ", and one of your actions this season"}. ${great ? `A fallen legend, strength ${BL.legendPow(f)}, with ${C.FL_KINDS[flKind(f)].name.toLowerCase()}.` : `A revenant, strength ${BL.revenantPow(f.sword, f.cmd)}${(f.cmd || 0) >= 4 ? ", who leads your dead" : ""}.`} ${s.crown && s.crown.revealed ? `The living who knew ${pro(f).him} will know${f.house || f.lordOf || f.kind === "lord" ? `, and so may ${pro(f).his} family` : ""}` : f.house || f.lordOf || f.kind === "lord" ? `${cap(pro(f).his)} family may hear of it` : "Suspicion"}.`,
       req: s2 => s2.hero.mana < c.mana ? `Needs ${c.mana} mana.` : BL.dominion(s2) - BL.hollowUsed(s2) < c.dom ? `Needs ${c.dom} room in the Hollow.` : !f.present && !canRide(s2) ? "You've used this season's actions: you can't ride out." : null,
       go(s2, h) { return raiseFallen(s2, F(s2), h); } },
+    ...(great ? [{ t: "Not now", hint: "The grave will keep.", go(s2) { const f2 = F(s2); s2.legion.fallen = s2.legion.fallen.filter(x => x !== f2); BL.graveGreat(s2, f2); return `They bury ${f2.name} with everything ${pro(f2).he} is owed. You know where.`; } }] : []),
     { t: "Let them rest", go(s2) { const f2 = F(s2); s2.legion.fallen = s2.legion.fallen.filter(x => x !== f2); if (BL.judgeChoice) BL.judgeChoice(s2, "mercy"); return `You let ${f2.name} go where the dead go. It's harder than you'd thought.`; } }
   ]; } });
 

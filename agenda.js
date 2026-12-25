@@ -33,7 +33,7 @@ const FOR = {
 // what needs you now, whatever the ambition: checked first
 const NEEDS = [
   [s => s.suspicion >= 60, "cover", s => `suspicion is ${BL.suspicionTier(s).name.toLowerCase()}`],
-  [s => s.hero.hp < BL.maxHp(s) * 0.4, "rest", () => "you're badly hurt"],
+  [s => s.hero.wounds >= 2, "rest", () => "you're carrying wounds"],
   [s => s.realm && BL.openTroubles && BL.openTroubles(s).length > 0, "trouble", s => `${BL.openTroubles(s).length === 1 ? "one of your keeps needs" : `${BL.openTroubles(s).length} of your keeps need`} you`],
   [s => s.suspicion >= 40, "cover", s => `suspicion is ${BL.suspicionTier(s).name.toLowerCase()}`]
 ];

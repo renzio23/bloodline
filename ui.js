@@ -1175,7 +1175,7 @@ function handle(a, d, el) {
     case "habit": toast(BL.setHabit(s, d.k, d.v)); changed({ keep: true }); return;
     case "cosel": { const F = freeC(s).map(c => c.id), off = (V.coOff || []).filter(i => F.includes(i)), id = +d.id; V.coOff = off.includes(id) ? off.filter(i => i !== id) : off.length + 1 < F.length ? off.concat(id) : off; rerender(); return; }
     case "trykids": if (s.dyn) s.dyn.noKids = s.dyn.noKids ? 0 : 1; autosave(); rerender(); return;   // v2.6.2
-    case "thrgrave": if (BL.thrGrave(s, d.id)) autosave(); rerender(); return;   // v2.6.2
+    case "grave": if (BL.openGrave(s, d.id)) { V.sheet = null; V.pick = null; autosave(); } rerender(); return;   // v2.6.2; v7.9.1
     case "thrface": if (BL.threatFace(s)) autosave(); rerender(); return;   // v2.5.1
     case "wkset": if (!s.hero.blade && /^(sword1|short|axe|spear|great)$/.test(d.k)) s.hero.wk = d.k; autosave(); rerender(); return;   // v2.4.0
     case "guideok": BL.guideOk(s, d.id); autosave(); rerender(); return;   // v2.2.3
@@ -1607,11 +1607,12 @@ function handle(a, d, el) {
     case "look": V.lookRef = d.r; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; rerender(); return;
     case "lookpart": V.lookPart = d.k; rerender(); return;
     case "lookset": if (V.sheet === "forgeok") V[{ m: "fitting", g: "fGrip", k: "fMark" }[d.k]] = d.v; else V.lookSel = { ...lookSel(s), [d.k]: d.v }; rerender(); return;
+    case "plateby": V.plateBy = d.k; rerender(true); return;   // v7.9.1: who makes it, when more than one could
     case "looksmith": V.lookSel = V.lookRef === "armour" ? BL.smithLook(s) : { m: "", g: "", k: "" }; rerender(); return;
     case "lookdo": { const t = BL.setLook(s, V.lookRef, lookSel(s)); if (t) { SFX.coin(); toast(t); } handle("close", {}, el); changed({ keep: true }); return; }
     case "buyshield": { const m = BL.buyShield(s); if (m) { SFX.coin(); toast(m); } changed({ keep: true }); return; }   // v1.8.44
     case "shield": { const m = BL.setShield(s, d.v === "1"); if (m) toast(m); rerender(true); return; }
-    case "buyhero": { if (BL.buyHeroGear(s, d.k)) { SFX.coin(); const ref = d.k === "armour" ? "armour" : "own"; if (BL.canLook(s, ref) && BL.lookFree(s, ref)) { V.lookRef = ref; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; } else toast("Bought."); } changed({ keep: true }); return; }
+    case "buyhero": { if (BL.buyHeroGear(s, d.k, d.by)) { SFX.coin(); const ref = d.k === "armour" ? "armour" : "own"; if (BL.canLook(s, ref) && BL.lookFree(s, ref)) { V.lookRef = ref; V.lookSel = V.lookPart = null; V.lookBack = V.sheet; V.sheet = "look"; } else toast("Bought."); } changed({ keep: true }); return; }
     case "buybook": { if (BL.buyBook(s, d.b)) { SFX.coin(); toast("Bought. Study it to learn the tactic."); } changed({ keep: true }); return; }
     case "gear": { if (BL.upgradeGear(s, +d.id)) { SFX.coin(); toast("Re-equipped."); } changed(); return; }
     case "rename": { const c = s.companies.find(x => x.id === +d.id); const n = window.prompt ? window.prompt("New name for the company", c ? c.name : "") : null; if (n) BL.renameCompany(s, +d.id, n.trim()); changed(); return; }
