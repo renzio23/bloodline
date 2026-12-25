@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.7 The war table (built 25 Dec 2026, not released)
+## 7.7 The war table (released as 7.7.0, 25 Dec 2026, `ae448a0`)
 - [x] Renzio approved the look at the Cinder Gorge, then every battle: field, siege, skirmish, the Gloam, beasts, allies, old records (`art-table.js`, `art-map.js`, `art-war.js`, `art-powers.js`)
 - [x] The little soldiers and the tilted view are gone. Simple pictures is the same map on plain ground; motion off gives three moments
 - [x] Crests for leaders, a tap for who that is, great moments said one at a time
