@@ -8,7 +8,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, pick, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
-const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", first = n => String(n).replace(/^(Ser|Dame|Lord|Lady|Captain) /, "").split(" ")[0];
+const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", first = n => B.given(n);
 const Z = s => s.ech || (s.ech = { at: -99, fost: {}, pets: [], songs: [], rib: {}, last: {} }), yrs = (s, t) => Math.max(1, Math.floor((s.turn - t) / 4)), arg = (s, i = 0) => (s.evArg || [])[i], fav = (s, n) => { if (s.pop) s.pop.fav = clamp(s.pop.fav + n, 0, 100); };
 const KIN = s => !s.dyn ? [] : B.kids(s).concat((s.dyn.sibs || []).filter(x => x.alive)), byId = (s, id) => KIN(s).find(k => k.id === +id), love = (p, n) => { if (p) { p.love = clamp((p.love == null ? 60 : p.love) + n, 0, 100); if (n > 0) p.resent = Math.max(0, (p.resent || 0) - n); } };
 const seatOf = (s, h) => B.houseHoldings(s, h).find(id => C.HOLDINGS[id].seat) || B.houseHoldings(s, h)[0];

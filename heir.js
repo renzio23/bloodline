@@ -18,7 +18,7 @@ const ev = o => { o.manual = 1; E.push(o); };
 const he = p => p && p.sex === "f" ? "she" : "he", his = p => p && p.sex === "f" ? "her" : "his", him = p => p && p.sex === "f" ? "her" : "him";
 const kidOf = s => s.dyn && s.dyn.harc && BL.kidById(s, s.dyn.harc.kid);
 const A = s => s.dyn.harc;
-const first = n => String(n).replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+const first = n => BL.given(n);
 if (C.RIVAL_FROM) C.RIVAL_FROM.heir = "grew up beside your heir and rode away swearing";
 
 function pickRival(s, k) {

@@ -711,7 +711,7 @@ const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
 const opChip = (op, does) => { const T = BL.opTierOf(op); return `<span class="pill ${T.cls}" data-tier="${T.name}">${T.name}</span> <span class="tiny dim">${Math.round(op)}</span>${does ? `<div class="tiny dim">${esc(T.does)}</div>` : ""}`; };
 // v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
-const shortNm = n => { const w = String(n || "").replace(/^(Ser|Dame|Lord|Lady|Brother|Sister|Old|Young|Mad|Black|Red) /, "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
+const shortNm = n => { const w = String(n || "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : BL.given(n); };
 const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
 /* v0.6.6: card intros sit behind a small ⓘ */
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;
@@ -735,7 +735,7 @@ let OFFSEC = 0, INFOLD = 0;
 // v1.8.0 (Renzio): under each kind a Captain row and a Lieutenants row; each opens a pop-up; one card per person
 // v5.3.0: who taught them, what they were asked, and what you promised
 const servedLines = k => { const L = BL.officerLines ? BL.officerLines(k) : [], M = (k.mem || []).slice().reverse(); return `${L.map(t => `<p class="small" style="margin:2px 0;color:var(--gold)">${esc(t)}</p>`).join("")}${M.length ? fold("mem-" + k.id, `<span class="small">What they remember</span>`, M.map(m => `<p class="small muted" style="margin:3px 0">${esc(BL.memLine(m, S))}</p>`).join("")) : ""}`; };
-const personCard = (s, k, chips, cls) => { const first = esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0]);
+const personCard = (s, k, chips, cls) => { const first = esc(BL.given(k.name));
   const hurt = k.held && BL.heldBy ? `<p class="small" style="margin:2px 0;color:var(--bad)">${esc(BL.heldBy(s, k))}.</p>` : BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
   return `<div class="pcard${cls ? " " + cls : ""}"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
     <p class="small muted" style="margin:2px 0 4px">${k.age || "?"} · ${BL.buildText ? esc(BL.buildText(k)) + " · " : ""}Sword ${R[k.sword || 0]} · ${esc(BL.bondTier(k.bond || 0))} (${Math.round(k.bond || 0)}) · ${k.battles || 0} battle${k.battles === 1 ? "" : "s"}</p>${hurt}
@@ -745,7 +745,7 @@ const kindOf = (s, id) => { const c = s.companies.find(x => x.id === id); if (!c
 const ltBlock = (s, c, L) => `<div class="olab">Lieutenants${L.length ? ` <span class="dim">${L.length}</span>` : ""}</div>
     ${L.map((l, i) => `<div class="pcard"><div class="orow"><span>${esc(l.name)} <span class="small dim">cmd ${l.skill || 1}</span></span></div><div class="row" style="gap:6px;margin:4px 0 0">${dubChip(s, `lt:${c.id}:${i}`, l, 1)}<button class="chip" data-a="ltpromote" data-id="${c.id}" data-i="${i}">Make captain</button></div></div>`).join("") || '<p class="small dim" style="margin:0 0 4px">None yet.</p>'}
     ${L.length < 4 ? `<div class="row" style="margin-top:4px"><button class="chip" data-a="capraise" data-id="${c.id}" data-lt="1">Add a lieutenant</button></div>` : ""}`;
-const capDetails = (s, c, k) => { const first = n => esc(n.replace(/^(Ser|Dame) /, "").split(" ")[0]), L = c.lts || [];
+const capDetails = (s, c, k) => { const first = n => esc(BL.given(n)), L = c.lts || [];
   const hurt = k.held && BL.heldBy ? `<p class="small" style="margin:2px 0;color:var(--bad)">${esc(BL.heldBy(s, k))}.</p>` : BL.hurt && BL.hurt(s, k) ? `<p class="small" style="margin:2px 0;color:var(--bad)">Wounded, back in ${k.hurt - s.turn} season${k.hurt - s.turn === 1 ? "" : "s"}.</p>` : "";
   const lab = c.band && c.lead ? "Commander" : k.acting ? "Lieutenant, standing in" : "Captain";
   return `<div class="olab">${lab}</div><div class="pcard cap"><div class="orow"><b>${esc(k.name)}</b><span class="pill">cmd ${BL.cmdOf ? BL.cmdOf(k) : k.skill || 1}</span></div>
@@ -759,7 +759,7 @@ const kindKey = c => [c.type, c.house ? 1 : 0, c.band || "", c.levy ? 1 : 0, c.o
 const barMixLab = m => `Spears ${m.infantry}% · archers ${m.archers}% · horse ${m.cavalry}%`;
 const barLine = K => K.next ? `At current funds · ${fmt(K.next)} recruits · ${fmt(K.cost)} gold` : K.room ? "Idle · check local limits and gold." : "Idle: your household is full.";
 // v1.8.1: death knights pop-up: the list, or one knight's card
-const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input ${NAMEBOX} id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(n.replace(/^(Ser|Lady|Lord) /, "").split(/[ ,]/)[0])} marshal</b></button>`}</div>`; };
+const dkCard = (s, n, i, M) => { const H = BL.ub(s); return `<div class="pcard"><div class="orow"><b>${esc(n)}</b><span class="pill ${n === M ? "gold" : "hollow"}">${n === M ? "Marshal" : esc(BL.ubTitle(H.dkXp[i] || 0))}</span></div><p class="small muted" style="margin:2px 0 6px">Death knight · ${esc(BL.ubTitle(H.dkXp[i] || 0))} · ${Math.floor(H.dkXp[i] || 0)} battle${Math.floor(H.dkXp[i] || 0) === 1 ? "" : "s"}${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1] ? ` · ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][1]} at ${C.UB_RANKS[BL.ubRank(H.dkXp[i] || 0) + 1][0]}` : ""}<br>Leading the dead: ${esc(C.DK_LEAD[BL.ubRank(H.dkXp[i] || 0)].text)}</p>${V.dkRen === i ? `<div class="row" style="gap:6px;margin-bottom:6px"><input ${NAMEBOX} id="dkname" maxlength="32" value="${esc(n)}" style="flex:1"><button class="btn center" data-a="dkname" data-i="${i}"><b>Save</b></button></div>` : `<button class="chip" data-a="dkren" data-i="${i}" style="margin-bottom:6px">Rename</button>`}${n === M ? "" : `<button class="btn center" data-a="marshal" data-n="${esc(n)}"><b>Name ${esc(BL.given(n))} marshal</b></button>`}</div>`; };
 /* v0.6.6: sections inside a tab. One part at a time, picked from a row of pills. */
 function sections(s, tab, list) {
   const L = list.filter(x => x[2] && x[2].trim()); if (L.length <= 1) return L.map(x => x[2]).join("");
@@ -787,7 +787,7 @@ const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" tra
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 /* ---------- v0.3b: marriages and missions ---------- */
 const spTraits = p => p.traits.filter(t => !C.SPOUSE_TRAITS[t].hidden || (p.known || []).includes(t));
-const nm1 = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess) /, "").split(" ")[0];
+const nm1 = n => BL.given(n);
 // v1.8.33 (Renzio: "separate areas instead of one super long list"): pages. Pick an area (beasts, ruins, long roads),
 // then a place (with the best odds any company gives), then who rides with you.
 const ADV_AREAS = [["beasts", "Beasts", t => /^lair:/.test(t.key)], ["ruins", "Ruins", t => !/^lair:/.test(t.key) && !(t.left > 1)], ["roads", "Long roads", t => !/^lair:/.test(t.key) && t.left > 1]];
@@ -842,7 +842,7 @@ function legendOath(s, l) {
   if (l.at === "free" || l.at === "hedge") return l.retired ? "Retired · no lord" : "Free-roaming";
   return BL.legendServes(s, l);
 }
-const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(`Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px"><b class="gold">${esc(legendOath(s, l))}</b> · Age ${BL.legendAge(s, l)}. ${l.deed ? `Who ${esc(l.deed)}. ` : ""}${BL.legendLook(s, l).blade ? "Carries Embertide. " : ""}</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} over</b><span>${why ? esc(why) : `300 gold. That they come: ${chW(BL.courtLegendOdds(s, l) * 100, 1)}.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`}</span></button>`; })() : ""}</div>`;
+const legendRow = (s, l, btn) => `<div class="co"><div class="top"><b>${esc(l.name)}, ${esc(l.epithet)}</b><span class="pill ${l.at === "you" || l.at === "hero" ? "gold" : ""}">${esc(`Sword ${C.RANKS[l.sword]}`)}</span></div><p class="small muted" style="margin:2px 0 4px"><b class="gold">${esc(legendOath(s, l))}</b> · Age ${BL.legendAge(s, l)}. ${l.deed ? `Who ${esc(l.deed)}. ` : ""}${BL.legendLook(s, l).blade ? "Carries Embertide. " : ""}</p>${btn && !["you", "hero", "free"].includes(l.at) ? (() => { const why = BL.canCourtLegend(s, l); return `<button class="btn" data-a="courtlegend" data-id="${l.id}" ${why ? "disabled" : ""}><b>Try to win ${esc(BL.given(l.name))} over</b><span>${why ? esc(why) : `300 gold. That they come: ${chW(BL.courtLegendOdds(s, l) * 100, 1)}.${l.halloran ? " A Halloran's oath is to Starcrest first." : ""}`}</span></button>`; })() : ""}</div>`;
 /* v0.6.9: a great house's lore, from the map or the Houses list */
 const ROLE = { head: "Head of the house", spouse: "Spouse", heir: "Heir", child: "Child", widow: "Widowed" };
 const R2 = C.RANKS;
@@ -900,7 +900,7 @@ const grpName = (s, g) => g === "you" ? (s.company ? s.company.name : "Your comp
 const kindName = c => C.UNITS[c.type] ? C.UNITS[c.type].name : c.type;
 const kindTwin = (s, c) => { if (s.title < 4) return coLabel(s, c); const tw = s.companies.filter(x => x.type === c.type && (x.band || "") === (c.band || "") && !!x.house === !!c.house && !!x.levy === !!c.levy); return kindName(c) + (tw.length > 1 ? ` ${tw.indexOf(c) + 1}` : ""); };
 const lab2 = by => by === "keeper" ? "First Pillar" : String(by).startsWith("pillar:") ? "Pillar" : BL.seatName(S, "marshal");
-const short = n => String(n || "").replace(/^(Ser|Dame|Lady|Lord) /, "").split(/[ ,]/)[0];
+const short = n => BL.given(n || "");
 const shortK = n => { const m = /^(Ser|Dame) /.exec(String(n || "")); return (m ? m[0] : "") + short(n); };
 const boardOdds = (s, c, A) => { const O = BL.sendOdds(s, c, A.send, A.lead.k === "you", A.champs); return `<span class="pill ${oddCls(O.diff)}" data-codds="${esc(c.id)}">${O.diff}${pn(O.win)}</span>`; };
 
@@ -1119,8 +1119,9 @@ function handle(a, d, el) {
     case "yeardone": V.sheet = V.yearBack ? "season" : null; V.yearBack = 0; rerender(); return;
     // v3.2.0: the proving ground
     case "yardopen": V.sheet = "yard"; V.yShow = 0; V.yPick = null; if (d.r) { V.yA = d.r; V.yB = null; } rerender(); return;
-    case "ypick": V.yPick = d.k || null; rerender(true); return;
-    case "yset": { const r = d.r; if (V.yPick === "a") { V.yA = r; if (V.yB === r) V.yB = null; } else { V.yB = r; if (V.yA === r) V.yA = null; } V.yPick = null; rerender(true); return; }
+    case "ypick": V.yPick = d.k || null; V.ySide = null; rerender(true); return;
+    case "yside": V.ySide = d.k; rerender(true); return;
+    case "yset": { const r = d.r; if (V.yPick === "a") { V.yA = r; if (V.yB === r) V.yB = null; } else { V.yB = r; if (V.yA === r) V.yA = null; } { const F = BL.yardFighters(s), at = q => F.find(f => f.ref === q); if (V.yA && V.yB && BL.yardFace(s, at(V.yA), at(V.yB)) === "x") V[V.yPick === "a" ? "yB" : "yA"] = null; } V.yPick = null; rerender(true); return; }
     case "ytsel": { const L = V.yT = (V.yT || []).slice(), i = L.indexOf(d.r); if (i >= 0) L.splice(i, 1); else if (L.length < 16) L.push(d.r); rerender(true); return; }
     case "ytgrp": V.yT = String(d.v || "").split(",").filter(Boolean); V.yTSeat = null; rerender(true); return;
     case "yfight": { const b = BL.yardBout(S, V.yA, V.yB, V.ySeat ? { seat: V.ySeat } : {}); if (b.err) { toast(b.err); return; } V.yShow = 1; V.ySeat = null; changed(); return; }
@@ -1194,7 +1195,7 @@ function handle(a, d, el) {
       window.scrollTo(0, 0); changed(); return;
     }
     case "sparnow": { const A = BL.actions(s).find(x => x.id === "train_sword"); if (!A || !A.ok) { toast((A && A.why) || "You can't train this season."); return; }
-      const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${P.p.name.replace(/^(Ser|Dame) /, "").split(" ")[0]}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
+      const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${BL.given(P.p.name)}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest", "hboard"].includes(A.id)) { if (A.id === "war") { V.warT = null; V.warSkip = []; } if (A.id === "trouble") V.trBan = 0; if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }

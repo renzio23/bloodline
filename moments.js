@@ -5,7 +5,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, fmt, cap } = X;
-const gen = s => s.dyn && s.dyn.rulers ? s.dyn.rulers.length - 1 : 0, Z = s => s.cer || (s.cer = { t0: s.turn }), GREAT = 1200, first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|Prince|Princess|King|Queen) /, "").split(" ")[0];
+const gen = s => s.dyn && s.dyn.rulers ? s.dyn.rulers.length - 1 : 0, Z = s => s.cer || (s.cer = { t0: s.turn }), GREAT = 1200, first = n => B.given(n);
 const put = (s, m) => { const z = Z(s); z.q = (z.q || []).filter(q => s.turn - q.n < 2 && q.k !== m.k).concat({ n: s.turn, ...m }).slice(-3); };
 B.momentSeen = (s, k) => !!(s.cer && s.cer.seen && s.cer.seen[k] === gen(s));
 B.momentShown = (s, m) => { const z = Z(s); (z.seen = z.seen || {})[m.k] = gen(s); if (m.q && !s.pending) z.q = (z.q || []).filter(q => !(q.k === m.k && q.n === m.n)); return ""; };

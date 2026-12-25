@@ -3,7 +3,7 @@
    them against each other to see who would win, to make the hierarchy clear." Plus: a summary of every bout, and a whole
    tourney when he wants to see how they all fare. Wounds only: nobody dies in the yard.
    - Fighters: your Pillars, captains and lieutenants, your marshal, and your thinking dead (death knights, wights,
-     revenants, fallen legends, sovereigns). The dead fight the dead and the living alike, but never you.
+     revenants, fallen legends, sovereigns). The dead fight the dead; the living only if they know (v7.9.0, below); and never you.
    - A bout: exchanges until one can't go on. Rating = sword rank, weapon, build, traits (the dead: their rank).
      The summary: the moments that mattered, and what it showed about each fighter (honour, grit, temper, head).
    - Practice bouts: once a season each. The loser learns most; a small chance of a wound (out a season or two).
@@ -17,7 +17,7 @@ const C = BL._.C, X = BL._;
 const { ri, rf, chance, pick, clamp, say, chron } = X;
 root.BLYARD = 1;
 const YD = s => s.yard || (s.yard = { rec: {}, riv: {}, last: null, tour: null, tY: -99 });
-const first = n => /^the /i.test(n || "") ? String(n).replace(/^The /, "the ") : String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(/[ ,]/)[0];   // v7.0.0: "The yard has The at 88%"
+const first = n => /^the /i.test(n || "") ? String(n).replace(/^The /, "the ") : BL.given(n);   // v7.0.0: "The yard has The at 88%"
 const heS = p => p && p.sex === "f" ? "she" : "he", hisS = p => p && p.sex === "f" ? "her" : "his", himS = p => p && p.sex === "f" ? "her" : "him";
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -65,6 +65,27 @@ BL.yardFighters = function (s) {
 const byRef = (s, ref) => BL.yardFighters(s).find(f => f.ref === ref);
 BL.yardFighter = byRef;
 BL.yardCan = (s, ref) => { const f = byRef(s, ref); return !f ? "Not here." : f.why ? f.why + "." : f.fought ? "Has fought this season." : ""; };
+
+/* ---------- v7.9.0 (Renzio, 28 Dec: "the living and the dead don't mix"): who can face whom ----------
+   The living fight in the yard and the dead down in the Hollow. Somebody living faces the dead only if they know what you are, or once the whole realm does;
+   and somebody who isn't brave may say no, in their own words (the same answer all year). Lives without the art have no dead here at all. */
+const openS = s => !!(s.crown && s.crown.revealed);
+BL.yardKnows = (s, p) => !!p && (openS(s) || !!p.knows || !!p.companion);
+const bold = p => (p.traits || []).some(t => /^(brave|bold|proud|ambitious|veteran|cruel|butcher)$/.test(t)) || !!p.legend || p.con === "ruthless";
+const NO = {
+  honourable: ["\"I'll follow you anywhere on top of the ground,\" {n} says. \"I won't raise a sword at somebody's father.\"", "{n} looks at it for a while, and hands back the practice sword, handle first. \"No. Sorry. No.\""],
+  ruthless: ["\"What do I get if I win?\" {n} asks. You think about it. \"Exactly,\" says {n}."],
+  bitter: ["\"You've others you like better,\" {n} says. \"Ask one of them.\""],
+  plain: ["\"Does it know when to stop?\" {n} asks. You take too long to answer.", "{n} says yes, and goes to fetch a helmet, and doesn't come back.", "\"My knee,\" says {n}, and picks one."] };
+BL.yardRefuse = (s, p, dead) => { if (!p || bold(p)) return ""; const h = hash(p.name + "|" + s.year); if (h % 100 >= 55) return ""; const L = NO[p.flaw === "bitter" ? "bitter" : p.con] || NO.plain, A = L.concat(L === NO.plain ? [] : NO.plain); return A[(h >>> 8) % A.length].replace(/\{n\}/g, first(p.name)); };
+// "" if they can meet; "x" if they should never be offered each other; otherwise the reason somebody gives you
+BL.yardFace = function (s, A, B) {
+  if (!A || !B || !!A.dead === !!B.dead) return ""; const L = A.dead ? B : A, D = A.dead ? A : B;
+  if (L.you) return "x"; if (!BL.yardKnows(s, L.p)) return "x"; return BL.yardRefuse(s, L.p, D);
+};
+BL.yardFoes = (s, ref, F) => { F = F || BL.yardFighters(s); const A = F.find(f => f.ref === ref); return A ? F.filter(f => f !== A && BL.yardFace(s, A, f) !== "x") : F; };
+// a field for a tourney: anybody in it could be drawn against anybody else
+BL.yardMix = function (s, refs, F) { F = F || BL.yardFighters(s); const L = refs.map(r => F.find(f => f.ref === r)).filter(Boolean), dead = L.find(f => f.dead); if (!dead) return ""; for (const f of L) if (!f.dead) { const w = BL.yardFace(s, f, dead); if (w === "x") return "The living and the dead don't share a field."; if (w) return w; } return ""; };
 
 /* ---------- the bout ---------- */
 // rand: a 0..1 source. The real bout uses the game's dice; the odds use a private one, so looking never changes a game.
@@ -124,7 +145,7 @@ function tell(s, A, B, R) {
   let lastEx = 0;
   for (const e of R.ev) {
     if (lines.length >= 7) break;
-    if (e.k !== "bind" && e.ex - lastEx >= 5 && lines.length < 6) lines.push(pick(s, ["They trade blows for a long while, and neither gives ground.", "Steel rings on steel; the yard goes quiet to watch.", "Both are breathing hard now, and the blows come slower."]));
+    if (e.k !== "bind" && e.ex - lastEx >= 5 && lines.length < 6) lines.push(pick(s, ["They trade blows for a long while, and neither gives ground.", A.dead && B.dead ? "Steel rings on steel, a long way down, where nobody's listening." : "Steel rings on steel; the yard goes quiet to watch.", A.dead && B.dead ? "Neither of them is breathing hard. Neither of them is breathing." : "Both are breathing hard now, and the blows come slower."]));
     if (e.k !== "bind") lastEx = e.ex;
     if (e.k === "bind" && e.ex === 1) lines.push(`They circle and test each other's steel, and give nothing away.`);
     else if (e.k === "first") lines.push(`First blood to ${fn(e.w)}, who ${v(e.w, other(e.w))}.`);
@@ -206,6 +227,7 @@ BL.yardBout = function (s, refA, refB, o) {
   const F = BL.yardFighters(s), A = F.find(f => f.ref === refA), B = F.find(f => f.ref === refB);
   if (!A || !B) return { err: "Not here." };
   if ((A.you && B.dead) || (B.you && A.dead)) return { err: "Your dead never face you in the yard." };
+  { const w = BL.yardFace(s, A, B); if (w) return { err: w === "x" ? "The living don't fight the dead here." : w }; }
   for (const f of [A, B]) { if (f.why) return { err: `${f.name}: ${f.why}.` }; if (f.fought && !o.tourney && !o.seat && !o.heir) return { err: `${f.name} has fought this season already.` }; }
   if (o.seat) { const S2 = BL.yardSeat(s, o.seat); if (!S2 || !S2.cands.includes(A.ref) || !S2.cands.includes(B.ref)) return { err: "They can't fight for that seat." }; }
   const odds = o.tourney ? null : BL.yardOdds(s, refA, refB);
@@ -215,7 +237,7 @@ BL.yardBout = function (s, refA, refB, o) {
   if (o.seat && !o.tourney) after.unshift(...seatAfter(s, o.seat, W, L, o.claim));
   const b = { a: { name: A.name, ref: A.ref, grp: A.grp, dead: A.dead, rank: A.rank, arms: A.arms, hp: R.hp.a }, b: { name: B.name, ref: B.ref, grp: B.grp, dead: B.dead, rank: B.rank, arms: B.arms, hp: R.hp.b },
     win: R.win, ex: R.ex, odds, lines, char: ch.lines, after, turn: s.turn, seat: o.seat ? seatName(s, o.seat) : null };
-  if (!o.tourney) { YD(s).last = b; if (odds != null && ((R.win === "a" && odds <= 30) || (R.win === "b" && odds >= 70))) chron(s, `In the yard, ${W.name} beat ${L.name} against the odds.`); }
+  if (!o.tourney) { YD(s).last = b; if (odds != null && ((R.win === "a" && odds <= 30) || (R.win === "b" && odds >= 70))) chron(s, `In the ${W.dead && L.dead ? "Hollow" : "yard"}, ${W.name} beat ${L.name} against the odds.`); }
   return b;
 };
 
@@ -336,7 +358,7 @@ BL.realmSeason = function (s) { if (_rsY) _rsY.apply(this, arguments); try { cla
 BL.yardTourneyWhy = (s, refs) => {
   const Y = YD(s); if (Y.tY === s.year) return "One tourney a year: the yard needs mending.";
   const ok = (refs || []).filter(r => { const f = byRef(s, r); return f && !f.why; });
-  return ok.length < 3 ? "Pick at least three who can fight." : ok.length > 16 ? "Sixteen at most." : "";
+  return ok.length < 3 ? "Pick at least three who can fight." : ok.length > 16 ? "Sixteen at most." : BL.yardMix(s, refs);
 };
 BL.yardTourney = function (s, refs, o) {
   o = o || {}; const why = BL.yardTourneyWhy(s, refs); if (why) return { err: why };
@@ -371,12 +393,12 @@ BL.yardTourney = function (s, refs, o) {
   const champ = slots[0]; Y.tY = s.year;
   for (const f of field) { const r = Y.rec[f.name]; if (r) r.t = s.turn; }
   if (champ) { const r = Y.rec[champ.name] || (Y.rec[champ.name] = { w: 0, l: 0, elo: 1000, champ: 0, tags: {} }); r.champ = (r.champ || 0) + 1;
-    s.renown += 2; chron(s, `${champ.name} won your yard tourney, against ${field.length - 1} others.`);
+    s.renown += 2; chron(s, `${champ.name} won your ${field.every(f => f.dead) ? "tourney down in the Hollow" : "yard tourney"}, against ${field.length - 1} others.`);
     const H = (BL.household(s) || []).find(h => h.ref === champ.ref); if (H) H.p[H.key] = clamp((H.p[H.key] || 0) + 3, 0, 100); }
   let seatT = null;
   if (o.seat && champ) { const cur = BL.yardSeat(s, o.seat), holder = cur && cur.holder; seatT = holder === champ.ref ? `${champ.name} keeps the seat: still ${seatName(s, o.seat)}.` : (giveSeat(s, o.seat, champ.ref), `${champ.name} is ${seatName(s, o.seat)} now.`);
     if (holder !== champ.ref) chron(s, `${champ.name} won the seat of ${seatName(s, o.seat)} in a tourney.`, true); }
-  Y.tour = { year: s.year, n: field.length, rounds, champ: champ ? champ.name : null, champRef: champ ? champ.ref : null, seat: o.seat ? seatName(s, o.seat) : null, seatT };
+  Y.tour = { year: s.year, n: field.length, rounds, ...(field.every(f => f.dead) ? { dead: 1 } : {}), champ: champ ? champ.name : null, champRef: champ ? champ.ref : null, seat: o.seat ? seatName(s, o.seat) : null, seatT };
   return Y.tour;
 };
 const ROUND_NAMES = n => n === 1 ? "The final" : n === 2 ? "Semi-finals" : n === 4 ? "Quarter-finals" : `Round of ${n * 2}`;

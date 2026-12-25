@@ -16,7 +16,7 @@ const ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
 const he = p => p && p.sex === "f" ? "she" : "he", his = p => p && p.sex === "f" ? "her" : "his", him = p => p && p.sex === "f" ? "her" : "him";
 const BD = s => { s.bd = s.bd || { leg: {}, reqT: -99, said: [] }; return s.bd; };
-const first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+const first = n => BL.given(n);
 
 /* ================= people you have, and their temper ================= */
 // everyone whose bond (or opinion) you can build: Pillars, captains, lieutenants, councillors

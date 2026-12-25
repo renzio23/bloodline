@@ -11,7 +11,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap } = X;
 const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The "), HN = h => C.HOUSES[h].name;
 const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him";
-const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess) /, "").replace(/,.*$/, ""), first = n => bare(n).split(" ")[0];
+const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess) /, "").replace(/,.*$/, ""), first = n => B.given(n);
 const list = s => ((s.debts && s.debts.raised) || []).filter(c => c.kept && c.h && C.HOUSES[c.h]);
 const kinOf = (s, c) => { const W = s.realm && s.realm.houses[c.h]; return ((W && W.fam) || []).find(p => p.name === c.name && p.born === c.born) || null; };
 const lives = (s, c) => { const p = kinOf(s, c); return !!p && !p.dead; };

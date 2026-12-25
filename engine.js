@@ -314,11 +314,14 @@ BL.leaderOf = function (s, co) {   // the company that goes, with whoever really
   (s.ledBy = s.ledBy || {})[by] = s.turn;
   return Object.assign({}, co, { captain: p });
 };
+// v7.9.0 (Renzio: "it says 96% Black for Black Corran"): what you'd call them across a yard. No titles, and no "Black", "Old" or "Mad" on its own
+const TITLE = /^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Brother|Sister|Mother|Father|Captain) (?=\S)/, NICK = /^(Black|Red|White|Grey|Old|Young|Mad|Big|Little|Long|Tall|Fair|Blind|One-Eyed|Gutter|Cutpurse|Iron) (?=[A-Z])/;
+BL.given = n => { const w = String(n || "").replace(TITLE, "").replace(NICK, "").replace(/,.*$/, "").trim().split(" "); return w[0] || ""; };
 BL.bestCaptain = (s, short) => BL.freeCos(s, short).filter(c => c.captain).sort(BL.capCmp)[0] || null;
 // v1.8.18 (Renzio: "these captains weren't sent out"): say exactly why no one can lead, company by company
 BL.leadWhy = function (s) {
   const U = BL.used(s), away = BL.awayCompanies ? BL.awayCompanies(s) : [], all = s.companies.filter(c => c.men > 0);
-  const nm = c => (C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name), who = c => c.captain ? c.captain.name.replace(/^(Ser|Dame) /, "").split(" ")[0] : null;
+  const nm = c => (C.UNITS[c.type] ? C.UNITS[c.type].plural : c.name), who = c => c.captain ? BL.given(c.captain.name) : null;
   const busy = all.filter(c => U.cos[c.id] || away.includes(c.id)).map(c => `${nm(c)}${who(c) ? ` (${who(c)})` : ""}: ${away.includes(c.id) ? "away" : U.cos[c.id] === "drill" ? "drilled (short jobs only)" : "already worked this season"}`);
   const free = all.filter(c => !U.cos[c.id] && !away.includes(c.id)).map(c => `${nm(c)}: ${!c.captain ? "no captain" : BL.hurt && BL.hurt(s, c.captain) ? `${who(c)} is wounded` : "free"}`);
   return `You've used your season, and no free company has a captain who can lead.${free.length ? ` Free: ${free.join("; ")}.` : ""}${busy.length ? ` Busy: ${busy.join("; ")}.` : ""} Name a captain in Army${s.court && s.court.wall.length ? ", or a Pillar can lead once a company is free" : ""}.`;

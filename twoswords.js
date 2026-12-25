@@ -5,7 +5,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, chron } = X; root.BLTW = 1; const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []);
-C.TWO = { rank: 5, pow: 1, star: 1.5, take: 1.2, heavy: 0.72, feint: 1.12, open: 1 };   // tuned with tools/twosim.js against sword and shield and the greatsword
+C.TWO = { rank: 5, pow: 3.5, star: 3, take: 1.1, heavy: 0.58, feint: 1.3, cut: 1.7, deep: 2.8, through: 0.4 };   // tuned with tools/twosim.js against sword and shield and the greatsword
 C.TECH.two = { name: "Both at once", cost: 2, rank: 5, desc: "One blade takes theirs, the other goes in. Deepest into a guard; a heavy blow still gets through." };
 C.STAR_TECH.two = { name: "Star and steel", cost: 2, rank: 5, desc: "One blade takes theirs, the starfall one goes in. Deepest into a guard; a heavy blow still gets through." };
 const oneHand = w => !!w && w.g >= 2 && (w.star ? !C.BLADES[w.blade].dagger && !C.BLADES[w.blade].two && !C.BLADES[w.blade].great : true) && /^(sword1|short)$/.test(w.k);
@@ -29,7 +29,7 @@ for (const [k, after] of [["lossCost", 1]]) { const f = B[k]; B[k] = function (s
 const partner = s => B.household(s).filter(H => /^(wall|cap|lt):/.test(H.ref) && !B.absent(H.p) && (H.p.sword || 0) >= 2).sort((a, b) => (b.p.sword || 0) - (a.p.sword || 0) || (b.p[b.key] || 0) - (a.p[a.key] || 0))[0];
 const learn = (s, on) => { s.hero.two = s.turn; if (on) B.setTwo(s, 1); chron(s, `${B.heroName(s)} fought with a sword in each hand, and nobody in the yard could stop it.`, true); };
 E.push({ id: "two_swords", manual: 1, valid: s => s.hero.two == null && B.swordRank(s) >= C.TWO.rank && !B.minor(s), title: "The other hand",
-  text: s => { const H = partner(s), n = H ? H.p.name.split(",")[0] : "the master-at-arms", f = H ? n.replace(/^(Ser|Dame) /, "").split(" ")[0] : "the old man", w = B.swordAt(s, B.inHand(s)); return `You're in the yard late, with ${n}, and you step back for a cup of water. ${X.cap(f)} doesn't. There's a second sword leaning on the wall by your left hand, and then it isn't leaning on the wall.\n\nIt's over in about a breath. ${w.n || "Your sword"} is at ${f}'s throat and the other one is somewhere lower down, being polite. The water's still falling off the cup.\n\n"Do that again," says a boy on the wall.`; },
+  text: s => { const H = partner(s), n = H ? H.p.name.split(",")[0] : "the master-at-arms", f = H ? B.given(n) : "the old man", w = B.swordAt(s, B.inHand(s)); return `You're in the yard late, with ${n}, and you step back for a cup of water. ${X.cap(f)} doesn't. There's a second sword leaning on the wall by your left hand, and then it isn't leaning on the wall.\n\nIt's over in about a breath. ${w.n || "Your sword"} is at ${f}'s throat and the other one is somewhere lower down, being polite. The water's still falling off the cup.\n\n"Do that again," says a boy on the wall.`; },
   choices: [
     { t: "Do it again", hint: s => B.twoWhy({ ...s, hero: { ...s.hero, two: s.turn } }) ? "You can fight with two swords from now on, once you own a second." : "You fight with two swords now. More damage and better openings; easier to hurt.", go: s => { learn(s, 1); return "You do it until it's too dark to see the edges. By then there's a row of them on the wall, and nobody's sent the children to bed."; } },
     { t: "Hang it back on its hook", hint: "You've learned it. Keep fighting as you do.", go: s => { learn(s, 0); return "You hang it up and drink what's left of the water. It'll be there. So will your left hand."; } }] });

@@ -14,7 +14,7 @@ const arg = (s, i = 0) => (s.evArg || [])[i] || "";
 // who can speak: the Book of the Dead's names, minus beasts and the bone giant (they don't talk)
 const talkers = s => (BL.dbUniques ? BL.dbUniques(s) : []).filter(u => !["beast", "bone giant"].includes(u.kind));
 const byKey = (s, k) => talkers(s).find(u => u.k === k);
-const first = n => { const w = String(n).replace(/^(Ser|Dame|Lord|Lady|the|The) /, "").split(/,/)[0].split(" "); return w[1] && /^(Black|Old|Mad|Red|Grey|White|Gutter|Cutpurse|One-Eyed|Blind|Long|Big|Little)$/.test(w[0]) ? `${w[0]} ${w[1]}` : w[0]; };   // v7.8.0: "Side with Black"
+const first = n => BL.given(String(n).replace(/^the /i, ""));   // v7.8.0: "Side with Black"
 // a small favour or slight, whatever kind of dead they are
 function favour(s, u, n) {
   if (!u) return "";

@@ -11,7 +11,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, ri, pick, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); }, arg = s => +(s.evArg || [])[0];
 const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The "), HN = h => C.HOUSES[h].name, PN = p => C.PROVINCES[p].name, short = p => C.PROVINCES[p].short;
-const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", He = p => cap(he(p)), first = p => p.name.replace(/^(Lord|Lady|Ser|Dame) /, "").split(" ")[0];
+const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", He = p => cap(he(p)), first = p => B.given(p.name);
 const Z = s => s.region || (s.region = { asks: [], deeds: [], next: s.turn + 2, nid: 1 }), Z0 = s => s.region || { asks: [], deeds: [], next: 0, nid: 1 };
 const hold = (s, id) => s.realm.hold[id], list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
 C.REGION = { north: 14, need: 0.6, with: 54, writ: 400, crownOp: 10, houseOp: 35, fame: 300, settle: 32 };

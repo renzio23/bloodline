@@ -235,7 +235,7 @@ function deadBlocks(d, x0, y0) {
       : k === "gh" ? `<path d="M${x} ${y + 1} l3.7 -1.5 l3.7 1.5 l3.6 -1.5 l3.7 1.5 l3.7 -1.5 l3.6 1.5 v11 h-22z" ${st}/>`
       : `<rect x="${x}" y="${y}" width="22" height="12" rx="1.5" ${st}/>`;
     return shape + L.mark(x, y); }).join("");
-  if (d.lead) h += `<g transform="translate(${x0 - 16} ${y0 + 6})"><circle r="10" fill="#1d1a22" stroke="#a796ff" stroke-width="2.2"/><path d="${SYMDK}" transform="translate(-7.2 -7.2) scale(.6)" fill="none" stroke="#f1ecf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><text x="${x0 - 16}" y="${y0 + 26}" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#cfc4ff" stroke="#0b0a0d" stroke-width="2" paint-order="stroke">${esc(String(d.lead).replace(/^(Ser|Dame) /, "").split(" ")[0])}</text>`;
+  if (d.lead) h += `<g transform="translate(${x0 - 16} ${y0 + 6})"><circle r="10" fill="#1d1a22" stroke="#a796ff" stroke-width="2.2"/><path d="${SYMDK}" transform="translate(-7.2 -7.2) scale(.6)" fill="none" stroke="#f1ecf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><text x="${x0 - 16}" y="${y0 + 26}" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#cfc4ff" stroke="#0b0a0d" stroke-width="2" paint-order="stroke">${esc(B.given(d.lead))}</text>`;
   return h;
 }
 const SYMDK = "M5 20V11a7 7 0 0 1 14 0v9z M8 12.5h8 M12 12.5V19 M5 11L2.5 5.5L6.5 8 M19 11l2.5-5.5L17.5 8";

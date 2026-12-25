@@ -6,7 +6,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), { C, cap } = B._;
-const first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, "").split(" ")[0], yr = t => t == null ? null : Math.floor(t / 4) + 1, W = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] || String(n);
+const first = n => B.given(n), yr = t => t == null ? null : Math.floor(t / 4) + 1, W = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] || String(n);
 const NAMES = B.KEEPSAKES = { glove: "A glove", spur: "A spur", shoe: "A child's shoe", ring: "A ring", ribbon: "A ribbon", key: "A key", letter: "A letter", horse: "A wooden horse", arrow: "An arrow", pin: "A cloak pin", quill: "A quill", knife: "A knife", cup: "A cup", stone: "A piece of stone", wick: "A candle end", braid: "A braid of hair", shard: "A splinter of steel", coin: "A clipped coin" };
 const seed = (id, t) => [...(id + t)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // everything a life could leave, and how much each would say. All of it from the record

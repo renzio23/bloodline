@@ -11,7 +11,7 @@ for (const id in C.HOLDINGS) if (!C.PLACES["h:" + id]) { const H = C.HOLDINGS[id
 
 /* ================= setup ================= */
 // v1.1.3 (Renzio): fewer repeated names. A new lord's first name is one no living lord or house head already has, where it can be.
-const firstOf = n => String(n || "").replace(/^(Lord|Lady|Ser|Dame|King|Queen) /, "").split(" ")[0];
+const firstOf = n => BL.given(n || "");
 BL.freshFirst = function (s, sex) {
   const used = new Set([firstOf(s.hero && s.hero.name)]);
   if (s.realm) for (const id in s.realm.hold) { const L = s.realm.hold[id].lord; if (L) used.add(firstOf(L.name)); }

@@ -8,7 +8,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, cap } = X;
-const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, ""), first = n => bare(n).split(" ")[0];
+const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, ""), first = n => B.given(n);
 const list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], num = n => NUM[n] || fmt(n);
 const co = (s, id) => s.companies.find(c => c.id === +id && c.men > 0), hold = (s, id) => s.realm && s.realm.hold[id], mine = (s, id) => !!hold(s, id) && hold(s, id).liege === "you";

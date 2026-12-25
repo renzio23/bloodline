@@ -38,7 +38,7 @@ function capOneSheet(s) {
 function capOrders(s, c) {
   const k = c.captain, A = BL.actions(s), act = id => A.find(x => x.id === id), free = BL.freeCos(s).includes(c);
   const why = k.held ? (BL.heldBy ? BL.heldBy(s, k) : "Held") + "." : BL.hurt(s, k) ? "Wounded." : !free ? "Their company has its job this season." : "";
-  const n = k.name.replace(/^(Ser|Dame) /, "").split(" ")[0];
+  const n = BL.given(k.name);
   const opt = (id, name, sub, show) => { if (!show) return ""; const a = act(id), no = why || (!a ? "Not now." : !a.ok ? a.why || "Not now." : "");
     return `<button class="btn" data-a="caporder" data-o="${id}" data-id="${c.id}" ${no ? "disabled" : ""}><b>${name}</b><span>${esc(no || sub)}</span></button>`; };
   const h = opt("contracts", `${esc(n)} takes a contract`, `${s.contracts.length} on the board`, true)
@@ -54,14 +54,14 @@ function postSheet(s) {
   const away = BL.awayCompanies ? BL.awayCompanies(s).includes(a.id) : false;
   const L = BL.postSpots(s).sort((x, y) => (y.house ? 1 : 0) - (x.house ? 1 : 0) || y.men - x.men);
   const row = c => { const same = c.id === a.id, full = (c.lts || []).length >= 4, capNo = same && P.w === "cap", ltNo = (same && P.w !== "cap") || full;
-    const cap = c.captain ? `captain ${esc(c.captain.name)}, cmd ${BL.cmdOf ? BL.cmdOf(c.captain) : c.captain.skill || 1}` : "no captain", first = n => esc(n.replace(/^(Ser|Dame) /, "").split(" ")[0]);
+    const cap = c.captain ? `captain ${esc(c.captain.name)}, cmd ${BL.cmdOf ? BL.cmdOf(c.captain) : c.captain.skill || 1}` : "no captain", first = n => esc(BL.given(n));
     return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(cap1(c.name))}</b>${same ? ' <span class="pill">now</span>' : ""}<br><span class="small dim">${c.house ? "Household" : "Sellswords"} · ${fmt(c.men)} ${esc(kindName(c).toLowerCase())} · ${cap} · ${(c.lts || []).length}/4 lieutenants</span>
       <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="chip" data-a="postdo" data-to="${c.id}" data-r="cap" ${capNo || away ? "disabled" : ""}>Captain${c.captain && !capNo ? ` <span class="dim">(${first(c.captain.name)} ${full ? "to the veterans" : "steps down"})</span>` : ""}</button><button class="chip" data-a="postdo" data-to="${c.id}" data-r="lt" ${ltNo || away ? "disabled" : ""}>Lieutenant${full && !same ? ' <span class="dim">(four already)</span>' : ""}</button></div></div>`; };
-  return `<h2>Move ${esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0])}</h2><p class="small muted" style="margin:0 0 8px">${away ? "Their company is away: move them when it's home." : `Now ${P.w === "cap" ? "captain" : "a lieutenant"} of ${esc(a.name)}. Pick a company and a post. Free.${P.w === "cap" ? ` ${esc(cap1(a.name))} will need a new captain.` : ""}`}</p>` + L.map(row).join("");
+  return `<h2>Move ${esc(BL.given(k.name))}</h2><p class="small muted" style="margin:0 0 8px">${away ? "Their company is away: move them when it's home." : `Now ${P.w === "cap" ? "captain" : "a lieutenant"} of ${esc(a.name)}. Pick a company and a post. Free.${P.w === "cap" ? ` ${esc(cap1(a.name))} will need a new captain.` : ""}`}</p>` + L.map(row).join("");
 }
 function ltsSheet(s) {
   const A = kindOf(s, V.offCo); if (!A) return ""; const m = A[0], main = A.find(x => !x.splitOff) || m, L = ltsOf(s, A), sel = L.find(x => x.ref === V.ltSel);
-  if (sel) return `<h2>${esc(sel.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} <span class="dim" style="font-size:16px">lieutenant</span></h2>${sel.acting ? `<p class="small muted" style="margin:0 0 8px">Leading the ${esc(kindName(m).toLowerCase())} at home while the captain is out. Back under the captain at season's end.</p>` : ""}`
+  if (sel) return `<h2>${esc(BL.given(sel.l.name))} <span class="dim" style="font-size:16px">lieutenant</span></h2>${sel.acting ? `<p class="small muted" style="margin:0 0 8px">Leading the ${esc(kindName(m).toLowerCase())} at home while the captain is out. Back under the captain at season's end.</p>` : ""}`
     + personCard(s, sel.l, `${dubChip(s, sel.ref, sel.l, 1)}${sel.acting ? "" : `<button class="chip" data-a="ltpromote" data-id="${sel.co}" data-i="${sel.i}">Make captain</button><button class="chip" data-a="postopen" data-id="${sel.co}" data-w="${sel.i}">Move</button><button class="chip" data-a="giftopen" data-r="lt:${sel.co}:${sel.i}">Gift</button><button class="chip" data-a="ltdismiss" data-id="${sel.co}" data-i="${sel.i}">Back to the ranks</button>`}`) + sparBtn(s, sel.ref)
     + `<button class="btn center" data-a="ltsel" data-r="" style="margin-top:4px"><b>← All lieutenants</b></button>`;
   return `<h2>Lieutenants <span class="dim" style="font-size:16px">${esc(kindName(m))}</span></h2><p class="small muted" style="margin:0 0 8px">Tap a name. Free, except sparring (your sword training this season).</p>`
@@ -75,7 +75,7 @@ function officers(s, L) {
   const row = g => { const A = g.cos.filter(c => c.captain), m = A[0] || g.cos.find(c => !c.splitOff) || g.cos[0], kn = esc(kindName(m));
     if (!A.length) return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)"><div class="hrow small"><b class="grow">${kn}</b><span class="muted">no captain · you lead</span></div>${capCtl(s, m).replace(/^<p[^]*?<\/p>\s*/, "")}</div>`;
     return `<div style="padding-top:6px;margin-top:6px;border-top:1px solid var(--line)">${A.map(c => { const k = c.captain, hurt = BL.hurt && BL.hurt(s, k);
-      return fold("cap-" + c.id, `<span class="hrow small" style="flex:1;min-width:0"><b class="grow" style="color:var(--ink)">${kn}</b><span class="muted">${esc(k.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · cmd ${k.skill || 1}${(c.lts || []).length ? ` · +${c.lts.length} lt` : ""}${hurt ? ' · <span style="color:var(--bad)">wounded</span>' : ""}</span></span>`, capDetails(s, c, k)); }).join("")}</div>`; };
+      return fold("cap-" + c.id, `<span class="hrow small" style="flex:1;min-width:0"><b class="grow" style="color:var(--ink)">${kn}</b><span class="muted">${esc(BL.given(k.name))} · cmd ${k.skill || 1}${(c.lts || []).length ? ` · +${c.lts.length} lt` : ""}${hurt ? ' · <span style="color:var(--bad)">wounded</span>' : ""}</span></span>`, capDetails(s, c, k)); }).join("")}</div>`; };
   return `<div class="co"><div class="top"><b>Officers</b><span class="small muted">${nl} officer${nl === 1 ? "" : "s"}${nc ? ` · ${nc} unled` : ""}</span></div>${G.map(row).join("")}</div>`;
 }
 function coRows(s, L, away) {
@@ -93,7 +93,7 @@ function coRowsIn(s, L, away) {
     const LT = own ? ltsOf(s, A) : [], capK = (A.find(c => c.captain && !c.captain.acting) || {}).captain, mid = (A.find(c => !c.splitOff) || m).id;
     const beast = BL.beastCo && BL.beastCo(m), W = S.wolf && S.wolf.alive ? S.wolf : null;
     const offs = own && beast ? `<div class="orowbtn ocap" style="cursor:default"><span class="grow"><span class="olab" style="margin:0 0 2px">Alpha</span>${W ? `<b>${esc(W.name)}</b> <span class="small dim">your ${esc(BL.tameOf(S).one)}. The pack follows no captain.</span>` : '<span class="dim">None: the pack runs without its alpha</span>'}</span></div>` : own ? `<button class="orowbtn ocap" data-a="capone" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Captain</span>${capK ? `<b>${esc(capK.name)}</b> <span class="small dim">cmd ${BL.cmdOf(capK)}</span>` : '<span>None yet: you lead them</span>'}</span><span class="dim">›</span></button>
-      <button class="orowbtn olt" data-a="ltlist" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Lieutenants${LT.length ? ` · ${LT.length}` : ""}</span>${LT.length ? esc(LT.map(x => x.l.name.replace(/^(Ser|Dame) /, "").split(" ")[0]).join(", ")) : '<span class="dim">None yet</span>'}</span><span class="dim">›</span></button>` : "";
+      <button class="orowbtn olt" data-a="ltlist" data-id="${mid}"><span class="grow"><span class="olab" style="margin:0 0 2px">Lieutenants${LT.length ? ` · ${LT.length}` : ""}</span>${LT.length ? esc(LT.map(x => BL.given(x.l.name)).join(", ")) : '<span class="dim">None yet</span>'}</span><span class="dim">›</span></button>` : "";
     INFOLD = 1; const body = offs + coRow(s, A.find(c => !c.splitOff) || m, away); INFOLD = 0;   // one kind, one set of details: the half out on a job rejoins at season's end
     return `<div class="co kindrow">${fold("kind-" + m.id, sum, body)}</div>`; }).join("");
 }
@@ -296,7 +296,7 @@ function flBlock(s) {
       `<dl class="kv"><dt>Was</dt><dd>${esc(c.was || "")}</dd><dt>Rank</dt><dd>${esc(BL.flRankName(c))}${nx ? ` · ${c.fl.xp}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(c.fl.loyal)}${c.fl.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>${esc(K.name)}</b> <span class="muted">${esc(K.text)}</span></p>
       ${marshalBtn(s, c)}
-      ${c.fl.loyal < 60 ? `<button class="btn" data-a="flmend" data-n="${esc(c.name)}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0])}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
+      ${c.fl.loyal < 60 ? `<button class="btn" data-a="flmend" data-n="${esc(c.name)}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.given(c.name))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
 }
 function sovBlock(s) {
   if (!BL.sovOwned) return flBlock(s); const own = BL.sovOwned(s); if (!own.length) return flBlock(s);

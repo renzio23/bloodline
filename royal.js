@@ -13,7 +13,7 @@ const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fm
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
 const K0 = { n: 0, king: null, posts: {}, asked: {}, used: {}, log: [] }, K = s => s.kf || (s.kf = JSON.parse(JSON.stringify(K0))), peek = s => s.kf || K0, king = s => B.kingPower(s), kname = s => (s.crown && s.crown.king || {}).name || "The King", temper = s => B.kingTemper(s);
-const q = s => s.crown && s.crown.king && /^Queen /.test(s.crown.king.name), he = s => q(s) ? "she" : "he", his = s => q(s) ? "her" : "his", him = s => q(s) ? "her" : "him", KQ = s => q(s) ? "Queen" : "King", first = n => String(n || "").replace(/^(King|Queen|Prince|Princess|Lord|Lady|Ser|Dame) /, "").split(" ")[0];
+const q = s => s.crown && s.crown.king && /^Queen /.test(s.crown.king.name), he = s => q(s) ? "she" : "he", his = s => q(s) ? "her" : "his", him = s => q(s) ? "her" : "him", KQ = s => q(s) ? "Queen" : "King", first = n => B.given(n);
 const dateAt = (s, t) => { const x = s.season + (t - s.turn); return `${C.SEASONS[((x % 4) + 4) % 4].toLowerCase()}, year ${s.year + Math.floor(x / 4)}`; };
 const crownOp = (s, n) => { const W = s.crown && s.realm.houses[s.crown.house]; if (W) W.op = clamp(W.op + n, -100, 100); };
 

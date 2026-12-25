@@ -1,7 +1,7 @@
 /* v7.0.0: the family tree and one page a life. The places come from BL.famTree (keepsake.js) at one size of text; the sheet scrolls under a thumb
    rather than shrinking. The dead are in ink. The living are in red. */
 "use strict";
-const famName = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, "").split(" ")[0];
+const famName = n => BL.given(n || "");
 const famYears = r => { const y = r.years.replace(/about /g, "c. ").replace(/^\?$/, "").replace(/–\?$/, "–").replace(/^\??–(?=\d)/, "d. "); return y && !r.dead && !/–/.test(y) ? (/^c/.test(y) ? y : "b. " + y) : y; };
 function famTreeBox(s) {
   const T = BL.famTree(s), by = {}, W = T.nw, H = T.nh, l = []; for (const n of T.n) by[n.id] = n;
