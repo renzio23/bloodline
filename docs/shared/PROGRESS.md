@@ -30,7 +30,7 @@
 - [x] 3B Scenes that fit the life they're in (`tests/fits.js`)
 - [x] 3C What three lives played by hand found (`tests/played.js`)
 - [x] 3D Big outcomes get a page of their own, once (`tests/tidings.js`, `tests/told.js`)
-- [ ] Renzio's "push it"
+- [x] Renzio's "push it"
 
 ## 7.7.2 Legends' duels (released as 7.7.2, 26 Dec 2026, `d0bf256`)
 - [x] Losing or yielding to a legend costs a little renown and a wound: no captain, child, blade or gold (`tests/lists.js`)
