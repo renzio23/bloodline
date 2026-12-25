@@ -48,7 +48,7 @@ const AMB = {
   ],
   reign: [
     ["road","Open the northern road",s=>s.seals?.road?[Math.min(6,s.seals.road.work),6]:null],
-    ["years", "Ten years on the throne", (s, ch) => [Math.min(40, s.turn - ch.start), 40]],
+    ["years", "Ten years on the throne", (s, ch) => [Math.min(10, Math.floor((s.turn - ch.start) / 4)), 10]],
     ["thrive", "A thriving realm (80 on average)", s => BL.prosOf ? [Math.min(80, Math.round(avgPros(s))), 80] : null],
     ["content", "Every sworn lord content", s => { const W = BL.sworn(s); return W.length ? [W.filter(id => s.realm.hold[id].lord && s.realm.hold[id].lord.op >= 50).length, W.length] : null; }],
     ["sovereign", "Raise a sovereign", s => s.origin && BL.sovOwned ? yes(BL.sovOwned(s).length > 0) : null]

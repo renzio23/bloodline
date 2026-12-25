@@ -140,7 +140,7 @@ button.chip[disabled]{opacity:.4;cursor:default}   /* v3.2.7: a chip you can't t
 .sheet>.wrap{margin-top:auto;margin-bottom:auto;width:100%}
 .pop{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px 16px;box-shadow:0 24px 60px #000c}
 .pop>h2{font-size:24px;margin:2px 0 10px}
-.popbar{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:5;margin:-18px -16px 6px;padding:10px 12px 6px;background:linear-gradient(var(--bg2) 75%,transparent);border-radius:18px 18px 0 0}
+.popbar{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:5;margin:-18px -16px 6px;padding:10px 12px 6px;background:linear-gradient(var(--bg2) 92%,transparent);border-radius:18px 18px 0 0}
 .popback{background:none;border:0;color:var(--gold,#d8b45a);font:inherit;font-size:16px;font-weight:600;padding:6px 12px 6px 4px;min-height:44px;margin:-4px 0;cursor:pointer}
 .pop .card{background:var(--panel)}
 .tell{font-family:var(--head);font-size:19px;line-height:1.35;padding:12px 14px;border-radius:10px;background:#2c1a22;border:1px solid #5a2a38;margin:10px 0}
@@ -166,8 +166,8 @@ input[type=text],.namebox,textarea{width:100%;font:inherit;font-size:16px;color:
 input[type=text]:focus,.namebox:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 label.lab{display:block;font-size:12px;color:var(--soft);margin:12px 0 5px}
-.swatches{display:flex;flex-wrap:wrap;gap:6px}
-.swatch{width:38px;height:38px;border-radius:8px;border:2px solid #ffffff22;cursor:pointer}
+.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.swatch{width:100%;height:44px;padding:0;border-radius:8px;border:2px solid #ffffff22;cursor:pointer}
 .swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 .charges{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
 .charges button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;min-height:52px}

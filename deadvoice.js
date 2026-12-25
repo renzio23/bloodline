@@ -14,7 +14,7 @@ const arg = (s, i = 0) => (s.evArg || [])[i] || "";
 // who can speak: the Book of the Dead's names, minus beasts and the bone giant (they don't talk)
 const talkers = s => (BL.dbUniques ? BL.dbUniques(s) : []).filter(u => !["beast", "bone giant"].includes(u.kind));
 const byKey = (s, k) => talkers(s).find(u => u.k === k);
-const first = n => String(n).replace(/^(Ser|Dame|Lord|Lady|the|The) /, "").split(/[ ,]/)[0];
+const first = n => { const w = String(n).replace(/^(Ser|Dame|Lord|Lady|the|The) /, "").split(/,/)[0].split(" "); return w[1] && /^(Black|Old|Mad|Red|Grey|White|Gutter|Cutpurse|One-Eyed|Blind|Long|Big|Little)$/.test(w[0]) ? `${w[0]} ${w[1]}` : w[0]; };   // v7.8.0: "Side with Black"
 // a small favour or slight, whatever kind of dead they are
 function favour(s, u, n) {
   if (!u) return "";
@@ -69,10 +69,10 @@ ev({ id: "dv_ask", valid: s => !!byKey(s, dec(arg(s))) && !!ASK[arg(s, 1)], titl
 
 ev({ id: "dv_feud", valid: s => !!byKey(s, dec(arg(s))) && !!byKey(s, dec(arg(s, 1))), title: "Your dead quarrel",
   text: s => { const a = byKey(s, dec(arg(s))), b = byKey(s, dec(arg(s, 1)));
-    return `Down in the Hollow, ${a.name.replace(/^The /, "the ")} and ${b.name.replace(/^The /, "the ")} have stopped speaking to each other, which among the dead is a kind of shouting. ${pick0(a, [`${first(a.name)} says ${first(b.name)} was a coward in life.`, `${first(a.name)} says ${first(b.name)} took something that was ${first(a.name)}'s, long ago.`, `${first(a.name)} won't stand in the same rank as ${first(b.name)}.`, `Neither will say what it's about. Both want you to choose.`])} The lesser dead have gone very still, waiting.`; },
+    return `Down in the Hollow, ${a.name.replace(/^The /, "the ")} and ${b.name.replace(/^The /, "the ")}${/,/.test(b.name) ? "," : ""} have stopped speaking to each other, which among the dead is a kind of shouting. ${pick0(a, [`${first(a.name)} says ${first(b.name)} was a coward in life.`, `${first(a.name)} says ${first(b.name)} took something that was ${first(a.name)}'s, long ago.`, `${first(a.name)} won't stand in the same rank as ${first(b.name)}.`, `Neither will say what it's about. Both want you to choose.`])} The lesser dead have gone very still, waiting.`; },
   choices: s => { const a = byKey(s, dec(arg(s))), b = byKey(s, dec(arg(s, 1))); return [
-    { t: `Side with ${first(a.name)}`, go(s2) { return `${first(a.name)} bows. ${first(b.name)} turns away. ${favour(s2, a, 10)} ${b.name}: ${favour(s2, b, -10)}`; } },
-    { t: `Side with ${first(b.name)}`, go(s2) { return `${first(b.name)} bows. ${first(a.name)} turns away. ${favour(s2, b, 10)} ${a.name}: ${favour(s2, a, -10)}`; } },
+    { t: `Side with ${first(a.name)}`, go(s2) { return `${first(a.name)} bows. ${first(b.name)} turns away. ${favour(s2, a, 10)} ${first(b.name)}: ${favour(s2, b, -10)}`; } },
+    { t: `Side with ${first(b.name)}`, go(s2) { return `${first(b.name)} bows. ${first(a.name)} turns away. ${favour(s2, b, 10)} ${first(a.name)}: ${favour(s2, a, -10)}`; } },
     { t: "Silence them both", hint: "Mana 15. Nobody wins.", req: s2 => s2.hero.mana < 15 ? "Needs 15 mana." : null, go(s2) { s2.hero.mana -= 15; return "You put your will on both of them until they kneel. They stop. They don't forgive it, either of them, but they stop."; } }]; } });
 
 ev({ id: "dv_tell", valid: s => !!byKey(s, dec(arg(s))) && !!TELL[arg(s, 1)], title: s => `${byKey(s, dec(arg(s))).name} remembers`,

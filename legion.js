@@ -71,7 +71,7 @@ BL.bindDead = function (s, kind) {
   const p = s.pending; if (!p || p.type !== "raise") return "";
   const o = BL.bindInfo(s).find(x => x.k === kind); if (!o || o.why) return o ? o.why : "";
   let nm;
-  if (kind === "wight") { const ch = p.champions.shift(); BL.syncDK(s); nm = uniq(s, `${/^(an?|the) /.test(ch) ? BL.champName(s, "knight") : ch} the Wight`); s.hero.mana -= o.mana; X.addNecro(s, 35); }
+  if (kind === "wight") { const ch = p.champions.shift(); BL.syncDK(s); nm = uniq(s, `${/^(an?|the) /.test(ch) ? BL.champName(s, "knight") : ch}${/ the [A-Z][a-z-]+$/.test(ch) ? "" : " the Wight"}`); s.hero.mana -= o.mana; X.addNecro(s, 35); }
   else { const B = C.BIND[kind]; p.bodies -= B.bodies; p.arm = Math.min(p.arm || 0, p.bodies); s.hero.mana -= B.mana; X.addNecro(s, B.xp); nm = nameFor(s, kind); }
   H(s).creatures.push({ key: kind, name: nm });
   sys(s, `[SYSTEM] Bound ${kind === "wight" ? nm : `${o.one}: ${nm}`}.`); chron(s, `Bound ${kind === "wight" ? nm : `${o.one}, ${nm},`} into the Hollow.`, kind === "bonegiant" || kind === "wight");
