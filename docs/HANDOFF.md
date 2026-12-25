@@ -7,7 +7,7 @@
 - **What it's worth**: +10 with the family, and a sworn lord keeps faith while one of theirs is with you. Sending them home is −15, and the button says so. A second chair for one house offends the proud and ambitious (−5 each, said first).
 - **When their family turns on you**, one scene: trust them, send them home, or the cells.
 - `chairs.js` (last in the load order). Saved: `L.folk` on lords sworn to you, `c.rel` on a councillor, `p.sat` (what you learned of somebody who served). Schema stays at 2; older versions ignore them.
-- `tests/chairs.js` 15, `tests/kinseats.js`, `NOKIN=1` for the bot without it.
+- `tests/chairs.js` 16, `tests/kinseats.js`, `NOKIN=1` for the bot without it.
 
 ## v7.5.0 • Illustrated armies (built 25 Dec 2026, not released)
 How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1's (lives compared season by season).

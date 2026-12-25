@@ -11,15 +11,19 @@ const own = s => (s.companies || []);
 // (asked of a copy: the first time anybody's weapon is looked at it's written on them, and a picture writes nothing on anybody)
 const arms = p => { let a = null; try { a = p && B.armsOf ? B.armsOf({ ...p }) : null; } catch (e) { a = null; } return a && a.kind ? { w: [a.kind, a.q === "starfall" ? 2 : a.q === "master" ? 1 : 0, a.name || ""], a: B.armourOf ? B.armourOf(p) : 0 } : { a: B.armourOf ? B.armourOf(p) : 0 }; };
 const entry = (r, p, o) => ({ r, n: p.name, ...(p.id != null ? { id: p.id } : {}), ...arms(p), ...(p.sex === "f" ? { x: "f" } : {}), ...(B.buildOf && B.buildOf({ ...p }) === "huge" ? { big: 1 } : {}), ...o });
+// a captain of a house wears its colours: what the record of them says, never what their name sounds like. A house's own child, a squire a lord sent,
+// somebody who once held a keep. h: a great house, "m:keep", a coat of their own, or "y" for one of yours
+const ofHouse = (s, p) => { if (!p) return 0; if (p.coat && p.coat.field) return { ...p.coat }; const R = s.realm || {}; if (p.uid != null) for (const h in R.houses || {}) if ((R.houses[h].fam || []).some(f => f.uid === p.uid)) return h; const q = p.sqId != null && ((s.dyn && s.dyn.squires) || s.squires || []).find(z => z.id === p.sqId), from = String(p.house || (q && q.from) || p.from || ""), h = from.replace(/^house:/, ""); if (C.HOUSES[h]) return h; if (/^lord:/.test(from)) { const L = R.hold && R.hold[from.slice(5)] && R.hold[from.slice(5)].lord; const a = L && B.lordArms(L, s); if (a) return { ...a }; } return p.sibId != null || p.kid != null ? "y" : 0; };
+const crested = (s, p) => { const h = guard(() => ofHouse(s, p)); return h ? { h } : {}; };
 const MOST = 14;
 B.fieldWho = (s, b) => {
   const L = [], foot = b.you.units.filter(u => !u.hero), at = co => foot.findIndex(u => u.co === co && !u.ally), K = s.court, has = n => L.some(e => !e.them && e.n === n), add = e => { if (e.n && !has(e.n) && L.length < MOST) L.push(e); };
   if (b.you.units.some(u => u.hero)) add(entry("you", s.hero, { lead: 1, id: undefined }));
   for (const id of b.wallsworn || []) { const w = B.wallById(s, id); if (w) add(entry("pillar", w, { ...(w.keeper ? { first: 1 } : {}) })); }
   const person = m => { if (m.by) { const p = B.seatSrc && B.seatSrc(s, m.by) || B.seatLeader && B.seatLeader(s, m.by); return p && p.name === m.name ? p : null; } for (const c of own(s)) for (const k of [c.captain].concat(c.lts || [])) if (k && k.name === m.name && (m.cap == null || k.id === m.cap)) return k; return null; };
-  for (const m of b.cmdrs || []) { const p = person(m); add(p ? entry("cmd", p, { ...(m.by ? { by: m.by } : {}), ...(m.w === 1 ? { lead: 1 } : {}), ...(m.co != null && at(m.co) >= 0 ? { u: at(m.co) } : {}) }) : { r: "cmd", n: m.name, a: 0, ...(m.w === 1 ? { lead: 1 } : {}) }); }
+  for (const m of b.cmdrs || []) { const p = person(m); add(p ? entry("cmd", p, { ...(m.by ? { by: m.by } : { cap: 1, ...crested(s, p) }), ...(m.w === 1 ? { lead: 1 } : {}), ...(m.co != null && at(m.co) >= 0 ? { u: at(m.co) } : {}) }) : { r: "cmd", n: m.name, a: 0, ...(m.w === 1 ? { lead: 1 } : {}) }); }
   if (b.led && !L.some(e => e.lead)) add({ r: "cmd", n: b.led.name, a: 2, lead: 1 });
-  for (const u of foot.slice().sort((a, c) => c.men - a.men)) { const c = u.co != null && !u.ally && own(s).find(x => x.id === u.co), k = c && c.captain; if (k && k.name && !(B.hurt && B.hurt(s, k))) add(entry("cap", k, { u: at(u.co) })); }
+  for (const u of foot.slice().sort((a, c) => c.men - a.men)) { const c = u.co != null && !u.ally && own(s).find(x => x.id === u.co), k = c && c.captain; if (k && k.name && !(B.hurt && B.hurt(s, k))) add(entry("cap", k, { u: at(u.co), ...crested(s, k) })); }
   const sp = !b.led && !b.hollowHost && B.spouse && B.spouse(s); if (sp && (sp.traits || []).includes("martial")) add(entry("spouse", sp, {}));
   const ch = b.them.champion, cm = b.cmd && b.cmd.them; if (ch && ch.name) L.push(entry("champ", ch, { them: 1, id: undefined, ...(cm && cm.n === ch.name ? { lead: 1 } : {}) }));
   if (cm && cm.house && cm.n && !(ch && ch.name === cm.n)) L.push({ r: "cmd", n: cm.n, a: 2, lead: 1, them: 1 });   // their lord, when the war says it's them

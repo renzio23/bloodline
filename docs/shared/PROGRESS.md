@@ -27,7 +27,7 @@
 - [x] Choose a councillor, "Someone from a noble family": regions, then houses with their shields, then who they could send, their skill, and what they are to the lord (`chairs.js`).
 - [x] Great houses send the family they've always had; every small lord sworn to you has a few people of their own, kept in the save and passed to the heir.
 - [x] The family's opinion rises, a sworn lord keeps faith while one of theirs is with you, sending them home offends, a second chair for one house offends the proud, and they must choose if their family turns on you.
-- [x] `tests/chairs.js` (15), `tests/kinseats.js` (phone), and `truthcheck` watches them.
+- [x] `tests/chairs.js` (16), `tests/kinseats.js` (phone), and `truthcheck` watches them.
 
 ## 7.5 Illustrated armies (built 25 Dec 2026, not released)
 - [x] Painted soldiers in every battle: field, siege, skirmish, every kind of ground; foot, horse, bows, beasts, the raised dead, the Gloam (`art-men.js`, `art-army.js`).

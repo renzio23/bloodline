@@ -20,15 +20,15 @@ const seats = s => Object.values((s.court && s.court.seats) || {}).filter(c => c
 B.atTable = (s, p) => p.uid != null && seats(s).some(c => c.uid === p.uid);   // sits on your council today, so nobody else marries them off, takes them for a debt or rounds them up
 
 /* ---------- a lord's own people, written down once ---------- */
-function fill(s, id, L) {
+function fill(s, id, L, name) {
   if (!small(s, L) || L.folk) return; if (L.born == null) B.ageLord(s, id, L); const A = B.lordAge(s, L); if (A == null) return; const z = hash(`${id}|${L.born}|${L.sex}|folk`), F = L.folk = [];
-  const add = (r, a, i) => { const q = hash(z + "|" + i), sex = q % 100 < 45 ? "f" : "m", N = C.NAMES[sex]; F.push({ k: i, name: B.unlike(s, `${N[(q >>> 7) % N.length]} ${sur(L)}`, sex), sex, born: B.bornIn(s, a), die: 62 + (q >>> 11) % 20, r }); };
+  const add = (r, a, i) => { const q = hash(z + "|" + i), sex = q % 100 < 45 ? "f" : "m", N = C.NAMES[sex]; F.push({ k: i, name: name()(N[(q >>> 7) % N.length], sur(L), sex), sex, born: B.bornIn(s, a), die: 62 + (q >>> 11) % 20, r }); };
   if (A < 64 && z % 100 < 75) add("sib", Math.max(16, A - 1 - (z >>> 8) % 9), 1);
   if (A >= 37 && (z >>> 3) % 100 < 80) { const a = A - 21 - (z >>> 12) % Math.min(11, A - 36); add("child", a, 2); if (a > 18 && (z >>> 5) % 100 < 45) add("child", a - 1 - (z >>> 16) % 3, 3); }
 }
 B.folkSeason = function (s) {
-  if (!s || !s.realm || !s.realm.hold || s.title < 4 || s.dead) return; const here = new Set(seats(s).map(c => c.uid));
-  for (const id of B.sworn(s)) { const L = s.realm.hold[id].lord; fill(s, id, L); if (!L.folk) continue;
+  if (!s || !s.realm || !s.realm.hold || s.title < 4 || s.dead) return; const here = new Set(seats(s).map(c => c.uid)); let nm = null; const name = () => nm || (nm = B.unlikeAll(s));
+  for (const id of B.sworn(s)) { const L = s.realm.hold[id].lord; fill(s, id, L, name); if (!L.folk) continue;
     if (s.season === 1) { L.folk = L.folk.filter(p => here.has(p.uid) || age(s, p) < p.die); const A = B.lordAge(s, L);
       if (A >= 38 && L.folk.length < 4 && !L.folk.some(p => !here.has(p.uid) && p.r === "child") && hash(`${id}|${s.year}|grown`) % 6 === 0) { const q = hash(`${id}|${s.year}|who`), sex = q % 2 ? "f" : "m", N = C.NAMES[sex]; L.folk.push({ k: 1 + Math.max(3, ...L.folk.map(p => p.k)), name: B.unlike(s, `${N[(q >>> 7) % N.length]} ${sur(L)}`, sex), sex, born: B.bornIn(s, 16), die: 62 + (q >>> 11) % 20, r: "child" }); } }
     for (const p of L.folk) if (p.uid == null) B.uid(p); }
