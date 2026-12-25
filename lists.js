@@ -87,13 +87,15 @@ const HOW = {   // how each great house does it
   aurel: ["joust", "on yellow sand that's been brought from somewhere. They've gilded the horses' feet. There are poems in between."],
   skarde: ["melee", "on the beach, and it's over when the tide comes in. The tide's never been late."] };
 const crownYear = s => s.year % 4 === 0;
+// v7.8.0: House Caddoc held its lists at Kingsreach a year after the king had taken it: at home, or at the best of what they still have
+const listsSeat = (s, h, front = []) => { const q = C.HOUSES[h].seat, own = B.houseHoldings(s, h).concat(B.kneltKeeps ? B.kneltKeeps(s, h) : []).filter(id => !B.isFallen(s, id) && !front.includes(id)); return own.includes(q) ? q : own.sort((a, b) => (C.HOLDINGS[b].rent || 0) - (C.HOLDINGS[a].rent || 0))[0] || q; };
 B.listsOn = function (s) {
   if (!s.realm || s.dead || !s.hero || s.siege) return null; const t = T0(s), H = home(s), K = B.start(s), out = [];
   const o = t.own; if (o && s.title >= 4 && s.season === o.se && o.last !== s.year && !(s.dep && s.dep.last && s.dep.last.tourney === s.turn)) out.push({ kind: "own", name: o.n, disc: o.disc, at: hold(s, o.at) && hold(s, o.at).liege === "you" ? o.at : B.seatOf(s) || K.grant, n: king(s) ? 16 : 8, yearly: 1 });
   if (s.season === 1 && !king(s)) { const p = hold(s, K.patron); if (p && !B.isFallen(s, K.patron) && !p.siege && p.liege !== "you") out.push({ kind: "meadow", name: "The summer lists", disc: "joust", at: K.patron, h: C.HOUSES[p.liege] ? p.liege : K.house, n: 8 }); }
   if (s.season === 2 && !king(s)) out.push({ kind: "town", name: `The ${H.town} melee`, disc: "melee", at: K.town, n: 12 });
   if (s.season === 0) { const k = s.crown && s.crown.king; if (crownYear(s) && k && !s.crown.vacant && !king(s) && !(C.HOUSES[s.crown.house] && W(s, s.crown.house).war) && !B.isFallen(s, "kingsreach")) out.push({ kind: "king", name: `${/^(Queen|Lady)/.test(k.name) || k.sex === "f" ? "The Queen's" : "The King's"} lists`, disc: "joust", at: "kingsreach", h: C.HOUSES[s.crown.house] ? s.crown.house : null, n: 16 });
-    else { const front = B.gloamFront ? B.gloamFront(s) : [], ok = h => free(s, h) && B.houseHoldings(s, h).length + (B.kneltKeeps ? B.kneltKeeps(s, h).length : 0) && !W(s, h).war && W(s, h).op >= -30 && hold(s, C.HOUSES[h].seat) && !B.isFallen(s, C.HOUSES[h].seat) && !front.includes(C.HOUSES[h].seat), all = Object.keys(HOW), h = all.map((_, i) => all[(s.year + i) % all.length]).find(ok); if (h) { out.push({ kind: "house", name: `House ${HN(h)}'s lists`, disc: HOW[h][0], at: C.HOUSES[h].seat, h, n: 8 }); } } }
+    else { const front = B.gloamFront ? B.gloamFront(s) : [], ok = h => free(s, h) && B.houseHoldings(s, h).length + (B.kneltKeeps ? B.kneltKeeps(s, h).length : 0) && !W(s, h).war && W(s, h).op >= -30 && hold(s, C.HOUSES[h].seat) && !B.isFallen(s, C.HOUSES[h].seat) && !front.includes(C.HOUSES[h].seat), all = Object.keys(HOW), h = all.map((_, i) => all[(s.year + i) % all.length]).find(ok); if (h) { out.push({ kind: "house", name: `House ${HN(h)}'s lists`, disc: HOW[h][0], at: listsSeat(s, h, front), h, n: 8 }); } } }
   if (t.went === s.turn && t.had) return t.had.kind === "own" ? null : Object.assign({}, t.had, { why: "You've been." });   // the one you went to, whoever else has theirs
   const c = out[0]; if (!c) return null; c.why = whyNot(s, c); return c;
 };
