@@ -656,7 +656,9 @@ function foeFrom(s, key, scale = 1) {
   return { key, name: f.name, hp: Math.round(f.hp * scale), max: Math.round(f.hp * scale), atk: f.atk * Math.sqrt(scale), def: f.def || 0, deceit: f.deceit || 0, undead: !!f.undead, holy: !!f.holy, tells: f.tells || null, boss: !!f.boss };
 }
 BL.foeFrom = foeFrom;
-BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + s.hero.weapon * 2 + (has(s, "strong") ? 1.5 : 0) + (s.hero.blade ? 8 : 0);   // v0.7.6: a starfall blade is worth far more (was +5)
+// v7.9.0: what your own steel is worth. Behind a starfall blade it's the better of the sword you have and the one you gave away, never both
+BL.steelOf = s => s.hero.blade ? Math.max(s.hero.weapon || 0, s.hero.under || 0) : s.hero.weapon;
+BL.swordPow = s => 3 + s.hero.stats.might * 0.35 + s.hero.stats.agility * 0.25 + BL.swordRank(s) * 2.6 + BL.steelOf(s) * 2 + (has(s, "strong") ? 1.5 : 0) + (s.hero.blade ? 8 : 0);   // v0.7.6: a starfall blade is worth far more (was +5)
 const armour = s => [0, 1.5, 3, 4.5][s.hero.armour] * (BL.swordRank(s) >= 3 ? 1.25 : 1);
 // v1.5.9 (seen in Renzio's screenshot: "the the red lion of the lionrocks"): named beasts keep their name; others get "the" and keep place names capitalised
 function theBeast(c) { const n = c.name; return /^the /i.test(n) ? n.replace(/^The /, "the ") : "the " + n.charAt(0).toLowerCase() + n.slice(1); }
@@ -700,13 +702,14 @@ BL.fight = function (s, move, arg) {
   f.ex = (f.ex || 0) + 1;   // v1.1.1: exchanges so far; a spear has the reach early and is weaker once you close
   const reach = f.ex <= 2 ? 1.25 : 0.9, KB = (s.hero.blade && C.BLADES[s.hero.blade]) || {}, heroSpear = KB.spear;
   const SH = BL.shieldOn ? BL.shieldOn(s) : !!KB.shield;   // v1.8.44 (Renzio): a shield is your choice with any one-handed weapon
+  const TW = BL.twoOn && BL.twoOn(s);   // v7.9.0: a sword in each hand (twoswords.js)
   if (heroSpear) pow *= reach;
   // v1.1.2: starfall arrowheads: the first shot at the dead or a great beast
   if (f.ex === 1 && (foe.undead || foe.beast || foe.boss) && s.sf && s.sf.arrows > 0) { s.sf.arrows--; pow *= 2; f.arrowNote = 1; }
   const fa = foe.spear ? foe.atk * reach : foe.atk;
   const atk = fa * roll(), heavy = fa * 1.8 * roll(), arm = armour(s);
   const hit = x => Math.max(1, x - arm) * (BL.buildTaken ? BL.buildTaken(s) : 1);   // v1.8.21: a slight fighter is harder to hit, a huge one easier
-  const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (SH ? C.SHIELD.take : 1);   // v1.8.44: a shield takes some off every blow (forge.js C.SHIELD)
+  const intentDmg = (i === "attack" ? hit(atk) : i === "heavy" ? hit(heavy) : 0) * (SH ? C.SHIELD.take : TW ? C.TWO.take : 1);   // v1.8.44: a shield takes some off every blow (forge.js C.SHIELD)
   if (move === "strike") {
     if (i === "guard") { dealt = pow * (KB.axe ? 0.8 : KB.short ? 0.35 : 0.45); line = KB.axe ? "Your axe smashes through their guard." : "Your blow lands on their guard."; }
     else if (i === "attack") { dealt = pow; taken = intentDmg * 0.8; line = "You trade blows."; }
@@ -714,10 +717,10 @@ BL.fight = function (s, move, arg) {
     if (R >= 4 && chance(s, 0.1)) { dealt *= 2; line += " A killing blow!"; }
   } else if (move === "parry") {
     if (i === "attack") { dealt = pow * (R >= 1 ? 0.7 : 0.5) * (KB.axe || KB.great ? 0.8 : 1); line = "You turn their blade and strike back."; }   // v3.3.4: 0.9 -> 0.7 (parrying killed them before a technique was ever ready)
-    else if (i === "heavy") { taken = intentDmg * (SH ? C.SHIELD.heavy : 0.5); line = SH ? "You take the heavy blow on your shield." : "You catch the heavy blow, but it jars you."; }
+    else if (i === "heavy") { taken = intentDmg * (SH ? C.SHIELD.heavy : TW ? C.TWO.heavy : 0.5); line = SH ? "You take the heavy blow on your shield." : TW ? "You cross your blades under the heavy blow, and it comes through anyway." : "You catch the heavy blow, but it jars you."; }
     else { line = "You wait for an attack that never comes."; }
   } else if (move === "feint") {
-    const fs = SH ? C.SHIELD.feint : 1;   // v1.8.44: a shield slows your feints; a short blade quickens them
+    const fs = SH ? C.SHIELD.feint : TW ? C.TWO.feint : 1;   // v1.8.44: a shield slows your feints; a short blade quickens them
     if (i === "guard") { dealt = pow * (KB.short ? 2.0 : R >= 2 ? 1.8 : 1.4) * fs; line = "Your feint draws their guard wide. You cut through."; }
     else if (i === "attack") { dealt = pow * 0.3 * fs; taken = intentDmg; line = "You feint into their attack and pay for it."; }
     else { dealt = pow * 0.5 * fs; taken = intentDmg * (KB.short ? 0.6 : 0.7); line = "Your feint half-dodges their heavy blow."; }
@@ -1254,7 +1257,7 @@ BL.takeLt = function (c, skip) { const L = (c.lts || []).filter(l => !(skip || [
 function capMult(c) { const k = c.captain; if (!k) return c.alpha ? 1.06 : 1; return 1 + 0.015 * BL.cmdOf(k) + (k.traits && k.traits.includes("bold") ? 0.06 : 0) + (k.blade ? 0.05 : k.arms && k.arms.q === "master" ? 0.02 : 0); }   // v3.3.2: a master blade +2%
 BL.capMult = capMult;
 function shareOf(side, cls) { const t = sumMen(side) || 1; return side.units.filter(u => !u.hero && C.UNITS[u.type].cls === cls).reduce((a, u) => a + u.men, 0) / t; }
-BL.heroWorth = s => BL.minor(s) ? 0 : Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + s.hero.weapon) * 1.5);
+BL.heroWorth = s => BL.minor(s) ? 0 : Math.round(BL.swordPow(s) * 0.9 + (s.hero.armour + BL.steelOf(s)) * 1.5);
 // v3.2.0: what they might use, without the dice (for the warning before you lock in a formation)
 BL.theirLikely = function (s, b) { try { const seen = new Set(); const r0 = s.rng; for (let i = 0; i < 12; i++) seen.add(aiTactic(s, b)); s.rng = r0; return [...seen]; } catch (e) { return []; } };
 function aiTactic(s, b) {

@@ -52,11 +52,11 @@ BL.swordGrade = n => C.SWORD_GRADES[Math.max(0, Math.min(C.SWORD_GRADES.length -
 BL.swordIdea = s => { const L = C.SWORD_IDEAS, i = Math.floor(rng(`own:${s.hero.name}:${s.dyn && s.dyn.gen || 1}`)() * L.length); for (let n = 0; n < L.length; n++) if (!bladeCalled(s, L[(i + n) % L.length])) return L[(i + n) % L.length]; return L[i]; };
 BL.askSword = s => { s.swordAsk = BL.swordIdea(s); };
 BL.swordAsk = s => s.swordAsk && s.pending && s.pending.id === "smith_offer" && s.hero.weapon >= 3 && !s.hero.swordName ? s.swordAsk : "";
-const bladeCalled = (s, nm) => { const n = nm.toLowerCase(), is = x => String(x || "").toLowerCase() === n; return Object.keys(C.BLADES || {}).some(b => is(BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name)) || !!BL.everyone && BL.everyone(s).some(x => !x.stranger && x.p.arms && is(x.p.arms.name)); };
+const bladeCalled = BL.bladeCalled = (s, nm) => { const n = nm.toLowerCase(), is = x => String(x || "").toLowerCase() === n; return Object.keys(C.BLADES || {}).some(b => is(BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name)) || !!BL.everyone && BL.everyone(s).some(x => !x.stranger && x.p.arms && is(x.p.arms.name)) || !!BL.swordsNamed && BL.swordsNamed(s).some(is); };
 BL.nameSword = function (s, name) {
   if (s.hero.weapon < 3) return "Only a smith's best can carry a name.";
   const nm = String(name || "").replace(/\s+/g, " ").trim().slice(0, 28).trim(); if (!nm) return "Give it a name.";
-  const old = s.hero.swordName; if (nm === old) return "That's already its name."; if (bladeCalled(s, nm)) return `There's a ${nm} already, and somebody would mind.`;
+  const old = s.hero.swordName; if (nm === old) return "That's already its name."; if (nm.toLowerCase() !== String(old || "").toLowerCase() && bladeCalled(s, nm)) return `There's a ${nm} already, and somebody would mind.`;
   s.hero.swordName = nm; X.chron(s, old ? `Renamed ${old} to ${nm}.` : `Named a sword: ${nm}, the best a smith ever made ${s.hero.sex === "f" ? "her" : "him"}.`);
   return old ? `${old} is ${nm} now.` : `It's ${nm} now.`;
 };

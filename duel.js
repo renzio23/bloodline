@@ -44,6 +44,7 @@ BL.wkind = s => {
   if (B) return B.spear ? "spear" : B.great ? "great" : B.axe ? "axe" : B.short ? "short" : B.two ? "sword2" : (B.kind && C.TECH[B.kind] ? B.kind : "sword1");
   return C.TECH[s.hero.wk] && s.hero.wk !== "read" && s.hero.wk !== "finish" ? s.hero.wk : "sword1";
 };
+BL.moveKind = s => BL.twoOn && BL.twoOn(s) ? "two" : BL.wkind(s);   // v7.9.0: which special move is yours
 BL.isBossFoe = foe => !!(foe && (foe.boss || foe.max >= 90));
 const nameOf = f => f.foe.name.replace(/^an? /, "The ").replace(/^the /, "The ");
 const tellFor = (s, f, shown) => f.foe.tells && f.foe.tells[shown] ? f.foe.tells[shown] : pick(s, C.TELLS[shown]).replace("{n}", nameOf(f));
@@ -75,17 +76,17 @@ function blowOf(s, f, i) {   // what their move would do to you, as the engine r
   const KB = (s.hero.blade && C.BLADES[s.hero.blade]) || {}, SH = BL.shieldOn ? BL.shieldOn(s) : !!KB.shield;
   const reach = (f.ex || 0) <= 2 ? 1.25 : 0.9, fa = f.foe.spear ? f.foe.atk * reach : f.foe.atk;
   const x = fa * (i === "heavy" ? 1.8 : 1) * rf(s, 0.85, 1.15);
-  return Math.max(1, x - armour(s)) * (BL.buildTaken ? BL.buildTaken(s) : 1) * (SH && C.SHIELD ? C.SHIELD.take : 1);
+  return Math.max(1, x - armour(s)) * (BL.buildTaken ? BL.buildTaken(s) : 1) * (SH && C.SHIELD ? C.SHIELD.take : BL.twoOn && BL.twoOn(s) ? C.TWO.take : 1);
 }
 const gainMo = (s, f, n) => { f.mo = Math.max(0, Math.min(C.MO_MAX, (f.mo || 0) + n)); };
 
-const starOn = s => !!(s.hero.blade && C.BLADES[s.hero.blade]);
+const starOn = s => !!(s.hero.blade && C.BLADES[s.hero.blade] || BL.twoOn && BL.twoOn(s) && BL.offHand(s).star);
 // v3.3.4 (Renzio: "if I keep parrying I kill them before my momentum is ever enough for a special move"): a trained sword comes
 // in ready (1 at C rank and up), catching a heavy blow is worth 2, and a parry cuts back a little less (engine.js)
 const moStart = (s, f) => { if (f.mo == null) f.mo = BL.swordRank(s) >= 2 ? 1 : 0; };
 BL.techMoves = function (s) {
   const f = s.pending; if (!f || f.type !== "fight" || f.over) return []; moStart(s, f);
-  const R = BL.swordRank(s), mo = f.mo || 0, out = [], wk = BL.wkind(s);
+  const R = BL.swordRank(s), mo = f.mo || 0, out = [], wk = BL.moveKind(s);
   const add = (id, T, extra) => out.push({ id: "t_" + id, name: `${T.name} · ${T.cost}◆`, desc: T.desc, ok: mo >= T.cost && (extra == null || extra), tech: 1 });
   if (R >= C.TECH.read.rank && !f.read && f.intent !== "reel") add("read", C.TECH.read);
   if (R >= C.TECH[wk].rank) add(wk, (starOn(s) && C.STAR_TECH[wk]) || C.TECH[wk]);
@@ -127,6 +128,8 @@ BL.fight = function (s, move, arg) {
     f.mo -= T.cost;
     if (k === "read") { f.read = 1; f.tell = `You read them: ${i === "attack" ? "an attack is coming" : i === "heavy" ? "a heavy blow is coming" : "they mean to guard"}.`; f.log.push("You stop, and watch their feet and shoulders. You see it."); return; }
     const P = pow(s, f), b = blowOf(s, f, i);
+    if (k === "two") { const o = BL.offHand(s), me = BL.swordAt(s, BL.inHand(s)), nm = w => w.n || (w.g > 3 ? "the starfall blade" : "your sword"), st = starOn(s) ? 1.12 : 1, L = i === "guard" ? `${nm(me)} pulls their guard high, and ${o.n || "the other one"} goes in under it.` : `${nm(me)} takes theirs, and ${o.n || "the other one"} doesn't wait.`;
+      return exchange(s, f, P * st * (i === "guard" ? 2.5 : 1.6), i === "heavy" ? b * 0.6 : i === "attack" ? b * 0.25 : 0, L.replace(/^./, c => c.toUpperCase())); }
     if (starOn(s) && C.STAR_TECH[k]) {   // v2.6.3: the starfall forms
       const nm = C.BLADES[s.hero.blade].name;
       if (k === "sword1" || k === "sword2") return exchange(s, f, P * (i === "guard" ? 1.3 : 1.6), 0, `${nm} binds their blade and runs down it like light down water.`);
@@ -155,7 +158,7 @@ BL.fight = function (s, move, arg) {
   const r = _fi.apply(this, arguments);
   if (f.over || s.pending !== f) return r;
   if (move === "strike" || move === "parry" || move === "feint") {
-    if ((move === "parry" && (i === "attack" || i === "heavy")) || (move === "feint" && i === "guard")) gainMo(s, f, move === "parry" && i === "heavy" ? 2 : 1);
+    if ((move === "parry" && (i === "attack" || i === "heavy")) || (move === "feint" && i === "guard")) gainMo(s, f, move === "parry" && i === "heavy" || move === "feint" && BL.twoOn && BL.twoOn(s) ? 2 : 1);
     if (hp0 - s.hero.hp >= BL.maxHp(s) * 0.12) gainMo(s, f, -1);
     if ((f.mo || 0) > mo0) f.log[f.log.length - 1] += " ◆";
   }

@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.8.0 • Calmer screens, real weapons, stories that hold (built 26 Dec 2026, not released)
+## v7.8.0 • Calmer screens, real weapons, stories that hold (released 26 Dec 2026, `47d049f`)
 Renzio: "I get discouraged from playing because every screen looks like a page from a book." Then: every weapon its own look, everything that doesn't make sense, and big outcomes that only showed as a line in the news. How each part works: `NOW.md`.
 - **Words:** main pages 135 to 335 words in view before, 58 to 102 after; the busiest pop-ups about half or less. Lines nobody needed were removed, not folded; the five stores are icons; explanations live behind the "i"; the map has one row under it instead of two above.
 - **Weapons:** 13 kinds at five qualities, by shape and work. Older sword looks, Embertide and Mourncall are untouched.

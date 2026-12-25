@@ -471,8 +471,9 @@ function succeed(s, k, cause, title, retire) {
     if (H.mind >= 0 && k.edu === "arts" && !sib) nh.mind = 0;
   }
   if(k.apprenticeship)nh.apprenticeship={...k.apprenticeship};
-  const steel = BL.heroSword ? BL.heroSword(s) : ""; if (steel) { nh.swordName = steel; lines.push(`${steel} is ${k.name}'s now.`); }   // v7.7.1: a sword with a name keeps it
-  s.hero = nh;
+  const steel = BL.heroSword ? BL.heroSword(s) : ""; if (steel) { nh.swordName = steel; lines.push(`${steel} is ${k.name}'s now.`); }
+  if (H.weapon >= 2) { if (H.wk) nh.wk = H.wk; nh.sk = BL.ownSword(s).sk; if (H.got != null) nh.got = H.got; } if (H.under) nh.under = H.under;   // v7.9.0: the same sword, and it looks the same   // v7.7.1: a sword with a name keeps it
+  s.hero = nh; BL.swordsPass(s, k, lines);
   D.usurp = D.liberator = 0; D.regent = null; if (!sib) D.gen++; D.rulers.push({ name: k.name, sex: k.sex, from: s.turn, gen: D.gen, ...(sib ? { sib: 1 } : {}), ...(k.f ? { f: k.f } : {}) });
   // the secret and the Hollow
   if (s.origin && !knows) {

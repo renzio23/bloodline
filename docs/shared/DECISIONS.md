@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (Renzio, after 7.8.0): a king's chest keeps the first shirt and half a loaf; Varn, the lordling and the stolen-arms knight stay serious as they are; the vision scene's two answers should lead to different, about equally good, results; a weapon is drawn about the same size at every quality. The last two are for the next small update.
 - 26 Dec 2026 (7.8.0): a page shows what matters now and what you can do; about 90 words, the Chronicle 120. Costs, risk of death and what can't be undone always show before the tap. Story scenes, letters and voices aren't cut.
 - 26 Dec 2026 (7.8.0): each fight says what's at stake in it (`BL.FIGHTS`). Friendly ones cost a wound, some health and a little renown. Nobody dies for you or is taken who wasn't in the story. A new fight must be listed.
 - 26 Dec 2026 (7.8.0): a page of its own is for what you'd be upset to miss, once, when it happens, several together, the worst first. Everything else is the news.

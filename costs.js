@@ -61,7 +61,7 @@ function options(s, f) {
 BL.fightSays = function (s, id, t) {
   const S = BL.FIGHTS[id]; if (!S || !S.at || !S.at.test(t) || BL.minor && BL.minor(s)) return "";
   if (S.fair) return "A friendly fight. Lose, and it's a wound, nothing worse."; if (S.say) return S.say;
-  const o = options(s, { foe: { key: "" }, ctx: { kind: "event", data: { ev: id } } }).map(x => x[0]), w = { captain: "a captain", blade: s.hero.blade ? BL.bladeName ? BL.bladeName(s.hero.blade) : C.BLADES[s.hero.blade].name : "", steel: BL.heroSword && BL.heroSword(s) || "your sword", kin: "one of your family", purse: "some gold" }, l = o.map(k => w[k]);
+  const o = options(s, { foe: { key: "" }, ctx: { kind: "event", data: { ev: id } } }).map(x => x[0]), w = { captain: "a captain", blade: s.hero.blade ? BL.bladeName ? BL.bladeName(s.hero.blade) : C.BLADES[s.hero.blade].name : "", steel: BL.steelCalled(s), kin: "one of your family", purse: "some gold" }, l = o.map(k => w[k]);
   return l.length ? `Lose, and it could cost you ${l.length > 1 ? `${l.slice(0, -1).join(", ")} or ${l[l.length - 1]}` : l[0]}.` : "";
 };
 function kinPick(s) {
@@ -88,8 +88,8 @@ BL.lossCost = function (s, f) {
     return `When you come to, ${BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name} is gone. ${cap(by)} took it.`;
   }
   if (k === "steel") {   // v7.7.1: a sword with a name goes by it, and the one you're left with hasn't got one
-    const nm = BL.heroSword ? BL.heroSword(s) : ""; s.hero.weapon = Math.max(0, s.hero.weapon - 1); delete s.hero.swordName;
-    const t = mindless(f) ? `${nm || "Your sword"} broke on ${by}.` : `${cap(by)} took ${nm || "your sword"} as a trophy.`; if (nm) X.chron(s, t, true); return `${t} You'll fight with worse steel until you buy better.`; }
+    const nm = BL.heroSword(s), called = BL.steelCalled(s), { now } = BL.steelGone(s);
+    const t = mindless(f) ? `${cap(called)} broke on ${by}.` : `${cap(by)} took ${called} as a trophy.`; if (nm) X.chron(s, t, true); return `${t} ${now ? `${now.n || `Your other ${BL.swordKind(now).replace(/arming /, "")}`} is on your hip by evening.` : "You'll fight with worse steel until you buy better."}`; }
   if (k === "kin") {
     const q = kinPick(s); if (!q) return lossPurse(s, f);
     q.p.taken = 1; L(s).kin = { kind: q.kind, id: q.kind === "kid" ? q.p.id : 0, name: q.p.name, by, key, sc: f.foe.max / Math.max(1, (C.FOES[key] || C.CREATURES[key] || { hp: f.foe.max }).hp) };
