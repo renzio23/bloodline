@@ -74,8 +74,12 @@ function made(s, F, p) {
 }
 const wage = (s, k) => Math.round((10 + k * 6) * (s.title >= 6 ? 2 : 1));
 const card = (s, F, p) => { const m = made(s, F, p), rel = relOf(F, p); return { id: "rel:" + p.uid, hid: m.z % 1e6, name: p.name, sex: p.sex, age: age(s, p), skill: m.skill, traits: m.traits, known: m.known, op: m.op, rel, src: `${rel} of ${F.by}`, wage: wage(s, m.skill), heir: p.role === "heir" ? 1 : 0, fam: F.n }; };
-// two chairs for one family, and whoever is proud or ambitious counts them
-B.kinJealous = (s, n) => !seats(s).some(c => c.rel && c.rel.n === n) ? [] : B.sworn(s).filter(id => { const L = s.realm.hold[id].lord; return sur(L) !== n && !L.kin && !L.dominated && (L.traits || []).some(t => t === "proud" || t === "ambitious"); });
+/* whose family one of your people is, by the record and never by the sound of their name: the same lasting number as somebody on a family's own page, a lord's
+   child sent to be a Pillar, a councillor who came as one, or a famous knight whose house the story gives (v7.6.0, the director: a Pillar is a place too) */
+const famOf = (s, c) => { if (!c) return ""; if (c.rel) return c.rel.n; if (c.uid != null) { const q = B.kinFamily(s, { uid: c.uid, rel: 1 }); if (q) return q.F.n; } if (c.fromLord) { const r = s.realm.hold[c.fromLord], L = r && r.lord; return c.fam || (L ? sur(L) : ""); } const q = c.from ? c : c.sqId != null && (s.squires || []).find(q => q.id === c.sqId), of = q && typeof q.from === "string" ? q.from.split(":") : [], L = of[0] === "lord" && (s.realm.hold[of[1]] || {}).lord; if (of[0] === "house" && C.HOUSES[of[1]]) return HN(of[1]); if (L && sur(L) === last(q.name)) return sur(L); const g = c.legend != null && (s.legends || []).find(l => l.id === c.legend || l.key === c.legend || l.id === c.poolId), d = g && (C.LEGENDS || []).find(d => d.id === g.key); if (g && g.halloran) return "Halloran"; return d ? d.from === "minor" ? d.banner : last(d.name) === (C.HOUSES[d.house] || {}).name ? last(d.name) : "" : ""; };
+B.famOf = famOf;
+// two places for one family, two chairs or a chair and a Pillar, and whoever is proud or ambitious counts them. as: which kind of place it would be
+B.kinJealous = (s, n, as = "chair") => !n || !s.realm || !s.court || !(seats(s).some(c => famOf(s, c) === n) || as === "chair" && (s.court.wall || []).some(w => famOf(s, w) === n)) ? [] : B.sworn(s).filter(id => { const L = s.realm.hold[id].lord; return sur(L) !== n && !L.kin && !L.dominated && (L.traits || []).some(t => t === "proud" || t === "ambitious"); });
 /* every family in the realm you could ask, by region: who they'd send, and who won't send anybody and why. Looking changes nothing */
 B.kinChairs = function (s) {
   if (!s.realm || !s.court || s.title < 4) return []; const out = away(s), P = {};
@@ -103,12 +107,17 @@ const _ap = B.appoint; B.appoint = function (s, seat, cid) {
   const m = made(s, F, p), w = relOf(F, p), J = B.kinJealous(s, F.n), c = { id: K.next++, name: p.name, sex: p.sex, age: age(s, p), skill: m.skill, traits: m.traits, known: m.known, op: m.op, src: `${w} of ${F.by}`, auth: "ask", since: s.turn, stolen: 0, audited: -99, seat, rel: { n: F.n, by: F.by, w, ...(F.h ? { h: F.h } : {}) } };
   B.carry(p, c); keep(c, p); K.seats[seat] = c; like(F, GAIN); for (const id of J) { const L = s.realm.hold[id].lord; L.op = clamp(L.op - MIND, 0, 100); }
   chron(s, `Gave the ${B.seatName(s, seat)}'s chair to ${p.name}, ${w} of ${F.by}.`);
-  return `${p.name} is your new ${B.seatName(s, seat)}. ${F.by} is honoured (+${GAIN})${F.L ? `, and won't lightly turn on you while ${he(p)} sits at your table` : ""}.${J.length ? ` That's two chairs for House ${F.n}. ${J.length} proud or ambitious lord${J.length > 1 ? "s have" : " has"} counted them (−${MIND}${J.length > 1 ? " each" : ""}).` : ""}`;
+  return `${p.name} is your new ${B.seatName(s, seat)}. ${F.by} is honoured (+${GAIN})${F.L ? `, and won't lightly turn on you while ${he(p)} sits at your table` : ""}.${J.length ? ` That's two places for House ${F.n}. ${J.length} proud or ambitious lord${J.length > 1 ? "s have" : " has"} counted them (−${MIND}${J.length > 1 ? " each" : ""}).` : ""}`;
 };
 const _di = B.dismiss; B.dismiss = function (s, seat, jail) {
   const c = s.court && s.court.seats[seat], k = c && c.rel && B.kinSack(s, c), q = k && B.kinFamily(s, c), landed = c && c.uid != null && B.sworn(s).some(h => s.realm.hold[h].lord.uid === c.uid); if (q) keep(c, q.p); let t = _di.apply(this, arguments);
   if (k && (jail || !landed)) { const d = jail ? k.jail : k.d; like(q.F, -d); t += ` ${jail ? "" : `${cap(he(c))} goes home. `}${k.by} takes it personally (−${d}).`; } return t;
 };
+
+/* the same the other way about: a Pillar, when one of the family has a chair. Every road to an oath comes through here (swear, joinWall, a squire's knighting) */
+B.kinSecond = (s, w, J) => { const n = famOf(s, w); J = J || B.kinJealous(s, n, "pillar"); if (!J.length) return ""; for (const id of J) { const L = s.realm.hold[id].lord; L.op = clamp(L.op - MIND, 0, 100); } return ` That's two places for House ${n}. ${J.length} proud or ambitious lord${J.length > 1 ? "s have" : " has"} counted them (−${MIND}${J.length > 1 ? " each" : ""}).`; };
+B.kinWarn = (s, w) => { const n = famOf(s, w), J = B.kinJealous(s, n, "pillar"); return J.length ? `A second place for House ${n}: ${J.length} proud or ambitious lord${J.length > 1 ? "s" : ""} would mind (−${MIND}${J.length > 1 ? " each" : ""}).` : ""; };
+const _sw = B.swear; B.swear = function (s, cid) { const K = s.court, w = K && (K.wallC || []).find(x => x.id === +cid), J = w ? B.kinJealous(s, famOf(s, w), "pillar") : [], t = _sw.apply(this, arguments); return w && K.wall.includes(w) ? t + B.kinSecond(s, w, J) : t; };
 
 /* ---------- each season ---------- */
 B.chairSeason = function (s) {

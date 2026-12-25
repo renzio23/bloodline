@@ -55,6 +55,11 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", String(Date.now())); } catch (e) {} clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; DB.set("auto", { meta: meta(S), json: BL.serialize(S) }); }, 250); }
 
 /* ---------- sound: synthesized with Web Audio, no files ---------- */
+/* v7.6.0 (the director): no pinch and no double-tap zoom, in Safari or from the Home Screen. Safari is free to ignore the page's own setting, so the gesture itself is
+   stopped: its pinch (gesture...), and the second of two quick taps on something that isn't a button. Buttons keep every tap; one finger scrolls, drags and slides as ever */
+for (const k of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(k, e => e.preventDefault(), { passive: false });
+{ let at = 0, x = 0, y = 0; document.addEventListener("touchend", e => { const p = e.changedTouches && e.changedTouches[0], t = e.timeStamp; if (!p) return; const twice = t - at < 350 && Math.hypot(p.clientX - x, p.clientY - y) < 40; at = t; x = p.clientX; y = p.clientY;
+  if (twice && e.cancelable && !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,summary,[data-a],[role=button],[tabindex]"))) e.preventDefault(); }, { passive: false }); }
 let touched = false; for (const k of ["pointerdown", "keydown"]) document.addEventListener(k, () => { touched = true; }, { capture: true, once: true });
 const SFX = {
   ctx: null, out: null,

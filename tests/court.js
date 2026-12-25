@@ -55,9 +55,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // the council
     await tap('[data-a="councilopen"][data-k="treasurer"]'); await shot("02-council-sheet");
     if (await need('[data-a="cand"]', "candidate file")) { await tap('[data-a="cand"]'); await shot("02b-candidate"); if (!(await page.locator("text=Known for").count())) errors.push(`${tag}: candidate file empty`); await tap('[data-a="candback"]'); }
-    await tap('[data-a="appoint"][data-k="treasurer"]:not([data-id="companion"])'); 
+    await tap('[data-a="cand"][data-seat="treasurer"]'); await tap('[data-a="appoint"][data-k="treasurer"]'); 
     await tap('[data-a="councilopen"][data-k="spymaster"]'); if (await need('[data-a="appoint"][data-id="companion"]', "companion option")) await tap('[data-a="appoint"][data-id="companion"]');
-    await tap('[data-a="councilopen"][data-k="marshal"]'); await tap('[data-a="appoint"][data-k="marshal"]');
+    await tap('[data-a="councilopen"][data-k="marshal"]'); await tap('[data-a="cand"][data-seat="marshal"]'); await tap('[data-a="appoint"][data-k="marshal"]');
     await shot("03a-council-table"); await tap('[data-a="seatopen"][data-k="treasurer"]'); await shot("03-councillor");
     await tap('#sheet details[data-k="seatabout-treasurer"] summary'); await tap('[data-a="auth"][data-k="treasurer"][data-v="limits"]'); await tap('[data-a="audit"][data-k="treasurer"]'); await shot("04-audit");
     if (await page.locator('[data-a="close"]').count()) await tap('[data-a="close"]');
