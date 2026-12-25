@@ -21,7 +21,7 @@ function tabHome(s) {
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
-    rep = `<div class="card log${seasonBusy(s) ? " sofar" : ""}"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `So far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story begins"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
+    rep = `<div class="card log${seasonBusy(s) ? " sofar" : ""}"${seasonBusy(s) ? ' data-keep="1"' : ""}><h2>${seasonBusy(s) ? `So far` : s.repDate ? `Last season <span class="pill">${esc(s.repDate)}</span>` : "Your story"}</h2>${seasonBusy(s) ? "" : ledgerHtml(s)}${topHtml(s, D)}${rest > 0 ? `<button class="link small" data-a="ledgeropen">${rest} more, by topic ›</button>` : ""}${seasonBusy(s) ? "" : yearDoor(s)}${batBtn(s, "day")}</div>`;
   }
   // free actions: small tiles, no words beyond the name
   const free = [], fb = (k, attr, cls = "") => free.push(`<button class="btn center${cls}" ${attr}>${GLYPH[k]}<b>${k}</b></button>`);
@@ -38,7 +38,7 @@ function tabHome(s) {
   h += seasonCard(s) + (many ? "" : chapLine(s, (wants.match(/class="card need/g) || []).length + (urgent ? 1 : 0) > 2));
   if (s.title >= 1 && SET.cmdline) h += commandCard(s);   // v1.1.3 (Renzio): off Home unless turned on in Settings
   // your numbers, in a card that starts folded (the stores are in the top bar now)
-  V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0; if (V.cardOpen["home//Your story begins"] === undefined) V.cardOpen["home//Your story begins"] = 0;
+  V.cardOpen = V.cardOpen || {}; if (V.cardOpen["home//Your house"] === undefined) V.cardOpen["home//Your house"] = 0; if (V.cardOpen["home//Your story"] === undefined) V.cardOpen["home//Your story"] = 0;
   return h + rep + `<div class="card house${rep ? "" : " solo"}"><h2>Your house</h2>${statsBlock(s)}</div>`;
 }
 /* v7.0.0: where you live tonight. The room is a button (who's in, and the evening), and so is the chest. BLF.home says what's in the picture */
@@ -111,10 +111,11 @@ function seasonBusy(s) { const U = BL.used(s); return !!(U.h || U.co); }
 function nextBar(s) {
   // v2.7.0 (Renzio, UI redesign): pinned above the tabs on every page; dots for the actions you have left
   const U = BL.used(s), co = s.title >= 1 && BL.men(s) > 0;
+  if (!s._caps || s._caps.turn !== s.turn) BL.actions(s);   // v7.8.0: off Home, a new season showed two dots until you went back
   const freeN = BL.freeCos(s).length, left = BL.slotsLeft(s), all = BL.heroSlots ? BL.heroSlots(s) : left;
   // v7.8.0 (Renzio): the dots already say what's left, so words only when something would go wrong or somebody rides tonight
   const coTxt = !co || !freeN || U.co ? "" : s.siege ? "The siege has no orders" : s.title >= 4 || s.orders.idlework ? "" : "Your company sits idle";
-  const night = BL.nightOpen(s) && s.night.plan ? `Tonight: ${s.night.plan.name}` : "";
+  const night = BL.nightOpen(s) && s.night.plan ? `Tonight: ${((C.NIGHT_DEEDS[s.night.plan.deed] || {}).name || "you ride").toLowerCase()}` : "";
   const dots = all > 0 && all <= 10 ? `<i class="dots" aria-hidden="true">${Array.from({ length: all }, (_, k) => `<i class="${k < left ? "" : "u"}"></i>`).join("")}</i>` : "";
   const sub = coTxt || night, say = `${left ? `${left === 1 ? "1 action" : left + " actions"} left` : "No actions left"}${sub ? `. ${sub}` : ""}`;
   // v2.7.2: with the pact, a Night button sits beside it on Home (and Day on the Night page); Next season becomes Dawn at night
@@ -333,7 +334,7 @@ function heroBlades(s) {
   // v1.6.0 (Renzio: screens too wordy): the blade you carry stays open; the rest fold to one line
   const pills = b => `<span class="pill">${esc(BL.bladeKind ? BL.bladeKind(b) : "sword")}</span>${C.BLADES[b].forged ? ' <span class="pill gold">Forged</span>' : ""}`;
   const body = b => `${bladeSvg(b)}<p class="small muted" style="margin:2px 0 6px">${esc(C.BLADES[b].desc)} It cuts the dead.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? bladeTrade(s,b) + `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain && !BL.absent(c.captain) && !bladeHolders(s).has(c.captain.name)).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(c.captain.name.split(" ")[0])}</button>`).join("")}</div>`;
+    <div class="row" style="flex-wrap:wrap;gap:6px">${s.hero.blade !== b ? bladeTrade(s,b) + `<button class="chip" data-a="wield" data-b="${b}">Carry it</button>` : ""}${s.companies.filter(c => c.captain && !BL.absent(c.captain) && !bladeHolders(s).has(c.captain.name)).slice(0, 3).map(c => `<button class="chip" data-a="giveblade" data-b="${b}" data-co="${c.id}">Give to ${esc(nm1(c.captain.name))}</button>`).join("")}</div>`;
   const carried = mine.filter(b => s.hero.blade === b), rest = mine.filter(b => s.hero.blade !== b);
   // 16 Dec (Renzio): tap a blade for its own page: carry it, give it, rename it, melt it down
   const rowB = (b, extra) => `<button class="btn" data-a="blade" data-b="${esc(b)}"><b>${esc(C.BLADES[b].name)}</b><span>${esc(BL.bladeKind ? cap1(BL.bladeKind(b)) : "Sword")}${C.BLADES[b].forged ? " · forged by you" : ""}${extra ? " · " + extra : ""}</span></button>`;
@@ -414,9 +415,9 @@ function homeAlerts(s) {
   let open = 0;
   for (const t of R.threats) { const L = onIt("threat", t.id); if (!L) open++; lines.push(`<b>${esc(HNm(t.id))}</b> besieged by House ${esc(C.HOUSES[t.house].name)} (${fmt(t.men)}): holds ${t.left} more season${t.left === 1 ? "" : "s"}.${L ? dealt(L) : ""} ${s.siege || t.rode === s.turn ? "" : `<button class="chip" data-a="relieve" data-id="${t.id}">Ride to relieve it</button>`}`); }   // v3.0.4
   const MANY = BL.troubles(s).length > 1;   // v7.6.0: said once for all of them
-  for (const id of BL.troubles(s)) { const t = R.hold[id].trouble, L0 = onIt("trouble", id), n = s.turn - (t.since == null ? s.turn : t.since), tired = L0 && n >= 4 && L0 === R.hold[id].lord && !R.campaigns.some(c => c.target.kind === "trouble" && c.target.id === id), L = tired ? null : L0; if (!L) open++; lines.push(`<b>${esc(HNm(id))}</b>: ${esc(C.TROUBLES[t.kind].name.toLowerCase())} (${fmt(t.men)}). ${L ? `Rents cut until it's over.${dealt(L)}` : tired ? `${esc(L0.name)} has been fighting it alone for ${n} seasons, and isn't winning. Rents cut until it's over.` : MANY ? "" : "Rents cut until it's dealt with."}${t.kind === "rebel" && R.hold[id].lord && BL.unseatCauses && BL.unseatCauses(s, id).length ? ` <button class="chip" data-a="unseatopen" data-id="${id}">Give ${esc(HNm(id))} to somebody else</button>` : ""}`); }
+  for (const id of BL.troubles(s)) { const t = R.hold[id].trouble, L0 = onIt("trouble", id), n = s.turn - (t.since == null ? s.turn : t.since), tired = L0 && n >= 4 && L0 === R.hold[id].lord && !R.campaigns.some(c => c.target.kind === "trouble" && c.target.id === id), L = tired ? null : L0; if (!L) open++; lines.push(`<b>${esc(HNm(id))}</b>: ${esc(C.TROUBLES[t.kind].name.toLowerCase())} (${fmt(t.men)}). ${L ? `${MANY ? "" : "Rents cut until it's over."}${dealt(L)}` : tired ? `${esc(L0.name)} has been fighting it alone for ${n} seasons, and isn't winning.${MANY ? "" : " Rents cut until it's over."}` : MANY ? "" : "Rents cut until it's dealt with."}${t.kind === "rebel" && R.hold[id].lord && BL.unseatCauses && BL.unseatCauses(s, id).length ? ` <button class="chip" data-a="unseatopen" data-id="${id}">Give ${esc(HNm(id))} to somebody else</button>` : ""}`); }
   for (const c of R.campaigns) { const L = R.hold[c.lord] && R.hold[c.lord].lord; if (!L || (c.target.kind === "trouble" && R.hold[c.target.id] && R.hold[c.target.id].trouble) || (c.target.kind === "threat" && R.threats.some(x => x.id === c.target.id))) continue; const w = (c.with || []).filter(id => R.hold[id] && R.hold[id].lord); lines.push(`${esc(L.name)}${w.length ? ` and ${w.length === 1 ? esc(R.hold[w[0]].lord.name) : `${w.length} more lords`}` : ""} ${w.length ? "are" : "is"} in the field against ${esc(c.target.kind === "holding" ? HNm(c.target.id) : c.target.kind === "threat" ? `the siege of ${HNm(c.target.id)}` : `trouble at ${HNm(c.target.id)}`)}${c.stage === "siege" ? " (besieging)" : ""}.`); }
-  if (MANY && BL.troubles(s).some(id => !onIt("trouble", id))) lines.push("Rents are cut at each until it's dealt with.");
+  if (MANY && BL.troubles(s).length) lines.push("Rents are cut at each until it's dealt with.");
   if (!lines.length) return "";
   const send = BL.sworn(s).length && open ? `<button class="btn" data-a="sendopen"><b>Send a lord to deal with it</b></button>` : "";
   const nT = R.threats.length + BL.troubles(s).length;

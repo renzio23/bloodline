@@ -84,7 +84,7 @@ ev({ id: "old_banner", once: 1, when: s => T(s) >= 1 && T(s) <= 3, title: "A ban
   text: "In a ditch outside Kettlecross you find a company banner, half rotted: a white stag on red. The Stag Company broke here thirty years ago, and nobody ever raised it again.",
   choices: [
     { t: "Carry it with your own", hint: "Old soldiers will notice.", go(s, h) { h.chron(s, "Raised the banner of the old Stag Company."); return `Greybeards stop you on the road to touch it. ${h.gain(s, { renown: 5 })}.`; } },
-    { t: "Sell it to a collector", go(s, h) { return `${h.gain(s, { gold: g(s, 12) })}.`; } },
+    { t: "Sell it to a collector", go(s, h) { return `He says he'll look after it. He'll hang it over his stairs. ${h.gain(s, { gold: g(s, 12) })}.`; } },
     { t: "Bury it properly", go(s, h) { return `You dig a grave for a flag, and feel foolish, and then don't. ${h.gain(s, { renown: 1 })}.`; } }
   ] });
 ev({ id: "horse_fair", cd: 16, when: s => T(s) >= 1 && T(s) <= 4 && s.season === 1, title: "The Brindle horse fair",
@@ -153,7 +153,7 @@ ev({ id: "smith_offer", cd: 16, when: s => s.hero.weapon < 3 && s.gold >= g(s, 1
   text: "Old Bram at Ashford looks at your sword the way a mother looks at a dirty child. \"I can make that into something. For a price.\"",
   choices: [
     { t: "Let him", hint: s => `${fmt(g(s, 12))} gold. A better weapon.`, req: pay(s => g(s, 12)), go(s, h) { s.hero.weapon = Math.min(3, s.hero.weapon + 1); const best = s.hero.weapon === 3; if (best && BL.askSword) BL.askSword(s); return `It comes back lighter and meaner${best ? ", and he doesn't want to let go of it. He won't make a better one" : ""}. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
-    { t: "Just a sharpening", go(s, h) { return `${h.gain(s, { gold: -Math.min(s.gold, 1), sword: 5 })}.`; } }
+    { t: "Just a sharpening", go(s, h) { return `He sighs, and does it beautifully. ${h.gain(s, { gold: -Math.min(s.gold, 1), sword: 5 })}.`; } }
   ] });
 ev({ id: "road_ambush", cd: 10, when: s => T(s) <= 3, title: "Ambush on the Downs road",
   text: "Arrows from the gorse. A man steps into the road with a crossbow and a grin. \"Purse or blood, friend.\"",
@@ -227,7 +227,7 @@ ev({ id: "lost_child", cd: 20, when: s => T(s) <= 2, title: "A child in the wood
 ev({ id: "company_song", cd: 24, when: s => T(s) >= 2 && co(s), title: "A song about you",
   text: s => s.infamy > s.renown / 4 ? "The men have a new marching song. It's about you, and it isn't kind, and they sing it louder when you're near." : "The men have a new marching song about you. It rhymes your name with something rude, but it's love.",
   choices: [
-    { t: "Sing along", go(s, h) { capBond(s, 6); return `${h.gain(s, { renown: 2 })}.`; } },
+    { t: "Sing along", go(s, h) { capBond(s, 6); return `You know more of the words than they'd expected. ${h.gain(s, { renown: 2 })}.`; } },
     { t: "Ban it", go(s, h) { capBond(s, -4); return "They sing it quietly now, which is worse."; } }
   ] });
 ev({ id: "ford_flood", cd: 16, when: s => T(s) >= 1 && s.season === 0, title: s => `${BL.home(s).river.replace(/^t/, "T")} in flood`,
@@ -291,7 +291,7 @@ ev({ id: "harvest_home", cd: 8, when: s => LAND(s) && s.season === 2 && s.realm.
   choices: [
     { t: "Throw a supper for every village", hint: "Food, for love.", go(s, h) { for (const id of direct(s)) scar(s, id, -0.02); return `Your people eat your beef and sing your name. ${h.gain(s, { food: -60, renown: 3 })}.`; } },
     { t: "Sell the surplus to Saltreach", go(s, h) { return `${h.gain(s, { gold: g(s, 15) })}. The barges go downriver heavy.`; } },
-    { t: "Store it against a bad year", go(s, h) { return `${h.gain(s, { food: 80 })}.`; } }
+    { t: "Store it against a bad year", go(s, h) { return `You sleep better for hearing the rats complain. ${h.gain(s, { food: 80 })}.`; } }
   ] });
 ev({ id: "blight_year", cd: 8, when: s => LAND(s) && s.realm.harvest <= 1, title: "Black ears in the wheat",
   text: "The blight has come. The ears are black and the villagers are boiling nettles. By midwinter they'll be eating the seed corn.",
@@ -359,7 +359,7 @@ ev({ id: "short_weights", cd: 16, when: s => LAND(s) && BL.hasBuilding(s, "marke
   choices: [
     { t: "Fine him heavily", go(s, h) { return `${h.gain(s, { gold: g(s, 15) })}. He pays and keeps trading, more carefully.`; } },
     { t: "Expel him from the market", hint: s => `${fmt(g(s, 4))} gold.`, go(s, h) { return `Honest weights, fewer merchants. ${h.gain(s, { renown: 1, gold: -g(s, 4) })}.`; } },
-    { t: "Take a cut to forget it", go(s, h) { return `${h.gain(s, { gold: g(s, 10), infamy: 1 })}.`; } }
+    { t: "Take a cut to forget it", go(s, h) { return `He pays without being asked how much. ${h.gain(s, { gold: g(s, 10), infamy: 1 })}.`; } }
   ] });
 ev({ id: "bridge_plea", once: 1, when: LAND, title: "A bridge at {river}",
   text: "The ferryman drowned again, and with him a bride on the way to her wedding. The villages beg you for a bridge.",
@@ -447,7 +447,7 @@ ev({ id: "orphans_abbess", cd: 20, when: LAND, title: "The abbess's orphans",
   text: "Mother Hildred keeps forty orphans in a house with a leaking roof. She asks for a roof, and bread, and a little more.",
   choices: [
     { t: "Pay for a new house", hint: s => `${fmt(g(s, 12))} gold.`, req: pay(s => g(s, 12)), go(s, h) { church(s, 4); return `The children sing for you on the feast of Saint Odile. ${h.gain(s, { gold: -g(s, 12), renown: 3, suspicion: -2 })}.`; } },
-    { t: "Send bread", go(s, h) { church(s, 1); return `${h.gain(s, { food: -15 })}.`; } },
+    { t: "Send bread", go(s, h) { church(s, 1); return `The abbess counts the loaves, and then the orphans. ${h.gain(s, { food: -15 })}.`; } },
     { t: "Take the oldest boys for your levy", go(s, h) { s.pool.infantry = (s.pool.infantry || 0) + 15; return `Mother Hildred curses you to your face. ${h.gain(s, { infamy: 1 })}.`; } }
   ] });
 ev({ id: "smugglers", cd: 18, when: LAND, title: "Lights on the river",
@@ -474,7 +474,7 @@ ev({ id: "dry_summer", cd: 16, when: s => LAND(s) && s.season === 1, title: "The
   choices: [
     { t: "Pay for deeper wells", hint: s => `${fmt(g(s, 10))} gold.`, req: pay(s => g(s, 10)), go(s, h) { return `Diggers find sweet water forty feet down. ${h.gain(s, { gold: -g(s, 10), renown: 2 })}.`; } },
     { t: "Lead the rain procession", go(s, h) { church(s, 2); return h.chance(s, 0.4) ? `It rains that night. You're a saint now, apparently. ${h.gain(s, { renown: 3 })}.` : "It doesn't rain. You get very hot."; } },
-    { t: "Wait for the autumn rains", go(s, h) { return `${h.gain(s, { food: -30 })}.`; } }
+    { t: "Wait for the autumn rains", go(s, h) { return `They come. Nobody thanks you for the rain. ${h.gain(s, { food: -30 })}.`; } }
   ] });
 
 STAGE = 3;
@@ -538,7 +538,7 @@ ev({ id: "border_raid_offer", cd: 16, when: s => CT(s) && seat(s, "marshal") && 
   text: s => `${seat(s, "marshal").name} wants to burn House ${HN(atWar(s)[0])}'s granaries before the harvest. "Their army eats bread too."`,
   choices: [
     { t: "Do it", go(s, h) { hop(s, atWar(s)[0], -6); return h.chance(s, 0.7) ? `The sky is orange for three nights. ${h.gain(s, { food: 30, infamy: 1, renown: 1 })}.` : `They were waiting. ${fmt(loseMen(s, 0.02))} men don't come back.`; } },
-    { t: "No: we fight soldiers, not farmers", go(s, h) { sop(s, "marshal", -4); return `${h.gain(s, { renown: 1 })}.`; } }
+    { t: "No: we fight soldiers, not farmers", go(s, h) { sop(s, "marshal", -4); return `He puts the map away, slowly. ${h.gain(s, { renown: 1 })}.`; } }
   ] });
 ev({ id: "intercepted_letter", cd: 18, when: s => CT(s) && seat(s, "spymaster") && sworn(s).length, title: "A letter that wasn't for you",
   text: s => `${seat(s, "spymaster").name} lays a letter on your table, the seal carefully lifted. ${LORD(s, SL(s)).name}, writing to House ${HN(HX(s))}, about "the day things change".`,
@@ -583,7 +583,7 @@ ev({ id: "house_wedding", cd: 20, when: CT, title: "A wedding at the seat",
   text: s => `House ${HN(HX(s, 2))} marries off an heir at their seat, and the whole realm is invited. Your chair is a good one.`,
   choices: [
     { t: "Go, with a fine gift", hint: s => `${fmt(g(s, 10))} gold.`, req: pay(s => g(s, 10)), go(s, h) { hop(s, HX(s, 2), 8); return `You dance badly and toast well. ${h.gain(s, { gold: -g(s, 10), renown: 2 })}.`; } },
-    { t: "Send a gift and stay home", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { hop(s, HX(s, 2), 2); return `${h.gain(s, { gold: -g(s, 3) })}.`; } },
+    { t: "Send a gift and stay home", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { hop(s, HX(s, 2), 2); return `It's a good gift. They put it at the back. ${h.gain(s, { gold: -g(s, 3) })}.`; } },
     { t: "Ignore it", go(s, h) { hop(s, HX(s, 2), -5); return "They notice."; } }
   ] });
 ev({ id: "house_funeral", cd: 24, when: CT, title: "Black banners",
@@ -967,14 +967,14 @@ ev({ id: "procession", cd: 20, when: s => T(s) >= 4 && s.crown, title: "The feas
   text: "The procession of Saint Odile passes through your town. The lord is expected to carry the saint's banner at the head.",
   choices: [
     { t: "Carry the banner", go(s, h) { church(s, 4); return `${h.gain(s, { renown: 2, suspicion: O(s) ? -3 : 0 })}. Barefoot, as tradition demands. Your feet will never forgive you.`; } },
-    { t: "Pay for the feast instead", hint: s => `${fmt(g(s, 4))} gold.`, req: s => s.gold < g(s, 4) ? "Not enough gold." : null, go(s, h) { church(s, 2); return `${h.gain(s, { gold: -g(s, 4), renown: 1 })}.`; } },
+    { t: "Pay for the feast instead", hint: s => `${fmt(g(s, 4))} gold.`, req: s => s.gold < g(s, 4) ? "Not enough gold." : null, go(s, h) { church(s, 2); return `The priests eat very well for people so shocked. ${h.gain(s, { gold: -g(s, 4), renown: 1 })}.`; } },
     { t: "Be away hunting", go(s, h) { church(s, -3); return "The priests notice the empty place."; } }
   ] });
 ev({ id: "cathedral_tithe", cd: 30, when: s => T(s) >= 5 && s.crown, title: "A cathedral at Kingsreach",
   text: "The Hierarch is building a cathedral at Kingsreach, the tallest building in Thalmere, and asks each great lord for a gift worthy of their name.",
   choices: [
     { t: "Give generously", hint: s => `${fmt(g(s, 20))} gold. A chapel with your arms.`, req: pay(s => g(s, 20)), go(s, h) { church(s, 10); h.chron(s, "Gave a chapel to the great cathedral at Kingsreach."); return `${h.gain(s, { gold: -g(s, 20), renown: 3, suspicion: -4 })}.`; } },
-    { t: "Give what's decent", hint: s => `${fmt(g(s, 6))} gold.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { church(s, 3); return `${h.gain(s, { gold: -g(s, 6) })}.`; } },
+    { t: "Give what's decent", hint: s => `${fmt(g(s, 6))} gold.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { church(s, 3); return `The Hierarch writes it down in a small hand. ${h.gain(s, { gold: -g(s, 6) })}.`; } },
     { t: "Give nothing", go(s, h) { church(s, -8); return "The Hierarch has a long memory, and stonemasons with chisels."; } }
   ] });
 ev({ id: "heretic_scholar", cd: 30, when: s => T(s) >= 2, title: "A heretic at the door",
@@ -1075,7 +1075,7 @@ ev({ id: "omen_comet", once: 1, when: s => T(s) >= 2 && s.turn >= 20, title: "A 
   text: "A comet hangs over the realm for a month, red-tailed. The priests say it means evil walks the land. The people look at their lords.",
   choices: [
     { t: "Say it's a sign of your good fortune", hint: "Presence.", go(s, h) { if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) return `Your banner is redrawn with a comet on it. ${h.gain(s, { renown: 4 })}.`; return `People laugh, uneasily. ${h.gain(s, { suspicion: O(s) ? 3 : 0 })}.`; } },
-    { t: "Lead the prayers", go(s, h) { church(s, 3); return `${h.gain(s, { suspicion: O(s) ? -3 : 0 })}.`; } },
+    { t: "Lead the prayers", go(s, h) { church(s, 3); return `You get most of the words right. ${h.gain(s, { suspicion: O(s) ? -3 : 0 })}.`; } },
     { t: "Ignore it", go: () => "It goes away. The talk takes longer." }
   ] });
 ev({ id: "companion_doubt", cd: 24, when: s => O(s) && s.companion && s.companion.alive && s.companion.bond < 45 && s.infamy >= 10, title: s => `${s.companion.name} has doubts`,
@@ -1117,7 +1117,7 @@ ev({ id: "north_refugees", cd: 16, when: s => DK(s) && T(s) >= 4 && (GA(s) || s.
   text: s => GA(s) ? `A river of carts and walking families comes down from the north, running from ${DN()}. They want to camp under your walls.` : "Whole villages from under the Teeth are coming south. They say the beasts come down every night now.",
   choices: [
     { t: "Take them in", hint: "Food, and strong backs.", go(s, h) { for (const id of direct(s).slice(0, 2)) s.realm.hold[id].levy = Math.round(s.realm.hold[id].levy * 1.04); return `${h.gain(s, { food: -50, renown: 3 })}. They work your fields and fill your levies.`; } },
-    { t: "Feed them and send them on", go(s, h) { return `${h.gain(s, { food: -20, renown: 1 })}.`; } },
+    { t: "Feed them and send them on", go(s, h) { return `They wave until the bend in the road. ${h.gain(s, { food: -20, renown: 1 })}.`; } },
     { t: "Close the gates", go(s, h) { return `They camp in the ditch for a week, then move on, fewer. ${h.gain(s, { infamy: 2 })}.`; } }
   ] });
 ev({ id: "trophy_lords", cd: 24, when: s => DK(s) && T(s) >= 4 && s.dark.pressure >= 20, title: "Lordlings want a monster",
@@ -1151,7 +1151,7 @@ ev({ id: "fire_temper", cd: 20, when: s => O(s) && s.hero.fire >= 0, title: "The
   text: s => "In a shouting match with " + who(s, "marshal", "your marshal", "a quartermaster") + ", the candles in the room flare a foot high and a tapestry catches. Three servants saw.",
   choices: [
     { t: "Call it a draught", hint: "Cunning.", go(s, h) { return h.chance(s, 0.4 + st(s, "cunning") * 0.02) ? "A draught, an old tapestry. It happens." : `Nobody believes in draughts like that. ${h.gain(s, { suspicion: 6 })}.`; } },
-    { t: "Pay the servants well", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { return `${h.gain(s, { gold: -g(s, 3), suspicion: 2 })}.`; } },
+    { t: "Pay the servants well", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { return `They saw nothing. They'd like it known how much of nothing they saw. ${h.gain(s, { gold: -g(s, 3), suspicion: 2 })}.`; } },
     { t: "Learn from it", go(s, h) { s.hero.fire = (s.hero.fire || 0) + 30; return `Anger is a key. Now you know where the door is. ${h.gain(s, { suspicion: 3 })}.`; } }
   ] });
 ev({ id: "beast_cub", once: 1, when: s => DK(s) && s.dark.pressure >= 25, title: "A cub from the Fangwood",
@@ -1249,7 +1249,7 @@ ev({ id: "king_petitions", cd: 12, when: KG, title: "Petition day",
     { t: "Let the chancellor do it", go(s, h) { return `${h.gain(s, { renown: -1 })}. They came to see a king.`; } }
   ] });
 ev({ id: "king_assassin", cd: 30, when: KG, title: "A knife at the coronation mass",
-  text: "A man in a monk's habit gets within six feet of you at mass with a knife in his sleeve. One of your Pillars takes the blade in the arm.",
+  text: s => `A man in a monk's habit gets within six feet of you at mass with a knife in his sleeve. ${((s.court && s.court.wall) || []).some(w => !BL.absent(w)) ? "One of your Pillars" : "A guard"} takes the blade in the arm.`,
   choices: [
     { t: "Question him", hint: s => seat(s, "spymaster") ? "Your spymaster will make him talk." : "Cunning.", go(s, h) { if (h.chance(s, seat(s, "spymaster") ? 0.7 : 0.3 + st(s, "cunning") * 0.02)) { const hx = HX(s, 9); hop(s, hx, -10); return `He names House ${HN(hx)}. Whether it's true or not, you'll act on it.`; } return "He dies under questioning without a name."; } },
     { t: "Hang him at the gate", go(s, h) { return `${h.gain(s, { infamy: 1 })}. A message.`; } },
@@ -1266,7 +1266,7 @@ ev({ id: "king_pardon", cd: 24, when: KG, title: "A general pardon",
   text: s => who(s, "hand", "Your Right Hand", "One of your clerks") + " suggests a general pardon for your name day: every debtor and petty thief in the realm, free.",
   choices: [
     { t: "Pardon them", go(s, h) { return `The gaols empty. The roads are a little more dangerous, and the realm a little happier. ${h.gain(s, { renown: 4 })}.`; } },
-    { t: "Pardon only the debtors", hint: s => `${fmt(g(s, 2))} gold.`, req: s => s.gold < g(s, 2) ? "Not enough gold." : null, go(s, h) { return `${h.gain(s, { renown: 2, gold: -g(s, 2) })}.`; } },
+    { t: "Pardon only the debtors", hint: s => `${fmt(g(s, 2))} gold.`, req: s => s.gold < g(s, 2) ? "Not enough gold." : null, go(s, h) { return `The debtors go home, and find the others waiting. ${h.gain(s, { renown: 2, gold: -g(s, 2) })}.`; } },
     { t: "No", go: () => "The gaols stay full." }
   ] });
 ev({ id: "king_heir_match", cd: 30, when: s => KG(s) && s.dyn && BL.heir && BL.heir(s) && age(s, BL.heir(s)) >= 14, title: "Velmar wants your heir",

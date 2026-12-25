@@ -743,7 +743,7 @@ function nightRow(s, sel, id) {
   const opW = v => v >= 40 ? "friendly" : v >= 10 ? "warm" : v > -10 ? "neutral" : v > -40 ? "cold" : "hostile";
   const cruel = r.lord && r.lord.traits.some(t => t === "cruel" || t === "greedy");
   const tags = [];
-  if (H && H.war) tags.push(["at war with you", "good"]);
+  if (H && H.war) tags.push(["at war with you", "bad"]);
   if (h && BL.spouseHouse && BL.spouseHouse(s) === h) tags.push(["your spouse's kin", "bad"]);
   else if (h && BL.isAlly && BL.isAlly(s, h)) tags.push(["your ally", "bad"]);
   if (s.dyn && (s.dyn.wards || []).some(w => w.from === id)) tags.push(["you hold their child", "bad"]);
@@ -751,7 +751,7 @@ function nightRow(s, sel, id) {
   if (r.fled) tags.push(["lord fled", ""]);
   const effect = sel === "wagon" ? `+~${fmt(Math.min(300, 40 + Math.round(C.HOLDINGS[id].levy * 0.012)))} gold` : sel === "haunt" ? `They lose ~${fmt(Math.round(r.levy * 0.05))} men${r.haunt ? `; haunted ${r.haunt} of 3` : ""}` : sel === "terror" ? `They lose ~${fmt(Math.round(C.HOLDINGS[id].levy * 0.08))} men and rents` : "";
   return `<button class="btn hollow" data-a="nightset" data-d="${sel}" data-t="${id}"><b>${esc(HNm(id))}</b>
-    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${opW(H.op)} (${Math.round(H.op)}). ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail +~${tr}.</span>
+    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${opW(H.op)} (${Math.round(H.op)}). ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail about +${tr}.</span>
     ${tags.length ? `<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${tags.map(([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`).join("")}</span>` : ""}</button>`;
 }
 function leadNote(s) {

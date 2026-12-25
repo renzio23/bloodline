@@ -38,7 +38,7 @@ B.startWork = function (s, id, k) {
   const z = hash(id + k + s.turn), sex = z % 3 ? "m" : "f"; s.gold -= o.part;
   const m = { name: `Master ${C.NAMES[sex][z % C.NAMES[sex].length]}`, sex, quirk: QUIRK[z % QUIRK.length].replace("she", sex === "f" ? "she" : "he") };
   s.realm.hold[id].work = { k, paid: 1, master: m, maker: s.hero.name, date: B.date(s), at: s.turn, seen: 0 };
-  chron(s, `Began ${o.name} at ${hm(id)}.`, true); news(s, `${B.heroName(s)} breaks ground for ${o.name.replace(/^The/, "the")} at ${hm(id)}.`);
+  chron(s, `Began ${o.name.replace(/^The /, "the ")} at ${hm(id)}.`, true); news(s, `${B.heroName(s)} breaks ground for ${o.name.replace(/^The/, "the")} at ${hm(id)}.`);
   return `You hire ${m.name}, ${m.quirk}. Pegs and string go down in the mud at ${hm(id)}, and people come out to argue about what it will be. Five more payments.`;
 };
 B.pauseWork = function (s, id) { const w = s.realm.hold[id] && s.realm.hold[id].work; if (!w || w.done || !B.direct(s).includes(id)) return ""; w.hold = w.hold ? 0 : 1; return w.hold ? "The scaffolds are roped off. It'll keep." : "Hammers again by morning."; };

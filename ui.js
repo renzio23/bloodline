@@ -612,7 +612,7 @@ function ledgerHtml(s) {   // v1.6.0 (Renzio: too wordy): one line of changes; t
 }
 /* v2.0.0 (Bloodline 2.0, interface rule 6): the season report as a digest (digest.js picks the lines).
    One strip of numbers (gold, food, men, renown, the dead), the 3 lines that matter, then every other line folded by topic. */
-const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\u2212-])(\d[\d,]*)( gold| food| renown| health| men| suspicion| infamy)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "\u2212"}${n}${u || ""}</b>`);
+const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\u2212-])(\d[\d,]*)( gold| food| renown| health| men| suspicion| infamy)?/g, (m, sg, n, u) => `<b class="${(sg === "+") !== / (suspicion|infamy)/.test(u || "") ? "pos" : "neg"}">${sg === "+" ? "+" : "\u2212"}${n}${u || ""}</b>`);
 const shortN = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m" : a >= 1e4 ? (n / 1e3).toFixed(a >= 1e5 ? 0 : 1) + "k" : fmt(n); };
 function digestStrip(s) {
   const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, fs = BL.foodSeasons ? BL.foodSeasons(s) : 0;
@@ -786,7 +786,7 @@ const seatIcon = (k, x, y, col) => SEAT_ICON[k] ? `<path d="${SEAT_ICON[k]}" tra
 const initials = n => String(n).replace(/^(Ser|Lady|Lord|Brother|Sister|Mother|Old) /, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 /* ---------- v0.3b: marriages and missions ---------- */
 const spTraits = p => p.traits.filter(t => !C.SPOUSE_TRAITS[t].hidden || (p.known || []).includes(t));
-const nm1 = n => n.replace(/^(Ser|Lord|Lady|Prince|Princess) /, "").split(" ")[0];
+const nm1 = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess) /, "").split(" ")[0];
 // v1.8.33 (Renzio: "separate areas instead of one super long list"): pages. Pick an area (beasts, ruins, long roads),
 // then a place (with the best odds any company gives), then who rides with you.
 const ADV_AREAS = [["beasts", "Beasts", t => /^lair:/.test(t.key)], ["ruins", "Ruins", t => !/^lair:/.test(t.key) && !(t.left > 1)], ["roads", "Long roads", t => !/^lair:/.test(t.key) && t.left > 1]];
@@ -943,6 +943,7 @@ function renderAll() {
   if (V.sheet == null) V.tellOn = null;
   if (!V.sheet && BL.tidings(S).some(m => m.big)) V.sheet = "tidings";   // v7.8.0: straight after the duel
   if (V.cres && !V.sheet) { const R = V.cres; if (!R.msg && S.battles.length === R.nb && Math.floor(S.gold) === R.gold && BL.men(S) === R.men && Math.floor(S.renown) === R.renown && S.report.join() === R.rep.join()) V.cres = null; else V.sheet = "cresult"; }
+  if (S.newborns && !S.newborns.some(id => ((S.dyn && S.dyn.kids) || []).some(k => k.id === id))) S.newborns = null;   // v7.8.0: a baby born to somebody who no longer rules opened an empty page
   if (S.newborns && S.newborns.length && !V.sheet) V.sheet = "born";
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (!V.sheet && BL.tidings(S).length) V.sheet = "tidings";   // v7.8.0: big news with no page of its own to stand on

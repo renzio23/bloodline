@@ -221,7 +221,7 @@ ev({ id: "tavern_brawl", cd: 6, when: s => T(s) <= 1, w: 1.3, title: "A tavern b
 ev({ id: "bandit_toll", cd: 6, when: s => T(s) === 0, w: 1.3, title: "A toll on the road",
   text: "Three bandits block the {battle} road and demand a toll.",
   choices: [
-    { t: "Pay them", hint: s => `${Math.min(5, s.gold)} gold.`, go(s, h) { return `${h.gain(s, { gold: -Math.min(5, s.gold) })}.`; } },
+    { t: "Pay them", hint: s => `${Math.min(5, s.gold)} gold.`, go(s, h) { return `They count it twice, and wish you a good road. ${h.gain(s, { gold: -Math.min(5, s.gold) })}.`; } },
     { t: "Fight their leader", go(s, h) { h.fight(s, "bandit", 1.1, "The biggest one steps forward.", "bandit_toll"); return "You drew."; } }
   ],
   after(s, h, r) { return r === "won" ? `The others run. Their purses don't. ${h.gain(s, { gold: h.ri(s, 6, 14), renown: 2 })}.` : `They take the toll and a bit more. ${h.gain(s, { gold: -Math.min(10, s.gold) })}.`; } });
@@ -255,7 +255,7 @@ ev({ id: "rival_varn", once: 1, when: s => T(s) >= 1 && T(s) < 4 && s.turn >= 4,
   text: "Varn the Red, captain of the Crimson Spears, laughs at your banner in the market square. \"A child's company,\" he says. \"Come and work for me.\"",
   choices: [
     { t: "Challenge him", go(s, h) { h.fight(s, "rival", 1, "The square clears. Varn grins and draws.", "rival_varn"); return "You challenged Varn."; } },
-    { t: "Ignore him", go(s, h) { return `${h.gain(s, { renown: -2 })}.`; } }
+    { t: "Ignore him", hint: "People heard him.", go(s, h) { return `You finish buying the onions. Somebody behind you does his voice, quite well. ${h.gain(s, { renown: -2 })}.`; } }
   ],
   after(s, h, r) { if (r === "won") { s.flags.varnBeaten = s.turn; h.chron(s, "Humbled Varn the Red in {town} market."); return `Varn yields, bleeding and furious. He'll remember. ${h.gain(s, { renown: 5 })}.`; } return `Varn lets you live, laughing. ${h.gain(s, { renown: -3 })}.`; } });
 ev({ id: "varn_revenge", once: 1, when: s => s.flags.varnBeaten && s.turn >= s.flags.varnBeaten + 8 && root.BL.men(s) >= 60, w: 3, title: "Varn returns",
@@ -273,22 +273,22 @@ ev({ id: "camp_fever", cd: 16, when: s => root.BL.men(s) >= 50, w: 1, title: "Ca
 ev({ id: "hungry_village", cd: 10, when: s => root.BL.men(s) >= 40, w: 1, title: "A starving village",
   text: "Your column passes through a village where the children are thin as sticks.",
   choices: [
-    { t: "Share your food", go(s, h) { const f = Math.min(s.food, Math.ceil(root.BL.foodNeed(s) / 2) + 2); return `${h.gain(s, { food: -f, renown: 3 })}.`; } },
+    { t: "Share your food", go(s, h) { const f = Math.min(s.food, Math.ceil(root.BL.foodNeed(s) / 2) + 2); return `Nobody says much. A woman keeps touching your sleeve. ${h.gain(s, { food: -f, renown: 3 })}.`; } },
     { t: "Take their seed grain", go(s, h) { return `Your men eat well tonight. ${h.gain(s, { food: 8 + Math.ceil(root.BL.foodNeed(s) / 2), infamy: 3 })}.`; } },
     { t: "March on", go: () => "You don't look back." }
   ] });
 ev({ id: "harvest_fair", cd: 8, when: s => s.season === 2, w: 1.5, title: "The harvest fair",
   text: "{town}'s harvest fair: cheap grain, cheaper ale, and an archery contest.",
   choices: [
-    { t: "Buy grain while it's cheap", hint: "20 gold for 30 food.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `${h.gain(s, { gold: -20, food: 30 })}.`; } },
+    { t: "Buy grain while it's cheap", hint: "20 gold for 30 food.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `The merchant thinks he's robbed you. ${h.gain(s, { gold: -20, food: 30 })}.`; } },
     { t: "Enter the contest", hint: "Agility.", go(s, h) { if (h.chance(s, 0.2 + st(s, "agility") * 0.025)) return `You split the wand. ${h.gain(s, { renown: 3, gold: 15 })}.`; return "A respectable fourth."; } },
-    { t: "Just enjoy it", go(s, h) { h.bond(s, 3); return `${h.gain(s, { hp: 10 })}.`; } }
+    { t: "Just enjoy it", go(s, h) { h.bond(s, 3); return `You sleep in a hayrick, and wake up better. ${h.gain(s, { hp: 10 })}.`; } }
   ] });
 ev({ id: "hard_winter", cd: 8, when: s => s.season === 3 && root.BL.men(s) >= 20, w: 1.5, title: "A hard winter",
   text: "Snow closes the roads. The stores go fast.",
   choices: [
     { t: "Tighten belts", hint: s => `${RB().fmt(Math.min(Math.ceil(root.BL.foodNeed(s) * (root.BL._.has(s, "hardy") ? 0.3 : 0.6)), s.food))} food.`, go(s, h) { const f = Math.ceil(root.BL.foodNeed(s) * (h.has(s, "hardy") ? 0.3 : 0.6)); return `${h.gain(s, { food: -Math.min(f, s.food) })}.`; } },
-    { t: "Raid a granary", go(s, h) { return `${h.gain(s, { food: root.BL.foodNeed(s), infamy: 2 })}.`; } }
+    { t: "Raid a granary", go(s, h) { return `There's more in there than they'd told anybody. ${h.gain(s, { food: root.BL.foodNeed(s), infamy: 2 })}.`; } }
   ] });
 ev({ id: "lair_rumour", cd: 6, when: s => Object.keys(root.BLC.CREATURES).some(k => !s.lairs[k]), w: 1.4, title: "A rumour of a beast",
   text: "A trapper in the tavern swears he's seen something enormous in the hills.",
@@ -324,13 +324,13 @@ ev({ id: "captains_feud", cd: 12, when: s => s.companies.length >= 2 && !!s.comp
   choices: [
     { t: s => `Side with ${s.companies[0].captain.name}`, hint: s => `${s.companies[1].captain.name}'s men won't like it. Some will leave.`, go(s, h) { const c = s.companies[1]; c.men = Math.floor(c.men * 0.9); return `${c.captain ? c.captain.name : "The other"}'s men sulk; a tenth of them drift away.`; } },
     { t: "Make them settle it in the yard", go(s, h) { return "A bloody nose each, and a drink after. Peace, for now."; } },
-    { t: "Pay them both off", hint: "20 gold.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `${h.gain(s, { gold: -20 })}.`; } }
+    { t: "Pay them both off", hint: "20 gold.", req: s => s.gold < 20 ? "Needs 20 gold." : null, go(s, h) { return `They count each other's purses. ${h.gain(s, { gold: -20 })}.`; } }
   ] });
 ev({ id: "champion_challenge", cd: 10, when: s => root.BL.swordRank(s) >= 3, w: 1.3, title: "A challenge",
   text: "A knight of renown has heard you're the best blade in {region}. He'd like to find out.",
   choices: [
     { t: "Accept", go(s, h) { h.fight(s, "knight", 1.35, root.BL.htext(s, "You meet in the {patronHold} tiltyard before a crowd."), "champion_challenge"); return "You accepted."; } },
-    { t: "Decline", go(s, h) { return `${h.gain(s, { renown: -2 })}.`; } }
+    { t: "Decline", go(s, h) { return `He bows, and tells everybody. ${h.gain(s, { renown: -2 })}.`; } }
   ],
   after(s, h, r) { return r === "won" ? `The crowd roars your name. ${h.gain(s, { renown: 8 })}.` : `He's gracious in victory, which hurts more. ${h.gain(s, { renown: -1 })}.`; } });
 ev({ id: "market_armour", cd: 8, when: s => s.hero.armour < 3, w: 1, title: "Second-hand armour",
@@ -412,7 +412,7 @@ ev({ id: "starfall_song", once: 1, when: s => s.turn >= 16, w: 1.2, title: "A so
   text: "A minstrel sings of House Halloran of Starcrest, where a star fell long ago, and of Embertide, the blade forged from its heart. Only the worthiest Halloran may carry it, as the Starbearer.",
   choices: [
     { t: "Ask him about starfall iron", go(s, h) { s.flags.starfall = 1; return `"Blades of starfall iron cut the dead like grass," he says, watching you. "Every child knows that." ${h.gain(s, { lore: 1 })}.`; } },
-    { t: "Toss him a coin", go(s, h) { return `${h.gain(s, { gold: -1 })}.`; } }
+    { t: "Toss him a coin", go(s, h) { return `He bites it, and bows. ${h.gain(s, { gold: -1 })}.`; } }
   ] });
 ev({ id: "north_omen", once: 1, when: s => s.turn >= 24, w: 1, title: "A village gone",
   text: "Traders say a whole village beyond the Teeth is empty: doors open, fires cold, and tracks in the snow leading north. Too many tracks.",
