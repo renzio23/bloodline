@@ -17,7 +17,7 @@ function armsCard(s) {
   const row = seg.length > 1 ? `<div class="seg" role="group" aria-label="What's in your hands" style="margin-top:8px">${seg.join("")}</div>${why ? `<p class="tiny dim" style="margin:4px 0 0">${esc(why)}</p>` : ""}` : two ? "" : `<p class="small muted" style="margin:6px 0 0">No shield. Buy one at the market (${fmt(C.SHIELD_COST)} gold).</p>`;
   return `<div class="card" data-arms="${off ? "two" : on ? "shield" : "free"}"><h2>Arms ${ibtn("i-arms")}</h2>${itxt("i-arms", `A shield fits any one-handed weapon. With it you take less from every blow, and much less from a heavy blow you parry; but you're slower: feints hit 15% softer, running is harder, and you hit a little lighter. Two-handed blades leave no hand for it, and hit harder instead.${can ? " Two swords hit hardest and find the best openings, but you're easier to hurt, and a heavy blow is harder to stop." : ""}`)}
     ${pic}<div class="row" style="gap:6px;margin-top:6px">${chip(w)}${off ? chip(off) : ""}</div>${row}
-    <button class="wornrow" data-a="worn">${armourPic(s, 84, 101)}<span class="grow"><b>${esc(BL.armourName(s))}</b></span><span class="dim">›</span></button></div>`;
+    ${BL.hollowGrade(s) || h.armour > 2 ? `<button class="wornrow" data-a="worn">${armourPic(s, 84, 101)}<span class="grow"><b>${esc(BL.armourName(s))}</b></span><span class="dim">›</span></button>` : `<div class="wornrow" style="cursor:default">${armourPic(s, 84, 101)}<b>${esc(BL.armourName(s))}</b></div>`}</div>`;
 }
 /* ---------- the armoury ---------- */
 function heroBlades(s) {
