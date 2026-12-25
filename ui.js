@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.6.0";              // keep in step with sw.js
+const APP_VERSION = "v7.6.1";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -59,7 +59,7 @@ function autosave() { if (!S) return; try { localStorage.setItem("bl-seen", Stri
    stopped: its pinch (gesture...), and the second of two quick taps on something that isn't a button. Buttons keep every tap; one finger scrolls, drags and slides as ever */
 for (const k of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(k, e => e.preventDefault(), { passive: false });
 { let at = 0, x = 0, y = 0; document.addEventListener("touchend", e => { const p = e.changedTouches && e.changedTouches[0], t = e.timeStamp; if (!p) return; const twice = t - at < 350 && Math.hypot(p.clientX - x, p.clientY - y) < 40; at = t; x = p.clientX; y = p.clientY;
-  if (twice && e.cancelable && !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,summary,[data-a],[role=button],[tabindex]"))) e.preventDefault(); }, { passive: false }); }
+  if (twice && e.cancelable && !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,summary,[data-a],[role=button],[tabindex]"))) { e.preventDefault(); const c = e.target.closest && e.target.closest(".st-pic"); if (c) e.target.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: p.clientX, clientY: p.clientY })); } }, { passive: false }); }   // v7.6.1: two quick taps on two captains are two questions, and still no zoom
 let touched = false; for (const k of ["pointerdown", "keydown"]) document.addEventListener(k, () => { touched = true; }, { capture: true, once: true });
 const SFX = {
   ctx: null, out: null,
