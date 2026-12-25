@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.7.1 From the playtest (built 26 Dec 2026, not released)
+## 7.7.1 From the playtest (released as 7.7.1, 26 Dec 2026, `eb2923b`)
 - [x] One list of what your sword is called; "undefined" at a smith's best is gone (`tests/sword.js`)
 - [x] A smith's best can be named: at the smith's, on the Hero page, kept by the heir, lost by name (`tests/sword.js`, `tests/swordhand.js`)
 - [x] The melee's last two is a fight with blunt swords, or plays out (`tests/lists.js`, `tools/listsim.js`)

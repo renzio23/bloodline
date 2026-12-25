@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.7.0** (`main` at `ae448a0`; Renzio said "Push it" for exactly that, 25 Dec 2026). Before it: v7.6.1, `62fd31d`. Save schema 2.
+**Live game: v7.7.1** (`main` at `eb2923b`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.7.0, `ae448a0`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,14 +13,14 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.7.1 is built on `development`, not released: four small things from Renzio's playtest.** Wait for his "push it" for the exact commit. Level SMALL.
+**7.7.1 is live: four small things from Renzio's playtest.** Level SMALL. Waiting for his word on one thing: the legend duels (bonds.js:360) still cost a captain, a child or gold when lost, though the page says "to the yield, not the death". The mend is one line in `costs.js`; offered, not asked for yet.
 - **One list of what your sword is** (`C.SWORD_GRADES`, `BL.swordGrade`): the Hero page said "undefined" at level 3.
 - **A smith's best can have a name** (arms.js: `hero.swordName`, read it with `BL.heroSword`, never the field; people.js already has a `B.swordName`, which is something else). Bram offers it, the Hero page's Arms card renames it, the heir keeps it, `costs.js` says it's broken or taken by name. A name and nothing else.
 - **The melee's last two is the ordinary fight with blunt swords** (lists.js, `lastFoe`, `lastOdds`, `blunt`): tired starts lower (`spent`), blown starts at 80%. "Let it play out" is the old dice, answered the right way. `node tools/listsim.js 120` measures it.
 - **A bug it would have copied, live since the swords came in:** losing or yielding a blunt bout paid `BL.lossCost` like a fight to the death: a captain dead, a child taken, a starfall blade gone, or gold. `costs.js` now leaves every `ty_` fight alone. The same is true of the legend you fight "to the yield, not the death" (bonds.js:360): not touched, tell him.
 - **Tests:** `tests/sword.js` and `tests/lists.js` (rules), `tests/swordhand.js` (phone, 390 and 360). All done, all pass: 62 rule tests; phone `swordhand` (also on his king), `ui`, `forge`, `comfort`, `length` (2 saves); the 66 old saves play on, 0 errors.
 
-**Nothing is waiting: 7.7.0, the war table, is live.** Checked there: all 133 root files match the commit, his king and an old save go from 7.6.1 to 7.7.0 with nothing changed, and both open offline. Wait for Renzio's next ask (portraits are an idea he parked; the crests leave room for them).
+**7.7.0, the war table, is live.** Checked there: all 133 root files match the commit, his king and an old save go from 7.6.1 to 7.7.0 with nothing changed, and both open offline. Wait for Renzio's next ask (portraits are an idea he parked; the crests leave room for them).
 - **The table is the only way a battle is shown** (`stage.js`). `film.js` the script, `art-table.js` the pieces and crests, `art-map.js` the ground from above, `art-war.js` where each piece is, colours, leaders, taps, big moments, `art-powers.js` fire, fog, the dead rising, ladders, duel, weather. The painted soldiers are gone.
 - **A ruler is tall** (Renzio, 25 Dec): `C.TALL`, `BL.bornTall`, `BL.liftRuler` in `builds.js`, `tests/tall.js`. A child already born keeps their height even if they rule later (his rule, read literally: tell him).
 - **How it's fast:** every piece is kept ready turned (`T.turned`); a slow phone gets moving pieces less sharp (`soften`, `pace` in stage.js), and keeps the soft ground until the film stops.
