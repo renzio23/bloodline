@@ -46,24 +46,24 @@ function askRow(s, a) { { const L0 = a.kind === "plot" && s.realm && s.realm.hol
     return `<div class="co"><div class="top"><b>${esc(a.title)}</b><span class="pill">${esc(BL.seatName(s, a.seat))}</span></div><p class="small muted" style="margin:2px 0 6px">${esc(a.text)} <span class="dim">${esc(cap1(String(a.who || "")))} would say: ${esc(ot((a.opts.find(o => o[0] === a.def) || a.opts[0])[1]).toLowerCase())}.</span></p><div class="row">${a.opts.map(o => `<button class="btn center" data-a="askans" data-id="${a.id}" data-k="${o[0]}"><b>${esc(ot(o[1]))}</b></button>`).join("")}</div></div>`; }
 }
 function councilTable(s) {
-  const K = s.court, seats = BL.seatsFor(s), cx = 170, cy = 130;   // v2.8.2: a flatter table, about a third less tall
+  const K = s.court, seats = BL.seatsFor(s), cx = 170;   // v2.8.2: a flatter table, about a third less tall
   // v0.6.6: the First Pillar and the Lord Commander of the Lantern Watch sit at a King's table too
   const extra = [];
   if (s.title >= 6) { const kp = K.wall.find(w => w.keeper); extra.push({ k: "keeper", lab: "1st Pillar", p: kp, op: kp ? Math.min(100, kp.bond + 25) : 0, a: `data-a="sec" data-t="court" data-v="wall"` }); }
   const WT = BL.watch && BL.watch(s); if (WT) extra.push({ k: "watch", lab: "Watch", p: WT.cmd, op: WT.cmd ? WT.cmd.op : 0, a: `data-a="sheet" data-s="watch"` });
-  const n = seats.length + extra.length + 1;
+  const n = seats.length + extra.length + 1, cy = n > 7 ? 150 : 130;
   // v7.0.0: two Lamberts at one table need more than a first name
   const at = seats.map(k => K.seats[k]).concat(extra.map(e => e.p)).filter(Boolean).map(p => p.name), tableNm = m => { const a = shortNm(m), w = m.replace(/ "[^"]*"/, "").replace(/, .*/, "").split(" "); return new Set(at.filter(x => shortNm(x) === a)).size > 1 && w.at(-1) !== a ? `${a} ${w.at(-1)[0]}.` : a; };
-  const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 138, cy + Math.sin(a) * (n > 7 ? 112 : 88)]; };
+  const pos = i => { const a = Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * 138, cy + Math.sin(a) * (n > 7 ? 128 : 88)]; };
   const seat = (k, i) => { const c = K.seats[k], [x, y] = pos(i + 1), lab = SEAT_SHORT[k] || k;
     if (!c) return `<g class="seat" data-a="councilopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#1d1a24" stroke="#77707f" stroke-width="2" stroke-dasharray="4 4"/>${SEAT_ICON[k] ? seatIcon(k, x, y, "#6f6879") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="18" fill="#a59fae">+</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="13" fill="#a59fae">${esc(lab)}</text></g>`;
     return `<g class="seat" data-a="seatopen" data-k="${k}"><circle cx="${x}" cy="${y}" r="22" fill="#2a2433" stroke="${opColor(c.op)}" stroke-width="4"/>${c.knows ? `<circle cx="${x + 16}" cy="${y - 16}" r="5" fill="#9b8cf2"/>` : ""}${SEAT_ICON[k] ? seatIcon(k, x, y, "#f1ecf5") : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#f1ecf5">${esc(initials(c.name))}</text>`}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="13" font-weight="700" fill="#e6dfea">${esc(lab)}</text><text x="${x}" y="${y + 51}" text-anchor="middle" font-size="13" fill="#a59fae">${esc(tableNm(c.name))}</text></g>`; };
   const [yx, yy] = pos(0);
-  return `<svg class="ctable" viewBox="0 0 340 ${n > 7 ? 310 : 270}" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="48" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="37" fill="none" stroke="#5e412a" stroke-width="2"/>
+  return `<svg class="ctable" viewBox="0 0 340 ${n > 7 ? 340 : 270}" role="img" aria-label="Your council table"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="48" fill="#4a3220" stroke="#2c1d12" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="78" ry="37" fill="none" stroke="#5e412a" stroke-width="2"/>
     <path d="${s.title >= 6 ? "M3.5 17L2.5 7.5l5 4L12 4.5l4.5 7 5-4-1 9.5z M3.5 20h17 M12 12.5v1" : "M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z M12 7v10 M8 11h8"}" transform="translate(${cx - 26.4} ${cy - 22}) scale(2.2)" fill="none" stroke="#c9a77d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
     ${seats.map(seat).join("")}${extra.map((e, j) => { const [x, y] = pos(seats.length + j + 1);
       return `<g class="seat" ${e.a}><circle cx="${x}" cy="${y}" r="22" fill="${e.p ? "#2a2433" : "#1d1a24"}" stroke="${e.p ? opColor(e.op) : "#77707f"}" stroke-width="${e.p ? 4 : 2}" ${e.p ? "" : 'stroke-dasharray="4 4"'}/>${seatIcon(e.k, x, y, e.p ? "#f1ecf5" : "#6f6879")}<text x="${x}" y="${y + 37}" text-anchor="middle" font-size="13" font-weight="700" fill="${e.p ? "#e6dfea" : "#a59fae"}">${e.lab}</text>${e.p ? `<text x="${x}" y="${y + 51}" text-anchor="middle" font-size="13" fill="#a59fae">${esc(tableNm(e.p.name))}</text>` : ""}</g>`; }).join("")}
-    <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="12" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
+    <g><circle cx="${yx}" cy="${yy - 6}" r="22" fill="#3a2a14" stroke="#e0b44a" stroke-width="4"/><text x="${yx}" y="${yy - 1}" text-anchor="middle" font-size="13" font-weight="700" fill="#f6e3b0">You</text></g></svg>`;
 }
 // v1.7.9 (Renzio's pick): knight your own people, for deeds
 function dubChip(s, ref, p, quiet) {
@@ -343,7 +343,7 @@ function sheetMind(s) {
     // v1.8.34: a list of names first; tap one for their powers
     const one = V.mindT && T.find(t => t.key === V.mindT);
     if (one) return card(one) + `<button class="btn center" data-a="mindt" data-k=""><b>← Everyone</b></button>`;
-    const can = t => (P => P.length > 2 && P.every((p, i) => p === i) ? `up to ${P.length === 4 ? "Domination" : C.MIND[P[P.length - 1]].name}` : P.map(p => C.MIND[p].name).join(", "))(t.powers), row = t => `<button class="btn" data-a="mindt" data-k="${esc(t.key)}"><b>${esc(t.name)}</b><span>${Math.round(BL.mindChance(s, t.will) * 100)}% to feel it · ${can(t)}${t.dom ? (t.dom.ready ? " · ready to dominate" : ` · groundwork ${t.dom.n}/${t.dom.need}`) : ""}</span></button>`;
+    const can = t => (P => P.length > 2 && P.every((p, i) => p === i) ? `up to ${C.MIND[P[P.length - 1]].name}` : P.map(p => C.MIND[p].name).join(", "))(t.powers), row = t => `<button class="btn" data-a="mindt" data-k="${esc(t.key)}"><b>${esc(t.name)}</b><span>${Math.round(BL.mindChance(s, t.will) * 100)}% to feel it · ${can(t)}${t.dom ? (t.dom.ready ? " · ready to dominate" : t.dom.n ? ` · groundwork ${t.dom.n}/${t.dom.need}` : "") : ""}</span></button>`;
     const pg = (k, n) => { const L = T.filter(t => grp(t) === k); return [k, n, more("mind-" + k, L.map(row), 6), L.length]; };   // v2.8.24: six, then "N more" (interface rule 4)   // v2.8.24: six, then "N more" (interface rule 4)
     return ptabs("mind", [P.length ? ["pups", "Puppets", pups, P.length] : null, pg("court", "Court"), pg("lords", "Your lords"), pg("foes", "Their lords"), pg("cells", "Cells")], { empty: `<p class="muted">No one your Mind can reach right now.</p>` }); })()}${close}`;
 }
@@ -632,9 +632,9 @@ function pickHuntGuest(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`, G = BL.huntGuests(s);
   // v1.8.34: pages (your lords, the great houses); an accident is a small link under a lord who thinks little of you
   const row = g => { const L = g.key.startsWith("x:") ? s.realm.hold[g.key.slice(2)].lord : null, W = g.key.startsWith("h:") ? s.realm.houses[g.key.slice(2)] : null;
-    return `<button class="btn" data-a="go" data-id="hunt_guest" data-o="${g.key}"><b>${esc(g.name)}</b><span>${L ? `Opinion ${Math.round(L.op)}` : W ? `House ${esc(C.HOUSES[g.key.slice(2)].name)} · opinion ${Math.round(W.op)}` : ""}</span></button>${L && L.op < 40 ? `<button class="chip hollow" data-a="go" data-id="hunt_guest" data-o="${g.key}" data-acc="1" style="margin:-4px 0 10px;white-space:normal;text-align:left">…and arrange an accident <span class="dim">· murder: if noticed, every lord fears you</span></button>` : ""}`; };
+    return `<button class="btn" data-a="go" data-id="hunt_guest" data-o="${g.key}"><b>${esc(g.name)}</b><span>${L ? `Opinion ${Math.round(L.op)}` : W ? `House ${esc(C.HOUSES[g.key.slice(2)].name)} · opinion ${Math.round(W.op)}` : ""}</span></button>${L && L.op < 40 ? `<button class="chip hollow" data-a="go" data-id="hunt_guest" data-o="${g.key}" data-acc="1" style="margin:-2px 0 8px">…and arrange an accident <span class="dim">· murder</span></button>` : ""}`; };
   const lo = G.filter(g => g.key.startsWith("x:")), ho = G.filter(g => !g.key.startsWith("x:"));
-  return `<h2>Ride to hounds</h2><p class="muted small">${BL.huntCost(s)} gold. Your guest's opinion rises. Hunts are where accidents happen, to anyone.</p>
+  return `<h2>Ride to hounds</h2><p class="muted small">${BL.huntCost(s)} gold. Your guest's opinion rises. Hunts are where accidents happen, to anyone.${G.some(g => { const L = g.key.startsWith("x:") && s.realm.hold[g.key.slice(2)].lord; return L && L.op < 40; }) ? " Arranging one is murder: if it's noticed, every lord fears you." : ""}</p>
   ${ptabs("hunt", [["lords", "Your lords", more("hunt", lo.slice().sort((a, b) => s.realm.hold[a.key.slice(2)].lord.op - s.realm.hold[b.key.slice(2)].lord.op).map(row)), lo.length], ["houses", "Great houses", ho.map(row).join(""), ho.length]])}${close}`;
 }
 function commandCard(s) {

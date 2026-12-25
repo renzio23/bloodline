@@ -288,7 +288,7 @@ function marshalBtn(s, c) {
   if (!c || !BL.marshalCands || !BL.marshalCands(s).includes(c)) return "";
   if (BL.flMarshal(s) === c) return `<p class="small" style="margin:3px 0"><b>★ Marshal of ${esc(C.ARMY_NAME)}</b> <span class="muted">Your dead fight a tenth harder with ${c.sex === "f" ? "her" : c.sex === "m" ? "him" : "them"} out, and patrols find more.</span></p>`;
   const cur = BL.marshal(s);
-  return `<button class="btn" data-a="flmarshal" data-n="${esc(c.name)}"><b>Make ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady|the) /i, "").split(" ")[0])} Marshal</b><span>${cur ? `Instead of ${esc(cur)}. ` : ""}Free.</span></button>`;
+  return `<button class="btn" data-a="flmarshal" data-n="${esc(c.name)}"><b>Make ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady|the) /i, "").split(" ")[0])} Marshal</b><span>${cur ? `Instead of ${esc(cur.replace(/^(Ser|Dame|Lord|Lady) /, ""))}` : "Free"}</span></button>`;
 }
 function flBlock(s) {
   const L = BL.fallenLegends ? BL.fallenLegends(s) : []; if (!L.length) return "";

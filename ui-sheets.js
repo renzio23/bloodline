@@ -495,8 +495,8 @@ function sheetNight(s) {
   const N = s.night, D = BL.nightDeeds(s), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
   const sel = V.nightDeed && C.NIGHT_DEEDS[V.nightDeed] ? V.nightDeed : null;
   if (sel && C.NIGHT_DEEDS[sel].target) {
-    const T = BL.nightTargets(s, sel);
-    return `<h2>${esc(C.NIGHT_DEEDS[sel].name)}</h2><p class="muted small">Whose halls?</p>${T.map(id => nightRow(s, sel, id)).join("")}<button class="btn center" data-a="nightdeed" data-d=""><b>Back</b></button>`;
+    const rk = id => { const h = s.realm.hold[id].liege, H = h && s.realm.houses[h]; return H && H.war ? 0 : BL.isAlly && BL.isAlly(s, h) || BL.spouseHouse && BL.spouseHouse(s) === h ? 2 : 1; }, T = BL.nightTargets(s, sel).sort((a, b) => rk(a) - rk(b));   // v7.6.0: whoever you're at war with first, your allies last
+    return `<h2>${esc(C.NIGHT_DEEDS[sel].name)}</h2><p class="muted small">Whose halls?</p>${more("nighthall", T.map(id => nightRow(s, sel, id)), 7)}<button class="btn center" data-a="nightdeed" data-d=""><b>Back</b></button>`;
   }
   const a = BL.alibi(s, s.siege ? "siege" : "rest");
   return `<h2>Tonight ${ibtn("i-night")}</h2><p class="muted small">${esc(N.name.replace(/^./, c => c.toUpperCase()))} rides after your day.</p>${itxt("i-night", "A good day alibi (contracts, drilling, the pits, the siege camp) keeps the trail cold; resting or practising alone doesn't. Repeating the same deed, or striking close to where you are, leaves a clearer trail.")}
