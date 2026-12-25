@@ -104,7 +104,7 @@ ev({ id: "ring_stolen", once: 1, when: s => O(s) === "ring" && s.turn >= 14, w: 
 ev({ id: "old_battlefield", cd: 14, when: s => O(s) && T(s) >= 1, w: 1, title: "The old dead of {battle}",
   text: "A spring flood has washed open a mass grave under the {battle} bank: soldiers from a war nobody remembers.",
   choices: [
-    { t: "Come back at night", go(s, h) { const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(h.ri(s, 10, 25), room)); s.hollow.skeleton += n; return n ? `${n} old soldiers stand up out of the mud and follow you into the Hollow. ${h.gain(s, { necro: 25, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
+    { t: "Come back at night", req: s => root.BL.hollowUsed(s) >= root.BL.dominion(s) ? "No room in the Hollow." : null, go(s, h) { const room = root.BL.dominion(s) - root.BL.hollowUsed(s), n = Math.max(0, Math.min(h.ri(s, 10, 25), room)); s.hollow.skeleton += n; return n ? `${n} old soldiers stand up out of the mud and follow you into the Hollow. ${h.gain(s, { necro: 25, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
     { t: "Let them lie", go: () => "The river can have them." }
   ] });
 ev({ id: "merchant_patron", once: 1, when: s => T(s) >= 2 && T(s) < 4 && st(s, "presence") >= 9, w: 1.2, title: "A merchant prince",
@@ -179,7 +179,7 @@ ev({ id: "drunk_priest", cd: 14, when: s => O(s) && s.turn >= 4, w: 1, title: "A
 ev({ id: "hanged_man", cd: 6, when: s => O(s), w: 1.5, title: "The hanged man",
   text: "A thief hangs at the Kettle Cross gibbet, two days dead. No one will miss him.",
   choices: [
-    { t: "Take him at night", go(s, h) { if (root.BL.hollowUsed(s) >= root.BL.dominion(s)) return "The Hollow has no room for him."; s.hollow.skeleton++; return `One more for the Hollow. ${h.gain(s, { necro: 12, suspicion: 2 })}.`; } },
+    { t: "Take him at night", req: s => root.BL.hollowUsed(s) >= root.BL.dominion(s) ? "No room in the Hollow." : null, go(s, h) { if (root.BL.hollowUsed(s) >= root.BL.dominion(s)) return "The Hollow has no room for him."; s.hollow.skeleton++; return `One more for the Hollow. ${h.gain(s, { necro: 12, suspicion: 2 })}.`; } },
     { t: "Leave him to the crows", go: () => "The crows are grateful." }
   ] });
 ev({ id: "grave_robbers", cd: 10, when: s => O(s), w: 1.2, title: "Grave robbers on the Downs",
@@ -313,7 +313,7 @@ ev({ id: "mentor", once: 1, when: s => T(s) >= 2, w: 1.5, title: "An old command
     { t: "Learn from him", go(s, h) { if (!s.tactics.shieldwall) { s.tactics.shieldwall = { uses: 0, m: 0 }; return `He drills you in the shield wall all season. You know it now. ${h.gain(s, { gen: 60 })}.`; } return `He teaches you to read a battlefield. ${h.gain(s, { gen: 90 })}.`; } },
     { t: "Thank him", go: () => "Maybe another time." }
   ] });
-ev({ id: "book_seller", cd: 8, when: s => T(s) >= 1, w: 1, title: "A travelling bookseller",
+ev({ id: "book_seller", cd: 8, when: s => T(s) >= 1 && Object.keys(root.BLC.BOOKS).some(b => !s.books.includes(b) && !s.market.books.includes(b)), w: 1, title: "A travelling bookseller",
   text: "A bookseller with a cart full of old manuscripts sets up in the square.",
   choices: [
     { t: "Look through his cart", go(s, h) { const left = Object.keys(h.C.BOOKS).filter(b => !s.books.includes(b) && !s.market.books.includes(b)); if (!left.length) return "Nothing you don't already have."; const b = h.pick(s, left); s.market.books.push(b); return `He has ${h.C.BOOKS[b].name}. It's in the market now.`; } },
