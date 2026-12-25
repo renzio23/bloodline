@@ -633,7 +633,7 @@ function seasonDigest(s, told = []) {
   const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
   return `${told.length ? "" : `<div class="lt-head"><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>`}
     ${L.from ? digestStrip(s) : ""}
-    ${D.top.length ? `<ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(brief(x.t))}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
+    ${D.top.length ? `<ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : go(x.t) === `data-a="ledgeropen"` ? li({ t: brief(x.t) }) /* v7.8.0: its page is this one: no door */ : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(brief(x.t))}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
     ${(L => L.length ? `<details class="grp dg-t"><summary><b>In full</b> <span class="dim">${L.length}</span></summary><ul class="lt-log">${L.map(t => li({ t })).join("")}</ul></details>` : "")(D.top.filter(x => x.t != null && brief(x.t) !== x.t).map(x => x.t))}${topics}`;
 }
 // v2.0.0: groupLines and lineSum moved to digest.js
