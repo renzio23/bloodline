@@ -123,6 +123,10 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - They're real people: a great house's own family page, or `L.folk`, written once for each small lord sworn to you (worked out from the keep and the lord, no dice). One lasting number, so home and council are one person. Skill is in the same range as strangers at court.
 - The heir of a great house can be asked, and goes home the day they inherit. A small lord's heir isn't on the list: the family says "younger son" because the elder is staying.
 - A stranger's background "a sworn lord's younger brother" is "a knight's younger brother" now: real lords have real brothers. Old saves keep the old words.
+- **The director's review of 7.6 (25 Dec): the design stands** (+10, never under 30, and the costs). A Pillar and a councillor of one family count as two places, with the same −5 and the same warning (`B.kinWarn`, `B.kinJealous`).
+- Long lists: the few that matter first, the rest behind "N more"; anybody you've already chosen stays in view. What's true of every row is said once, above. A candidate is a row, and what you can do about them is on their page.
+- Nothing on a page is under 12px, the map's and the council table's names included. No fixed zoom is lost: the map keeps its own buttons.
+- House Mire bears a gold dragon on black and green: a skull on a flag means the enemy's dead, so no coat made from now on has one.
 
 ## 7.5 (25 Dec 2026)
 - Renzio chose painted realism for battles and took back "my side blue, theirs red" for clothes and flags: real house colours and arms everywhere, blue and red only for names, bars and the edge under each formation.

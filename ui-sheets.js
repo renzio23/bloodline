@@ -496,7 +496,7 @@ function sheetNight(s) {
   const sel = V.nightDeed && C.NIGHT_DEEDS[V.nightDeed] ? V.nightDeed : null;
   if (sel && C.NIGHT_DEEDS[sel].target) {
     const rk = id => { const h = s.realm.hold[id].liege, H = h && s.realm.houses[h]; return H && H.war ? 0 : BL.isAlly && BL.isAlly(s, h) || BL.spouseHouse && BL.spouseHouse(s) === h ? 2 : 1; }, T = BL.nightTargets(s, sel).sort((a, b) => rk(a) - rk(b));   // v7.6.0: whoever you're at war with first, your allies last
-    return `<h2>${esc(C.NIGHT_DEEDS[sel].name)}</h2><p class="muted small">Whose halls?</p>${more("nighthall", T.map(id => nightRow(s, sel, id)), 7)}<button class="btn center" data-a="nightdeed" data-d=""><b>Back</b></button>`;
+    return `<h2>${esc(C.NIGHT_DEEDS[sel].name)}</h2><p class="muted small">Whose halls? The trail shown is before your alibi.</p>${more("nighthall", T.map(id => nightRow(s, sel, id)), 5)}<button class="btn center" data-a="nightdeed" data-d=""><b>Back</b></button>`;
   }
   const a = BL.alibi(s, s.siege ? "siege" : "rest");
   return `<h2>Tonight ${ibtn("i-night")}</h2><p class="muted small">${esc(N.name.replace(/^./, c => c.toUpperCase()))} rides after your day.</p>${itxt("i-night", "A good day alibi (contracts, drilling, the pits, the siege camp) keeps the trail cold; resting or practising alone doesn't. Repeating the same deed, or striking close to where you are, leaves a clearer trail.")}
@@ -733,7 +733,7 @@ function nightRow(s, sel, id) {
   if (r.fled) tags.push(["lord fled", ""]);
   const effect = sel === "wagon" ? `+~${fmt(Math.min(300, 40 + Math.round(C.HOLDINGS[id].levy * 0.012)))} gold` : sel === "haunt" ? `They lose ~${fmt(Math.round(r.levy * 0.05))} men${r.haunt ? `; haunted ${r.haunt} of 3` : ""}` : sel === "terror" ? `They lose ~${fmt(Math.round(C.HOLDINGS[id].levy * 0.08))} men and rents` : "";
   return `<button class="btn hollow" data-a="nightset" data-d="${sel}" data-t="${id}"><b>${esc(HNm(id))}</b>
-    <span>${esc(BL.lordName(s, id))}. ${H ? `Sworn to House ${esc(C.HOUSES[h].name)}, ${opW(H.op)} to you (${Math.round(H.op)}). ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail +~${tr} before your alibi.</span>
+    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${opW(H.op)} (${Math.round(H.op)}). ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail +~${tr}.</span>
     ${tags.length ? `<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${tags.map(([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`).join("")}</span>` : ""}</button>`;
 }
 function leadNote(s) {
