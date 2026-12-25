@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.9.1 Graves, health and the old smiths (built 26 Dec 2026, waiting for "push it")
+## 7.9.1 Graves, health and the old smiths (7.9.1, released 26 Dec 2026, `a33279c`)
 - [x] A great beast you can't raise yet leaves a grave (old saves too); the hunt says what raising takes; nothing else rare is lost for being short
 - [x] The first smith on the forge page: raise him, what you still need, his name
 - [x] Health full each season, up to your wounds; Hardy and Rest to match; before and after numbers

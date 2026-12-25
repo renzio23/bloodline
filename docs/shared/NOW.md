@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.9.0** (`main` at `10956c7`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.8.0, `47d049f`. Save schema 2.
+**Live game: v7.9.1** (`main` at `a33279c`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.0, `10956c7`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,9 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.9.1 is built and tested. Wait for Renzio's "push it" for its exact commit.** Not live. Start nothing new.
+**Wait for Renzio. He's playing 7.9.1 and doesn't want anything new started.** He decided these stay: a beast an adventurer killed leaves a grave; any of the smiths can restyle his best sword; a sovereign's failed roll is final. He asked for the sovereign page to show the chance and say failing is final: it already does both (`sov_rise` in sovereigns.js), so there's nothing to do.
+
+**7.9.1 is live.** Checked there: all 140 root files match the commit, his king and an old save go from 7.9.0 to 7.9.1 with nothing changed, and both open offline.
 
 **7.9.1** (Renzio, 26 Dec 2026). Level MEDIUM: healing touches every fight. What's in it:
 - **Graves** (`graves.js`): `s.graves = { b, d, f, m }`, only in lives with an origin. `B.gravesOf(s)` is the one list (home at night, the place, the map's rib bones); refs `b:` beast, `t:` threat, `f:` great fallen, `m:` spouse. `B.graveSync` gives old saves theirs: "Raised X" in the Chronicle later than its last "Slew X" proves it was raised. A raise that failed its roll, and "let them rest", stay final.
@@ -23,7 +25,7 @@ since: 2026-12-23T10:37Z
 - **Health** (engine.js, `endTurn`): full each season to `maxHp`, then −5 if hungry; mana half. Rest always closes a wound (it was 7 in 10). Hardy: one lost fight in four leaves no wound (it was faster healing).
 - **Health, 7.9.0 against 7.9.1, the same seeds:** sensible play, 200 lives of 15 years: fights won 98% and 98%, dead 44% and 40%, land at the same pace. Lords, 50 lives of 30 years: 99% and 99%, 19 dead and 19 dead. Reckless play (random choices), 200 lives of 15 years: 59% and 67%, dead 80% and 67%. Seasons spent resting, sensible play: 9% and 5%.
 - **Tested:** 72 rule tests, 0 failed (`plain` and `stakes` expected a wound from a hardy hero: they use one who isn't now). 25 phone tests, all pass: `frozen length ui crown realm graveside words forge arms darkness comfort depth played worldmap maplabels told swordhand tales dynasty bonds nozoom homeart mapspeed armies painter`. The 66 old saves and his king play on, 0 errors; opening them changes the graves and the version, nothing else. 24 random lives (8 as lords), 0 errors. `truthcheck` 12 lives and the 66 saves, 0 finds. Every story choice clean (three parts).
-- **Decided on the way, for him to see:** Rest always closes a wound; any of the three smiths can restyle a named sword too; a beast an adventurer killed also leaves a grave.
+- **Decided on the way (he kept the last two):** Rest always closes a wound; any of the three smiths can restyle a named sword too; a beast an adventurer killed also leaves a grave.
 - **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.9.0 is live.** Checked there: all 139 root files match the commit, his king and an old save go from 7.8.0 to 7.9.0 with nothing changed (sword strength too), and both open offline. Level MEDIUM.
