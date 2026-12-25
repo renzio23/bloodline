@@ -140,8 +140,10 @@ function familySeason(s) {
 }
 
 /* ---------- history grows on big moments ---------- */
+// (25 Dec 2026) who you're married to: your heir's wife can have the number your own wife had, and hers is another wedding. Old saves have the number alone
+const wedKey = p => [p.id, p.since, BL.bareName ? BL.bareName(p.name).split(" ")[0] : p.name].join(":");
 function snapshot(s) {
-  const R = s.realm, o = { hold: {}, blades: {}, war: {}, king: s.crown ? s.crown.house : null, spouse: s.intr && s.intr.spouse ? s.intr.spouse.id : null };
+  const R = s.realm, o = { hold: {}, blades: {}, war: {}, king: s.crown ? s.crown.house : null, spouse: s.intr && s.intr.spouse ? wedKey(s.intr.spouse) : null };
   for (const id in R.hold) o.hold[id] = R.hold[id].liege;
   if (s.crown) for (const b in s.crown.blades) if (!(C.BLADES[b] && C.BLADES[b].forged)) o.blades[b] = s.crown.blades[b].at;
   for (const k in R.houses) o.war[k] = R.houses[k].war ? 1 : 0;
@@ -159,7 +161,7 @@ function historySeason(s) {
     if (C.HOUSES[to] && from !== to) hist(s, to, `Won ${nm}${from ? ` from ${who(s, from)}` : ""}.`); }
   for (const k in n.war) if (n.war[k] && !o.war[k]) hist(s, k, `Went to war with ${who(s, "you")}.`);
   if (n.king && n.king !== o.king && C.HOUSES[n.king]) { hist(s, n.king, `Took the crown of Thalmere.`); if (C.HOUSES[o.king]) hist(s, o.king, "Lost the crown."); }
-  if (n.spouse && n.spouse !== o.spouse && s.intr.spouse.house) hist(s, s.intr.spouse.house, `${s.intr.spouse.name} married ${BL.heroName(s)}.`);
+  if (n.spouse && n.spouse !== o.spouse && !(typeof o.spouse === "number" && o.spouse === s.intr.spouse.id) && s.intr.spouse.house) hist(s, s.intr.spouse.house, `${s.intr.spouse.name} married ${BL.heroName(s)}.`);
   R.snap = n;
 }
 

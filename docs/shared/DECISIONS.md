@@ -125,7 +125,8 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - A stranger's background "a sworn lord's younger brother" is "a knight's younger brother" now: real lords have real brothers. Old saves keep the old words.
 - **The director's review of 7.6 (25 Dec): the design stands** (+10, never under 30, and the costs). A Pillar and a councillor of one family count as two places, with the same −5 and the same warning (`B.kinWarn`, `B.kinJealous`).
 - Long lists: the few that matter first, the rest behind "N more"; anybody you've already chosen stays in view. What's true of every row is said once, above. A candidate is a row, and what you can do about them is on their page.
-- Nothing on a page is under 12px, the map's and the council table's names included. No fixed zoom is lost: the map keeps its own buttons.
+- Nothing on a page is under 12px, the map's and the council table's names included. The map keeps its own zoom buttons.
+- No browser zoom (the director, Renzio's yes), which takes back v5's rule that a pinch must enlarge the page; `tests/forge.js` checks the opposite now. The game has no text size of its own, so anybody who needs it larger uses the phone's own magnifier.
 - House Mire bears a gold dragon on black and green: a skull on a flag means the enemy's dead, so no coat made from now on has one.
 
 ## 7.5 (25 Dec 2026)
@@ -134,4 +135,5 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - **Every lord with a keep has arms (Renzio, 25 Dec: "New lords not having arms bugs me").** Whoever comes of no house with arms takes some of their own the day they get the keep (`B.raiseArms`, `field.js`), and older saves get theirs when opened. Made from the life's seed, never its dice; kept for life, through a new name, the cells and back; the heir has them after. One family name, one coat. A crown and a falling star are never given. Kin of yours fly yours, whatever it is today.
 - Whoever has no keep (hired men, families without one) still has none, and wears plain clothes with your sash under your banner.
 - A company's own standard has no recorded design, so it's your banner with a gold edge and a gilded finial.
+- **One counter, one letter (the director, 25 Dec 2026).** An id in `B.everyone` starts with a letter that belongs to one counter only, so two people can never share it by chance. A new kind of person gets a new letter.
 - What a battle's picture needs is written as it's fought (`there`, `arts`, `coats` in the record). An old battle shows less; nothing is guessed. `coats` keeps your banner as it was that day.

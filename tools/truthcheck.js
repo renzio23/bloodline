@@ -9,6 +9,7 @@
 //   R somebody you know renamed, by a season or by opening the save again (every eighth season it's saved, opened and compared); "two people answered to" one name
 //   P one person in two places among your Pillars and those asking to be one
 //   U one person (one number, p.uid) who isn't the same in two jobs, or changed when the job did: name, sex, weapon, years. T somebody new with a name you knew already
+//   I two different people the game takes for one, because a number of theirs matches (the director's recheck, 25 Dec 2026)
 //   Y one person with two ages; somebody dead who answers for a house, or reigns; put to death and fled as well (v7.0.1)
 //   G two pages about the same person that say different things
 // usage: node tools/truthcheck.js [lives 12] [seasons 160]      LORD=1, FROM=n, SALT=n; SAVES=saves plays every save in a folder on for [seasons]
@@ -86,6 +87,8 @@ function still(s, N) {   // one season, by itself
   const hands = {}; const hold = (b, who) => (hands[b] = hands[b] || []).push(who); if (s.hero.blade) hold(s.hero.blade, "you"); for (const x of L) if (x.p.blade) hold(x.p.blade, `${x.role} ${x.n}`);
   for (const b in hands) { const W = [...new Set(hands[b])]; if (W.length > 1) bad("B", "a blade in two hands", `${b}: ${W.join(" / ")}`); if (!B[b] && !(C.BLADES[b])) bad("B", "a blade nobody's heard of", b); const at = B[b] && B[b].at; if (at && !/^(you|cap:|pil:)/.test(at)) bad("B", "a blade in somebody's hand that the armoury has elsewhere", `${b}: ${W[0]}, but ${at}`); }
   for (const b in B) { const at = String(B[b].at || ""); let m; if ((m = /^pil:(.+)$/.exec(at))) { const w = K && K.wall.find(w => String(w.id) === m[1]); if (!w) bad("B", "a blade with a Pillar who's gone", `${b}`); else if (w.blade !== b) bad("G", "a Pillar's blade that their page doesn't show", `${b}: ${w.name}`); } if ((m = /^cap:(.+)$/.exec(at)) && !L.some(x => x.p.blade === b)) bad("B", "a blade with a captain who isn't there", `${b}: ${at}`); }
+  // I: whoever the game takes for one person has one name (a child goes by the first of it)
+  if (BL.everyone) { const at = new Map(); for (const x of BL.everyone(s)) for (const i of x.id) at.set(i, (at.get(i) || []).concat(x)); for (const [i, L] of at) for (const x of L) for (const y of L) if (L.indexOf(x) < L.indexOf(y) && x.p !== y.p) { const a = plain(x.full || x.p.name), b = plain(y.full || y.p.name); if (a !== b && !((x.k === "child" || y.k === "child") && a.split(" ")[0] === b.split(" ")[0])) bad("I", "two people taken for one", `${x.k} ${a} / ${y.k} ${b} (${i})`); } }
   // N: names and named weapons, over everybody alive. People who are one person in two places are let through (BL.sameOne), unless their sex or their years say they can't be
   if (BL.everyone) { const E = BL.everyone(s), by2 = {}, arm = {}, one = (a, b) => BL.sameOne(a, b) && !(a.p.sex && b.p.sex && a.p.sex !== b.p.sex) && !(a.age != null && b.age != null && Math.abs(a.age - b.age) > 3), sort = (a, b) => a.r - b.r;
     for (const x of E) { const n = core(x.full || x.p.name); if (/ /.test(n)) (by2[n] = by2[n] || []).push(x); const a = x.p.arms || x.p.sword != null && x.k !== "you" && BL.armsOwn({ ...x.p, ...(x.k === "legend" ? BL.legendLook(s, x.p) : {}), blade: null }); if (a && a.name) (arm[a.name] = arm[a.name] || []).push(x); }

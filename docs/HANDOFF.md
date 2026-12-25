@@ -2,15 +2,16 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.6.0 • A chair for one of the family (built 25 Dec 2026, not released)
+## v7.6.0 • A chair for one of the family (released 25 Dec 2026, `11a435b`, with 7.0.1 and 7.5.0)
 - **Someone from a noble family**: a fold when you choose a councillor. Regions, a drop-down for each house, then everybody they could send: "Second son of Lord Talbrook", age, skill, wages, what's known of them. Houses that won't send anyone say why.
 - **What it's worth**: +10 with the family, and a sworn lord keeps faith while one of theirs is with you. Sending them home is −15, and the button says so. A second chair for one house offends the proud and ambitious (−5 each, said first).
 - **When their family turns on you**, one scene: trust them, send them home, or the cells.
 - `chairs.js` (last in the load order). Saved: `L.folk` on lords sworn to you, `c.rel` on a councillor, `p.sat` (what you learned of somebody who served). Schema stays at 2; older versions ignore them.
 - `tests/chairs.js` 20, `tests/kinseats.js`, `NOKIN=1` for the bot without it.
+- **The recheck.** Two different people can't be taken for one because a number matches (`tests/oneid.js`, 13), and whoever has been named but hasn't arrived keeps the name. After the release: all 138 game files on the live site are the commit's own; a 7.0.0 life (his king, and an old save) updates to 7.6.0 with nothing changed and opens offline.
 - **Polish round (the director's nine points).** The chooser: At court, Your captains, Noble families; the three best who'd come, a row of regions, a drop-down a house, a page a person. Busy screens shortened on a late king's save: Send a lord 3.0 screens to 1.2, the night's halls 2.4 to 1, the Pillars' candidates 1.3 to 1, Home 1.43 to 1.35. No pinch or double-tap zoom. Battles: a huge army keeps its ranks edge to edge as it closes and chases, captains each have their own look, and the words say when fire or the Wraith Host is used.
 
-## v7.5.0 • Illustrated armies (built 25 Dec 2026, not released)
+## v7.5.0 • Illustrated armies (built 25 Dec 2026, released with 7.6.0)
 How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1's (lives compared season by season).
 - **Painted soldiers** in place of blocks, in every battle and on every kind of ground. A dozen men are a dozen figures; 100,000 are rank behind rank to the edge of the field. Both armies are drawn to one scale, so a hopeless fight looks hopeless and an overwhelming one overwhelming.
 - **Real colours, real banners.** Your men wear yours, allies and sworn lords' men their own, enemy houses theirs; levies wear a sash, raiders whatever they have. Two armies that would look alike are told apart, for colour-blind eyes too, and each formation has a quiet edge underfoot. Tap a banner to hear whose it is.
@@ -21,7 +22,7 @@ How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1'
 - **New files:** `field.js` (what the record keeps), `art-men.js` (one painted man, beast or horror), `art-army.js` (crowds), `art-coats.js` (colours, banners), `art-powers.js` (heroes and powers). The painting only loads when a battle is shown.
 - `tests/field.js` 18, `tests/coats.js` 21, `tests/armies.js` (phone). Save schema stays at 2.
 
-## v7.0.1 • Four small repairs (built 24 Dec 2026, not released)
+## v7.0.1 • Four small repairs (built 24 Dec 2026, released with 7.6.0)
 - **The throne page** never says "Take Kingsreach" to somebody who has it. "Not yet" and "Refuse it, for now" say when they'll ask again, on the button, in the answer and on the page, and that's when they do.
 - **A king put to death** is dead on every page, by name, and the Chronicle says one thing about him. One who only lost his city lives on as a lord; the clerks used to bury him the season after.
 - **An empty throne** is asked for: a year of nothing, a warning with a name and a date, a year to act, then the usual war of succession, with your own claim open. Nobody else is asked while Kingsreach is yours. A king driven out is the first to ask, and gets it back as himself.

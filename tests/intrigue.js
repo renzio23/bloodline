@@ -132,8 +132,9 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await need('[data-a="mind"][data-p="3"]', "domination")) await tap('[data-a="mind"][data-p="3"]');
     await shot("23-mind-dominate"); await tap('[data-a="close"]');
     await tap('[data-a="tab"][data-t="court"]'); await P.has('[data-a="wallopen"]'); await page.locator('[data-a="wallopen"]').first().scrollIntoViewIfNeeded(); await tap('[data-a="wallopen"]');
+    if (await P.has('#sheet [data-a="ptab"][data-k="wall"][data-v="wand"]')) await tap('#sheet [data-a="ptab"][data-k="wall"][data-v="wand"]'); await tap('#sheet [data-a="cand"][data-kind="wall"]');   // v7.6.0: on their own page
     if (await need('[data-a="mind"][data-k^="wc:"]', "read a Wall candidate")) { await tap('[data-a="mind"][data-k^="wc:"]'); await shot("24-wall-read"); if (await P.has('[data-a="vetback"]')) await tap('[data-a="vetback"]'); }
-    await tap('[data-a="close"]');
+    await tap('#sheet [data-a="candback"]'); await tap('[data-a="close"]');
     // the royal road: the heir dies, then the king
     await ev(() => { const s = window.__BL_UI.S, X = window.BL._; s.crown.heirDead = 1; s.crown.king.dies = s.turn; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="home"]'); await tap('[data-a="endturn"]');
