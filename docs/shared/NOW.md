@@ -16,7 +16,8 @@ since: 2026-12-23T10:37Z
 **7.6 polish round** (the director's review of `dfcd498`, 25 Dec; still 7.6.0, release nothing, don't start 7.7). The design is approved: +10, the floor of 30 and the costs stay. Then the FULL gate: every phone test, `talecheck`, `courtsim 40`.
 - [x] 4 a huge army stays huge (`host` and `P.warp` in film.js, `b.wd`/`b.dp`), 5 captains told apart (`F.capLook`, `captain` in art-powers.js), 6 fire and the Wraith Host in the words (`F.powerCaps`). Tests in `tests/field.js`.
 - [x] 1 the council chooser: three tabs, "Best for this job", one region at a time, a page a person (ui-court.js, `tests/kinseats.js`); 7 a Pillar and a councillor of one family are two places (`chairs.js`)
-- [ ] 2 comfort check of every other screen at 360 and 390, Home first
+- [x] 2 comfort check of every other screen at 360 and 390: Home about a tenth shorter, Send a lord, the Pillars' candidates (a row each, buttons on their page), the Mind, drill, the night's halls, sworn lords, family (`tests/comfort.js`)
+- [ ] the FULL gate on the final code, then the one-file build, pictures and report
 - [x] 3 no pinch or double-tap zoom (`:where(*){touch-action}` in index.html, the gesture stopped at the top of ui.js; `tests/nozoom.js`)
 - [x] 8 House Wace's colours, 9 House Mire's symbol (content.js)
 
