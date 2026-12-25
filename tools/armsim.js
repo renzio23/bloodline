@@ -3,7 +3,7 @@
 // Each row: a starfall weapon kind, with and without a shield; columns: win % against each foe (FOES=a,b,c; AGI=n; SWORD=n).
 const C = require("../content.js"); require("../events.js");
 const BL = require("../engine.js"); const P = require("./play.js"); const X = BL._;
-const N = +process.argv[2] || 400, RANK = +(process.env.SWORD || 3), FOES = (process.env.FOES || "knight,leg_starcrest,firstknight").split(",");
+const N = +process.argv[2] || 400, RANK = +(process.env.SWORD || 3), FOES = (process.env.FOES || "knight,thr_wfgeneral,firstknight").split(",");
 const xp = C.SWORD_XP[RANK] + 1;
 function fight(kind, sh, foe, seed) {
   const s = BL.newGame({ seed, name: "T", background: C.BACKGROUNDS[0].id, start: "kess" }); P.resolvePending(s, true);

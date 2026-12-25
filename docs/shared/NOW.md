@@ -22,7 +22,9 @@ Where things are:
 - **Screens** (`ui-arms.js`): the Arms card, the armoury, a sword's page, what you wear, the design screen; `lookPicker` serves the forge too.
 - **The proving ground** (`yard.js`): the living and the dead apart (`BL.yardFoes`, `BL.yardFace`). `BL.given(name)` is what people call somebody.
 - **The vision** (`gloam_vision`): +30 necromancy xp, or +1 arcana.
-TESTS_HERE
+- **Tested, level MEDIUM** (new screens, plus how fights and pictures work; no change to the save format). Phone tests, 22 of them, all pass on the version they touch: `arms steelart swordhand forge painter words told ui crown bonds roster darkness tales nozoom frozen kinseats comfort played dynasty length armies homeart`. 69 rule tests, 0 failed. The 66 old saves and his king play on, 0 errors. 48 random lives, 0 errors. `truthcheck` 10 lives, 0 finds. Every story choice clean (three parts). `armsim` and `duelsim` give the same numbers as 7.8.0 for every way of fighting that was there before.
+- **Found by the tests and mended:** the armour painting held a slow phone up (it paints 20 strokes at a time now), the Arms card had stopped saying one hand or two, plain armour was a button with an empty page, and the two-swords moment never came to somebody carrying a two-handed blade (his king does).
+- `armies` and `painter` have speed checks: run them alone, not beside other tests.
 - **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.8.0 is live.** Checked there: all 137 root files match the commit, his king and an old save go from 7.7.2 to 7.8.0 with nothing changed, and both open offline. Level LARGE. What's in it:
