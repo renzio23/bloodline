@@ -12,7 +12,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, pick, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, houseOf = t => { const m = /House ([A-Z][a-z]+)/.exec(t); return m ? Object.keys(C.HOUSES).find(h => C.HOUSES[h].name === m[1]) || null : null; };
-const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, ""), first = n => bare(n).split(" ")[0], list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, ""), first = n => B.given(n), list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
 const K = s => s.bk || (s.bk = { n: 0, plain: 0, at: -99, list: [] }), peek = s => s.bk || { n: 0, plain: 0, at: -99, list: [] }, seat = s => { const id = B.seatOf(s); return id ? hm(id) : "the hall"; };
 const fav = (s, n) => { if (s.pop) s.pop.fav = clamp(s.pop.fav + n, 0, 100); }, op = (s, h, n) => { const W = h && s.realm && s.realm.houses[h]; if (W) W.op = clamp(W.op + n, -100, 100); };
 

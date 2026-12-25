@@ -11,7 +11,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, pick, ri, cap, gain } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
-const head = h => C.HOUSES[h].head, lady = h => /^(Lady|Queen) /.test(head(h)), first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0], S = n => `${n} season${n === 1 ? "" : "s"}`;
+const head = h => C.HOUSES[h].head, lady = h => /^(Lady|Queen) /.test(head(h)), first = n => B.given(n), S = n => `${n} season${n === 1 ? "" : "s"}`;
 const Z0 = { b: {}, why: {}, done: {} }, N = s => s.nth || (s.nth = { b: {}, why: {}, done: {} }), peek = s => s.nth || Z0, P = s => (s.evArg || []), W = (s, h) => s.realm.houses[h];
 const live = s => B.voices(s), dl = (s, t) => { s.dark.log.unshift({ t, d: B.date(s) }); if (s.dark.log.length > 12) s.dark.log.pop(); };
 

@@ -7,7 +7,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, pick, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
-const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), P = s => (s.evArg || []), bn = b => C.BLADES[b] ? C.BLADES[b].name : b, first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), P = s => (s.evArg || []), bn = b => C.BLADES[b] ? C.BLADES[b].name : b, first = n => B.given(n);
 const Z = s => s.steel || (s.steel = { p: {}, at: {}, ln: {}, grave: {} }), page = (s, b) => Z(s).p[b] || (Z(s).p[b] = { log: [], by: [] });
 // k (v7.0.0): this one can be seen on the blade itself (mark, wrap, mend, grave), so it's never pushed out of the record
 const note = (s, b, t, k, h) => { const L = page(s, b).log; L.push({ d: B.date(s), t, ...(s.hero.f ? { f: s.hero.f } : {}), ...(k ? { k } : {}), ...(h ? { h } : {}) }); if (L.length > 12) { const i = L.findIndex((x, i) => i && !x.k); L.splice(i < 0 ? 1 : i, 1); } };

@@ -12,7 +12,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap } = X;
 const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him";
-const bare = n => String(n || "").replace(/^(Ser|Dame) /, ""), first = n => bare(n).split(" ")[0], times = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+const bare = n => String(n || "").replace(/^(Ser|Dame) /, ""), first = n => B.given(n), times = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`, R = s => (s.roll = s.roll || { fell: [], done: [], hirers: [] }), peek = s => s.roll || { fell: [], done: [], hirers: [] };
 const warm = (k, n) => { k.bond = clamp((k.bond || 0) + n, 0, 100); }, own = c => B.ownCo(c), hist = k => k.battles || 0;
 const spot = n => String(n || "the field").replace(/^The /, "the ").replace(/^at /, "");

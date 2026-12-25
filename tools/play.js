@@ -157,7 +157,7 @@ function botIntrigue(s, smart) {
   // v3.2.0: the proving ground now and then (a bout, a tourney once a year)
   if (BL.yardFighters && !process.env.NOYARD && Math.random() < 0.15) { const F = BL.yardFighters(s).filter(f => !f.why && !f.fought);
     if (F.length >= 2) { const a = pickR(F), b = pickR(F.filter(f => f !== a)); const r = BL.yardBout(s, a.ref, b.ref); if (r && !r.err && /undefined|NaN/.test(JSON.stringify(r))) throw new Error("yard text " + JSON.stringify(r).slice(0, 200)); }
-    { const F3 = F.filter(f => !f.you); if (F3.length >= 3 && Math.random() < 0.3 && !BL.yardTourneyWhy(s, F3.map(f => f.ref))) { const T = BL.yardTourney(s, F3.slice(0, 8).map(f => f.ref)); if (T.err) throw new Error("tourney " + T.err); } } }
+    { const F3 = F.filter(f => !f.you); if (F3.length >= 3 && Math.random() < 0.3 && !BL.yardTourneyWhy(s, F3.slice(0, 8).map(f => f.ref))) { const T = BL.yardTourney(s, F3.slice(0, 8).map(f => f.ref)); if (T.err) throw new Error("tourney " + T.err); } } }
   const I = s.intr; if (!I || process.env.NOINTR) return;
   if (s.title >= 4) {
     if (!I.spouse && I.matches.length && (Math.random() < (smart ? 0.25 : 0.5))) {

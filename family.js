@@ -12,7 +12,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, cap } = X;
-const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hid = n => Object.keys(C.HOUSES).find(h => C.HOUSES[h].name === n) || null, bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, ""), first = n => bare(n).split(" ")[0], esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^the /, "The ") : "", HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hid = n => Object.keys(C.HOUSES).find(h => C.HOUSES[h].name === n) || null, bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, ""), first = n => B.given(n), esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const KEEP = 8;   // ordinary deeds. The great ones are kept beside these, however many there are
 
 /* ================= the deeds worth a line, and how much each weighs. x: never pushed out ================= */

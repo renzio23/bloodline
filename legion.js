@@ -152,7 +152,7 @@ const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") :
 const ev = o => { o.manual = 1; E.push(o); };
 const F = s => s.legion && s.legion.fallen.find(x => x.name === (s.evArg || []).join(":"));
 const pro = f => f.sex === "f" ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" };
-const first = f => f.name.replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0];
+const first = f => BL.given(f.name);
 function raiseCost(f) { return BL.isGreatFallen(f) ? { mana: 40, dom: C.CREATURES.fallenlegend.dom } : { mana: 25, dom: C.CREATURES.revenant.dom }; }
 function canRide(s) { return BL.slotsLeft ? BL.slotsLeft(s) > 0 : true; }
 function raiseFallen(s, f, h) {

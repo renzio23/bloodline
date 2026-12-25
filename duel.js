@@ -129,7 +129,7 @@ BL.fight = function (s, move, arg) {
     if (k === "read") { f.read = 1; f.tell = `You read them: ${i === "attack" ? "an attack is coming" : i === "heavy" ? "a heavy blow is coming" : "they mean to guard"}.`; f.log.push("You stop, and watch their feet and shoulders. You see it."); return; }
     const P = pow(s, f), b = blowOf(s, f, i);
     if (k === "two") { const o = BL.offHand(s), me = BL.swordAt(s, BL.inHand(s)), nm = w => w.n || (w.g > 3 ? "the starfall blade" : "your sword"), st = starOn(s) ? 1.12 : 1, L = i === "guard" ? `${nm(me)} pulls their guard high, and ${o.n || "the other one"} goes in under it.` : `${nm(me)} takes theirs, and ${o.n || "the other one"} doesn't wait.`;
-      return exchange(s, f, P * st * (i === "guard" ? 2.5 : 1.6), i === "heavy" ? b * 0.6 : i === "attack" ? b * 0.25 : 0, L.replace(/^./, c => c.toUpperCase())); }
+      return exchange(s, f, P * st * (i === "guard" ? C.TWO.deep : C.TWO.cut), i === "heavy" ? b * C.TWO.through : 0, L.replace(/^./, c => c.toUpperCase())); }
     if (starOn(s) && C.STAR_TECH[k]) {   // v2.6.3: the starfall forms
       const nm = C.BLADES[s.hero.blade].name;
       if (k === "sword1" || k === "sword2") return exchange(s, f, P * (i === "guard" ? 1.3 : 1.6), 0, `${nm} binds their blade and runs down it like light down water.`);

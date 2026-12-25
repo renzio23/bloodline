@@ -439,7 +439,7 @@ BL.onDeath = function (s, cause) {
 };
 // v7.0.0: whoever takes the house gives up every other place they had: their own keep, a seat at the council, a Pillar's oath, a faction's hopes
 function clearPosts(s, k, lines) {
-  const K = s.court, R = s.realm, first = n => String(n).replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0], mine = p => p && p.kin && first(p.name) === first(k.name) && p.sex === k.sex;
+  const K = s.court, R = s.realm, first = n => BL.given(n), mine = p => p && p.kin && first(p.name) === first(k.name) && p.sex === k.sex;
   if (R) for (const id in R.hold) { const r = R.hold[id], L = r.lord; if (k.landed !== id || !mine(L)) continue;
     if (r.liege === "you") { r.lord = null; r.gar = Math.max(r.gar || 0, 60); lines.push(`${k.name} was lord of ${hm(id)}. It comes back to the house with ${him(k)}.`); } else { r.lord = BL.genLord(s, id, {}); lines.push(`${k.name} leaves ${hm(id)} to somebody else to hold.`); } }
   delete k.landed;

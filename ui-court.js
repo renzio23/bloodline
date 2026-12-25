@@ -236,7 +236,7 @@ function sheetMission(s) {
   // v1.8.22: a Pillar can ride with them as escort
   const ES = BL.escorts ? BL.escorts(s, M.type, M.who || null) : []; if (M.esc && !ES.some(w => w.id === +M.esc)) M.esc = null;
   const O = BL.operatives(s, M.type).filter(o => (!M.esc || o.ref !== "wall:" + M.esc) && (!M.who || o.ref === M.who));
-  const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(w.name.replace(/^(Ser|Dame) /, "").split(" ")[0])} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
+  const escHtml = ES.length ? `<label class="lab">A Pillar rides with them ${ibtn("i-escort")}</label>${itxt("i-escort", "An escort makes the work surer, and if yours is caught, the Pillar may cut them free (but the house sees a Pillar's colours). The Pillar is away from their post while gone. Two Pillars on a Pillar's job hit harder still.")}<div class="seg" style="flex-wrap:wrap"><button data-a="misset" data-k="esc" data-v="" class="${!M.esc ? "on" : ""}">None</button>${ES.map(w => `<button data-a="misset" data-k="esc" data-v="${w.id}" class="${+M.esc === w.id ? "on" : ""}">${esc(BL.given(w.name))} · ${C.RANKS[w.sword]}</button>`).join("")}</div>` : "";
   return `<h2>${esc(C.MISSIONS[M.type].name)}</h2><p class="muted small">${esc(t ? t.name : "")}. ${C.MISSIONS[M.type].dead || /^(ud|sh):/.test(M.who || "") ? misPrice(s, M, M.key) : `${fmt(cost)} gold`}${!M.who && O.some(o => o.shadow) ? `, or ${BL.shadowMana(s, M.type, M.key)} mana for a shadow` : ""}${!M.who && !C.MISSIONS[M.type].dead && O.some(o => o.dead) ? ", or a little mana for your dead" : ""}. Who goes?</p>${escHtml}${O.map(o => { const p = BL.missionOdds(s, M.type, o.ref, M.key, M.esc || undefined); return `<button class="btn" data-a="misgo" data-ref="${o.ref}" ${(o.shadow ? s.hero.mana < BL.shadowMana(s, M.type, M.key) : s.gold < cost) ? "disabled" : ""}><b>${esc(o.name)} · ${Math.round(p * 100)}%</b><span>${o.shadow ? `${BL.shadowMana(s, M.type, M.key)} mana (you have ${Math.floor(s.hero.mana)}). ` : ""}${esc(o.desc)}${BL.buildOf && BL.missionWho && C.MISSIONS[M.type].kind !== "envoy" && BL.missionWho(s, o.ref) ? ` · ${esc(C.BUILDS[BL.buildOf(BL.missionWho(s, o.ref))].name)}` : ""}</span></button>`; }).join("")}<button class="btn center" data-a="misset" data-k="key" data-v=""><b>Back</b></button>`;
 }
 /* v2.3.1 (2.0 plan, phase 4; Renzio's pick): the Envoy's master, the King Beneath, and the door your dead are building (envoy.js) */
@@ -719,7 +719,7 @@ function sheetGift(s) {
 function sheetJewels(s) {
   const p = BL.spouse && BL.spouse(s), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!p) return `<h2>Gifts</h2>${back}`;
   const given = p.gift > s.turn - 4;
-  return `<h2>A gift for ${esc(p.name.replace(/^(Lord|Lady|Ser|Dame) /, "").split(" ")[0])}</h2><p class="small muted" style="margin:0 0 8px">One gift a year. ${given ? "You gave one this year." : `Their warmth now: ${Math.round(p.bond)}${p.traits.includes("cold") ? " (cold: gifts move them less)" : ""}.`}</p>
+  return `<h2>A gift for ${esc(BL.given(p.name))}</h2><p class="small muted" style="margin:0 0 8px">One gift a year. ${given ? "You gave one this year." : `Their warmth now: ${Math.round(p.bond)}${p.traits.includes("cold") ? " (cold: gifts move them less)" : ""}.`}</p>
     ${C.JEWELS.map(J => { const e = BL.jewelEffect(s,J); return `<button class="btn" data-a="sgift" data-k="${J.k}" ${given || s.gold < J.cost ? "disabled" : ""}><b>${esc(J.name)} · ${fmt(J.cost)} gold</b><span>${esc(J.d)} Warmth ${Math.round(p.bond)} → ${Math.round(e.bond)}${e.house ? `, House ${esc(C.HOUSES[p.house].name)} +${Math.round(e.house)}` : ""}${J.renown ? `, renown +${J.renown}` : ""}.</span></button>`; }).join("")}${back}`;
 }
 function yardLesson(s,w) {
@@ -915,7 +915,7 @@ function sheetDark(s) {
 }
 
 /* v3.2.0 (Renzio): the proving ground. Two of yours in the yard, a tourney of your own, and the ladder. */
-const yardShort = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(/[ ,]/)[0];
+const yardShort = n => BL.given(n);
 function yardBtn(s, sub) {
   if (!BL.yardFighters) return ""; const F = BL.yardFighters(s); if (F.length < 2) return "";
   return `<button class="btn" data-a="yardopen" style="margin-top:8px"><b>The proving ground</b><span>${esc(sub || "Set two of yours against each other, hold a tourney, see who's best.")}</span></button>`;
@@ -926,17 +926,20 @@ function yardRow(f, act, on, extra) {
   return `<button class="prow${on ? " on" : ""}" data-a="${act}" data-r="${esc(f.ref)}" ${dis && !extra ? "disabled" : ""}><span class="grow"><b>${esc(f.name)}</b><span class="tiny dim" style="display:block">${esc(sub)}${f.why ? ` · ${esc(f.why)}` : f.fought ? " · fought this season" : ""}</span></span>${on ? '<span class="ck">✓</span>' : ""}</button>`;
 }
 function yardGroups(F) {
-  return [["you", "You"], ["pillar", "Pillars"], ["captain", "Captains and lieutenants"], ["dead", "Your dead"]].map(([g, n]) => [n, F.filter(f => f.grp === g).sort((a, b) => b.r - a.r)]).filter(g => g[1].length);
+  return [["you", "You"], ["pillar", "Pillars"], ["captain", "Captains and lieutenants"], ["dead", "The Hollow"]].map(([g, n]) => [n, F.filter(f => f.grp === g).sort((a, b) => b.r - a.r)]).filter(g => g[1].length);
 }
 function yardPicker(s, F) {
   const k = V.yPick; if (!k) return "";
   const sel = k === "t" ? (V.yT || []) : [V.yA, V.yB].filter(Boolean), act = k === "t" ? "ytsel" : "yset";
-  const other = k === "a" ? V.yB : k === "b" ? V.yA : null, youIn = other === "you";
-  const G2 = yardGroups(k === "t" ? F.filter(f => !f.you) : youIn ? F.filter(f => !f.dead) : F);
+  // v7.9.0 (Renzio): two places, one at a time, and only the people who could really meet
+  const other = k === "b" ? V.yA : null, can = k === "t" ? F.filter(f => !f.you && (sel.includes(f.ref) || !sel.length || !/don't share/.test(BL.yardMix(s, sel.concat(f.ref), F)))) : other ? BL.yardFoes(s, other, F) : F;
+  const D = can.filter(f => f.dead), Lv = can.filter(f => !f.dead), both = D.length && Lv.length, first = F.find(f => f.ref === (k === "t" ? sel[0] : other)), side = !both ? (D.length ? "h" : "y") : V.ySide || (first && first.dead ? "h" : "y");
+  const seg = both ? `<div class="seg" role="group" aria-label="Where"><button data-a="yside" data-k="y" class="${side === "y" ? "on" : ""}">The yard</button><button data-a="yside" data-k="h" class="${side === "h" ? "on" : ""}">The Hollow</button></div>` : "";
+  const G2 = yardGroups(side === "h" ? D : Lv);
   const body = G2.map(([n, L]) => { const top = L.slice(0, 8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join(""), rest = L.slice(8).map(f => yardRow(f, act, sel.includes(f.ref), k === "t")).join("");
     return `<h3 class="sub">${esc(n)} <span class="dim">${L.length}</span></h3>${top}${rest ? fold("yp-" + n, `<span class="small">${L.length - 8} more</span>`, rest) : ""}`; }).join("");
   const title = k === "t" ? `Who enters · ${sel.length}` : k === "a" ? "First fighter" : "Second fighter";
-  return `<div class="pickov" data-a="ypick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="ypick" data-k="">Done</button></div>${body}</div></div>`;
+  return `<div class="pickov" data-a="ypick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="ypick" data-k="">Done</button></div>${seg}${body}</div></div>`;
 }
 function yardSlot(s, F, k, ref) {
   const f = ref && F.find(x => x.ref === ref);
@@ -946,7 +949,7 @@ function yardBoutTab(s, F) {
   const A = V.yA && F.find(f => f.ref === V.yA), B = V.yB && F.find(f => f.ref === V.yB);
   let odds = "", why = "";
   if (A && B) {
-    why = BL.yardCan(s, A.ref) || BL.yardCan(s, B.ref) || ((A.you && B.dead) || (B.you && A.dead) ? "Your dead never face you in the yard." : "");
+    why = BL.yardCan(s, A.ref) || BL.yardCan(s, B.ref) || (w => !w ? "" : w === "x" ? "The living don't fight the dead here." : `${BL.given((A.dead ? B : A).name)} said no.`)(BL.yardFace(s, A, B));
     const o = BL.yardOdds(s, A.ref, B.ref), edge = [];
     if (!A.dead && !B.dead && A.rank !== B.rank) edge.push(`sword ${A.rank} against ${B.rank}`);
     for (const f of [A, B]) { if (/starfall/i.test(f.arms)) edge.push(`${yardShort(f.name)}'s starfall blade`); if (f.build === "huge") edge.push(`${yardShort(f.name)}'s size`); }
@@ -957,8 +960,9 @@ function yardBoutTab(s, F) {
   const seats = A && B ? BL.yardSeatsFor(s, [A.ref, B.ref]) : [], seat = seats.find(x => x.key === V.ySeat) || null;
   if (!seat) V.ySeat = null;
   const stakes = seats.length ? `<label class="lab" style="margin-top:10px">What's at stake</label><div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip${seat ? "" : " on"}" data-a="yseat" data-k="">Practice</button>${seats.map(x => `<button class="chip${seat === x ? " on" : ""}" data-a="yseat" data-k="${esc(x.key)}">For ${esc(x.name)}</button>`).join("")}</div>${seat ? `<p class="tiny dim" style="margin:4px 0 0">${esc(seat.holder ? `Held by ${yardShort((F.find(f => f.ref === seat.holder) || {}).name)}. ` : "Nobody holds it. ")}The winner takes the seat.</p>` : ""}` : "";
-  return `${yardSlot(s, F, "a", V.yA)}<p class="tiny dim" style="text-align:center;margin:4px 0 -2px">against</p>${yardSlot(s, F, "b", V.yB)}${odds}${stakes}
-    <button class="btn primary center" data-a="yfight" style="margin-top:10px" ${A && B && !why ? "" : "disabled"}><b>${seat ? `Fight for ${esc(seat.name)}` : "To the yard"}</b><span>${esc(why || (A && B ? "Blunted steel. Wounds happen; nobody dies." : "Choose two."))}</span></button>
+  const no = A && B && BL.yardFace(s, A, B), says = no && no !== "x" ? `<p class="small" style="margin:10px 0 0">${esc(no)}</p>` : "";
+  return `${yardSlot(s, F, "a", V.yA)}<p class="tiny dim" style="text-align:center;margin:4px 0 -2px">against</p>${yardSlot(s, F, "b", V.yB)}${says || odds + stakes}
+    <button class="btn primary center" data-a="yfight" style="margin-top:10px" ${A && B && !why ? "" : "disabled"}><b>${seat ? `Fight for ${esc(seat.name)}` : A && B && A.dead && B.dead ? "Down to the Hollow" : "To the yard"}</b><span>${esc(why || (A && B ? A.dead && B.dead ? "Nobody's watching. Nobody dies." : "Blunted steel. Wounds happen; nobody dies." : "Choose two."))}</span></button>
     <p class="tiny dim" style="margin:6px 0 0">Once a season each. The loser learns the most; rivals push each other.</p>`;
 }
 function yardResult(s, b) {
@@ -973,10 +977,10 @@ function yardTourTab(s, F) {
   const sel = (V.yT || []).filter(r => F.some(f => f.ref === r)), why = BL.yardTourneyWhy(s, sel);
   const tSeats = BL.yardSeats(s).filter(x => x.cands.length >= 3), tSeat = tSeats.find(x => x.key === V.yTSeat) || null; if (!tSeat) V.yTSeat = null;
   const seatChips = tSeats.length ? `<label class="lab" style="margin-top:8px">Or for a seat <span class="dim">(the champion takes it)</span></label><div class="row" style="flex-wrap:wrap;gap:6px">${tSeats.map(x => `<button class="chip${tSeat === x ? " on" : ""}" data-a="ytseat" data-k="${esc(x.key)}">${esc(cap1(x.name))}</button>`).join("")}</div>` : "";
-  const quick = yardGroups(F.filter(f => !f.you)).map(([n, L]) => { const ok = L.filter(f => !f.why).slice(0, 16); return ok.length >= 2 ? `<button class="chip" data-a="ytgrp" data-v="${esc(ok.map(f => f.ref).join(","))}">${esc(n)}${L.length > 16 ? " (best 16)" : ""}</button>` : ""; }).join("");
-  const all = F.filter(f => !f.why && !f.you).sort((a, b) => b.r - a.r).slice(0, 16);
+  const quick = yardGroups(F.filter(f => !f.you)).filter(([n]) => n !== "The Hollow" || F.filter(f => f.dead && !f.why).length > 2).map(([n, L]) => { const ok = L.filter(f => !f.why).slice(0, 16); return ok.length >= 2 ? `<button class="chip" data-a="ytgrp" data-v="${esc(ok.map(f => f.ref).join(","))}">${esc(n)}${L.length > 16 ? " (best 16)" : ""}</button>` : ""; }).join("");
+  const all = F.filter(f => !f.why && !f.you && !f.dead).sort((a, b) => b.r - a.r).slice(0, 16);
   return `<p class="small muted" style="margin:0 0 6px">A bracket of your own, once a year: 3 to 16 of yours, seeded by their record. The champion's name goes on the ladder.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${quick}${all.length >= 3 ? `<button class="chip" data-a="ytgrp" data-v="${esc(all.map(f => f.ref).join(","))}">Everyone (best 16)</button>` : ""}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${quick}${all.length >= 3 ? `<button class="chip" data-a="ytgrp" data-v="${esc(all.map(f => f.ref).join(","))}">Everyone living${F.filter(f => !f.why && !f.you && !f.dead).length > 16 ? " (best 16)" : ""}</button>` : ""}</div>
     <button class="btn" data-a="ypick" data-k="t" style="margin-top:8px"><b>Who enters · ${sel.length}</b><span>${sel.length ? esc(sel.slice(0, 4).map(r => yardShort((F.find(f => f.ref === r) || {}).name)).join(", ") + (sel.length > 4 ? ` +${sel.length - 4}` : "")) : "Tap to choose, or pick a group above"}</span></button>
     ${seatChips}
     <button class="btn primary center" data-a="ytgo" style="margin-top:8px" ${why ? "disabled" : ""}><b>${tSeat ? `Hold a tourney for ${esc(tSeat.name)}` : "Hold the tourney"}</b><span>${esc(why || `${sel.length} in the field. Blunted steel.${tSeat ? " The champion takes the seat." : ""}`)}</span></button>
@@ -988,23 +992,24 @@ function yardTourShow(s, T) {
     const W = m.win === "a" ? m.a : m.b, L = m.win === "a" ? m.b : m.a;
     return fold(key, `<span class="small"><b>${esc(W)}</b> beat ${esc(L)} <span class="dim">· ${m.ex} exchanges</span></span>`, `${m.bt.lines.map(x => `<p class="small" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.char || []).map(x => `<p class="small muted" style="margin:3px 0">${esc(x)}</p>`).join("")}${(m.bt.after || []).map(x => `<p class="tiny dim" style="margin:3px 0">${esc(x)}</p>`).join("")}`); };
   const [fn, fm] = rounds[0], rest = rounds.slice(1);
-  return `<div class="card" style="border-color:var(--gold);margin:0 0 8px"><h2 style="margin:0">${esc(T.champ || "?")}</h2><p class="small muted" style="margin:2px 0 0">Champion of your yard, year ${T.year}: ${T.n} entered.${T.seatT ? ` ${esc(T.seatT)}` : ""}</p></div>
+  return `<div class="card" style="border-color:var(--gold);margin:0 0 8px"><h2 style="margin:0">${esc(T.champ || "?")}</h2><p class="small muted" style="margin:2px 0 0">Champion of ${T.dead ? "the Hollow" : "your yard"}, year ${T.year}: ${T.n} entered.${T.seatT ? ` ${esc(T.seatT)}` : ""}</p></div>
     <label class="lab">${esc(fn)}</label>${fm.map((m, j) => mrow(m, `yt-f-${j}`)).join("")}
     ${rest.length ? fold("yt-rounds", `<span class="small">Earlier rounds · ${rest.reduce((a, r) => a + r[1].length, 0)} bouts</span>`, rest.map(([n, ms], i) => `<label class="lab" style="margin-top:8px">${esc(n)}</label>${ms.map((m, j) => mrow(m, `yt-${i}-${j}`)).join("")}`).join("")) : ""}
     <p class="tiny dim" style="margin:8px 0 0">The next tourney: next year.</p>`;
 }
 function yardLadderTab(s) {
-  const G = BL.yardLadder(s), N = { pillar: "Pillars", captain: "Captains and lieutenants", dead: "Your dead" };
+  const G = BL.yardLadder(s), N = { pillar: "Pillars", captain: "Captains and lieutenants", dead: "" };
   const row = (f, i) => { const rc = f.rec, tags = BL.yardTagText(rc), riv = BL.yardRivals(s, f.name), fought = rc.w + rc.l;
     return `<div class="orow" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow"><b>${i + 1}. ${esc(f.name)}</b>${rc.champ ? ` <span class="pill gold">Champion${rc.champ > 1 ? " ×" + rc.champ : ""}</span>` : ""}<span class="tiny dim" style="display:block">${fought ? `${rc.w}–${rc.l}${rc.streak > 1 ? ` · won ${rc.streak} straight` : ""}` : "Untested"}${tags.length ? " · " + esc(tags.join(", ")) : ""}${riv.length ? " · rival of " + esc(riv.map(yardShort).join(", ")) : ""}</span></span><span class="dim small">${f.dead ? esc(f.rank) : "Sword " + f.rank}</span></div>`; };
   // v3.2.0: the tested in order; the untested folded into one line, so the ladder stays short
-  return Object.keys(G).filter(k => G[k].length).map(k => { const L = G[k].filter(f => f.rec.w + f.rec.l), U = G[k].filter(f => !(f.rec.w + f.rec.l)), top = L.slice(0, 4).map(row).join(""), rest = L.slice(4).map((f, i) => row(f, i + 4)).join("");
-    return `<label class="lab" style="margin-top:10px">${N[k]}</label>${top}${rest ? fold("yl-" + k, `<span class="small">${L.length - 4} more</span>`, rest) : ""}${U.length ? `<p class="tiny dim" style="margin:6px 0 0">${L.length ? "Untested" : "None tested yet"}: ${esc(U.slice(0, 6).map(f => yardShort(f.name)).join(", "))}${U.length > 6 ? ` and ${U.length - 6} more` : ""}.</p>` : ""}`; }).join("") + `<p class="tiny dim" style="margin:8px 0 0">Ranked by their record in the yard.</p>`;
+  const both = G.dead.length && (G.pillar.length || G.captain.length), side = !both ? (G.dead.length ? "h" : "y") : V.ySide || "y";
+  return (both ? `<div class="seg" role="group" aria-label="Where"><button data-a="yside" data-k="y" class="${side === "y" ? "on" : ""}">The yard</button><button data-a="yside" data-k="h" class="${side === "h" ? "on" : ""}">The Hollow</button></div>` : "") + Object.keys(G).filter(k => G[k].length && (k === "dead") === (side === "h")).map(k => { const L = G[k].filter(f => f.rec.w + f.rec.l), U = G[k].filter(f => !(f.rec.w + f.rec.l)), top = L.slice(0, 4).map(row).join(""), rest = L.slice(4).map((f, i) => row(f, i + 4)).join("");
+    return `${N[k] ? `<label class="lab" style="margin-top:10px">${N[k]}</label>` : ""}${top}${rest ? fold("yl-" + k, `<span class="small">${L.length - 4} more</span>`, rest) : ""}${U.length ? `<p class="tiny dim" style="margin:6px 0 0">${L.length ? "Untested" : "None tested yet"}: ${esc(U.slice(0, 6).map(f => yardShort(f.name)).join(", "))}${U.length > 6 ? ` and ${U.length - 6} more` : ""}.</p>` : ""}`; }).join("") + `<p class="tiny dim" style="margin:8px 0 0">Ranked by their record in the yard.</p>`;
 }
 function yardSheet(s) {
   const F = BL.yardFighters(s), Y = s.yard || {};
   if (V.yShow && Y.last) return `${yardResult(s, Y.last)}<div class="row" style="margin-top:14px"><button class="btn center" data-a="yagain"><b>Another bout</b></button><button class="btn primary center" data-a="close"><b>Done</b></button></div>`;
-  return `<h2>The proving ground ${ibtn("i-yard")}</h2>${itxt("i-yard", "Set any two of yours against each other: Pillars, captains, lieutenants, your dead. Blunted steel: wounds now and then, never a death. The loser learns most, and three bouts between the same two make rivals who push each other. Once a season each; a tourney once a year. The dead fight the living and each other, never you.")}
+  return `<h2>The proving ground ${ibtn("i-yard")}</h2>${itxt("i-yard", `Set any two of yours against each other: Pillars, captains, lieutenants. Blunted steel: wounds now and then, never a death. The loser learns most, and three bouts between the same two make rivals who push each other. Once a season each; a tourney once a year.${F.some(f => f.dead) ? " Your dead have a yard of their own, down in the Hollow. Somebody living can face one of them only if they know what you are, and even then they can say no. The dead never fight you." : ""}`)}
     ${ptabs("yard", [["bout", "A bout", yardBoutTab(s, F)], ["tour", "Tourney", yardTourTab(s, F)], ["ladder", "The ladder", yardLadderTab(s)]], { first: "bout", always: 1 })}
-    ${yardPicker(s, F)}<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
+    ${yardPicker(s, F)}`;
 }

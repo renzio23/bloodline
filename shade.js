@@ -8,7 +8,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
-const Z = s => s.shade || (s.shade = {}), peek = s => s.shade || {}, P = s => (s.evArg || []), first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(" ")[0], plain = n => String(n).replace(/ "[^"]*"/, "").split(",")[0], N = u => String(u.name).split(",")[0];
+const Z = s => s.shade || (s.shade = {}), peek = s => s.shade || {}, P = s => (s.evArg || []), first = n => B.given(n), plain = n => String(n).replace(/ "[^"]*"/, "").split(",")[0], N = u => String(u.name).split(",")[0];
 const fem = n => /^(Dame|Lady) /.test(n || ""), of = u => u && (u.c && u.c.sex ? u.c.sex === "f" : fem(u.name)) ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" };
 const TALK = ["death knight", "revenant", "fallen legend"], named = s => s.origin && s.hollow && B.dbUniques ? B.dbUniques(s).filter(u => TALK.includes(u.kind)) : [], open = s => !!(s.crown && s.crown.revealed);
 const guard = s => { const d = peek(s).door; if (!d) return null; const u = named(s).find(u => u.name === d.name), k = B.kidById(s, d.id); return u && k && k.alive && !k.out && !k.ward ? { u, k, d } : null; };

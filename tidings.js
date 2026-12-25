@@ -7,7 +7,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, cap } = X;
 const HN = h => (C.HOUSES[h] || {}).name || "", hm = id => (C.HOLDINGS[id] || C.PLACES[id] || {}).name || "", he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him";
-const list = L => L.length < 2 ? L.join("") : `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}`, T = s => s.tell || (s.tell = {}), first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|Prince|Princess|King|Queen) /, "").split(/[ ,]/)[0];
+const list = L => L.length < 2 ? L.join("") : `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}`, T = s => s.tell || (s.tell = {}), first = n => B.given(n);
 const bare = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady) /, "").split(",")[0], put = (s, m) => { const z = T(s); z.q = (z.q || []).concat({ n: s.turn, ...m }).slice(-8); };
 B.tidings = s => (s && s.tell && s.tell.q || []).slice().sort((a, b) => (b.big || 0) - (a.big || 0) || (b.bad || 0) - (a.bad || 0));   // what was asked for first, then the worst news, then the good
 B.tidingsSeen = s => { if (s.tell) delete s.tell.q; };

@@ -8,7 +8,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt } = X;
-const HD = id => C.HOLDINGS[id], hm = id => HD(id) ? HD(id).name.replace(/^the /, "The ") : "", lo = id => hm(id).replace(/^The /, "the "), first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, "").split(" ")[0], r100 = n => Math.round(n / 100) * 100;
+const HD = id => C.HOLDINGS[id], hm = id => HD(id) ? HD(id).name.replace(/^the /, "The ") : "", lo = id => hm(id).replace(/^The /, "the "), first = n => B.given(n), r100 = n => Math.round(n / 100) * 100;
 const by = s => ({ w: B.heroName(s), ...(s.hero.f ? { f: s.hero.f } : {}), d: B.date(s) }), fav = (s, n) => { if (s.pop && s.pop.fav != null) s.pop.fav = clamp(s.pop.fav + n, 0, 100); }, bond = (s, n) => { if (s.pop && s.pop.bond != null) s.pop.bond = clamp(s.pop.bond + n, -100, 100); };
 const L = C.LASTING = {
   place: [

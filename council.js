@@ -8,7 +8,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap } = X;
 const E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const hm = id => C.HOLDINGS[id].name.replace(/^the /, "The "), HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h;
-const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", first = n => String(n).replace(/^(Ser|Dame) /, "").split(" ")[0];
+const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him", first = n => B.given(n);
 const YR = n => n === 1 ? "A year ago" : `${["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][n] || n} years ago`, plain = n => String(n).replace(/ "[^"]*"/, "");
 const two = (a, b) => first(a.name) === first(b.name) ? [bareN(a), bareN(b)] : [first(a.name), first(b.name)], bareN = p => String(p.name).replace(/^(Ser|Dame) /, "");
 const seats = s => (s.court && s.court.seats) || {}, book = s => s.argue || { at: -99, n: 0, log: [] }, open = s => s.argue || (s.argue = { at: -99, n: 0, log: [] });

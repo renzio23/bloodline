@@ -10,7 +10,7 @@ const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fm
 const HD = id => C.HOLDINGS[id], hm = id => HD(id).name.replace(/^the /, "The "), HN = h => C.HOUSES[h].name;
 const he = p => p && p.sex === "f" ? "she" : "he", his = p => p && p.sex === "f" ? "her" : "his", him = p => p && p.sex === "f" ? "her" : "him";
 const hash = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
-const news = (s, t) => B.news && B.news(s, t), first = n => String(n || "").replace(/^(Ser|Dame|Lord|Lady|King|Queen) /, "").split(" ")[0];
+const news = (s, t) => B.news && B.news(s, t), first = n => B.given(n);
 const LORD = (s, id) => { const r = s.realm.hold[id]; return r && r.liege === "you" ? r.lord : null; };
 const own = id => HD(id).kind === "town" || HD(id).kind === "city";
 
