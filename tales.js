@@ -150,9 +150,9 @@ ev({ id: "last_letter", cd: 20, when: s => T(s) >= 1 && s.wins > 0, title: "A le
     { t: "Keep it, and forget it", go: () => "It's still in your saddlebag years later." }
   ] });
 ev({ id: "smith_offer", cd: 16, when: s => s.hero.weapon < 3 && s.gold >= g(s, 12), title: "A smith who knows steel",
-  text: "Old Bram at Ashford looks at your sword the way a mother looks at a dirty child. \"I can make that into something. For a price.\"",
+  text: s => s.hero.weapon === 2 ? "Old Bram at Ashford turns your sword over twice and gives it back. \"That's as good as it gets. I could make you a better one from nothing. For a price.\"" : "Old Bram at Ashford looks at your sword the way a mother looks at a dirty child. \"I can make that into something. For a price.\"",
   choices: [
-    { t: "Let him", hint: s => `${fmt(g(s, 12))} gold. A better weapon.`, req: pay(s => g(s, 12)), go(s, h) { s.hero.weapon = Math.min(3, s.hero.weapon + 1); const best = s.hero.weapon === 3; if (best && BL.askSword) BL.askSword(s); return `It comes back lighter and meaner${best ? ", and he doesn't want to let go of it. He won't make a better one" : ""}. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
+    { t: "Let him", hint: s => `${fmt(g(s, 12))} gold. A better weapon${s.hero.weapon === 2 ? ", and you keep the old one" : ""}.`, req: pay(s => g(s, 12)), go(s, h) { const best = s.hero.weapon === 2; if (best) BL.smithBest(s); else { s.hero.weapon++; s.hero.got = s.turn; } if (best && BL.askSword) BL.askSword(s); return `${best ? "It takes him a month, and he doesn't want to let go of it. He won't make a better one. The old one goes in your armoury" : "It comes back lighter and meaner"}. ${h.gain(s, { gold: -g(s, 12) })}.`; } },
     { t: "Just a sharpening", go(s, h) { return `He sighs, and does it beautifully. ${h.gain(s, { gold: -Math.min(s.gold, 1), sword: 5 })}.`; } }
   ] });
 ev({ id: "road_ambush", cd: 10, when: s => T(s) <= 3, title: "Ambush on the Downs road",

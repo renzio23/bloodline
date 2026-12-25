@@ -267,7 +267,7 @@ function genLegend(s, toKing) {
   const sw = chance(s, 0.3) ? 5 : 4, ep = pick(s, BL.epithets(used, { name }, ["the Wanderer", "Oakhand", "the Grey"]));
   const deed = BL.freshDeed(s), whence = at === "king" ? "Sworn to the King's Crownguard." : at === "hedge" ? `A hedge knight who owes no lord.` : /^m:/.test(at) ? `Of House ${banner} of ${C.HOLDINGS[at.slice(2)].name}, a small house.` : `Of House ${C.HOUSES[at.slice(2)].name}${name.endsWith(C.HOUSES[at.slice(2)].name) ? ", a cousin of the lord" : ", a sworn sword"}.`;
   const l = { id: (s.legendN = (s.legendN || 0) + 1), name, sex, born: s.year - ri(s, 22, 34), sword: sw, skill: ri(s, 3, 7), con: pick(s, ["honourable", "honourable", "pragmatic", "pragmatic", "ruthless"]), flaw: chance(s, 0.25) ? pick(s, ["greedy", "zealot", "bitter"]) : "none",
-    epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 }; BL.legendKit(s, l);
+    epithet: ep, deed, desc: `${whence} ${cap(he(l0(sex)))} ${deed}.`, banner, at, alive: 1, courted: -99, spear: chance(s, 0.1) ? 1 : 0 }; BL.legendKit(s, l); BL.legendTwo(l);
   P.push(l);
   if (BL.news) BL.news(s, `The realm has a new legend: ${l.name}, ${l.epithet}, who ${deed}. ${at === "king" ? "The King has given them a white cloak." : at === "hedge" ? "A hedge knight, sworn to no one." : `Sworn to ${/^m:/.test(at) ? `House ${banner}` : `House ${C.HOUSES[at.slice(2)].name}`}.`}`);
   if (/^h:/.test(at) && BL.houseHist) BL.houseHist(s, at.slice(2), `${l.name} became a legend: ${l.epithet}.`);
