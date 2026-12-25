@@ -11,7 +11,7 @@ const friend = s => s.companion && s.companion.alive ? s.companion.name : "A voi
 
 const NOTES = [
   { id: "season", when: s => true, who: friend,
-    text: "\"One season at a time. Open Train or Fight and explore. Tap a choice to see its cost. Advice is optional in Settings. When you've done what you can, end the season.\"",
+    text: "\"One season at a time. Train, or fight and explore. Tap a choice to see its cost, and when you've done what you can, end the season.\"",
     where: "Home: This season" },
   { id: "company", when: s => s.title === 0 && BL.canFound && BL.canFound(s), who: () => "An old sergeant",
     text: "\"Five renown and fifteen gold, and you could have a banner of your own. Men follow a banner.\"",

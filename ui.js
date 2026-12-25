@@ -620,18 +620,20 @@ function digestStrip(s) {
   const cell = (k, a, b, sub, cls, go) => { const d = (b || 0) - (a || 0); return `<button class="dg-c ${cls || ""}" ${go} aria-label="${k}"><span class="dg-k">${k}</span><b class="dg-v">${shortN(b || 0)}</b><span class="dg-d ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "\u25B2 " + shortN(d) : d < 0 ? "\u25BC " + shortN(-d) : sub || "\u2013"}</span></button>`; };
   const cells = [cell("Gold", F.gold, T.gold, "", "gold", 'data-a="sheet" data-s="treasury"'), cell("Food", F.food, T.food, "", fs <= 1 ? "bad" : fs <= 3 ? "warn" : "", 'data-a="sheet" data-s="market"'), cell("Men", F.men, T.men, "", "", 'data-a="goto" data-t="army" data-v="forces"'), cell("Renown", F.renown, T.renown, "", "", 'data-a="goto" data-t="hero" data-v="you"')];
   if (s.origin && (F.dead || T.dead)) cells.push(cell("Dead", F.dead, T.dead, "", "dead", 'data-a="goto" data-t="army" data-v="hollow"'));
-  const wg = BL.wages ? Math.round(BL.wages(s)) : 0, more = [wg ? `Wages ${fmt(wg)} a season` : "", `food lasts <b style="color:${fs <= 1 ? "var(--bad)" : fs <= 3 ? "var(--warn)" : "inherit"}">${fs < 1 && s.food > 0 ? "under 1 season" : `${fs} season${fs === 1 ? "" : "s"}`}</b>`, L.trained ? `${fmt(L.trained)} trained in the barracks` : ""].filter(Boolean).join(" · ");
-  return `<div class="dg-strip n${cells.length}">${cells.join("")}</div><p class="tiny dim" style="margin:6px 0 0">${more}</p>${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
+  const more = fs <= 3 ? `Food lasts <b style="color:${fs <= 1 ? "var(--bad)" : "var(--warn)"}">${fs < 1 && s.food > 0 ? "under 1 season" : `${fs} season${fs === 1 ? "" : "s"}`}</b>` : "";
+  return `<div class="dg-strip n${cells.length}">${cells.join("")}</div>${more ? `<p class="tiny dim" style="margin:6px 0 0">${more}</p>` : ""}${kindsLine(F.kinds, T.kinds) ? fold("dg-kinds", "Men by kind", kindsLine(F.kinds, T.kinds)) : ""}`;
 }
+// v7.8.0: a line that matters says the first of it, up to a sentence or two; the whole of it is under "In full"
+const brief = t => { t = String(t); if (t.length <= 130) return t; const P = t.match(/[^.!?]+[.!?]+["”']?\s*/g) || [t]; let o = ""; for (const p of P) { if (o && (o + p).trim().length > 120) break; o += p; } o = o.trim(); return o.length > 190 || o.length < 12 ? t : o; };
 function seasonDigest(s) {
   const go = lineDoors(s);
   const L = s.ledger || {}, D = BL.digest((s.sys || []).concat((s.report || []).filter(Boolean)));
   const li = x => x.t != null ? `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}">${paintLine(x.t)}</li>` : `<li class="${x.items.every(y => /^\[SYSTEM\]/.test(y)) ? "sys" : ""}"><details class="grp" data-n="${x.n}"><summary><b>${esc(x.label)}</b>${x.sum ? `: ${paintLine(x.sum)}` : ""}</summary>${x.items.map(y => `<p>${paintLine(y)}</p>`).join("")}</details></li>`;
   const topics = D.topics.map(g => `<details class="grp dg-t" data-t="${g.k}"><summary><b>${esc(g.name)}</b> <span class="dim">${g.n}</span></summary><ul class="lt-log">${g.units.map(li).join("")}</ul></details>`).join("");
-  return `<div class="lt-head"><div class="tiny dim">The season is over</div><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
+  return `<div class="lt-head"><h2>${esc(L.date || s.repDate || "Last season")}</h2></div>
     ${L.from ? digestStrip(s) : ""}
-    ${D.top.length ? `<div class="lt-sec">What matters</div><ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(x.t)}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
-    ${topics ? `<div class="lt-sec">Everything else</div>${topics}` : ""}`;
+    ${D.top.length ? `<ul class="lt-log dg-top">${D.top.map(x => x.t == null ? li(x) : `<li class="${/^\[SYSTEM\]/.test(x.t) ? "sys" : ""}"><button class="linego" ${go(x.t)}><span>${paintLine(brief(x.t))}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : `<p class="small muted">A quiet season.</p>`}${yearDoor(s)}
+    ${(L => L.length ? `<details class="grp dg-t"><summary><b>In full</b> <span class="dim">${L.length}</span></summary><ul class="lt-log">${L.map(t => li({ t })).join("")}</ul></details>` : "")(D.top.filter(x => x.t != null && brief(x.t) !== x.t).map(x => x.t))}${topics}`;
 }
 // v2.0.0: groupLines and lineSum moved to digest.js
 const groupLines = BL.groupLines, lineSum = BL.lineSum;

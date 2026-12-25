@@ -148,7 +148,7 @@ function pFight(s, f) {
   ${f.over ? `<div class="tell">${f.over === "won" ? "Victory." : f.over === "fled" ? "You got away." : "Defeat."}</div>` : `<div class="tell">${esc(f.tell)}</div>`}
   <div class="log">${f.log.slice(-4).map((l, i, a) => `<p class="${i === a.length - 1 ? "fade" : "muted"}">${esc(l)}</p>`).join("")}</div>
   ${f.over ? `<button class="btn primary center" data-a="fightcont"><b>Continue</b></button>` : V.sumOpen === "fight" ? summonPanel(s, "fight") : `<div class="mv">${BL.fightMoves(s).map(m => `<button class="btn ${m.id === "spell" || m.id === "summon" ? "hollow" : m.id === "fire" ? "fire" : ""}" data-a="move" data-m="${m.id}" ${m.ok ? "" : "disabled"}><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join("")}</div>
-  ${BL.fightMoves(s).some(m => m.tech && m.ok && m.id !== "t_read") ? `<p class="small" style="margin:10px 0 0"><b style="color:var(--gold)">You've momentum to spend.</b> It's what wins the hard ones.</p>` : ""}<p class="tiny dim" style="margin-top:10px">Read the tell. Parry an attack, feint a guard, and don't stand in front of a heavy blow. Clean reads build momentum (◆) for your techniques. Some foes lie with their bodies.</p>`}`;
+  ${BL.fightMoves(s).some(m => m.tech && m.ok && m.id !== "t_read") ? `<p class="small" style="margin:10px 0 0"><b style="color:var(--gold)">You've momentum to spend.</b> It's what wins the hard ones.</p>` : ""}${(s.fightN || 0) < 2 || OPEN["i-fight"] ? "" : `<p style="margin:10px 0 0;text-align:right">${ibtn("i-fight")}</p>`}<p class="tiny dim" style="margin-top:10px"${(s.fightN || 0) < 2 || OPEN["i-fight"] ? "" : " hidden"}>Read the tell. Parry an attack, feint a guard, and don't stand in front of a heavy blow. Clean reads build momentum (◆) for your techniques. Some foes lie with their bodies.</p>`}`;
 }
 function pDungeon(s, g) {
   const D = C.DUNGEONS[g.site];
@@ -165,16 +165,16 @@ function sideList(units, est) {
 }
 function pBattle(s, b) {
   const T = C.TERRAIN[b.terrain], P = C.PLACES[b.place];
-  let h = `<h2>${esc(b.name)}</h2><p class="small muted" style="margin:0">${esc(P.name.replace(/^the /, "The "))} · <span class="pill">${esc(T.name)}</span> · ${b.att === "you" ? "You attack" : "You defend"}</p>${b.phase === "setup" ? `<p class="small muted" style="margin:2px 0 0">${esc(T.note)}</p>` : ""}`;
+  let h = `<h2>${esc(b.name)}</h2><p class="small muted" style="margin:0">${esc(P.name.replace(/^the /, "The "))} <button class="pill" data-a="fwhy" data-w="${esc(T.note)}">${esc(T.name)}</button> ${b.att === "you" ? "You attack" : "You defend"}</p>`;
   // v7.7.0: the map took the room, so each army is a heading with its spirit beside it, then who's in it in a row
   const spirit = k => `<span>Morale ${Math.max(0, Math.round(b.morale[k]))}</span>`, armies = `<div class="armies" style="margin-top:8px"><div class="side"><h3>Yours ${spirit("you")}</h3><div>${esc(s.hero.name)} (worth ~${fmt(BL.heroWorth(s))} men)</div><div class="who">${sideList(b.you.units)}</div>${b.summoned ? `<div style="color:#cfc4ff">The Hollow: ${fmt(BL.hollowCount(s))} dead</div>` : ""}</div>
     <div class="side"><h3>Theirs ${spirit("them")}</h3><div class="who">${sideList(b.them.units, !b.known && b.phase === "setup")}</div><div>Generalship ${b.them.gen}</div></div></div>`;
   if (b.phase === "setup") {
     const opts = BL.tacticOptions(s);
-    h += field(s, b) + armies + `<div class="card"><h2>The plan <span class="dim small">· formation</span></h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b><span>${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : C.TACTICS[o.id].desc) : o.why)}${o.ok && !b.known ? riskHint(s, b, o.id) : ""}</span></button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
+    h += field(s, b) + armies + `<div class="card"><h2>The plan</h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b>${(t => t ? `<span>${t}</span>` : "")(`${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : b.tYou === o.id ? C.TACTICS[o.id].desc : "") : o.why)}${o.ok && !b.known ? riskHint(s, b, o.id) : ""}`)}</button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
       return ok.map(tb).join("") + (no.length ? fold("btac-no", `<span class="small dim">${no.length} you can't use here</span>`, no.map(tb).join(""), "row-fold") : ""); })()}</div>
     ${lineCard(s, b)}<div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
-    <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Learn their formation and true numbers."}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
+    <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Their formation, their numbers"}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
     <button class="btn primary center" data-a="bbegin"><b>Sound the advance</b></button>`;
   } else if (b.phase === "done") {
     const won = b.result === "won";

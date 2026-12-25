@@ -68,7 +68,7 @@ B.recordService=(s,c,k,b)=>{
     a.outnumbered=b.start.them>b.start.you;
   }
 };
-B.serviceText=a=>a?`${a.wins} recorded ${a.wins===1?"victory":"victories"} · ${a.storms} ${a.storms===1?"storm":"storms"}. ${a.company} at ${a.deed}, ${a.date}${a.outnumbered?" against a larger host":""}.`:"";
+B.serviceText=a=>a?`${a.wins} ${a.wins===1?"victory":"victories"}${a.storms?`, ${a.storms} ${a.storms===1?"wall":"walls"} stormed`:""}. ${(a.company||"").replace(/^./,c=>c.toUpperCase())} at ${a.deed}, ${a.date}${a.outnumbered?" against a larger host":""}.`:"";
 B.landedService=(s,p,lord,company)=>{
   lord.service={founder:p.name,patron:s.hero.name,at:B.date(s),company,
     battles:p.battles||0,teacher:p.teacher,record:p.colours?{...p.colours}:null,depth:0};

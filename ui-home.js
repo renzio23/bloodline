@@ -222,7 +222,7 @@ function weaponStudy(s){
   const kind=C.FORGE_KINDS[V.forgeKind||"sword1"].short;
   const name=V.bladeName?.trim()||((s.house?.name||s.hero.name.split(" ")[0])+"'s "+(kind==="longsword"?"Star":kind.charAt(0).toUpperCase()+kind.slice(1)));
   const taint=V.forgeAsk?.how==="taint";
-  return `<div class="steel">${weaponPic(BLF.study(kind,name,V.fitting,taint),{still:1,name,what:kind,alt:weaponSvg(kind,{starfall:1,tainted:taint,label:name,motif:V.fitting})})}${esc(V.words||"")}</div>`;
+  return `<div class="steel">${weaponPic({...BLF.study(kind,name,V.fitting,taint),...BLF.sign(s.house&&s.house.sigil)},{still:1,name,what:kind,alt:weaponSvg(kind,{starfall:1,tainted:taint,label:name,motif:V.fitting})})}${esc(V.words||"")}</div>`;
 }
 function bladeSvg(b, text) {   // text: just the name, to tap (v7.0.0)
   const D=C.BLADES[b],d=D.design,T=D.tainted;

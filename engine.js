@@ -1869,7 +1869,7 @@ BL.choose = function (s, i) {
   try { res = c.go ? c.go(s, H, p) : ""; } catch (err) { res = "Something went wrong with this event."; console.error(err); }
   if (p.data && p.data.stood) { res = [res, p.data.stood].filter(Boolean).join(" "); delete p.data.stood; }   // v5.7.0: fought for a child
   p.result = up1(clean(once(BL.htext(s, res || ""))));
-  if (p.result) say(s, `${p.title}: ${p.result}`);
+  if (p.result) say(s, `${p.title}${/[.!?]$/.test(p.title) ? "" : ":"} ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
   if (s.pending !== p) return;
   if (!p.result) { pop(s); settle(s); }
