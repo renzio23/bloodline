@@ -89,7 +89,7 @@ ev({ id: "grudge_back", valid: s => !!(GR(s) && !GR(s).done && GR(s).kid), title
   choices: s => { const d = GR(s), k = d.kid;
     if (d.as === "duel") return [
       { t: "Fight", hint: "A duel before your lords. Not to the death.", req: s2 => s2.hero.hp < BL.maxHp(s2) * 0.35 ? "You're too hurt to fight." : null,
-        go(s2, h) { h.fight(s2, "knight", 1.1 + Math.min(0.3, (s2.turn - d.at) / 120), `${k.name} comes at you like ${he(k)}'s been practising for this all ${his(k)} life. ${ucf(he(k))} has.`, "grudge_back", { risk: 0.02 }); return ""; } },
+        go(s2, h) { h.fight(s2, "knight", 1.1 + Math.min(0.3, (s2.turn - d.at) / 120), `${k.name} comes at you like ${he(k)}'s been practising for this all ${his(k)} life. ${ucf(he(k))} has.`, "grudge_back", { risk: 0.02, as: k.name }); return ""; } },
       { t: "Pay a blood-price", hint: "200 gold. Ends it, if they'll take it.", req: s2 => s2.gold < 200 ? "Not enough gold." : null,
         go(s2, h) { s2.gold -= 200; if (h.chance(s2, 0.6)) { end(s2, d, `Paid ${k.name} a blood-price for ${his(k)} ${parent(d)}.`); return `${k.name} weighs the purse for a long moment, then takes it. "It doesn't make us friends." It ends it, though.${houseOp(s2, d, 5)}`; }
           again(s2, d, 10, "raid"); return `${k.name} empties the purse onto your floor and walks out. You'll see ${him(k)} again.`; } },

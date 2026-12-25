@@ -13,6 +13,11 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
+**7.8.0 is being built (Renzio's overnight ask, 26 Dec), level LARGE. Not live, never push it without his "push it".** In order: 1 far fewer words; 2 every weapon its own look at every quality; 3A what a lost fight costs; 3B rules that don't fit their story; 3C three lives played by hand; 3D big outcomes get their own moment; 4 the full gate once.
+- **1 done.** `tests/words.js` counts the words in view on every page and the busiest pop-ups, with a budget each (90 a page, 120 the Chronicle), and checks every naming box turns autofill off (`NAMEBOX` in ui.js). `SAVE=file` adds a life. "Saved armies" was "Orders of march".
+- **2 done.** `art-smith.js` `BETTER[kind][tier]`: common, good, master, best (a smith's best: gold and a ruby), star (dark star-metal with the owner's sigil, `F.sign`). Your own weapon: `F.hero(s)`. `tests/steelart.js` measures that no two qualities of a kind look alike.
+- **3A done.** `BL.FIGHTS` in costs.js: each story says what's at stake (`fair` = friendly: a wound, 30% health, a little renown), who you're fighting (`as`), and the button says it (`BL.fightSays`). `tests/stakes.js` fails if a new fight isn't listed.
+
 **Nothing is waiting. 7.7.2 is live: a lost duel with a legend costs a little renown and the usual wound (30% health), nothing else.** Level SMALL (one rule). `BL.toTheYield(f)` in costs.js says which fights nobody means to die of (the lists, legends); threat.js asks it before saying "you'd be dead". Tests: `tests/lists.js`, two new at "v7.7.2". All pass: 7 rule tests, phone `bonds` and `length` (1 save), the 66 old saves, his king by hand.
 - **Offered, not asked for:** other challenges sound friendly and still cost a captain, a child, a blade or gold when lost: the knight on the bridge, a wife or husband insulted ("blunted swords"), the stolen arms, the lordling at the inn, the old knight's son, Varn, court_duel (tales.js, events.js, court.js).
 

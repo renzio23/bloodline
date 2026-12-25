@@ -332,7 +332,7 @@ ev({ id: "champion_challenge", cd: 10, when: s => root.BL.swordRank(s) >= 3, w: 
     { t: "Accept", go(s, h) { h.fight(s, "knight", 1.35, root.BL.htext(s, "You meet in the {patronHold} tiltyard before a crowd."), "champion_challenge"); return "You accepted."; } },
     { t: "Decline", go(s, h) { return `${h.gain(s, { renown: -2 })}.`; } }
   ],
-  after(s, h, r) { return r === "won" ? `The crowd roars your name. ${h.gain(s, { renown: 8 })}.` : "He's gracious in victory, which hurts more."; } });
+  after(s, h, r) { return r === "won" ? `The crowd roars your name. ${h.gain(s, { renown: 8 })}.` : `He's gracious in victory, which hurts more. ${h.gain(s, { renown: -1 })}.`; } });
 ev({ id: "market_armour", cd: 8, when: s => s.hero.armour < 3, w: 1, title: "Second-hand armour",
   text: "A widow is selling her late husband's armour, cheap.",
   choices: [

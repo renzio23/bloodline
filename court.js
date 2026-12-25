@@ -658,7 +658,7 @@ ev({ id: "court_duel", title: "Trial by combat", text: "Two knights accuse each 
   choices: [{ t: "Allow it", go: (s, h) => `One of them dies on your floor. The court talks of nothing else. ${h.gain(s, { renown: 1 })}.` },
     { t: "Forbid it and judge yourself", hint: "One of them did it, and it's a hanging matter.", go: (s, h) => { lordsOp(s, -1); return "You hang the one whose story falls apart. The old lords mutter about tradition."; } },
     { t: "Fight the winner yourself", go: (s, h) => { h.fight(s, "knight", 1, "The winner wipes his blade and faces you.", "court_duel"); return ""; } }],
-  after: (s, h, r) => r === "won" ? `You put the winner on the floor beside the loser. ${h.gain(s, { renown: 6 })}.` : "You yield before the whole court. It will be a long time before they forget." });
+  after: (s, h, r) => r === "won" ? `You put the winner on the floor beside the loser. ${h.gain(s, { renown: 6 })}.` : `You yield before the whole court. It will be a long time before they forget. ${h.gain(s, { renown: -2 })}.` });
 ev({ id: "court_merchant", title: "Tolls on the road", text: "Merchants complain your toll-keepers charge them twice. The toll-keepers say the merchants lie.",
   choices: [{ t: "Side with the merchants", go: (s, h) => `Trade picks up on your roads. ${h.gain(s, { gold: s.title >= 6 ? 600 : s.title >= 5 ? 200 : 60, renown: 1 })}.` },
     { t: "Side with your toll-keepers", go: (s, h) => `${h.gain(s, { gold: 60 })}. The merchants take the long road next year.` }] });
