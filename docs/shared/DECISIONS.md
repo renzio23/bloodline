@@ -3,6 +3,9 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (7.8.0): a page shows what matters now and what you can do; about 90 words, the Chronicle 120. Costs, risk of death and what can't be undone always show before the tap. Story scenes, letters and voices aren't cut.
+- 26 Dec 2026 (7.8.0): each fight says what's at stake in it (`BL.FIGHTS`). Friendly ones cost a wound, some health and a little renown. Nobody dies for you or is taken who wasn't in the story. A new fight must be listed.
+- 26 Dec 2026 (7.8.0): a page of its own is for what you'd be upset to miss, once, when it happens, several together, the worst first. Everything else is the news.
 - 26 Dec 2026 (7.7.2): a legend's duel is to the yield and means it: lose it and you lose a little renown, a year's wait and some skin.
 - 26 Dec 2026 (7.7.1): only a smith's best and starfall blades have names; a name adds no strength. The melee's last two is fought like the swords, tired and all, or left to play out. Nothing in the lists can cost you a person or a blade.
 - 25 Dec 2026 (7.6.1): a formation changes where men stand in the picture and nothing else; an enemy nobody has scouted is always drawn as a plain line until the first round is fought.

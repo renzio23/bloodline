@@ -89,7 +89,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await page.locator("#rprev_infantry", { hasText: "220" }).count())) errors.push(`${tag}: preview didn't follow the typed number`);
     await page.waitForTimeout(300); await page.locator("#sheet", { hasText: "season" }).first().screenshot({ path: `${OUT}/${tag}-recruit.png` });
     await page.evaluate(() => { const s = window.__BL_UI.S, U = window.__BL_UI; s.gold = 9000; s.night.unlocked = 1; s.night.name = "the Pale Rider"; U.V.sheet = "night"; U.V.nightDeed = "terror"; U.render(); });
-    if (!(await page.locator("#sheet", { hasText: "Trail +" }).count())) errors.push(`${tag}: night picker has no target info`);
+    if (!(await page.locator("#sheet", { hasText: /Trail about \+\d/ }).count())) errors.push(`${tag}: night picker has no target info`);
     await shot("night-targets"); await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.nightDeed = null; U.render(); });
     // v1.3.1: your Marshal can lead a contract in a captain's place, and the replay shows the Marshal's symbol
     const mOk = await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL, U = window.__BL_UI; s.title = 4; s.court.seats.marshal = { id: 999, name: "Conrad Ullock", sex: "m", skill: 5, traits: ["loyal"], known: [], op: 60 };

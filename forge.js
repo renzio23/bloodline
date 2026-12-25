@@ -111,7 +111,7 @@ BL.swordPow = s => {
    blows ×0.92, a parried heavy blow costs 42% (not half); feints ×0.85, fleeing 8 points harder, sword power −2. */
 C.SHIELD_COST = 30;
 C.SHIELD = { take: 0.92, heavy: 0.42, feint: 0.85, flee: 0.08, pow: 2 };   // tuned with tools/armsim.js: one hand + shield a few points safer than two hands against bosses, no more
-BL.twoHanded = s => { const B = blade(s.hero.blade); return !!(s.hero.blade && (B.two || B.great || (B.kind && C.FORGE_KINDS[B.kind] && C.FORGE_KINDS[B.kind].two))); };
+BL.twoHanded = s => { const B = blade(s.hero.blade); return !!(s.hero.blade && (B.two || B.great || (B.kind && C.FORGE_KINDS[B.kind] && C.FORGE_KINDS[B.kind].two)) || !s.hero.blade && BL.wkind && BL.wkind(s) === "great"); };   // v7.8.0: a plain greatsword is a greatsword too
 BL.shieldOn = s => !!(s.hero.shield && s.hero.useShield !== false && !BL.twoHanded(s));
 BL.buyShield = function (s) { if (s.hero.shield) return ""; if (s.gold < C.SHIELD_COST) return `A good shield costs ${C.SHIELD_COST} gold.`; s.gold -= C.SHIELD_COST; s.hero.shield = 1; s.hero.useShield = true; return "A shield, iron-rimmed and painted with your colours."; };
 BL.setShield = function (s, on) { if (!s.hero.shield) return ""; s.hero.useShield = !!on; return on ? (BL.twoHanded(s) ? "Your blade needs both hands: the shield stays on your back until you carry a one-handed weapon." : "You take up your shield.") : "You leave the shield behind: lighter, quicker, and every blow lands on you."; };

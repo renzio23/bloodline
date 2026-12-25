@@ -23,6 +23,15 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.8 Calmer screens, real weapons, stories that hold (7.8.0, built 26 Dec 2026, not released)
+- [x] 1 Far fewer words on every page and pop-up, with a budget a screen (`tests/words.js`); "Saved armies"
+- [x] 2 Every kind of weapon its own look at every quality (`tests/steelart.js`)
+- [x] 3A A lost fight costs what its story says, and the button says it first (`tests/stakes.js`)
+- [x] 3B Scenes that fit the life they're in (`tests/fits.js`)
+- [x] 3C What three lives played by hand found (`tests/played.js`)
+- [x] 3D Big outcomes get a page of their own, once (`tests/tidings.js`, `tests/told.js`)
+- [ ] Renzio's "push it"
+
 ## 7.7.2 Legends' duels (released as 7.7.2, 26 Dec 2026, `d0bf256`)
 - [x] Losing or yielding to a legend costs a little renown and a wound: no captain, child, blade or gold (`tests/lists.js`)
 

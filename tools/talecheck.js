@@ -3,7 +3,7 @@
 const SLIP = /undefined|NaN|\[object|\{[a-zA-Z]+\}|,\s*,[^"]|,\.(?!\.)| [,.;](?!\.)|\b0 of (your|the|its|their)\b/;   // v5.5.0: and unfilled names, doubled stops, "0 of your men"
 const P = require(__dirname + "/play.js"), BL = require(__dirname + "/../engine.js");
 const X = BL._, E = global.BLE.filter(e => e.tale);
-const N = +process.argv[2] || 6;
+const N = +process.argv[2] || 6, FROM = +process.env.FROM || 0;   // FROM=1 talecheck 1 is the second of talecheck 3's sets of lives: run them side by side
 const snaps = [];
 // a second copy of each lord's state with the rarer conditions switched on: harsh laws, buildings, a town, a family, the dark
 function twist(s0) {
@@ -15,7 +15,7 @@ function twist(s0) {
   if (s.dark) { s.dark.pressure = 60; }
   return s;
 }
-for (let i = 0; i < N; i++) {
+for (let i = FROM; i < FROM + N; i++) {
   for (const [lord, turns] of [[0, 6], [0, 31], [0, 40], [0, 81], [1, 62], [1, 203], [1, 401], [1, 120]]) {
     if (lord) process.env.LORD = 1; else delete process.env.LORD; process.env.FOCUS = 1;
     try { const { s } = P.life(31000 + i * 17 + turns, true, turns); if (!s.dead) { snaps.push(BL.serialize(s)); if (s.title >= 4) snaps.push(BL.serialize(twist(s))); } } catch (e) { console.log("life failed", e.stack.split("\n").slice(0, 4).join(" | ")); }

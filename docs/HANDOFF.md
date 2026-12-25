@@ -2,6 +2,15 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.8.0 • Calmer screens, real weapons, stories that hold (built 26 Dec 2026, not released)
+Renzio: "I get discouraged from playing because every screen looks like a page from a book." Then: every weapon its own look, everything that doesn't make sense, and big outcomes that only showed as a line in the news. How each part works: `NOW.md`.
+- **Words:** main pages 135 to 335 words in view before, 58 to 102 after; the busiest pop-ups about half or less. Lines nobody needed were removed, not folded; the five stores are icons; explanations live behind the "i"; the map has one row under it instead of two above.
+- **Weapons:** 13 kinds at five qualities, by shape and work. Older sword looks, Embertide and Mourncall are untouched.
+- **Fights:** one rule paid for every lost fight, so a knight on a bridge could carry off a child. Each story now says what it risks.
+- **Rules that didn't fit:** people in cells at supper, a house that hated you made fonder by an insult (its opinion was floored at 0, and runs from -100), officers you haven't got speaking, answers that couldn't work and didn't say so.
+- **By hand:** "Tonight: undefined", action dots wrong off Home in a new season, a page with only Continue on it, officers called just "Ser", years counted as seasons on the throne, bandits in the blue of your own bar, House Caddoc's lists at a Kingsreach that had been taken from them, an errand that worked headed "It went badly".
+- **Small real rule change:** a plain greatsword takes two hands, like every other one, so a shield goes on the back.
+
 ## v7.7.2 • Legends' duels (released 26 Dec 2026, `d0bf256`)
 A duel "to the yield, not the death" was paid for like a fight to the death when you lost it. Now it costs a little renown and a wound (`BL.toTheYield`, costs.js), and the button says so.
 

@@ -41,7 +41,7 @@ function groupLines(lines) {
   for (const t of lines) { if (!t) continue; const k = keyOf(t); if (at[k] != null) out[at[k]].items.push(t); else { at[k] = out.length; out.push({ k, items: [t] }); } }
   // system notes name what moved instead of summing ("4 system notes: Generalship, Sword xp, Necromancy")
   const what = items => [...new Set(items.map(t => t.replace(/^\[SYSTEM\] ?/, "").split(/[\d+:→(.]/)[0].trim()).filter(Boolean))].slice(0, 4).join(", ");
-  return out.map(g => { if (g.items.length < 2) return { t: g.items[0] }; const G = GROUPS.find(x => x[1] === g.k); return { n: g.items.length, label: G ? G[2](g.items.length) : `${g.items.length} times: ${g.items[0].replace(/\d[\d,.]*/g, "#").split(/\. /)[0].replace(/#/g, "…")}`, sum: g.k === "sys" ? what(g.items) : lineSum(g.items), items: g.items }; });
+  return out.map(g => { if (g.items.length < 2) return { t: g.items[0] }; const G = GROUPS.find(x => x[1] === g.k); return { n: g.items.length, label: G ? G[2](g.items.length) : `${g.items.length} times: ${plainKind(g.items[0])}`, sum: g.k === "sys" ? what(g.items) : lineSum(g.items), items: g.items }; });
 }
 
 
@@ -77,6 +77,8 @@ const ORDER = ["war", "money", "court", "family", "dark", "growth", "other"];
 
 // BL.digest(lines, n=3) -> { top: [unit], topics: [{ k, name, units: [unit], n }] }. A unit is groupLines' { t } or
 // { n, label, sum, items } (three victories fold into one), so the top 3 are never the same kind of line three times.
+// v7.8.0: "2 times: Wages: -… gold.: −9,390 gold" is now "2 times: Wages: −9,390 gold"
+function plainKind(t) { return String(t).split(/\. /)[0].replace(/: ?[-+\u2212]\d.*$/, "").replace(/\b\d[\d,.]* (?=(gold|food|renown|men|spearmen|archers|cavalry)\b)/g, "").replace(/\d[\d,.]*/g, "…").replace(/\.$/, ""); }
 BL.digest = function (lines, n) {
   n = n == null ? 3 : n;
   const L = groupLines((lines || []).filter(Boolean)).map((g, i) => { const its = g.t != null ? [g.t] : g.items; return { g, i, w: Math.max(...its.map(weight)), k: topicOf(its[0]), c: its.length }; });

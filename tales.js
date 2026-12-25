@@ -973,7 +973,7 @@ ev({ id: "procession", cd: 20, when: s => T(s) >= 4 && s.crown, title: "The feas
 ev({ id: "cathedral_tithe", cd: 30, when: s => T(s) >= 5 && s.crown, title: "A cathedral at Kingsreach",
   text: "The Hierarch is building a cathedral at Kingsreach, the tallest building in Thalmere, and asks each great lord for a gift worthy of their name.",
   choices: [
-    { t: "Give generously", hint: s => `${fmt(g(s, 20))} gold. A chapel with your arms.`, req: pay(s => g(s, 20)), go(s, h) { church(s, 10); h.chron(s, "Gave a chapel to the great cathedral at Kingsreach."); return `${h.gain(s, { gold: -g(s, 20), renown: 3, suspicion: -4 })}.`; } },
+    { t: "Give generously", hint: s => `${fmt(g(s, 20))} gold. A chapel with your arms.`, req: pay(s => g(s, 20)), go(s, h) { church(s, 10); h.chron(s, "Gave a chapel to the great cathedral at Kingsreach."); return `The masons start on it that week. Your arms go up over the door, and nobody can sit in there without looking at them. ${h.gain(s, { gold: -g(s, 20), renown: 3, suspicion: -4 })}.`; } },
     { t: "Give what's decent", hint: s => `${fmt(g(s, 6))} gold.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { church(s, 3); return `The Hierarch writes it down in a small hand. ${h.gain(s, { gold: -g(s, 6) })}.`; } },
     { t: "Give nothing", go(s, h) { church(s, -8); return "The Hierarch has a long memory, and stonemasons with chisels."; } }
   ] });
