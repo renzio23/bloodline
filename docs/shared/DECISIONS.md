@@ -117,6 +117,13 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 - An empty throne waits a year before anybody asks for it and another before they march, so there's always a year with a name and a date in it. While Kingsreach is Renzio's nobody else is asked. Whoever held it once may press a claim when the war comes.
 - Somebody whose birthday isn't known is a year older when Spring is over (`BL.ageNow`), everywhere. New code asks that, never `s.year - born`.
 
+## 7.6 (25 Dec 2026)
+- **A lord's brother, sister or child can sit on the council (Renzio, 25 Dec: "Bet go for it").** It mirrors a lord's child among the Pillars: +10 when they're seated, and the lord's opinion never falls under 30 while they serve. −15 to send them home, −30 to the cells (5 and 15 if they were caught stealing). A second chair for one family costs 5 with every proud or ambitious lord. No new meter.
+- Who you can ask: a sworn lord at 40 or more (as for Pillars), a great house that isn't sworn at 20 or more. Never at war or in revolt. Houses that won't are listed with the reason, so nothing is hidden. The king's own family isn't asked while he reigns.
+- They're real people: a great house's own family page, or `L.folk`, written once for each small lord sworn to you (worked out from the keep and the lord, no dice). One lasting number, so home and council are one person. Skill is in the same range as strangers at court.
+- The heir of a great house can be asked, and goes home the day they inherit. A small lord's heir isn't on the list: the family says "younger son" because the elder is staying.
+- A stranger's background "a sworn lord's younger brother" is "a knight's younger brother" now: real lords have real brothers. Old saves keep the old words.
+
 ## 7.5 (25 Dec 2026)
 - Renzio chose painted realism for battles and took back "my side blue, theirs red" for clothes and flags: real house colours and arms everywhere, blue and red only for names, bars and the edge under each formation.
 - **Every small house has arms (Renzio, 25 Dec 2026: "Yes u should").** All 24 are in `C.HOLDINGS[id].banner`; no two houses in the realm have the same, and no two small houses bear the same thing. `BL.houseArms(name)` and `BL.lordArms(lord)` find them by the name of the house, so older saves have them with nothing in the save changed. Their men wear and fly them, for you or against you: a host the record says a small lord led ("Lord Osric Bale's host") is that house's, not their liege's, and so are the walls of a keep whose lord is home. The keep's page shows the shield by the lord's name.

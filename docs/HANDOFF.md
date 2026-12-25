@@ -2,6 +2,13 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.6.0 • A chair for one of the family (built 25 Dec 2026, not released)
+- **Someone from a noble family**: a fold when you choose a councillor. Regions, a drop-down for each house, then everybody they could send: "Second son of Lord Talbrook", age, skill, wages, what's known of them. Houses that won't send anyone say why.
+- **What it's worth**: +10 with the family, and a sworn lord keeps faith while one of theirs is with you. Sending them home is −15, and the button says so. A second chair for one house offends the proud and ambitious (−5 each, said first).
+- **When their family turns on you**, one scene: trust them, send them home, or the cells.
+- `chairs.js` (last in the load order). Saved: `L.folk` on lords sworn to you, `c.rel` on a councillor, `p.sat` (what you learned of somebody who served). Schema stays at 2; older versions ignore them.
+- `tests/chairs.js` 15, `tests/kinseats.js`, `NOKIN=1` for the bot without it.
+
 ## v7.5.0 • Illustrated armies (built 25 Dec 2026, not released)
 How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1's (lives compared season by season).
 - **Painted soldiers** in place of blocks, in every battle and on every kind of ground. A dozen men are a dozen figures; 100,000 are rank behind rank to the edge of the field. Both armies are drawn to one scale, so a hopeless fight looks hopeless and an overwhelming one overwhelming.
