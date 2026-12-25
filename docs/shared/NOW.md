@@ -13,7 +13,18 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**Wait for Renzio. He's playing 7.9.0 first and doesn't want anything new started.** He decided these stay as they are: the starfall greatsword wins slightly more than anything else; master plate needs a master smith; a disguised death knight can ride in a tourney in a closed helm; raising a fallen lord can reach their family's ears.
+**7.9.1 is built and tested. Wait for Renzio's "push it" for its exact commit.** Not live. Start nothing new.
+
+**7.9.1** (Renzio, 26 Dec 2026). Level MEDIUM: healing touches every fight. What's in it:
+- **Graves** (`graves.js`): `s.graves = { b, d, f, m }`, only in lives with an origin. `B.gravesOf(s)` is the one list (home at night, the place, the map's rib bones); refs `b:` beast, `t:` threat, `f:` great fallen, `m:` spouse. `B.graveSync` gives old saves theirs: "Raised X" in the Chronicle later than its last "Slew X" proves it was raised. A raise that failed its roll, and "let them rest", stay final.
+- **Also waiting now:** a tide's general below C rank (`s.sov.miss`), a beaten sovereign when you're short of mana or room, a witch kept alive below C rank (`flags.morwenKept`).
+- **The first smith** (`firstSmith` in ui-home.js) is on top of the forge card. `B.plateMakers(s)`: master, Halloran, first. `hero.look.by` says who; while the secret holds only your own page names Wendric. The finish `star` is his alone.
+- **Gold by weapon:** `WORK` in forge.js, `BL.forgeCost(s, kind)`. Iron unchanged.
+- **Health** (engine.js, `endTurn`): full each season to `maxHp`, then −5 if hungry; mana half. Rest always closes a wound (it was 7 in 10). Hardy: one lost fight in four leaves no wound (it was faster healing).
+- **Health, 7.9.0 against 7.9.1, the same seeds:** sensible play, 200 lives of 15 years: fights won 98% and 98%, dead 44% and 40%, land at the same pace. Lords, 50 lives of 30 years: 99% and 99%, 19 dead and 19 dead. Reckless play (random choices), 200 lives of 15 years: 59% and 67%, dead 80% and 67%. Seasons spent resting, sensible play: 9% and 5%.
+- **Tested:** 72 rule tests, 0 failed (`plain` and `stakes` expected a wound from a hardy hero: they use one who isn't now). 25 phone tests, all pass: `frozen length ui crown realm graveside words forge arms darkness comfort depth played worldmap maplabels told swordhand tales dynasty bonds nozoom homeart mapspeed armies painter`. The 66 old saves and his king play on, 0 errors; opening them changes the graves and the version, nothing else. 24 random lives (8 as lords), 0 errors. `truthcheck` 12 lives and the 66 saves, 0 finds. Every story choice clean (three parts).
+- **Decided on the way, for him to see:** Rest always closes a wound; any of the three smiths can restyle a named sword too; a beast an adventurer killed also leaves a grave.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.9.0 is live.** Checked there: all 139 root files match the commit, his king and an old save go from 7.8.0 to 7.9.0 with nothing changed (sword strength too), and both open offline. Level MEDIUM.
 Where things are:
