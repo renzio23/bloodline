@@ -1,6 +1,6 @@
 #!/bin/sh
-# The full gate before every push (CLAUDE.md): 15 phone tests (v2.0.0: + length) in two parallel lists, then both fuzzes in parallel, then old saves.
-# usage: sh tools/gate.sh [talecheck]    (~8 minutes on 2 cores; add "talecheck" when events changed)
+# The full gate, for LARGE changes only (AGENTS.md, "Testing by risk"): every phone test in two lists side by side, the rule tests, both fuzzes, then old saves.
+# usage: sh tools/gate.sh [talecheck]    (in the background; add "talecheck" when events changed)
 cd "$(dirname "$0")/.." || exit 1
 export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NODE_PATH=${NODE_PATH:-$(npm root -g)}
 node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree

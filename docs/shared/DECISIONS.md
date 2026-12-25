@@ -4,6 +4,7 @@ One line each, newest at the bottom of its section. Older rulings: search `docs/
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
 - 25 Dec 2026 (7.6.1): a formation changes where men stand in the picture and nothing else; an enemy nobody has scouted is always drawn as a plain line until the first round is fought.
+- 25 Dec 2026: testing follows the risk of the change, SMALL, MEDIUM or LARGE (`AGENTS.md`, "Testing by risk"). The full gate is for LARGE only, once, on the final version. This replaces "never push without it".
 - 25 Dec 2026 (7.7.0): battles are pieces on a map seen from straight above, the only view there is. A piece never says what an unscouted enemy means to do, not even when tapped. Crests, not faces.
 - 25 Dec 2026 (7.7.0): the ruler Renzio plays is tall, by build (`C.TALL`). Only for show. A ruler in an old save is lifted once and never shrinks; a child already born keeps the height they had, even if they rule later.
 - Claude and Astra both have explicit creative freedom, including beyond the roadmap: invent, expand and redesign individual mechanics wherever we believe he'd love it. "Surprise me."

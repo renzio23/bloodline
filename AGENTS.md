@@ -67,11 +67,17 @@ If your checkout isn't `development` (Codex may start on a branch called `work`)
 - Plain JavaScript, no dependencies, offline first. Keep generated markup escaped.
 
 ## Testing by risk
-- Words or spacing: that screen's phone test plus `LENGTH_SAVES=v1.1.0-2 node tests/length.js`.
-- One rule: its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`, `closeout.js`, `coin.js`, `works.js`, `promises.js`, `service.js`, `wars.js`, `command.js`, and since 5.4 one per module: `council life accounts hierarch royal locals kin echoes cases retold rites`; since 5.5 `lent north shade steel home summon`; since 5.7 `plain`; since 6.0 `standing region cause grants reign lists hearth pledge gate2`; since 7.0 `review6 nextinline family facts marks geography battle keepsake lasting moments truth quiet waiting names wording roles`; since 7.0.1 `repairs`; since 7.5 `field coats`; since 7.6 `chairs oneid forms`; since 7.7 `tall`), covering success, refusal, stale choice and reload, plus the phone test for its screen.
-- Time, death, succession, money, war or save format: add `node tools/play.js saves saves`, `fuzz 40`, and the matching sim.
-- Release candidate only: `sh tools/gate.sh talecheck` (since v5.2.0 it includes every rule test above). Read each log; "gate done" prints even after a failure.
-- A failure widens testing around it. A clean result isn't repeated.
+Scale tests to the risk of the change and to what the latest tests found (Renzio; settled 25 Dec 2026, and nothing else overrules it).
+- **SMALL** (words, looks, layout, one rule): only the tests that touch it, plus a quick check that old saves open.
+- **MEDIUM** (a new screen or feature, or how battles look): the tests for everything it touches, the 66 old saves, and 8 to 16 lives.
+- **LARGE** (save format, season flow, money, many systems, or several updates at once): the full gate (`sh tools/gate.sh`, with `talecheck` if events changed), once, on the final version. Read each log; "gate done" prints even after a failure.
+- A clean run means stop. Never repeat it to be sure.
+- If a test finds a bug, fix it, rerun that test and its neighbours, and move up one level only if the bug shows the change is riskier than thought.
+- Don't rerun anything after changes to notes only.
+- Say the level and the reason in one line in each report.
+- Never weaken or skip a test that fails.
+
+How: a screen has its phone test, plus `LENGTH_SAVES=v1.1.0-2 node tests/length.js` for its length. A rule has its rule test (`tests/decisions.js`, `land.js`, `lineage.js`, `ultimate.js`, `closeout.js`, `coin.js`, `works.js`, `promises.js`, `service.js`, `wars.js`, `command.js`, and since 5.4 one per module: `council life accounts hierarch royal locals kin echoes cases retold rites`; since 5.5 `lent north shade steel home summon`; since 5.7 `plain`; since 6.0 `standing region cause grants reign lists hearth pledge gate2`; since 7.0 `review6 nextinline family facts marks geography battle keepsake lasting moments truth quiet waiting names wording roles`; since 7.0.1 `repairs`; since 7.5 `field coats`; since 7.6 `chairs oneid forms`; since 7.7 `tall`), covering success, refusal, stale choice and reload; `sh tools/rules.sh` runs them all in seconds. Old saves: `node tools/play.js saves saves`. Lives: `node tools/play.js fuzz 8` to `16`. A balance change also gets that system's sim.
 
 ## Talking to Renzio
 He's on his phone: short, answer first, honest about what isn't tested. For the Ultimate Update you have creative freedom (`DECISIONS.md`, top); ask only for what it lists. Show progress against real milestones, never guessed percentages.
