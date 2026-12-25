@@ -18,11 +18,12 @@ const he = p => p && p.sex === "f" ? "she" : "he", his = p => p && p.sex === "f"
 const st = (s, k) => s.hero.stats[k];
 
 // the cast: who's there to play each part (null when no one is)
+const gone = p => !!(BL.absent && BL.absent(p));   // v7.8.0: in a cell, taken, or away: not in this scene
 const cast = {
-  captain: s => { const c = (s.companies || []).find(x => x.captain && x.men > 0 && !x.band); return c ? c.captain : null; },
-  spouse: s => BL.spouse && BL.spouse(s),
-  heir: s => { const h = BL.heir && BL.heir(s); return h && BL.kidAge(s, h) >= 8 ? h : null; },
-  pillar: s => s.court && (s.court.wall.find(w => w.keeper) || s.court.wall[0]) || null,
+  captain: s => { const c = (s.companies || []).find(x => x.captain && x.men > 0 && !x.band && !gone(x.captain)); return c ? c.captain : null; },
+  spouse: s => { const p = BL.spouse && BL.spouse(s); return p && !p.dead && !gone(p) ? p : null; },
+  heir: s => { const h = BL.heir && BL.heir(s); return h && !h.ward && !gone(h) && BL.kidAge(s, h) >= 8 ? h : null; },
+  pillar: s => s.court && (s.court.wall.find(w => w.keeper && !gone(w)) || s.court.wall.find(w => !gone(w))) || null,
   lord: s => { const W = s.realm ? BL.sworn(s) : []; const id = W.slice().sort((a, b) => s.realm.hold[a].lord.op - s.realm.hold[b].lord.op)[0]; return id ? Object.assign({ id }, s.realm.hold[id].lord) : null; },
   lords2: s => { const W = s.realm ? BL.sworn(s) : []; return W.length >= 2 ? [W[0], W[1]] : null; },
   sov: s => { const L = BL.sovOwned ? BL.sovOwned(s) : []; return L.length ? L[0] : null; },

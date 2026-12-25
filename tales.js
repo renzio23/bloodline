@@ -20,10 +20,10 @@ const nm = (s, k = 0, sex) => `${D(s, C.NAMES[sex || (k % 2 ? "f" : "m")], k)} $
 const co = s => s.companies && s.companies[0];
 const men = s => BL.men(s);
 const loseMen = (s, frac) => { let lost = 0; for (const c of s.companies || []) { const n = Math.min(c.men - 1, Math.round(c.men * frac)); if (n > 0) { c.men -= n; lost += n; } } return lost; };
-const cap = s => co(s) && co(s).captain;
+const cap = s => co(s) && co(s).captain && !(BL.absent && BL.absent(co(s).captain)) ? co(s).captain : null;
 const capBond = (s, n) => { const c = cap(s); if (c) c.bond = clamp((c.bond || 0) + n, 0, 100); };
 const HN = h => C.HOUSES[h].name, HEAD = h => C.HOUSES[h].head;
-const hop = (s, h, n) => { const W = s.realm && s.realm.houses[h]; if (W) W.op = clamp(W.op + n, 0, 100); };
+const hop = (s, h, n) => { const W = s.realm && s.realm.houses[h]; if (W) W.op = clamp(W.op + n, -100, 100); };   // v7.8.0: a house's opinion runs from -100. With a floor of 0, an insult to a house that hated you made it forgive you
 const anyHouse = (s, k = 0) => D(s, Object.keys(C.HOUSES).filter(h => s.realm && s.realm.houses[h] && !BL.crownHouse(s, h)), k);
 const church = (s, n) => { if (s.crown) s.crown.church.op = clamp(s.crown.church.op + n, -100, 100); };
 const direct = s => (s.realm && BL.direct ? BL.direct(s) : []);
@@ -31,13 +31,15 @@ const sworn = s => (s.realm && BL.sworn ? BL.sworn(s) : []);
 const hm = id => C.HOLDINGS[id].name;
 const LORD = (s, id) => s.realm.hold[id] && s.realm.hold[id].lord;
 const lop = (s, id, n) => { const L = LORD(s, id); if (L) L.op = clamp(L.op + n, 0, 100); };
-const kids = s => (s.dyn ? s.dyn.kids.filter(k => k.alive) : []);
+const here = p => !!p && !p.dead && !(BL.absent && BL.absent(p));   // v7.8.0: nobody in a cell, taken, or away on an errand turns up in a scene at home
+const kids = s => (s.dyn ? s.dyn.kids.filter(k => k.alive && !k.out && !k.exiled && here(k)) : []);
 const age = (s, k) => Math.floor((s.turn - k.born) / 4);
-const spouse = s => s.intr && s.intr.spouse;
+const spouse = s => s.intr && here(s.intr.spouse) ? s.intr.spouse : null;
 const sp = (s, n) => { const p = spouse(s); if (p) p.bond = clamp(p.bond + n, 0, 100); };
 const chron = (s, t) => X.chron(s, t);
 const room = s => O(s) ? Math.max(0, BL.dominion(s) - BL.hollowUsed(s)) : 0;
 const raise = (s, n) => { const k = Math.max(0, Math.min(n, room(s))); s.hollow.skeleton += k; return k; };
+const full = s => room(s) ? null : "No room in the Hollow.";   // v7.8.0: said before, not after
 const pay = n => s => s.gold < n(s) ? `Needs ${fmt(n(s))} gold.` : null;
 const ledger = (s, o) => BL.ledger ? BL.ledger(s, o) : null;
 
@@ -118,7 +120,7 @@ ev({ id: "dying_enemy", cd: 10, when: s => s.wins > 0, title: "On the field afte
   choices: [
     { t: "Sit with him until he goes", go(s, h) { return `It takes an hour. You learn his name, and wish you hadn't. ${h.gain(s, { renown: 1 })}.`; } },
     { t: "End it quickly", go: () => "One clean stroke. You don't sleep well, but he does." },
-    { t: "Wait, and then call him back", hint: "The art.", req: s => !O(s) ? "You'd need the art." : null, go(s, h) { const n = raise(s, 1); return n ? `He stands, and stops asking for anything. ${h.gain(s, { necro: 20, suspicion: 3 })}.` : "The Hollow can hold no more."; } }
+    { t: "Wait, and then call him back", hint: "The art.", req: s => !O(s) ? "You'd need the art." : full(s), go(s, h) { const n = raise(s, 1); return n ? `He stands, and stops asking for anything. ${h.gain(s, { necro: 20, suspicion: 3 })}.` : "The Hollow can hold no more."; } }
   ] });
 ev({ id: "flux", cd: 14, when: s => T(s) >= 1 && co(s) && s.season !== 3, title: "The flux",
   text: "Bad water at the last camp. A third of the men are squatting in ditches, and some of them won't get up.",
@@ -478,10 +480,11 @@ ev({ id: "dry_summer", cd: 16, when: s => LAND(s) && s.season === 1, title: "The
 STAGE = 3;
 /* ================= Stage 3: court and the great houses ================= */
 const CT = s => T(s) >= 4 && s.court && s.realm;
-const seat = (s, k) => s.court && s.court.seats[k];
+const seat = (s, k) => s.court && s.court.seats[k] && !(BL.absent && BL.absent(s.court.seats[k])) ? s.court.seats[k] : null;
+const who = (s, k, yours, or) => seat(s, k) ? yours : or;   // an officer you haven't got doesn't speak up
 const seated = s => s.court ? Object.keys(s.court.seats).filter(k => s.court.seats[k]) : [];
 const sop = (s, k, n) => { const c = seat(s, k); if (c) c.op = clamp((c.op || 40) + n, 0, 100); };
-const wall = s => (s.court ? s.court.wall : []);
+const wall = s => (s.court ? s.court.wall.filter(w => here(w) && !(BL.postOf && BL.postOf(s, w) === "away")) : []);
 const W1 = (s, k = 0) => D(s, wall(s), k);
 const wbond = (w, n) => { if (w) w.bond = clamp((w.bond || 0) + n, 0, 100); };
 const SL = (s, k = 0) => D(s, sworn(s), k);
@@ -515,7 +518,7 @@ ev({ id: "precedence", cd: 16, when: s => CT(s) && sworn(s).length >= 2, title: 
   choices: s => SL(s) === SL(s, 1) ? [{ t: "Seat yourself between them", go: () => "Awkward, but it works." }] : [
     { t: s => `Seat ${LORD(s, SL(s)).name}`, go(s, h) { lop(s, SL(s), 6); lop(s, SL(s, 1), -6); return "One lord glows; the other eats nothing."; } },
     { t: s => `Seat ${LORD(s, SL(s, 1)).name}`, go(s, h) { lop(s, SL(s, 1), 6); lop(s, SL(s), -6); return "One lord glows; the other eats nothing."; } },
-    { t: "Seat your spymaster there instead", go(s, h) { lop(s, SL(s), -2); lop(s, SL(s, 1), -2); return "Both lords are insulted together, which makes them friends."; } }
+    { t: "Seat your spymaster there instead", show: s => !!seat(s, "spymaster"), go(s, h) { lop(s, SL(s), -2); lop(s, SL(s, 1), -2); return "Both lords are insulted together, which makes them friends."; } }
   ] });
 ev({ id: "spouse_insulted", cd: 24, when: s => CT(s) && spouse(s) && sworn(s).length, title: "Wine and a loose tongue",
   text: s => `Deep in the cups, ${LORD(s, SL(s)).name} says something about ${spouse(s).name} that the whole hall hears.`,
@@ -552,7 +555,7 @@ ev({ id: "noble_crime", cd: 18, when: s => CT(s) && sworn(s).length, title: "The
     { t: "Send her home", go(s, h) { lop(s, SL(s), 6); return `${h.gain(s, { infamy: 2 })}. The family is grateful. She drowns herself in the millrace at midsummer.`; } }
   ] });
 ev({ id: "old_chronicle", once: 1, when: s => CT(s) && (seat(s, "scholar") || BL.hasBuilding(s, "library")), title: "An old chronicle",
-  text: "Your scholar finds a chronicle in a monastery cellar. It says your family name is older than you thought, or it could, with a little ink.",
+  text: s => who(s, "scholar", "Your scholar", "Whoever keeps your library") + " finds a chronicle in a monastery cellar. It says your family name is older than you thought, or it could, with a little ink.",
   choices: [
     { t: "Publish it as it is", go(s, h) { return `Your line goes back to a sheep thief in the old king's time. People like you more for it. ${h.gain(s, { renown: 2 })}.`; } },
     { t: "Improve it", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.35 + st(s, "cunning") * 0.03)) return `Now your line goes back to the first kings of Thalmere. ${h.gain(s, { renown: 6 })}.`; return `A herald spots the fresh ink. You're a laughing stock for a season. ${h.gain(s, { renown: -4 })}.`; } }
@@ -614,7 +617,7 @@ ev({ id: "bastard_place", cd: 24, when: s => CT(s) && sworn(s).length, title: "A
   text: s => `${LORD(s, SL(s)).name}'s bastard son, sixteen and sharp, asks for a place in your household. Keeping him at home means a scene every night.`,
   choices: [
     { t: "Take him as a squire", go(s, h) { lop(s, SL(s), 8); return `He's quick and grateful. ${h.gain(s, { sword: 8 })}.`; } },
-    { t: "Send him to your marshal", go(s, h) { lop(s, SL(s), 4); sop(s, "marshal", 2); return "He'll make a soldier."; } },
+    { t: s => who(s, "marshal", "Send him to your marshal", "Send him to your captains"), go(s, h) { lop(s, SL(s), 4); sop(s, "marshal", 2); return "He'll make a soldier."; } },
     { t: "Refuse", go(s, h) { lop(s, SL(s), -3); return "The bastard stays where he is, and so does the scene."; } }
   ] });
 ev({ id: "satire", cd: 24, when: CT, title: "A song in the taverns",
@@ -631,7 +634,7 @@ ev({ id: "fool", once: 1, when: CT, title: "A fool who isn't",
     { t: "Send him on", go: () => "He tells you a joke on the way out that you understand three days later." }
   ] });
 ev({ id: "velmar_envoy", once: 1, when: s => CT(s) && T(s) >= 5, title: "An envoy from over the sea",
-  text: "An envoy from the Free Cities of Velmar, across the Narrow Water, arrives with three ships and a letter in a language your scholar half reads. They want a friend in Thalmere.",
+  text: s => "An envoy from the Free Cities of Velmar, across the Narrow Water, arrives with three ships and a letter in a language " + who(s, "scholar", "your scholar", "the priest") + " half reads. They want a friend in Thalmere.",
   choices: [
     { t: "Make a trade pact", go(s, h) { s.flags.velmar = 1; return `Velmari silk and glass come up the rivers with your seal on them. ${h.gain(s, { gold: g(s, 20), renown: 2 })}.`; } },
     { t: "Ask about their wars", go(s, h) { return `You learn about galleys and sea-fire and a war that's been going for sixty years. ${h.gain(s, { gen: 30 })}.`; } },
@@ -743,12 +746,12 @@ ev({ id: "heir_command", cd: 20, when: s => KDY(s) && BL.heir && BL.heir(s) && a
     { t: "Ride with them yourself, at first", go(s, h) { const k = BL.heir(s); love(k, 4); potUp(k, "cunning", 1); return "A season at your elbow. They learn more than they'd admit."; } },
     { t: "Not yet", go(s, h) { love(BL.heir(s), -10); return "A door slams somewhere in the keep."; } }
   ] });
-ev({ id: "child_love", cd: 20, when: s => KDY(s) && KD(s, 15, 22, k => !k.wed).length, title: "A stable romance",
-  text: s => `${K1(s, 15, 22, k => !k.wed).name} is in love with the head groom's ${K1(s, 15, 22, k => !k.wed).sex === "f" ? "son" : "daughter"}. The whole keep knows; you're the last.`,
+ev({ id: "child_love", cd: 20, when: s => KDY(s) && KD(s, 15, 22, k => !k.married && !k.betrothed).length, title: "A stable romance",
+  text: s => `${K1(s, 15, 22, k => !k.married && !k.betrothed).name} is in love with the head groom's ${K1(s, 15, 22, k => !k.married && !k.betrothed).sex === "f" ? "son" : "daughter"}. The whole keep knows; you're the last.`,
   choices: [
-    { t: "Let it run its course", go(s, h) { love(K1(s, 15, 22, k => !k.wed), 10); return "It runs its course, as these things do. Nobody is ruined."; } },
-    { t: "Send the groom's family away", go(s, h) { love(K1(s, 15, 22, k => !k.wed), -15); return "They go with a good purse and a reference. Your child doesn't speak to you until spring."; } },
-    { t: "Talk to your child", hint: "Presence.", go(s, h) { const k = K1(s, 15, 22, k => !k.wed); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { love(k, 5); return "A long, honest talk. They understand, even if they don't like it."; } love(k, -5); return "It goes badly."; } }
+    { t: "Let it run its course", go(s, h) { love(K1(s, 15, 22, k => !k.married && !k.betrothed), 10); return "It runs its course, as these things do. Nobody is ruined."; } },
+    { t: "Send the groom's family away", go(s, h) { love(K1(s, 15, 22, k => !k.married && !k.betrothed), -15); return "They go with a good purse and a reference. Your child doesn't speak to you until spring."; } },
+    { t: "Talk to your child", hint: "Presence.", go(s, h) { const k = K1(s, 15, 22, k => !k.married && !k.betrothed); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { love(k, 5); return "A long, honest talk. They understand, even if they don't like it."; } love(k, -5); return "It goes badly."; } }
   ] });
 ev({ id: "sibling_feud", cd: 20, when: s => KDY(s) && KD(s, 8, 30).length >= 2, title: "Siblings at war",
   text: s => { const a = KD(s, 8, 30); return `${a[0].name} and ${a[1].name} haven't spoken in a month. It started over a horse and became about everything.`; },
@@ -771,7 +774,7 @@ ev({ id: "spouse_neglect", cd: 16, when: s => KDY(s) && spouse(s) && spouse(s).b
     { t: "Say you have a realm to run", go(s, h) { sp(s, -8); return "You do. That's the problem."; } }
   ] });
 ev({ id: "spouse_rumour", cd: 30, when: s => KDY(s) && spouse(s), title: "A rumour about your spouse",
-  text: s => `Your spymaster has heard a rumour: ${spouse(s).name} meets someone in the chapel garden when you're away.`,
+  text: s => `${who(s, "spymaster", "Your spymaster has", "Somebody in the kitchens has")} heard a rumour: ${spouse(s).name} meets someone in the chapel garden when you're away.`,
   choices: [
     { t: "Look into it quietly", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.7)) return `It's the chaplain. ${spouse(s).name} has been learning to read Old Thalmerin, to surprise you.`; sp(s, -10); return "It's true, or near enough. You say nothing yet. Things are colder."; } },
     { t: "Ask straight out", go(s, h) { sp(s, -4); return `${spouse(s).name} laughs, then sees your face, and stops. It's nothing, but asking was something.`; } },
@@ -873,12 +876,12 @@ ev({ id: "parent_grave", once: 1, when: s => s.dyn && s.dyn.gen >= 2 && s.dyn.ru
     { t: "Promise to do better", go(s, h) { return `${h.gain(s, { renown: 1 })}. The stone doesn't answer.`; } },
     { t: "Ask them, the way only you can", hint: "The art.", req: s => !O(s) ? "You'd need the art." : null, go(s, h) { return `For a moment, a voice you knew. It says one thing, and it's useful. ${h.gain(s, { lore: 1, suspicion: 2 })}.`; } }
   ] });
-ev({ id: "dowager_meddles", cd: 24, when: s => KDY(s) && s.dyn.dowager, title: "The dowager",
+ev({ id: "dowager_meddles", cd: 24, when: s => KDY(s) && s.dyn.dowager && !s.dyn.dowager.gone && !s.dyn.dowager.dead, title: "The dowager",
   text: s => `${s.dyn.dowager.name}, your ${s.dyn.dowager.of || "parent"}'s widow, still gives orders in the kitchens, and the household still obeys.`,
   choices: [
-    { t: "Give the dowager a manor of their own", hint: s => `${fmt(g(s, 6))} gold.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { return `${h.gain(s, { gold: -g(s, 6) })}. Peace in the kitchens.`; } },
+    { t: "Give the dowager a manor of their own", hint: s => `${fmt(g(s, 6))} gold.`, req: s => s.gold < g(s, 6) ? "Not enough gold." : null, go(s, h) { s.dyn.dowager.gone = "manor"; return `${h.gain(s, { gold: -g(s, 6) })}. Peace in the kitchens.`; } },
     { t: "Let it be", go: () => "The cooks have two masters. The soup is very good." },
-    { t: "Send them to the abbey", go(s, h) { if (s.dyn.dowager.house) hop(s, s.dyn.dowager.house, -5); return "An old house grows quiet."; } }
+    { t: "Send them to the abbey", go(s, h) { s.dyn.dowager.gone = "abbey"; if (s.dyn.dowager.house) hop(s, s.dyn.dowager.house, -5); return "An old house grows quiet."; } }
   ] });
 ev({ id: "ward_homesick", cd: 24, when: s => KDY(s) && s.dyn.wards.length, title: "A homesick ward",
   text: s => `${s.dyn.wards[0].name}, your ward, cries at night for home.`,
@@ -992,7 +995,7 @@ ev({ id: "dark_moon", cd: 16, when: s => ART(s) && s.season === 3, title: "The d
   text: "A black midwinter night, no moon, no stars. The dead are very close tonight; you can feel them under the snow like fish under ice.",
   choices: [
     { t: "Walk among them", go(s, h) { return `${h.gain(s, { mana: 30, necro: 40 })}. You come home at dawn with frost in your hair.`; } },
-    { t: "Raise what you can", go(s, h) { const n = raise(s, h.ri(s, 4, 10)); return n ? `${n} stand up out of the snow. ${h.gain(s, { suspicion: 3 })}.` : "The Hollow can hold no more."; } },
+    { t: "Raise what you can", req: full, go(s, h) { const n = raise(s, h.ri(s, 4, 10)); return n ? `${n} stand up out of the snow. ${h.gain(s, { suspicion: 3 })}.` : "The Hollow can hold no more."; } },
     { t: "Stay in by the fire", go: () => "Some nights it's better not to listen." }
   ] });
 ev({ id: "speaking_bones", cd: 24, when: s => ART(s) && s.hollow.skeleton >= 10, title: "A skeleton says a name",
@@ -1005,8 +1008,8 @@ ev({ id: "speaking_bones", cd: 24, when: s => ART(s) && s.hollow.skeleton >= 10,
 ev({ id: "plague_pit", cd: 40, when: s => ART(s) && ARTR(s) >= 2, title: "The plague pit",
   text: "The sweating sickness emptied a village in {forest}. They put two hundred bodies in one pit and covered it with lime.",
   choices: [
-    { t: "Raise all of them", hint: "A small army. Not a small secret.", go(s, h) { const n = raise(s, h.ri(s, 40, 120)); return n ? `${fmt(n)} rise from the lime. It takes all night. ${h.gain(s, { necro: 80, suspicion: 12, infamy: 2 })}.` : "The Hollow can hold no more."; } },
-    { t: "Take the strongest few", go(s, h) { const n = raise(s, h.ri(s, 8, 15)); return n ? `${n} of the best. ${h.gain(s, { necro: 30, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
+    { t: "Raise all of them", hint: "A small army. Not a small secret.", req: full, go(s, h) { const n = raise(s, h.ri(s, 40, 120)); return n ? `${fmt(n)} rise from the lime. It takes all night. ${h.gain(s, { necro: 80, suspicion: 12, infamy: 2 })}.` : "The Hollow can hold no more."; } },
+    { t: "Take the strongest few", req: full, go(s, h) { const n = raise(s, h.ri(s, 8, 15)); return n ? `${n} of the best. ${h.gain(s, { necro: 30, suspicion: 4 })}.` : "The Hollow can hold no more."; } },
     { t: "Burn the pit", go(s, h) { church(s, 2); return `${h.gain(s, { renown: 1 })}. The priests bless the ashes.`; } }
   ] });
 ev({ id: "overreach", cd: 20, when: s => ART(s) && ARTR(s) >= 1, title: "Too far",
@@ -1145,7 +1148,7 @@ ev({ id: "front_deserters", cd: 16, when: s => DK(s) && GA(s) && T(s) >= 4, titl
     { t: "Send them back with you", hint: "Presence.", go(s, h) { if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { s.pool.infantry = (s.pool.infantry || 0) + 12; return "You stand beside them in the line. They don't run again."; } return "They run again at the first grey face."; } }
   ] });
 ev({ id: "fire_temper", cd: 20, when: s => O(s) && s.hero.fire >= 0, title: "The Fire, in anger",
-  text: "In a shouting match with your marshal, the candles in the room flare a foot high and a tapestry catches. Three servants saw.",
+  text: s => "In a shouting match with " + who(s, "marshal", "your marshal", "a quartermaster") + ", the candles in the room flare a foot high and a tapestry catches. Three servants saw.",
   choices: [
     { t: "Call it a draught", hint: "Cunning.", go(s, h) { return h.chance(s, 0.4 + st(s, "cunning") * 0.02) ? "A draught, an old tapestry. It happens." : `Nobody believes in draughts like that. ${h.gain(s, { suspicion: 6 })}.`; } },
     { t: "Pay the servants well", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { return `${h.gain(s, { gold: -g(s, 3), suspicion: 2 })}.`; } },
@@ -1211,7 +1214,7 @@ ev({ id: "rival_letter", cd: 24, when: s => DP(s) && (s.dep.rivals || []).some(r
     { t: "Write back", go(s, h) { const r = s.dep.rivals.find(r => !r.done); r.grudge = Math.max(0, (r.grudge || 50) - 15); return "You write something honest. It may help. It may not."; } }
   ] });
 ev({ id: "faction_dinner", cd: 24, when: s => DP(s) && (s.dep.factions || []).length, title: "A dinner you weren't invited to",
-  text: s => `Your lords met for dinner last week at ${hm(s.dep.factions[0].leader)}. You weren't invited. Your spymaster has a list of the toasts.`,
+  text: s => `Your lords met for dinner last week at ${hm(s.dep.factions[0].leader)}. You weren't invited. ${who(s, "spymaster", "Your spymaster has", "Somebody's cook has sent you")} a list of the toasts.`,
   choices: [
     { t: "Turn up uninvited next time", hint: "Presence.", go(s, h) { if (h.chance(s, 0.3 + st(s, "presence") * 0.03)) { const F = s.dep.factions[0]; for (const id of F.members) lop(s, id, 4); return "You walk in, sit down, and pour. By the end of the night they're toasting you."; } return "The silence when you walk in is the loudest thing you've ever heard."; } },
     { t: "Invite the weakest one to your own table", go(s, h) { const F = s.dep.factions[0]; const id = F.members[F.members.length - 1]; lop(s, id, 10); return `${LORD(s, id) ? LORD(s, id).name : "He"} comes, and eats, and wonders which side he's on.`; } },
@@ -1260,7 +1263,7 @@ ev({ id: "king_coinage", once: 1, when: KG, title: "Your face on the coin",
     { t: "With your house's arms instead", go(s, h) { return `${h.gain(s, { renown: 1 })}. The house first. Always.`; } }
   ] });
 ev({ id: "king_pardon", cd: 24, when: KG, title: "A general pardon",
-  text: "Your chancellor suggests a general pardon for your name day: every debtor and petty thief in the realm, free.",
+  text: s => who(s, "hand", "Your Right Hand", "One of your clerks") + " suggests a general pardon for your name day: every debtor and petty thief in the realm, free.",
   choices: [
     { t: "Pardon them", go(s, h) { return `The gaols empty. The roads are a little more dangerous, and the realm a little happier. ${h.gain(s, { renown: 4 })}.`; } },
     { t: "Pardon only the debtors", hint: s => `${fmt(g(s, 2))} gold.`, req: s => s.gold < g(s, 2) ? "Not enough gold." : null, go(s, h) { return `${h.gain(s, { renown: 2, gold: -g(s, 2) })}.`; } },
