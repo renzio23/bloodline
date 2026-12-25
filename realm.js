@@ -919,7 +919,7 @@ function campaignsTick(s) {
       if (--c.food > 0) { say(s, `Dispatch from ${L.name}: the siege of ${tname} goes on.`); return true; }
       const old = tr.liege; R.houses[old].weary += 3;
       if (L.traits.includes("ambitious") && !minder && chance(s, 0.45)) {
-        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = BL.unlike(s, `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`, L.sex); tr.lord.house = L.house; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
+        tr.liege = "you"; tr.lord = genLord(s, t.id, {}); tr.lord.name = BL.unlike(s, `${L.sex === "f" ? "Lady" : "Lord"} ${BL.freshFirst(s, L.sex === "f" ? "f" : "m")} ${L.house}`, L.sex); tr.lord.house = L.house; if (L.banner) tr.lord.banner = { ...L.banner }; tr.lord.traits = ["ambitious"]; tr.lord.op = clamp(L.op - 15, 0, 100);
         say(s, `Dispatch from ${L.name}: ${tname} has fallen, and ${L.sex === "f" ? "she" : "he"} has given it to ${L.sex === "f" ? "her" : "his"} own kin. It's sworn to you, but House ${L.house} grows strong.`);
       } else {
         tr.liege = "you"; if (tr.lord) tr.lord.op = 25; else { tr.lord = null; tr.gar = 80; tr.cast = { kind: "knight", name: BL.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 2, 5), greedy: chance(s, 0.2) ? 1 : 0, bond: 30 }; }

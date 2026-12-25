@@ -59,7 +59,7 @@ let SEEN = null, KEPT = {}; const _fb = B.freshBandit; B.freshBandit = s => { co
   SEEN = KEPT.S; try { const n = _fb(s), b = B.bareName(n); return SEEN.has(b) || written(s, b) ? B.freshName(s, "m") : n; } finally { SEEN = null; } };
 B.asTheyAre = p => { if (!p || !p.name) return p; if (B.armsOwn) B.armsOwn(p); if (B.buildOf) { B.buildOf(p); B.heightOf(p); } return p; };
 B.rename = (p, name) => { if (!p || p.name === name) return p; B.asTheyAre(p); p.nk = B.nameKey(p); p.name = name; return p; };
-const OWN = ["uid", "nk", "arms", "armour", "build", "cm", "before", "knighted", "sqId", "sibId", "f", "giftT", "ranks", "wounds"];
+const OWN = ["uid", "nk", "coat", "arms", "armour", "build", "cm", "before", "knighted", "sqId", "sibId", "f", "giftT", "ranks", "wounds"];
 // from one job to the next: whatever the new place didn't set for itself comes along
 B.carry = (from, to) => { if (!from || !to || from === to) return to; B.asTheyAre(from); if (from.uid == null) from.uid = to.uid; B.uid(from); to.nk = B.nameKey(from); for (const k of OWN) if (k !== "nk" && from[k] != null) to[k] = k === "arms" ? { ...from[k] } : from[k]; if (to.sex == null) to.sex = from.sex; return to; };
 // years: some of your people carry an age, everybody else a year of birth. From one to the other nobody gains or loses a year

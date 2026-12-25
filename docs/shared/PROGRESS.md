@@ -28,6 +28,7 @@
 - [x] Size you can feel, on one honest scale for both armies, up to 100,000 a side.
 - [x] Everybody in their own house's colours under its real banner; two that look alike told apart by any eyes (`art-coats.js`, `tests/coats.js`).
 - [x] Arms for the 22 small houses that had none (Renzio, 25 Dec), for you or against you, and on their keeps' pages.
+- [x] Every new lord takes random arms of their own, for life, and their heir's after (Renzio, 25 Dec).
 - [x] The people the record says were there, with their own weapon; tap one, or a banner, to hear who it is.
 - [x] Fire, the Wraith Host, raised dead, creatures, night marches, star arrows and false camps, each when it was used. New battles write that down; old ones never get one (`field.js`, `tests/field.js`).
 - [x] Same results as 7.0.1, 30 pictures a second or better at four times slower (`tests/armies.js`).
