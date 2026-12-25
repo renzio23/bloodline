@@ -13,6 +13,12 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
+**7.6 polish round** (the director's review of `dfcd498`, 25 Dec; still 7.6.0, release nothing, don't start 7.7). The design is approved: +10, the floor of 30 and the costs stay. Then the FULL gate: every phone test, `talecheck`, `courtsim 40`.
+- [x] 4 a huge army stays huge (`host` and `P.warp` in film.js, `b.wd`/`b.dp`), 5 captains told apart (`F.capLook`, `captain` in art-powers.js), 6 fire and the Wraith Host in the words (`F.powerCaps`). Tests in `tests/field.js`.
+- [ ] 1 the council chooser: three tabs, "Best for this job", one region at a time, a page a person (ui-court.js, `tests/kinseats.js`); 7 a Pillar and a councillor of one family are two places (`chairs.js`)
+- [ ] 2 comfort check of every other screen at 360 and 390, Home first; 3 no pinch or double-tap zoom on iPhone
+- [ ] 8 House Wace's colours, 9 House Mire's symbol (content.js)
+
 **7.6.0, a council chair for one of a noble family, is built** (Renzio, 25 Dec: "go for it"; `chairs.js`, `tests/chairs.js`, `tests/kinseats.js`). It sits on top of 7.5.0, so releasing 7.6.0 releases 7.0.1 and 7.5.0 with it. Next: Renzio plays it and says which version goes out. Then portraits, 7.7. Nobody independent has reviewed 7.0.1, 7.5.0 or 7.6.0.
 
 **7.5.0, illustrated armies, is finished and tested: how a battle looks, nothing else.** It has arms for the 22 small houses, and every lord with a keep takes arms of their own (Renzio, 25 Dec), so 7.5.0 on its own is exactly `700fd9f`, not `d60825c` or `d466175`. Checked on that code: 57 rule tests, 9 phone tests it could touch, 80 random lives, 66 old saves, truthcheck on 76 lives, 0 faults; 6 lives play exactly as before the arms. Next: Renzio plays it. Whether somebody who built none of it reviews it first is his call. Then his "push it" for an exact version: 7.5.0 holds 7.0.1 as well, or 7.0.1 can go alone. Next to build: 7.6, council seats for the relatives of lords and houses (Renzio, 25 Dec: "go for it"). Portraits move to 7.7. What it's made of: top of `docs/HANDOFF.md`; its rules: `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
