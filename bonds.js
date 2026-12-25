@@ -94,10 +94,11 @@ X.ACT.train_sword = function (s, o) {
 
 /* ================= honour at a feast ================= */
 const _fe = X.ACT.feast;
-X.ACT.feast = function (s, o) { const g = s.gold; _fe(s, o); if (s.gold < g && !(BD(s).honT != null && s.turn - BD(s).honT < 4) && BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4) && !s.queue.includes("bd_honour")) s.queue.unshift("bd_honour"); };
-ev({ id: "bd_honour", valid: s => BL.household(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4), title: "A toast before your court",
+X.ACT.feast = function (s, o) { const g = s.gold; _fe(s, o); if (s.gold < g && !(BD(s).honT != null && s.turn - BD(s).honT < 4) && about(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4) && !s.queue.includes("bd_honour")) s.queue.unshift("bd_honour"); };
+const about = s => BL.household(s).filter(H => !BL.absent(H.p));   // v7.8.0: nobody asks for a shrine from a cell, or is toasted while they're at the other end of the realm
+ev({ id: "bd_honour", valid: s => about(s).some(H => !H.p.honT || s.turn - H.p.honT >= 4), title: "A toast before your court",
   text: "The hall goes quiet when you stand with your cup. Whoever you name tonight, every lord in the room will remember it.",
-  choices: s => BL.household(s).filter(H => !H.p.honT || s.turn - H.p.honT >= 4).sort((a, b) => (a.p[a.key] || 0) - (b.p[b.key] || 0)).slice(0, 5)
+  choices: s => about(s).filter(H => !H.p.honT || s.turn - H.p.honT >= 4).sort((a, b) => (a.p[a.key] || 0) - (b.p[b.key] || 0)).slice(0, 5)
     .map(H => ({ t: `Honour ${H.p.name}`, hint: `${cap(H.post)} · ${H.key === "op" ? "opinion" : "bond"} ${Math.round(H.p[H.key] || 0)}`, go(s2) { bump(H, 8); H.p.honT = s2.turn; BD(s2).honT = s2.turn; return `You name ${H.p.name} before the whole hall: ${pick(s2, ["for courage", "for loyalty", "for a debt you'll never repay", "for being there when it counted", "for something you say you'll explain another time, and don't", "for the winter before last, and the people who were there look at their plates", "for telling you when you were wrong, which you say has kept them busy"])}. ${cap(he(H.p))} doesn't say much, but ${he(H.p)} won't forget it. ${H.key === "op" ? "Opinion" : "Bond"} +8. ${gain(s2, { renown: 1 })}.`; } }))
     .concat([{ t: "Toast the whole hall instead", go: () => "You toast everyone, and no one in particular. The wine is good." }]) });
 
@@ -126,12 +127,12 @@ const REQ = {
 };
 function reqSeason(s) {
   const F = BD(s); if (s.turn - F.reqT < 12 || !chance(s, 0.25) || s.queue.some(q => /^bd_req/.test(q))) return;
-  const H = BL.household(s).filter(x => x.ref.startsWith("wall") || x.ref.startsWith("cou") || x.ref.startsWith("cap")); if (!H.length) return;
+  const H = about(s).filter(x => x.ref.startsWith("wall") || x.ref.startsWith("cou") || x.ref.startsWith("cap")); if (!H.length) return;
   const cands = []; for (const x of H) for (const k of ["first", "cut", "shrine"]) if (REQ[k].who(x.p)) cands.push([x, k]);
   const [x, k] = cands.length ? pick(s, cands) : [pick(s, H), "family"];
   F.reqT = s.turn; s.queue.push(`bd_req:${x.ref.replace(/:/g, "~")}:${k}`);
 }
-const reqWho = s => { const ref = (s.evArg && s.evArg[0] || "").replace(/~/g, ":"); return BL.household(s).find(H => H.ref === ref); };
+const reqWho = s => { const ref = (s.evArg && s.evArg[0] || "").replace(/~/g, ":"); return about(s).find(H => H.ref === ref); };
 ev({ id: "bd_req", valid: s => !!reqWho(s), title: "A request",
   text: s => { const H = reqWho(s), k = s.evArg[1]; return REQ[k].ask(s, H.p); },
   choices: s => { const H = reqWho(s), k = s.evArg[1], R = REQ[k], c = R.cost(s), big = k === "first" ? BL.keeperGain(H.p) : 12; return [

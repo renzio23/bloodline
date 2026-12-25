@@ -342,7 +342,7 @@ BL.release = function (s, id) {
 BL.wallFall = function (s, w, where) { s.court.wall = s.court.wall.filter(x => x !== w); chron(s, `${w.name} of the Pillars fell ${where}.`, true); };
 function wallSees(s, why) {
   const K = s.court; if (!K || (s.crown && s.crown.revealed)) return;
-  for (const w of K.wall) if (!w.knows && !s.queue.includes("wall_secret:" + w.id)) { w.knows = 1; s.queue.push("wall_secret:" + w.id); w.sawWhy = why; }
+  for (const w of K.wall) if (!w.knows && !BL.absent(w) && !s.queue.includes("wall_secret:" + w.id)) { w.knows = 1; s.queue.push("wall_secret:" + w.id); w.sawWhy = why; }
 }
 BL.wallSees = wallSees;
 /* ---------- v1.3.2 (Renzio): the Book of Pillars ----------
@@ -546,7 +546,7 @@ BL.courtSeason = function (s) {
       const others = Object.values(K.seats).filter(x => x && x !== c);
       for (const o of others) for (const t of o.traits) if (C.COUNCIL_TRAITS[t].hidden && !o.known.includes(t) && chance(s, sw * 0.02)) { o.known.push(t); K.log.unshift(`${c.name} found out ${o.name} is ${C.COUNCIL_TRAITS[t].name.toLowerCase()}.`); }
       if (c.knows) s.suspicion = clamp(s.suspicion - 2, 0, 100);
-      else if (s.suspicion >= 40 && !s.queue.includes("spy_knows") && chance(s, sw * 0.012)) s.queue.push("spy_knows");
+      else if (s.suspicion >= 40 && !BL.absent(c) && !s.queue.includes("spy_knows") && chance(s, sw * 0.012)) s.queue.push("spy_knows");
     }
     // an unhappy ambitious councillor schemes; you're warned first
     if (c.traits.includes("ambitious") && c.op < 30 && !c.companion) {
@@ -625,7 +625,7 @@ ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
       s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.push(w.name); BL.dkWas(s2, w.name, { k: "wall", sex: w.sex, y: s2.year });
       for (const o of s2.court.wall) o.bond = clamp(o.bond - 6, 0, 100);
       return `${w.name} doesn't come back from the night watch. Three days later ${he(w)} stands in the Hollow among your death knights, and doesn't remember why. ${h.gain(s2, { infamy: 8, suspicion: 5 })}.`; } }]; } });
-ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows, title: "Your spymaster knows",
+ev({ id: "spy_knows", valid: s => !!s.court.seats.spymaster && !s.court.seats.spymaster.knows && !BL.absent(s.court.seats.spymaster), title: "Your spymaster knows",
   text: s => { const c = s.court.seats.spymaster; return `${c.name} closes the door. "The rumours about you. I've been tracing them, as is my job. They lead back here, and they're true." ${cap(he(c))} waits.`; },
   choices: s => { const c = s.court.seats.spymaster; return [
     { t: "Make them part of it", hint: "A gamble. Discreet and loyal spymasters keep it; a zealous one goes to the Church, and others may leave.", go(s2, h) { const ok = c.traits.includes("discreet") || c.traits.includes("loyal") || c.op >= 60 ? h.chance(s2, 0.85) : h.chance(s2, 0.45); if (c.traits.includes("zealous")) { s2.court.seats.spymaster = null; church(s2, -15); chron(s2, `${c.name}, your spymaster, left you for the Hierarch.`); return `${c.name} goes straight to the Hierarch. ${h.gain(s2, { suspicion: 30 })}.`; }
