@@ -30,7 +30,7 @@ C.COUNCIL_TRAITS = {
   zealous: { name: "Zealous", desc: "The Church comes first. Would report a witch.", hidden: 1 },
   lazy: { name: "Lazy", desc: "Does less than the seat needs.", hidden: 1 }
 };
-C.COUNCIL_SOURCES = ["a sworn lord's younger brother", "a scholar from Kingsreach", "a merchant's son with a head for numbers", "a knight too old to ride", "a priest's clerk", "a widow who ran her husband's lands", "a former steward of House Talbrook", "a reformed smuggler"];
+C.COUNCIL_SOURCES = ["a knight's younger brother", "a scholar from Kingsreach", "a merchant's son with a head for numbers", "a knight too old to ride", "a priest's clerk", "a widow who ran her husband's lands", "a former steward of House Talbrook", "a reformed smuggler"];
 C.CONSCIENCE = { honourable: { name: "Honourable", desc: "Keeps oaths and hates crimes." }, pragmatic: { name: "Pragmatic", desc: "Weighs what is useful." }, ruthless: { name: "Ruthless", desc: "Does what's needed and sleeps well." } };
 C.FLAWS = { none: { name: "No flaw found" }, greedy: { name: "Greedy", desc: "Can be bought." }, zealot: { name: "Zealot", desc: "The Church would hear of a witch." }, bitter: { name: "Bitter", desc: "Leaves if neglected." } };
 C.WALL_TIERS = [[0, "Stranger"], [25, "Trusted"], [50, "Friend"], [80, "Sworn brother"]];
@@ -90,7 +90,7 @@ function newWallsworn(s, o = {}) {
    said yes to you, or was put forward for a chair or an oath, waits until you seat them (BL.swear, BL.appoint), send them away (BL.sendAway), or
    they come and tell you they're going (waitSeason). A stranger is known by where the game drew them from; everybody else has a reason to be here */
 const PROMISED = ["vow", "legend", "poolId", "kin", "sibId", "back", "squire", "champ", "fromLord", "ownId", "capId", "ward"], KINFORM = src => String(src || "").replace("younger daughter", "younger son");
-BL.waits = w => !!w && (PROMISED.some(k => w[k] != null && w[k] !== 0) || !(C.WALL_SOURCES.includes(KINFORM(w.src)) || C.COUNCIL_SOURCES.includes(w.src)));
+BL.waits = w => !!w && (PROMISED.some(k => w[k] != null && w[k] !== 0) || !(C.WALL_SOURCES.includes(KINFORM(w.src)) || C.COUNCIL_SOURCES.includes(w.src) || w.src === "a sworn lord's younger brother"));
 // one of your own, whatever they were when they put themselves forward: a veteran, a lieutenant, a captain
 const isOwn = (w, p) => p.id != null && (w.capId === p.id || w.ownId === p.id) || p.uid != null && w.uid === p.uid;
 function refreshCands(s, force) {

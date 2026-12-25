@@ -141,9 +141,10 @@ function botCourt(s, smart) {
   if (!Object.keys(K.cands).length) BL.refreshCourt(s);
   for (const k of BL.seatsFor(s)) if (!K.seats[k]) {
     if (k === "scholar" && s.companion && s.companion.alive && !Object.values(K.seats).some(c => c && c.companion)) { BL.appoint(s, k, "companion"); continue; }
+    if (BL.kinChairs && !process.env.NOKIN && Math.random() < 0.4) { const P = BL.kinChairs(s).flatMap(r => r.houses.flatMap(h => h.ppl.map(p => ({ ...p, m: h.minds })))), q = smart ? P.sort((a, b) => b.skill - b.m / 2 - a.skill + a.m / 2)[0] : P.length && pickR(P); if (q && (s.gold > 300 || !smart)) { const t = BL.appoint(s, k, q.id); if (!K.seats[k]) throw new Error("kin chair " + t); BL.setAuth(s, k, smart ? "limits" : pickR(["ask", "limits", "full"])); continue; } }   // v7.6.0: one of a noble family
     const c = (K.cands[k] || []).slice().sort((a, b) => b.skill - a.skill)[0]; if (c && (s.gold > 300 || !smart)) { BL.appoint(s, k, c.id); BL.setAuth(s, k, smart ? "limits" : pickR(["ask", "limits", "full"])); }
   }
-  for (const k in K.seats) { const c = K.seats[k]; if (!c) continue; if (s.turn - c.audited >= 4 && s.gold > 600 && Math.random() < 0.3) BL.audit(s, k); if (c.caught && smart) BL.dismiss(s, k, true); else if (smart && c.op < 40 && s.gold > 500) BL.reward(s, k); }
+  for (const k in K.seats) { const c = K.seats[k]; if (!c) continue; if (s.turn - c.audited >= 4 && s.gold > 600 && Math.random() < 0.3) BL.audit(s, k); if (c.caught && smart) BL.dismiss(s, k, true); else if (!smart && c.rel && Math.random() < 0.05) BL.dismiss(s, k, Math.random() < 0.3); else if (smart && c.op < 40 && s.gold > 500) BL.reward(s, k); }
   for (const a of K.asks.slice()) BL.answerAsk(s, a.id, smart ? a.def : pickR(a.opts)[0]);
   // v7.0.0: as many oaths as there are seats and gold for, and only the willing (a candidate who won't swear yet stays a candidate)
   for (const w of K.wallC.slice()) { if (K.wall.length >= BL.wallSeats(s)) break; if (K.seats.spymaster) BL.vetWall(s, w.id, "spy"); if (smart && w.flawKnown && w.flaw === "zealot") { K.wallC = K.wallC.filter(x => x !== w); continue; } if (BL.wallWilling && BL.wallWilling(s, w)) continue; BL.swear(s, w.id); }

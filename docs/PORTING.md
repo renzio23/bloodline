@@ -98,6 +98,7 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | art-rooms.js | v7.0: the eight places a ruler lives in, and the open chest, from `BLF.home`'s facts |
 | moments.js, art-rites.js, ui-rites.js | v7.0: which moment of a life a page is telling (`BL.momentOf`, `BL.momentWords`), its picture, and the page or strip and the sound that show it |
 | people.js | v7.0: people stay who they are: `BL.nameKey`, `BL.carry(from, to)` at every change of job, `BL.rename`, one kit for each legend, named blades follow their bearer, nobody leaves unsaid. Loaded last on purpose |
+| chairs.js | v7.6: a council chair for one of a noble family: `BL.kinChairs(s)` (the list, by region and house), `BL.kinCard`, `BL.kinFamily(s, c)`, `BL.kinSack`, `L.folk` (a small lord's own people), `BL.chairSeason` |
 | ui.js + ui-home.js, ui-hero.js, ui-army.js, ui-court.js, ui-realm.js, ui-fight.js, ui-sheets.js | All screens (UI only, no rules; split by tab in v2.0.3, one shared scope) |
 | digest.js, preview.js | The season digest and action previews (UI helpers, v2.0) |
 

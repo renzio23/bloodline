@@ -23,6 +23,12 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, not released): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.6 A chair for one of the family (built 25 Dec 2026, not released)
+- [x] Choose a councillor, "Someone from a noble family": regions, then houses with their shields, then who they could send, their skill, and what they are to the lord (`chairs.js`).
+- [x] Great houses send the family they've always had; every small lord sworn to you has a few people of their own, kept in the save and passed to the heir.
+- [x] The family's opinion rises, a sworn lord keeps faith while one of theirs is with you, sending them home offends, a second chair for one house offends the proud, and they must choose if their family turns on you.
+- [x] `tests/chairs.js` (15), `tests/kinseats.js` (phone), and `truthcheck` watches them.
+
 ## 7.5 Illustrated armies (built 25 Dec 2026, not released)
 - [x] Painted soldiers in every battle: field, siege, skirmish, every kind of ground; foot, horse, bows, beasts, the raised dead, the Gloam (`art-men.js`, `art-army.js`).
 - [x] Size you can feel, on one honest scale for both armies, up to 100,000 a side.
@@ -32,7 +38,7 @@
 - [x] The people the record says were there, with their own weapon; tap one, or a banner, to hear who it is.
 - [x] Fire, the Wraith Host, raised dead, creatures, night marches, star arrows and false camps, each when it was used. New battles write that down; old ones never get one (`field.js`, `tests/field.js`).
 - [x] Same results as 7.0.1, 30 pictures a second or better at four times slower (`tests/armies.js`).
-- [ ] Portraits: 7.7 (7.6 is council seats for lords' relatives; Renzio, 25 Dec).
+- [ ] Portraits: 7.7.
 
 ## 6.0 The Living Realm (released as 6.0.0, 23 Dec 2026; stages, checks and gates in `LIVING_REALM.md`)
 - [x] A: houses that kneel stay houses (`standing.js`).

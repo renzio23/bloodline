@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.5.0";              // keep in step with sw.js
+const APP_VERSION = "v7.6.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1466,7 +1466,7 @@ function handle(a, d, el) {
     case "auth": BL.setAuth(s, d.k, d.v); changed({ keep: true }); return;
     case "audit": deedRes("An audit", () => BL.audit(s, d.k)); changed({ keep: true }); return;
     case "reward": deedRes("A reward", () => BL.reward(s, d.k)); SFX.coin(); changed({ keep: true }); return;
-    case "dismiss": if (!window.confirm || window.confirm("Dismiss them from your council?")) { deedRes("Dismissed", () => BL.dismiss(s, d.k)); changed({ keep: true }); } return;
+    case "dismiss": if (!window.confirm || window.confirm(`Dismiss them from your council?${(q => q ? ` ${q.by} will take it personally (−${q.d}).` : "")(BL.kinSack && s.court.seats[d.k] && BL.kinSack(s, s.court.seats[d.k]))}`)) { deedRes("Dismissed", () => BL.dismiss(s, d.k)); changed({ keep: true }); } return;
     case "jail": deedRes("Thrown in the cells", () => BL.dismiss(s, d.k, true)); changed({ keep: true }); return;
     case "wallopen": if (!s.court.wallC.length) BL.refreshCourt(s); if (BL.wallCapSync) BL.wallCapSync(s); V.sheet = "wall"; rerender(); return;
     case "vetback": V.sheet = V.vetBack || "wall"; rerender(); return;

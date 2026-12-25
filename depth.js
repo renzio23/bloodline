@@ -242,7 +242,7 @@ BL.addRival = addRival;
 function rivalsSeason(s) {
   const D = s.dep, K = s.court;
   // who has left since last season, and how
-  const snap = { wall: K ? K.wall.map(w => ({ id: w.id, name: w.name, sex: w.sex, knows: w.knows, bond: w.bond, con: w.con, who: BL.goes(s, w, {}) })) : [], seats: K ? Object.values(K.seats).filter(c => c && !c.companion).map(c => ({ id: c.id, name: c.name, sex: c.sex, knows: c.knows, op: c.op, who: BL.goes(s, c, {}) })) : [] }, here = x => x.who && BL.placesOf(s, x.who.uid).length > 0;   // a new chair isn't a grudge
+  const snap = { wall: K ? K.wall.map(w => ({ id: w.id, name: w.name, sex: w.sex, knows: w.knows, bond: w.bond, con: w.con, who: BL.goes(s, w, {}) })) : [], seats: K ? Object.values(K.seats).filter(c => c && !c.companion && !c.rel).map(c => ({ id: c.id, name: c.name, sex: c.sex, knows: c.knows, op: c.op, who: BL.goes(s, c, {}) })) : [] }, here = x => x.who && BL.placesOf(s, x.who.uid).length > 0;   // a new chair isn't a grudge
   if (D.snap) {
     for (const w of D.snap.wall) if (!snap.wall.some(x => x.id === w.id) && !(D.fell || []).includes(w.id) && !(s.hollow.dkNames || []).includes(w.name) && !here(w)) addRival(s, { name: w.name, sex: w.sex, from: "wall", knows: w.knows ? 1 : 0, grudge: clamp(70 - w.bond, 10, 90) }, w.who || w.was && { ...w.was, name: w.name, sex: w.sex, born: w.was.age && w.was.t - w.was.age });
     for (const c of D.snap.seats) if (!ofHouse(s, c.name) && !snap.seats.some(x => x.id === c.id) && !(K.prisoners || []).some(p => p.name === c.name) && !here(c)) addRival(s, { name: c.name, sex: c.sex, from: "council", knows: c.knows ? 1 : 0, grudge: clamp(80 - c.op, 10, 90) }, c.who);

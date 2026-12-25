@@ -47,7 +47,7 @@ B.debtNeed = function (s, key) {
   const foe = p.h && (R.aiwars || []).map(w => w[0] === p.h ? w[1] : w[1] === p.h ? w[0] : null).find(Boolean);
   const broken = ids.find(id => (hold(id).scar || 0) >= 0.12), trouble = !p.h && hold(p.id).trouble;
   const poor = ids.filter(id => B.prosOf(s, id) < 35)[0];
-  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 40);
+  const bride = p.h && !p.royal && B.houseFamily(s, p.h).find(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 40 && !B.atTable(s, k));
   const turn = hash(key + Math.floor(s.turn / 8)) % 5;   // what a house wants changes every two years
   let k, why;
   if (foe) { k = "war"; why = `men and iron for the war with House ${HN(foe)}`; }
@@ -213,7 +213,7 @@ B.defenders = function (s, id) {
 };
 
 /* ================= a match of your making ================= */
-const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 50 && !k.fate);
+const free = (s, h) => B.houseFamily(s, h).filter(k => /child|heir/.test(k.role) && !k.wed && !k.kept && B.ageNow(s, k.born) >= 16 && B.ageNow(s, k.born) < 50 && !k.fate && !B.atTable(s, k));
 B.matchCost = (s, a, b) => Math.round((300 + (B.houseMen(s, a) + B.houseMen(s, b)) * 0.012) / 50) * 50;
 B.matchPairs = function (s) {
   if (!s.realm || !B.greatTrade(s)) return [];
