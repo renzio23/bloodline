@@ -9,6 +9,7 @@ Renzio: "I get discouraged from playing because every screen looks like a page f
 - **Fights:** one rule paid for every lost fight, so a knight on a bridge could carry off a child. Each story now says what it risks.
 - **Rules that didn't fit:** people in cells at supper, a house that hated you made fonder by an insult (its opinion was floored at 0, and runs from -100), officers you haven't got speaking, answers that couldn't work and didn't say so.
 - **By hand:** "Tonight: undefined", action dots wrong off Home in a new season, a page with only Continue on it, officers called just "Ser", years counted as seasons on the throne, bandits in the blue of your own bar, House Caddoc's lists at a Kingsreach that had been taken from them, an errand that worked headed "It went badly".
+- **From the gate:** a line in the season report opened the report it was in; one woman could sit in two council chairs (`B.oneChair`, chairs.js, since 7.6).
 - **Small real rule change:** a plain greatsword takes two hands, like every other one, so a shield goes on the back.
 
 ## v7.7.2 • Legends' duels (released 26 Dec 2026, `d0bf256`)
