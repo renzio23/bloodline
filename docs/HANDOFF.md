@@ -7,10 +7,11 @@ How a battle looks, and nothing else: orders, odds, losses and length are 7.0.1'
 - **Painted soldiers** in place of blocks, in every battle and on every kind of ground. A dozen men are a dozen figures; 100,000 are rank behind rank to the edge of the field. Both armies are drawn to one scale, so a hopeless fight looks hopeless and an overwhelming one overwhelming.
 - **Real colours, real banners.** Your men wear yours, allies and sworn lords' men their own, enemy houses theirs; levies wear a sash, raiders whatever they have. Two armies that would look alike are told apart, for colour-blind eyes too, and each formation has a quiet edge underfoot. Tap a banner to hear whose it is.
 - **Arms for all 24 small houses** (22 had none). Their men wear and fly them, for you or against you, and the keep's page shows the shield by the lord's name. Found by the house's name, so older saves and older wars have them too.
+- **Every other lord takes arms of their own** the day they get a keep: random, readable, unlike the rest, theirs for life and their heir's after. You're told what they are when you grant the land.
 - **You, your Pillars, your captains and their commander** stand out, with the weapon they really carry. Tap to hear who. If the record says somebody fell, was hurt or fought a duel, you see it.
 - **Powers** show when you use them: fire that grows with your rank, the Wraith Host, the raised dead climbing out, every creature its own shape.
 - **New files:** `field.js` (what the record keeps), `art-men.js` (one painted man, beast or horror), `art-army.js` (crowds), `art-coats.js` (colours, banners), `art-powers.js` (heroes and powers). The painting only loads when a battle is shown.
-- `tests/field.js` 18, `tests/coats.js` 16, `tests/armies.js` (phone). Save schema stays at 2.
+- `tests/field.js` 18, `tests/coats.js` 21, `tests/armies.js` (phone). Save schema stays at 2.
 
 ## v7.0.1 • Four small repairs (built 24 Dec 2026, not released)
 - **The throne page** never says "Take Kingsreach" to somebody who has it. "Not yet" and "Refuse it, for now" say when they'll ask again, on the button, in the answer and on the page, and that's when they do.

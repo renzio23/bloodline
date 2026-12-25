@@ -32,6 +32,7 @@ const tally = (s, k, sub) => { const T = WS(s).wst; if (sub) T.fates[sub] = (T.f
 /* ================= 1. lords age and die ================= */
 // ages come from the lord's name (no game dice, so old saves and seeded games don't move)
 function ageLord(s, id, L) { if (L.born == null) { const h = hash(L.name + "|" + id); L.born = s.year - (24 + h % 34); L.die = 56 + (h >>> 7) % 26; } }
+BL.ageLord = ageLord;
 BL.lordAge = (s, L) => L && L.born != null ? BL.ageNow(s, L.born) : null;
 const LT = () => Object.keys(C.LORD_TRAITS);
 function heirOf(s, id, L) {
@@ -45,8 +46,10 @@ function heirOf(s, id, L) {
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
   if (L.tenure) { n.tenure = { ...L.tenure }; delete n.tenure.aid; }   // v5.2.0: the terms follow the family; each lord owes the aid once
   if (L.kneeled) n.kneeled = L.kneeled;
+  if (BL.folkOn) BL.folkOn(L, n);   // v7.6.0: the family goes with the keep (chairs.js)
   return n;
 }
+BL.lordDies = lordDies;
 function lordDies(s, id, how) {
   const R = s.realm, r = R.hold[id], L = r.lord; if (!L) return;
   const n = heirOf(s, id, L), age = BL.lordAge(s, L), mine = r.liege === "you";
@@ -212,7 +215,7 @@ function fallenFamily(s, h, seat, how, who) {
     if(captive) captive.headBorn=(F.find(p=>BL.bareName&&BL.bareName(p.name)===BL.bareName(captive.name))||head).born;
   } }
   if (R.fallen.some(f => f.h === h && f.ppl.some(p => p.fate === "" || p.fate === "claimant"))) return;
-  let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
+  let ppl = F.filter(p => p !== head && ["heir", "spouse", "widow", "child"].includes(p.role) && !BL.atTable(s, p)).map(p => ({ name: p.name, sex: p.sex, born: p.born, role: p.role === "widow" ? "spouse" : p.role, fate: !p.kept ? "" : p.role === "heir" ? "ward" : "hostage" }));
   if (!ppl.some(p => p.role === "heir")) { const c = BL.nextKin(ppl); if (c) c.role = "heir"; }
   const line=BL.nextKin(s.realm.houses[h].fam,head);
   if(line){

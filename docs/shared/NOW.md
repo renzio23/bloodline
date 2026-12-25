@@ -12,10 +12,8 @@ since: 2026-12-23T10:37Z
 **Renzio, 22 Dec: full creative freedom for the Ultimate Update** (top of `DECISIONS.md`). No release without his "push it".
 
 
-**In hand (25 Dec):** arms for the 22 small houses (Renzio: yes). Built and rule-tested; wider checks, phone tests, notes and a new one-file build still to do. The finished 7.5.0 before this is `d60825c`.
-
 ## Exact next task
-**7.5.0, illustrated armies, is finished and tested: how a battle looks, nothing else.** Next: Renzio plays it. Whether somebody who built none of it reviews it first is his call. Then his "push it" for an exact version: 7.5.0 holds 7.0.1 as well, or 7.0.1 can go alone. Portraits are 7.6 and not started. What it's made of: top of `docs/HANDOFF.md`; its rules: `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
+**7.5.0, illustrated armies, is finished and tested: how a battle looks, nothing else.** It has arms for the 22 small houses, and every lord with a keep takes arms of their own (Renzio, 25 Dec), so release the commit called "v7.5.0: finished, with arms for every lord", not `d60825c` or `d466175`. Checked on that code: 57 rule tests, 9 phone tests it could touch, 80 random lives, 66 old saves, truthcheck on 76 lives, 0 faults; 6 lives play exactly as before the arms. Next: Renzio plays it. Whether somebody who built none of it reviews it first is his call. Then his "push it" for an exact version: 7.5.0 holds 7.0.1 as well, or 7.0.1 can go alone. Next to build: 7.6, council seats for the relatives of lords and houses (Renzio, 25 Dec: "go for it"). Portraits move to 7.7. What it's made of: top of `docs/HANDOFF.md`; its rules: `VISUAL_SPEC.md`. His brief and pictures for it are private: never add them here.
 
 **7.0.1 is done and waits for his word.** 7.0.1 is its own checkpoint, so it can go out without any of 7.5. The four repairs, all in `tests/repairs.js` (11 of its 13 checks fail on 7.0.0):
 1. The throne page never says "Take Kingsreach" to somebody who has it, and "Not yet" says when they'll ask again (`throneNext` in ui-realm.js; `offerAt` now holds for the acclamation and the marriage road too).
