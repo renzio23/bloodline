@@ -23,6 +23,15 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.12.0 Bad blood, and more reasons for war (built 26 to 27 Dec 2026, not released)
+- [x] Feuds: a proud sworn lord, or a house that fears your rise; one person, a temper, sometimes a point; five steps, and what each answer costs
+- [x] Their heir carries it on, or is sick of it; it ends in peace, respect, a wedding, war or worse
+- [x] Sparks between the houses, each with a way to stop it, a side to take or a way to profit
+- [x] A succession where every house has its reason
+- [x] A warning before every war, a year between them, a line on a house's and a lord's page
+- [x] Rule tests `tests/feuds.js`, `tests/sparks.js`; `tools/bloodsim.js` for how often
+- [ ] Released
+
 ## 7.11.0 Allies who march with you (built 26 to 27 Dec 2026, not released)
 - [x] Castles, shields and names stay on the painted map at any size; taps land where you see them; your sigil on your keeps
 - [x] Ask for swords: who might come, how many, how likely and what they'd want, before you ask; for one war or a year

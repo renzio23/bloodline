@@ -152,18 +152,28 @@ BL.crownSeason = function (s) {
     const base = 10 + (s.hero.bg === "acolyte" ? 10 : 0) + (has(s, "pious") ? 10 : 0) - s.suspicion / 3 - Math.min(40, s.infamy / 4) + (R.laws.witch === "banned" ? -25 : 0) + ch.gift;
     ch.op = clamp(ch.op + (base - ch.op) * 0.12, -100, 100); ch.gift *= 0.96;
   }
-  // great houses that knelt can rise again
+  // great houses that knelt can rise again. v7.12.0: under a king who's had a long peace, one that's merely cool to him may think of it too (never one that likes him: 30 is enough)
+  const cool = 15 + (s.title >= 6 && BL.itch ? 6 * (BL.itch(s) - 1) : 0);
   for (const h in C.HOUSES) {
     if (BL.crownHouse(s, h) && s.title < 6) continue;
     const mine = BL.sworn(s).filter(id => R.hold[id].lord.kneeled === h);
     const head = mine.find(id => R.hold[id].lord.head === h);
-    if (head && R.hold[head].lord.op < 15 && !BL.bound(s, h) && !BL.quiet(s, R.hold[head].lord) && chance(s, 0.12)) {
-      for (const id of mine) if (R.hold[id].lord.op < 35) { R.hold[id].liege = h; R.hold[id].lord.kneeled = 0; }
-      R.hold[head].lord.head = h; BL.blame(s, h, "rising", { who: R.hold[head].lord.name }); R.houses[h].war = 1; R.houses[h].weary = 0; R.houses[h].op = -50;
-      say(s, `House ${C.HOUSES[h].name} has risen against you. ${R.hold[head].lord.name} takes back what was theirs.`); chron(s, `House ${C.HOUSES[h].name} rose in rebellion.`, true); BL.news(s, `House ${C.HOUSES[h].name} rebels.`); s.stop = s.stop || "war";
+    // v7.12.0: you hear about it first, two seasons before, and it can still be stopped
+    const HL = head && R.hold[head].lord; if (HL && HL.brew != null && HL.op >= cool) delete HL.brew;
+    if (HL && HL.op < cool && !BL.bound(s, h) && !BL.quiet(s, HL)) {
+      if (HL.brew == null) { if (chance(s, 0.12)) { HL.brew = s.turn + 2; say(s, `${HL.name} has been having the old banner mended, House ${C.HOUSES[h].name}'s own. "It's only for the moths," ${HL.sex === "f" ? "she" : "he"} says. If ${HL.sex === "f" ? "she" : "he"} thinks no better of you by next year, there'll be a rising.`); } }
+      else if (s.turn >= HL.brew && BL.warRoom(s, h)) BL.houseRises(s, head);
     }
   }
   throneSeason(s);
+};
+// v7.12.0: a great house that knelt to you gets up again. Its own lords who don't love you go with it
+BL.houseRises = function (s, head, why) {
+  const R = s.realm, r = R.hold[head], h = r && r.lord && (r.lord.kneeled || r.lord.head); if (!C.HOUSES[h] || BL.bound(s, h)) return false; const mine = BL.sworn(s).filter(id => R.hold[id].lord.kneeled === h || id === head); delete r.lord.brew;
+  for (const id of mine) if (id === head || R.hold[id].lord.op < 35) { R.hold[id].liege = h; R.hold[id].lord.kneeled = 0; }
+  R.hold[head].lord.head = h; BL.blame(s, h, why ? why.k : "rising", why || { who: R.hold[head].lord.name }); R.houses[h].war = 1; R.houses[h].weary = 0; R.houses[h].op = -50;
+  say(s, `House ${C.HOUSES[h].name} has risen against you. ${R.hold[head].lord.name} takes back what was theirs.`); chron(s, `House ${C.HOUSES[h].name} rose in rebellion.`, true); BL.news(s, `House ${C.HOUSES[h].name} rebels.`); s.stop = s.stop || "war";
+  return true;
 };
 
 /* ================= the throne ================= */
@@ -232,9 +242,19 @@ BL.startSuccession = function (s) {
   if(!Object.keys(claims).length&&!houses.length){const c=claimsNow(s)[0];if(c&&c.house!==K.house)claims[c.house]=c;}   // v7.0.1: the war's worn them all down, but somebody still asks
   if(!Object.keys(claims).length){BL.news(s,"No claimant has raised a banner. The throne stands empty.");return;}
   const backers = {};
-  for (const h of houses) if (!claims[h]) backers[h] = pick(s, Object.keys(claims));
-  K.succ = { claims, backers, left: ri(s, 8, 14) };
+  const why = {}; for (const h of houses) if (!claims[h]) { const x = BL.sideFor(s, h, claims); backers[h] = x.c; if (x.t) why[h] = x.t; }   // v7.12.0: for a reason
+  K.succ = { claims, backers, why, left: ri(s, 8, 14) };
   BL.news(s, `War of succession: ${Object.values(claims).map(c => c.name).join(", ")} claim the throne.`);
+};
+// v7.12.0: who a house stands with, and why: a marriage, a keep they took from each other, a war, the law, or whoever's nearest
+BL.sideFor = function (s, h, claims) {
+  const R = s.realm, lost = R.lostk || [], hm = id => C.HOLDINGS[id].name.replace(/^The /, "the "), disc = s.crown.disc == null ? 40 : s.crown.disc; let best = null;
+  for (const c in claims) { const x = claims[c].house; if (!C.HOUSES[x] || x === h) continue; let v = rf(s, 0, 1), t = ""; const add = (n, w) => { v += n; if (n >= 1 && !t) t = w; };
+    if ((BL.alliesOf(s, h) || []).includes(x)) add(4, "by marriage"); if (R.aiwars.some(w => w.includes(h) && w.includes(x))) add(-4);
+    if (lost.some(l => l.h === h && l.to === x)) add(-3); for (const o in claims) if (o !== c) { const y = claims[o].house, l = lost.find(l => l.h === h && l.to === y); if (l) add(2, `against whoever took ${hm(l.id)}`); else if (R.aiwars.some(w => w.includes(h) && w.includes(y))) add(2, "against their own enemy"); }
+    if (c === "heir") { if (disc < 45) add(1.1, "for the old King's blood"); else if (disc >= 60) add(-1.2); } if (C.HOUSES[x].prov && C.HOUSES[h].prov && C.PROVINCES[C.HOUSES[x].prov].adj.includes(C.HOUSES[h].prov)) v += 0.4;
+    if (!best || v > best.v) best = { c, v, t }; }
+  return best || { c: Object.keys(claims)[0], t: "" };
 };
 BL.endSuccession = (s, win) => endSuccession(s, win);
 BL.backClaimant = function (s, c) {

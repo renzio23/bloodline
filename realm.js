@@ -341,6 +341,7 @@ function declareWar(s, h, yours, o) {
   const W = s.realm.houses[h]; if (W.war) { if (yours && W.book && W.book.how === "back") W.book.how = "hold"; return ""; }   // v5.3.0: marching ends "pull back"
   if (!BL.houseHoldings(s, h).length) return "";   // v6.0.0: nobody marches on a house that kneels, or is gone
   if (!yours && BL.bound(s, h)) return " " + BL.boundText(s, h);
+  if (!yours && o && o.k === "lure" && BL.warRoom && !BL.warRoom(s, h)) { W.op = clamp(W.op - 6, -100, 100); return ` House ${C.HOUSES[h].name} doesn't come for it this year. It's written down somewhere.`; }   // v7.12.0: never two new wars in a year
   const y = BL.blame(s, h, (o && o.k) || (yours ? "march" : "answer"), Object.assign({ yours: yours ? 1 : 0 }, o));   // v6.0.0: said out loud before the first horse is saddled
   W.war = 1; W.weary = 0; W.op = Math.min(W.op, -30);
   if (s.realm.liege === h) { s.realm.liege = null; chron(s, `Broke your oath to House ${C.HOUSES[h].name}.`, true); s.infamy += 5; }

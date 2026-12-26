@@ -570,7 +570,7 @@ BL.acclaimNeed = (s, n) => BL.royalMatch(s) ? n - 1 : n;
 const _ss = BL.startSuccession;
 BL.startSuccession = function (s) {
   _ss(s); const K = s.crown, S = K.succ;
-  if (S && K.house==="caddoc" && K.heirDead && S.claims.heir) { delete S.claims.heir; const left = Object.keys(S.claims); if (!left.length) { S.claims[K.house] = { name: C.HOUSES[K.house] ? C.HOUSES[K.house].head : "a cousin of the old king", house: K.house }; left.push(K.house); } for (const h in S.backers) if (S.backers[h] === "heir") S.backers[h] = pick(s, left); }
+  if (S && K.house==="caddoc" && K.heirDead && S.claims.heir) { delete S.claims.heir; const left = Object.keys(S.claims); if (!left.length) { S.claims[K.house] = { name: C.HOUSES[K.house] ? C.HOUSES[K.house].head : "a cousin of the old king", house: K.house }; left.push(K.house); } for (const h in S.backers) if (S.backers[h] === "heir") { const x = BL.sideFor(s, h, S.claims); S.backers[h] = x.c; if (S.why) { delete S.why[h]; if (x.t) S.why[h] = x.t; } } }
 };
 // a siege you've scouted holds out a season less
 const _ho = BL.holdoutBonus;

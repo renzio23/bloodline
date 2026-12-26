@@ -13,9 +13,14 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.11.0 is finished and waits for "push it"** (Renzio, 26 Dec 2026; level LARGE). The code is final at `54740e2`; what comes after it is notes and one test's measure (a thin key on a shield counts as arms). **7.12.0 is built on top of it, separately** (level MEDIUM): never release 7.12.0 when he says "push it" for 7.11.0.
+**7.12.0 is built on top of 7.11.0 and waits for "push it" too** (level MEDIUM, because it adds scenes and changes how often wars come). It's in this checkpoint. "Push it" for 7.11.0 means `1608114` and nothing after it.
+- **What it is:** `feuds.js` (one quarrel at a time, one person behind it), `sparks.js` (why the houses fight each other, and what reaches you), new reasons in `cause.js`, and a king's cool houses may rise after a long peace, with two seasons' warning (crown.js). New and optional in the save: `s.bb`.
+- **How often** (numbers in HANDOFF.md): tune `C.BLOOD` and `B.itch` in feuds.js; `node tools/bloodsim.js 10 100` with `LORD=1`, `POL=firm|soft`, `ROOT=dir`. Wars others start: every 6.5 years, 5.3 as a High Lord (his aim was 5 to 6). Small lords see fewer, about one in 14 years.
+- **Two wars within a year** still happens in one case: you refuse the King's summons while another war is young. That's the player's own choice, and the button says it means war.
+- **Tests:** 83 rule tests, 66 old saves, his king 20 years on, 14 lives: clean. Consistency and every story choice still running at this checkpoint.
+- **Left as it is on purpose:** a proud lord with 3,500 men can still rise against a king with 134,000. The scene shows both numbers.
 
-**Next: 7.12.0, "Bad blood, and more reasons for war"**, on top, as its own checkpoints. Feuds and sparks are built and tested; still open is how often others start a war with you (Renzio: one every 5 to 6 years).
+**7.11.0 is finished and waits for "push it"** (Renzio, 26 Dec 2026; level LARGE). The code is final at `54740e2`; what comes after it is notes and one test's measure (a thin key on a shield counts as arms). **7.12.0 is built on top of it, separately** (level MEDIUM): never release 7.12.0 when he says "push it" for 7.11.0.
 
 **7.11.0, allies who march with you.** Save schema 2; new and optional: `s.al`.
 - **The map.** The castles stood at fixed pixels while the painting is a share of the box, and the box's width comes from 100dvh: when Safari's bars moved after the map was drawn, they came apart (WebKitGTK shows it: 29 of 29 castles off on 7.10.3). Now they stand at a share of the map too (`fx`, `fy` in art-keeps.js), `keepWatch` in atlas.js measures again when the size changes, and `A.pick` reads the size as it is. Your sigil on your keeps; closer in, each lord's own arms. Test: `tests/mapsize.js` (7.10.3 fails 140 of 212).

@@ -2,6 +2,10 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.12.0 • Bad blood, and more reasons for war (built 27 Dec 2026, not released)
+Quarrels that grow, driven by one person (`feuds.js`), and more reasons for houses to fight each other and you (`sparks.js`, `cause.js`): hunger, a broken wedding, a dead ward, a murder blamed wrongly, two heirs, an untried king, a house grown too big. `B.warRoom` keeps a year between wars, `B.itch` makes people readier after a long peace. `tools/bloodsim.js` measures it.
+Numbers, the same 40 lives of 25 years on 7.10.3, 7.11.0 and 7.12.0: wars others started with you, risings included, every 9.5, 7.9 and 6.5 years (as a High Lord 7.3, 6.0 and 5.3); a feud every 12.5 years, 22% to blows (28% in 30 other lives); wars between the houses every 3.3, 3.2 and 2.3 years; in a century 25, 26 and 29 deaths in the great houses, 58, 61 and 59 lords' deaths, 0.2, 0.2 and 0.5 houses gone (0 in the other 30 lives); became king 16, 23 and 20 times.
+
 ## v7.11.0 • Allies who march with you (built 26 to 27 Dec 2026, not released)
 Castles no longer slide off the painted map when the screen changes size (`keepWatch` in atlas.js). "Ask for swords" (`allies.js`): family, friends and lesser lords can be asked to march, somebody real leads them, and they ask you too. An overnight sweep of four lives on a phone screen (`tests/sweep.js`). War numbers, 56 lives of 25 years each way: battles won 95% before and after, keeps gained in ten years 1.40 and 1.39, lost 0.76 and 0.74, friends in 15% of battles (12% before). Details and tests: `docs/shared/NOW.md`.
 

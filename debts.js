@@ -280,7 +280,7 @@ function claimsSeason(s) {
       else { r.lord.owes = { to: s.house ? s.house.name : B.heroName(s), at: s.turn }; news(s, `${r.lord.name} takes ${hm(c.id)} from ${his(c)} own kin. House ${HN(c.h)} shrugs, and accepts ${his(c)} oath.`); chron(s, `Put ${r.lord.name} in ${hm(c.id)}, quietly.`); say(s, `${r.lord.name} holds ${hm(c.id)} now, sworn to House ${HN(c.h)}. A small wrapped key arrives with no letter.`); }
     } else {
       const known = chance(s, c.term === "friend" ? 0.35 : 0.65); news(s, `A rising of kin at ${hm(c.id)} is put down.`);
-      if (known) { W.op = clamp(W.op - 22, -100, 100); if (!W.war && !(W.truce > s.turn) && !B.bound(s, c.h) && s.realm.liege !== c.h && chance(s, 0.25)) { B.blame(s, c.h, "purse", { id: c.id }); W.war = 1; W.weary = 0; s.stop = s.stop || "war"; } }
+      if (known) { W.op = clamp(W.op - 22, -100, 100); if (!W.war && !(W.truce > s.turn) && !B.bound(s, c.h) && s.realm.liege !== c.h && (!B.warRoom || B.warRoom(s, c.h)) && chance(s, 0.25)) { B.blame(s, c.h, "purse", { id: c.id }); W.war = 1; W.weary = 0; s.stop = s.stop || "war"; } }
       if (chance(s, 0.5) && s.realm.standouts && s.realm.standouts.length < 4) { const v = B.newCaptain(s, { bond: 55, skill: 5 }); v.name = c.name; v.sex = c.sex; v.ser = 1; B.carry(c, v); s.realm.standouts.push(v); say(s, `${c.name} failed at ${hm(c.id)} and rode through the night to your gate with an arrow in the saddle. A sword for your service, if you want one.${known ? ` House ${HN(c.h)} knows who paid.` : ""}`); }
       else say(s, `${c.name} died under the gate of ${hm(c.id)}.${known ? ` House ${HN(c.h)} found your gold in ${his(c)} saddlebags${W.war ? ", and has gone to war over it" : ""}.` : " Nobody has asked where the gold came from."}`);
     }

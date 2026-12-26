@@ -137,7 +137,7 @@ function familySeason(s) {
     for (const p of F.slice()) {
       if (p.dead || p.role === "away" || ageOf(s, p) < p.die || p.king || (p.role==="head" && s.crown?.house===k && !s.crown.vacant && s.title<6)) continue;
       if (s.season !== 2 || !chance(s, 0.5)) continue;
-      famDies(s, k, p);
+      BL.famDies(s, k, p);
     }
     fillHead(s, k);
     // a new child now and then for a head young enough

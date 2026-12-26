@@ -327,6 +327,7 @@ function kidMatch(s, k, o) {
   const sur = o.house ? C.HOUSES[o.house].name : o.surname;
   return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${sur}`, sex), sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
 }
+BL.kidMatch = kidMatch;
 BL.kidMatches = function (s, k) {
   if (!k || !k.alive || k.out || k.spouse || k.ward || k.betrothed || BL.kidAge(s, k) < C.WED_AGE) return [];
   const yr = Math.floor(s.turn / 4);

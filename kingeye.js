@@ -175,7 +175,7 @@ BL.keyeAct2 = function (s, t) {
   if (!(K.spy > s.turn)) opts.push("spy");
   const o = opts.length ? X.pick(s, opts) : null;
   if (o === "silver") { const h = atWar.sort((a, b) => R.houses[b].weary - R.houses[a].weary)[0]; R.houses[h].weary = Math.max(0, R.houses[h].weary - 4); say(s, `Royal silver reaches House ${HN(h)}: fresh men, fresh horses. They fight on against you with the King's blessing, if not his banner.`); K.log.unshift([s.turn, `He paid House ${HN(h)} to fight you`, 0]); }
-  if (o === "push") { const h = X.pick(s, haters), W = R.houses[h]; if (chance(s, 0.5)) { BL.blame(s, h, "push"); W.war = 1; W.weary = 0; say(s, `House ${HN(h)} declares war on you. In Kingsreach, nobody seems surprised.`); chron(s, `House ${HN(h)} went to war with you, with the King's quiet blessing.`, true); s.stop = s.stop || "war"; } else { W.op = clamp(W.op - 10, -100, 100); say(s, `A royal envoy was seen at House ${HN(h)}'s hall. They think worse of you now.`); } K.log.unshift([s.turn, `He turned House ${HN(h)} against you`, 0]); }
+  if (o === "push") { const h = X.pick(s, haters), W = R.houses[h]; if (W.pushed > s.turn - 24 && BL.warRoom(s, h) && chance(s, 0.6)) { BL.blame(s, h, "push"); W.war = 1; W.weary = 0; say(s, `House ${HN(h)} declares war on you. In Kingsreach, nobody seems surprised.`); chron(s, `House ${HN(h)} went to war with you, with the King's quiet blessing.`, true); s.stop = s.stop || "war"; } else { W.pushed = s.turn; W.op = clamp(W.op - 10, -100, 100); say(s, `A royal envoy was seen at House ${HN(h)}'s hall. They think worse of you now, and if he goes again it may come to more than that.`); } K.log.unshift([s.turn, `He turned House ${HN(h)} against you`, 0]); }
   if (o === "claim") { const f = X.pick(s, fallen); f.grudge = (f.grudge || 0) + 3; say(s, `Word comes that House ${HN(f.h)}'s claimant has been seen at Kingsreach, and left with a purse.`); K.log.unshift([s.turn, `He armed House ${HN(f.h)}'s claimant`, 0]); }
   if (o === "match") { K.noMatch = s.turn + 16; say(s, "The King lets it be known he'd frown on any great house that marries into your blood. For a few years, none will."); K.log.unshift([s.turn, "He forbade the great houses to marry your blood", 0]); }
   if (o === "spy") { K.spy = s.turn + 16; K.log.unshift([s.turn, "Someone at your court reports to Kingsreach", 0]); }
@@ -296,13 +296,18 @@ function discSeason(s) {
   // an ongoing rising: ends when its war does
   if (K.rebel) { const w = R.aiwars.find(x => x.includes(K.rebel.h) && x.includes(K.house)); if (!w) riseEnds(s); return; }
   if (K.disc < 60 || K.succ || (K.king.dies != null && K.king.dies - s.turn < 4) || !chance(s, 0.01 + (K.disc - 60) / 1000)) return;
+  BL.kingRise(s);
+}
+// v7.12.0: also for a new king nobody's afraid of (sparks.js)
+BL.kingRise = function (s) {
+  const K = s.crown, R = s.realm; if (K.rebel || K.succ || K.vacant || K.house === "you") return;
   const cands = Object.keys(C.HOUSES).filter(h => h !== K.house && R.houses[h] && BL.houseHoldings(s, h).length && !R.aiwars.some(w => w.includes(h)) && BL.houseStrength(s, h) > BL.houseStrength(s, K.house) * 0.3);
   if (!cands.length) return; const h = cands.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0];
   K.rebel = { h, at: s.turn, side: null };
   R.aiwars.push([h, K.house, ri(s, 10, 18), { k: "crown", t: `who sits in ${HD("kingsreach").name}`, by: h }]);
   news(s, `House ${HN(h)} rises against ${K.king.name}.`); chron(s, `House ${HN(h)} rose against ${K.king.name}.`, true);
   if (s.title >= 4 && s.title < 6) s.queue.push("king_rising");
-}
+};
 function riseEnds(s) {
   const K = s.crown, R = s.realm, h = K.rebel.h, side = K.rebel.side; K.rebel = null;
   const rebels = BL.houseStrength(s, h) + (side === "join" || side === "lead" ? BL.yourStrength(s) : 0), crown = BL.houseStrength(s, K.house);

@@ -43,6 +43,10 @@ const WHY = {
   lure: () => "You went behind their back to one of their lords.",
   summons: () => "You told them to kneel.",
   answer: () => "They'd had enough of being answered like that.",
+  feud: (s, h, o) => o.yours ? `It began over ${o.over || "something small"}, and you'd had enough.` : `It began over ${o.over || "something small"}, and ${o.who} never let it go.`,   // v7.12.0 (feuds.js)
+  grain: () => "They're hungry, and you aren't.",   // v7.12.0 (sparks.js)
+  murder: (s, h, o) => `You killed ${o.who}, and you've said so.`,
+  drag: (s, h, o) => `You helped House ${HN(o.who)} against them.`,
   // yours
   lost: (s, h, o) => `You want ${hm(o.id)} back. It was yours until ${o.d}.`,
   asked: (s, h, o) => `They'd told you they were coming for ${hm(o.id)}. You didn't wait.`,
@@ -53,11 +57,13 @@ const WHY = {
   lords: () => "Your own lords asked for this one.",
   empty: (s, h, o) => `The throne's empty. You've claimed it, and they're for ${o.who}.`,
   side: (s, h, o) => `You've declared for ${o.who}, and they haven't.`,
+  ashes: (s, h, o) => `They came to ${hm(o.id)} in the night, and left nobody.`,   // v7.12.0
+  ward: (s, h, o) => `${o.who} died in their care.`,
   none: (s, h, o) => o.id ? `You wanted ${hm(o.id)}. They hadn't done anything.` : "They hadn't done anything."
 };
 C.WAR_WHY = Object.keys(WHY);
 // reasons other people would call a reason
-const FAIR = ["lost", "asked", "friend", "liege", "writ", "beside", "lords", "pledge", "empty", "side"];
+const FAIR = ["lost", "asked", "friend", "liege", "writ", "beside", "lords", "pledge", "empty", "side", "feud", "ashes", "ward"];
 B.whyFair = y => !y || !y.yours || FAIR.includes(y.k);
 // what could fairly be said for marching on them today, if anything
 B.yourCause = function (s, h, id) {
@@ -75,14 +81,14 @@ B.yourCause = function (s, h, id) {
 B.blame = function (s, h, k, o) {
   const w = W(s, h); if (!w) return { t: "" }; if (w.war && w.why) return w.why; o = o || {};
   if (k === "march") o = Object.assign({}, o, B.yourCause(s, h, o.id)); else o = Object.assign({}, o, { k });
-  if (!WHY[o.k]) o.k = "answer"; const y = { k: o.k, by: o.yours ? "you" : h, at: s.turn, d: B.date(s) }; for (const f of ["id", "who", "yours"]) if (o[f]) y[f] = o[f];
+  if (!WHY[o.k]) o.k = "answer"; const y = { k: o.k, by: o.yours ? "you" : h, at: s.turn, d: B.date(s) }; for (const f of ["id", "who", "yours", "over"]) if (o[f]) y[f] = o[f];
   y.t = WHY[o.k](s, h, o); if (o.k === "push") y.hid = "crown"; w.why = y; return y;
 };
 // a war from before anyone wrote these down: say what the chronicle says, or say nobody remembers
 B.warWhy = function (s, h) { const w = W(s, h); if (!w || !w.war) return null; if (w.why) return w.why;
   const e = (s.chronicle || []).slice().reverse().find(e => new RegExp(`House ${HN(h)}\\b`).test(e.t) && /^(Went to war with|House .+ (declared war|went to war|rose in rebellion))|: at war with you|held a grudge into war/.test(e.t)); return { k: "old", t: e ? e.t.replace(/^([^.]*)$/, "$1.") : "It began before anybody here was writing things down.", at: null }; };
 B.warWant = function (s, h) { const y = B.warWhy(s, h); if (!y) return ""; if (y.yours) return "To be left alone.";
-  return y.id && mine(s, y.id) ? `${Hm(y.id)}.` : y.k === "ally" ? (W(s, y.who) && W(s, y.who).war ? `They'll go home when House ${HN(y.who)} does.` : "To go home.") : y.k === "rising" ? "Never to kneel again." : y.k === "name" ? "You, answering for it." : y.k === "throne" || y.k === "traitor" ? "Your knee, or your head." : y.k === "church" ? "What the Church wants." : ["insult", "lure", "paper", "purse", "summons", "push", "answer"].includes(y.k) ? "Something that sounds like sorry." : "Whatever they can get."; };
+  return y.id && mine(s, y.id) ? `${Hm(y.id)}.` : y.k === "ally" ? (W(s, y.who) && W(s, y.who).war ? `They'll go home when House ${HN(y.who)} does.` : "To go home.") : y.k === "rising" ? "Never to kneel again." : y.k === "name" ? "You, answering for it." : y.k === "throne" || y.k === "traitor" ? "Your knee, or your head." : y.k === "church" ? "What the Church wants." : y.k === "grain" ? "Bread." : ["insult", "lure", "paper", "purse", "summons", "push", "answer", "feud", "drag"].includes(y.k) ? "Something that sounds like sorry." : y.k === "murder" ? "You, answering for it." : "Whatever they can get."; };
 
 /* ================= what's between you ================= */
 // open quarrels, worst first: {k, id, w}. A keep taken from a family is argued about for twelve years, less once it's sworn or its lord is content
@@ -123,13 +129,13 @@ B.quarrelSeason = function (s) {
     if (Q.length) { const pull = Q.reduce((a, q) => a + q.w, 0); w.op = clamp(w.op - Math.min(2.6, 0.3 * pull * (0.7 + 0.45 * big)), -100, 100); }
     const a = z.asks[h], q = Q[0];
     if (!q) { // somebody ambitious, somebody small, and a border
-      if (a && s.turn - a.at < 24 || asked || w.op > -5 || str < 3000 || str < you * 1.9 || !chance(s, 0.012)) continue; const id = own.filter(id => id !== B.seatOf(s) && near(s, h, id))[0]; if (!id) continue;
+      if (a && s.turn - a.at < 24 || asked || w.op > 5 || str < 3000 || str < you * 1.15 || B.itch(s) < 1.3 && !chance(s, 0.4) || !chance(s, 0.026 * B.itch(s))) continue; const id = own.filter(id => id !== B.seatOf(s) && near(s, h, id))[0]; if (!id) continue;
       z.asks[h] = { at: s.turn, k: "edge", id }; z.t = s.turn; s.queue.push("quarrel_ask:" + h); asked = 1; continue; }
-    if (w.op >= -25) continue;
-    if (!a || s.turn - a.at >= 24 || (a.k !== q.k && s.turn - a.at >= 8)) { if (!asked && chance(s, 0.3)) { z.asks[h] = { at: s.turn, k: q.k, id: q.id || null }; z.t = s.turn; s.queue.push("quarrel_ask:" + h); asked = 1; } continue; }
-    if (a.ans !== "no" || s.turn - a.at < 2 || w.op >= -40) continue;
-    const pow = str + friendsOf(s, h), hope = pow >= you * 0.4;
-    if (hope) { if (str > 1500 && chance(s, 0.05 * big)) { B.blame(s, h, q.k, { id: q.id }); w.war = 1; w.weary = 0; const y = w.why; news(s, `House ${HN(h)} declares war on ${B.heroName(s)}. ${q.id ? `It wants ${hm(q.id)}.` : "It says somebody had to."}`); chron(s, `House ${HN(h)} declared war on you. ${y.t}`, true); say(s, `House ${HN(h)} has declared war on you. ${y.t} They did ask.`); s.stop = s.stop || "war"; } }
+    if (w.op >= -30 + 5 * B.itch(s)) continue;
+    if (!a || s.turn - a.at >= 24 || (a.k !== q.k && s.turn - a.at >= 8)) { if (!asked && chance(s, 0.3 * B.itch(s))) { z.asks[h] = { at: s.turn, k: q.k, id: q.id || null }; z.t = s.turn; s.queue.push("quarrel_ask:" + h); asked = 1; } continue; }
+    if (a.ans !== "no" || s.turn - a.at < 2 || w.op >= -50 + 10 * B.itch(s)) continue;
+    const pow = str + friendsOf(s, h), hope = pow >= you * 0.3;
+    if (hope) { if (str > 1500 && B.warRoom(s, h) && chance(s, 0.12 * big * B.itch(s))) { B.blame(s, h, q.k, { id: q.id }); w.war = 1; w.weary = 0; const y = w.why; news(s, `House ${HN(h)} declares war on ${B.heroName(s)}. ${q.id ? `It wants ${hm(q.id)}.` : "It says somebody had to."}`); chron(s, `House ${HN(h)} declared war on you. ${y.t}`, true); say(s, `House ${HN(h)} has declared war on you. ${y.t} They did ask.`); s.stop = s.stop || "war"; } }
     else if (!(z.bow && s.turn - z.bow[h] < 32) && chance(s, 0.12)) bow(s, h, z);
   }
 };
@@ -190,24 +196,28 @@ ev({ id: "quarrel_ask", valid: s => { const h = arg(s), a = s.realm && Z0(s).ask
       if (a.k === "edge") out.push({ t: `Let them have ${hm(id)}`, hint: "Four years' truce.", req: s2 => canGive(s2, id) || null, go: s2 => { giveBack(s2, h, id); W(s2, h).op = clamp(W(s2, h).op + 15, -100, 100); W(s2, h).truce = Math.max(W(s2, h).truce || 0, s2.turn + 16); end(s2, "gave", `You let them have ${hm(id)}.`); chron(s2, `Let House ${HN(h)} have ${hm(id)}, without a blow.`, true); return "They're very good about it. They let your people keep the dogs."; } }); }
     out.push(...gifts(s, h, a, end));
     out.push({ t: a.k === "name" ? "Tell them how it was" : "Sit down and talk it through", hint: `About ${Math.round(q * 100)}% it's left where it lies, for a year and a half (presence).`, go: s2 => { if (chance(s2, q)) { if (a.k === "back") settleG(s2, h, id); const x = W(s2, h); x.op = clamp(x.op + 12, -100, 100); x.truce = Math.max(x.truce || 0, s2.turn + 6); end(s2, "talked", "You sat down and talked."); return `It goes on past supper. At some point the map gets used to wedge the window. ${a.k === "back" ? `Nobody says you can keep ${hm(id)}. It's just that by the end nobody's asking.` : "By the end it isn't friendly, but it's a different sort of quiet."}`; } W(s2, h).op = clamp(W(s2, h).op - 4, -100, 100); end(s2, "no"); return `You talk for an hour. The envoy says everything twice, the same way, like somebody who's been told to. "I'll tell them what you said," the envoy says. It doesn't sound like much.`; } },
-      { t: a.k === "name" ? "Tell them to mind their own village" : a.k === "gold" ? `"It's my hill"` : a.k === "edge" ? `"Come and get it"` : `"It's mine now"`, hint: B.houseStrength(s, h) + friendsOf(s, h) >= B.yourStrength(s) * 0.4 ? "They may come for it. They'd have some chance." : "They can't come for it alone. They'll look for somebody who can.", go: s2 => { W(s2, h).op = clamp(W(s2, h).op - 8, -100, 100); if (a.k === "gold") W(s2, h).op = Math.min(W(s2, h).op, -42); end(s2, "no"); return a.k === "gold" ? `"Of course," says the envoy, and wraps the stone up again, and takes it home.` : a.k === "name" ? "The envoy folds the list up small, and thanks you, and puts it somewhere safe." : `"I see," says the envoy, and looks round your hall, slowly, as if there might be a question about it later.`; } });
+      { t: a.k === "name" ? "Tell them to mind their own village" : a.k === "gold" ? `"It's my hill"` : a.k === "edge" ? `"Come and get it"` : `"It's mine now"`, hint: B.houseStrength(s, h) + friendsOf(s, h) >= B.yourStrength(s) * 0.3 ? "They may come for it. They'd have some chance." : "They can't come for it alone. They'll look for somebody who can.", go: s2 => { W(s2, h).op = clamp(W(s2, h).op - 8, -100, 100); if (a.k === "gold") W(s2, h).op = Math.min(W(s2, h).op, -42); if (a.k === "edge") W(s2, h).op = Math.min(W(s2, h).op, -36); end(s2, "no"); return a.k === "gold" ? `"Of course," says the envoy, and wraps the stone up again, and takes it home.` : a.k === "name" ? "The envoy folds the list up small, and thanks you, and puts it somewhere safe." : `"I see," says the envoy, and looks round your hall, slowly, as if there might be a question about it later.`; } });
     return out; } });
 
 /* ================= enough of them ================= */
 // three keeps in four years, by a lord who gave no reason: the neighbours find each other
 const grabs = s => (s.grd ? s.grd.list : []).filter(g => g.why === "took" && !g.paid && g.house && !g.fair && mine(s, g.hold) && s.turn - g.at < 16);
 B.league = s => { const l = s.cz && s.cz.lg; return l && l.st ? l : null; };
+// v7.12.0: or by nothing you did lately: only by how much of it is yours. A keep somebody else had once, near one of them, never a seat
+const grownKeep = s => { const F = free(s), L = B.mineAll(s).filter(id => id !== B.seatOf(s) && !HD(id).seat && F.some(h => near(s, h, id)) && !canGive(s, id)); return L.find(id => C.HOUSES[hold(s, id).was]) || L.sort((a, b) => HD(b).levy - HD(a).levy)[0] || null; };
 function leagueSeason(s, z) {
   const l = z.lg;
   if (l && l.st === "war") { l.with = l.with.filter(h => W(s, h).war && W(s, h).why && W(s, h).why.k === "league"); if (!l.with.length || !mine(s, l.id)) { for (const h of l.with) quiet(s, h, 12, `${Hm(l.id)} went back, and they'd only come for that.`); if (l.with.length) say(s, `${Hm(l.id)} isn't yours any more. The houses that came for it have gone home.`); l.st = 0; } return; }
   if (l && l.st === "talk") { l.with = l.with.filter(h => eligible(s, h)); if (l.with.length < 2 || !mine(s, l.id)) { l.st = 0; say(s, "The houses that were talking have stopped. Nobody sends to tell you."); return; }
-    if (s.turn >= l.until) { l.st = "war"; for (const h of l.with) { B.blame(s, h, "league", { id: l.id }); const w = W(s, h); w.war = 1; w.weary = 0; w.op = Math.min(w.op, -40); } const T = `${list(l.with.map(h => `House ${HN(h)}`))} went to war with you together. They want ${hm(l.id)} back where it was.`; say(s, T); chron(s, T, true); news(s, `${list(l.with.map(h => `House ${HN(h)}`))} march on ${B.heroName(s)} together.`); s.stop = s.stop || "war"; } return; }
-  if (l && s.turn - l.at < 32 || queued(s, /^league_ask/)) return; const G = grabs(s); if (G.length < 3 || !chance(s, 0.2)) return;
-  const id = G[G.length - 1].hold, you = B.yourStrength(s), F = free(s).filter(h => W(s, h).op < 15 && (B.quarrels(s, h).length || B.mineAll(s).some(x => near(s, h, x)))).sort((a, b) => (B.quarrels(s, b).length ? 1 : 0) - (B.quarrels(s, a).length ? 1 : 0) || B.houseStrength(s, b) - B.houseStrength(s, a)).slice(0, 4); if (F.length < 2 || F.reduce((a, h) => a + B.houseStrength(s, h), 0) < you * 0.5) return;
-  z.lg = { at: s.turn, lead: F[0], with: F, id, until: s.turn + 3, st: "talk" }; s.queue.push("league_ask");
+    if (s.turn >= l.until && B.warRoom(s)) { l.st = "war"; for (const h of l.with) { B.blame(s, h, "league", { id: l.id }); const w = W(s, h); w.war = 1; w.weary = 0; w.op = Math.min(w.op, -40); } const T = `${list(l.with.map(h => `House ${HN(h)}`))} went to war with you together. They want ${hm(l.id)} back where it was.`; say(s, T); chron(s, T, true); news(s, `${list(l.with.map(h => `House ${HN(h)}`))} march on ${B.heroName(s)} together.`); s.stop = s.stop || "war"; } return; }
+  if (l && s.turn - l.at < 28 || queued(s, /^league_ask/) || !B.warRoom(s)) return; const G = grabs(s), top = Math.max(0, ...free(s).map(h => B.houseStrength(s, h))), many = G.length >= (B.yourStrength(s) > top * 1.5 ? 2 : 3), grown = !many && s.title < 6 && B.itch(s) >= 1.5 && B.mineAll(s).length >= 10 && B.yourStrength(s) > top * 0.7; if (!(many && chance(s, 0.2 * B.itch(s))) && !(grown && chance(s, 0.09 * B.itch(s)))) return;   // v7.12.0: sooner, once you've outgrown them all
+  const id = many ? G[G.length - 1].hold : grownKeep(s); if (!id) return; const you = B.yourStrength(s), F = free(s).filter(h => W(s, h).op < 15 && (B.quarrels(s, h).length || B.mineAll(s).some(x => near(s, h, x)))).sort((a, b) => (B.quarrels(s, b).length ? 1 : 0) - (B.quarrels(s, a).length ? 1 : 0) || B.houseStrength(s, b) - B.houseStrength(s, a)).slice(0, 4);
+  if (!many) { F.sort((a, b) => B.houseStrength(s, a) - B.houseStrength(s, b)); let n = 0; const L = F.splice(0); for (const h of L) { n += B.houseStrength(s, h); if (F.length > 1 && n > you * 1.3) break; F.push(h); } F.reverse(); if (F.reduce((a, h) => a + B.houseStrength(s, h), 0) > you * 1.6) return; }   // only as many as it takes, and never more than you could stand against
+  if (F.length < 2 || F.reduce((a, h) => a + B.houseStrength(s, h), 0) < you * 0.4) return;
+  z.lg = { at: s.turn, lead: F[0], with: F, id, until: s.turn + 3, st: "talk", ...(many ? {} : { big: 1 }) }; s.queue.push("league_ask");
 }
 ev({ id: "league_ask", valid: s => { const l = B.league(s); return !!l && l.st === "talk" && mine(s, l.id); }, title: "They've been writing to each other",
-  text: s => { const l = B.league(s), T = l.with.reduce((a, h) => a + B.houseStrength(s, h), 0), G = grabs(s); return `A carter tells you, because he thinks you know. ${list(l.with.map(h => `House ${HN(h)}`))} have had riders on the same road all month. Then a letter comes, with all their seals along the bottom, crowded, as if they hadn't left enough room. ${list(G.slice(-4).map(g => Hm(g.hold)))}, it says, in less than four years. They'd like ${hm(l.id)} to go back to House ${HN(hold(s, l.id).was && C.HOUSES[hold(s, l.id).was] ? hold(s, l.id).was : (G[G.length - 1] || { house: l.lead }).house)}. They've each got their own reasons, but that's the one they've agreed on. Together: ${fmt(T)} men. You: ${fmt(B.yourStrength(s))}.`; },
+  text: s => { const l = B.league(s), T = l.with.reduce((a, h) => a + B.houseStrength(s, h), 0), G = grabs(s); return `A carter tells you, because he thinks you know. ${list(l.with.map(h => `House ${HN(h)}`))} have had riders on the same road all month. Then a letter comes, with all their seals along the bottom, crowded, as if they hadn't left enough room. ${l.big ? `It isn't about anything you've done, it says. It's ${B.mineAll(s).length} keeps, and counting. Somebody has drawn a map, and coloured yours in, and run out of ink.` : `${list(G.slice(-4).map(g => Hm(g.hold)))}, it says, in less than four years.`} They'd like ${hm(l.id)} to go ${G.some(g => g.hold === l.id) || C.HOUSES[hold(s, l.id).was] ? "back " : ""}to House ${HN(hold(s, l.id).was && C.HOUSES[hold(s, l.id).was] ? hold(s, l.id).was : (G[G.length - 1] || { house: l.lead }).house)}. They've each got their own reasons, but that's the one they've agreed on. Together: ${fmt(T)} men. You: ${fmt(B.yourStrength(s))}.`; },
   choices: s => { const l = B.league(s); if (!l) return [{ t: "Go on", go: () => "" }]; const G = grabs(s), g = G.find(g => g.hold === l.id) || G[G.length - 1] || { house: l.lead }, to = B.houseHoldings(s, g.house).length ? g.house : l.lead, soft = l.with.slice().sort((a, b) => W(s, b).op - W(s, a).op)[0], bribe = Math.round((400 + B.houseStrength(s, soft) * 0.12) / 10) * 10;
     const calm = (s2, how, n) => { for (const h of l.with) { const w = W(s2, h); w.op = clamp(w.op + n, -100, 100); w.truce = Math.max(w.truce || 0, s2.turn + 8); w.last = { k: "league", how, on: s2.turn }; } Z(s2).lg.st = 0; };
     return [
@@ -222,7 +232,8 @@ B.warSettle = function (s, h) {
   if (id && !y.yours) { add("give", `Give them ${hm(id)}`, `It's what they came for. Four years' truce.${y.k === "league" ? " All of them go home." : ""}`, canGive(s, id)); if (y.k !== "claim" || HD(id).seat) { const g = Math.round(pay(s, id) * 1.4 / 10) * 10; if (y.k === "back") add("pay", `Pay them for ${hm(id)}`, `${fmt(g)} gold. You keep it, and they stop saying it's theirs.`, s.gold < g ? `Needs ${fmt(g)} gold.` : ""); } }
   if (y.k === "rising") add("free", `Let House ${HN(h)} go`, "They never kneel to you again. Four years' truce, and they've no reason to hate you for it.");
   if (y.k === "name") { const g = Math.round((500 + s.infamy * 15) / 10) * 10; add("answer", "Answer for it", `${fmt(g)} gold to the people it was done to. Infamy −15.`, s.gold < g ? `Needs ${fmt(g)} gold.` : ""); }
-  if (["insult", "lure", "paper", "purse", "summons", "push", "answer", "knife"].includes(y.k) && w.weary >= 2) { const g = Math.round(B.peaceCost(s, h) * 0.6); add("sorry", "Say you're sorry", `${fmt(g)} gold and 10 renown. You have to go there and say it.`, s.gold < g ? `Needs ${fmt(g)} gold.` : s.renown < 10 ? "Nobody would notice." : ""); }
+  if (y.k === "grain") { const f = Math.round((120 + B.houseStrength(s, h) * 0.02) / 10) * 10; add("feed", "Send them grain", `${fmt(f)} food. It's what they came for.`, s.food < f ? `Needs ${fmt(f)} food.` : ""); }   // v7.12.0
+  if (["insult", "lure", "paper", "purse", "summons", "push", "answer", "knife", "feud", "drag", "murder"].includes(y.k) && !y.yours && w.weary >= 2) { const g = Math.round(B.peaceCost(s, h) * 0.6); add("sorry", "Say you're sorry", `${fmt(g)} gold and 10 renown. You have to go there and say it.`, s.gold < g ? `Needs ${fmt(g)} gold.` : s.renown < 10 ? "Nobody would notice." : ""); }
   if (y.yours && y.k === "none" && !B.houseHoldings(s, h).some(x => s.siege && s.siege.target === x)) { const took = B.warBook(s, h).took.filter(x => mine(s, x)); if (!took.length && w.weary >= 1) add("wrong", "Go home, and say it was a mistake", "15 renown. No gold changes hands.", s.renown < 15 ? "Nobody would notice." : ""); }
   return out;
 };
@@ -232,6 +243,7 @@ B.settleWar = function (s, h, k) {
   if (k === "pay") { s.gold -= Math.round(pay(s, id) * 1.4 / 10) * 10; settleG(s, h, id); quiet(s, h, 12, `You paid them for ${hm(id)}.`); up(12); return `They count it twice. ${Hm(id)} is yours, and there's a paper to say so, with House ${HN(h)}'s name on it.`; }
   if (k === "free") { quiet(s, h, 16, "You let them go."); up(30); chron(s, `Let House ${HN(h)} go free.`, true); return `You send back the oath they swore you. It's only a piece of paper. ${head(s, h)} is said to have read it three times, looking for the rest.`; }
   if (k === "answer") { s.gold -= Math.round((500 + s.infamy * 15) / 10) * 10; s.infamy = Math.max(0, s.infamy - 15); quiet(s, h, 12, "You answered for what was done."); up(20); return "It's read out in the square, all of it, with you standing there. It takes longer than you'd have thought. Infamy −15."; }
+  if (k === "feed") { s.food -= Math.round((120 + B.houseStrength(s, h) * 0.02) / 10) * 10; quiet(s, h, 12, "You sent them grain."); up(25); return "The carts go through both armies with their lamps lit. By the time the last one's across, nobody on their side is standing in a line any more."; }
   if (k === "sorry") { s.gold -= Math.round(B.peaceCost(s, h) * 0.6); s.renown -= 10; quiet(s, h, 12, "You said you were sorry."); up(15); return `You practise it on the way. When you get there ${head(s, h)} says, "Well. You came, anyway," and it turns out that was most of it.`; }
   if (k === "wrong") { s.renown -= 15; quiet(s, h, 12, "You went home, and said it was a mistake."); up(10); return "You go home. You say it was a mistake. Nobody argues."; }
   return "";
@@ -284,9 +296,9 @@ B.houseWars = function (s) {
     // v7.0.0: a house with no hall left can't take one. (House Skarde died to the last child in Gullrock, and six seasons later took Sallowford)
     const out = [w[0], w[1]].find(h => !B.houseHoldings(s, h).length); if (out) { const o = out === w[0] ? w[1] : w[0]; news(s, `House ${HN(out)} has nothing left to fight for, or with. House ${HN(o)} goes home.`); return false; }
     w[2]--; const y = w[3]; if (w[2] <= 0) { const got = y && y.id && C.HOUSES[y.by] && hold(s, y.id).liege === y.by; news(s, `House ${HN(w[0])} and House ${HN(w[1])} make peace.${y && y.id ? got ? ` ${Hm(y.id)} stays with House ${HN(y.by)}.` : ` ${Hm(y.id)} is where it was.` : ""}`); return false; }
-    if (!chance(s, 0.18)) return true; const [a, b] = chance(s, 0.5) ? [w[0], w[1]] : [w[1], w[0]], L = border(a, b); if (!L.length) return true;
+    if (!chance(s, 0.18)) return true; const [a, b] = chance(s, y && y.back ? y.back === w[0] ? 0.75 : 0.25 : 0.5) ? [w[0], w[1]] : [w[1], w[0]], L = border(a, b); if (!L.length) return true;
     const aim = y && y.id && y.by === a && L.includes(y.id), id = aim ? y.id : pick(s, L), r = hold(s, id); r.liege = a; r.levy = Math.round(r.levy * 0.7); R.lostk.push({ h: b, to: a, id, at: s.turn, d: B.date(s) }); news(s, `${Hm(id)} falls to House ${HN(a)}.${aim ? " It's what they came for." : ""}`); if (aim) w[2] = Math.min(w[2], ri(s, 1, 3)); return true; });
-  if (R.aiwars.length >= 2 || !chance(s, 0.035)) return; const hs = Object.keys(C.HOUSES).filter(h => !C.HOUSES[h].crown && B.houseHoldings(s, h).length); if (hs.length < 2) return; const P = [];
+  if (R.aiwars.length >= 2 || !chance(s, 0.024)) return; const hs = Object.keys(C.HOUSES).filter(h => !C.HOUSES[h].crown && B.houseHoldings(s, h).length); if (hs.length < 2) return; const P = [];
   for (const a of hs) for (const b of hs) { if (a === b || !C.PROVINCES[C.HOUSES[a].prov].adj.includes(C.HOUSES[b].prov) || R.aiwars.some(w => w.includes(a) || w.includes(b)) || (B.alliesOf(s, a) || []).includes(b)) continue; const x = B.houseStrength(s, a) / Math.max(1, B.houseStrength(s, b)), L = border(a, b), l = R.lostk.find(l => l.h === a && l.to === b); if (!L.length || x < 0.55) continue; P.push({ a, b, id: l ? l.id : pick(s, L), l, n: (l ? 4 : 1) * clamp(x, 0.6, 1.8) }); }
   if (!P.length) return; let t = P.reduce((a, p) => a + p.n, 0) * X.rf(s, 0, 1), p = P[P.length - 1]; for (const q of P) { t -= q.n; if (t <= 0) { p = q; break; } }
   const y = { k: p.l ? "lost" : "over", id: p.id, by: p.a, t: p.l ? `${hm(p.id)}, which it lost in ${p.l.d.replace(/^./, c => c.toLowerCase())}` : pick(s, OVER)(p.id) };
