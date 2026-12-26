@@ -25,6 +25,10 @@ since: 2026-12-23T10:37Z
 - **Trying for children** says nobody's there when your wife or husband has gone home.
 - **Found on the way:** the lords' demand crashed if one of them had died since (depth.js, there in 7.10.0). Names of seven Pillars ran into each other on the mission page.
 
+- **With a Pillar riding along**, the living come first in the list: shadows and the dead go alone.
+- **Tested:** 17 phone tests; one failed (the escort, above), was mended and rerun with its neighbours. 76 rule tests, 0 failed. The 66 old saves and his king play on, 0 errors, and his king opens with nothing changed but the version. 28 random lives, 0 errors. `truthcheck` 8 lives and the 66 saves, 0 finds. All three parts of `talecheck`, clean. New: `tests/night.js`, `tools/killodds.js`.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
 **His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans.
 
 **7.10.0 is live.** Checked there: all 147 root files match, his king and an old lord's save go from 7.9.2 to 7.10.0 unchanged, both open offline.
