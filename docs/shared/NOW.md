@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.2** (`main` at `4c1921f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.1, `14ebb4f`. Save schema 2.
+**Live game: v7.10.3** (`main` at `2576f7f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.2, `4c1921f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.3 is built and tested on `development`. Wait for Renzio's "push it" for the exact commit; nothing goes to `main` before that.** Then check the live site as for 7.10.2.
+**7.10.3 is live. Start nothing until Renzio says so.** Checked on the live site: all 151 root files match the commit; his king and an old lord's save go from 7.10.2 to 7.10.3 with the compared facts the same; both open offline.
 
 **7.10.3, people whole, weapons of their own, and zealots who stay** (Renzio, 26 Dec 2026). Level MEDIUM. Save schema 2; new and optional: `arms.ds`, `arms.q: "good"`, `l.coat`, `person.zeal`. What's in it:
 - **The Starbearer's page.** `BL.legendWhole` (legends.js) gives every new legend a conscience, skill and flaw, wherever they come from (`newLegend`, `poolSeed`, `onePerson`), and fills in old saves once, by hash, never over what's there.
