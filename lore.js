@@ -116,13 +116,13 @@ function addKin(s, k, parent, role, age) {
 }
 // somebody of a great house is dead, however it happened: who has the chair now, and who's next
 function famDies(s, k, p, how) {
-  const W = s.realm.houses[k], F = W.fam, kin = !!(BL.claimIn && BL.claimIn(s, k));   // v7.10.0: somebody of yours has a place in this line
+  const W = s.realm.houses[k], F = W.fam, kin = !!(BL.claimIn && BL.claimIn(s, k)), due = kin && p.role === "head" && BL.claimDue(s, k, p);   // v7.10.0: somebody of yours has a place in this line (asked while there's still a head: a house without one is scattered)
   p.dead = 1; hist(s, k, how || `${p.name} died, aged ${ageOf(s, p)}.`);
   if (p.role === "head") {
-    const due = kin && BL.claimDue(s, k, p); if (!due && BL.houseInherits && BL.houseInherits(s, k, p)) { teachHeads(s); if (!BL.houseHoldings(s, k).length) return; }
+    if (!due && BL.houseInherits && BL.houseInherits(s, k, p)) { teachHeads(s); if (!BL.houseHoldings(s, k).length) return; }
     const heir = BL.nextKin(F.filter(q => !q.moved), p);
     if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
-      const a = ageOf(s, heir); if (a > 22 && !heir.kept) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
+      const a = ageOf(s, heir); if (a > 22 && !heir.kept && !heir.ours) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
       const rest = BL.nameHeir(s, k); if (!rest && a >= 18 && (!kin || chance(s, BL.CLAIM_CHILD))) addKin(s, k, heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
     else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); if (kin) { W.kinSeq = Math.max(W.kinSeq || 0, ...F.map(p => Number(p.id) || 0)) + 1; n.id = W.kinSeq; } F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
     teachHeads(s); if (due) BL.claimComes(s, k, due, p);

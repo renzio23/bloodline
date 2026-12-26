@@ -37,7 +37,7 @@ BL.standIn = function (s, foe, intro) {
   const who = k === "wall" ? s.court.wall.find(x => x.id === +id) : k === "cap" ? (s.companies.find(x => x.captain && x.captain.id === +id) || {}).captain : null;
   if (won) champWon(s, c.key); else if (who) who.hurt = s.turn + 3;
   return { r: won ? "won" : "lost", who: c.name, text: `You're ${["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"][s.hero.age] || s.hero.age}. ${cap(c.name)} moves you aside, quite gently, and goes instead. ${won ? `${cap(c.name)} wins.` : `${cap(c.name)} loses, and is carried in.${who ? " It'll be three seasons before that arm's any use." : ""}`}` }; };
-function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : 3.2; }
+function foeRank(t) { return t.kind === "crown" ? 4.3 : t.kind === "magic" ? 4.2 + (t.heavy ? 0.4 : 0) : t.pkind === "head" ? 3.8 : t.pkind === "lord" ? 3.5 : t.pkind === "boss" ? 2.8 : t.kind === "claim" ? 3.7 : 3.2; }
 const trialChance=(c,t)=>clamp(sigm((c.rank - foeRank(t)) * 1.1), 0.08, 0.92);
 function stakesText(t) {
   return t.stakes==="death" ? "A defeated champion dies." : "Even at yield, a defeated champion has a 15% chance of dying.";

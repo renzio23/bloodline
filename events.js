@@ -470,10 +470,10 @@ ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s)
   ] });
 ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).length >= 1, w: 1.2, valid: s => RB().sworn(s).length >= 1,
   title: "A lord asks a favour",
-  text: s => { const id = RB().sworn(s)[s.turn % RB().sworn(s).length]; s.flags.reqLord = id; return `${R(s).hold[id].lord.name} of ${HN(id)} writes: his walls need mending after a hard winter. Would his ${s.hero.sex === "f" ? "lady" : "lord"} help with a hundred gold?`; },
+  text: s => { const id = RB().sworn(s)[s.turn % RB().sworn(s).length]; s.flags.reqLord = id; const L = R(s).hold[id].lord, his = L.sex === "f" ? "her" : "his"; return `${L.name} of ${HN(id)} writes: ${his} walls need mending after a hard winter. Would ${his} ${s.hero.sex === "f" ? "lady" : "lord"} help with a hundred gold?`; },
   choices: [
     { t: "Send the gold", req: s => s.gold >= 100 ? null : "You don't have 100 gold.", go(s, h) { s.gold -= 100; const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.min(100, L.op + 12); return `${L.name} won't forget it.`; } },
-    { t: "Refuse", go(s, h) { const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.max(0, L.op - 8); return `${L.name} mends his walls himself, and grumbles.`; } }
+    { t: "Refuse", go(s, h) { const L = R(s).hold[s.flags.reqLord].lord; L.op = Math.max(0, L.op - 8); return RB().asThem(L, `${L.name} mends his walls himself, and grumbles.`); } }
   ] });
 ev({ id: "lords_quarrel", cd: 12, when: s => s.title >= 4 && RB().sworn(s).length >= 2, w: 1, valid: s => !!s.realm && RB().sworn(s).length >= 2,
   title: "Two of your lords quarrel",

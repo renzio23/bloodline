@@ -173,7 +173,7 @@ BL.spouseGift = function (s, k) {
   if (J.k === "jewel") { (p.jewels = p.jewels || []).push(s.year); chron(s, `Gave ${p.name} a great jewel.`); }
   return `${p.name} wears your gift to the next feast (−${fmt(J.cost)} gold).${effect.house ? ` House ${C.HOUSES[p.house].name} hears of it (+${effect.house}).` : ""}${J.renown ? ` +${J.renown} renown.` : ""}`;
 };
-BL.spouseSkill = s => { const p = BL.spouse(s); return p ? p.skill + (p.bond >= 60 ? 1 : 0) : 0; };
+BL.spouseSkill = s => { const p = BL.spouse(s); return p && !p.gone ? p.skill + (p.bond >= 60 ? 1 : 0) : 0; };
 // arranged matches for your lords: bind them to you and to a great house
 BL.matchCost = s => s.title >= 6 ? 200 : 100;
 BL.arrangeTargets = s => Object.keys(C.HOUSES).filter(h => houseLive(s, h) && !s.realm.houses[h].war && !C.HOUSES[h].crown);
@@ -624,16 +624,17 @@ function intrigueSeason(s) {
     if (foes.length && chance(s, 0.03 * foes.length) && !s.queue.some(q => /^assassin/.test(q))) { I.st.assassins++; const hf = pick(s, foes), wa = BL.watcher && BL.watcher(s);
       // v1.8.16: an agent watching the household may catch the knife at the gate; and sometimes the knife is for your family
       if (wa && chance(s, clamp(0.25 + wa.skill * 0.05, 0.25, 0.75))) { I.st.foiled = (I.st.foiled || 0) + 1; R.houses[hf].op -= 3; say(s, `${wa.name}, watching your household, caught a man with a knife at the kitchen door. House ${C.HOUSES[hf].name} sent him.`); }
-      else if (BL.hasFamily && BL.hasFamily(s) && chance(s, 0.35)) s.queue.push(`assassin_kin:${hf}:${BL.heir && BL.heir(s) && (!BL.spouse(s) || chance(s, 0.6)) ? "heir" : "spouse"}`);
+      else if (BL.hasFamily && BL.hasFamily(s) && chance(s, 0.35)) s.queue.push(`assassin_kin:${hf}:${BL.heir && BL.heir(s) && (!BL.spouse(s) || BL.absent(BL.spouse(s)) || chance(s, 0.6)) ? "heir" : "spouse"}`);
       else s.queue.push("assassin:" + hf); }
     // the spouse
-    const p = I.spouse;
+    const p = I.spouse && !I.spouse.gone ? I.spouse : null;   // v7.10.0: gone home, they do nothing for you and see nothing
     if (p) {
       p.bond = clamp(p.bond + (p.traits.includes("cold") ? -0.3 : 0.3), 0, 100);
       if (p.focus === "court") for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L.op < 60) L.op = clamp(L.op + 0.3 + BL.spouseSkill(s) * 0.05, 0, 100); }
       if (p.traits.includes("gentle")) lordsOp(s, 0.2);
       if (p.traits.includes("pious")) church(s, 0.4);
-      if (p.house && !p.gone && !R.houses[p.house].war) { R.houses[p.house].op = Math.max(R.houses[p.house].op, 25); R.houses[p.house].truce = Math.max(R.houses[p.house].truce || 0, s.turn + 2); }
+      const kf = p.house && BL.kinFloor ? BL.kinFloor(s, p.house) : 25;
+      if (p.house && !R.houses[p.house].war && kf != null) { R.houses[p.house].op = Math.max(R.houses[p.house].op, kf); R.houses[p.house].truce = Math.max(R.houses[p.house].truce || 0, s.turn + 2); }
       if (!p.knows && s.origin && !(s.crown && s.crown.revealed) && (s.suspicion >= 25 || BL.did(s, "train_art") || (s.night && s.night.rode)) && !s.queue.includes("spouse_suspects") && chance(s, p.traits.includes("dark") ? 0.12 : 0.05)) s.queue.push("spouse_suspects");
       if (p.knows && s.origin) s.suspicion = clamp(s.suspicion - (p.bond >= 60 ? 1 : 0), 0, 100);
     }

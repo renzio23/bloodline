@@ -63,7 +63,7 @@ BL.minor = s => s.dyn && s.dyn.regent ? s.turn < s.dyn.regent.until : s.hero.age
 BL.ageBarrier = (s, partner) => s.hero.age < C.WED_AGE || (partner && partner.age != null && partner.age < C.WED_AGE)
   ? "Both must be eighteen. A betrothal can wait for the wedding." : "";
 function fertile(s) {
-  const p = BL.spouse && BL.spouse(s); if (!p || p.dead || p.held || s.hero.lich) return false;
+  const p = BL.spouse && BL.spouse(s); if (!p || p.dead || p.held || p.gone || s.hero.lich) return false;
   const mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25);
   const father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age;
   return !BL.ageBarrier(s, p) && mother >= 16 && mother <= 44 && father <= 65;
@@ -90,7 +90,7 @@ C.CHILD_P = 0.18;   // v3.0.4 (Renzio: "All A-D"): twice as likely; with the yea
 BL.childOdds = function (s) {
   const p = BL.spouse && BL.spouse(s); if (!p || p.dead) return { p: 0, why: "" };
   const fn = p.name.split(" ")[0], mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25), father = s.hero.sex === "f" ? (p.age || 25) : s.hero.age, n = BL.kids(s).length;
-  const why = BL.ageBarrier(s, p) || (s.hero.lich ? "the dead don't father children" : p.held ? `${fn} is held captive` : mother > 44 ? `${s.hero.sex === "f" ? "you're" : fn + " is"} past having children` : mother < 16 ? "too young yet" : father > 65 ? "too old now" : n >= 7 ? "seven is the most a family has" : "");
+  const why = BL.ageBarrier(s, p) || (s.hero.lich ? "the dead don't father children" : p.held ? `${fn} is held captive` : p.gone ? `${fn} has gone home` : mother > 44 ? `${s.hero.sex === "f" ? "you're" : fn + " is"} past having children` : mother < 16 ? "too young yet" : father > 65 ? "too old now" : n >= 7 ? "seven is the most a family has" : "");
   if (why) return { p: 0, why };
   const soon = s.dyn && s.dyn.kids.some(k => s.turn - (k.born || 0) < 4 && !k.ward && !k.adopted);
   const q = C.CHILD_P * (p.bond < 20 ? 0.5 : 1) * (n >= 4 ? 0.6 : 1);

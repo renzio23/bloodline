@@ -500,7 +500,7 @@ ev({ id: "envoy_falcon", cd: 16, when: CT, title: "A gift from the river",
     { t: "Ask what they want", go(s, h) { hop(s, HX(s), -2); return "The envoy smiles thinly. \"Only your friendship, my lord.\" Which means something later."; } }
   ] });
 ev({ id: "king_summons", cd: 16, when: s => CT(s) && KING(s), title: "The king's summons",
-  text: s => `${KING(s)} summons his lords to Kingsreach for the spring court. Everyone who matters will be there; everyone who isn't will be talked about.`,
+  text: s => `${KING(s)} summons ${/^Queen /.test(KING(s)) ? "her" : "his"} lords to Kingsreach for the spring court. Everyone who matters will be there; everyone who isn't will be talked about.`,
   choices: [
     { t: "Go, and dress the part", hint: s => `${fmt(g(s, 15))} gold.`, req: pay(s => g(s, 15)), go(s, h) { hop(s, KH(s), 6); return `You're seen, and seen well. The king remembers your name. ${h.gain(s, { gold: -g(s, 15), renown: 4 })}.`; } },
     { t: "Go, plainly", go(s, h) { hop(s, KH(s), 2); return `The courtiers snigger at your boots. The king doesn't. ${h.gain(s, { renown: 1 })}.`; } },
@@ -648,8 +648,8 @@ ev({ id: "bribe_treasurer", cd: 24, when: s => CT(s) && seat(s, "treasurer"), ti
     { t: "Keep the purse", go(s, h) { sop(s, "treasurer", -6); return `${h.gain(s, { gold: g(s, 5) })}. Your treasurer looks at you strangely.`; } }
   ] });
 ev({ id: "lords_dispute", cd: 16, when: s => CT(s) && sworn(s).length >= 2, title: "A mill on the boundary",
-  text: s => SL(s) === SL(s, 1) ? `${LORD(s, SL(s)).name} wants a mill on a stream his neighbour waters cattle from.` : `${LORD(s, SL(s)).name} and ${LORD(s, SL(s, 1)).name} both claim a mill on the stream between their lands. They ask you to judge.`,
-  choices: s => SL(s) === SL(s, 1) ? [{ t: "Let him build", go(s2) { lop(s2, SL(s2), 4); return "He builds."; } }, { t: "Forbid it", go(s2) { lop(s2, SL(s2), -4); return "He grumbles."; } }] : [
+  text: s => SL(s) === SL(s, 1) ? `${LORD(s, SL(s)).name} wants a mill on a stream ${LORD(s, SL(s)).sex === "f" ? "her" : "his"} neighbour waters cattle from.` : `${LORD(s, SL(s)).name} and ${LORD(s, SL(s, 1)).name} both claim a mill on the stream between their lands. They ask you to judge.`,
+  choices: s => SL(s) === SL(s, 1) ? [{ t: BL.asThem(LORD(s, SL(s)), "Let him build"), go(s2) { lop(s2, SL(s2), 4); return BL.asThem(LORD(s2, SL(s2)), "He builds."); } }, { t: "Forbid it", go(s2) { lop(s2, SL(s2), -4); return BL.asThem(LORD(s2, SL(s2)), "He grumbles."); } }] : [
     { t: s => `For ${LORD(s, SL(s)).name}`, go(s, h) { lop(s, SL(s), 7); lop(s, SL(s, 1), -7); return "One lord thanks you. The other counts the insult."; } },
     { t: s => `For ${LORD(s, SL(s, 1)).name}`, go(s, h) { lop(s, SL(s, 1), 7); lop(s, SL(s), -7); return "One lord thanks you. The other counts the insult."; } },
     { t: "Take the mill yourself", go(s, h) { lop(s, SL(s), -4); lop(s, SL(s, 1), -4); return `${h.gain(s, { gold: g(s, 4) })}. They agree on one thing now: you.`; } }
@@ -1217,7 +1217,7 @@ ev({ id: "faction_dinner", cd: 24, when: s => DP(s) && (s.dep.factions || []).le
   text: s => `Your lords met for dinner last week at ${hm(s.dep.factions[0].leader)}. You weren't invited. ${who(s, "spymaster", "Your spymaster has", "Somebody's cook has sent you")} a list of the toasts.`,
   choices: [
     { t: "Turn up uninvited next time", hint: "Presence.", go(s, h) { if (h.chance(s, 0.3 + st(s, "presence") * 0.03)) { const F = s.dep.factions[0]; for (const id of F.members) lop(s, id, 4); return "You walk in, sit down, and pour. By the end of the night they're toasting you."; } return "The silence when you walk in is the loudest thing you've ever heard."; } },
-    { t: "Invite the weakest one to your own table", go(s, h) { const F = s.dep.factions[0]; const id = F.members[F.members.length - 1]; lop(s, id, 10); return `${LORD(s, id) ? LORD(s, id).name : "He"} comes, and eats, and wonders which side he's on.`; } },
+    { t: "Invite the weakest one to your own table", go(s, h) { const F = s.dep.factions[0]; const id = F.members[F.members.length - 1]; lop(s, id, 10); return `${LORD(s, id) ? LORD(s, id).name : "He"} comes, and eats, and wonders which side ${LORD(s, id) && LORD(s, id).sex === "f" ? "she" : "he"}'s on.`; } },
     { t: "Ignore it", go: () => "Lords will dine." }
   ] });
 ev({ id: "war_widows", cd: 16, when: s => T(s) >= 4 && s.realm && BL.atWar(s).length, title: "The widows' petition",

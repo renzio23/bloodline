@@ -78,7 +78,7 @@ B.houseLine = function (s, h, head) {
 };
 const can = (s, h) => great(s, h) && (B.houseStand(s, h) === "free" || B.houseStand(s, h) === "sworn");
 // your place in it: { i (0 is next), x (who), line }, or null
-B.claimIn = function (s, h) { if (!s.realm || !can(s, h) || !fam(s, h).some(p => p.ours && !p.ceded)) return null; const line = B.houseLine(s, h), i = line.findIndex(x => x.ours); return i < 0 ? null : { h, i, x: line[i], line }; };
+B.claimIn = function (s, h) { const z = Z0(s).h[h]; if (!s.realm || !can(s, h) || z && (z.got || z.friend || z.struck) || !fam(s, h).some(p => p.ours && !p.ceded)) return null; const line = B.houseLine(s, h), i = line.findIndex(x => x.ours); return i < 0 ? null : { h, i, x: line[i], line }; };
 B.claims = s => !s.realm ? [] : Object.keys(C.HOUSES).map(h => B.claimIn(s, h)).filter(Boolean).sort((a, b) => a.i - b.i);
 const NTH = ["next", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"], sp = p => p.sex === "f" ? "wife" : "husband";
 B.linePlace = i => i === 0 ? "next in line" : `${NTH[i] || `${i + 1}th`} in line`;
@@ -177,7 +177,7 @@ B.claimPromise = function (s, h, uid, kid) { const p = at(s, h, uid), k = p && B
    Anybody grown who stands between you and it, and whoever has it now once you're next. They're a great house: it's harder than a lord in his keep,
    and harder every time, because they can count too */
 const HARD = { heir: 0.14, child: 0.1, head: 0.2 };
-B.claimMarks = function (s, h) { const c = B.claimIn(s, h); if (!c) return []; const L = c.line.slice(0, c.i).map(x => x.p).filter(Boolean), hd = B.houseHeadP(s, h); if (c.i === 0 && hd && !hd.dead) L.push(hd); return L.filter(p => p.role !== "away" && age(s, p) >= C.WED_AGE && !B.atTable(s, p) && !(p.fate && p.fate !== "free") && !(p.role === "head" && B.headHeld(s, h))); };
+B.claimMarks = function (s, h) { const c = B.claimIn(s, h); if (!c) return []; const L = c.line.slice(0, c.i).map(x => x.p).filter(Boolean), hd = B.houseHeadP(s, h); if (c.i === 0 && hd && !hd.dead) L.push(hd); return L.filter(p => p.role !== "away" && !p.ours && age(s, p) >= C.WED_AGE && !B.atTable(s, p) && !(p.fate && p.fate !== "free") && !(p.role === "head" && B.headHeld(s, h))); };
 const nameOf = (s, h, p) => p.role === "head" ? `${titled(p)}, head of House ${HN(h)}` : `${p.name}, ${B.houseRel(s, h, p)} of ${titled(B.houseHeadP(s, h) || p)}`;
 const _mt = B.missionTargets; B.missionTargets = function (s, type) { const L = _mt.apply(this, arguments); if (type !== "assassinate" || !s.realm || s.title < 4) return L; for (const h of Object.keys(C.HOUSES)) for (const p of B.claimMarks(s, h)) L.push({ key: `k:${h}:${B.uid(p)}`, name: nameOf(s, h, p), house: h, hard: clamp((HARD[p.role] || HARD.child) + (rec0(s, h).guard || 0) - ((s.claim && s.claim.she && s.claim.she.h === h && s.claim.she.help) ? 0.12 : 0), 0, 0.6), kin: 1 }); return L; };
 const isK = m => String(m && m.key || m).startsWith("k:");
