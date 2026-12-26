@@ -13,13 +13,21 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.0 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.9.2 to 7.10.0 with the hero, lands, lords, family, companies, council and Chronicle the same; both open offline.
+**7.10.1 is built on `development`. Renzio decides: "push it", or more to change. Start nothing else.**
 
-**The next small update, when he asks** (his words, 26 Dec):
-1. In `saves/v1.5.0-1`, House Aurel has two living Joscelin Aurels, both 28, one the heir and one a child. It was there before 7.10.0, but the new Line page would show both. If they're the same person, merge them safely. If they're twins, give one another name. Check for others. (Never edit the fixture itself: mend it as it opens.)
-2. When his wife has gone home, "Trying for children" still says On. Make it make sense.
+**7.10.1, someone in the night** (Renzio, 26 Dec 2026). Level MEDIUM: it changes the odds of killing. Save schema 2; new and optional: `s.intr.ward`. What's in it:
+- **The dead as killers** (`shadows.js`): one table, `C.DEAD_KILL`, and `deadKill` for every killing (heir, lord, King). Living agents are unchanged. `masterOdds` keeps the old numbers for the Envoy's master's own errands, so nobody's lords are in more danger.
+- **The price:** +10 suspicion a kill, `BL.wardDoors` (blessed doors: 25 points worse for the dead only, eight years), −12 with the house instead of −5, `B.askedOdds` (a house that has lost two counts; if only frost did it, only once suspicion is 25 or more, and then the more the likelier), and a husband or wife who knows works it out sooner. **Tune the price here, never the odds against him.**
+- **Errands keep `m.odds`**, the chance they left with (intrigue.js `resolveMission`).
+- **The button and the list** (`ui-realm.js` sheetClaimKin, `ui-court.js` nightList): best quiet and best loud chance, who can go and what they cost, a page of warning before somebody loud, the dead who are out or resting in grey with why (`BL.deadNotNow`).
+- **`BL.keyHouse`** answers for every kind of target now; shadows and the dead had two copies of it that missed `k:`, `siege:` and `b:`.
+- **Two of a name** (`B.twinNames`, claim.js, as a save opens): the two Joscelin Aurels have different lifespans, so they're two people. The one nobody has had anything to do with gets another first name. 13 like that in the 66 old saves, none in his king's. Sixteen years or more apart, or mother and child: left alone.
+- **Trying for children** says nobody's there when your wife or husband has gone home.
+- **Found on the way:** the lords' demand crashed if one of them had died since (depth.js, there in 7.10.0). Names of seven Pillars ran into each other on the mission page.
 
-**His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans; killing up the line stays as it is until he has played it.
+**His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans.
+
+**7.10.0 is live.** Checked there: all 147 root files match, his king and an old lord's save go from 7.9.2 to 7.10.0 unchanged, both open offline.
 
 **7.10.0, a claim by blood** (Renzio, 26 Dec 2026). Level MEDIUM: marriages, great houses' families and missions. Save schema 2; `s.claim`, `uid`, `ours`, `far`, `ceded` and the like are optional. What's in it:
 - **The line** (`claim.js`): `B.claimSync(s)` puts whoever married you or yours on their own house's page (`W.fam`, role `away`, `ours`), where their `rel` says. `B.houseLine(s, h)` writes out the game's own order (`BL.nextKin`), your children after their mother or father. `B.claimIn(s, h)` is your place, `B.claims(s)` all of them. Safe to run twice, changes no name or age.
