@@ -23,6 +23,15 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.10 A claim by blood (7.10.0, built 26 Dec 2026, waiting for "push it")
+- [x] Husbands and wives from great houses are on their own house's page, old marriages too; the line under the house's page; matches are real members, eighteen or older (`claim.js`)
+- [x] Ways up: waiting, asking, a guardianship or a promise for a child, killing (harder and dearer each time)
+- [x] What killing costs: the house, somebody counting, proof, a price, a trial or a war; and what your own husband or wife does (`claimtales.js`)
+- [x] The day the seat comes: three choices, each lord answers for himself, somebody passed over remembers; both bloods on shield, tree and page
+- [x] Houses inherit from each other, rarely
+- [x] The small list: ladies aren't "he"; land and castles from a person's page; a claim on a keep's page; a match from a sworn lord's page
+- [x] Long lives measured against war (`tools/claimsim.js`)
+
 ## 7.9.2 Every way to win a lord, and castles you can find (live since 26 Dec 2026)
 - [x] "Win Lord X over": one page with every way that works on him now, its chance, cost and time, from his keep, his row on the Realm page and the lords' list (`win.js`, `sheetWin`)
 - [x] Actions that were missing from the page of the person or place they're about; the unclear ones listed in `NOW.md`

@@ -2,6 +2,15 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.10.0 • A claim by blood (built 26 Dec 2026, waiting for "push it")
+Renzio married a daughter of a great house and wanted it to lead somewhere.
+- **The line:** whoever you or yours marry keeps their place on their own house's page. The Line tab says who's in front. Old marriages go where their own words put them.
+- **Ways up:** wait, ask, be kind to a child in front, or kill. Deaths are counted, by the house and at home.
+- **The seat:** take it in their name, name a grown child, or let it go for friendship. Each lord decides for himself. Somebody passed over may come back.
+- **Both bloods** on the shield, the tree and a life's page. Houses inherit from each other now and then.
+- **Numbers** (20 lives of 60 years each way, a bot that starts as a lord): waiting brought a seat for 4 claims of 51, asking 5 of 50, killing 26 of 53. Half of the killer's took more than 12 to 20 years; it was accused 66 times and struck from the line 19. The same lives took about ten great seats a century other ways, and a war for one lasted a season to a year and a half.
+- **The small list:** ladies aren't "he" any more; land or a castle from a person's own page; your claim on a keep's page; a match from a sworn lord's page.
+
 ## v7.9.2 • Every way to win a lord, and castles you can find (live since 26 Dec 2026)
 Renzio only saw March, Send a lord, Turn and Ward on a keep's page, and couldn't find the castles on the realm map.
 - **"Win Lord X over":** one short page with every way that works on that lord now, with chance, cost and time. Back returns to it. The old places stay.

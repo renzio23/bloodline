@@ -15,16 +15,16 @@ assert.match(B.gain(s, {necro:44}), /61 necromancy/);
 assert.equal(s.hero.necro - xp,61);
 for (const sex of ["f","m"]) {
   s.hero.sex = sex;
-  for (const age of [4,9,15,16]) {
+  for (const age of [4,9,15,16,17,18]) {   // v7.10.0 (Renzio): nobody marries before eighteen
     s.hero.age = age;
     s.dyn = {kids:[], regent:{until:64}};
     s.turn = age===15 ? 63 : age*4;
     const m = {name:"A", age:23, bond:50, id:12, royal:true};
     s.intr = {spouse:m};
-    assert.equal(B.childOdds(s).p>0, age===16);
-    m.age=15;
+    assert.equal(B.childOdds(s).p>0, age===18);
+    m.age=17;
     assert.equal(B.childOdds(s).p,0);
-    if(age<16) {
+    if(age<18) {
       s.intr = {matches:[m]}; m.age=24;
       assert.equal(B.matchInfo(s,m).ok,false);
       B.marry(s,m.id);

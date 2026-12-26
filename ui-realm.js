@@ -160,7 +160,7 @@ function sheetKeep(s) {
   if (s.title >= 4 && T && onL) acts.push(`<p class="small" style="margin:4px 0;color:var(--ok)">${esc(onL.name)} is already marching on it for you.</p>`);
   else if (s.title >= 4 && T && !sieged && s.siege) acts.push(`<button class="btn" disabled><b>March on ${esc(HNm(id))}</b><span>Your army is at the siege of ${esc(HNm(s.siege.target))}. Take it or lift it first, or send a lord.</span></button>`);
   else if (s.title >= 4 && T && !sieged) acts.push(`<button class="btn" data-a="waropen" data-id="${id}"><b>March on ${esc(HNm(id))}</b><span>Takes your season. ~${fmt(D.field)} would ride out to meet you, then a siege.</span></button>`);
-  if (s.title >= 4 && T && BL.sworn(s).length) acts.push(`<button class="btn" data-a="sendopen" data-target="holding:${id}"><b>Send a lord against it</b><span>Your lords ride with their own levies. Doesn't use your season.</span></button>`);
+  if (s.title >= 4 && T && BL.sworn(s).length) acts.push(`<button class="btn" data-a="sendopen" data-target="holding:${id}"><b>Send a lord against it</b><span>With their own levies. It isn't your season.</span></button>`);
   if (BL.canWin(s, id)) acts.push(winBtn(s, id));   // v7.9.2: every way to have him yours without a siege, on one page
   if (BL.nightOpen(s) && !mine && BL.nightTargets(s, "haunt").includes(id)) acts.push(`<button class="btn hollow" data-a="nightopen" data-id="${id}"><b>A night visit</b><span>Haunt, rob or terrorise it${r.haunt ? ` (haunted ${r.haunt} of 3)` : ""}.</span></button>`);
   if (s.title >= 4 && L && BL.canAskWard) { const why = BL.canAskWard(s, id), W = BL.wardSource(s, id);   // v2.8.14 (Renzio): ask a house or a lord for a ward
@@ -181,7 +181,7 @@ function sheetKeep(s) {
   if (!mine && !fallen && s.title >= 4) { const cl = (s.debts ? s.debts.claims : []).find(c => c.id === id), t = !cl && !(s.debts && s.debts.claims.length) && !BL.claimWhy(s) && BL.claimTargets(s).find(c => c.id === id), bl = H.seat && C.HOUSES[r.liege] && C.HOUSES[r.liege].seat === id && BL.claimIn(s, r.liege);   // v7.10.0 (Renzio): what you've a claim to, on its own page
     if (bl) acts.unshift(`<button class="btn" data-a="lore" data-h="${r.liege}" data-tab="line"><b>Your claim by blood</b><span>${esc(BL.claimSay(s, r.liege))}</span></button>`);
     if (cl) acts.push(`<p class="small" style="margin:4px 0;color:var(--ok)">${esc(cl.name)} is gathering friends to take it, with your gold. ${cl.ripe > s.turn ? `About ${plural(cl.ripe - s.turn, "season")}.` : "Any day now."}</p>`);
-    if (t) acts.push(`<button class="btn" data-a="claimopen" data-id="${id}"><b>Back ${esc(BL.given(t.name))}'s claim to it</b><span>${esc(cap1(t.rel))}. ${fmt(t.cost)} gold.</span></button>`); }
+    if (t) { const at = re => acts.findIndex(x => re.test(x) && !/ disabled/.test(x)), w = Math.max(at(/data-a="askward"/), at(/data-a="nightopen"/)), b = `<button class="btn" data-a="claimopen" data-id="${id}"><b>Back ${esc(BL.given(t.name))}'s claim to it</b><span>${fmt(t.cost)} gold.</span></button>`; if (w < 0) acts.push(b); else acts[w] = `<div class="grid2 keep2">${acts[w]}${b}</div>`; } }
   if (!mine && !fallen) { const q = quietWork(s, "keep", t => t.key === "x:" + id, ["turn"]); if (q) acts.push(q); }
   const pair = [];
   if (mine && L && !fallen && s.court) { const pv = H.prov, w = BL.wardenOf(s, pv);   // v7.9.2: was only on his row at Court
