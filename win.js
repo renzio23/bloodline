@@ -32,7 +32,7 @@ B.winWays = function (s, id) {
   { const key = L ? "l:" + id : "h:" + h, note = (s.debts ? s.debts.notes : []).find(n => n.key === key || n.keep === id);
     if (note) { if (note.keep) add("debt", `${note.key === key ? cap(he) : note.who} owes you ${fmt(note.owed)} gold`, note.keep === id ? `${L ? "This keep" : "A keep"} is the pledge. ${note.due > s.turn ? `Due in ${pl(note.due - s.turn, "season")}.` : "It's due."}` : `${C.HOLDINGS[note.keep].name} is the pledge.`, "", { a: "debtopen", id: note.id }); }
     else { const n = B.borrowers(s).find(b => b.key === key), S = n && B.debtSecs(s, n).find(o => o.k === "keep"); if (S) { const o = B.debtOdds(s, { key, owed: S.owed, sec: "keep", maker: s.hero.name });
-      add("lend", L ? `Lend ${him} gold, the keep as pledge` : `Lend ${him} gold, ${C.HOLDINGS[S.keep].name} as pledge`, `${fmt(n.ask)} gold, two years. If ${he} can't pay, ${L ? `${he} kneels` : "it's yours"}. ${B.debtWord(o)}.`, B.lendWhy(s, n), { a: "debtask", k: key }); } } }
+      add("lend", L ? `Lend ${him} gold, the keep as pledge` : `Lend ${him} gold, ${C.HOLDINGS[S.keep].name} as pledge`, `${fmt(n.ask)} gold, two years. Unpaid, ${L ? `${he} kneels` : "it's yours"}. ${B.debtWord(o)}.`, B.lendWhy(s, n), { a: "debtask", k: key }); } } }
   // 5. the Mind, for somebody who has it
   if (rk >= 0) { if (L && far) shut.push("the Mind");
     else if (L) { const T = B.mindTargets(s).find(t => t.key === "foe:" + id), D = T && T.dom, m = D && (D.ready ? 3 : D.next), c = D && B.mindCost(s, m), left = D && D.need - D.n;
