@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.0 is built; its last tests are running. When they pass, report to Renzio and wait for Renzio's "push it" for its exact commit.** Then release it like 7.9.2: `main` gets that commit and nothing after it; check every root file on the live site, his king and an old save, and that both open offline.
+**7.10.0 is built and tested. Wait for Renzio's "push it" for its exact commit.** Then release it like 7.9.2: `main` gets that commit and nothing after it; check every root file on the live site, his king and an old save, and that both open offline.
 
 **7.10.0, a claim by blood** (Renzio, 26 Dec 2026). Level MEDIUM: marriages, great houses' families and missions. Save schema 2; `s.claim`, `uid`, `ours`, `far`, `ceded` and the like are optional. What's in it:
 - **The line** (`claim.js`): `B.claimSync(s)` puts whoever married you or yours on their own house's page (`W.fam`, role `away`, `ours`), where their `rel` says. `B.houseLine(s, h)` writes out the game's own order (`BL.nextKin`), your children after their mother or father. `B.claimIn(s, h)` is your place, `B.claims(s)` all of them. Safe to run twice, changes no name or age.
@@ -21,12 +21,12 @@ since: 2026-12-23T10:37Z
 - **Ways up:** `claimAsk`/`claimPay` (settled once by who they are), `claimGuard`/`claimPromise` for a child, `k:<house>:<uid>` targets for assassins.
 - **What it leaves:** `s.claim.h[h]` = deaths that helped, by shadow, guard, proof. Scenes in `claimtales.js`: `claim_she`, `claim_news`, `claim_proof`, `claim_seat`, `claim_rival`. Don't tell Renzio what a spouse may do.
 - **The seat:** `claimTake`, `claimGive`; lords answer by `seatSwearOdds`; a passed-over relative goes in `s.claim.riv`.
-- **Houses inherit from each other** (`B.houseInherits`, asked by `famDies`): about once in five hundred years of a realm still in one piece.
+- **Houses inherit from each other** (`B.houseInherits`, asked by `famDies`): seven times in about 3,600 years of bot lives.
 - **Pages:** the Line tab and `sheetClaimKin` (ui-realm.js), the marriage card, `sheetLandFor` (ui-court.js), both arms on tree, life page and lists. New moment kind `seat`.
 - **The small list:** done. By today's rules a captain or Pillar can be given land but never a castellan's post (lieutenants and veterans can have both), so their page offers land only.
 - **Found on the way:** the audience wasn't the only place calling ladies "he": a bannerman's letter, a land story, the Mind, unseating and three more.
 - **Long lives** (`tools/claimsim.js`, 20 lives of 60 years each): waiting 4 seats from 51 claims, asking 5 of 50, killing 26 of 53 (half took over 12 and over 20 years in the two runs, 66 accusations, 19 struck). Great seats any other way: about ten a century, a war for one a season to a year and a half.
-- **Tested so far:** 34 phone tests (two failed and were mended: a match before eighteen, a keep page too long), rule tests, long lives. **Still running:** page lengths again, all rule tests, the 66 old saves and his king, 15 lives, `truthcheck`, `blindcheck`, one part of `talecheck`.
+- **Tested:** 34 phone tests (every page and map this touches); two failed and were mended (a match before eighteen, a keep page too long) and rerun with their neighbours. 75 rule tests, 0 failed. The 66 old saves and his king play on, 0 errors; opening them changes the version, numbers people, puts whoever married in on their own house's page, and takes away offered matches under eighteen. 30 random lives (14 as lords), 0 errors. `truthcheck` 8 lives and the 66 saves, 0 finds. One part of `talecheck`, clean. New: `tests/claim.js`, `tests/ladies.js`, `tests/claimpages.js`, `tools/claimsim.js`.
 - **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.9.2 is live.** Checked there: all 145 root files match the commit, his king and an old save go from 7.9.1 to 7.9.2 with nothing changed, and both open offline.
