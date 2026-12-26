@@ -13,7 +13,7 @@ B.armsShape = kind => { const k = String(kind || "").toLowerCase(); return /dagg
 C.LEGEND_PARTS = { long: [6, 14, 14, 10], arming: [6, 14, 14, 10], bastard: [6, 14, 14, 10], great: [6, 14, 14, 10], falchion: [5, 14, 14, 10], axe: [6, 5, 5, 8], greataxe: [6, 5, 5, 8], hammer: [5, 1, 5, 8], star: [5, 1, 5, 8], spear: [6, 5, 6, 8], lance: [4, 3, 5, 8] };
 // the ones drawn by hand: whose, and the shape it has to be
 const HAND = [["saltwife", l => l.key === "widow", "long"], ["lastlight", l => l.key === "starcrest", "great"], ["widowmaker", l => l.key === "ox", "greataxe"], ["vigil", l => l.key === "needle", "bastard"], ["riverwind", l => l.key === "lance", "lance"], ["goldtongue", l => l.key === "gilded", "long"], ["palemercy", l => l.key === "pale", "bastard"], ["longvigil", l => l.key === "oldshield", "arming"], ["talon", l => l.key === "hawk", "arming"], ["hedgeborn", l => l.key === "tall", "long"],
-  ["redspear", l => l.epithet === "the Red Spear" && /Goldenfield/.test(l.deed || ""), "spear"], ["longshadow", l => l.epithet === "the Long Shadow" && /beyond the Teeth/.test(l.deed || ""), "spear"], ["unbroken", l => !!l.lc, "arming"]];
+  ["redspear", l => l.epithet === "the Red Spear" && /Goldenfield/.test(l.deed || "") || l.epithet === "the Red Lance" && /Harrowgate/.test(l.deed || ""), "spear lance"], ["longshadow", l => l.epithet === "the Long Shadow" && /beyond the Teeth/.test(l.deed || ""), "spear"], ["unbroken", l => !!l.lc, "arming"]];
 C.LEGEND_HAND = HAND.map(h => h[0]).concat("starbearer");
 const hash = t => { let h = 2166136261; for (const ch of String(t)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }, mix = (h, n) => { h = Math.imul(h ^ (n + 1) * 0x9e3779b1, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ h >>> 16) >>> 0; };
 const kin = { long: "sword", arming: "sword", bastard: "sword", great: "sword", falchion: "sword", axe: "axe", greataxe: "axe" }, fam = k => kin[k] || k, read = d => { const [k, p] = String(d).split(":"); return p && p.includes(".") ? { k, p: p.split(".").map(Number) } : null; };
@@ -22,13 +22,13 @@ B.designGap = (a, b) => { const x = read(a), y = read(b); if (!x || !y) return a
 // what everybody else alive and known is carrying
 const taken = (s, l, w) => { const T = new Set(), mine = p => p === l || p === w || p.uid != null && (p.uid === l.uid || w && p.uid === w.uid), add = p => { if (p && !mine(p) && p.arms && p.arms.ds) T.add(p.arms.ds); }; for (const o of s.legends || []) if (o.alive && o.at !== "hero") add(o); const K = s.court; if (K) (K.wall || []).concat(K.wallC || []).forEach(p => { if (p.poolId == null || p.poolId !== l.id) add(p); }); for (const c of s.companies || []) add(c.captain); return T; };
 B.designFor = function (s, l, w) {
-  const k = B.armsShape(l.arms.kind), T = taken(s, l, w), h = HAND.find(h => h[1](l) && h[2] === k); if (h && !T.has(h[0])) return h[0];
+  const k = B.armsShape(l.arms.kind), T = taken(s, l, w), h = HAND.find(h => h[1](l) && h[2].split(" ").includes(k)); if (h && !T.has(h[0])) return h[0];
   if (l.epithet === "the Starbearer" && fam(k) === "sword" && ![...T].some(d => d.startsWith("starbearer"))) return "starbearer:" + k;
   const N = C.LEGEND_PARTS[k]; if (!N) return ""; const z = hash("design:" + B.nameKey(l) + (l.arms.name || "")); let best = "", far = -1;
   for (let i = 0; i < 80 && far < 11; i++) { const d = `${k}:${N.map((n, j) => mix(z, i * 7 + j) % n).join(".")}`, q = Math.min(11, ...[...T].map(t => B.designGap(d, t))); if (q > far) { far = q; best = d; } }
   return best;
 };
-const fits = a => { if (!a.ds) return false; const k = B.armsShape(a.kind), h = HAND.find(h => h[0] === a.ds); return h ? h[2] === k : a.ds.split(":")[1] === k || a.ds.startsWith(k + ":"); };
+const fits = a => { if (!a.ds) return false; const k = B.armsShape(a.kind), h = HAND.find(h => h[0] === a.ds); return h ? h[2].split(" ").includes(k) : a.ds.split(":")[1] === k || a.ds.startsWith(k + ":"); };
 const _lk = B.legendKit; B.legendKit = function (s, l, w) {
   const r = _lk.apply(this, arguments); if (!l || l.at === "hero" || !l.arms) return r; const a = l.arms; let put = 0;
   if (a.q === "common") { let n = B.armsCalled({ name: B.nameKey(l) }); if (B.bladeCalled(s, n)) n = B.armsNamed(n, x => B.bladeCalled(s, x)); l.arms = { ...a, name: a.name || n, q: "good" }; put = 1; }
