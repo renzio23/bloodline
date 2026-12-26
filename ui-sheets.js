@@ -350,6 +350,7 @@ function renderSheet(name) {
   else if (name === "council") h = sheetCouncil(s);
   else if (name === "cand") h = candFile(s);
   else if (name === "lore") h = loreSheet(s);
+  else if (name === "win") h = sheetWin(s);   // v7.9.2
   else if (name === "debts") h = debtSheet(s) + close;
   else if (name === "debt") h = debtPage(s);
   else if (name === "great") h = greatSheet(s);

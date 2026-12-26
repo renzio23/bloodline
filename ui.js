@@ -1143,9 +1143,10 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
+    case "close": for (const [a, b] of [["win", "winBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
+      if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
-      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "look") { const b = V.lookBack; V.lookBack = V.lookSel = V.lookFor = null; if (b) { V.sheet = b; rerender(); return; } } if ((V.sheet === "sword" || V.sheet === "worn") && V.swordBack) { V.sheet = V.swordBack; V.swordBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && !(V.mis && V.mis.type)) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
+      if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "look") { const b = V.lookBack; V.lookBack = V.lookSel = V.lookFor = null; if (b) { V.sheet = b; rerender(); return; } } if ((V.sheet === "sword" || V.sheet === "worn") && V.swordBack) { V.sheet = V.swordBack; V.swordBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && (V.misHere || !(V.mis && V.mis.type))) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
     case "trainno": V.sheet = V.trainBack || null; V.trainAsk = null; rerender(); return;
     case "pillar": if (V.sheet && V.sheet !== "pillar") { V.pilBack = V.sheet; V.pilBackY = $("#sheet").scrollTop; } V.pid = +d.id; V.sheet = "pillar"; rerender(); return;
     case "goto": V.sheet = null; V.tab = d.t; V.sec = V.sec || {}; V.sec[d.t] = d.v; render(); window.scrollTo(0, 0); return;   // v2.7.12: from Find anyone
@@ -1154,7 +1155,10 @@ function handle(a, d, el) {
     case "legtab": V.ptab = V.ptab || {}; V.ptab.wall = "leg"; V.sheet = "wall"; rerender(); return;   // v3.2.9
     case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
     case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;
-    case "lore": V.loreHouse = d.h; V.sheet = "lore"; rerender(); return;
+    case "lore": V.loreHouse = d.h; V.loreBack = V.sheet === "win" ? "win" : null; if (d.tab) { V.ptab = V.ptab || {}; V.ptab.lore = d.tab; } V.sheet = "lore"; rerender(); return;
+    case "winopen": V.winId = d.id; if (V.sheet !== "win") V.winBack = V.sheet || null; V.sheet = "win"; rerender(); $("#sheet").scrollTop = 0; return;   // v7.9.2: every way to win one lord over
+    case "winmis": V.mis = { type: "turn", key: "x:" + d.id }; V.misBack = "win"; V.misHere = true; V.sheet = "mission"; rerender(); return;
+    case "winmind": V.mindLast = null; V.mindT = d.k || "foe:" + d.id; V.mindBack = ["win", "keep"].includes(V.sheet) ? V.sheet : null; V.sheet = "mind"; rerender(); return;
     case "dighouse": deedRes("Digging", () => BL.digHouse(s, d.h)); changed({ keep: true }); return;
     case "candaway": deedRes("Not to wait", () => BL.sendAway(s, +d.id, d.seat)); V.sheet = V.candBack || null; changed({ keep: true }); return;   // v7.0.0
     case "candback": V.sheet = V.candBack || null; rerender(); return;
@@ -1386,9 +1390,9 @@ function handle(a, d, el) {
     case "guard": toast(BL.setGuard(s, d.ref || null)); changed({ keep: true }); return;
     case "recall": toast(BL.recallAgent(s, d.h)); changed({ keep: true }); return;
     case "secret": deedRes("A secret used", () => BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
-    case "ldenvoy": V.mis = { type: "envoy", key: "h:" + d.h }; V.sheet = "mission"; rerender(); return;   // v3.0.2: from a house's page
-    case "misopen": V.mis = {}; V.sheet = "mission"; rerender(); return;
-    case "heldmis": V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
+    case "ldenvoy": V.misBack = V.sheet === "lore" ? "lore" : null; V.misHere = !!V.misBack; V.mis = { type: "envoy", key: "h:" + d.h }; V.sheet = "mission"; rerender(); return;   // v3.0.2: from a house's page
+    case "misopen": V.misBack = null; V.misHere = false; V.mis = {}; V.sheet = "mission"; rerender(); return;
+    case "heldmis": V.misBack = V.sheet === "keep" || V.sheet === "lore" ? V.sheet : null; V.misHere = !!V.misBack; V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
     case "exchange": deedRes("Under a white flag", () => BL.exchangeCaptive(s,d.id,d.pid)); return;
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;
     case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
@@ -1396,7 +1400,7 @@ function handle(a, d, el) {
     case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key, V.mis.esc ? +V.mis.esc : undefined)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;
     case "advhire": deedRes("Adventurers", () => BL.hireAdv(s, V.advId, d.k)); SFX.coin(); V.sheet = null; changed({ keep: true }); return;
-    case "mindopen": V.mindLast = null; V.mindT = null; V.sheet = "mind"; rerender(); return;
+    case "mindopen": V.mindBack = null; V.mindLast = null; V.mindT = null; V.sheet = "mind"; rerender(); return;
     case "audmind": V.audMind = +d.v; rerender(true); return;
     case "spar": s.sparWith = d.r || null; rerender(true); return;
     case "lordsword": toast(BL.lordSwordAsk(s, d.id)); changed({ keep: true }); return;
@@ -1514,8 +1518,8 @@ function handle(a, d, el) {
     case "relno": V.relAsk = null; rerender(); return;
     case "wallrelease": V.relAsk = null; if (V.sheet === "pillar") V.sheet = null; deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); return;
     case "batopen": V.batHalf = d.v || "day"; V.sheet = "battles"; rerender(); return;   // v2.8.18
-    case "darkmis": V.mis = d.ref ? { who: d.ref } : {}; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;   // v2.8.17
-    case "wallmis": V.mis = { who: "wall:" + d.id }; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;
+    case "darkmis": V.mis = d.ref ? { who: d.ref } : {}; V.misBack = V.sheet; V.misHere = false; V.sheet = "mission"; rerender(); return;   // v2.8.17
+    case "wallmis": V.mis = { who: "wall:" + d.id }; V.misHere = false; V.misBack = V.sheet; V.sheet = "mission"; rerender(); return;
     case "judge": if (d.h !== "execute" || !window.confirm || window.confirm("Send them to the block?")) { deedRes("Judgement", () => BL.judge(s, +d.id, d.h)); changed({ keep: true }); } return;
     case "warden": toast(BL.makeWarden(s, d.id)); changed({ keep: true }); return;
     case "unwarden": toast(BL.revokeWarden(s, d.p)); changed({ keep: true }); return;
@@ -1546,8 +1550,8 @@ function handle(a, d, el) {
     case "askaid": deedRes("The aid", () => BL.askAid(s, d.id)); SFX.coin(); return;
     case "stone": deedRes("A gift in stone", () => BL.raiseStone(s, d.id)); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;
-    case "debtopen": V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;
-    case "debtask": V.debtKey = d.k; V.debtId = null; V.sheet = "debt"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "debtopen": V.debtBack = d.id && V.sheet !== "debts" && V.sheet !== "debt" ? ["win", "keep"].includes(V.sheet) ? V.sheet : null : null; V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;
+    case "debtask": V.debtBack = ["win", "keep"].includes(V.sheet) ? V.sheet : null; V.debtKey = d.k; V.debtId = null; V.sheet = "debt"; rerender(); $("#sheet").scrollTop = 0; return;
     case "lend": deedRes("A debt signed", () => BL.lend(s, d.k, d.v)); SFX.coin(); return;
     case "debtcall": deedRes("A debt called", () => BL.debtCall(s, d.id, d.k)); return;
     case "makematch": deedRes("A match", () => BL.makeMatch(s, d.x, d.y)); return;
