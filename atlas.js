@@ -92,7 +92,7 @@ function marks(o) {
       else if (L.includes("ally") && (z > 1 || !plain)) g += [["#120e14", 3.4], ["#8fd19a", 1.7]].map(([c, w]) => `<path d="M${f(ax - u(3))},${ay} m${-u(3.4)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${u(6.8)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${-u(6.8)},0 m${u(5)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${u(6.8)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${-u(6.8)},0" fill="none" stroke="${c}" stroke-width="${u(w)}"/>`).join("");
       if (r.fled && z > 1) g += `<circle cx="${f(x - Y.half * 0.86)}" cy="${ay}" r="${u(3)}" fill="#a796ff" stroke="#120e14" stroke-width="${u(1)}"/>`;
     }
-    if (vis) { if (flag) taken.push({ ...lies(x + u(flag * 0.4), foot - u(tall + flag * 0.5), u(flag * 0.55), u(flag * 0.5)), k: 8 });   // the pennant is seen too
+    if (vis) { if (flag && (z > 1 || top)) taken.push({ ...lies(x + u(flag * 0.4), foot - u(tall + flag * 0.5), u(flag * 0.55), u(flag * 0.5)), k: 8 });   // the pennant is seen too
       taken.push({ ...lies(x, foot - u(tall * 0.5), Y.half * (z > 1 ? 1.04 : 0.9), u(tall * 0.5)), k: 1 }, { ...lies(x, sy + u(1), u(sw * 0.72), u(sw * 0.74)), k: 50 }); if (g && /<text|data-foe/.test(g)) taken.push(lies(x + Y.half * 0.86, foot - u(tall * (paint ? 0.66 : 0.74)), u(5), u(8))); }
     h += `<g data-a="keep" data-id="${id}"${vis ? ` data-own="${sworn ? "sworn" : mine ? "mine" : foe ? "war" : fallen ? "gone" : "other"}"` : ""} style="cursor:pointer" ${dim ? 'opacity=".34"' : ""}>${m}<g pointer-events="none"${L.length ? ` data-sign="${L.join(" ")}"` : ""}>${g}</g></g>`; o.hot.push({ a: "keep", id, x, y: f((foot - u(tall * 0.45) + H.y) / 2), n: H.name, q: vis ? 0 : 1 });
   }
