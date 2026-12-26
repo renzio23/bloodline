@@ -488,6 +488,17 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## The lesser houses (v7.10.2; Renzio, 26 Dec 2026)
+"The great houses are easy to find on Realm → Houses, but the smaller ones are very hard to find." One card under the great houses, a fold for each region, his own first and open. A row is a keep and who holds it: shield, family, keep, swords, the shield of whoever they're sworn to, and one tag at most. It's read from the land each time (`lesser.js`), so it can't fall behind. It never says a lord is unhappy with somebody else unless he's been read within the year. "Houses here" on the map opens this list; there is no second one.
+
+## The dead as killers (v7.10.1; Renzio, 26 Dec 2026)
+- **They don't sleep, breathe, tire or talk, so they're the best quiet hands there are.** A shadow first, better with every rank of necromancy; then fallen legends and old death knights; one raised last week is middling. Any of them beats an ordinary living agent. A Pillar by the sword is still the surest, and never quiet.
+- **One table for every killing** (`C.DEAD_KILL`, `deadKill` in shadows.js), for an heir, a lord or the King. The one exception is the Envoy's master's own errands, which keep the old odds: your lords are in no more danger than they were.
+- **It's paid for before and after.** Great blood costs more mana (40 for a shadow, 50 for the King; the dead 60% of it), and that's what keeps killing from being the best way to every seat. A body with frost on it is magic: +10 suspicion, −12 with the house, and it sends for priests. Behind blessed doors the dead are 25 points worse for eight years; the living aren't. After two deaths somebody starts to count. Frost leaves nobody to name, until people already suspect you (25); then they look at you first, so keeping your name quiet is worth something. A husband or wife who knows what you are works it out sooner. If killing ever wins too many seats, raise the price, not the odds.
+- **An errand keeps the chance it left with.** What happens at home after they've gone doesn't change it.
+- **Quiet and loud are two numbers.** Somebody loud goes in your colours, and the game says what that can start before you say yes.
+- **Two people, one name:** brothers and sisters of a great house never share a first name. In an old save, the one nobody has ever had anything to do with gets another. If in doubt, nothing happens.
+
 ## A claim by blood (v7.10.0; Renzio, 26 Dec 2026)
 - **A marriage into a great house leads somewhere.** Whoever you or yours marry keeps their own place on their house's page, and it goes to their children. The line is the game's own, written out: next in line, and where yours stand.
 - **An old marriage is put exactly where its own words say.** Name, age and everything else stay. A niece is a niece: nobody is invented to bring her closer.

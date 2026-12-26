@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.10.0";              // keep in step with sw.js
+const APP_VERSION = "v7.10.2";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -512,7 +512,8 @@ function fitPage() {
   for (let i = 0; i < 12 && main.getBoundingClientRect().height > budget; i++) {
     if ([...main.querySelectorAll(":scope > .card")].filter(x => !x.classList.contains("shut")).length <= 1) break;   // a page never folds to nothing: its last card stays open (v2.2.0: counting cards that can't fold, like the season card)
     const c = cards.filter(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110 && (!x.dataset.lead || (x.dataset.rows && !x.dataset.fitted))).sort((a, b) => b.offsetHeight - a.offsetHeight)[0] || cards.find(x => !x.classList.contains("shut") && !V.cardOpen[x.dataset.fold] && x.offsetHeight > 110);
-    if (!c) break; if (c.dataset.rows && !c.dataset.fitted && c.querySelectorAll(c.dataset.rows).length > 3) { c.dataset.fitted = "1"; fitRows(c, main, budget); } else c.classList.add("shut");
+    if (!c) break; if (c.dataset.lead && !c.dataset.rows && !main.classList.contains("tight")) { main.classList.add("tight"); continue; }   // v7.10.2: a little air goes before what the page is about
+    if (c.dataset.rows && !c.dataset.fitted && c.querySelectorAll(c.dataset.rows).length > 3) { c.dataset.fitted = "1"; fitRows(c, main, budget); } else c.classList.add("shut");
   }
   if (main.getBoundingClientRect().height > budget) main.classList.add("tight");
 }
@@ -717,6 +718,7 @@ const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-
 const ibtn = k => `<button class="ibtn${OPEN[k] ? " on" : ""}" data-a="info" data-k="${k}" aria-label="More">i</button>`;
 const itxt = (k, t) => OPEN[k] ? `<p class="tiny dim itxt">${t}</p>` : "";
 // v1.8.34: a long list shows its first few, the rest folded under "N more"
+const lhWas = (k, was) => was != null ? !!was : k === "lh-" + BL.lesserHome(S);   // v7.10.2: your own region starts open
 function more(key, rows, n = 6, slack = 1) { if (rows.length <= n + slack) return rows.join("");   // v2.0.2 (rule 4): lists longer than 6 fold
   return rows.slice(0, n).join("") + `<details class="fold" data-k="more-${key}" ${OPEN["more-" + key] ? "open" : ""}><summary>${rows.length - n} more</summary><div class="fold-body">${rows.slice(n).join("")}</div></details>`; }
 /* v1.8.34 (Renzio, 17 Dec: "make everything neater, pages and separations, not all that content at once"): a long pop-up
@@ -727,7 +729,7 @@ function ptabs(key, groups, opt = {}) {
   V.ptab = V.ptab || {}; const cur = G.find(g => g[0] === V.ptab[key]) || G.find(g => g[0] === opt.first) || G.find(g => g[3] > 0) || G[0];
   return `<div class="seg ptabs" data-ptabs="${key}">${G.map(g => `<button data-a="ptab" data-k="${key}" data-v="${g[0]}" class="${g === cur ? "on" : ""}">${esc(g[1])}${g[3] != null ? ` <span class="ptn">${g[3]}</span>` : ""}</button>`).join("")}</div><div data-page="${key}:${cur[0]}">${cur[2]}</div>`;
 }
-document.addEventListener("toggle", e => { const d = e.target; if (d.tagName === "DETAILS" && d.dataset.k) { OPEN[d.dataset.k] = d.open ? 1 : 0; store("bl-open", OPEN); } }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d.tagName === "DETAILS" && d.dataset.k) { const k = d.dataset.k, lh = /^lh-/.test(k); if (lh && (!d.isConnected || !S || lhWas(k, OPEN[k]) === d.open)) return; OPEN[k] = d.open ? 1 : 0; store("bl-open", OPEN); if (lh) lhSettle(k.slice(3)); } }, true);
 // v1.7.7 (Renzio): when some of your men are out on a job, show who's free first, under its own subheading
 // v1.7.7 (Renzio's pick): one Officers section at the top of each company: who leads each kind, lieutenants, and the buttons
 let OFFSEC = 0, INFOLD = 0;
@@ -1310,6 +1312,7 @@ function handle(a, d, el) {
     case "stand": V.standAt = V.standAt === d.id ? null : d.id; SFX.click(); rerender(true); return;   // v7.0.0
     case "which": V.which = d.ids; V.sheet = "which"; SFX.click(); rerender(); return;
     case "atlas": V.atlas=+d.z;rerender(true);return;
+    case "houseshere": V.sec = Object.assign(V.sec || {}, { realm: "houses" }); OPEN["lh-" + d.id] = 1; store("bl-open", OPEN); SFX.click(); lhSettle(d.id, 1); return;   // v7.10.2
     case "prov": { V.prov = d.id; SFX.click(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     case "waropen": V.warT = d.id; V.pick = "war"; V.sheet = "pick"; rerender(); return;
     case "warpick": V.warT = d.id || null; rerender(); return;

@@ -124,13 +124,14 @@ B.twoBloods = function (s, f) { const q = f && B.famOf && s.fam && B.famOf(s, f)
 B.kidArms = function (s, f) { const b = B.twoBloods(s, f), a = b && s.house.sigil, o = b && C.HOUSES[b.h].banner; if (!a || !o) return null; const main = x => x.c1, c1 = main(a), c2 = main(o) !== c1 ? main(o) : o.c3 !== c1 ? o.c3 : o.c2, c3 = [a.c3, o.c3, "bone", "sable", "or"].find(c => c !== c1 && c !== c2); return { field: "pale", c1, c2, charge: a.charge, c3 }; };
 
 /* ================= each season ================= */
+B.askedOdds = (s, r) => r.n - r.sh <= 0 && (s.suspicion || 0) < 25 ? 0 : (r.n === 2 ? 0.035 : 0.12) + (r.sh ? Math.min(0.15, (s.suspicion || 0) / 400) : 0);
 const _cs = B.claimSeason; B.claimSeason = function (s) {
   _cs.apply(this, arguments); if (!s.realm || !s.claim || s.dead) return; const z = s.claim, T = s.turn, q = t => { if (!s.queue.includes(t)) s.queue.push(t); };
   for (const h in z.h) { const r = z.h[h], w = W(s, h); if (!w) continue; r.guard = Math.max(0, (r.guard || 0) - 0.008); if (r.n && T - (r.at || 0) >= 40) { r.n--; r.at = T; }
     if (r.proven && !w.war && w.op >= 30) { B.claimClear(s, h); say(s, `House ${HN(h)} has stopped setting a place for the dead when you visit. Your blood's back in their line.`); }
     if (r.proof && !r.proven && !s.queue.some(x => x === "claim_proof:" + h) && !(s.tbc && s.tbc.h === h)) { if (T - r.proof.at > 6) delete r.proof; else q("claim_proof:" + h); }
-    // somebody counts. A shadow leaves nobody to name
-    if (!r.proof && !r.proven && !r.struck && r.n - r.sh > 0 && r.n >= 2 && !w.war && B.houseStand(s, h) !== "gone" && chance(s, r.n === 2 ? 0.035 : 0.12)) accuse(s, h, "asked"); }
+    // somebody counts. v7.10.1: frost on the dead leaves nobody to name, until people say you deal in it (suspicion 25); then they look at you first
+    if (!r.proof && !r.proven && !r.struck && r.n >= 2 && !w.war && B.houseStand(s, h) !== "gone" && chance(s, B.askedOdds(s, r))) accuse(s, h, "asked"); }
   const S = z.she; if (S) { const p = SP(s); if (!p || p.house !== S.h) delete z.she; else if (!B.absent(p)) {
     if (S.at != null && T >= S.at && !s.queue.some(x => /^claim_(she|news):/.test(x))) { if (works(s, p, S)) q("claim_she:" + S.h); else { if (love(S.d) >= 2 && !S.told) { S.told = 1; q("claim_news:" + S.h); } delete S.at; } }
     else if (S.hush && p.bond < 25 && chance(s, 0.06)) { S.hush = 0; bond(p, -10); say(s, `${p.name} has gone home to House ${HN(S.h)}, and taken what ${he(p)} knows with ${him(p)}.`); chron(s, `${p.name} left, and went home to House ${HN(S.h)}.`, true); goes(s, p, S.h, "she"); } } }

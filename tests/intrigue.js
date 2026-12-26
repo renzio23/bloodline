@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         else if (p.type === "dungeon") BL.dungeon(s, "leave"); else if (p.type === "house") BL.houseDone(s, "Ashborne", "We hold.", s.company.banner);
         window.__BL_UI.render(); }); } };
     await page.goto("http://localhost:8774/"); await page.waitForSelector("text=New life");
-    if (!(await has("text=v7.10.0"))) errors.push(`${tag}: version not on the title screen`);
+    if (!(await has("text=v7.10.2"))) errors.push(`${tag}: version not on the title screen`);
     await tap('[data-a="new"]'); await tap('[data-a="pickbg"][data-id="sellchild"]'); await tap('[data-a="begin"]');
     await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
     // a lord with an army, an origin, a council and a spymaster
@@ -55,8 +55,8 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         return { sl, hu, loud: loud ? loud.desc : "none" }; });
       if (!r) errors.push(`${tag}: no agent hired`); else { if (!(r.sl > r.hu)) errors.push(`${tag}: a slight spy isn't better than a huge one`); if (!/Loud/.test(r.loud)) errors.push(`${tag}: a Pillar's blade work isn't loud (${r.loud})`); } }
     if (await need('[data-a="misset"][data-v="heir"]', "the heir as a target")) { await tap('[data-a="misset"][data-v="heir"]'); await shot("09-mission-who");
-      if (await has('[data-a="misset"][data-k="esc"][data-v]:not([data-v=""])')) { const before = await page.locator('[data-a="misgo"]').first().innerText(); await page.locator('[data-a="misset"][data-k="esc"]:not([data-v=""])').first().click(); await page.waitForTimeout(120); await shot("09a-escort");
-        const after = await page.locator('[data-a="misgo"]').first().innerText(), pc = x => +((x.match(/(\d+)%/) || [0, 0])[1]); if (!(pc(after) > pc(before))) errors.push(`${tag}: an escort doesn't help (${pc(before)} -> ${pc(after)})`); }
+      if (await has('[data-a="misset"][data-k="esc"][data-v]:not([data-v=""])')) { const before = await page.locator('[data-a="misgo"][data-ref^="ag:"]').first().innerText(); await page.locator('[data-a="misset"][data-k="esc"]:not([data-v=""])').first().click(); await page.waitForTimeout(120); await shot("09a-escort");
+        const after = await page.locator('[data-a="misgo"][data-ref^="ag:"]').first().innerText(), pc = x => +((x.match(/(\d+)%/) || [0, 0])[1]); if (!(pc(after) > pc(before))) errors.push(`${tag}: an escort doesn't help (${pc(before)} -> ${pc(after)})`); }
       else errors.push(`${tag}: no escort choice`);
       await tap('[data-a="misgo"]');
       if (!(await ev(() => window.__BL_UI.S.court.wall.some(w => typeof w.away === "number")))) errors.push(`${tag}: the escort didn't ride out`); }

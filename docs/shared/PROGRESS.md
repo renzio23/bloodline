@@ -23,6 +23,20 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.10.2 The lesser houses (built 26 Dec 2026, waiting for "push it")
+- [x] Realm → Houses: the lesser houses by region, yours first and open, one row each, one tag at most
+- [x] A mark on a shut region where somebody needs you or is at war with you
+- [x] Back from a keep lands in the same place; what you opened is remembered
+- [x] "Houses here" on the map opens the same list at that region
+- [x] Rule test `tests/lesser.js`, phone test `tests/lesserpage.js`
+- [ ] Released
+
+## 7.10.1 Someone in the night (live 26 Dec 2026, `14ebb4f`)
+- [x] Shadows and the dead are the better killers, for every killing; the price afterwards (`shadows.js`, `claimtales.js`, `tests/night.js`)
+- [x] The button and the list: quiet and loud apart, who can go, a warning, who's out or resting
+- [x] One answer for which house a target belongs to; errands keep the odds they left with
+- [x] Two of one name in a house; trying for children with nobody there
+
 ## 7.10 A claim by blood (7.10.0, live 26 Dec 2026, `7ba5378`)
 - [x] Husbands and wives from great houses are on their own house's page, old marriages too; the line under the house's page; matches are real members, eighteen or older (`claim.js`)
 - [x] Ways up: waiting, asking, a guardianship or a promise for a child, killing (harder and dearer each time)

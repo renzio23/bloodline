@@ -2,6 +2,17 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.10.2 • The lesser houses (built 26 Dec 2026, on `development`)
+Realm → Houses lists the smaller families by region (`lesser.js`, `lesserCard` in ui-realm.js), and "Houses here" on the map opens it. Details and tests: `docs/shared/NOW.md`.
+
+## v7.10.1 • Someone in the night (live 26 Dec 2026, `14ebb4f`)
+Renzio saw "best 55%" and didn't know his death knights could go, or why a shadow was worse than a spy.
+- **The dead are the better killers:** a shadow 41 to 51% against a great house's grown heir by necromancy, a fallen legend 43, an old death knight 37, a fresh one 25 (they were 12 to 27, 28, 23 and 13). Living people as before.
+- **It costs more afterwards:** suspicion, blessed doors for eight years, the house's opinion, and being looked at first once people already suspect you.
+- **The list** says who can go, quietly or loudly, and warns before somebody loud.
+- **Long lives** (80 each way, the same seeds, a bot that kills its way up): 127 seats from 226 claims (56%), against 111 from 207 (54%) on 7.10.0. Deaths 447 against 362, accused 271 against 248. Raising suspicion, accusations and blessed doors alone didn't hold it (57 to 58%): a rich lord pays them off. Mana did.
+- **Mended:** two of a name in one house, "Trying for children" with nobody there, a crash when a lord behind a demand had died.
+
 ## v7.10.0 • A claim by blood (live 26 Dec 2026, `7ba5378`)
 Renzio married a daughter of a great house and wanted it to lead somewhere.
 - **The line:** whoever you or yours marry keeps their place on their own house's page. The Line tab says who's in front. Old marriages go where their own words put them.

@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.0** (`main` at `7ba5378`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.2, `ef67ed9`. Save schema 2.
+**Live game: v7.10.1** (`main` at `14ebb4f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.0, `7ba5378`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,13 +13,37 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.0 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.9.2 to 7.10.0 with the hero, lands, lords, family, companies, council and Chronicle the same; both open offline.
+**7.10.2 is built and tested on `development`. Wait for Renzio's "push it" for its exact commit, then release only that.**
 
-**The next small update, when he asks** (his words, 26 Dec):
-1. In `saves/v1.5.0-1`, House Aurel has two living Joscelin Aurels, both 28, one the heir and one a child. It was there before 7.10.0, but the new Line page would show both. If they're the same person, merge them safely. If they're twins, give one another name. Check for others. (Never edit the fixture itself: mend it as it opens.)
-2. When his wife has gone home, "Trying for children" still says On. Make it make sense.
+**7.10.2, the lesser houses** (Renzio, 26 Dec 2026). Level SMALL: one new list. Save schema 2; new and optional: `k.spouse.lordId`. What's in it:
+- **`lesser.js`**: `BL.lesserHouses(s)` gathers every keep held by a family that isn't a great house at home, by region, yours first. Worked out each time it's shown, so nothing to keep in step. `BL.lesserTag` (war, rising, kin, unhappy, sworn), `BL.lesserNeeds` (trouble or a siege at a sworn lord's, or a neighbour asking). Another lord's unhappiness only shows for a year after you read him, as on "Win him over".
+- **`lesserCard`** in `ui-realm.js`: folds `lh-<region>`, yours open unless you shut it. `lhSettle` keeps the page still when one opens, and keeps the open cards open, so Back from a keep lands in the same place. "Houses here" on the map's region card opens this list.
+- **`fitPage`** (ui.js): a page gives up a little air before it folds one of the cards it's about.
+- **Two small readings of his words:** "Sworn" and "Unhappy" are one word each (the shield beside them says to whom), and a region shows its number alone: with the longer words a king's page went to 112 words, and 90 is the most.
+- **Tested:** TESTED
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
 
-**His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans; killing up the line stays as it is until he has played it.
+**7.10.1 is live.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.10.0 to 7.10.1 with the compared facts the same; both open offline.
+
+**His answers on 7.10.1:** the King keeps his blessed doors (a veteran death knight has 5% against him, a shadow 16%), and the Envoy's own errands keep their old odds.
+
+**7.10.1, someone in the night** (Renzio, 26 Dec 2026). Level MEDIUM: it changes the odds of killing. Save schema 2; new and optional: `s.intr.ward`. What's in it:
+- **The dead as killers** (`shadows.js`): one table, `C.DEAD_KILL`, and `deadKill` for every killing (heir, lord, King). Living agents are unchanged. `masterOdds` keeps the old numbers for the Envoy's master's own errands, so nobody's lords are in more danger.
+- **The price:** 40 mana for a shadow against a great house's blood or the royal heir and 50 against the King (25, 32 and 40 before; the dead pay 60%), +10 suspicion a kill, `BL.wardDoors` (blessed doors: 25 points worse for the dead only, eight years), −12 with the house instead of −5, `B.askedOdds` (a house that has lost two counts; if only frost did it, only once suspicion is 25 or more, and then the more the likelier), and a husband or wife who knows works it out sooner. **Tune the price here, never the odds against him: mana is what works.** `tools/claimsim.js`, 80 lives each way: 56% of claims brought a seat, 54% on 7.10.0; with everything but the mana it was 58%.
+- **Errands keep `m.odds`**, the chance they left with (intrigue.js `resolveMission`).
+- **The button and the list** (`ui-realm.js` sheetClaimKin, `ui-court.js` nightList): best quiet and best loud chance, who can go and what they cost, a page of warning before somebody loud, the dead who are out or resting in grey with why (`BL.deadNotNow`).
+- **`BL.keyHouse`** answers for every kind of target now; shadows and the dead had two copies of it that missed `k:`, `siege:` and `b:`.
+- **Two of a name** (`B.twinNames`, claim.js, as a save opens): the two Joscelin Aurels have different lifespans, so they're two people. The one nobody has had anything to do with gets another first name. 13 like that in the 66 old saves, none in his king's. Sixteen years or more apart, or mother and child: left alone.
+- **Trying for children** says nobody's there when your wife or husband has gone home.
+- **Found on the way:** the lords' demand crashed if one of them had died since (depth.js, there in 7.10.0). Names of seven Pillars ran into each other on the mission page.
+
+- **With a Pillar riding along**, the living come first in the list: shadows and the dead go alone.
+- **Tested:** 17 phone tests; one failed (the escort, above), was mended and rerun with its neighbours. 76 rule tests, 0 failed. The 66 old saves and his king play on, 0 errors, and his king opens with nothing changed but the version. 28 random lives, 0 errors. `truthcheck` 8 lives and the 66 saves, 0 finds. All three parts of `talecheck`, clean. New: `tests/night.js`, `tools/killodds.js`.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
+**His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans.
+
+**7.10.0 is live.** Checked there: all 147 root files match, his king and an old lord's save go from 7.9.2 to 7.10.0 unchanged, both open offline.
 
 **7.10.0, a claim by blood** (Renzio, 26 Dec 2026). Level MEDIUM: marriages, great houses' families and missions. Save schema 2; `s.claim`, `uid`, `ours`, `far`, `ceded` and the like are optional. What's in it:
 - **The line** (`claim.js`): `B.claimSync(s)` puts whoever married you or yours on their own house's page (`W.fam`, role `away`, `ours`), where their `rel` says. `B.houseLine(s, h)` writes out the game's own order (`BL.nextKin`), your children after their mother or father. `B.claimIn(s, h)` is your place, `B.claims(s)` all of them. Safe to run twice, changes no name or age.
