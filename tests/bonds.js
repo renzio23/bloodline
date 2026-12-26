@@ -38,7 +38,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await tap('[data-a="tab"][data-t="court"]'); await tap('[data-a="wallopen"]'); await page.waitForTimeout(150);
     // v1.8.34: the four sections are pages (tabs) now
     const wtab = async v => { if (await page.locator(`#sheet [data-a="ptab"][data-k="wall"][data-v="${v}"]`).count()) { await page.locator(`#sheet [data-a="ptab"][data-k="wall"][data-v="${v}"]`).click(); await page.waitForTimeout(150); } };
-    { const hs = await page.locator('#sheet [data-a="ptab"][data-k="wall"]').allTextContents(); if (hs.length < 3 || !/^Your people/.test(hs[0]) || !/^Wanderers/.test(hs[hs.length - 1])) errors.push(`${tag}: Pillar pages out of order: ${hs.join(" | ")}`); }
+    { const hs = await page.locator('#sheet [data-a="ptab"][data-k="wall"]').allTextContents(); if (hs.length < 3 || !/^Yours\b/.test(hs[0]) || !/^Wanderers/.test(hs[hs.length - 1])) errors.push(`${tag}: Pillar pages out of order: ${hs.join(" | ")}`); }
     await wtab("kin");
     const ls = page.locator('#sheet [data-a="lordsword"]:not([disabled])').first();
     if (await ls.count()) { await ls.click(); await page.waitForTimeout(150); if (!(await ev(() => window.__BL_UI.S.court.wallC.some(w => w.fromLord)))) errors.push(`${tag}: no lord's child among the candidates`); }
