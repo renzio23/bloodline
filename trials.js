@@ -79,6 +79,7 @@ function verdict(s, won, o = {}) {
     else { s.suspicion = clamp(s.suspicion + (death ? 100 : 25), 0, 100); if (death) s.queue.unshift("trial"); lines.unshift(death ? "The trial is lost. The Church calls it proof, and the pyre is built." : `You yielded. The Church takes that as half a confession. ${gain(s, { renown: -4 })}.`); }
     return lines.join(" ").trim();
   }
+  if (t.kind === "claim" && BL.claimVerdict) { lines.unshift(BL.claimVerdict(s, won, t)); return lines.join(" ").trim(); }   // v7.10.0: the deaths in a house you had a claim to
   if (t.kind === "crown" && BL.keyeVerdict) { lines.unshift(BL.keyeVerdict(s, won)); return lines.join(" ").trim(); }   // v3.4.3: treason at the King's court
   // v3.3.5: a trial called at a hearing (a tale): win and your sentence stands, lose and they walk free
   if (t.ev) {
@@ -102,6 +103,7 @@ function verdict(s, won, o = {}) {
 ev({ id: "tbc_champ", title: "Trial by combat",
   text: s => { const t = T(s); if (!t) return "The trial is over.";
     if (t.kind === "crown") return `You stand accused of treason before the King's court, and you have claimed the oldest right there is. The King names his champion: ${t.foe}. Win and the gods have cleared you before the realm. Lose, and the King's justice takes its price. ${stakesText(t)}`;   // v3.4.3
+    if (t.kind === "claim") return `House ${C.HOUSES[t.h].name} says you did it, in front of everybody. You say God can decide. Their champion is ${t.foe}. Win and you never touched them, as far as anybody can ever say again. Lose, and your blood comes out of their line. ${stakesText(t)}`;   // v7.10.0
     return t.kind === "magic" ? `You have called for trial by combat. The Church names its champion: ${t.foe}. Magic is a crime, so none may be used in the circle. Win and you are cleared before the realm. ${stakesText(t)}`
       : `${t.foe===t.pname?cap(t.pname)+" will fight in person.":cap(t.foe)+" enters the circle."} Win and ${t.ev?"your sentence stands":t.pname+" goes to the block"}. Lose and the accused walks free. ${stakesText(t)}`; },
   choices: s => {

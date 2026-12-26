@@ -387,7 +387,7 @@ BL.bookDeed = (s, w, t) => { if (w) (w.deeds = w.deeds || []).push(`${BL.date(s)
 
 /* ---------- land and titles ---------- */
 // v5.1.1: in an enemy cell or out on a mission. Nobody hands them anything, or takes land from there.
-BL.absent = p => !!(p && (p.held || p.away || p.taken === 1));   // v7.8.0: and taken, after a lost fight (costs.js)
+BL.absent = p => !!(p && (p.held || p.away || p.gone || p.taken === 1));   // v7.8.0: and taken, after a lost fight (costs.js)
 BL.grantables = s => {
   const safe = BL.direct(s).filter(id => !BL.isFallen(s,id));
   return safe.length > 1 ? safe.filter(id => id !== "kingsreach") : [];

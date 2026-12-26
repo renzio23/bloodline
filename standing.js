@@ -43,11 +43,11 @@ B.houseHead = (s, h) => { const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; r
    chair. The heir if they're grown and free, then whoever's left of the family, then their steward */
 B.headHeld = (s, h) => { const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; return p && (p.fate === "cells" || (s.court && (s.court.prisoners || []).some(q => q.kind === "head" && q.house === h && (q.headBorn != null ? q.headBorn === p.born : bare(q.name) === bare(p.name))))) ? p : null; };
 B.speaker = (s, h) => {
-  const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; if (!p || !B.headHeld(s, h)) return p; const W = R(s).houses[h], ok = q => q !== p && !q.dead && !q.kept && !["cells", "exile", "ward", "hostage", "holy"].includes(q.fate) && B.ageNow(s, q.born) >= 16, F = (W.fam || []).filter(ok), O = ["heir", "spouse", "child", "widow", "elder"];
+  const p = R(s) && C.HOUSES[h] ? headOf(s, h) : null; if (!p || !B.headHeld(s, h)) return p; const W = R(s).houses[h], ok = q => q !== p && !q.dead && q.role !== "away" && !q.kept && !["cells", "exile", "ward", "hostage", "holy"].includes(q.fate) && B.ageNow(s, q.born) >= 16, F = (W.fam || []).filter(ok), O = ["heir", "spouse", "child", "widow", "elder"];
   const q = F.sort((a, b) => (O.indexOf(a.role) + 9) % 9 - (O.indexOf(b.role) + 9) % 9 || a.born - b.born)[0], st = (W.staff || {}).steward; return q || (st ? { name: st.name, sex: st.sex, born: st.born, steward: 1 } : p);
 };
 B.houseVoice = (s, h) => { const st = B.houseStand(s, h); return st === "free" || st === "sworn"; };
-B.houseEnded = (s, h) => { const F = R(s) && R(s).houses[h] && R(s).houses[h].fam || []; return !C.HOUSES[h] || F.length > 0 && F.every(f => f.dead) && !B.houseHoldings(s, h).length; };   // v7.0.0: nobody left to go back to
+B.houseEnded = (s, h) => { const F = R(s) && R(s).houses[h] && R(s).houses[h].fam || []; return !C.HOUSES[h] || F.length > 0 && F.every(f => f.dead || f.role === "away") && !B.houseHoldings(s, h).length; };   // v7.0.0: nobody left to go back to
 B.houseSworn = (s, h) => B.houseStand(s, h) === "sworn";
 B.voices = s => !R(s) ? [] : Object.keys(C.HOUSES).filter(h => B.houseVoice(s, h));
 B.houseKeeps = (s, h) => { const out = R(s) ? B.houseHoldings(s, h) : []; return out.length ? out : B.kneltKeeps(s, h); };

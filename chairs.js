@@ -48,6 +48,7 @@ function greatRel(F, hd, p) {
   if (ids) { const pa = by(p.parent); if (hd.parent != null && p.parent === hd.parent) return `${gap > 0 ? "younger" : "elder"} ${W(p, "brother", "sister")}`; if (pa && pa.parent === hd.id) return W(p, "grandson", "granddaughter"); if (pa && hd.parent != null && pa.parent === hd.parent) return W(p, "nephew", "niece"); const up = by(hd.parent); if (up && up.parent != null && up.parent === p.parent) return W(p, "uncle", "aunt"); return "cousin"; }
   return gap <= -16 ? W(p, "uncle", "aunt") : `${gap > 0 ? "younger" : "elder"} ${W(p, "brother", "sister")}`;
 }
+B.greatRel = greatRel;   // v7.10.0: the line (claim.js)
 const titled = p => /^(Lord|Lady|King|Queen|Prince|Princess|Ser|Dame) /.test(p.name) ? p.name : `${W(p, "Lord", "Lady")} ${p.name}`, plain = p => titled(p).replace(/ "[^"]*"/, "");
 
 /* ---------- the families ---------- */
@@ -64,6 +65,7 @@ function away(s) {
   const all = B.everyone(s), at = new Map(); for (const x of all) if (x.p.uid != null && !/^(family|match|rider)/.test(x.k) && !(/^would-be/.test(x.k) && x.stranger)) at.set(x.p.uid, x.k);   /* v7.8.0: a ward who grew up in your hall and waits for a chair was asked for again as her sister's sister, and sat in two */ const D = s.dyn || {}, wed = new Set(), put = p => { if (p && typeof p === "object" && p.name) wed.add(B.bareName(p.name)); };
   put(s.intr && s.intr.spouse); for (const k of (D.kids || []).concat(D.sibs || [])) { put(k.spouse); put(k.betrothed); } return p => at.get(p.uid) || (wed.has(p.name) ? "family of yours" : "");
 }
+B.kinAway = away;
 const free = (s, F, p, out) => p.uid != null && !p.dead && (!F.h || /child|heir/.test(p.role) && p !== F.hd && !p.kept && !p.withYou && !p.king && (!p.fate || p.fate === "free")) && age(s, p) >= 16 && age(s, p) < 66 && !out(p);
 
 /* ---------- somebody, as they'd be at your table ---------- */

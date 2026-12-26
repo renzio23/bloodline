@@ -746,12 +746,12 @@ ev({ id: "heir_command", cd: 20, when: s => KDY(s) && BL.heir && BL.heir(s) && a
     { t: "Ride with them yourself, at first", go(s, h) { const k = BL.heir(s); love(k, 4); potUp(k, "cunning", 1); return "A season at your elbow. They learn more than they'd admit."; } },
     { t: "Not yet", go(s, h) { love(BL.heir(s), -10); return "A door slams somewhere in the keep."; } }
   ] });
-ev({ id: "child_love", cd: 20, when: s => KDY(s) && KD(s, 15, 22, k => !k.married && !k.betrothed).length, title: "A stable romance",
-  text: s => `${K1(s, 15, 22, k => !k.married && !k.betrothed).name} is in love with the head groom's ${K1(s, 15, 22, k => !k.married && !k.betrothed).sex === "f" ? "son" : "daughter"}. The whole keep knows; you're the last.`,
+ev({ id: "child_love", cd: 20, when: s => KDY(s) && KD(s, 18, 25, k => !k.married && !k.betrothed).length, title: "A stable romance",
+  text: s => `${K1(s, 18, 25, k => !k.married && !k.betrothed).name} is in love with the head groom's ${K1(s, 18, 25, k => !k.married && !k.betrothed).sex === "f" ? "son" : "daughter"}. The whole keep knows; you're the last.`,
   choices: [
-    { t: "Let it run its course", go(s, h) { love(K1(s, 15, 22, k => !k.married && !k.betrothed), 10); return "It runs its course, as these things do. Nobody is ruined."; } },
-    { t: "Send the groom's family away", go(s, h) { love(K1(s, 15, 22, k => !k.married && !k.betrothed), -15); return "They go with a good purse and a reference. Your child doesn't speak to you until spring."; } },
-    { t: "Talk to your child", hint: "Presence.", go(s, h) { const k = K1(s, 15, 22, k => !k.married && !k.betrothed); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { love(k, 5); return "A long, honest talk. They understand, even if they don't like it."; } love(k, -5); return "It goes badly."; } }
+    { t: "Let it run its course", go(s, h) { love(K1(s, 18, 25, k => !k.married && !k.betrothed), 10); return "It runs its course, as these things do. Nobody is ruined."; } },
+    { t: "Send the groom's family away", go(s, h) { love(K1(s, 18, 25, k => !k.married && !k.betrothed), -15); return "They go with a good purse and a reference. Your child doesn't speak to you until spring."; } },
+    { t: "Talk to your child", hint: "Presence.", go(s, h) { const k = K1(s, 18, 25, k => !k.married && !k.betrothed); if (h.chance(s, 0.35 + st(s, "presence") * 0.03)) { love(k, 5); return "A long, honest talk. They understand, even if they don't like it."; } love(k, -5); return "It goes badly."; } }
   ] });
 ev({ id: "sibling_feud", cd: 20, when: s => KDY(s) && KD(s, 8, 30).length >= 2, title: "Siblings at war",
   text: s => { const a = KD(s, 8, 30); return `${a[0].name} and ${a[1].name} haven't spoken in a month. It started over a horse and became about everything.`; },

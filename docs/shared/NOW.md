@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.9.1** (`main` at `a33279c`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.0, `10956c7`. Save schema 2.
+**Live game: v7.9.2** (`main` at `ef67ed9`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.1, `a33279c`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,26 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**Wait for Renzio. He's playing 7.9.1 and doesn't want anything new started.** He decided these stay: a beast an adventurer killed leaves a grave; any of the smiths can restyle his best sword; a sovereign's failed roll is final. He asked for the sovereign page to show the chance and say failing is final: it already does both (`sov_rise` in sovereigns.js), so there's nothing to do.
+**Wait for Renzio. He's playing 7.9.2 and may add to this list. Don't start it until he says so.** The next small update:
+1. The audience page calls ladies "he" ("Read him first", "He'll hate you", "Lean on his mind", and the text after the audience). Fix it, and look for the same mistake in the rest of the game.
+2. A captain's or Pillar's page: offer to give them land or make them castellan.
+3. A keep's page: show his claim on it, if he has one, and what he can do with it.
+4. A sworn lord's page: offer to arrange a marriage.
+5. Ruins and adventures stay on the adventurers' page (decided: no change).
+For 2 to 4: only when it's possible now, by the same rules as today, inside the word budgets.
+
+**7.9.2 is live.** Checked there: all 145 root files match the commit, his king and an old save go from 7.9.1 to 7.9.2 with nothing changed, and both open offline.
+
+**7.9.2** (Renzio, 26 Dec 2026). Level MEDIUM: a new page, and how the realm map looks. No rule, chance or price changed. What's in it:
+- **Win Lord X over** (`win.js`, `sheetWin` in ui-realm.js): `BL.winWays(s, id)` gathers every way with its chance, cost and time from the modules that own them. On the keep's page, the lord's row on the Realm page and in the lords' list. Every page it opens comes Back to it.
+- **Raising a sovereign** already showed the chance and "One chance" (`sov_rise`): unchanged.
+- **Actions put on the page they're about:** agents' missions on keep and house pages, Warden and the Mind on a sworn lord's keep, "Hunt it" where a beast lives, the war on a house's page, the Mind on a prisoner, "Send on a mission" on an agent.
+- **Found, not done, listed for Renzio:** a captain's or Pillar's page doesn't offer land or a castellan's post (only the keep does); ruins and adventures only from the adventurers' page; claims on a keep only in the book of debts; a match for a lord only from Family.
+- **The map** (`art-keeps.js`, `marks` in atlas.js): three layers, the tint under, a small kept canvas a castle, then names and marks. `seen(id)` says who's shown at Fit, `yard[id]` is the room a castle takes, `taken` with weights keeps names off shields, castles and pennants. The painted castle comes back at 5x with a dark line round it.
+- **Speed:** a phone four times slower draws the map in 71, 90 and 101 ms at 1x, 2.4x and 5x (7.9.1: 76, 94, 105).
+- **Tested:** 26 phone tests on the page or map version they touch: `frozen length worldmap maplabels castles winover siege realm court intrigue words comfort graveside nozoom depth estate living politics crown darkness ui polish told mapspeed armies painter`. 73 rule tests, 0 failed. 66 old saves and his king play on, 0 errors; opening them changes the version and nothing else. 24 random lives (8 as lords), 0 errors. `truthcheck` 8 lives and the 66 saves, 0 finds. New: `tests/win.js`, `tests/winover.js`, `tests/castles.js`.
+- **Found by the tests and mended:** region names on shields and on other names at Fit, names under 12px, a river without its name, pennants behind names, a sworn lord's keep page too long in four old saves.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
 
 **7.9.1 is live.** Checked there: all 140 root files match the commit, his king and an old save go from 7.9.0 to 7.9.1 with nothing changed, and both open offline.
 

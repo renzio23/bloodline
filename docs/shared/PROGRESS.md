@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.9.2 Every way to win a lord, and castles you can find (built 26 Dec 2026, waiting for "push it")
+## 7.9.2 Every way to win a lord, and castles you can find (live since 26 Dec 2026)
 - [x] "Win Lord X over": one page with every way that works on him now, its chance, cost and time, from his keep, his row on the Realm page and the lords' list (`win.js`, `sheetWin`)
 - [x] Actions that were missing from the page of the person or place they're about; the unclear ones listed in `NOW.md`
 - [x] Raising a sovereign already shows the chance and says there's only one: nothing changed

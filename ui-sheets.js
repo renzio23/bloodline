@@ -36,7 +36,7 @@ function findPeople(s) {
   }
   if (window.BLA && s.realm) for (const k of BLA.wild(s)) add(C.PLACES[k].name.replace(/^the /, "The "), `${C.PLACES[k].kind.toLowerCase()}, ${C.PLACES[k].wild ? "beyond the Teeth" : C.PROVINCES[C.PLACES[k].prov].short}`, `data-a="place" data-id="${k}"`);   // v7.0.0
   for (const [h, H] of Object.entries((s.realm && s.realm.houses) || {})) {
-    for (const f of H.fam || []) if (!f.dead) add(f.name, `${f.role || "kin"}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
+    for (const f of H.fam || []) if (!f.dead && f.role !== "away") add(f.name, `${f.role || "kin"}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
     for (const [k, p] of Object.entries(H.staff || {})) if (p && p.name && !p.dead) add(p.name, `${k === "arms" ? "master-at-arms" : k}, ${HNm2(h)}`, `data-a="lore" data-h="${h}"`);
   }
   for (const u of (BL.dbUniques ? BL.dbUniques(s) : [])) add(u.name, `${u.kind}, one of your dead`, `data-a="sheet" data-s="deadbook"`);

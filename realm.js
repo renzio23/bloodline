@@ -764,7 +764,7 @@ BL.peaceKeep = function (s, h) {
 BL.peaceHostages = s => s.dyn ? BL.kids(s).filter(k => k.id!=null && !k.held && !k.betrothed && !k.ward && !k.out && !k.spouse && BL.heir(s) !== k && BL.kidAge(s, k) >= 6 && BL.kidAge(s, k) < C.ADULT) : [];
 BL.peaceWeds = s => {
   if (!s.dyn) return [];
-  const eligible=k=>k?.alive && k.id!=null && !k.held && !k.ward && !k.out && !k.spouse && !k.betrothed && BL.kidAge(s,k)>=C.ADULT;
+  const eligible=k=>k?.alive && k.id!=null && !k.held && !k.ward && !k.out && !k.spouse && !k.betrothed && BL.kidAge(s,k)>=C.WED_AGE;
   return BL.kids(s).filter(k=>eligible(k)&&BL.heir(s)!==k).concat((s.dyn.sibs||[]).filter(k=>eligible(k)&&!k.landed));
 };
 // The messengers who carried the white flag will reopen talks for one year.
