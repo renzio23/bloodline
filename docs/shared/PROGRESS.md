@@ -30,7 +30,7 @@
 - [x] They ask you too, once a year at most; other houses call their friends against you
 - [x] War numbers before and after (`tools/warsim.js`): about the same
 - [x] The overnight sweep: four lives page by page, about 45 faults mended (`tests/sweep.js`)
-- [ ] Full gate on the finished version
+- [x] Full gate on the finished version (three finds, fixed and rerun)
 - [ ] Released
 
 ## 7.10.3 People whole, weapons of their own, zealots who stay (live 26 Dec 2026, `2576f7f`)
