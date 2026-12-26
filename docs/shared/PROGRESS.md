@@ -29,6 +29,7 @@
 - [x] "1 page", and others like it
 - [x] Every legend's weapon is their own: 14 by hand, the rest unlike anybody living's; no plain ones; their own arms on the shield
 - [x] A zealot who's a sworn brother stays, asks one thing, and warns you a year ahead if it wears thin; the same for whoever you married and your spymaster
+- [x] Nobody can sit on your council and marry you as well
 - [x] Rule tests `tests/legarms.js`, `tests/zeal.js`, phone test `tests/people.js`
 - [ ] Released
 
