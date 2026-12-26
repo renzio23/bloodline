@@ -153,12 +153,12 @@ assert.doesNotMatch(B.peaceTerm(empty,house,"white",flag),/0 more freed/);
 console.log("White flag, two wars, shared relief, truce and reload passed");
 const family=reload(terms);
 const child=(id,age,props={})=>({id,born:family.turn-4*age,alive:1,name:"Ash"+id,sex:"f",...props});
-Object.assign(family.dyn,{heir:41,kids:[child(41,20),child(42,15),child(43,16),
+Object.assign(family.dyn,{heir:41,kids:[child(41,20),child(42,15),child(43,18),child(49,17),
   child(44,17,{held:1}),child(45,14,{betrothed:1}),child(46,19,{ward:house})],
   sibs:[child(47,20,{sib:1,landed:1}),child(48,18,{sib:1,sex:"m",way:"out"})]});
 assert.deepEqual(B.peaceHostages(family).map(k=>k.id),[42]);
 assert.deepEqual(B.peaceWeds(family).map(k=>k.id),[43,48]);
-for(const [kind,id] of [["wed",42],["wed",44],["hostage",45],["wed",46],["wed",47],["wed",999]]){
+for(const [kind,id] of [["wed",42],["wed",44],["wed",49],["hostage",45],["wed",46],["wed",47],["wed",999]]){
   const before=B.serialize(family);
   assert(!B.peaceTerm(family,house,kind,id));
   assert(B.serialize(family)===before);
