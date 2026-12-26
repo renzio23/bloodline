@@ -177,8 +177,8 @@ function sheetSwords(s) {
   const row = c => { const on = Q.k === c.k, tag = c.on ? '<span class="pill good">With you</span>' : c.kin ? '<span class="pill">Family</span>' : "", mid = (c.lo + c.hi) / 2;
     return `<div class="swc" data-sw="${c.k}"><button class="lhrow" data-a="swpick" data-k="${c.k}" aria-expanded="${on}"><span>${bannerSVG(c.arms, 26)}</span><span class="grow" style="min-width:0"><span class="lhn"><b>${esc(c.name)}</b></span><span class="lhk"><span>${c.on ? `Under ${esc(c.lead.name)}` : c.no ? "Not now" : chW(c.p * 100)}</span>${tag}</span></span><span class="lhl">${c.on ? fmt(c.on.m) : c.no ? "" : `~${fmt(mid < 200 ? Math.round(mid / 10) * 10 : Math.round(mid / 50) * 50)}`}</span></button>${on ? `<div class="swb">${bit(() => open(c))}</div>` : ""}</div>`; };
   const one = Q.one && L[0];
-  return `${one ? `<h2 class="hh2"><span>${one.on ? "Swords with you" : "Ask for swords"}</span><span style="line-height:0">${bannerSVG(one.arms, 30)}</span></h2>` : `<h2>Ask for swords</h2>`}
-    <p class="small muted" style="margin:0 0 6px">${one ? `${esc(one.name)}. ` : ""}${one && one.on ? "" : foe ? `Against House ${esc(C.HOUSES[foe].name)}, until it's over.` : "To march with you for a year."}</p>${Q.say ? `<p class="small swsay" data-said="1">${esc(Q.say)}</p>` : ""}
+  return `${one ? `<h2 class="swh"><span style="line-height:0;flex:none">${bannerSVG(one.arms, 30)}</span><span>${one.on ? "Swords with you" : "Ask for swords"}</span></h2>` : `<h2>Ask for swords</h2>`}
+    <p class="small muted" style="margin:0 0 6px">${one ? `${esc(one.name)}. ` : ""}${one && (one.on || one.no) ? "" : foe ? `Against House ${esc(C.HOUSES[foe].name)}, until it's over.` : "To march with you for a year."}</p>${Q.say ? `<p class="small swsay" data-said="1">${esc(Q.say)}</p>` : ""}
     ${one ? open(one) : L.length ? `<div class="card">${more("swords", L.map(c => bit(() => row(c))), 7)}</div>` : Q.one ? "" : `<p class="small">Nobody who'd come. Friends are made in peace.</p>`}${back}`;
 }
 function sheetKeep(s) {

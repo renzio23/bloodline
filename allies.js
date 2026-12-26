@@ -17,8 +17,8 @@ const news = (s, t) => B.news && B.news(s, t), hist = (s, h, t) => B.houseHist &
 const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ h >>> 13) >>> 0; };
 const NONE = { on: [], rec: {}, held: [], sent: [] }, Z0 = s => s.al || NONE, Z = s => s.al || (s.al = { on: [], rec: {}, held: [], sent: [] });
 const rec0 = (s, k) => Z0(s).rec[k] || {}, rec = (s, k) => { const z = Z(s); return z.rec[k] || (z.rec[k] = {}); }, fam = (s, h) => (W(s, h) || {}).fam || [], age = (s, p) => B.ageNow(s, p.born);
-C.SWORDS = { family: [0.08, 0.18, 0.25], child: [0.06, 0.12, 0.18], friend: [0.05, 0.12, 0.12], lesser: [0.2, 0.5, 0.5], like: 40, lord: 50, war: 12, year: 4 };
-const TOP = C.SWORDS;
+C.ASK_SWORDS = { family: [0.08, 0.18, 0.25], child: [0.06, 0.12, 0.18], friend: [0.05, 0.12, 0.12], lesser: [0.2, 0.5, 0.5], like: 40, lord: 50, war: 12, year: 4 };
+const TOP = C.ASK_SWORDS;
 
 /* ================= who they are ================= */
 const great = k => k.startsWith("h:"), of = k => k.slice(2);
