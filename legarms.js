@@ -31,7 +31,7 @@ B.designFor = function (s, l, w) {
 const fits = a => { if (!a.ds) return false; const k = B.armsShape(a.kind), h = HAND.find(h => h[0] === a.ds); return h ? h[2].split(" ").includes(k) : a.ds.split(":")[1] === k || a.ds.startsWith(k + ":"); };
 const _lk = B.legendKit; B.legendKit = function (s, l, w) {
   const r = _lk.apply(this, arguments); if (!l || l.at === "hero" || !l.arms) return r; const a = l.arms; let put = 0;
-  if (a.q === "common") { let n = B.armsCalled({ name: B.nameKey(l) }); if (B.bladeCalled(s, n)) n = B.armsNamed(n, x => B.bladeCalled(s, x)); l.arms = { ...a, name: a.name || n, q: "good" }; put = 1; }
+  if (a.q === "common") { let n = B.armsCalled({ name: B.nameKey(l) }); if (s.hero && B.bladeCalled(s, n)) n = B.armsNamed(n, x => B.bladeCalled(s, x)); l.arms = { ...a, name: a.name || n, q: "good" }; put = 1; }
   if (l.arms.sw == null && !l.arms.lk && !fits(l.arms)) { const d = B.designFor(s, l, w); if (d) { l.arms = { ...l.arms, ds: d }; put = 1; } }
   if (put && w) w.arms = { ...l.arms }; if (!l.coat) { const c = coat(s, l); if (c) l.coat = c; } return r;
 };

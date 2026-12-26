@@ -2,6 +2,9 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.10.3 • People whole, weapons of their own, zealots who stay (built 26 Dec 2026)
+The page of a newly named Starbearer crashed: legends made after the first ones had no conscience, skill or flaw. Now all of them do, and one missing detail can never close a person's page. Every legend carries a weapon that's nobody else's (`legarms.js`, `art-legends.js`). A zealot who's a sworn brother stays when he learns what you are (`zeal.js`). Details and tests: `docs/shared/NOW.md`.
+
 ## v7.10.2 • The lesser houses (live 26 Dec 2026, `4c1921f`)
 Realm → Houses lists the smaller families by region (`lesser.js`, `lesserCard` in ui-realm.js), and "Houses here" on the map opens it. Details and tests: `docs/shared/NOW.md`.
 

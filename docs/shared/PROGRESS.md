@@ -23,6 +23,15 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.10.3 People whole, weapons of their own, zealots who stay (built 26 Dec 2026)
+- [x] The new Starbearer's page opens; every new legend has a conscience, skill and flaw; old saves filled in once
+- [x] A missing detail leaves out one line on every person's page, and still fails a test
+- [x] "1 page", and others like it
+- [x] Every legend's weapon is their own: 14 by hand, the rest unlike anybody living's; no plain ones; their own arms on the shield
+- [x] A zealot who's a sworn brother stays, asks one thing, and warns you a year ahead if it wears thin; the same for whoever you married and your spymaster
+- [x] Rule tests `tests/legarms.js`, `tests/zeal.js`, phone test `tests/people.js`
+- [ ] Released
+
 ## 7.10.2 The lesser houses (live 26 Dec 2026, `4c1921f`)
 - [x] Realm → Houses: the lesser houses by region, yours first and open, one row each, one tag at most
 - [x] A mark on a shut region where somebody needs you or is at war with you

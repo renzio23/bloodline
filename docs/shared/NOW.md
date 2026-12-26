@@ -13,7 +13,16 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.2 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 148 root files match the commit; his king and an old lord's save go from 7.10.1 to 7.10.2 with the compared facts the same; both open offline. He's keeping every choice made in it.
+**7.10.3 is built and tested on `development`. Wait for Renzio's "push it" for the exact commit; nothing goes to `main` before that.** Then check the live site as for 7.10.2.
+
+**7.10.3, people whole, weapons of their own, and zealots who stay** (Renzio, 26 Dec 2026). Level MEDIUM. Save schema 2; new and optional: `arms.ds`, `arms.q: "good"`, `l.coat`, `person.zeal`. What's in it:
+- **The Starbearer's page.** `BL.legendWhole` (legends.js) gives every new legend a conscience, skill and flaw, wherever they come from (`newLegend`, `poolSeed`, `onePerson`), and fills in old saves once, by hash, never over what's there.
+- **A missing detail leaves out one line** (`bit`, `kv` in ui.js, on every person's page) and logs `MISSING`, which fails any phone test.
+- **`legarms.js`, `art-legends.js`: every legend's weapon is their own.** 14 drawn by hand (`M.HAND`), the rest put together from parts (`C.LEGEND_PARTS`, must match `M.POOL`), as unlike every living legend's as `B.designGap` can find. The look is `arms.ds`, on the weapon, so it goes where the weapon goes. Plain weapons became good steel with a name, and nothing more: strength is unchanged. `B.legendArms`, `B.pillarArms`: whose arms the shield shows.
+- **`zeal.js`: at 80 a zealot stays**, told or found out: Pillar, husband or wife, spymaster. One scene, one request (your own dead stay buried), `B.breakWord` −40, and below 50 a warning a year before he decides (`zeal_doubt`, `zeal_choice`). Only for those who stayed this way: nobody in an old save who already knew starts to struggle. "Tell him what you are" is on a husband's or wife's card and the spymaster's page too. Captains: none can be a zealot and none ever learns the secret, so nothing to do.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
+**7.10.2 is live.** Checked on the live site: all 148 root files match the commit; his king and an old lord's save go from 7.10.1 to 7.10.2 with the compared facts the same; both open offline. He's keeping every choice made in it.
 
 **7.10.2, the lesser houses** (Renzio, 26 Dec 2026). Level SMALL: one new list. Save schema 2; new and optional: `k.spouse.lordId`. What's in it:
 - **`lesser.js`**: `BL.lesserHouses(s)` gathers every keep held by a family that isn't a great house at home, by region, yours first. Worked out each time it's shown, so nothing to keep in step. `BL.lesserTag` (war, rising, kin, unhappy, sworn), `BL.lesserNeeds` (trouble or a siege at a sworn lord's, or a neighbour asking). Another lord's unhappiness only shows for a year after you read him, as on "Win him over".
