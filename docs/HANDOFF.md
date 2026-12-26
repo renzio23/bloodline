@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.10.2 • The lesser houses (built 26 Dec 2026, on `development`)
+## v7.10.2 • The lesser houses (live 26 Dec 2026, `4c1921f`)
 Realm → Houses lists the smaller families by region (`lesser.js`, `lesserCard` in ui-realm.js), and "Houses here" on the map opens it. Details and tests: `docs/shared/NOW.md`.
 
 ## v7.10.1 • Someone in the night (live 26 Dec 2026, `14ebb4f`)

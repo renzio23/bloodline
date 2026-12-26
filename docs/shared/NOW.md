@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.1** (`main` at `14ebb4f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.0, `7ba5378`. Save schema 2.
+**Live game: v7.10.2** (`main` at `4c1921f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.1, `14ebb4f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.2 is built and tested on `development`. Wait for Renzio's "push it" for its exact commit, then release only that.**
+**7.10.2 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 148 root files match the commit; his king and an old lord's save go from 7.10.1 to 7.10.2 with the compared facts the same; both open offline. He's keeping every choice made in it.
 
 **7.10.2, the lesser houses** (Renzio, 26 Dec 2026). Level SMALL: one new list. Save schema 2; new and optional: `k.spouse.lordId`. What's in it:
 - **`lesser.js`**: `BL.lesserHouses(s)` gathers every keep held by a family that isn't a great house at home, by region, yours first. Worked out each time it's shown, so nothing to keep in step. `BL.lesserTag` (war, rising, kin, unhappy, sworn), `BL.lesserNeeds` (trouble or a siege at a sworn lord's, or a neighbour asking). Another lord's unhappiness only shows for a year after you read him, as on "Win him over".
