@@ -89,6 +89,7 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | builds.js | Body builds (Slight to Huge) and height, with their effects |
 | ops.js | Missions by build, loud Pillar missions, escorts, your people held and rescues |
 | map.js | Drawing the plain realm map and the plain battle replays (UI only) |
+| allies.js | v7.11.0: asking other houses and lords for swords: who, how many, the price, who leads them, what happens to them, what they ask back |
 | legarms.js, art-legends.js | v7.10.3: every legend's weapon is their own. Who gets which design, their arms on the shield; and the drawings: 14 by hand, the rest from parts |
 | zeal.js | v7.10.3: believers who are as close as a sworn brother: they stay, what they ask, breaking it, the year's warning, telling somebody yourself |
 | win.js | v7.9.2: every way to win one lord, gathered from the modules that own them (no rules or numbers of its own) |
