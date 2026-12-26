@@ -488,6 +488,12 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Winning a lord, and finding his castle (v7.9.2; Renzio, 26 Dec 2026)
+- **One lord, one page.** "Win Lord X over" gathers every way there is: an audience, an agent, his rising, gold with his keep as pledge, the Mind, and for a king the whole house on its knees. It shows only what applies, what each costs and its chance, greys out what's close with the reason, and never says a word about the dark arts to somebody without them. It has no rules of its own (`win.js`): the numbers come from the pages it opens.
+- **What matters most comes first:** how he feels about his own lord, or "Read him first".
+- **An action belongs on the page of the person or place it's about.** Before adding one somewhere else, put it there.
+- **The map's places are drawn, its country is painted.** Pale stone, a dark line, a shield at the foot of the wall. Castles before hills, seats before keeps, yours before anybody's. Close up the painted castle comes back, with the same line round it.
+
 ## Graves, a season's health, and the old smiths (v7.9.1; Renzio, 26 Dec 2026)
 - **Nothing rare is lost for being one rank short.** A great beast's bones stay where it fell, trophy taken or not. The greatest of your own dead, a husband or wife, a tide's general and a beaten sovereign wait too, for as long as you were short of the art, mana or dominion. A choice you made (let them rest, a roll that failed) still stands. Raising later costs the same and pays nothing again.
 - **The hunt says what raising takes** before you ride, to somebody who can raise the dead. Nobody else ever hears of graves.

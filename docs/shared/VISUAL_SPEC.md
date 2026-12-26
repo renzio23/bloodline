@@ -45,6 +45,7 @@ The page feels like a small book a household has kept for centuries. The emotion
 - **Heraldry:** `bannerSVG` with the saved arms; `estateSeal` floats the shield over a print with gold hairlines.
 - **Building marks** (`ui-sheets.js` `worksMark`): engraved outlines on a 32 grid, shown at about 27 px. Rarer buildings still share a diamond and need their own.
 - **Trial strip** (`ui-fight.js` `trialFrieze`, 320x52): mirrored helms, crossed swords over a disc. Coronation, marriage, funeral, discovery, oath and succession deserve equally restrained compositions. A succession should change the mood of the existing home.
+- **Places on the map (7.9.2, `art-keeps.js`):** drawn over the paint, never in it. Pale stone, one dark ink line, dark roofs; five shapes (city, seat, castle, town, keep), seats largest. The shield sits on the foot of the wall: dark edge, then a rim (gold yours, bone others, red at war), then the colour, or the arms on a seat. Long split pennant yours, small point a sworn lord's, crossed swords an enemy's. Quiet ground round each. At Fit only seats and your own; names under the shield; stones, graves and fords smaller and beside, never on it.
 - **Map:** always recognisably Thalmere. Keep coordinates, IDs, links, zoom, lenses, tap targets and the matching list. Engraved forests, peaks, rivers, ports and roads; clear borders and readable names. Damage, rebuilding, allies and the Gloam show without hiding the target.
 - No portraits, photorealism, emoji in place of icons, or full-screen interruptions.
 
