@@ -13,6 +13,10 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
+**7.11.0 is being built overnight** (Renzio, 26 Dec 2026; level LARGE; wait for "push it"). Parts, each saved on its own:
+1. **Done: the map.** The castles stood at fixed pixels while the painting is a share of the box, and the box's width comes from 100dvh: when Safari's bars moved after the map was drawn, they came apart (WebKitGTK shows it: 29 of 29 castles off on 7.10.3). Now they stand at a share of the map too (`fx`, `fy` in art-keeps.js), `keepWatch` in atlas.js measures again when the size changes, and `A.pick` reads the size as it is. Shields: your sigil on your keeps and, on the whole realm, on your lords' small ones; closer in, each lord's own arms. Test: `tests/mapsize.js` (7.10.3 fails 140 of 212).
+2. Next: "Ask for swords" (allies.js). 3. The sweep. 4. The full gate, once.
+
 **7.10.3 is live. Start nothing until Renzio says so.** Checked on the live site: all 151 root files match the commit; his king and an old lord's save go from 7.10.2 to 7.10.3 with the compared facts the same; both open offline.
 
 **7.10.3, people whole, weapons of their own, and zealots who stay** (Renzio, 26 Dec 2026). Level MEDIUM. Save schema 2; new and optional: `arms.ds`, `arms.q: "good"`, `l.coat`, `person.zeal`. What's in it:

@@ -19,16 +19,27 @@ A.html = (s, sel, keep, lens, lit, z, picked) => {
 let asked = ""; A.ahead = s => { if (!A.on() || !s || !s.realm || el()) return; const L = F.land(s, colour(s)), k = JSON.stringify(L) + P.level(); if (k === asked && P.kept()) return; asked = k; P.ahead(under(L).match(/<div class="pnt[^>]*>/g) || []); };
 /* ---- after it's on the page: how wide is it, where were we looking, which tiles ---- */
 const el = () => document.querySelector("#atlas.painted");
-A.leave = () => { const e = el(); if (!e || !st || !e.clientWidth) return; if (st.z === 1) { A.at = null; return; } const pu = e.firstElementChild.clientWidth / 360; A.at = [(e.scrollLeft + e.clientWidth / 2) / pu, (e.scrollTop + e.clientHeight / 2) / pu]; };
+const size = e => e.firstElementChild.clientWidth / 360;   // how many pixels one step on the map is, now. st.pu is what the names and castles were last drawn for
+const centre = e => { const pu = size(e); return [(e.scrollLeft + e.clientWidth / 2) / pu, (e.scrollTop + e.clientHeight / 2) / pu]; }, look = (e, c) => { const pu = size(e); e.scrollLeft = c[0] * pu - e.clientWidth / 2; e.scrollTop = c[1] * pu - e.clientHeight / 2; };
+A.leave = () => { const e = el(); if (watch) { watch.disconnect(); clearTimeout(late); } if (!e || !st || !e.clientWidth) return; A.at = st.z === 1 ? null : centre(e); };
+/* v7.11.0: the box is as wide as the screen's height allows (100dvh), so Safari's bars, a turned phone or a page opened over it can change it after it's drawn.
+   The castles and the painting go together by themselves (art-keeps.js); once it's still, the names and sizes are worked out again for the new size */
+let watch = null, late = 0; const settle = e => { late = 0; if (!e.isConnected || el() !== e || !st || !size(e)) return; if (Math.abs(size(e) - st.pu) > 0.0005) { paint(e); if (st.z > 1) look(e, st.c || centre(e)); } if (st.z > 1) tiles(e); P.mount(); };
+const keepWatch = e => { if (!G.ResizeObserver) return; if (watch) watch.disconnect(); clearTimeout(late); late = 0; watch = new G.ResizeObserver(() => { if (!e.isConnected) return; const pu = size(e); if (!pu) return; if (st.z > 1 && st.c && Math.abs(pu - st.pu) > 0.0005) look(e, st.c); clearTimeout(late); late = setTimeout(settle, st.pu ? 120 : 0, e); }); watch.observe(e); watch.observe(e.firstElementChild); };
 A.names = { n: 0, forget: () => { LABELS.clear(); GROUND.clear(); } };   // how often the names were worked out: tests/mapspeed.js
 A.reset = () => { A.at = null; asked = ""; whole = null; st = null; };
 A.mount = () => {
-  const e = el(); if (!e || !st) return; const box = e.firstElementChild, w = box.clientWidth; if (!w) return; st.pu = w / 360; const over = box.querySelector(".over"), top = marks(st); over.innerHTML = `<div class="keeps"></div>${top}`; over.firstElementChild.append(...st.pics.map(G.BLK.picture).filter(Boolean)); if (!below || below.k !== st.under) { const d = document.createElement("div"); d.innerHTML = st.under; below = { k: st.under, e: d.firstElementChild }; } over.prepend(below.e);
-  if (st.z > 1) { const h = st.keep && C.HOLDINGS[st.keep], c = A.at || (h ? [h.x, h.y] : st.sel ? C.PROVINCES[st.sel].lab : [180, 220]); e.scrollLeft = c[0] * st.pu - e.clientWidth / 2; e.scrollTop = c[1] * st.pu - e.clientHeight / 2; tiles(e); let t = 0; e.addEventListener("scroll", () => { if (!t) t = requestAnimationFrame(() => { t = 0; if (e.isConnected) { tiles(e); P.mount(); } }); }, { passive: true }); }
+  const e = el(); if (!e || !st) return; st.pu = 0;
+  if (st.z > 1) { const h = st.keep && C.HOLDINGS[st.keep]; st.c = A.at || (h ? [h.x, h.y] : st.sel ? C.PROVINCES[st.sel].lab : [180, 220]); let t = 0; e.addEventListener("scroll", () => { if (!t) t = requestAnimationFrame(() => { t = 0; if (e.isConnected) { if (Math.abs(size(e) - st.pu) < 0.0005) st.c = centre(e); tiles(e); P.mount(); } }); }, { passive: true }); }
+  keepWatch(e); if (!size(e)) return; paint(e); if (st.z > 1) { look(e, st.c); tiles(e); }
 };
+const paint = e => {
+  const box = e.firstElementChild; st.pu = size(e); const over = box.querySelector(".over"), top = marks(st); over.innerHTML = `<div class="keeps"></div>${top}`; over.firstElementChild.append(...st.pics.map(G.BLK.picture).filter(Boolean)); if (!below || below.k !== st.under) { const d = document.createElement("div"); d.innerHTML = st.under; below = { k: st.under, e: d.firstElementChild }; } over.prepend(below.e);
+};
+if (G.document) document.addEventListener("visibilitychange", () => { const e = document.visibilityState === "visible" && el(); if (e && st && st.pu && G.BLK.check(P.blank)) paint(e); });
 P.onPlace = (el, kind) => { if (kind !== "land" || !st) return; const o = document.querySelector("#atlas .oldmap"); if (o && !document.querySelector("#atlas .pieces:not(.near)>.pnt:not(.on)")) { o.remove(); whole = st.key; } };
 function tiles(e) {
-  const [n, m] = CUT[st.z], near = e.querySelector(".near"), w = 360 / n, h = 440 / m, pu = st.pu, x0 = e.scrollLeft / pu, y0 = e.scrollTop / pu, x1 = x0 + e.clientWidth / pu, y1 = y0 + e.clientHeight / pu, want = {};
+  const [n, m] = CUT[st.z], near = e.querySelector(".near"), w = 360 / n, h = 440 / m, pu = size(e), x0 = e.scrollLeft / pu, y0 = e.scrollTop / pu, x1 = x0 + e.clientWidth / pu, y1 = y0 + e.clientHeight / pu, want = {};
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (i * w < x1 && (i + 1) * w > x0 && j * h < y1 && (j + 1) * h > y0) want[i + "," + j] = [i, j];
   for (const t of [...near.children]) if (want[t.dataset.t]) delete want[t.dataset.t]; else t.remove();
   for (const k in want) { const [i, j] = want[k], d = document.createElement("div"); d.innerHTML = slot(st.land, [+(i * w).toFixed(2), +(j * h).toFixed(2), +w.toFixed(2), +h.toFixed(2)], st.z >= 4 ? 2 : 1, [i * 100 / n, j * 100 / m, 100 / n, 100 / m]); const t = d.firstElementChild; if (t && t.classList.contains("pnt")) { t.dataset.t = k; near.appendChild(t); } }
@@ -84,8 +95,8 @@ function marks(o) {
     if (vis) {
       if (id === keep) m += `<ellipse cx="${x}" cy="${f(foot - u(tall * 0.24))}" rx="${f(Y.half + u(11))}" ry="${f(u(tall * 0.62 + 11))}" fill="#fff3c8" fill-opacity=".16" stroke="#17100f" stroke-width="${u(5.4)}"/><ellipse cx="${x}" cy="${f(foot - u(tall * 0.24))}" rx="${f(Y.half + u(11))}" ry="${f(u(tall * 0.62 + 11))}" fill="none" stroke="#fffdf2" stroke-width="${u(3)}" data-picked="1"/>`;
       if (sieged(id) && show(id)) g += [["#17100f", 5, ""], ["#ff7a70", 2.6, ` stroke-dasharray="${u(5)} ${u(3.6)}"`]].map(([c, w, d]) => `<ellipse cx="${x}" cy="${f(foot - u(3))}" rx="${f(Y.half + u(6))}" ry="${f(Y.half * 0.5 + u(6))}" fill="none" stroke="${c}" stroke-width="${u(w)}"${d}/>`).join("");
-      const house = fallen || !(top || paint) ? null : sworn && B.lordArms ? B.lordArms(r.lord, s) : mine ? s.house && s.house.sigil : C.HOUSES[r.liege] && C.HOUSES[r.liege].banner;
-      o.pics.push({ id, kind: paint ? "" : kind, pal: fallen ? "gone" : mine ? "mine" : "other", k: +k.toFixed(3), x: x * pu, foot: foot * pu, sy: sy * pu, sw: +sw.toFixed(2), fill: fallen ? "#5c636b" : col(r.liege), coat: house || null, rim: foe ? "red" : mine ? "gold" : fallen ? "gone" : "bone", own: sworn ? "sworn" : mine ? "mine" : "", tall: +tall.toFixed(1), lean: paint ? (top ? 24 : 18) : 0, dim });
+      const house = fallen || !(top || paint || mine) ? null : sworn && B.lordArms && (top || z > 1) ? B.lordArms(r.lord, s) : mine ? s.house && s.house.sigil : C.HOUSES[r.liege] && C.HOUSES[r.liege].banner;
+      o.pics.push({ id, kind: paint ? "" : kind, pal: fallen ? "gone" : mine ? "mine" : "other", k: +k.toFixed(3), x: x * pu, foot: foot * pu, fx: x / 360, fy: foot / 440, sy: sy * pu, sw: +sw.toFixed(2), fill: fallen ? "#5c636b" : col(r.liege), coat: house || null, rim: foe ? "red" : mine ? "gold" : fallen ? "gone" : "bone", own: sworn ? "sworn" : mine ? "mine" : "", tall: +tall.toFixed(1), lean: paint ? (top ? 24 : 18) : 0, dim });
       const ax = f(x + Y.half * 0.86), ay = f(foot - u(tall * (paint ? 0.66 : 0.74)));
       if (r.trouble && show(id)) g += `<text x="${ax}" y="${f(ay + u(6))}" font-size="${u(19)}" class="bang" stroke-width="${u(3.4)}">!</text>`;
       else if (foe && (L.includes("war") ? show(id) || top : z > 1)) g += `<g transform="translate(${ax} ${ay}) scale(${+u(z === 1 ? 0.8 : 1).toFixed(4)})" data-foe="1"><use href="#kx"/></g>`;
@@ -157,7 +168,7 @@ A.view = (id, se, o = {}) => {
 };
 /* ---- a finger: the nearest place to it, at any zoom. Two too close to tell apart, and the page asks ---- */
 A.pick = (cx, cy) => {
-  const e = el(); if (!e || !st || !st.hot) return null; const r = e.firstElementChild.getBoundingClientRect(), x = (cx - r.left) / st.pu, y = (cy - r.top) / st.pu, L = st.hot.map(h => ({ ...h, d: Math.hypot(h.x - x, h.y - y) * st.pu + (h.m ? 3 : h.q ? 6 : 0) })).filter(h => h.d < (h.q ? Math.min(17, 19 * st.pu) : st.z === 1 ? Math.min(22, 25 * st.pu) : 28)).sort((a, b) => a.d - b.d);
+  const e = el(); if (!e || !st || !st.hot) return null; const r = e.firstElementChild.getBoundingClientRect(), pu = r.width / 360, x = (cx - r.left) / pu, y = (cy - r.top) / pu, L = st.hot.map(h => ({ ...h, d: Math.hypot(h.x - x, h.y - y) * pu + (h.m ? 3 : h.q ? 6 : 0) })).filter(h => h.d < (h.q ? Math.min(17, 19 * pu) : st.z === 1 ? Math.min(22, 25 * pu) : 28)).sort((a, b) => a.d - b.d);
   if (L.length) { const two = L.filter(h => h.d - L[0].d < 6 && (h.a !== L[0].a || h.id !== L[0].id)).slice(0, 2); if (st.z < 5 && two.length && L[0].d > 5) return { a: "which", d: { ids: [L[0], ...two].map(h => h.a + ":" + h.id).join(",") } }; return { a: L[0].a, d: { id: L[0].id } }; }
   const p = M.provAt(x, y); return p && p !== "wilds" ? { a: "prov", d: { id: p } } : null;
 };
