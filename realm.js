@@ -294,7 +294,8 @@ BL.muster = function (s) {
 };
 const r_trouble = (s, id) => !!s.realm.hold[id].trouble;
 BL.musterTotal = s => BL.muster(s).reduce((a, m) => a + m.men, 0);
-function callBanners(s, pay, skip) {
+function callBanners(s, pay, skip, foe) {
+  { const L = foe && BL.swordsStay ? BL.swordsStay(s, foe) : []; if (L.length) skip = (skip || []).concat(L); }   // v7.11.0: nobody marches on their own friends
   const M = BL.muster(s), lines = [], unpaid = [], same = { no: [], half: [], away: [], busy: [], shut: [], paid: [], cost: 0 }, some = (L, one, many) => { if (L.length === 1) lines.push(one(L[0])); else if (L.length) lines.push(`${L.length < 4 ? `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}` : `${L[0]}, ${L[1]} and ${L.length - 2} more`} ${many}`); };   // v6.0.0: twenty lords refusing is one line
   for (const m of M) {
     if (skip && skip.includes(m.from)) { m.men = 0; m.answer = "home"; continue; }   // v2.8.10 (Renzio: "I should be able to choose which banners i want to call"): left home, no goodwill spent
@@ -396,7 +397,7 @@ ACT.trouble = function (s, o) {
 ACT.war = function (s, o) {
   const id = o.target; const r = s.realm.hold[id]; if (!r || r.liege === "you") return;
   let txt = declareWar(s, r.liege, 1, { id });
-  const B = callBanners(s, !!o.pay, o.skip || null), D = BL.defenders(s, id);
+  const B = callBanners(s, !!o.pay, o.skip || null, r.liege), D = BL.defenders(s, id);
   if (B.lines.length) txt += " " + B.lines.join(" ");
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
   const mine = X.armyPower(s) + B.units.reduce((a, u) => a + u.men * 0.85 * (u.q || 1), 0);
@@ -509,7 +510,7 @@ function siegeSupply(s) {
 }
 function endSiege(s, won) {
   const S2 = s.siege; if (!S2) return;
-  for (const u of S2.levies) { const r = s.realm.hold[u.from]; if (r) { r.levy = Math.min(HD(u.from).levy, r.levy - Math.max(0, (u.m0 || u.men) - u.men)); if (r.lord) r.lord.op = clamp(r.lord.op + (won ? 5 : -4) - Math.max(0, S2.seasons - (u.since || 0) - 4) * 2, 0, 100); } }
+  for (const u of S2.levies) { const r = s.realm.hold[u.from]; if (r) { r.levy = Math.max(0, Math.min(HD(u.from).levy, r.levy - Math.max(0, (u.m0 || u.men) - u.men))); if (r.lord) r.lord.op = clamp(r.lord.op + (won ? 5 : -4) - Math.max(0, S2.seasons - (u.since || 0) - 4) * 2, 0, 100); } }
   s.siege = null;
 }
 /* v3.0.3 (Renzio: "switch or reassign lords who are sieging, like swapping shifts"): send a lord's men home, call a fresh one in.
@@ -545,7 +546,7 @@ function reliefBattle(s, S2, Rf) {
   const h = Rf.h, who = reliefWho(Rf), pl = Rf.with.length ? "send" : "sends";
   const e = X.enemyArmy(s, "host", Rf.men); e.q = C.HOUSES[h].q * (Rf.plan === "hold" ? 0.8 : 1); e.gen = Rf.gen;
   let allies = S2.levies, intro = `${who} ${pl} ${fmt(Rf.men)} men to break your siege.`;
-  if (Rf.plan === "field") { const B = callBanners(s, false); allies = S2.levies.concat(B.units); if (B.lines.length) say(s, B.lines.join(" "));
+  if (Rf.plan === "field") { const B = callBanners(s, false, null, h); allies = S2.levies.concat(B.units); if (B.lines.length) say(s, B.lines.join(" "));
     const fresh = B.units.reduce((a, u) => a + u.men, 0); intro = `You ride out to meet the ${fmt(Rf.men)} of ${who} on ground you chose${fresh ? `, with ${fmt(fresh)} fresh men from your banners` : ""}.`; }
   else if (Rf.plan === "hold") intro = `The ${fmt(Rf.men)} of ${who} come at your siege lines. Your scouts saw them coming: the ditches are dug and the stakes are set.`;
   X.startBattle(s, { name: `The relief of ${hm(S2.target)}`, place: placeOf(S2.target), terrainOverride: HD(S2.target).terrain, att: "them", enemy: e, enemyName: Rf.with.length ? `${who}'s relief army` : `House ${C.HOUSES[h].name}'s relief army`, allies, chain: "relief", big: Rf.men >= 3000 ? 1 : 0, war: { kind: "relief", id: S2.target, riders: [h].concat(Rf.with) }, intro });

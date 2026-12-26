@@ -476,6 +476,14 @@ function botChoose(s) {
   return ["train_sword"];
 }
 
+// v7.11.0: ask for swords (NOSW=1 leaves it out). A sensible bot asks when it's at war, or about to be, and pays what's asked if it can; the fuzz asks anybody for anything and sends them home on a whim
+function botSwords(s, smart) {
+  if (!BL.askSwords || process.env.NOSW || s.title < 4 || s.dead || s.pending || !s.realm) return;
+  if (smart) { const W = BL.atWar(s), foe = W[0] || null; if (!foe && Math.random() > 0.25) return; for (const c of BL.swordCards(s, foe).filter(c => !c.on && !c.no && c.p >= 0.35 && (c.h || W.length)).slice(0, 2)) BL.askSwords(s, c.k, foe, c.want.k !== "gold" && c.gold && c.gold * 4 < s.gold ? "gold" : ""); }
+  else if (Math.random() < 0.25) { const foe = Math.random() < 0.5 ? pickR(Object.keys(C.HOUSES)) : null, L = BL.swordCards(s, foe); if (L.length) { const c = pickR(L); BL.askSwords(s, c.k, foe, Math.random() < 0.3 ? "gold" : ""); } }
+  if (!smart && Math.random() < 0.05 && BL.swordsOn(s).length) BL.thankSwords(s, pickR(BL.swordsOn(s)).k);
+  global.SWN = (global.SWN || 0) + BL.swordsOn(s).length;
+}
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
 // v6.0: the bot's own dice are seeded too, so a life that breaks can be played again: SALT=n (printed with any error)
 const SALT = +(process.env.SALT || Math.floor(Math.random() * 1e6)), dice = n => { let a = (n * 7919 + SALT) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
@@ -523,7 +531,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     botClaim(s, smart); resolvePending(s, smart);
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
-    botWord(s, smart); botLists(s, smart); botHome(s, smart); botPledge(s, smart);   // v6.0.0
+    botSwords(s, smart); botWord(s, smart); botLists(s, smart); botHome(s, smart); botPledge(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});

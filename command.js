@@ -15,7 +15,7 @@ const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fm
 const he = p => p.sex === "f" ? "she" : "he", his = p => p.sex === "f" ? "her" : "his", him = p => p.sex === "f" ? "her" : "him";
 const bare = n => String(n || "").replace(/^(Ser|Dame) /, ""), first = n => B.given(n), plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const HN = h => C.HOUSES[h] ? `House ${C.HOUSES[h].name}` : "", warm = (k, n) => { if (k) k.bond = clamp((k.bond || 0) + n, 0, 100); };
-const dateIn = (s, n) => { const q = s.season + n; return `${C.SEASONS[q % 4].toLowerCase()}, year ${s.year + Math.floor(q / 4)}`; };
+const dateIn = B.dateIn = (s, n) => { const q = s.season + n; return `${C.SEASONS[q % 4].toLowerCase()}, year ${s.year + Math.floor(q / 4)}`; };
 const own = c => B.ownCo(c), co = (s, id) => s.companies.find(c => c.id === +id), list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
 
 /* ================= knacks: earned by doing ================= */

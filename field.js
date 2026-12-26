@@ -14,6 +14,7 @@ const entry = (r, p, o) => ({ r, n: p.name, ...(p.id != null ? { id: p.id } : {}
 // a captain of a house wears its colours: what the record of them says, never what their name sounds like. A house's own child, a squire a lord sent,
 // somebody who once held a keep. h: a great house, "m:keep", a coat of their own, or "y" for one of yours
 const ofHouse = (s, p) => { if (!p) return 0; if (p.coat && p.coat.field) return { ...p.coat }; const R = s.realm || {}; if (p.uid != null) for (const h in R.houses || {}) if ((R.houses[h].fam || []).some(f => f.uid === p.uid && f.role !== "away")) return h; const q = p.sqId != null && ((s.dyn && s.dyn.squires) || s.squires || []).find(z => z.id === p.sqId), from = String(p.house || (q && q.from) || p.from || ""), h = from.replace(/^house:/, ""); if (C.HOUSES[h]) return h; if (/^lord:/.test(from)) { const L = R.hold && R.hold[from.slice(5)] && R.hold[from.slice(5)].lord; const a = L && B.lordArms(L, s); if (a) return { ...a }; } return p.sibId != null || p.kid != null ? "y" : 0; };
+B.fieldPerson = p => arms(p);
 const crested = (s, p) => { const h = guard(() => ofHouse(s, p)); return h ? { h } : {}; };
 const MOST = 14;
 B.fieldWho = (s, b) => {

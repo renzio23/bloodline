@@ -62,7 +62,7 @@ E.push({ id: "war_aim", manual: 1, valid: s => B.aimMet(s, arg(s)), title: s => 
 C.MARCH = [[0.2, 4, 0.27], [0.36, 10, 0.233], [1, 55, 0.142], [1.46, 72, 0.108], [2.3, 94, 0.062], [4.1, 97, 0.041], [8, 99, 0.029], [20, 99, 0.026]];
 const curve = (r, i) => { const T = C.MARCH; if (r <= T[0][0]) return T[0][i]; for (let j = 1; j < T.length; j++) if (r <= T[j][0]) { const a = T[j - 1], b = T[j], q = (r - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * q; } return T[T.length - 1][i]; };
 B.marchForecast = function (s, id, o = {}) {
-  const r = s.realm && s.realm.hold[id]; if (!r || r.liege === "you") return null; const D = B.defenders(s, id), skip = o.skip || [];
+  const r = s.realm && s.realm.hold[id]; if (!r || r.liege === "you") return null; const D = B.defenders(s, id), skip = (o.skip || []).concat(B.swordsStay ? B.swordsStay(s, r.liege) : []);
   const M = B.muster(s).filter(m => !skip.includes(m.from)).map(m => ({ n: m.answer === "comes" || m.answer === "half" ? m.men : m.answer === "price" && o.pay ? m.full : 0, q: m.q || 1 })), men = B.men(s) + M.reduce((a, m) => a + m.n, 0);
   const mine = X.armyPower(s) + (B.knackExtra ? B.knackExtra(s, B.knackKinds({ att: "you", terrain: C.HOLDINGS[id].terrain })) : 0) + M.reduce((a, m) => a + m.n * 0.85 * m.q, 0), x = mine / Math.max(1, D.field * D.q), out = D.field <= 0 ? 0 : D.field * 0.9 * D.q > mine / 3 ? 100 : 50, dead = men * curve(x, 2);
   return { win: Math.round(curve(x, 1)), out, lo: Math.round(dead * 0.6), hi: Math.round(dead * 1.5), men, gar: D.gar, hold: B.holdout(s, id) }; };
