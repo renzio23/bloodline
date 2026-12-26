@@ -63,6 +63,7 @@ function lordDies(s, id, how) {
   }
   news(s, `${L.name} of ${hm(id)} is dead. ${n.name} holds it now.`);
 }
+BL.lordDies = lordDies;
 function lordsSeason(s) {
   const R = s.realm;
   for (const id in R.hold) {
