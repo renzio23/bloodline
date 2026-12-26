@@ -50,7 +50,7 @@ BL.fallChoose = function (s, choice) {
   if (choice === "example") {
     const who = seat ? C.HOUSES[h].head : L.name;
     _fch(s, "execute");
-    if (seat) { const W = R.houses[h]; for (const f of W.fam || []) f.dead = 1; for (const f of (R.fallen || []).filter(x => x.h === h)) for (const q of f.ppl) q.fate = "dead";
+    if (seat) { const W = R.houses[h]; for (const f of W.fam || []) if (f.role !== "away") f.dead = 1; for (const f of (R.fallen || []).filter(x => x.h === h)) for (const q of f.ppl) q.fate = "dead";
       for (const o of BL.houseHoldings(s, h)) { const x = R.hold[o]; x.liege = "you"; if (x.lord) { x.lord.op = 20; x.lord.kneeled = h; } } BL.markHead(s, h); }
     r.pros = 5; r.levy = Math.round((r.levy || HD(id).levy) * 0.33); r.razed = s.turn;
     const yrs = seat ? 40 : 20; U.fear = Math.max(U.fear || 0, s.turn + yrs); U.st.examples++;

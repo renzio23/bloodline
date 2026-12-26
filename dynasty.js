@@ -9,7 +9,7 @@ root.BLDY = 1;
 const he = p => p.sex === "f" ? "she" : "he", him = p => p.sex === "f" ? "her" : "him", his = p => p.sex === "f" ? "her" : "his";
 
 /* ================= data ================= */
-C.ADULT = 16;
+C.ADULT = 16; C.WED_AGE = 18;   // v7.10.0 (Renzio): grown at sixteen, but nobody under eighteen is ever a match
 // what a spouse's nature passes to a child
 C.SPOUSE_TO_TRAIT = { martial: "strong", sly: "shrewd", shrewd: "shrewd", gentle: "silver", pious: "pious", cold: "paranoid", dark: "gifted" };
 C.SPOUSE_STATS = { martial: { might: 3, agility: 1 }, sly: { cunning: 3 }, shrewd: { cunning: 2, presence: 1 }, gentle: { presence: 3 }, pious: { will: 2 }, cold: { will: 2, presence: -1 }, dark: { arcana: 4, will: 2 } };
@@ -60,8 +60,8 @@ function spouseStats(s, p) {
 /* ================= births ================= */
 BL.ruledThen = (s, t) => (s.dyn && s.dyn.rulers || []).slice(0, -1).find(r => r.to != null && t < r.to && t >= (r.from || 0)) || null;   // v5.7.0: whose deed it was, when it wasn't yours
 BL.minor = s => s.dyn && s.dyn.regent ? s.turn < s.dyn.regent.until : s.hero.age < C.ADULT;
-BL.ageBarrier = (s, partner) => BL.minor(s) || (partner && partner.age != null && partner.age < C.ADULT)
-  ? "Both must be sixteen. A betrothal can wait for the wedding." : "";
+BL.ageBarrier = (s, partner) => s.hero.age < C.WED_AGE || (partner && partner.age != null && partner.age < C.WED_AGE)
+  ? "Both must be eighteen. A betrothal can wait for the wedding." : "";
 function fertile(s) {
   const p = BL.spouse && BL.spouse(s); if (!p || p.dead || p.held || s.hero.lich) return false;
   const mother = s.hero.sex === "f" ? s.hero.age : (p.age || 25);
@@ -323,18 +323,18 @@ BL.deathTitle = (s, cause) => TITLE_FOR.find(([f]) => { try { return f(s, cause 
 C.KID_SPOUSE_TRAITS = ["martial", "sly", "shrewd", "gentle", "pious", "cold"];
 const houseOk = (s, h) => C.HOUSES[h] && !C.HOUSES[h].crown && s.realm && s.realm.houses[h] && !s.realm.houses[h].war && BL.houseVoice(s, h);
 function kidMatch(s, k, o) {
-  const sex = k.sex === "f" ? "m" : "f", age = clamp(BL.kidAge(s, k) + ri(s, -3, 4), C.ADULT, 60);
+  const sex = k.sex === "f" ? "m" : "f", age = clamp(BL.kidAge(s, k) + ri(s, -3, 4), C.WED_AGE, 60);
   const sur = o.house ? C.HOUSES[o.house].name : o.surname;
   return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${sur}`, sex), sex, age, traits: [pick(s, C.KID_SPOUSE_TRAITS)], skill: ri(s, 3, 7), bond: ri(s, 30, 50), knows: 0, known: [] }, o);
 }
 BL.kidMatches = function (s, k) {
-  if (!k || !k.alive || k.out || k.spouse || k.ward || k.betrothed || BL.kidAge(s, k) < C.ADULT) return [];
+  if (!k || !k.alive || k.out || k.spouse || k.ward || k.betrothed || BL.kidAge(s, k) < C.WED_AGE) return [];
   const yr = Math.floor(s.turn / 4);
   if (k.mx && k.mx.y === yr) return k.mx.list;
   const L = [], H = Object.keys(C.HOUSES).filter(h => houseOk(s, h));
   for (const h of H.filter(() => chance(s, 0.55)).slice(0, 3)) {
-    const str = BL.houseMen(s, h);
-    L.push(kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s ${chance(s, 0.5) ? (k.sex === "f" ? "nephew" : "niece") : (k.sex === "f" ? "younger son" : "younger daughter")}`, dowry: Math.round(120 + str * 0.01) }));
+    const str = BL.houseMen(s, h), r = BL.realKid(s, h, k);
+    if (r) L.push(kidMatch(s, k, { ...r.o, dowry: Math.round(120 + str * 0.01) }));   // v7.10.0: one of their own, by name (claim.js)
   }
   if (s.title >= 4 && BL.sworn) { const sw = BL.sworn(s).filter(id => s.realm.hold[id].lord); if (sw.length) { const id = pick(s, sw), Lr = s.realm.hold[id].lord; L.push(kidMatch(s, k, { lord: id, surname: Lr.house || pick(s, C.MINOR_SURNAMES), rel: `${Lr.name}'s ${k.sex === "f" ? "son" : "daughter"}`, dowry: 60 })); } }
   if (L.length < 2) L.push(kidMatch(s, k, { surname: pick(s, C.MINOR_SURNAMES), rel: chance(s, 0.5) ? "of a hedge knight's family" : "of a rich wool merchant's family", dowry: 30 }));
@@ -344,7 +344,7 @@ BL.kidMatches = function (s, k) {
 BL.kidWay = (s, k) => (BL.heir(s) === k) ? "in" : (k.way || (k.sex === "f" ? "out" : "in"));
 BL.setKidWay = (s, id, w) => { const k = BL.kidById(s, id) || (BL.sibById && BL.sibById(s, id)); if (k && BL.heir(s) !== k && (w === "in" || w === "out")) k.way = w; return ""; };
 BL.kidMatchInfo = function (s, k, m) {
-  if (BL.kidAge(s, k) < C.ADULT || m.age < C.ADULT) return { ok: false, why: "Both must be sixteen." };
+  if (BL.kidAge(s, k) < C.WED_AGE || m.age < C.WED_AGE) return { ok: false, why: "Both must be eighteen." };
   const way = BL.kidWay(s, k), cost = way === "out" ? m.dowry : 0, gain2 = way === "in" ? m.dowry : 0;
   if (m.house) { const W = s.realm.houses[m.house]; if (!W || W.war) return { ok: false, why: "At war with you.", way, cost, gain: gain2 };
     const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; if (W.op < need - 30) return { ok: false, why: `House ${C.HOUSES[m.house].name} thinks too little of you (${Math.round(W.op)}).`, way, cost, gain: gain2 };
@@ -590,7 +590,7 @@ function dynSeason(s) {
     if (a < 5 && chance(s, 0.006)) s.queue.push("child_sick:" + k.id);
     if ((s.turn - k.born) / 4 === C.ADULT) s.queue.push("coming_of_age:" + k.id);
     if (k.betrothed && s.realm && (!s.realm.houses[k.betrothed.h] || s.realm.houses[k.betrothed.h].war)) { say(s, `${k.name}'s betrothal to House ${C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?"} dies with the war between you.`); k.betrothed = null; }
-    if (k.betrothed && a >= C.ADULT && !k.ward) betrothWed(s, k);   // v3.1.0: the promise kept
+    if (k.betrothed && a >= C.WED_AGE && !k.ward && BL.promiseRipe(s, k)) betrothWed(s, k);   // v3.1.0: the promise kept
     if (k.ward) { const W = s.realm.houses[k.ward]; if (!W || !BL.houseVoice(s, k.ward)) { say(s, `${k.name} comes home: there's nobody left at House ${C.HOUSES[k.ward] ? C.HOUSES[k.ward].name : "?"}'s table to raise them.`); k.ward = null; continue; } if (W.war && !k.warned) { k.warned = 1; s.queue.push("ward_hostage:" + k.id); } if (a >= C.ADULT) { say(s, `${k.name} comes home from House ${C.HOUSES[k.ward].name}, grown.`); k.wardOf = k.ward; k.ward = null; } }
     if (a >= C.ADULT && D.heir && D.heir !== k.id && k.resent > 0 && k.resent < 100) k.resent = clamp(k.resent + 0.5, 0, 100);
   }
@@ -697,7 +697,7 @@ BL.peaceMarry = function (s, k, h) {
   const W=s.realm.houses[h];
   if (!W?.war || !BL.peaceWeds(s).includes(k) || !BL.houseHoldings(s,h).length) return "";
   // The treaty itself supplies consent. No ordinary market offer, dowry or opinion fee.
-  const m = kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s kin`, dowry: 0 });
+  const r = BL.realKid(s, h, k, 1), m = kidMatch(s, k, { house: h, rel: `${C.HOUSES[h].head}'s kin`, ...(r ? r.o : {}), dowry: 0 });
   W.op = Math.max(W.op, -20, BL.matchNeed ? BL.matchNeed(s) - 10 : 0);
   k.way = k.sex === "f" ? "out" : "in";
   return BL.finishMarriage(s,k,m,{way:k.way,cost:0,gain:0});
@@ -712,19 +712,19 @@ BL.betrothHouses = (s, k) => Object.keys(C.HOUSES).filter(h => houseOk(s, h) && 
 BL.canBetroth = function (s, k) {
   if (!k || !k.alive || k.out || k.spouse || k.ward) return "Not free to promise.";
   if (k.betrothed) return `Already promised to House ${C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?"}.`;
-  const a = BL.kidAge(s, k); if (a < 3) return "Too young even to promise."; if (a >= C.ADULT) return "Grown: find them a match instead.";
+  const a = BL.kidAge(s, k); if (a < 3) return "Too young even to promise."; if (a >= C.WED_AGE) return "Grown: find them a match instead.";
   if (s.title < 4) return "Great houses only promise their children to lords.";
   return "";
 };
-BL.betroth = function (s, id, h) {
+BL.betroth = function (s, id, h, uid) {
   const k = BL.kidById(s, id), why = BL.canBetroth(s, k); if (why) return why;
   if (!BL.betrothHouses(s, k).includes(h)) return "That house won't make the promise now.";
   const W = s.realm.houses[h], need = BL.matchNeed ? BL.matchNeed(s) - 20 : 0; if (W.op < need - 30) return `House ${C.HOUSES[h].name} thinks too little of you (${Math.round(W.op)}).`;
-  const sex = k.sex === "f" ? "m" : "f", nm = BL.unlike(s, `${pick(s, C.NAMES[sex])} ${C.HOUSES[h].name}`, sex);
-  k.betrothed = { h, name: nm, at: s.turn }; W.op = clamp(W.op + 12, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 4);
+  const p = BL.realChild(s, h, k, uid), nm = p.name;   // v7.10.0: a real child of theirs (claim.js)
+  k.betrothed = { h, name: nm, at: s.turn, uid: BL.uid(p) }; p.promised = 1; W.op = clamp(W.op + 12, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 4);
   const D = s.dyn; D.ties = D.ties || []; if (!D.ties.includes(h)) D.ties.push(h);
   chron(s, `${k.name} was promised to ${nm} of House ${C.HOUSES[h].name}.`, true);
-  return `Before witnesses, ${k.name} is promised to ${nm} of House ${C.HOUSES[h].name}. They'll marry when ${k.name.split(" ")[0]} comes of age. House ${C.HOUSES[h].name} is kin now (+12).`;
+  return `Before witnesses, ${k.name} is promised to ${nm} of House ${C.HOUSES[h].name}. They'll marry when they're both eighteen. House ${C.HOUSES[h].name} is kin now (+12).`;
 };
 BL.breakBetrothal = function (s, id) {
   const k = BL.kidById(s, id); if (!k || !k.betrothed) return ""; const h = k.betrothed.h, W = s.realm.houses[h]; k.betrothed = null;
@@ -737,7 +737,7 @@ BL.breakBetrothal = function (s, id) {
 function betrothWed(s, k) {
   const B = k.betrothed, h = B.h, W = s.realm.houses[h]; k.betrothed = null;
   if (!W || !BL.houseVoice(s, h) || W.war) { { const tx = `${k.name}'s betrothal to House ${C.HOUSES[h] ? C.HOUSES[h].name : "?"} died with ${W && W.war ? "the war between you" : "the house"}.`; say(s, tx); if (BL.yearNote) BL.yearNote(s, "betroth", tx); } return; }
-  const m = kidMatch(s, k, { house: h, name: B.name, rel: `promised since ${k.name.split(" ")[0]} was small`, dowry: 0 });
+  const q = B.uid != null && BL.promisedOf(s, B), m = kidMatch(s, k, { house: h, name: B.name, rel: `promised since ${k.name.split(" ")[0]} was small`, dowry: 0, promise: 1, ...(q ? { age: BL.ageNow(s, q.born), uid: q.uid } : {}) });
   k.mx = { y: Math.floor(s.turn / 4), list: [m] }; const need = BL.matchNeed ? BL.matchNeed(s) - 10 : 0; W.op = Math.max(W.op, need);
   { const tx = BL.wedKid(s, k.id, m.id); say(s, `The promise kept: ${tx}`); if (BL.yearNote) BL.yearNote(s, "betroth", `The promise kept: ${tx}`); }
 }

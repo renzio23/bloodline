@@ -134,7 +134,7 @@ function prisonersCard(s) {
 function marriageCard(s) {
   const I = s.intr; if (!I || s.title < 4) return "";
   const p = I.spouse;
-  if (BL.ageBarrier(s, p)) return `<div class="card"><h2>Under the seal of ${esc(s.dyn.regent?.who || "the council")}</h2><p>${p ? "The existing marriage remains in your record. No births before both are of age." : "You govern through your regent. Marriage must wait until sixteen."}</p></div>`;
+  if (BL.minor(s) || !p && BL.ageBarrier(s)) return `<div class="card"><h2>${BL.minor(s) ? `Under the seal of ${esc(s.dyn?.regent?.who || "the council")}` : "Marriage"}</h2><p>${p ? "The existing marriage remains in your record. No births before you're both eighteen." : "${BL.minor(s) ? "You govern through your regent. " : ""}Marriage must wait until eighteen."}</p></div>`;
   if (!p) return `<div class="card"><h2>Marriage ${ibtn("i-marriage3")}</h2>${itxt("i-marriage3", `Unmarried. A match binds a great house to yours: a dowry, a house that won't march on you, and kin who come when you call the banners. ${s.crown && s.crown.house === "caddoc" && !s.crown.vacant ? "The royal house has a child to marry, too, and that road leads to the throne." : ""}`)}<button class="btn center" data-a="matchopen"><b>Look for a match</b><span>${I.matches.length} offer${I.matches.length === 1 ? "" : "s"} this year</span></button>${BL.sworn(s).length ? `<button class="btn center" data-a="arrangeopen"><b>Arrange a match for a lord</b><span>${BL.matchCost(s)} gold</span></button>` : ""}</div>`;
   const ally = p.house ? s.realm.houses[p.house] : null;
   return `<div class="card"><h2>${esc(p.name)} <span class="pill">${p.sex === "f" ? "Wife" : "Husband"}</span>${p.royal ? ' <span class="pill gold">Royal blood</span>' : ""}${p.knows ? ' <span class="pill hollow">Knows</span>' : ""}${p.held ? ' <span class="pill bad">Held</span>' : ""}</h2>${p.held && BL.heldBy ? `<p class="small" style="margin:0 0 4px;color:var(--bad)">${esc(BL.heldBy(s, p))}. See Your people held, under Shadows.</p>` : ""}
@@ -389,10 +389,10 @@ function doorBlock(s, k) {
 // v3.1.0 (Renzio: "Betrothals"): promise a young child to a house
 function betrothBlock(s, k) {
   if (!BL.canBetroth) return "";
-  if (k.betrothed) return `<p class="small" style="margin:4px 0">Promised to <b>${esc(k.betrothed.name)}</b> of House ${esc(C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?")}: the wedding when ${esc(k.name.split(" ")[0])} comes of age.</p><button class="btn" data-a="betbreak" data-id="${k.id}"><b>Break the betrothal</b><span>An insult: -35 with them, +3 infamy, and a proud house may march.</span></button>`;
+  if (k.betrothed) return `<p class="small" style="margin:4px 0">Promised to <b>${esc(k.betrothed.name)}</b> of House ${esc(C.HOUSES[k.betrothed.h] ? C.HOUSES[k.betrothed.h].name : "?")}: the wedding when they're both eighteen.</p><button class="btn" data-a="betbreak" data-id="${k.id}"><b>Break the betrothal</b><span>An insult: -35 with them, +3 infamy, and a proud house may march.</span></button>`;
   const why = BL.canBetroth(s, k); if (why && !/^Too young|^Grown|^Not free/.test(why)) return `<p class="tiny dim" style="margin:4px 0">${esc(why)}</p>`; if (why) return "";
   const H = BL.betrothHouses(s, k); if (!H.length) return "";
-  return `<label class="lab">Promise ${k.sex === "f" ? "her" : "him"} to a house</label><p class="tiny dim" style="margin:0 0 4px">Kin from now (+12); the wedding when ${esc(k.name.split(" ")[0])} comes of age. Breaking it is an insult.</p>${H.map(h => `<button class="chip" data-a="betroth" data-id="${k.id}" data-h="${h}" style="margin:0 6px 6px 0">${esc(C.HOUSES[h].name)} · ${Math.round(s.realm.houses[h].op)}</button>`).join("")}`;
+  return `<label class="lab">Promise ${k.sex === "f" ? "her" : "him"} to a house</label><p class="tiny dim" style="margin:0 0 4px">Kin from now (+12); the wedding when they're both eighteen. Breaking it is an insult.</p>${H.map(h => `<button class="chip" data-a="betroth" data-id="${k.id}" data-h="${h}" style="margin:0 6px 6px 0">${esc(C.HOUSES[h].name)} · ${Math.round(s.realm.houses[h].op)}</button>`).join("")}`;
 }
 // v3.1.0 (Renzio: "Wardens of the realm"): as King, a Warden for each quarter
 function wardensCard(s) {

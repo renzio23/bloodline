@@ -102,7 +102,7 @@ function alliancesSeason(s) {
     const cand = a ? hs.filter(h => h !== a && !R.aiwars.some(w => w.includes(a) && w.includes(h))) : [];
     const b = cand.find(h => pa.adj.includes(C.HOUSES[h].prov)) || (cand.length ? pick(s, cand) : null);
     if (a && b) {
-      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= 16 && !p.wed && !p.kept), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && BL.ageNow(s, p.born) >= 16 && !p.wed && !p.kept && (!fa || p.sex !== fa.sex));
+      const fa = BL.houseFamily(s, a).find(p => (p.role === "child" || p.role === "heir") && BL.ageNow(s, p.born) >= C.WED_AGE && !p.wed && !p.kept && !p.promised), fb = BL.houseFamily(s, b).find(p => (p.role === "heir" || p.role === "child") && BL.ageNow(s, p.born) >= C.WED_AGE && !p.wed && !p.kept && !p.promised && (!fa || p.sex !== fa.sex));
       const na = fa ? fa.name : `a ${chance(s, 0.5) ? "daughter" : "son"} of House ${HN(a)}`, nb = fb ? fb.name : `the heir of House ${HN(b)}`;
       if (fa) fa.wed = b; if (fb) fb.wed = a;
       R.alliances.push({ a, b, since: s.turn });
@@ -270,14 +270,14 @@ BL.judge = function (s, id, how) {
   return out;
 };
 // who of yours the heir could marry: an unmarried grown child of the other sex who stays in your hall
-BL.fallenMatch = (s, p) => (BL.kids ? BL.kids(s) : []).find(k => !k.out && !k.spouse && !k.ward && BL.kidAge(s, k) >= (C.ADULT || 16) && k.sex !== p.sex) || null;
+BL.fallenMatch = (s, p) => pAge(s, p) < C.WED_AGE ? null : (BL.kids ? BL.kids(s) : []).find(k => !k.out && !k.spouse && !k.ward && BL.kidAge(s, k) >= C.WED_AGE && k.sex !== p.sex) || null;
 BL.fallenLordFor = s => BL.sworn(s).filter(id => s.realm.hold[id].lord).sort((a, b) => s.realm.hold[b].lord.op - s.realm.hold[a].lord.op)[0] || null;
 BL.fallenOpts = function (s, f, p) {
   const O = [], kid = BL.fallenMatch(s, p), lid = BL.fallenLordFor(s);
   if (p.fate === "" || p.fate === "claimant") {
     if (p.role === "heir") {
       O.push({ k: "ward", t: `Make ${him(p)} your ward`, d: p.fate === "claimant" ? `Offer a place at your court. ${f.grudge <= 3 ? "They might take it." : "Too bitter to take it."}` : "Raised at your court. The old lords like it; the claim sleeps.", why: p.fate === "claimant" && f.grudge > 5 ? "Too bitter now." : "" });
-      O.push({ k: "marry", t: `Marry ${him(p)} into your family`, d: kid ? `To ${kid.name}. The claim joins your line; the old lords soften.` : "", why: kid ? "" : "None of your children is grown, unmarried and at home." });
+      O.push({ k: "marry", t: `Marry ${him(p)} into your family`, d: kid ? `To ${kid.name}. The claim joins your line; the old lords soften.` : "", why: kid ? "" : pAge(s, p) < C.WED_AGE ? `Not until ${he(p)}'s eighteen.` : "None of your children is grown, unmarried and at home." });
       O.push({ k: "kill", t: `Have ${him(p)} killed`, d: p.fate === "claimant" ? `150 gold for a knife, about 55%. If it fails they know who sent it.` : "Quietly. The old lords will fear you, and hate you.", why: p.fate === "claimant" && s.gold < 150 ? "Needs 150 gold." : "" });
       if (p.fate === "") O.push({ k: "free", t: `Let ${him(p)} go`, d: "Mercy. The old lords will remember it, and so will the claimant." });
     } else if (p.role === "spouse") {

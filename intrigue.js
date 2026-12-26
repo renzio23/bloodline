@@ -98,14 +98,14 @@ function newMatch(s, house, o = {}) {
   const traits = [pick(s, T)]; if (house === "vael" && chance(s, 0.7)) traits.push("dark"); else if (chance(s, 0.3)) { const t = pick(s, T); if (!traits.includes(t) && !(t === "cold" && traits.includes("gentle")) && !(t === "gentle" && traits.includes("cold"))) traits.push(t); }
   const H = C.HOUSES[house]; const surname = H ? H.name : o.surname;
   const str = H ? BL.houseMen(s, house) : 0;
-  return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${surname}`, sex), sex, age: ri(s, 17, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
+  return Object.assign({ id: nid(s), name: BL.unlike(s, `${pick(s, C.NAMES[sex])} ${surname}`, sex), sex, age: ri(s, 18, 30), house: H ? house : null, traits, skill: ri(s, 3, 8),
     dowry: H ? Math.round(150 + str * 0.012) : 60, bond: ri(s, 25, 45), knows: 0, known: [] }, o);
 }
 X.newMatch = newMatch;
 function refreshMatches(s) {
   const I = s.intr, out = [];
   if (s.title < 4 || I.spouse) { I.matches = []; return; }
-  for (const h in C.HOUSES) if (!C.HOUSES[h].crown && houseLive(s, h) && !s.realm.houses[h].war) out.push(newMatch(s, h, { rel: `${C.HOUSES[h].head}'s ${chance(s, 0.5) ? "niece" : "youngest"}`.replace("niece", s.hero.sex === "f" ? "nephew" : "niece").replace("youngest", s.hero.sex === "f" ? "youngest son" : "youngest daughter") }));
+  for (const h in C.HOUSES) if (!C.HOUSES[h].crown && houseLive(s, h) && !s.realm.houses[h].war) { const m = BL.realMatch && BL.realMatch(s, h); if (m) out.push(m); }   // v7.10.0: a real daughter of theirs, or a real niece (claim.js)
   const sw = BL.sworn(s).filter(id => !s.realm.hold[id].lord.head);
   if (sw.length) { const id = pick(s, sw), L = s.realm.hold[id].lord; out.push(newMatch(s, null, { surname: L.house, lord: id, rel: `${L.name}'s ${s.hero.sex === "f" ? "son" : "daughter"}`, dowry: 80 })); }
   // v1.1.2: a Vorn of Gravenrock, huge, and their blood may make your children huge too

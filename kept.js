@@ -62,7 +62,7 @@ function toDesk(s, c) {
   if (!K.seats[k]) { K.seats[k] = o; return `${c.name} takes the ${B.seatName(s, k)}'s chair.`; }
   K.cands[k] = [o].concat(K.cands[k] || []); return `${c.name} waits at court for the ${B.seatName(s, k)}'s chair.`;
 }
-B.keptMatches = (s, c) => home(c) && !c.wed && age(s, c) >= C.ADULT && s.dyn ? B.kids(s).filter(k => k.alive && !k.out && !k.spouse && !k.ward && !k.betrothed && !k.held && k.sex !== c.sex && B.kidAge(s, k) >= C.ADULT && Math.abs(B.kidAge(s, k) - age(s, c)) <= 18) : [];
+B.keptMatches = (s, c) => home(c) && !c.wed && age(s, c) >= C.WED_AGE && s.dyn ? B.kids(s).filter(k => k.alive && !k.out && !k.spouse && !k.ward && !k.betrothed && !k.held && k.sex !== c.sex && B.kidAge(s, k) >= C.WED_AGE && Math.abs(B.kidAge(s, k) - age(s, c)) <= 18) : [];
 B.keptWed = function (s, name, h, kid) {
   const c = B.keptOf(s, h, name), k = c && B.keptMatches(s, c).find(k => k.id === +kid); if (!k) return "That match is off the table.";
   k.mx = null; k.spouse = { id: s.dyn.next++, name: c.name, sex: c.sex, age: age(s, c), house: c.h, traits: [X.pick(s, C.KID_SPOUSE_TRAITS)], skill: 4 + (c.born % 4), bond: clamp(heart(c), 25, 70), knows: 0, known: [], since: s.turn, focus: "court" };

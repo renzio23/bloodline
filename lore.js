@@ -47,7 +47,7 @@ function initLore(s) {
 }
 BL.initLore = initLore;
 const ageOf = (s, p) => BL.ageNow(s, p.born);
-BL.houseFamily = (s, k) => { initLore(s); return (s.realm.houses[k].fam || []).filter(p => !p.dead); };
+BL.houseFamily = (s, k) => { initLore(s); return (s.realm.houses[k].fam || []).filter(p => !p.dead && p.role !== "away"); };   // v7.10.0: "away" is whoever married into your house. They live with you (claim.js)
 function hist(s, k, t) { const W = s.realm.houses[k]; if (!W) return; W.hist = W.hist || []; W.hist.push({ t, d: BL.date(s) }); if (W.hist.length > 30) W.hist.shift(); }
 BL.houseHist = hist;
 // the realm's head of house: the content table follows the living family
@@ -74,12 +74,13 @@ function syncRoyals(s) {
   if (head && head.king) head.die = 999;
 }
 // Prefer established designations. Only follow descent when an explicit link exists.
-BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
+BL.nextKin = (F, head) => F.some(p => p.ceded && !p.dead) && kinNext(F.map(p => p.ceded && !p.dead ? { ...p, role: "ceded" } : p), head) || kinNext(F, head);   // v7.10.0: whoever gave up their place comes after everybody who didn't
+const kinNext = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
   const named=F.find(p=>p.role==="heir"&&!p.dead);
   if(named)return named;
   const visit=(parent,seen)=>{
     const children=F.filter(p=>(p.role==="child"||p.role==="heir") && p.parent===parent && !seen.has(p))
-      .sort((a,b)=>(a.sex==="f")-(b.sex==="f")||a.born-b.born);
+      .sort((a,b)=>(a.far||0)-(b.far||0)||(a.sex==="f")-(b.sex==="f")||a.born-b.born);   // v7.10.0: a niece comes after the children of the house
     for(const p of children){
       if(!p.dead)return p;
       seen.add(p);
@@ -97,6 +98,8 @@ BL.nextKin = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
   }
   return visit(undefined,seen);
 };
+// v7.10.0: who's named heir once somebody dies. Nobody, while the next in line lives in your hall: her place is hers without a title
+BL.nameHeir = function (s, k) { const F = s.realm.houses[k].fam, L = BL.houseLine && BL.claimIn(s, k) ? BL.houseLine(s, k)[0] : null; if (L && L.ours) return null; const n = BL.nextKin(F); if (n) n.role = "heir"; return n; };
 // v7.0.0: you beheaded the lord and hold the children, and the house still has walls: somebody answers for it. The dead went on signing its letters
 function fillHead(s, k) {
     const F = ((s.realm.houses[k] || {}).fam) || [];
@@ -109,6 +112,7 @@ function familySeason(s) {
   syncRoyals(s); teachHeads(s);
   for (const k in C.HOUSES) {
     const W = s.realm.houses[k], F = W && W.fam; if (!F) continue;
+    const kin = !!(BL.claimIn && BL.claimIn(s, k));   // v7.10.0: somebody of yours has a place in this line
     const addChild=(parent,role,age)=>{
       const child=person(s,k,role,age);
       if(parent.id!=null){
@@ -118,24 +122,24 @@ function familySeason(s) {
       F.push(child);
     };
     for (const p of F) {
-      if (p.dead || ageOf(s, p) < p.die || p.king || (p.role==="head" && s.crown?.house===k && !s.crown.vacant && s.title<6)) continue;
+      if (p.dead || p.role === "away" || ageOf(s, p) < p.die || p.king || (p.role==="head" && s.crown?.house===k && !s.crown.vacant && s.title<6)) continue;
       if (s.season !== 2 || !chance(s, 0.5)) continue;
       p.dead = 1; hist(s, k, `${p.name} died, aged ${ageOf(s, p)}.`);
       if (p.role === "head") {
-        const heir = BL.nextKin(F,p);
+        const due = kin && BL.claimDue(s, k, p), heir = BL.nextKin(F,p);
         if (heir) { heir.role = "head"; hist(s, k, `${heir.name} became head of House ${C.HOUSES[k].name}.`); const sp = F.find(x => x.role === "spouse" && !x.dead); if (sp) sp.role = "widow";
           const a = ageOf(s, heir); if (a > 22 && !heir.kept) { F.push(person(s, k, "spouse", a - ri(s, -4, 6), heir.sex === "f" ? "m" : "f")); }
-          const rest = BL.nextKin(F); if (rest) rest.role = "heir"; else if(a>=18) addChild(heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
-        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
-        teachHeads(s);
-      } else if (p.role === "heir") { const c = BL.nextKin(F); if (c) { c.role = "heir"; } }
+          const rest = BL.nameHeir(s, k); if (!rest && a>=18 && (!kin || chance(s, BL.CLAIM_CHILD))) addChild(heir, "heir", Math.max(1, a - ri(s, 20, 28))); }
+        else { const n = person(s, k, "head", ri(s, 25, 45)); n.name = BL.unlike(s, `${pick(s, C.NAMES[n.sex])} ${C.HOUSES[k].name}`, n.sex); if (kin) { W.kinSeq = Math.max(W.kinSeq || 0, ...F.map(p => Number(p.id) || 0)) + 1; n.id = W.kinSeq; } F.push(n); hist(s, k, `A cousin, ${n.name}, took the seat.`); }
+        teachHeads(s); if (due) BL.claimComes(s, k, due, p);
+      } else if (p.role === "heir") BL.nameHeir(s, k);
     }
     fillHead(s, k);
     // a new child now and then for a head young enough
     const head = F.find(p => p.role === "head" && !p.dead);
-    if (head && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addChild(head, F.some(p => !p.dead && p.role === "heir") ? "child" : "heir", 0); }
-    if (F.length > 14) W.fam = F.filter(p => !p.dead || F.slice(-10).includes(p) && p.role==="head" ||
-      p.id!=null && F.some(q=>!q.dead&&q.parent===p.id));
+    if (head && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addChild(head, F.some(p => !p.dead && p.role === "heir") || kin && BL.claimIn(s, k).i === 0 ? "child" : "heir", 0); if (kin) BL.nameHeir(s, k); }
+    if (F.length > 14) W.fam = F.filter(p => !p.dead || p.ours || F.slice(-10).includes(p) && p.role==="head" ||
+      p.id!=null && F.some(q=>(!q.dead||q.ours)&&q.parent===p.id));
   }
 }
 
