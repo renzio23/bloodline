@@ -599,7 +599,7 @@ ev({ id: "wall_redline", valid: s => !!WW(s) && s.infamy >= 20, title: s => `${W
     { t: "Release them", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w); addRival(s2, { name: w.name, sex: w.sex, from: "wall", knows: w.knows, grudge: 25 }, w); return `${w.name} goes with your leave. ${h.gain(s2, { renown: -2 })}.`; } }]; } });
 const RV = s => BL.rivalById(s, arg(s));
 ev({ id: "rival_back", valid: s => !!(RV(s) && !RV(s).done && !(RV(s).from === "council" && ofHouse(s, RV(s).name))), title: s => `${RV(s).name} is back`,
-  text: s => { const r = RV(s), met = s.rn && s.rn.who && s.rn.who[r.name] != null, was = `${r.name}, who ${C.RIVAL_FROM[r.from] || "left"} ${Math.round((s.turn - r.at) / 4)} years ago${met ? " and has sat in a room with you since" : ""},`;
+  text: s => { const r = RV(s), met = s.rn && s.rn.who && s.rn.who[r.name] != null, was = `${r.name}, who ${C.RIVAL_FROM[r.from] || "left"} ${(n => n < 1 ? "this year" : n === 1 ? "a year ago" : `${n} years ago`)(Math.round((s.turn - r.at) / 4))}${met ? " and has sat in a room with you since" : ""},`;
     return r.as === "sword" ? `${was} comes back with a company of sellswords at ${pick(s, ["Redford", "the Greywood", "the edge of your lands"])}, and a grudge. They're burning farms and waiting for you.` :
       r.as === "house" ? `${was} sits at the right hand of House ${HN(r.house)} now, and pours poison in their ear about you.` :
       r.as === "church" ? `${was} has taken the Church's grey and rides with the witchfinders. ${cap(he(r))} tells anyone who'll listen what ${he(r)} saw in your service.` :

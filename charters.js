@@ -151,7 +151,7 @@ const letters={
 options.push((s,offer)=>{
   const pending=rights(s).find(x=>x.writ);
   if(pending&&validWrit(s,pending.writ)){
-    offer("rescind"+pending.mark,`${pending.lord} · ${pending.writ.until-s.turn} seasons to earn confirmation`,
+    offer("rescind"+pending.mark,`${pending.lord} · ${pending.writ.until-s.turn} season${pending.writ.until-s.turn===1?"":"s"} to earn confirmation`,
       "Withdraw your pledge","Win a pass contract or a royal liege’s skirmish for +10 favor. Withdrawal or expiry costs 6 favor.","",()=>{
         const W=s.realm.houses[pending.writ.house];W.op=clamp(W.op-6,-100,100);
         delete pending.writ;return "Your herald returned the blank charter.";

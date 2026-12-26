@@ -98,13 +98,13 @@ function cmdPicker(s, sel, free, one) {
     const co = k === "co", coOn = gl != null ? cmd.co : (sel.co || []), gcoOn = sel.gco || [];
     title = co ? "Beside them" : "Who leads"; hint = co ? "Up to two. Each gives half their gift. Tap again to send them back." : "The leader's gift shapes the whole host.";
     const gRows = Gall.filter(i => !hurt(i) && !(co && i === gl)).map(i => row(co ? "sumgco" : "sumglead", i, H.creatures[i].name, crStr(H.creatures[i]) + (crAw(i) ? ` \u00b7 ${crAw(i)}` : ""), co ? gcoOn.includes(i) && (sel.creatures || []).includes(i) : i === gl, !!crAw(i)));
-    const dRows = H.dkNames.map((n, i) => i).filter(i => !(co && gl == null && i === sel.lead && sel.deathknight)).map(i => row(co ? "sumco" : "sumlead", i, H.dkNames[i], `Death knight \u00b7 ${BL.ubTitle(H.dkXp[i] || 0)} \u00b7 ${Math.floor(H.dkXp[i] || 0)} battles${dkAw(i) ? ` \u00b7 ${dkAw(i)}` : ""}`, co ? coOn.includes(i) : gl == null && sel.deathknight && i === sel.lead, !!dkAw(i)));
+    const dRows = H.dkNames.map((n, i) => i).filter(i => !(co && gl == null && i === sel.lead && sel.deathknight)).map(i => row(co ? "sumco" : "sumlead", i, H.dkNames[i], `Death knight \u00b7 ${BL.ubTitle(H.dkXp[i] || 0)} \u00b7 ${plural(Math.floor(H.dkXp[i] || 0), "battle")}${dkAw(i) ? ` \u00b7 ${dkAw(i)}` : ""}`, co ? coOn.includes(i) : gl == null && sel.deathknight && i === sel.lead, !!dkAw(i)));
     body = (gRows.length ? `<h3 class="sub">The greater dead</h3>${gRows.join("")}` : "") + (dRows.length ? `<h3 class="sub">Death knights</h3>${dRows.join("")}` : "");
   } else {
     const g = k.slice(4), L = (V.creG && V.creG[g]) || [], n = L.filter(i => sel.creatures.includes(i)).length;
     title = { g: "The greater dead", v: "Sovereigns", b: "Beasts and the rest" }[g] || "Who comes"; hint = `${n} of ${L.length} coming. Tap to send or keep home.`;
     body = `<button class="chip" data-a="sumgrp" data-k="${g}" data-v="${n < L.length ? 1 : 0}" style="margin:0 0 6px">${n < L.length ? "All of them" : "None"}</button>` + L.map(i => { const c = H.creatures[i], h = hurt(i);
-      return row("sumcre", i, c.name, `${crStr(c)}${h ? ` \u00b7 hurt, ${c.hurt - s.turn} seasons` : crAw(i) ? ` \u00b7 ${crAw(i)}` : free ? "" : ` \u00b7 ${C.SUMMON_MANA[c.key] || 10} mana`}${one && c.key === "bonegiant" ? " \u00b7 2 places" : ""}`, sel.creatures.includes(i), h || !!crAw(i)); }).join("");
+      return row("sumcre", i, c.name, `${crStr(c)}${h ? ` \u00b7 hurt, ${plural(c.hurt - s.turn, "season")}` : crAw(i) ? ` \u00b7 ${crAw(i)}` : free ? "" : ` \u00b7 ${C.SUMMON_MANA[c.key] || 10} mana`}${one && c.key === "bonegiant" ? " \u00b7 2 places" : ""}`, sel.creatures.includes(i), h || !!crAw(i)); }).join("");
   }
   return `<div class="pickov" data-a="cmdpick" data-k=""><div class="pickbox" data-a="nop"><div class="hrow" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${esc(title)}</h2><button class="chip" data-a="cmdpick" data-k="">Done</button></div><p class="tiny dim" style="margin:0 0 8px">${esc(hint)}</p>${body}</div></div>`;
 }

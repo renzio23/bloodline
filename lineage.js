@@ -75,7 +75,7 @@ B.landedService=(s,p,lord,company)=>{
 };
 B.lineText=L=>{
   const a=L?.service;
-  return a?`${a.founder} left ${a.company} after ${a.battles} battles. ${a.patron} granted the land in ${a.at}. ${B.serviceText(a.record)}${a.teacher?" Trained by "+a.teacher+".":""}${a.depth?" "+a.depth+" succession"+(a.depth===1?"":"s")+" since the grant.":""}`:"";
+  return a?`${a.founder} left ${a.company} after ${a.battles} battle${a.battles===1?"":"s"}. ${a.patron} granted the land in ${a.at}. ${B.serviceText(a.record)}${a.teacher?" Trained by "+a.teacher+".":""}${a.depth?" "+a.depth+" succession"+(a.depth===1?"":"s")+" since the grant.":""}`:"";
 };
 register((s,offer)=>{
   if(s.title<4)return;

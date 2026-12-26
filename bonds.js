@@ -238,8 +238,7 @@ function poolSeed(s) {
     P.push(l);
   }
   // the realm's own legends: where they come from, in the same words; your own squires never count toward the seven
-  for (const l of P) { if (l.at === "you" && K) { const w = K.wall.find(x => x.legend === l.id || x.poolId === l.id); if (w) { l.wallId = w.id; w.poolId = l.id; if (/^your own/.test(w.src || "")) l.own = 1; } }
-    if (l.skill == null) l.skill = ri(s, 4, 7); if (!l.con) l.con = l.halloran ? "honourable" : pick(s, ["honourable", "honourable", "pragmatic"]); if (!l.flaw) l.flaw = "none"; }
+  for (const l of P) { if (l.at === "you" && K) { const w = K.wall.find(x => x.legend === l.id || x.poolId === l.id); if (w) { l.wallId = w.id; w.poolId = l.id; if (/^your own/.test(w.src || "")) l.own = 1; } } BL.legendWhole(l); }
 }
 BL.poolSeed = poolSeed;
 // a new legend: like the Kingsguard, a few from great houses, most from small ones, some hedge knights; now and then the King's
