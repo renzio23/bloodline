@@ -2,6 +2,9 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v7.11.0 • Allies who march with you (built 26 to 27 Dec 2026, not released)
+Castles no longer slide off the painted map when the screen changes size (`keepWatch` in atlas.js). "Ask for swords" (`allies.js`): family, friends and lesser lords can be asked to march, somebody real leads them, and they ask you too. An overnight sweep of four lives on a phone screen (`tests/sweep.js`). War numbers, 56 lives of 25 years each way: battles won 95% before and after, keeps gained in ten years 1.40 and 1.39, lost 0.76 and 0.74, friends in 15% of battles (12% before). Details and tests: `docs/shared/NOW.md`.
+
 ## v7.10.3 • People whole, weapons of their own, zealots who stay (live 26 Dec 2026, `2576f7f`)
 The page of a newly named Starbearer crashed: legends made after the first ones had no conscience, skill or flaw. Now all of them do, and one missing detail can never close a person's page. Every legend carries a weapon that's nobody else's (`legarms.js`, `art-legends.js`). A zealot who's a sworn brother stays when he learns what you are (`zeal.js`). Details and tests: `docs/shared/NOW.md`.
 

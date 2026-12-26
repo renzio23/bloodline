@@ -564,7 +564,7 @@ ev({ id: "minor_bride", cd: 24, when: s => CT(s) && wall(s).length, title: "A br
   text: s => `House ${C.MINOR_SURNAMES ? D(s, C.MINOR_SURNAMES) : "Rook"}, a small house with a big hall, offers a daughter to ${W1(s).name} of your Pillars.`,
   choices: [
     { t: "Bless the match", hint: s => `${fmt(g(s, 3))} gold.`, req: s => s.gold < g(s, 3) ? "Not enough gold." : null, go(s, h) { wbond(W1(s), 10); return `${W1(s).name} is married in your chapel. ${h.gain(s, { gold: -g(s, 3) })}.`; } },
-    { t: "Refuse: the Pillars marry no one", go(s, h) { wbond(W1(s), -10); return "Your Wallsworn says nothing, but stands watch differently from then on."; } }
+    { t: "Refuse: the Pillars marry no one", go(s, h) { wbond(W1(s), -10); return "Your Pillar says nothing, but stands watch differently from then on."; } }
   ] });
 ev({ id: "wall_quarrel", cd: 20, when: s => CT(s) && wall(s).length >= 2, title: "Two swords, one insult",
   text: s => `${W1(s).name} and ${W1(s, 1).name} of the Pillars have drawn on each other in the yard. Something about a horse, or a woman, or a word.`,

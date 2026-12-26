@@ -488,6 +488,12 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Allies who march with you (v7.11.0; Renzio, 26 Dec 2026)
+- **You can ask, and you know before you ask.** Who might come, about how many, how likely, and what they'd want. Opinion, blood, a shared enemy, trouble at home and what you've done for them before all count. A no has a real reason, in their words.
+- **They're people, not a number.** One grown member of the family rides at their head under their own banner. If they fall, their line changes and whoever you married from that house grieves. Put them in the worst of it again and again and the family notices.
+- **It goes both ways.** A house you've called on may call on you, once a year at most. A broken promise is remembered.
+- **Wars stay as hard as they were.** Friends are at most a third of your own strength, and other houses call theirs.
+
 ## Faith and an oath, and a weapon each (v7.10.3; Renzio, 26 Dec 2026)
 - **At 80, people stay.** Whoever is that close keeps your secret for certain, believer or not. A believer pays for it: a scene where faith and oath pull against each other, and one thing asked, that your own dead stay buried. You can say no. Told by you it's easier (+4) than found out (−6). Breaking your word costs 40, and the button says so first.
 - **Never a sudden betrayal.** If a believer who stayed ever falls below 50, they come and say so, and give you a year. Then they ask you for a reason, with the chance shown, or you can let them go with your secret safe.

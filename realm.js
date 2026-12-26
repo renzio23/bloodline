@@ -323,7 +323,7 @@ BL.callBanners = callBanners;
 BL.warTargets = function (s) {
   const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : [BL.start(s).prov]);
   for (const id of mine) { const p = HD(id).prov; provs.add(p); for (const q of C.PROVINCES[p].adj) provs.add(q); }
-  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && (provs.has(HD(id).prov) || (!mine.length && s.seals?.exile?.id===id && !BL.isFallen(s,id))) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
+  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && !(BL.isFallen && BL.isFallen(s, id)) && (provs.has(HD(id).prov) || (!mine.length && s.seals?.exile?.id===id)) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
 };
 BL.defenders = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), house = C.HOUSES[r.liege];
@@ -947,7 +947,7 @@ BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });
-  if (s.companion && s.companion.alive && !BL.mineAll(s).some(i => s.realm.hold[i].cast && s.realm.hold[i].cast.kind === "companion")) out.push({ key: "c", who: { kind: "companion", name: s.companion.name, skill: 4, greedy: 0, bond: s.companion.bond }, label: `${s.companion.name}`, desc: "Has always known what you are. Never betrays you." });
+  if (s.companion && s.companion.alive && !BL.mineAll(s).some(i => s.realm.hold[i].cast && s.realm.hold[i].cast.kind === "companion")) out.push({ key: "c", who: { kind: "companion", name: s.companion.name, skill: 4, greedy: 0, bond: s.companion.bond }, label: X.cap ? X.cap(s.companion.name) : s.companion.name, desc: "Has always known what you are. Never betrays you." });
   return out;
 };
 BL.setCastellan = function (s, id, key) {

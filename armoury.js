@@ -59,7 +59,7 @@ B.swordTakers = function (s, ref) {
   const w = B.swordAt(s, ref); if (!w || w.star || w.g < KEEP) return []; const H = B.household(s).filter(H => /^(wall|cap|lt):/.test(H.ref) && !B.absent(H.p)), posts = new Set(B.household(s).flatMap(H => [H.p.kin, H.p.sibId]).filter(x => x != null)), L = H.map(H => ({ ref: H.ref, p: H.p, post: H.post, key: H.key }));
   for (const k of grown(s)) if (!posts.has(k.id)) L.push({ ref: "kid:" + k.id, p: k, post: k.sex === "f" ? "your daughter" : "your son", key: "love" });
   return L.map(o => { const p = o.p, a = o.key === "love" ? p.arms : B.armsOf(p), n = a && a.name, tied = p.legend || p.poolId != null, q = !a || a.q === "common" || a.q === "good" ? 1 : a.q === "starfall" ? 9 : a.g || 2;
-    return { ...o, now: a ? B.armsText(a) : "", up: C.SWORD_GIFT[w.g], why: p.blade || q === 9 ? `Carries ${n}.` : tied ? `Won't lay down ${n || "their own"}.` : q >= w.g ? `Carries ${n}, as good.` : B.isHalloran(p) && /^(axe|spear)$/.test(w.k) ? "A Halloran fights with a sword." : "" }; });
+    return { ...o, now: !a ? "" : a.q === "common" ? String(a.kind).replace(/^[A-Z]/, c => c.toLowerCase()) : B.armsText(a), up: C.SWORD_GIFT[w.g], why: p.blade || q === 9 ? `Carries ${n}.` : tied ? `Won't lay down ${n || "their own"}.` : q >= w.g ? `Carries ${n}, as good.` : B.isHalloran(p) && /^(axe|spear)$/.test(w.k) ? "A Halloran fights with a sword." : "" }; });
 };
 B.canGiveSword = (s, ref) => { const w = B.swordAt(s, ref); if (!w || w.star) return "That isn't yours to give."; if (w.g < KEEP) return "Only a master-forged sword or better is a gift."; if (w.t != null && s.turn - w.t < 4) return "You've had it less than a year. Carry it first."; return ""; };
 B.giveSword = function (s, ref, to) {

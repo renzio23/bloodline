@@ -65,6 +65,7 @@ const weight = t => { const x = String(t || ""); if (/^\[SYSTEM\]/.test(x)) { co
 const TOPICS = [
   ["growth", "Your growth", t => /^\[SYSTEM\]/.test(t)],
   ["money", "Money and lands", t => /^(Wages:|Bought \d|Rents and dues|Your council's wages|Trade brought|Your steward acted)/.test(t)],
+  ["court", "Court and lords", t => /\brose against House\b/.test(t)],   // v7.11.0: "a third of its levies are dead" filed a rising under The dark
   ["family", "Family", t => /\b(born|twins|son|daughter|heir|wife|husband|spouse|child|children|ward|squire|wedding|married|betrothed)\b/i.test(t)],
   ["dark", "The dark", t => /\b(dead|raised|raise|Hollow|Gloam|grey|tide|host in the grey|mana|suspicion|Church|witch|necroman|Unburied|sovereign|death knight|ghoul|skeleton|Envoy|shadow|lore\b|the art)\b/i.test(t)],
   ["war", "War", t => /\b(Victory|Defeat|Retreat|battle|siege|contract|deed|host|raid|march|campaign|levies|war\b|garrison|Outlaws|Raiders|bandits|fallen|wounded|men;|prisoners)\b/i.test(t)],

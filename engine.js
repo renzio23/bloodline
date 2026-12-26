@@ -317,8 +317,8 @@ BL.leaderOf = function (s, co) {   // the company that goes, with whoever really
   return Object.assign({}, co, { captain: p });
 };
 // v7.9.0 (Renzio: "it says 96% Black for Black Corran"): what you'd call them across a yard. No titles, and no "Black", "Old" or "Mad" on its own
-const TITLE = /^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Brother|Sister|Mother|Father|Captain) (?=\S)/, NICK = /^(Black|Red|White|Grey|Old|Young|Mad|Big|Little|Long|Tall|Fair|Blind|One-Eyed|Gutter|Cutpurse|Iron) (?=[A-Z])/;
-BL.given = n => { const w = String(n || "").replace(TITLE, "").replace(NICK, "").replace(/,.*$/, "").trim().split(" "); return w[0] || ""; };
+const TITLE = /^(Ser|Dame|Lord|Lady|King|Queen|Prince|Princess|Brother|Sister|Mother|Father|Captain|Witchfinder-General) (?=\S)/, NICK = /^(Black|Red|White|Grey|Old|Young|Mad|Big|Little|Long|Tall|Fair|Blind|One-Eyed|Gutter|Cutpurse|Iron) (?=[A-Z])/;
+BL.given = n => { if (/^the /i.test(n || "")) return String(n).replace(/,.*$/, ""); /* v7.11.0: "the First Knight", not "The" */ const w = String(n || "").replace(TITLE, "").replace(NICK, "").replace(/,.*$/, "").trim().split(" "); return w[0] || ""; };
 BL.bestCaptain = (s, short) => BL.freeCos(s, short).filter(c => c.captain).sort(BL.capCmp)[0] || null;
 // v1.8.18 (Renzio: "these captains weren't sent out"): say exactly why no one can lead, company by company
 BL.leadWhy = function (s) {
@@ -876,7 +876,7 @@ const DONE = {
   battleDuel(s, r, d) {
     const b = s.pending; if (!b || b.type !== "battle") return;
     b.duel = r;
-    if (r === "won") { b.champDead = 1; chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, !b.them.champion.legend); s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
+    if (r === "won") { b.champDead = 1; if (b.hollowHost || !b.them.champion.legend) chron(s, b.hollowHost ? `Put down what was left of ${b.them.champion.name}, in the deep Hollow.` : `Slew ${b.them.champion.name} in single combat at ${BL.fieldName(b)}.`, true);   /* v7.11.0: a legend's death is written once (legends.js) */ s.renown += 4; if (BL.knightDeed) BL.knightDeed(s, 2, "champion"); }
     resolveRound(s, b, "duel");
   },
   eventFight(s, r, d) {
@@ -1058,7 +1058,7 @@ BL.raise = function (s, kind, n) {
     // v1.5.9 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
     const dkn = s.hollow.dkNames[s.hollow.dkNames.length - 1];
     sys(s, `[SYSTEM] ${cap(dkn)} rises again as a death knight, yours now.`); chron(s, `Bound ${dkn} as a death knight.`, true);
-    if (p.witnesses && BL.graveWork) { const t = BL.graveWork(s, graveOf(s, p, 1)); if (t) say(s, t); }
+    if (p.witnesses && BL.graveWork) { const t = BL.graveWork(s, graveOf(s, p, 1)); if (t) say(s, t === "Nobody saw." ? `Nobody saw you bind ${dkn}.` : t); }
     if (!p.bodies && !p.champions.length) { pop(s); settle(s); }
     return;
   }

@@ -23,6 +23,16 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.11.0 Allies who march with you (built 26 to 27 Dec 2026, not released)
+- [x] Castles, shields and names stay on the painted map at any size; taps land where you see them; your sigil on your keeps
+- [x] Ask for swords: who might come, how many, how likely and what they'd want, before you ask; for one war or a year
+- [x] Somebody real of theirs leads them, and can win glory, quarrel, be hurt, taken or killed; losses and shared wins are remembered
+- [x] They ask you too, once a year at most; other houses call their friends against you
+- [x] War numbers before and after (`tools/warsim.js`): about the same
+- [x] The overnight sweep: four lives page by page, about 45 faults mended (`tests/sweep.js`)
+- [ ] Full gate on the finished version
+- [ ] Released
+
 ## 7.10.3 People whole, weapons of their own, zealots who stay (live 26 Dec 2026, `2576f7f`)
 - [x] The new Starbearer's page opens; every new legend has a conscience, skill and flaw; old saves filled in once
 - [x] A missing detail leaves out one line on every person's page, and still fails a test
