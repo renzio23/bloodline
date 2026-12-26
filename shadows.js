@@ -36,7 +36,7 @@ const shSkill = s => clamp(3 + BL.artRank(s), 1, 10);
 /* v7.10.1 (Renzio: "the dead are better killers. They don't sleep, breathe, tire or talk, but a shadow has a worse chance than a living spy"):
    one table for every killing the dead are sent to. A shadow is the surest quiet killer there is, and surer as your necromancy grows; then the
    fallen legends, then a death knight by how long he's served you. What it costs: nobody takes it for a fall on the stairs. Suspicion, and whoever's
-   lost somebody guards against the dead for five years ("Blessed doors": s.intr.ward), which is nothing to a living man. The King always does. */
+   lost somebody guards against the dead for eight years ("Blessed doors": s.intr.ward), which is nothing to a living man. The King always does. */
 C.DEAD_KILL = { shadow: [0.61, 0.643, 0.677, 0.71], legend: 0.63, dk: [0.45, 0.52, 0.57], revenant: 0.5, wight: 0.47 };
 C.WARD_FOR = 32; C.WARD_COST = 0.25; C.KILL_SUSPICION = 10;
 const lordKey = (s, key) => String(key).startsWith("x:") && s.realm.hold[key.slice(2)];
