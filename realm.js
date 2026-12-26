@@ -369,7 +369,7 @@ BL.schemeTargets = s => BL.warTargets(s).filter(id => s.realm.hold[id].lord && !
 BL.schemeWhy = function (s, id) {
   const r = s.realm.hold[id]; if (!r) return "Unknown keep."; if (BL.schemeTargets(s).includes(id)) return "";
   const l = r.liege, W = s.realm.houses[l];
-  if (l === "you") return "He's already sworn to you."; if (!r.lord) return "No lord holds it."; if (HD(id).seat) return "A great house's seat: it can only be taken by war.";
+  if (l === "you") return BL.asThem(r.lord, "He's already sworn to you."); if (!r.lord) return "No lord holds it."; if (HD(id).seat) return "A great house's seat: it can only be taken by war.";
   if (s.title < 4) return "Only a lord can turn another lord.";
   if (W && W.truce > s.turn) return `You have a truce with House ${C.HOUSES[l].name} for ${W.truce - s.turn} more season${W.truce - s.turn === 1 ? "" : "s"}.`;
   if (BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) return "The Crown's lords are beyond you until you're High Lord.";

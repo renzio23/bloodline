@@ -65,6 +65,8 @@ BL.home = s => { const K = BL.start(s), R = s && s.realm, lordOf = id => R && R.
     patron: P ? P.name : "the lord", patronShort: short(P), patronSex: P && P.sex === "f" ? "f" : "m", patronFamily: P ? P.name.replace(/ "[^"]*"/, "").split(" ").slice(-1)[0] : "", he: P && P.sex === "f" ? "she" : "he", He: P && P.sex === "f" ? "She" : "He", his: P && P.sex === "f" ? "her" : "his", His: P && P.sex === "f" ? "Her" : "His", him: P && P.sex === "f" ? "her" : "him", enemy: E ? E.name : "a rival lord", enemyShort: short(E), house: C.HOUSES[K.house].name }; };
 BL.perk = (s, k) => (s && s.start) === k;
 // {town}, {fen}, {hills}, {forest}, {pass}, {river}, {region}, {patron}, {patronShort}, {patronHold}, {grant}, {battle}, {enemy}, {enemyShort}, {house}
+// v7.10.0 (Renzio: the audience page called ladies "he"): words written about a man, for whoever it really is
+BL.asThem = (p, t) => !p || p.sex !== "f" || typeof t !== "string" ? t : t.replace(/\b([Hh])e\b/g, (m, h) => h === "H" ? "She" : "she").replace(/\b([Hh])(?:is|im)\b/g, (m, h) => h === "H" ? "Her" : "her").replace(/\bhimself\b/g, "herself");
 BL.htext = (s, t) => { if (BL.crownWord) t = BL.crownWord(s, t, 1);   // v7.0.0: kingeye.js: a Queen isn't a King
   if (typeof t !== "string" || t.indexOf("{") < 0) return t; const H = BL.home(s); return t.replace(/\{(\w+)\}/g, (m, k) => { if (H[k] != null && typeof H[k] !== "object") return H[k]; const b = k.slice(0, -1); return /N$/.test(k) && typeof H[b] === "string" ? H[b].replace(/^the /, "") : m; }); };
 BL.date = s => `${C.SEASONS[s.season]}, year ${s.year}`;

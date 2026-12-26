@@ -50,6 +50,7 @@ B.claimSync = function (s) {
     if (!e) e = place(s, x.h, p); if (e.uid !== p.uid || p.uid == null) B.link(s, e, p); e.ours = 1; if (p.f) e.f = p.f; if (e.dead) { delete e.dead; delete e.fate; }   // (she's at your table: whatever else was written there is wrong)
     if (p.gone) { if (e.role === "away") e.role = "child"; } else if (e.role !== "head") { if (e.role !== "away") e.was = e.role; e.role = "away"; }
     if (p.age != null && age(s, e) !== p.age) e.born = B.bornIn(s, p.age); }
+  for (const k of (D.kids || []).concat(D.sibs || [])) { const L = k.f && k.landed && s.realm.hold[k.landed] && s.realm.hold[k.landed].lord; if (L && L.kin && B.bareName(L.name).split(" ")[0] === B.bareName(k.name).split(" ")[0] && L.f !== k.f) L.f = k.f; }   // whose arms they fly (B.kidArms)
   const at = new Set(H.filter(x => !x.p.dead).map(x => x.p.uid));
   for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && !at.has(e.uid)) {
     const dw = D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name);

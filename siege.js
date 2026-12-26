@@ -252,27 +252,28 @@ BL.audienceInfo = function (s, id, how, mind) {
 X.ACT.scheme = function (s, o) {
   const id = o.id, r = s.realm.hold[id]; if (!r || !r.lord) return;
   const L = r.lord, h = r.liege, how = o.how || "promise", R = s.realm;
-  if (!R.houses[h]) { say(s, `${L.name} is no longer sworn to a great house you can turn him from.`); return; }
+  if (!R.houses[h]) { say(s, `${L.name} is no longer sworn to a great house you can turn ${L.sex === "f" ? "her" : "him"} from.`); return; }
+  const them = t => BL.asThem(L, t);   // v7.10.0
   let pre = "", mind = 0;
-  if (o.mind && BL.mindRank(s) >= 2 && s.hero.mana >= BL.mindCost(s, 2)) { s.hero.mana -= BL.mindCost(s, 2); mind = 1; if (BL.addMind) BL.addMind(s, 12); pre = "Halfway through the cup of wine, you lean on his thoughts. "; }
+  if (o.mind && BL.mindRank(s) >= 2 && s.hero.mana >= BL.mindCost(s, 2)) { s.hero.mana -= BL.mindCost(s, 2); mind = 1; if (BL.addMind) BL.addMind(s, 12); pre = them("Halfway through the cup of wine, you lean on his thoughts. "); }
   if (how === "bribe") { const cost = BL.bribeCost(s, id); if (s.gold < cost) { say(s, "You couldn't afford what you meant to offer."); return; } s.gold -= cost; }
   const p = BL.turnChance(s, id, how, mind);
   let t = `You ask ${L.name} for a private audience at ${hm(id)}. ${pre}`;
-  if (mind && chance(s, BL.mindChance(s, 10))) t += BL.mindKnows(s, L, "lord") ? `He feels you there, and knows what it is. ${gain(s, { suspicion: 6 })}. ` : "He shivers once, and doesn't know why. ";
+  if (mind && chance(s, BL.mindChance(s, 10))) t += them(BL.mindKnows(s, L, "lord") ? `He feels you there, and knows what it is. ${gain(s, { suspicion: 6 })}. ` : "He shivers once, and doesn't know why. ");
   if (chance(s, p)) {
     const op = how === "threat" ? 15 : how === "bribe" ? 35 : 50;
     r.liege = "you"; L.op = Math.max(L.op, op); const H = R.houses[h]; if (H) H.op -= how === "threat" ? 25 : 15;
     if (how === "threat") s.infamy += 3;
     chron(s, `${L.name} of ${hm(id)} swore to you, quietly.`, true); news(s, `${L.name} abandons House ${HN(h)}.`);
-    t += how === "threat" ? `He looks at your army, and kneels. ${hm(id)} is yours, out of fear.` : how === "bribe" ? `He takes the gold, and your hand. ${hm(id)} is sworn to you now.` : `He hears you out, and in the end he kneels. ${hm(id)} and all its ${fmt(r.levy)} levies are yours, and he came of his own will.`;
+    t += them(how === "threat" ? `He looks at your army, and kneels. ${hm(id)} is yours, out of fear.` : how === "bribe" ? `He takes the gold, and your hand. ${hm(id)} is sworn to you now.` : `He hears you out, and in the end he kneels. ${hm(id)} and all its ${fmt(r.levy)} levies are yours, and he came of his own will.`);
     if (H && H.op < -20 && chance(s, 0.35)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
     BL.checkHighLord(s); say(s, t); return;
   }
   if (chance(s, BL.reportRisk(s, id))) {
     L.op = clamp(L.op - 15, 0, 100); R.houses[h].op -= 12;
-    t += `He refuses, and by the next moon House ${HN(h)} knows everything you said.`;
+    t += `${L.sex === "f" ? "She" : "He"} refuses, and by the next moon House ${HN(h)} knows everything you said.`;
     if (how === "threat" && chance(s, 0.4)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
-  } else { L.op = clamp(L.op - 4, 0, 100); t += "He refuses, politely. Whatever was said stays between the two of you."; }
+  } else { L.op = clamp(L.op - 4, 0, 100); t += (L.sex === "f" ? "She" : "He") + " refuses, politely. Whatever was said stays between the two of you."; }
   say(s, t);
 };
 
