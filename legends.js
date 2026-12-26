@@ -177,11 +177,10 @@ BL.houseKnown = (s, k) => _hk(s, k) || !!(s.realm.houses[k] && s.realm.houses[k]
 
 /* ================= what they change ================= */
 // killing the King or his heir is harder with his Pillars around him
+BL.kingWatch = function (s, key) { if (!s.kc || !(key === "king" || key === "heir")) return 0; const w = BL.kingsWall(s); return (Math.min(6, w.length) * 0.02 + (w.some(x => x.legend) ? 0.05 : 0)) * (key === "heir" ? 0.5 : 1); };   // v7.10.1: shadows.js asks too
 const _mo = BL.missionOdds;
 BL.missionOdds = function (s, type, ref, key) {
-  let p = _mo(s, type, ref, key); if (type !== "assassinate" || !p || !s.kc || !(key === "king" || key === "heir")) return p;
-  const w = BL.kingsWall(s), legend = w.some(x => x.legend);
-  return clamp(p - (Math.min(6, w.length) * 0.02 + (legend ? 0.05 : 0)) * (key === "heir" ? 0.5 : 1), 0.03, 0.9);
+  let p = _mo(s, type, ref, key), w = type === "assassinate" && p ? BL.kingWatch(s, key) : 0; return w || p && s.kc && type === "assassinate" && (key === "king" || key === "heir") ? clamp(p - w, 0.03, 0.9) : p;
 };
 // a house's legend rides as its champion; the Lord Commander stands for Kingsreach
 const _sb = X.startBattle;

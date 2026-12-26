@@ -187,13 +187,13 @@ const wife = (s, h) => { const p = s.intr && s.intr.spouse; return p && !p.dead 
 // how somebody is related to your husband or wife, in the words they'd use
 B.kinTo = function (s, h, e, p) { if (!e || !p) return "cousin"; if (e.parent != null && e.parent === p.id) return p.sex === "f" ? "mother" : "father"; if (e.far) return e.of && B.bareName(e.of) === B.bareName(p.name) ? (p.sex === "f" ? "aunt" : "uncle") : "cousin"; const r = B.greatRel(fam(s, h), e, p); return /sister/.test(r) ? "sister" : /brother/.test(r) ? "brother" : r; };
 B.claimKill = function (s, key, nm, m) {
-  const [, h, u] = key.split(":"), p = at(s, h, u); if (!p) return `${nm} found the bed empty.`; const c = B.claimIn(s, h), r = rec(s, h), sp = wife(s, h), e = sp && fam(s, h).find(q => q.uid === sp.uid), sh = !!(m && m.shadow), helped = !!c;
+  const [, h, u] = key.split(":"), p = at(s, h, u); if (!p) return `${nm} found the bed empty.`; const c = B.claimIn(s, h), r = rec(s, h), sp = wife(s, h), e = sp && fam(s, h).find(q => q.uid === sp.uid), sh = !!(m && (m.shadow || m.dead)), helped = !!c;
   const old = p.name, d = { name: old, sex: p.sex, age: age(s, p), at: s.turn, sh: sh ? 1 : 0, role: p.role, rel: sp ? B.kinTo(s, h, e, p) : "" };
   r.dead.push(d); r.dead = r.dead.slice(-6); if (helped) { r.n++; if (sh) r.sh++; } r.at = s.turn; r.guard = Math.min(0.4, (r.guard || 0) + 0.1);
   const how = sh ? "They found the window open and frost on the inside of the glass" : ["A fall from a horse that had never thrown anybody", "Bad oysters, thirty miles from the sea", "The stairs, they say. They've got a great many stairs"][hash(old) % 3];
   chron(s, `${old} of House ${HN(h)} died suddenly.`, true); news(s, `${old} of House ${HN(h)} is dead, at ${d.age}.`); B.famDies(s, h, p, `${old} died suddenly, aged ${d.age}.`);
   let t = `${old} is dead. ${how}.`; const w = W(s, h);
-  if (helped) { if (r.n === 1) { w.op = clamp(w.op - 5, -100, 100); t += ` House ${HN(h)} buries ${him(p)} and calls it bad luck (−5).`; } else if (r.n === 2) { w.op = clamp(w.op - 20, -100, 100); t += ` Two funerals. Somebody at the second one asks who's next, and then, more quietly, who that helps (−20).`; } else { w.op = clamp(w.op - 40, -100, 100); s.infamy += 6; t += ` That's ${["three", "four", "five", "six"][r.n - 3] || "too many"}. Nobody calls it luck. They say your name at the graveside, and don't lower their voices (−40, +6 infamy).`; }
+  if (helped) { if (r.n === 1) { w.op = clamp(w.op - 5, -100, 100); t += ` House ${HN(h)} buries ${him(p)} ${sh ? "with the coffin shut, and nobody will say why" : "and calls it bad luck"} (−5).`; } else if (r.n === 2) { w.op = clamp(w.op - 20, -100, 100); t += ` Two funerals. Somebody at the second one asks who's next, and then, more quietly, who that helps (−20).`; } else { w.op = clamp(w.op - 40, -100, 100); s.infamy += 6; t += ` That's ${["three", "four", "five", "six"][r.n - 3] || "too many"}. Nobody calls it luck. They say your name at the graveside, and don't lower their voices (−40, +6 infamy).`; }
     if (sh && r.sh > 1) t += ` ${r.sh === 2 ? "Both" : "All of them"} cold as well water. The Church has asked for the bodies. ${gain(s, { suspicion: 4 * r.sh })}.`; const now = B.claimSay(s, h); if (now) t += ` ${now}`; }
   if (sp && B.sheHears) B.sheHears(s, h, d); return t;
 };
@@ -246,7 +246,17 @@ B.houseInherits = function (s, h, dead) {
 
 /* ================= each season ================= */
 // (offers made before 7.10 could be sixteen)
-const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s) { B.claimSync(s); const I = s.intr; if (I && I.matches) I.matches = I.matches.filter(m => !m.house || m.royal || m.age == null || m.age >= C.WED_AGE); } } catch (e) { /* never breaks a load */ } return s; };
+/* v7.10.1 (Renzio: "House Aurel has two living Joscelin Aurels, both 28"). Two records, two lifespans: two people, made before 7.0 stopped two of a house being
+   given one name. Brothers and sisters don't share one, so whoever nobody's ever had anything to do with gets another. A daughter named for her mother is left
+   alone (sixteen years or more between them), and so is anybody you've asked, promised, guarded, married, held or hired: if there's any doubt, nothing happens */
+B.twinNames = function (s) {
+  const out = [], RANK = { head: 0, heir: 2, child: 3 }, rank = p => p.ours ? 1 : RANK[p.role] ?? 4; let E = null;
+  for (const h in C.HOUSES) { const F = fam(s, h).filter(p => !p.dead && p.name), by = {}; for (const p of F) (by[B.bareName(p.name)] = by[B.bareName(p.name)] || []).push(p);
+    for (const n in by) if (by[n].length > 1) { const L = by[n].sort((a, b) => rank(a) - rank(b) || a.born - b.born), keep = [L[0]];
+      for (const p of L.slice(1)) { E = E || B.everyone(s); const near = keep.some(q => Math.abs(q.born - p.born) < 16 && !(q.id != null && p.parent === q.id) && !(p.id != null && q.parent === p.id)), met = p.role === "head" || p.ours || p.f || p.king || ["guard", "promised", "ask", "wed", "mate", "ceded", "help", "back"].some(k => p[k]) || p.fate && p.fate !== "free" || E.some(x => x.p !== p && (x.p.uid != null && x.p.uid === p.uid || !L.includes(x.p) && B.bareName(x.full || x.p.name) === n));
+        const to = near && !met ? B.unlike(s, p.name, p.sex) : p.name; if (to === p.name) keep.push(p); else { out.push({ h, was: p.name, to, role: p.role }); B.rename(p, to); E = null; } } } }
+  return out; };
+const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s && s.realm) B.twinNames(s); } catch (e) { /* never breaks a load */ } try { if (s) { B.claimSync(s); const I = s.intr; if (I && I.matches) I.matches = I.matches.filter(m => !m.house || m.royal || m.age == null || m.age >= C.WED_AGE); } } catch (e) { /* never breaks a load */ } return s; };
 const _rs = B.realmSeason; B.realmSeason = function (s) { if (!s.dead) B.claimSync(s); const r = _rs.apply(this, arguments); if (!s.dead) { B.claimSync(s); B.claimSeason(s); } return r; };
 B.claimSeason = function (s) {
   if (!s.realm || !s.hero) return; const D = s.dyn || {};

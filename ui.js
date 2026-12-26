@@ -1395,7 +1395,7 @@ function handle(a, d, el) {
     case "heldmis": V.misBack = ["keep", "lore", "claimkin"].includes(V.sheet) ? V.sheet : null; V.misHere = !!V.misBack; V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
     case "exchange": deedRes("Under a white flag", () => BL.exchangeCaptive(s,d.id,d.pid)); return;
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;
-    case "misset": V.mis[d.k] = d.v || null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
+    case "misset": V.mis[d.k] = d.v || null; if (d.k !== "loud") V.mis.loud = null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;
     case "shmode": { const m = BL.setShadowMode(s, d.v); if (m) toast(m); rerender(true); return; }
     case "misgo": deedRes("A mission", () => BL.sendMission(s, V.mis.type, d.ref, V.mis.key, V.mis.esc ? +V.mis.esc : undefined)); SFX.click(); V.sheet = null; V.mis = null; changed({ keep: true }); return;
     case "advopen": V.advId = +d.id; V.sheet = "adv"; rerender(); return;

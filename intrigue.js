@@ -258,7 +258,7 @@ BL.missionTargets = function (s, type) {
   }
   return out;
 };
-const keyHouse = (s, key) => { const [k, v] = key.split(":"); if (k === "h" || k === "k") return v; if (k === "x") return s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege; if (key === "church") return "church"; if (key === "heir" || key === "king") return s.crown.house; if (k === "siege") return s.realm.hold[v].liege; if (k === "b") return "aurel"; return null; };
+const keyHouse = BL.keyHouse = (s, key) => { const [k, v] = key.split(":"); if (k === "h" || k === "k") return v; if (k === "x") return s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege; if (key === "church") return "church"; if (key === "heir" || key === "king") return s.crown.house; if (k === "siege") return s.realm.hold[v].liege; if (k === "b") return "aurel"; return null; };
 BL.missionCost = function (s, type, key) {
   let c = C.MISSIONS[type].cost;
   if (type === "turn" && key && key.startsWith("x:")) c = Math.round(BL.bribeCost(s, key.slice(2)) * 0.6);
@@ -300,7 +300,7 @@ function lostOp(s, m, how) {
 function loyaltyOf(s, m) { const o = opById(s, m.ref); const [k] = m.ref.split(":"); if (!o) return 50; return k === "ag" ? o.loyal : k === "wall" ? 40 + o.bond * 0.6 : k === "pup" ? 100 : o.op; }
 function resolveMission(s, m) {
   const M = C.MISSIONS[m.type], h = keyHouse(s, m.key), R = s.realm, I = s.intr;
-  const odds = BL.missionOdds(s, m.type, m.ref, m.key, m.esc) || m.odds;
+  const odds = m.odds != null ? m.odds : BL.missionOdds(s, m.type, m.ref, m.key, m.esc);   // v7.10.1: the chance they left with is the chance they get (the dead used to be worked out again on the night)
   const o = opById(s, m.ref), nm = m.who;
   let t = "";
   const still = BL.missionTargets(s, m.type).some(x => x.key === m.key) || (m.type === "plant" && !I.net[h]) || (m.type === "envoy" && h && C.HOUSES[h]);

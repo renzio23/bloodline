@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.10.0 • A claim by blood (built 26 Dec 2026, waiting for "push it")
+## v7.10.0 • A claim by blood (live 26 Dec 2026, `7ba5378`)
 Renzio married a daughter of a great house and wanted it to lead somewhere.
 - **The line:** whoever you or yours marry keeps their place on their own house's page. The Line tab says who's in front. Old marriages go where their own words put them.
 - **Ways up:** wait, ask, be kind to a child in front, or kill. Deaths are counted, by the house and at home.

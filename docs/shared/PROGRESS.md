@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.10 A claim by blood (7.10.0, built 26 Dec 2026, waiting for "push it")
+## 7.10 A claim by blood (7.10.0, live 26 Dec 2026, `7ba5378`)
 - [x] Husbands and wives from great houses are on their own house's page, old marriages too; the line under the house's page; matches are real members, eighteen or older (`claim.js`)
 - [x] Ways up: waiting, asking, a guardianship or a promise for a child, killing (harder and dearer each time)
 - [x] What killing costs: the house, somebody counting, proof, a price, a trial or a war; and what your own husband or wife does (`claimtales.js`)
