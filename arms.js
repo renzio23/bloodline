@@ -83,7 +83,7 @@ BL.beforeDeeds = p => p ? (p.before || (p.before = deeds(p))) : [];
 function why(s, w) {
   const G = w.poolId != null && (s.legends || []).find(x => x.id === w.poolId), src = String(w.src || "");
   const l = w.legend && C.LEGENDS ? C.LEGENDS.find(x => x.id === w.legend) : null;
-  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow " + (w.sex === "f" ? "she" : "he") + "'d made" : `asked of ${(l.from === "hedge") ? "the knight himself" : l.from === "minor" ? `House ${l.banner}` : `House ${C.HOUSES[l.house].name}`}`; return `${cap(l.title)}, ${how}.`; }
+  if (l) { const how = s.bd && s.bd.leg && s.bd.leg[w.legend] && s.bd.leg[w.legend].won ? "beaten in single combat, and kept the vow " + (w.sex === "f" ? "she" : "he") + "'d made" : `asked of ${(l.from === "hedge") ? `the knight ${w.sex === "f" ? "herself" : "himself"}` : l.from === "minor" ? `House ${l.banner}` : `House ${C.HOUSES[l.house].name}`}`; return `${cap(l.title)}, ${how}.`; }
   if (w.fromLord) { const r2 = s.realm && s.realm.hold[w.fromLord], L = r2 && r2.lord; return `Given by ${L ? L.name : "a sworn lord"} as a pledge of ${L && L.sex === "f" ? "her" : "his"} house's loyalty.`; }
   if (w.capId) return `Raised from your captains for ${w.sex === "f" ? "her" : "his"} sword.`;
   if (w.ownKind) return `Raised from your own ${w.ownKind === "vet" ? "veterans" : "lieutenants"} for ${w.sex === "f" ? "her" : "his"} sword.`;
@@ -94,6 +94,8 @@ function why(s, w) {
   return CAME;
 }
 const CAME = "Chosen from the knights who came to your hall and asked to serve.", OTHERWAY = /Crownguard|^champion of|^your (own |brother|sister|heir|son|daughter)|once of your|returned to you|grew up beside|raised in/i;
+// v7.11.0: a woman's vow was written down as "he'd made"
+const _ldW = BL.load; if (_ldW) BL.load = function () { const s = _ldW.apply(this, arguments), K = s && s.court; if (K) for (const w of (K.wall || []).concat(K.wallC || [], K.book || [])) if (w && w.why && (w.sex || w.snap && w.snap.sex) === "f") w.why = w.why.replace("kept the vow he'd made", "kept the vow she'd made"); return s; };
 const _sw = BL.swear;
 BL.swear = function (s, cid) {
   const w = s.court && s.court.wallC.find(x => x.id === +cid); if (w && (!w.why || w.why === CAME && w.poolId != null)) w.why = why(s, w);   // (a legend didn't come to your hall and ask)

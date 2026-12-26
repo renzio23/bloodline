@@ -392,7 +392,7 @@ options.push((s,offer)=>{
   }
   for(const w of s.court?.wall||[]){
     if(!free(s,w)||B.postOf(s,w)==="away")continue;
-    offer("ruin"+w.id,"The empty cairns of Wolfgap",`Send ${w.name} · leaves ${B.postOf(s,w)}`,"60 food · two seasons away · 1 in 5 risk of two extra seasons wounded",s.food<60?"Need 60 food":"",()=>{
+    offer("ruin"+w.id,"The empty cairns of Wolfgap",`Send ${w.name} · leaves ${{family:"your family",yard:"the yard"}[B.postOf(s,w)]||"your side"}`,"60 food · two seasons away · 1 in 5 risk of two extra seasons wounded",s.food<60?"Need 60 food":"",()=>{
       s.food-=60;const wound=B._.chance(s,.2);
       w.away="cairns";book(s).trip={id:w.id,back:s.turn+2,wound};
       return `${w.name} took a mason’s hammer and two mules into Wolfgap.`;

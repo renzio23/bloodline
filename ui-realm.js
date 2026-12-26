@@ -122,7 +122,7 @@ function keepDist(s, id) {
   const from = (BL.seatOf && BL.seatOf(s)) || BL.start(s).grant, A = C.HOLDINGS[from], B = C.HOLDINGS[id];
   if (!A || !B || from === id) return from === id ? "Your seat." : "";
   const d = Math.hypot(A.x - B.x, A.y - B.y), days = Math.max(1, Math.round(d / 14)), same = A.prov === B.prov;
-  return `${days} day${days > 1 ? "s" : ""}' ride from ${HNm(from)}${same ? ", in the same province" : `, in ${C.PROVINCES[B.prov].name}`}.`;
+  return `${days > 1 ? `${days} days'` : "A day's"} ride from ${HNm(from)}${same ? ", in the same province" : `, in ${C.PROVINCES[B.prov].name}`}.`;
 }
 function worldCards(s) {
   let h = "";
@@ -347,7 +347,7 @@ function tabRealm(s) {
   if (R.news.length) B.news += `<div class="card">${fold("news", `<b>News of the realm</b> <span class="pill">${R.news.length}</span>`, R.news.map(t => `<p class="small" style="margin:4px 0">${esc(t)}</p>`).join(""))}</div>`;
   B.news += `<div class="card">${fold("local", `<b>Around ${esc(BL.home(s).town)}</b>`, `${Object.keys(C.PLACES).filter(k => !/^h:/.test(k) && !C.PLACES[k].wild && C.PLACES[k].prov === BL.start(s).prov).map(k => { const p = C.PLACES[k], T = C.TERRAIN[p.terrain]; return fold("pl-" + k, `<b>${esc(p.name.replace(/^the /, "The "))}</b> <span class="pill">${esc(T.name)}</span>`, `<p class="small muted" style="margin:0">${esc(p.desc)} ${esc(T.note)}</p>`, "row-fold"); }).join("")}
     ${Object.keys(C.DUNGEONS).filter(k => !C.DUNGEONS[k].hollow).map(k => fold("dg-" + k, `<b>${esc(C.DUNGEONS[k].name.replace(/^the /, "The "))}</b> <span class="pill">Tier ${C.DUNGEONS[k].tier}</span>`, `<p class="small muted" style="margin:0">${esc(C.DUNGEONS[k].desc)}</p>`, "row-fold")).join("")}
-    ${Object.keys(C.CREATURES).filter(k => s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).map(k => `<div class="co"><div class="top"><b>${esc(lairName(k))}</b><span class="pill ${s.lairs[k] === 2 ? "good" : ""}">${s.lairs[k] === 2 ? "Slain" : "Known lair"}</span></div><div class="small muted">Near ${esc(C.PLACES[C.CREATURES[k].place].name)}.${s.origin ? raiseLine(s, k) : ""}</div></div>`).join("")}${(n => n ? `<p class="small muted" style="margin:6px 0 0">${n} more beast${n === 1 ? " is" : "s are"} only talked about so far.</p>` : "")(Object.keys(C.CREATURES).filter(k => !s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).length)}`)}</div>`;
+    ${Object.keys(C.CREATURES).filter(k => s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).map(k => `<div class="co"><div class="top"><b>${esc(cap1(lairName(k)))}</b><span class="pill ${s.lairs[k] === 2 ? "good" : ""}">${s.lairs[k] === 2 ? "Slain" : "Known lair"}</span></div><div class="small muted">Near ${esc(C.PLACES[C.CREATURES[k].place].name)}.${s.origin ? raiseLine(s, k) : ""}</div></div>`).join("")}${(n => n ? `<p class="small muted" style="margin:6px 0 0">${n} more beast${n === 1 ? " is" : "s are"} only talked about so far.</p>` : "")(Object.keys(C.CREATURES).filter(k => !s.lairs[k] && !C.CREATURES[k].wild && !C.CREATURES[k].fossil).length)}`)}</div>`;
   return sections(s, "realm", [["map", "Map", h], ["houses", "Houses", B.houses], ["north", "The North", B.north], ["trade", "Trade", B.trade], ["news", "News", B.news]]);
 }
 // v5.3.0: who runs the town, who runs the yard, and what the people there owe you or were refused
@@ -450,7 +450,7 @@ function claimPage(s) {
     <p class="small muted">If it fails, House ${esc(C.HOUSES[h].name)} may find your gold in it.</p>${back}`;
 }
 /* v7.10.0: a claim by blood (claim.js): the line, next first, and what can be done about whoever's in front */
-const kinRow = (s, k, x, i) => { const rel = x.ours ? BL.lineWho(s, x) : x.p ? BL.houseRel(s, k, x.p) : "", b = `<b>${i == null ? "" : `<i class="dim" style="font-style:normal">${i + 1}</i>&ensp;`}${esc(x.name)} <i class="dim" style="font-style:normal;font-weight:400">· ${x.age}</i></b><span>${esc(cap1(i == null ? "Has the seat" : x.p && x.p.role === "heir" && !x.ours ? "The heir" : rel))}</span>`;
+const kinRow = (s, k, x, i) => { const rel = x.ours ? BL.lineWho(s, x) + (x.p && x.p.far && x.who !== "child" ? ", " + BL.relWords(s, k, x.p) : "") : x.p ? BL.houseRel(s, k, x.p) : "", b = `<b>${i == null ? "" : `<i class="dim" style="font-style:normal">${i + 1}</i>&ensp;`}${esc(x.name)} <i class="dim" style="font-style:normal;font-weight:400">· ${x.age}</i></b><span>${esc(cap1(i == null ? "Has the seat" : x.p && x.p.role === "heir" && !x.ours ? "The heir" : rel))}</span>`;
   return x.go ? `<button class="btn" data-a="claimkin" data-u="${BL.uid(x.p)}">${b}</button>` : `<div class="btn flat${x.ours ? " on" : ""}">${b}</div>`; };
 function lineTab(s, k) {
   const r = BL.claimRec(s, k), c = BL.claimIn(s, k); if (r.got || r.friend || r.struck) return "";   if (!c) return "";
@@ -477,7 +477,7 @@ function sheetClaimKin(s) {
 }
 function loreSheet(s) {
   const k = V.loreHouse, H = C.HOUSES[k], R = s.realm, W = R.houses[k]; if (!H) return "";
-  const fam = BL.houseFamily(s, k), N = BL.houseNumbers(s, k), blades = BL.houseBlades(s, k), seatHeld = R.hold[H.seat] && R.hold[H.seat].liege;
+  const fam = (F => { const c = F.filter(p => p.role === "child").sort((a, b) => a.born - b.born); return F.map(p => p.role === "child" ? c.shift() : p); })(BL.houseFamily(s, k)), N = BL.houseNumbers(s, k), blades = BL.houseBlades(s, k), seatHeld = R.hold[H.seat] && R.hold[H.seat].liege;
   const kingName = k === "caddoc" && s.crown && s.crown.king && !s.crown.vacant && s.crown.house === "caddoc" ? s.crown.king.name : null;
   const famRows = fam.map(p => `<div class="hrow small" style="margin:3px 0"><span class="grow"><b>${esc(p.king && kingName ? kingName : p.name)}</b> <span class="dim">· ${BL.ageNow(s, p.born)}</span></span><span class="muted">${esc(p.king && kingName ? (/^Queen/.test(kingName) ? "The Queen" : "The King") : (p.role==="head"&&BL.ageNow(s, p.born)<16?"Head under regency":p.role==="child"?cap1(BL.greatRel(fam,fam.find(q=>q.role==="head"),p)):ROLE[p.role]) || "")}${p.kept && p.role !== "head" ? " · in your hall" : p.fate && BL.fateText ? ` · ${esc(BL.fateText(p))}` : ""}</span></div>`).join("");
   const sworn = BL.houseKeeps(s, k).filter(id => id !== H.seat && R.hold[id].lord).map(id => { const L = R.hold[id].lord, lean = BL.leanKnown(s, id);

@@ -172,7 +172,7 @@ function tabArmy(s) {
   }
   if (s.title >= 4) {
     const D = BL.direct(s);
-    B.gar += `<div class="card"><h2>Garrisons and castellans ${ibtn("i-garrisonsand2")}</h2>${itxt("i-garrisonsand2", `Holdings you rule directly. Garrison men cost 2 gold to raise and 0.6 a season. A siege lasts longer with more men and a better castellan.`)}${D.length ? "" : `<p class="small muted" style="margin:6px 0 0">You rule no holding directly right now.</p>`}${D.map(id => { const r = s.realm.hold[id], c = r.cast;
+    B.gar += `<div class="card"><h2>Garrisons ${ibtn("i-garrisonsand2")}</h2>${itxt("i-garrisonsand2", `Holdings you rule directly. Garrison men cost 2 gold to raise and 0.6 a season. A siege lasts longer with more men and a better castellan.`)}${D.length ? "" : `<p class="small muted" style="margin:6px 0 0">You rule no holding directly right now.</p>`}${D.map(id => { const r = s.realm.hold[id], c = r.cast;
       return `<div class="co"><div class="top"><b>${esc(HNm(id))}</b>${BL.seatOf && BL.seatOf(s) === id ? ' <span class="pill gold">Your seat</span>' : ""}<span class="small muted">holds ~${plural(BL.holdout(s, id), "season")}</span></div>${BL.seatOf && BL.seatOf(s) !== id ? `<button class="chip" data-a="moveseat" data-id="${id}" style="margin:4px 0">Make it your seat</button>` : ""}
       <div class="small muted">${fmt(r.gar)} men · ${c ? `${esc(c.name)} (command ${c.skill})` : "no castellan"}</div>${srcLine(s, id)}
       <div class="row" style="margin-top:4px"><button class="btn center" data-a="gar" data-id="${id}" data-d="-50" ${r.gar > 0 ? "" : "disabled"}><b>−50</b></button><button class="btn center" data-a="gar" data-id="${id}" data-d="50"><b>+50</b><span>100 gold</span></button><button class="btn center" data-a="castopen" data-id="${id}"><b>Castellan</b></button><button class="btn center" data-a="buildopen" data-id="${id}"><b>Build</b><span>${BL.slotsUsed(s, id)}/${BL.buildLimit(s,id)}</span></button>${BL.grantables && BL.grantables(s).includes(id) ? `<button class="btn center" data-a="grantopen" data-id="${id}"><b>Grant</b><span>Make a lord</span></button>` : ""}</div></div>`; }).join("")}${D.length && BL.upkeep(s) > 0 ? `<p class="tiny dim" style="margin:6px 0 0">Buildings cost ${fmt(BL.upkeep(s))} gold a season in upkeep.</p>` : ""}</div>`;
@@ -287,7 +287,7 @@ function marshalBtn(s, c) {
   if (!c || !BL.marshalCands || !BL.marshalCands(s).includes(c)) return "";
   if (BL.flMarshal(s) === c) return `<p class="small" style="margin:3px 0"><b>★ Marshal of ${esc(C.ARMY_NAME)}</b> <span class="muted">Your dead fight a tenth harder with ${c.sex === "f" ? "her" : c.sex === "m" ? "him" : "them"} out, and patrols find more.</span></p>`;
   const cur = BL.marshal(s);
-  return `<button class="btn" data-a="flmarshal" data-n="${esc(c.name)}"><b>Make ${esc(c.name.replace(/^(Ser|Dame|Lord|Lady|the) /i, "").split(" ")[0])} Marshal</b><span>${cur ? `Instead of ${esc(cur.replace(/^(Ser|Dame|Lord|Lady) /, ""))}` : "Free"}</span></button>`;
+  return `<button class="btn" data-a="flmarshal" data-n="${esc(c.name)}"><b>Make ${esc(BL.given(c.name).replace(/^The /, "the "))} Marshal</b><span>${cur ? `Instead of ${esc(cur.replace(/^(Ser|Dame|Lord|Lady) /, ""))}` : "Free"}</span></button>`;
 }
 function flBlock(s) {
   const L = BL.fallenLegends ? BL.fallenLegends(s) : []; if (!L.length) return "";

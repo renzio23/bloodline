@@ -947,7 +947,7 @@ BL.knightCandidates = s => { if (!s.knightPool || s.knightPool.t !== s.turn) { s
 BL.castellanOptions = function (s, id) {
   const out = BL.knightCandidates(s).map((k, i) => ({ key: "k" + i, who: k, label: `${k.name}, household knight`, desc: `Command ${k.skill}. ${fmt(k.cost)} gold, then 10 a season. You know little else about him.` }));
   for (const st of s.realm.standouts) out.push({ key: "v" + st.id, who: st, label: `${st.name}, veteran`, desc: `Command ${st.skill}, ${BL.bondTier(st.bond)}. Promoted from the ranks.` });
-  if (s.companion && s.companion.alive && !BL.mineAll(s).some(i => s.realm.hold[i].cast && s.realm.hold[i].cast.kind === "companion")) out.push({ key: "c", who: { kind: "companion", name: s.companion.name, skill: 4, greedy: 0, bond: s.companion.bond }, label: `${s.companion.name}`, desc: "Has always known what you are. Never betrays you." });
+  if (s.companion && s.companion.alive && !BL.mineAll(s).some(i => s.realm.hold[i].cast && s.realm.hold[i].cast.kind === "companion")) out.push({ key: "c", who: { kind: "companion", name: s.companion.name, skill: 4, greedy: 0, bond: s.companion.bond }, label: X.cap ? X.cap(s.companion.name) : s.companion.name, desc: "Has always known what you are. Never betrays you." });
   return out;
 };
 BL.setCastellan = function (s, id, key) {
