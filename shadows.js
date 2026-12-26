@@ -32,6 +32,28 @@ BL.setShadowMode = function (s, mode) { if (!["command", "free"].includes(mode))
   return BL.envoyGone(s) ? mode === "free" ? "You let go of them. They're gone before you've finished letting go." : "They come back, one at a time, and stand where you can nearly see them." : mode === "free" ? "The Envoy smiles. \"As you wish.\" Your shadows are his to send." : "\"Yours to command,\" says the Envoy. He doesn't sound pleased."; };
 
 const shSkill = s => clamp(3 + BL.artRank(s), 1, 10);
+
+/* v7.10.1 (Renzio: "the dead are better killers. They don't sleep, breathe, tire or talk, but a shadow has a worse chance than a living spy"):
+   one table for every killing the dead are sent to. A shadow is the surest quiet killer there is, and surer as your necromancy grows; then the
+   fallen legends, then a death knight by how long he's served you. What it costs: nobody takes it for a fall on the stairs. Suspicion, and whoever's
+   lost somebody guards against the dead for five years ("Blessed doors": s.intr.ward), which is nothing to a living man. The King always does. */
+C.DEAD_KILL = { shadow: [0.61, 0.643, 0.677, 0.71], legend: 0.63, dk: [0.45, 0.52, 0.57], revenant: 0.5, wight: 0.47 };
+C.WARD_FOR = 20; C.WARD_COST = 0.25; C.KILL_SUSPICION = 8;
+const lordKey = (s, key) => String(key).startsWith("x:") && s.realm.hold[key.slice(2)];
+BL.wardKey = (s, key) => BL.keyHouse(s, String(key)) || (lordKey(s, key) ? String(key) : null);
+BL.warded = (s, key) => { const k = C.HOUSES[key] ? key : BL.wardKey(s, key); return !!(k && s.intr && s.intr.ward && s.intr.ward[k] > s.turn); };
+BL.wardDoors = (s, k) => { if (k) (s.intr.ward = s.intr.ward || {})[k] = s.turn + C.WARD_FOR; };
+function deadKill(s, base, key) {
+  const h = BL.keyHouse(s, key), t = BL.missionTargets(s, "assassinate").find(x => x.key === key), r = lordKey(s, key);
+  let p = base - (C.HOUSE_WATCH[h] || 0) - ((s.intr && s.intr.wary || {})[h] || 0) - (t ? t.hard || 0 : 0) - (BL.kingWatch ? BL.kingWatch(s, key) : 0);
+  if (key === "king" || key === "heir") p -= key === "king" ? 0.12 : 0.08;   // the Church sleeps under the same roof
+  if (r && r.liege === "you") p += 0.15;
+  if (BL.warded(s, key)) p -= C.WARD_COST;
+  if (s.suspicion >= 60) p -= 0.2;
+  return clamp(p, 0.05, 0.85);
+}
+const afterDead = function (s, m, h) { const k = h || (lordKey(s, m.key) ? m.key : null), was = k && BL.warded(s, k); BL.wardDoors(s, k);
+  return ` ${gain(s, { suspicion: C.KILL_SUSPICION })}.${!k || was ? "" : ` ${h ? `House ${HN(h)} has` : `${hm(m.key.slice(2))} has`} sent for priests: blessed doors, and a light in every passage.`}`; };
 const _ops = BL.operatives;
 BL.operatives = function (s, type) {
   const out = _ops(s, type); if (!C.SHADOW_OK[type] || !s.intr) return out;
@@ -46,13 +68,16 @@ const _odds = BL.missionOdds;
 BL.missionOdds = function (s, type, ref, key, esc) {
   if (!isSh(ref)) return _odds.apply(this, arguments);
   if (!C.SHADOW_OK[type] || holy(key)) return 0;
+  if (type === "assassinate") return deadKill(s, C.DEAD_KILL.shadow[clamp(BL.artRank(s) - 2, 0, 3)], key);
   const M = C.MISSIONS[type], I = s.intr, [k, v] = String(key).split(":");
   const h = k === "h" || k === "k" ? v : k === "x" && s.realm.hold[v] ? (s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege) : key === "heir" || key === "king" ? (s.crown && s.crown.house) : null;
   let p = M.base + (shSkill(s) - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((I && I.wary[h]) || 0);
-  if (type === "assassinate") { const t = BL.missionTargets(s, "assassinate").find(x => x.key === key); p -= t ? t.hard || 0 : 0; if (k === "x" && s.realm.hold[v] && s.realm.hold[v].liege === "you") p += 0.15; }
   if (s.suspicion >= 60) p -= 0.2;
   return clamp(p, 0.05, 0.9);
 };
+// the Envoy's master's own errands: none of your art goes into them, so your lords and your friends are in no more danger than they ever were
+const masterOdds = (s, key) => { const h = BL.keyHouse(s, key), r = lordKey(s, key), t = BL.missionTargets(s, "assassinate").find(x => x.key === key);
+  return clamp(C.MISSIONS.assassinate.base + (shSkill(s) - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - (s.intr.wary[h] || 0) - (t ? t.hard || 0 : 0) + (r && r.liege === "you" ? 0.15 : 0) - (BL.warded(s, key) ? C.WARD_COST : 0) - (s.suspicion >= 60 ? 0.2 : 0), 0.05, 0.9); };
 const _send = BL.sendMission;
 BL.sendMission = function (s, type, ref, key, esc, byEnvoy) {
   if (!isSh(ref)) return _send.apply(this, arguments);
@@ -62,7 +87,7 @@ BL.sendMission = function (s, type, ref, key, esc, byEnvoy) {
   const t = BL.missionTargets(s, type).find(x => x.key === key); if (!t) return "No such target.";
   const mana = BL.shadowMana(s, type, key);
   if (!byEnvoy) { if (s.hero.mana < mana) return `It needs ${mana} mana.`; s.hero.mana -= mana; }
-  const odds = BL.missionOdds(s, type, ref, key), I = s.intr;
+  const odds = byEnvoy === "master" && type === "assassinate" ? masterOdds(s, key) : BL.missionOdds(s, type, ref, key), I = s.intr;
   const m = { id: I.next++, type, ref, key, who: byEnvoy ? "The shadow" : "Your shadow", tname: t.name, left: 1, odds, at: s.turn, shadow: 1, envoy: byEnvoy ? 1 : 0, master: byEnvoy === "master" ? 1 : 0 };
   I.missions.push(m); SH(s).sent++;
   return byEnvoy ? "" : `A shadow goes out into the dark: ${C.MISSIONS[type].name.toLowerCase()} (${t.name}). ${mana} mana. About ${Math.round(odds * 100)}%, back next season.`;
@@ -79,7 +104,7 @@ BL.onCaught = function (s, m, h, o) {
 const _ma = BL.missionAfter;
 BL.missionAfter = function (s, m, h, t, how) {
   if (!isSh(m.ref)) return _ma ? _ma.apply(this, arguments) : t;
-  if (how === "ok" && m.type === "assassinate") t += ` The body was cold as frost and white as chalk. ${gain(s, { suspicion: 4 })}.`;
+  if (how === "ok" && m.type === "assassinate") t += ` The body was cold as frost and white as chalk.${afterDead(s, m, h)}`;
   else if (how !== "ok") t += ` ${gain(s, { suspicion: 3 })}.`;
   if (m.envoy) t = `${BL.envoyGone(s) ? `A shadow went out by itself${m.master ? ", on its old master's business" : ""}` : `The Envoy sent a shadow out${m.master ? " on his master's business" : ""}`}. ${t}`;
   return t;
@@ -135,13 +160,19 @@ const thinking = c => c && !c.sov && (c.fl || c.key === "revenant" || c.key === 
 BL.deadAgents = function (s) {
   if (!s.origin || !s.hollow || !s.intr || s.title < 4) return [];
   const H = s.hollow, away = BL.deadAway(s), out = [];
-  (H.dkNames || []).forEach((n, i) => out.push({ ref: "ud:dk:" + n, name: n, skill: 4 + BL.ubRank((H.dkXp || [])[i] || 0), what: `death knight, ${BL.ubTitle((H.dkXp || [])[i] || 0)}` }));
-  for (const c of H.creatures || []) if (thinking(c) && c.name) out.push({ ref: "ud:cr:" + c.name, name: c.name, skill: c.fl ? 7 : c.key === "revenant" ? 5 + ((c.cmd || 0) >= 4 ? 1 : 0) : 5, what: c.fl ? "fallen legend" : c.key === "revenant" ? "revenant" : "wight" });
+  (H.dkNames || []).forEach((n, i) => out.push({ ref: "ud:dk:" + n, name: n, skill: 4 + BL.ubRank((H.dkXp || [])[i] || 0), kill: C.DEAD_KILL.dk[BL.ubRank((H.dkXp || [])[i] || 0)], what: `death knight, ${BL.ubTitle((H.dkXp || [])[i] || 0)}` }));
+  for (const c of H.creatures || []) if (thinking(c) && c.name) out.push({ ref: "ud:cr:" + c.name, name: c.name, kill: c.fl ? C.DEAD_KILL.legend : c.key === "revenant" ? C.DEAD_KILL.revenant + ((c.cmd || 0) >= 4 ? 0.03 : 0) : C.DEAD_KILL.wight, skill: c.fl ? 7 : c.key === "revenant" ? 5 + ((c.cmd || 0) >= 4 ? 1 : 0) : 5, what: c.fl ? "fallen legend" : c.key === "revenant" ? "revenant" : "wight" });
   const bandFree = k => (H[k] || 0) - C.BAND_N * away.filter(r => r === "ud:band:" + k).length >= C.BAND_N;
   for (const k of ["skeleton", "ghoul"]) if ((H[k] || 0) >= C.BAND_N) out.push({ ref: "ud:band:" + k, name: `${C.BAND_N} ${k === "skeleton" ? "skeletons" : "ghouls"}`, skill: 3, band: 1, what: "a band", free: bandFree(k) });
   for (const o of out) if (!o.band) { o.free = !away.includes(o.ref); o.rest = resting(s, o.ref); }
   return out;
 };
+// v7.10.1 (Renzio: "if one of my dead is out or resting, show him greyed with the reason")
+BL.deadNotNow = (s, type) => BL.deadAgents(s).filter(o => !o.free && !o.band && C.DEAD_OK[type]).map(o => { const m = udOut(s).find(m => m.ref === o.ref), n = m ? m.left : Math.max(1, (s.intr.udRest[o.ref] || 0) - s.turn); return { ref: o.ref, name: `${o.name} (${o.what})`, why: m ? `Out: ${C.MISSIONS[m.type].name.toLowerCase()}. Back in ${n} season${n > 1 ? "s" : ""}.` : `Resting. ${n} more season${n > 1 ? "s" : ""}.` }; })
+  .concat(C.SHADOW_OK[type] && BL.shadowCount(s) && !BL.shadowsFree(s).length ? [{ ref: "sh:0", name: "A shadow", why: BL.shadowCount(s) > 1 ? "All of them are out." : "It's out." }] : []);
+// what sending somebody costs, whoever they are; and the best you could do quietly, and loudly
+BL.misMana = (s, type, key, o) => o.shadow ? BL.shadowMana(s, type, key) : o.dead ? BL.deadMana(s, type, key, o.ref) : 0;
+BL.nightBest = function (s, type, key) { const O = BL.operatives(s, type).map(o => ({ o, p: BL.missionOdds(s, type, o.ref, key) || 0, loud: BL.missionLoud(type, o.ref) ? 1 : 0 })), top = f => Math.max(0, ...O.filter(f).map(x => x.p)); return { n: O.length, quiet: top(x => !x.loud), loud: top(x => x.loud), living: O.some(x => !x.o.dead && !x.o.shadow), dead: O.some(x => x.o.dead), shadow: O.some(x => x.o.shadow) }; };
 const udOf = (s, ref) => BL.deadAgents(s).find(o => o.ref === ref) || null;
 BL.deadMana = (s, type, key, ref) => String(ref).startsWith("ud:band:") ? 6 : type === "rob" ? 8 : Math.max(3, Math.round(BL.shadowMana(s, type, key) * 0.6));
 const _ops2 = BL.operatives;
@@ -161,9 +192,9 @@ const _odds2 = BL.missionOdds;
 BL.missionOdds = function (s, type, ref, key, esc) {
   if (!isUd(ref)) return _odds2.apply(this, arguments);
   const o = udOf(s, ref), M = C.MISSIONS[type]; if (!o || !M || holy(key)) return 0;
+  if (type === "assassinate") return o.band ? 0 : deadKill(s, o.kill, String(key));
   const h = String(key).startsWith("h:") ? key.slice(2) : key.startsWith("x:") && s.realm.hold[key.slice(2)] ? s.realm.hold[key.slice(2)].liege : null;
   let p = M.base + (o.skill - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((s.intr.wary || {})[h] || 0) - (o.band && !M.band ? 0.1 : 0);
-  if (type === "assassinate") { const t = BL.missionTargets(s, "assassinate").find(x => x.key === key); p -= t ? t.hard || 0 : 0; }
   if (s.suspicion >= 60) p -= 0.2;
   return clamp(p, 0.05, 0.9);
 };
@@ -204,7 +235,7 @@ const _ma2 = BL.missionAfter;
 BL.missionAfter = function (s, m, h, t, how) {
   if (!isUd(m.ref)) return _ma2 ? _ma2.apply(this, arguments) : t;
   const band = m.ref.startsWith("ud:band:");
-  if (how === "ok" && m.type === "assassinate") t += ` They found the body with its throat crushed and frost on the sheets. ${gain(s, { suspicion: 4 })}.`;
+  if (how === "ok" && m.type === "assassinate") t += `${m.key.startsWith("k:") ? "" : " They found the body with its throat crushed and frost on the sheets."}${afterDead(s, m, h)}`;
   else if (how === "ok" && band) t += ` ${gain(s, { suspicion: 2 })}.`;
   else if (how !== "ok") t += ` ${gain(s, { suspicion: band ? 4 : 3 })}.`;
   if (how === "ok" && !band && s.hollow) { const i = (s.hollow.dkNames || []).indexOf(m.who); if (i >= 0 && s.hollow.dkXp) s.hollow.dkXp[i] = (s.hollow.dkXp[i] || 0) + 1; }
