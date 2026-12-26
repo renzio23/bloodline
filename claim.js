@@ -78,7 +78,7 @@ B.houseLine = function (s, h, head) {
 };
 const can = (s, h) => great(s, h) && (B.houseStand(s, h) === "free" || B.houseStand(s, h) === "sworn");
 // your place in it: { i (0 is next), x (who), line }, or null
-B.claimIn = function (s, h) { if (!s.realm || !can(s, h) || !fam(s, h).some(p => p.ours && !p.ceded)) return null; const line = B.houseLine(s, h), i = line.findIndex(x => x.ours); return i < 0 ? null : { h, i, x: line[i], line }; };
+B.claimIn = function (s, h) { const z = Z0(s).h[h]; if (!s.realm || !can(s, h) || z && (z.got || z.friend || z.struck) || !fam(s, h).some(p => p.ours && !p.ceded)) return null; const line = B.houseLine(s, h), i = line.findIndex(x => x.ours); return i < 0 ? null : { h, i, x: line[i], line }; };
 B.claims = s => !s.realm ? [] : Object.keys(C.HOUSES).map(h => B.claimIn(s, h)).filter(Boolean).sort((a, b) => a.i - b.i);
 const NTH = ["next", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"], sp = p => p.sex === "f" ? "wife" : "husband";
 B.linePlace = i => i === 0 ? "next in line" : `${NTH[i] || `${i + 1}th`} in line`;
@@ -132,6 +132,115 @@ const _ki = B.kidMatchInfo; B.kidMatchInfo = function (s, k, m) { const r = _ki.
 function joined(s, m, out, k) { const p = kinOf(s, m); if (!p) return; const close = !p.far, heir = p.role === "heir"; delete p.promised; if (out) { p.wed = "you"; p.mate = { k: k.id, name: k.name }; } else p.wed = "you"; B.claimSync(s); if (close) s.renown += heir ? 15 : 6; return close ? ` +${heir ? 15 : 6} renown: ${he(p)}'s close to the seat.` : ""; }
 const _ma = B.marry; B.marry = function (s, mid) { const m = s.intr.matches.find(x => x.id === +mid), r = _ma.apply(this, arguments); return m && s.intr.spouse === m && m.house ? r + (joined(s, m) || "") : r; };
 const _fm = B.finishMarriage; B.finishMarriage = function (s, k, m, I) { const r = _fm.apply(this, arguments); return m.house ? r + (joined(s, m, I.way === "out", k) || "") : r; };
+
+/* ================= the ways up =================
+   Waiting costs nothing and asks nothing. The other two cost what they cost. Nobody under eighteen can be asked, or harmed */
+const rec = (s, h) => { const z = Z(s); return z.h[h] || (z.h[h] = { n: 0, sh: 0, guard: 0, dead: [] }); }, rec0 = (s, h) => Z0(s).h[h] || { n: 0, sh: 0, guard: 0, dead: [] };
+B.claimRec = rec0;
+// at war, proven, or thinking too little of you: the house goes round your blood as if it weren't there
+B.claimShut = (s, h) => { const w = W(s, h), r = rec0(s, h); return !w ? "gone" : w.war ? "You're at war with them" : r.proven ? "They know what you did" : w.op < -20 ? "They think too little of you" : ""; };
+B.claimAhead = (s, h) => { const c = B.claimIn(s, h); return c ? c.line.slice(0, c.i) : []; };
+const at = (s, h, uid) => fam(s, h).find(p => p.uid === +uid && !p.dead) || null;
+// what they'd want, settled the day you first ask and never rolled again. Most would want nothing you have
+B.askWould = function (s, h, p) {
+  const z = hash(`${p.name}|${p.born}|place`) % 100, warm = p.guard || p.wed === "you" || p.help, odds = p.role === "heir" ? (warm ? 65 : 15) : (warm ? 80 : 35); if (z >= odds) return { k: "no" };
+  const seat = s.court && s.title >= 5 && !B.atTable(s, p), k = ["gold", "gold", seat ? "office" : "gold", "secret"][hash(`${p.name}|${p.born}|price`) % 4];
+  return { k, c: k === "gold" ? Math.max(1500, Math.round(B.houseIncome(s, h) * (p.role === "heir" ? 24 : 12) / 100) * 100) / (warm ? 2 : 1) : 0 };
+};
+B.askWhy = function (s, h, p) { const w = B.claimShut(s, h); return w ? w : age(s, p) < C.WED_AGE ? "Not until eighteen" : W(s, h).op < 20 ? `House ${HN(h)}'s opinion ${Math.round(W(s, h).op)} (20)` : rec0(s, h).asked === s.year ? "One of them a year" : ""; };
+B.claimAsk = function (s, h, uid) {
+  const p = at(s, h, uid); if (!p || p.ask || !B.claimAhead(s, h).some(x => x.p === p)) return ""; const why = B.askWhy(s, h, p); if (why) return why + ".";
+  p.ask = { ...B.askWould(s, h, p), at: s.turn }; rec(s, h).asked = s.year; const n = first(p.name); if (p.ask.k !== "no") return askSay(s, h, p);
+  W(s, h).op = clamp(W(s, h).op - 3, -100, 100); return [`${n} hears you out to the end, which is more than you'd expected. "No," ${he(p)} says. ${cap(he(p))}'ll have told ${his(p)} family by supper. House ${HN(h)} −3.`, `"I've never wanted it," says ${n}. "I'd still have to be dead." It's said quite kindly. House ${HN(h)} −3.`, `${n} laughs, and then sees you mean it, and stops. House ${HN(h)} −3.`][hash(p.name) % 3];
+};
+const askSay = (s, h, p) => { const n = first(p.name), k = p.ask.k; return k === "gold" ? `${n} looks out of the window for a while. "${fmt(p.ask.c)}," ${he(p)} says. "In gold, and nobody ever says the word sold."` : k === "office" ? `${n} says ${he(p)}'s tired of being next. ${cap(he(p))}'d like to be something. A chair at your council would do it, for as long as ${he(p)} has it.` : `${n} shuts the door before ${he(p)} answers. "You know something about us," ${he(p)} says. "Stop knowing it. Give me what's written down, and I'll put my name to whatever you like."`; };
+B.askSay = askSay;
+const chairOpen = s => s.court ? B.seatsFor(s).filter(k => !s.court.seats[k]) : [];
+B.askPayWhy = function (s, h, p) { const w = B.claimShut(s, h); if (w) return w; const a = p.ask || {}; return a.k === "gold" ? (s.gold < a.c ? "Not enough gold" : "") : a.k === "office" ? (chairOpen(s).length ? "" : "No empty chair at your council") : a.k === "secret" ? (s.intr && s.intr.secrets[h] ? "" : `You know nothing about House ${HN(h)} worth burning`) : "No"; };
+B.chairOpen = chairOpen;
+function stepAside(s, h, p, how) { p.ceded = how; if (p.role === "heir") p.role = "child"; if (!fam(s, h).some(q => q.role === "heir" && !q.dead)) B.nameHeir(s, h); hist(s, h, `${p.name} gave up ${his(p)} place in the line.`); }
+B.claimPay = function (s, h, uid, seat) {
+  const p = at(s, h, uid); if (!p || !p.ask || p.ceded) return ""; const why = B.askPayWhy(s, h, p); if (why) return why + "."; const a = p.ask; let t = "";
+  if (a.k === "gold") { s.gold -= a.c; t = `${fmt(a.c)} gold leaves in a wine cart. ${p.name} signs, and asks to keep the pen.`; }
+  else if (a.k === "secret") { s.intr.secrets[h]--; t = `You give ${p.name} the letter, and ${he(p)} reads it to the end, and puts it in the fire, and signs.`; }
+  else { const k = seat && chairOpen(s).includes(seat) ? seat : chairOpen(s)[0], r = B.appoint(s, k, "rel:" + B.uid(p)); if (!B.atTable(s, p)) return r; t = r; }
+  stepAside(s, h, p, a.k); chron(s, `${p.name} of House ${HN(h)} gave up ${his(p)} place in the line${a.k === "office" ? ", and took a chair at your council" : ""}.`, true); return `${t} ${cap(B.claimSay(s, h))}`.trim();
+};
+// a child ahead of you: be the one who raises them (they listen, once they're grown), or promise them one of yours
+B.guardWhy = (s, h, p) => B.claimShut(s, h) || (p.guard ? "You are already" : W(s, h).op < 45 ? `House ${HN(h)}'s opinion ${Math.round(W(s, h).op)} (45)` : s.gold < 200 ? "Needs 200 gold" : "");
+B.claimGuard = function (s, h, uid) { const p = at(s, h, uid); if (!p || age(s, p) >= C.WED_AGE) return ""; const why = B.guardWhy(s, h, p); if (why) return why + "."; s.gold -= 200; p.guard = s.turn; W(s, h).op = clamp(W(s, h).op + 5, -100, 100); chron(s, `Named guardian to ${p.name} of House ${HN(h)}.`); return `You'll answer for ${first(p.name)}'s schooling, ${his(p)} horse and ${his(p)} teeth, until ${he(p)}'s eighteen. ${cap(he(p))} wants to know if you've ever killed anybody. House ${HN(h)} +5.`; };
+B.guardMatches = (s, h, p) => !s.dyn || p.promised || p.wed || age(s, p) < 1 || age(s, p) >= C.WED_AGE ? [] : B.kids(s).filter(k => !B.canBetroth(s, k) && k.sex !== p.sex && Math.abs(B.kidAge(s, k) - age(s, p)) <= 8 && B.betrothHouses(s, k).includes(h));
+B.promiseWhy = (s, h, p) => B.claimShut(s, h) || (W(s, h).op < (p.role === "heir" ? 60 : 30) ? `House ${HN(h)}'s opinion ${Math.round(W(s, h).op)} (${p.role === "heir" ? 60 : 30})` : "");
+B.claimPromise = function (s, h, uid, kid) { const p = at(s, h, uid), k = p && B.guardMatches(s, h, p).find(k => k.id === +kid); if (!k) return "That promise can't be made."; const why = B.promiseWhy(s, h, p); return why ? why + "." : B.betroth(s, k.id, h, p.uid); };
+
+/* ================= the knife =================
+   Anybody grown who stands between you and it, and whoever has it now once you're next. They're a great house: it's harder than a lord in his keep,
+   and harder every time, because they can count too */
+const HARD = { heir: 0.14, child: 0.1, head: 0.2 };
+B.claimMarks = function (s, h) { const c = B.claimIn(s, h); if (!c) return []; const L = c.line.slice(0, c.i).map(x => x.p).filter(Boolean), hd = B.houseHeadP(s, h); if (c.i === 0 && hd && !hd.dead) L.push(hd); return L.filter(p => p.role !== "away" && !p.ours && age(s, p) >= C.WED_AGE && !B.atTable(s, p) && !(p.fate && p.fate !== "free") && !(p.role === "head" && B.headHeld(s, h))); };
+const nameOf = (s, h, p) => p.role === "head" ? `${titled(p)}, head of House ${HN(h)}` : `${p.name}, ${B.houseRel(s, h, p)} of ${titled(B.houseHeadP(s, h) || p)}`;
+const _mt = B.missionTargets; B.missionTargets = function (s, type) { const L = _mt.apply(this, arguments); if (type !== "assassinate" || !s.realm || s.title < 4) return L; for (const h of Object.keys(C.HOUSES)) for (const p of B.claimMarks(s, h)) L.push({ key: `k:${h}:${B.uid(p)}`, name: nameOf(s, h, p), house: h, hard: clamp((HARD[p.role] || HARD.child) + (rec0(s, h).guard || 0) - ((s.claim && s.claim.she && s.claim.she.h === h && s.claim.she.help) ? 0.12 : 0), 0, 0.6), kin: 1 }); return L; };
+const isK = m => String(m && m.key || m).startsWith("k:");
+const _mc = B.missionCost; B.missionCost = function (s, type, key) { if (type !== "assassinate" || !isK(key)) return _mc.apply(this, arguments); const [, h, u] = key.split(":"), p = at(s, h, u); return (p && p.role !== "child" ? 500 : 300) + 150 * Math.min(4, rec0(s, h).n); };
+const wife = (s, h) => { const p = s.intr && s.intr.spouse; return p && !p.dead && p.house === h ? p : null; };
+// how somebody is related to your husband or wife, in the words they'd use
+B.kinTo = function (s, h, e, p) { if (!e || !p) return "cousin"; if (e.parent != null && e.parent === p.id) return p.sex === "f" ? "mother" : "father"; if (e.far) return e.of && B.bareName(e.of) === B.bareName(p.name) ? (p.sex === "f" ? "aunt" : "uncle") : "cousin"; const r = B.greatRel(fam(s, h), e, p); return /sister/.test(r) ? "sister" : /brother/.test(r) ? "brother" : r; };
+B.claimKill = function (s, key, nm, m) {
+  const [, h, u] = key.split(":"), p = at(s, h, u); if (!p) return `${nm} found the bed empty.`; const c = B.claimIn(s, h), r = rec(s, h), sp = wife(s, h), e = sp && fam(s, h).find(q => q.uid === sp.uid), sh = !!(m && m.shadow), helped = !!c;
+  const old = p.name, d = { name: old, sex: p.sex, age: age(s, p), at: s.turn, sh: sh ? 1 : 0, role: p.role, rel: sp ? B.kinTo(s, h, e, p) : "" };
+  r.dead.push(d); r.dead = r.dead.slice(-6); if (helped) { r.n++; if (sh) r.sh++; } r.at = s.turn; r.guard = Math.min(0.4, (r.guard || 0) + 0.1);
+  const how = sh ? "They found the window open and frost on the inside of the glass" : ["A fall from a horse that had never thrown anybody", "Bad oysters, thirty miles from the sea", "The stairs, they say. They've got a great many stairs"][hash(old) % 3];
+  chron(s, `${old} of House ${HN(h)} died suddenly.`, true); news(s, `${old} of House ${HN(h)} is dead, at ${d.age}.`); B.famDies(s, h, p, `${old} died suddenly, aged ${d.age}.`);
+  let t = `${old} is dead. ${how}.`; const w = W(s, h);
+  if (helped) { if (r.n === 1) { w.op = clamp(w.op - 5, -100, 100); t += ` House ${HN(h)} buries ${him(p)} and calls it bad luck (−5).`; } else if (r.n === 2) { w.op = clamp(w.op - 20, -100, 100); t += ` Two funerals. Somebody at the second one asks who's next, and then, more quietly, who that helps (−20).`; } else { w.op = clamp(w.op - 40, -100, 100); s.infamy += 6; t += ` That's ${["three", "four", "five", "six"][r.n - 3] || "too many"}. Nobody calls it luck. They say your name at the graveside, and don't lower their voices (−40, +6 infamy).`; }
+    if (sh && r.sh > 1) t += ` ${r.sh === 2 ? "Both" : "All of them"} cold as well water. The Church has asked for the bodies. ${gain(s, { suspicion: 4 * r.sh })}.`; const now = B.claimSay(s, h); if (now) t += ` ${now}`; }
+  if (sp && B.sheHears) B.sheHears(s, h, d); return t;
+};
+// your own man, caught and talking, or a Pillar in your colours: nobody has to wonder
+B.claimCaught = function (s, h) { const r = rec(s, h); if (r.proven || r.trial) return ""; r.proof = { at: s.turn, how: "caught" }; if (!s.queue.some(q => q === "claim_proof:" + h)) s.queue.push("claim_proof:" + h); return ""; };
+const _mf = B.missionAfter; B.missionAfter = function (s, m, h, t, how) { const r = _mf ? _mf.apply(this, arguments) : t; if (isK(m) && /^wall:/.test(m.ref) && !m.shadow) B.claimCaught(s, m.key.split(":")[1]); return r; };
+const _cc = B.onCaught; B.onCaught = function (s, m, h) { const r = _cc ? _cc.apply(this, arguments) : null; if (isK(m) && !m.shadow && /^wall:/.test(m.ref) && r) B.claimCaught(s, h); if (isK(m)) { const q = rec(s, h); q.guard = Math.min(0.4, (q.guard || 0) + 0.05); } return r; };
+// what it costs you to have been proven: called when you answer (claimtales.js), or lose in the circle
+B.bloodPrice = (s, h) => Math.max(1500, Math.round(B.houseIncome(s, h) * 12 / 100) * 100);
+B.claimClear = (s, h) => { const r = rec(s, h); delete r.proof; delete r.proven; r.n = Math.min(r.n, 1); r.sh = Math.min(r.sh, r.n); r.clear = s.turn; };
+B.claimStrike = function (s, h) { const r = rec(s, h); delete r.proof; r.struck = 1; for (const e of fam(s, h)) if (e.ours) e.ceded = "struck"; hist(s, h, `Struck ${B.heroName(s)}'s blood from the line.`); };
+B.claimVerdict = function (s, won, t) { const h = t.h; if (won) { B.claimClear(s, h); W(s, h).op = clamp(W(s, h).op + 10, -100, 100); chron(s, `Cleared by combat of the deaths in House ${HN(h)}.`, true); return `House ${HN(h)}'s champion doesn't get up. That's the law's answer, and they have to live with it. Your place in the line stands. ${gain(s, { renown: 6 })}.`; }
+  B.claimStrike(s, h); W(s, h).op = clamp(W(s, h).op - 20, -100, 100); s.infamy += 6; chron(s, `Lost a trial by combat over the deaths in House ${HN(h)}.`, true); return `You yield, and the clerk of House ${HN(h)} takes a knife to the page. Your blood is out of their line for good. +6 infamy.`; };
+
+/* ================= the seat ================= */
+B.claimDue = function (s, h, dead) { const c = can(s, h) && !(s.claim && (Z0(s).h[h] || {}).got) && B.houseLine(s, h, dead)[0]; return c && c.ours && !B.claimShut(s, h) ? c : null; };
+// the head's dead and it's ours. The next of their own holds the keys until you've answered
+B.claimComes = function (s, h, x, dead) { const z = Z(s), hd = B.houseHeadP(s, h); z.due = (z.due || []).filter(d => d.h !== h).concat({ h, at: s.turn, was: dead.name, who: x.who, uid: x.p ? x.p.uid : (x.by && x.by.uid), f: x.f || null, name: x.name, sex: x.sex, k: x.k ? x.k.id : null, keys: hd ? { name: hd.name, sex: hd.sex, born: hd.born } : null }); if (hd) hd.keys = 1; if (!s.queue.includes("claim_seat:" + h)) s.queue.unshift("claim_seat:" + h); s.stop = s.stop || "event"; };
+B.claimSeat = (s, h) => { const d = (Z0(s).due || []).find(d => d.h === h); if (!d || !can(s, h) || W(s, h).war) return null; const id = seatId(s, h); return id ? { ...d, id } : null; };
+// where the house's chair is today: its old seat, or the best it has left
+const seatId = (s, h) => { const st = C.HOUSES[h].seat, r = s.realm.hold[st]; if (r.liege === h) return st; const a = B.headSits(s, h); if (a) return a; return B.houseHoldings(s, h).sort((a, b) => (HD(b).gold || 0) - (HD(a).gold || 0))[0] || null; };
+B.claimSeatId = seatId;
+// your grown children who carry it (or are married to it), and hold nothing yet. Never your heir
+B.claimKids = function (s, d) { if (!s.dyn) return []; const ok = new Set(B.kinGrantees(s).map(g => g.id)); return B.kids(s).filter(k => ok.has("kid:" + k.id) && (k.id === d.k || d.f && k.f && ((B.famOf(s, k.f) || {}).pa || []).includes(d.f) || k.f && k.f === d.f || d.who === "you" || d.who === "parent")).sort((a, b) => (b.id === d.k) - (a.id === d.k) || a.born - b.born); };
+B.claimLords = (s, h, id) => { const p = HD(id).seat ? HD(id).prov : null; return Object.keys(s.realm.hold).filter(x => { const r = s.realm.hold[x]; return x !== id && r.lord && C.HOUSES[r.liege] && (r.liege === h || p && HD(x).prov === p && !HD(x).seat); }); };
+B.claimTake = function (s, h) {
+  const d = B.claimSeat(s, h); if (!d) return null; const R = s.realm, id = d.id, r = R.hold[id], w = W(s, h), hd = B.houseHeadP(s, h), swornTo = r.liege === "you", yes = [], no = [];
+  if (R.liege === h) { R.liege = null; } if (s.siege && s.siege.target === id) s.siege = null;
+  r.was = swornTo ? r.was : h; r.liege = "you"; r.lord = null; r.trouble = null; r.gar = Math.max(r.gar || 0, 80); r.cast = r.cast || { kind: "knight", name: B.unlike(s, `Ser ${pick(s, C.NAMES.m)} ${pick(s, C.MINOR_SURNAMES)}`, "m"), skill: ri(s, 3, 6), greedy: 0, bond: 40 };
+  // every one of their lords answers for himself, the way lords always have (BL.seatSwearOdds)
+  for (const x of B.claimLords(s, h, id)) { const q = R.hold[x], L = q.lord; if (chance(s, B.seatSwearOdds(s, x))) { q.was = q.liege; q.liege = "you"; L.op = clamp(Math.max(L.op || 0, 25), 0, 100); L.swore = s.turn; delete q.refusedSeat; yes.push(x); hist(s, q.was, `${L.name} of ${hm(x)} swore to ${B.heroName(s)}, who had ${hm(id)} by blood.`); } else { if (HD(id).seat) q.refusedSeat = HD(id).prov; no.push(x); } }
+  for (const x of B.houseHoldings(s, h)) if (!R.hold[x].lord) { R.hold[x].liege = "you"; R.hold[x].was = h; }   // their own small places go with the chair
+  if (HD(id).seat && R.seatsSeen && !R.seatsSeen.includes(HD(id).prov)) R.seatsSeen.push(HD(id).prov);
+  const left = B.houseHoldings(s, h).length; if (!left) { for (const x of yes) if (R.hold[x].was === h) R.hold[x].lord.kneeled = h; B.lodge(s, h); w.op = Math.max(w.op, 10); } else w.op = clamp(w.op - 10, -100, 100); w.truce = Math.max(w.truce || 0, s.turn + 8);
+  const z = Z(s); rec(s, h).got = s.turn; z.got.push({ h, id, at: s.turn, by: d.name, as: "taken" }); if (hd) { delete hd.keys; z.riv.push({ h, id, name: hd.name, sex: hd.sex, born: hd.born, uid: B.uid(hd), at: s.turn, sour: no.length ? 1 : 0 }); }
+  z.due = z.due.filter(q => q.h !== h); hist(s, h, `${hm(id)} went to ${B.heroName(s)}'s house, by blood.`); news(s, `${hm(id)} goes to ${B.heroName(s)}'s house, by blood. Nobody drew a sword.`); s.renown += 15; B.checkHighLord(s); return { id, yes, no, hd, d };
+};
+B.claimGive = function (s, h) { const d = B.claimSeat(s, h); if (!d) return null; const w = W(s, h), hd = B.houseHeadP(s, h); for (const e of fam(s, h)) if (e.ours) e.ceded = "given"; if (hd) delete hd.keys; const z = Z(s); rec(s, h).friend = s.turn; z.got.push({ h, at: s.turn, by: d.name, as: "given" }); z.due = z.due.filter(q => q.h !== h); w.op = clamp(Math.max(w.op, 60) + 15, -100, 100); w.truce = Math.max(w.truce || 0, s.turn + 40); hist(s, h, `${B.heroName(s)} let the seat go to ${hd ? hd.name : "the next in line"}.`); return { hd, d }; };
+
+/* ================= one house's chair can go to another ================= */
+// the last of a house married away: now and then the chair goes with them (lore.js asks, when a head dies)
+B.houseInherits = function (s, h, dead) {
+  const F = fam(s, h), R = s.realm; if (B.crownHouse(s, h) || C.HOUSES[h].crown || B.houseStand(s, h) !== "free" || W(s, h).war || R.liege === h || F.some(p => p.ours && !p.dead) || F.some(p => p !== dead && !p.dead && /^(heir|child)$/.test(p.role) && !C.HOUSES[p.wed])) return false;
+  const q = F.filter(p => C.HOUSES[p.wed] && p !== dead).sort((a, b) => !!a.dead - !!b.dead || a.born - b.born)[0], b = q && q.wed; if (!b || b === h || B.crownHouse(s, b) || B.houseStand(s, b) !== "free" || W(s, b).war || R.aiwars.some(w => w.includes(h) && w.includes(b)) || s.siege && B.houseHoldings(s, h).includes(s.siege.target) || !chance(s, 0.35)) return false;
+  const id = seatId(s, h), went = []; if (!id) return false; const r = R.hold[id]; r.was = h; r.liege = b;
+  for (const x of B.houseHoldings(s, h)) { const L = R.hold[x].lord; if (!L || chance(s, 0.6)) { R.hold[x].was = h; R.hold[x].liege = b; went.push(x); } }
+  const t = `${hm(id)} went to House ${HN(b)}, through ${q.name}'s marriage.`; hist(s, h, t); hist(s, b, t); news(s, `House ${HN(h)} has nobody left at home. ${hm(id)}${went.length ? ` and ${went.length} more keep${went.length > 1 ? "s" : ""}` : ""} go${went.length ? "" : "es"} to House ${HN(b)}, through ${q.name}'s marriage.`); R.st = R.st || {}; R.st.inherit = (R.st.inherit || 0) + 1; if (q.dead) return true; q.moved = b; return true;
+};
 
 /* ================= each season ================= */
 const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s) B.claimSync(s); } catch (e) { /* never breaks a load */ } return s; };

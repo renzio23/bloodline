@@ -108,7 +108,7 @@ register((s,offer)=>{
   const r=s.realm.hold[id],sp=B.spouse(s);
   const group=`${k.name} at ${name(id)} · one household duty, alongside schooling`;
   const options=[["mill","Keep the mill accounts","cunning","Up to 8 prosperity",70]];
-  if(sp&&!sp.dead&&!sp.held&&C.HOUSES[sp.house]&&!s.realm.houses[sp.house].war&&B.houseVoice(s,sp.house))
+  if(sp&&!sp.dead&&!sp.held&&!sp.gone&&C.HOUSES[sp.house]&&!s.realm.houses[sp.house].war&&B.houseVoice(s,sp.house))
     options.push(["kin","Receive envoys with "+sp.name,"presence","House "+house(sp.house)+" +10",100]);
   if(r.hall)options.push(["roll","Read the rolls of "+r.hall.name,"will","Remember the hall’s founder · 8 renown",40]);
   for(const [key,title,stat,note,cost] of options){
@@ -151,7 +151,7 @@ register((s,offer)=>{
   for(const [h,old] of Object.entries(S.backers)){
     const W=s.realm.houses[h],former=S.claims[old];
     if(!W||W.war||!former||old==="you"||old===side||!B.houseHoldings(s,h).length)continue;
-    const family=spouse&&!spouse.dead&&!spouse.held&&spouse.house===h;
+    const family=spouse&&!spouse.dead&&!spouse.held&&!spouse.gone&&spouse.house===h;
     const need=family?10:35,fee=family?110:240;
     const weight=Math.floor(B.houseStrength(s,h)*.5);
     if(weight<=0)continue;
@@ -306,7 +306,7 @@ register((s,offer)=>{
   const holdings=B.mineAll(s).filter(id=>home(s,id));
   if(!holdings.length) {
     if(a.host||a.refused)return;
-    const spouse=B.spouse(s),kin=spouse&&!spouse.dead&&!spouse.held?spouse.house:s.dyn?.dowager?.house;
+    const spouse=B.spouse(s),kin=spouse&&!spouse.dead&&!spouse.held&&!spouse.gone?spouse.house:s.dyn?.dowager?.house;
     const group=`Exile from ${name(a.id)} · where will the household sleep?`;
     const allies=Object.keys(C.HOUSES).filter(h=>{
       const w=s.realm.houses[h];

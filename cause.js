@@ -36,6 +36,7 @@ const WHY = {
   purse: (s, h, o) => `It was your gold behind the rising at ${hm(o.id)}.`,
   claim: (s, h, o) => `${o.who} has come back for what was House ${HN(h)}'s.`,
   push: () => "They say you've slighted them once too often.",
+  blood: (s, h, o) => `They say you killed ${o.who || "their own"}, and you told them to prove it.`,   // v7.10.0
   knife: () => "You sent a knife to their table.",
   insult: () => "You promised them a marriage, and then you didn't.",
   woke: (s, h, o) => `${o.who} woke up, and remembered.`,

@@ -88,7 +88,7 @@ const QUARREL = { discord: 1, incite: 1, rob: 1, raid: 1 };   // ...but it is no
 
 /* ================= marriage ================= */
 BL.spouse = s => s.intr && s.intr.spouse;
-BL.spouseHouse = s => { const p = BL.spouse(s); return p && p.house && C.HOUSES[p.house] ? p.house : null; };
+BL.spouseHouse = s => { const p = BL.spouse(s); return p && !p.gone && p.house && C.HOUSES[p.house] ? p.house : null; };
 BL.royalMatch = s => { const p = BL.spouse(s); return !!(p && p.royal); };
 BL.isAlly = (s, h) => BL.spouseHouse(s) === h && !(s.realm.houses[h].war);
 // what a house needs before it gives you a son or daughter
@@ -173,7 +173,7 @@ BL.spouseGift = function (s, k) {
   if (J.k === "jewel") { (p.jewels = p.jewels || []).push(s.year); chron(s, `Gave ${p.name} a great jewel.`); }
   return `${p.name} wears your gift to the next feast (−${fmt(J.cost)} gold).${effect.house ? ` House ${C.HOUSES[p.house].name} hears of it (+${effect.house}).` : ""}${J.renown ? ` +${J.renown} renown.` : ""}`;
 };
-BL.spouseSkill = s => { const p = BL.spouse(s); return p ? p.skill + (p.bond >= 60 ? 1 : 0) : 0; };
+BL.spouseSkill = s => { const p = BL.spouse(s); return p && !p.gone ? p.skill + (p.bond >= 60 ? 1 : 0) : 0; };
 // arranged matches for your lords: bind them to you and to a great house
 BL.matchCost = s => s.title >= 6 ? 200 : 100;
 BL.arrangeTargets = s => Object.keys(C.HOUSES).filter(h => houseLive(s, h) && !s.realm.houses[h].war && !C.HOUSES[h].crown);
@@ -258,7 +258,7 @@ BL.missionTargets = function (s, type) {
   }
   return out;
 };
-const keyHouse = (s, key) => { const [k, v] = key.split(":"); if (k === "h") return v; if (k === "x") return s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege; if (key === "church") return "church"; if (key === "heir" || key === "king") return s.crown.house; if (k === "siege") return s.realm.hold[v].liege; if (k === "b") return "aurel"; return null; };
+const keyHouse = (s, key) => { const [k, v] = key.split(":"); if (k === "h" || k === "k") return v; if (k === "x") return s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege; if (key === "church") return "church"; if (key === "heir" || key === "king") return s.crown.house; if (k === "siege") return s.realm.hold[v].liege; if (k === "b") return "aurel"; return null; };
 BL.missionCost = function (s, type, key) {
   let c = C.MISSIONS[type].cost;
   if (type === "turn" && key && key.startsWith("x:")) c = Math.round(BL.bribeCost(s, key.slice(2)) * 0.6);
@@ -325,7 +325,7 @@ function resolveMission(s, m) {
         if (m.ref.startsWith("ag:")) { ilog(s, t); return say(s, t); } break;
       case "turn": { const r = R.hold[v]; if (r && r.lord && r.liege !== "you") { const old = r.liege; r.liege = "you"; r.lord.op = 45; R.houses[old].op -= 15; chron(s, `${r.lord.name} of ${hm(v)} swore to you, quietly.`, true); BL.news(s, `${r.lord.name} abandons House ${HN(old)}.`); BL.checkHighLord(s); I.wary[old] = (I.wary[old] || 0) + 0.12; t = `${nm} did it: ${r.lord.name} of ${hm(v)} is sworn to you now. House ${HN(old)} doesn't know how.`; } else t = `${nm} came back: the lord had already changed sides.`; break; }
       case "steal": if (!s.books.includes(v)) s.books.push(v); s.market.books = s.market.books.filter(b => b !== v); t = `${nm} came back with a copy of ${C.BOOKS[v].name}. Study it to learn the tactic.`; break;
-      case "assassinate": t = kill(s, m.key, nm, false); break;
+      case "assassinate": t = m.key.startsWith("k:") ? BL.claimKill(s, m.key, nm, m) : kill(s, m.key, nm, false); break;   // v7.10.0: k: somebody on a great house's own tree (claim.js)
       default: t = BL.missionEffect ? BL.missionEffect(s, m, h, nm) : ""; break;
     }
     if (BL.missionAfter) t = BL.missionAfter(s, m, h, t, "ok");   // v1.8.22: a Pillar's work is never quiet
@@ -339,7 +339,7 @@ function resolveMission(s, m) {
       t = `${nm} was caught (${M.name.toLowerCase()}, ${m.tname}).`;
       if (talks && h) {
         if (h === "church") { t += ` Under the Hierarch's questioning ${he(o || { sex: "m" })} named you. ${gain(s, { suspicion: 15 })}.`; church(s, -10); }
-        else { R.houses[h].op -= M.blame; t += ` ${cap(he(o || { sex: "m" }))} talked. House ${HN(h)}'s opinion of you -${M.blame}.`;
+        else { if (m.key.startsWith("k:")) BL.claimCaught(s, h); R.houses[h].op -= M.blame; t += ` ${cap(he(o || { sex: "m" }))} talked. House ${HN(h)}'s opinion of you -${M.blame}.`;
           if (m.type === "assassinate") { s.infamy += 6; t += " The realm calls you a poisoner. +6 infamy."; if (!R.houses[h].war && !BL.isAlly(s, h)) t += BL.declareWar(s, h, 0, { k: "knife" }); } }
       } else t += " Whatever they did to them, they never said your name.";
       lostOp(s, m, `on a mission to ${m.tname}`); ilog(s, t); return say(s, t);
@@ -624,16 +624,17 @@ function intrigueSeason(s) {
     if (foes.length && chance(s, 0.03 * foes.length) && !s.queue.some(q => /^assassin/.test(q))) { I.st.assassins++; const hf = pick(s, foes), wa = BL.watcher && BL.watcher(s);
       // v1.8.16: an agent watching the household may catch the knife at the gate; and sometimes the knife is for your family
       if (wa && chance(s, clamp(0.25 + wa.skill * 0.05, 0.25, 0.75))) { I.st.foiled = (I.st.foiled || 0) + 1; R.houses[hf].op -= 3; say(s, `${wa.name}, watching your household, caught a man with a knife at the kitchen door. House ${C.HOUSES[hf].name} sent him.`); }
-      else if (BL.hasFamily && BL.hasFamily(s) && chance(s, 0.35)) s.queue.push(`assassin_kin:${hf}:${BL.heir && BL.heir(s) && (!BL.spouse(s) || chance(s, 0.6)) ? "heir" : "spouse"}`);
+      else if (BL.hasFamily && BL.hasFamily(s) && chance(s, 0.35)) s.queue.push(`assassin_kin:${hf}:${BL.heir && BL.heir(s) && (!BL.spouse(s) || BL.absent(BL.spouse(s)) || chance(s, 0.6)) ? "heir" : "spouse"}`);
       else s.queue.push("assassin:" + hf); }
     // the spouse
-    const p = I.spouse;
+    const p = I.spouse && !I.spouse.gone ? I.spouse : null;   // v7.10.0: gone home, they do nothing for you and see nothing
     if (p) {
       p.bond = clamp(p.bond + (p.traits.includes("cold") ? -0.3 : 0.3), 0, 100);
       if (p.focus === "court") for (const id of BL.sworn(s)) { const L = R.hold[id].lord; if (L.op < 60) L.op = clamp(L.op + 0.3 + BL.spouseSkill(s) * 0.05, 0, 100); }
       if (p.traits.includes("gentle")) lordsOp(s, 0.2);
       if (p.traits.includes("pious")) church(s, 0.4);
-      if (p.house && !R.houses[p.house].war) { R.houses[p.house].op = Math.max(R.houses[p.house].op, 25); R.houses[p.house].truce = Math.max(R.houses[p.house].truce || 0, s.turn + 2); }
+      const kf = p.house && BL.kinFloor ? BL.kinFloor(s, p.house) : 25;
+      if (p.house && !R.houses[p.house].war && kf != null) { R.houses[p.house].op = Math.max(R.houses[p.house].op, kf); R.houses[p.house].truce = Math.max(R.houses[p.house].truce || 0, s.turn + 2); }
       if (!p.knows && s.origin && !(s.crown && s.crown.revealed) && (s.suspicion >= 25 || BL.did(s, "train_art") || (s.night && s.night.rode)) && !s.queue.includes("spouse_suspects") && chance(s, p.traits.includes("dark") ? 0.12 : 0.05)) s.queue.push("spouse_suspects");
       if (p.knows && s.origin) s.suspicion = clamp(s.suspicion - (p.bond >= 60 ? 1 : 0), 0, 100);
     }

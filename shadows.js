@@ -47,7 +47,7 @@ BL.missionOdds = function (s, type, ref, key, esc) {
   if (!isSh(ref)) return _odds.apply(this, arguments);
   if (!C.SHADOW_OK[type] || holy(key)) return 0;
   const M = C.MISSIONS[type], I = s.intr, [k, v] = String(key).split(":");
-  const h = k === "h" ? v : k === "x" && s.realm.hold[v] ? (s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege) : key === "heir" || key === "king" ? (s.crown && s.crown.house) : null;
+  const h = k === "h" || k === "k" ? v : k === "x" && s.realm.hold[v] ? (s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege) : key === "heir" || key === "king" ? (s.crown && s.crown.house) : null;
   let p = M.base + (shSkill(s) - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((I && I.wary[h]) || 0);
   if (type === "assassinate") { const t = BL.missionTargets(s, "assassinate").find(x => x.key === key); p -= t ? t.hard || 0 : 0; if (k === "x" && s.realm.hold[v] && s.realm.hold[v].liege === "you") p += 0.15; }
   if (s.suspicion >= 60) p -= 0.2;
