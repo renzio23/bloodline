@@ -13,7 +13,17 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.1 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.10.0 to 7.10.1 with the compared facts the same; both open offline.
+**7.10.2 is built and tested on `development`. Wait for Renzio's "push it" for its exact commit, then release only that.**
+
+**7.10.2, the lesser houses** (Renzio, 26 Dec 2026). Level SMALL: one new list. Save schema 2; new and optional: `k.spouse.lordId`. What's in it:
+- **`lesser.js`**: `BL.lesserHouses(s)` gathers every keep held by a family that isn't a great house at home, by region, yours first. Worked out each time it's shown, so nothing to keep in step. `BL.lesserTag` (war, rising, kin, unhappy, sworn), `BL.lesserNeeds` (trouble or a siege at a sworn lord's, or a neighbour asking). Another lord's unhappiness only shows for a year after you read him, as on "Win him over".
+- **`lesserCard`** in `ui-realm.js`: folds `lh-<region>`, yours open unless you shut it. `lhSettle` keeps the page still when one opens, and keeps the open cards open, so Back from a keep lands in the same place. "Houses here" on the map's region card opens this list.
+- **`fitPage`** (ui.js): a page gives up a little air before it folds one of the cards it's about.
+- **Two small readings of his words:** "Sworn" and "Unhappy" are one word each (the shield beside them says to whom), and a region shows its number alone: with the longer words a king's page went to 112 words, and 90 is the most.
+- **Tested:** 15 phone tests, 0 failed (the new one with a sellsword, a small lord, a high lord, a king and, not in the repository, his own save; most words in view 84 of 90). 77 rule tests, 0 failed; the new one reads the list in all 66 saves. The 66 old saves and his king play on, 0 errors.
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
+**7.10.1 is live.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.10.0 to 7.10.1 with the compared facts the same; both open offline.
 
 **His answers on 7.10.1:** the King keeps his blessed doors (a veteran death knight has 5% against him, a shadow 16%), and the Envoy's own errands keep their old odds.
 

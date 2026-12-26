@@ -369,7 +369,7 @@ function finishMarriage(s,k,m,I) {
     if (D.heir === k.id) D.heir = null;
     t = `${k.name} marries ${m.name}${m.rel ? `, ${m.rel}` : ""}, and goes to live as one of them ${I.cost > 0 ? ` (dowry -${fmt(I.cost)} gold)` : ""}. ${cap(he(k))} leaves your line of succession, but not your heart.`;
   } else {
-    k.spouse = { id: m.id, name: m.name, sex: m.sex, age: m.age, house: m.house || null, traits: m.traits, skill: m.skill, bond: m.bond, knows: 0, known: [], since: s.turn, focus: "court" };
+    k.spouse = { id: m.id, name: m.name, sex: m.sex, age: m.age, house: m.house || null, traits: m.traits, skill: m.skill, bond: m.bond, knows: 0, known: [], since: s.turn, focus: "court" }; if (m.lord) k.spouse.lordId = m.lord;   // v7.10.2: whose family they came from
     t = `${m.name}${m.rel ? `, ${m.rel},` : ""} marries ${k.name} and comes to live in your hall${I.gain ? ` (dowry +${fmt(I.gain)} gold)` : ""}${I.cost ? ` (-${fmt(I.cost)} gold to smooth it)` : ""}.`;
   }
   if (m.house) { const W = s.realm.houses[m.house]; W.op = clamp(W.op + 20, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8); if (!D.ties.includes(m.house)) D.ties.push(m.house); t += ` House ${C.HOUSES[m.house].name} is your kin now.`; }

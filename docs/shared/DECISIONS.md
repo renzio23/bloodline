@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (7.10.2, Renzio): the lesser houses are listed by region on Realm → Houses, and there's only this one list: the map opens it. A row has one tag at most. Mine to decide: a rising comes before "kin" and "sworn", and a great house's branch in somebody else's small keep is listed (it's a keep he'd look for), its seat isn't.
 - 26 Dec 2026 (Renzio, with the 7.10.1 push): the King always has blessed doors; the Envoy's own errands keep their old odds.
 - 26 Dec 2026 (7.10.1, Renzio): the dead are the better killers, a shadow best and better with necromancy; the price is suspicion, blessed doors for eight years, and being looked at first when a house starts counting. If killing wins too many seats, the price goes up, never the odds against him. The Envoy's own errands stay as deadly as they were. Errands keep the odds they left with.
 - 26 Dec 2026 (7.10.0, Renzio): a husband or wife from a great house is a real person in its line; the ways up are patience, persuasion, murder, and for a child in front only a guardianship or a promise for later. Nobody under 18 is a target or a match (matches could be 16 before). The seat comes with a choice and each lord answers for himself. Captains and Pillars still can't be castellans, and only a knight or dame can be given land (today's rules, kept).
