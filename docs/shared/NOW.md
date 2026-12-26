@@ -17,7 +17,7 @@ since: 2026-12-23T10:37Z
 - **What it is:** `feuds.js` (one quarrel at a time, one person behind it), `sparks.js` (why the houses fight each other, and what reaches you), new reasons in `cause.js`, and a king's cool houses may rise after a long peace, with two seasons' warning (crown.js). New and optional in the save: `s.bb`.
 - **How often** (numbers in HANDOFF.md): tune `C.BLOOD` and `B.itch` in feuds.js; `node tools/bloodsim.js 10 100` with `LORD=1`, `POL=firm|soft`, `ROOT=dir`. Wars others start: every 6.5 years, 5.3 as a High Lord (his aim was 5 to 6). Small lords see fewer, about one in 14 years.
 - **Two wars within a year** still happens in one case: you refuse the King's summons while another war is young. That's the player's own choice, and the button says it means war.
-- **Tests:** 83 rule tests, 66 old saves, his king 20 years on, 14 lives: clean. Consistency and every story choice still running at this checkpoint.
+- **Tests:** 83 rule tests, 66 old saves, his king 20 years on, 14 lives: consistency checks, all three parts of every story choice, 21 phone tests (5 of them again on the final numbers): clean. Not done: the other 26 phone tests on 7.12.0, a real iPhone, a review by somebody who didn't build it.
 - **Left as it is on purpose:** a proud lord with 3,500 men can still rise against a king with 134,000. The scene shows both numbers.
 
 **7.11.0 is finished and waits for "push it"** (Renzio, 26 Dec 2026; level LARGE). The code is final at `54740e2`; what comes after it is notes and one test's measure (a thin key on a shield counts as arms). **7.12.0 is built on top of it, separately** (level MEDIUM): never release 7.12.0 when he says "push it" for 7.11.0.
