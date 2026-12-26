@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.10.3";              // keep in step with sw.js
+const APP_VERSION = "v7.11.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1442,7 +1442,7 @@ function handle(a, d, el) {
     case "eduopen": V.eduKid = +d.id; V.eduKind = d.v; V.sheet = "edu"; rerender(); return;
     case "educate": deedRes("Schooling", () => BL.educate(s, V.eduKid, V.eduKind, d.t)); V.sheet = null; changed({ keep: true }); return;
     case "nameheir": if (!window.confirm || window.confirm("Name them your heir?")) { deedRes("Your heir", () => BL.nameHeir(s, +d.id)); SFX.level(); changed({ keep: true }); } return;
-    case "telltell": if (!window.confirm || window.confirm("Tell them what you are? It can't be taken back.")) { deedRes("The truth", () => BL.tellPillar(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;   // v2.8.9
+    case "telltell": if (!window.confirm || window.confirm("Tell them what you are? It can't be taken back.")) { if (BL.zealTell(s, d.ref)) V.sheet = null; else deedRes("The truth", () => d.ref === "sp" ? BL.tellMate(s) : d.ref === "spy" ? BL.tellSpy(s) : BL.tellPillar(s, +d.ref.slice(5))); SFX.spell(); changed({ keep: true }); } return;   // v2.8.9
     case "tell": if (!window.confirm || window.confirm("Tell them what you are?")) { deedRes("The truth", () => BL.tellSecret(s, +d.id)); SFX.spell(); changed({ keep: true }); } return;
     case "fosteropen": V.fosterKid = +d.id; V.sheet = "foster"; rerender(); return;
     case "foster": deedRes("Fostered", () => BL.foster(s, V.fosterKid, d.h)); V.sheet = null; changed({ keep: true }); return;

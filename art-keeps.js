@@ -42,6 +42,8 @@ K.swords = `<g id="kx">${[[INK, 5], ["#ff8478", 2.2]].map(([c, w]) => `<path d="
 /* the castle, its pennant and the rim of its shield are one small picture a place, kept from one look at the page to the next: a page full of ink lines
    took the map a third longer to draw (tests/mapspeed.js). p: { id, kind, pal, k, foot, sy, sw, rim, own, tall, lean, dim } in pixels, x and y from the map's corner */
 const PICS = new Map(); K.made = 0;
+// a phone that was elsewhere for a while may have thrown the little pictures away
+K.check = blank => { let n = 0; for (const [k, e] of [...PICS]) if (blank(e.c)) { PICS.delete(k); n++; } return n; };
 const pen = (c, d, f, s, w) => { const p = typeof d === "string" ? path(d) : d; if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(p); } if (f) { c.fillStyle = f; c.fill(p); } };
 K.picture = p => {
   const R = Math.min(3, G.devicePixelRatio || 1), box = p.kind ? BOX[p.kind] : [30, 0], w = Math.ceil(Math.max(box[0] * p.k + 8, p.sw + 10, p.lean * 2 + 40)), up = Math.ceil(p.tall + 20 * Math.max(1, p.k)), h = up + Math.ceil(p.sy - p.foot + p.sw * 0.65 + 6), L = Math.floor(p.x - w / 2), T = Math.floor(p.foot - up), dx = p.x - L, dy = p.foot - T;
@@ -52,5 +54,7 @@ K.picture = p => {
     if (p.own) { x.save(); x.translate(-p.lean, -p.tall); const q = p.kind ? p.k : 1.2; x.scale(q, q); if (p.own === "mine") { pen(x, "M0,2V-12", 0, INK, 2.4); pen(x, "M0,-12h13l-3.6,3.6l3.6,3.6h-13z", "#ffd257", INK, 3); } else { pen(x, "M0,2V-9", 0, INK, 2.2); pen(x, "M0,-9.4l8,3l-8,3z", "#ffd257", INK, 2.8); } x.restore(); }
     x.save(); x.translate(0, p.sy - p.foot); x.scale(p.sw / 10, p.sw / 10); pen(x, D, INK, INK, 4.2); pen(x, D, K.rims[p.rim], K.rims[p.rim], 2.2); pen(x, D, p.fill); if (p.coat) coat(x, p.coat); pen(x, D, 0, INK, 0.7); x.restore();
     PICS.set(p.id, e = { key, c }); c.dataset.id = p.id; c.dataset.flag = p.own; c.dataset.rim = p.rim; { const q = p.kind ? p.k : 1.2, h = p.own === "mine" ? 12 : 9.4, n = p.own === "mine" ? 13 : 8; if (p.own) c.dataset.pennant = [dx - p.lean, dy - p.tall - h * q, n * q, 7 * q].map(v => v.toFixed(1)).join(); else delete c.dataset.pennant; } c.dataset.shield = [dx - p.sw / 2, dy + p.sy - p.foot - p.sw / 2, p.sw, p.sw * 1.15].map(n => n.toFixed(1)).join(); }
-  e.c.style.cssText = `position:absolute;left:${L}px;top:${T}px;width:${w}px;height:${h}px${p.dim ? ";opacity:.34" : ""}`; return e.c; };
+  /* v7.11.0 (Renzio's iPhone: "every castle has slid up and left; the painting stays right"): where it stands is a share of the map, like the painting, and never
+     a count of pixels, so whatever size the map becomes they're still together. Only the last little step to its corner is in pixels */
+  e.c.style.cssText = `position:absolute;left:calc(${(p.fx * 100).toFixed(4)}% - ${dx.toFixed(2)}px);top:calc(${(p.fy * 100).toFixed(4)}% - ${dy.toFixed(2)}px);width:${w}px;height:${h}px${p.dim ? ";opacity:.34" : ""}`; return e.c; };
 })(window);

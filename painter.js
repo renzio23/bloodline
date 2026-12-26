@@ -40,7 +40,7 @@ const store = (k, c, group) => { if (kept.has(k)) drop(k, kept.get(k)); kept.set
 const look = k => { const e = kept.get(k); if (!e) return null; kept.delete(k); kept.set(k, e); return e.c; };
 P.clear = () => { stop(); for (const [k, e] of [...kept]) drop(k, e); };
 P.kept = () => kept.size;
-const blank = c => { try { const x = c.getContext("2d"); for (const [a, b] of [[0.5, 0.5], [0.31, 0.6], [0.7, 0.4]]) if (x.getImageData((c.width * a) | 0, (c.height * b) | 0, 1, 1).data[3]) return false; return true; } catch (e) { return false; } };
+const blank = P.blank = c => { try { const x = c.getContext("2d"); for (const [a, b] of [[0.5, 0.5], [0.31, 0.6], [0.7, 0.4]]) if (x.getImageData((c.width * a) | 0, (c.height * b) | 0, 1, 1).data[3]) return false; return true; } catch (e) { return false; } };
 
 /* ================= putting pictures on the page ================= */
 function place(el, k, c) {

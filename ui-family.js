@@ -23,6 +23,7 @@ function seatTree() {
   b.addEventListener("scroll", () => { V.treeAt = [b.scrollLeft, b.scrollTop]; treeSides(b); }, { passive: true }); b.addEventListener("pointerdown", () => { b.goingTo = null; }, { passive: true }); }
 /* v7.0.0 (the review: the fourth child was cut off, and nothing said there was one): the edge of the page is in shadow while there's more past it, and
    under the tree it says who, or how many. A tap goes there */
+addEventListener("resize", () => { const b = document.querySelector(".ftree"); if (b && b.dataset.set) treeSides(b); });   // v7.11.0: a turned phone
 function treeOut(b, side) { const L = b.goingTo != null ? b.goingTo : b.scrollLeft, R = L + b.clientWidth; return [...b.querySelectorAll(".fp")].filter(f => side < 0 ? f.offsetLeft + f.offsetWidth * 0.35 < L : f.offsetLeft + f.offsetWidth * 0.65 > R); }
 function treeSides(b) {
   const w = b.parentNode, C2 = w.parentNode; for (const side of [-1, 1]) { const O = treeOut(b, side), q = C2.querySelector(`[data-a="treeside"][data-d="${side}"]`), n = O.length; w.classList.toggle(side < 0 ? "ml" : "mr", n > 0); if (!q) continue;

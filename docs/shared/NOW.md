@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.2** (`main` at `4c1921f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.1, `14ebb4f`. Save schema 2.
+**Live game: v7.10.3** (`main` at `2576f7f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.2, `4c1921f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,19 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.2 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 148 root files match the commit; his king and an old lord's save go from 7.10.1 to 7.10.2 with the compared facts the same; both open offline. He's keeping every choice made in it.
+**7.10.3 is live. Start nothing until Renzio says so.** Checked on the live site: all 151 root files match the commit; his king and an old lord's save go from 7.10.2 to 7.10.3 with the compared facts the same; both open offline.
+
+**7.10.3, people whole, weapons of their own, and zealots who stay** (Renzio, 26 Dec 2026). Level MEDIUM. Save schema 2; new and optional: `arms.ds`, `arms.q: "good"`, `l.coat`, `person.zeal`. What's in it:
+- **The Starbearer's page.** `BL.legendWhole` (legends.js) gives every new legend a conscience, skill and flaw, wherever they come from (`newLegend`, `poolSeed`, `onePerson`), and fills in old saves once, by hash, never over what's there.
+- **A missing detail leaves out one line** (`bit`, `kv` in ui.js, on every person's page) and logs `MISSING`, which fails any phone test.
+- **`legarms.js`, `art-legends.js`: every legend's weapon is their own.** 14 drawn by hand (`M.HAND`), the rest put together from parts (`C.LEGEND_PARTS`, must match `M.POOL`), as unlike every living legend's as `B.designGap` can find. The look is `arms.ds`, on the weapon, so it goes where the weapon goes. Plain weapons became good steel with a name, and nothing more: strength is unchanged. `B.legendArms`, `B.pillarArms`: whose arms the shield shows.
+- **`zeal.js`: at 80 a zealot stays**, told or found out: Pillar, husband or wife, spymaster. One scene, one request (your own dead stay buried), `B.breakWord` −40, and below 50 a warning a year before he decides (`zeal_doubt`, `zeal_choice`). Only for those who stayed this way: nobody in an old save who already knew starts to struggle. "Tell him what you are" is on a husband's or wife's card and the spymaster's page too. Captains: none can be a zealot and none ever learns the secret, so nothing to do.
+- **Found by the realm check, there in 7.10.2 too:** somebody offered as your wife (or a child's match) and given a council chair meanwhile could still be married, and was two people afterwards. Now the match says they sit on your council (claim.js `sitting`).
+- **Buttons** keep the odds on the line they belong to ("Ask Lord Halloran · Even").
+- **Tested:** 79 rule tests: 77 passed, `facts` and `names` failed and pass since the fix (a look is allowed on a picture now, as a word off the list or four numbers; naming a weapon no longer needs a hero). The 66 old saves and his king play on, 28 lives, every story choice: 0 errors. Realm check on 66 saves and 8 lives: the one find above, mended, and the 4 lives it came from clean since. 28 phone tests, 0 failed (frozen: 9,193 taps).
+- **Not done:** a real iPhone; a review by somebody who didn't build it.
+
+**7.10.2 is live.** Checked on the live site: all 148 root files match the commit; his king and an old lord's save go from 7.10.1 to 7.10.2 with the compared facts the same; both open offline. He's keeping every choice made in it.
 
 **7.10.2, the lesser houses** (Renzio, 26 Dec 2026). Level SMALL: one new list. Save schema 2; new and optional: `k.spouse.lordId`. What's in it:
 - **`lesser.js`**: `BL.lesserHouses(s)` gathers every keep held by a family that isn't a great house at home, by region, yours first. Worked out each time it's shown, so nothing to keep in step. `BL.lesserTag` (war, rising, kin, unhappy, sworn), `BL.lesserNeeds` (trouble or a siege at a sworn lord's, or a neighbour asking). Another lord's unhappiness only shows for a year after you read him, as on "Win him over".

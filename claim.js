@@ -129,6 +129,10 @@ const kinOf = (s, m) => m && m.uid != null && C.HOUSES[m.house] ? fam(s, m.house
 B.closeWants = function (s, m) { const p = kinOf(s, m); if (!p || p.far) return null; const w = B.kinWants(s, m.house, p), line = B.houseLine(s, m.house), i = line.findIndex(x => x.p === p); return { ...w, price: B.kinPrice(s, m.house, p), i, ren2: p.role === "heir" ? 15 : 6 }; };
 const _mi = B.matchInfo; B.matchInfo = function (s, m) { const r = _mi.apply(this, arguments), w = r.ok && !m.royal && B.closeWants(s, m); if (!w) return r; return w.ok ? { ...r, price: r.price + w.price } : { ...r, ok: false, why: w.why }; };
 const _ki = B.kidMatchInfo; B.kidMatchInfo = function (s, k, m) { const r = _ki.apply(this, arguments), w = r.ok && !m.promise && B.closeWants(s, m); if (!w) return r; return w.ok ? { ...r, cost: r.cost + w.price } : { ...r, ok: false, why: w.why }; };
+// v7.10.3: offered to you, then given a chair instead. Nobody can be at the table and at the altar: they were two people afterwards
+const sitting = (s, m, r) => { const p = r.ok && m && !m.royal && kinOf(s, m); return p && B.atTable(s, p) ? { ...r, ok: false, why: `${p.sex === "f" ? "She" : "He"} sits on your council. Give the seat to somebody else first.` } : r; };
+const _ms = B.matchInfo; B.matchInfo = function (s, m) { return sitting(s, m, _ms.apply(this, arguments)); };
+const _ks = B.kidMatchInfo; B.kidMatchInfo = function (s, k, m) { return sitting(s, m, _ks.apply(this, arguments)); };
 // married: into your hall (they keep their place in the line), or your child into theirs
 function joined(s, m, out, k) { const p = kinOf(s, m); if (!p) return; const close = !p.far, heir = p.role === "heir"; delete p.promised; if (out) { p.wed = "you"; p.mate = { k: k.id, name: k.name }; } else p.wed = "you"; B.claimSync(s); if (close) s.renown += heir ? 15 : 6; return close ? ` +${heir ? 15 : 6} renown: ${he(p)}'s close to the seat.` : ""; }
 const _ma = B.marry; B.marry = function (s, mid) { const m = s.intr.matches.find(x => x.id === +mid), r = _ma.apply(this, arguments); return m && s.intr.spouse === m && m.house ? r + (joined(s, m) || "") : r; };

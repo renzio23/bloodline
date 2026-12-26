@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (7.10.3, Renzio): a zealot at 80 or more stays for certain and keeps the secret; he stays devout and may ask one thing, which hurts badly to break; never a sudden betrayal. No two living legends carry the same weapon, none is plain, and a look stays with its weapon for life. A detail that's missing never closes a page, but a test must still notice.
 - 26 Dec 2026 (7.10.2, Renzio): the lesser houses are listed by region on Realm → Houses, and there's only this one list: the map opens it. A row has one tag at most. Settled with the push: a rising comes before "kin" and "sworn", and a great house's branch in somebody else's small keep is listed (it's a keep he'd look for), its seat isn't.
 - 26 Dec 2026 (Renzio, with the 7.10.1 push): the King always has blessed doors; the Envoy's own errands keep their old odds.
 - 26 Dec 2026 (7.10.1, Renzio): the dead are the better killers, a shadow best and better with necromancy; the price is suspicion, blessed doors for eight years, and being looked at first when a house starts counting. If killing wins too many seats, the price goes up, never the odds against him. The Envoy's own errands stay as deadly as they were. Errands keep the odds they left with.

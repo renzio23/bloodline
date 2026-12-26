@@ -488,6 +488,11 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Faith and an oath, and a weapon each (v7.10.3; Renzio, 26 Dec 2026)
+- **At 80, people stay.** Whoever is that close keeps your secret for certain, believer or not. A believer pays for it: a scene where faith and oath pull against each other, and one thing asked, that your own dead stay buried. You can say no. Told by you it's easier (+4) than found out (−6). Breaking your word costs 40, and the button says so first.
+- **Never a sudden betrayal.** If a believer who stayed ever falls below 50, they come and say so, and give you a year. Then they ask you for a reason, with the chance shown, or you can let them go with your secret safe.
+- **A legend's weapon is a character.** Shape before decoration: a sea raider's broad blade, a warden's needle with a lantern in the pommel, a hedge knight's patched and rusted sword. Real medieval parts, no glow. Made legends draw from a pool of parts, always as unlike the living as possible.
+
 ## The lesser houses (v7.10.2; Renzio, 26 Dec 2026)
 "The great houses are easy to find on Realm → Houses, but the smaller ones are very hard to find." One card under the great houses, a fold for each region, his own first and open. A row is a keep and who holds it: shield, family, keep, swords, the shield of whoever they're sworn to, and one tag at most. It's read from the land each time (`lesser.js`), so it can't fall behind. It never says a lord is unhappy with somebody else unless he's been read within the year. "Houses here" on the map opens this list; there is no second one.
 
