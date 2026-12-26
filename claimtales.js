@@ -124,7 +124,7 @@ B.twoBloods = function (s, f) { const q = f && B.famOf && s.fam && B.famOf(s, f)
 B.kidArms = function (s, f) { const b = B.twoBloods(s, f), a = b && s.house.sigil, o = b && C.HOUSES[b.h].banner; if (!a || !o) return null; const main = x => x.c1, c1 = main(a), c2 = main(o) !== c1 ? main(o) : o.c3 !== c1 ? o.c3 : o.c2, c3 = [a.c3, o.c3, "bone", "sable", "or"].find(c => c !== c1 && c !== c2); return { field: "pale", c1, c2, charge: a.charge, c3 }; };
 
 /* ================= each season ================= */
-B.askedOdds = (s, r) => (r.n === 2 ? 0.035 : 0.12) + (r.sh ? Math.min(0.1, (s.suspicion || 0) / 800) : 0);
+B.askedOdds = (s, r) => (r.n === 2 ? 0.035 : 0.12) + (r.sh ? Math.min(0.15, (s.suspicion || 0) / 400) : 0);
 const _cs = B.claimSeason; B.claimSeason = function (s) {
   _cs.apply(this, arguments); if (!s.realm || !s.claim || s.dead) return; const z = s.claim, T = s.turn, q = t => { if (!s.queue.includes(t)) s.queue.push(t); };
   for (const h in z.h) { const r = z.h[h], w = W(s, h); if (!w) continue; r.guard = Math.max(0, (r.guard || 0) - 0.008); if (r.n && T - (r.at || 0) >= 40) { r.n--; r.at = T; }
