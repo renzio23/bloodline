@@ -38,7 +38,7 @@ const shSkill = s => clamp(3 + BL.artRank(s), 1, 10);
    fallen legends, then a death knight by how long he's served you. What it costs: nobody takes it for a fall on the stairs. Suspicion, and whoever's
    lost somebody guards against the dead for five years ("Blessed doors": s.intr.ward), which is nothing to a living man. The King always does. */
 C.DEAD_KILL = { shadow: [0.61, 0.643, 0.677, 0.71], legend: 0.63, dk: [0.45, 0.52, 0.57], revenant: 0.5, wight: 0.47 };
-C.WARD_FOR = 20; C.WARD_COST = 0.25; C.KILL_SUSPICION = 8;
+C.WARD_FOR = 32; C.WARD_COST = 0.25; C.KILL_SUSPICION = 10;
 const lordKey = (s, key) => String(key).startsWith("x:") && s.realm.hold[key.slice(2)];
 BL.wardKey = (s, key) => BL.keyHouse(s, String(key)) || (lordKey(s, key) ? String(key) : null);
 BL.warded = (s, key) => { const k = C.HOUSES[key] ? key : BL.wardKey(s, key); return !!(k && s.intr && s.intr.ward && s.intr.ward[k] > s.turn); };
@@ -69,8 +69,8 @@ BL.missionOdds = function (s, type, ref, key, esc) {
   if (!isSh(ref)) return _odds.apply(this, arguments);
   if (!C.SHADOW_OK[type] || holy(key)) return 0;
   if (type === "assassinate") return deadKill(s, C.DEAD_KILL.shadow[clamp(BL.artRank(s) - 2, 0, 3)], key);
-  const M = C.MISSIONS[type], I = s.intr, [k, v] = String(key).split(":");
-  const h = k === "h" || k === "k" ? v : k === "x" && s.realm.hold[v] ? (s.realm.hold[v].liege === "you" ? null : s.realm.hold[v].liege) : key === "heir" || key === "king" ? (s.crown && s.crown.house) : null;
+  const M = C.MISSIONS[type], I = s.intr;
+  const h = BL.keyHouse(s, String(key));   // v7.10.1: the one answer for every kind of errand (a besieged keep's stores and a book in a house's library counted nobody's watch)
   let p = M.base + (shSkill(s) - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((I && I.wary[h]) || 0);
   if (s.suspicion >= 60) p -= 0.2;
   return clamp(p, 0.05, 0.9);
@@ -193,7 +193,7 @@ BL.missionOdds = function (s, type, ref, key, esc) {
   if (!isUd(ref)) return _odds2.apply(this, arguments);
   const o = udOf(s, ref), M = C.MISSIONS[type]; if (!o || !M || holy(key)) return 0;
   if (type === "assassinate") return o.band ? 0 : deadKill(s, o.kill, String(key));
-  const h = String(key).startsWith("h:") ? key.slice(2) : key.startsWith("x:") && s.realm.hold[key.slice(2)] ? s.realm.hold[key.slice(2)].liege : null;
+  const h = BL.keyHouse(s, String(key));
   let p = M.base + (o.skill - 5) * 0.05 - (C.HOUSE_WATCH[h] || 0) - ((s.intr.wary || {})[h] || 0) - (o.band && !M.band ? 0.1 : 0);
   if (s.suspicion >= 60) p -= 0.2;
   return clamp(p, 0.05, 0.9);
