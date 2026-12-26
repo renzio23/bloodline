@@ -488,6 +488,17 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## A claim by blood (v7.10.0; Renzio, 26 Dec 2026)
+- **A marriage into a great house leads somewhere.** Whoever you or yours marry keeps their own place on their house's page, and it goes to their children. The line is the game's own, written out: next in line, and where yours stand.
+- **An old marriage is put exactly where its own words say.** Name, age and everything else stay. A niece is a niece: nobody is invented to bring her closer.
+- **Four ways, none quick:** wait; ask somebody to step aside (settled once, rarely yes, never cheap); be kind to a child in front (guardian, or a promise for when they're both eighteen); or kill. Nobody under eighteen is ever a match or a target.
+- **One death is bad luck. Three aren't.** Each costs more with the house than the last, they guard their own better, and somebody starts to count. Proof means a price, a place in the line, a trial or a war. A shadow leaves no name, only a cold room.
+- **It's somebody's family.** What your husband or wife does about it depends on who they are, what's between you, and what you say. No answer says what will happen.
+- **The seat comes with a choice, not a region.** Each lord of the house answers for himself by the rules that were there. Whoever was passed over remembers.
+- **Two bloods show:** on the shield, the tree and the page of a life.
+- **Other houses inherit from each other too,** when the next in line married away. Rarely.
+- **Measured, not guessed** (`tools/claimsim.js`): it has to stay slower than a war and never the way to win every house.
+
 ## Winning a lord, and finding his castle (v7.9.2; Renzio, 26 Dec 2026)
 - **One lord, one page.** "Win Lord X over" gathers every way there is: an audience, an agent, his rising, gold with his keep as pledge, the Mind, and for a king the whole house on its knees. It shows only what applies, what each costs and its chance, greys out what's close with the reason, and never says a word about the dark arts to somebody without them. It has no rules of its own (`win.js`): the numbers come from the pages it opens.
 - **What matters most comes first:** how he feels about his own lord, or "Read him first".

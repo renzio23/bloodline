@@ -234,13 +234,14 @@ B.claimTake = function (s, h) {
 B.claimGive = function (s, h) { const d = B.claimSeat(s, h); if (!d) return null; const w = W(s, h), hd = B.houseHeadP(s, h); for (const e of fam(s, h)) if (e.ours) e.ceded = "given"; if (hd) delete hd.keys; const z = Z(s); rec(s, h).friend = s.turn; z.got.push({ h, at: s.turn, by: d.name, as: "given" }); z.due = z.due.filter(q => q.h !== h); w.op = clamp(Math.max(w.op, 60) + 15, -100, 100); w.truce = Math.max(w.truce || 0, s.turn + 40); hist(s, h, `${B.heroName(s)} let the seat go to ${hd ? hd.name : "the next in line"}.`); return { hd, d }; };
 
 /* ================= one house's chair can go to another ================= */
-// the last of a house married away: now and then the chair goes with them (lore.js asks, when a head dies)
+// the last of a house married away, or the next in line did: now and then the chair goes with them (lore.js asks, when a head dies)
 B.houseInherits = function (s, h, dead) {
-  const F = fam(s, h), R = s.realm; if (B.crownHouse(s, h) || C.HOUSES[h].crown || B.houseStand(s, h) !== "free" || W(s, h).war || R.liege === h || F.some(p => p.ours && !p.dead) || F.some(p => p !== dead && !p.dead && /^(heir|child)$/.test(p.role) && !C.HOUSES[p.wed])) return false;
-  const q = F.filter(p => C.HOUSES[p.wed] && p !== dead).sort((a, b) => !!a.dead - !!b.dead || a.born - b.born)[0], b = q && q.wed; if (!b || b === h || B.crownHouse(s, b) || B.houseStand(s, b) !== "free" || W(s, b).war || R.aiwars.some(w => w.includes(h) && w.includes(b)) || s.siege && B.houseHoldings(s, h).includes(s.siege.target) || !chance(s, 0.35)) return false;
+  const F = fam(s, h), R = s.realm; if (B.crownHouse(s, h) || C.HOUSES[h].crown || B.houseStand(s, h) !== "free" || W(s, h).war || R.liege === h || F.some(p => p.ours && !p.dead)) return false;
+  const nx = B.nextKin(F, dead), left = F.some(p => p !== dead && !p.dead && /^(heir|child)$/.test(p.role) && !C.HOUSES[p.wed]); if (left && !(nx && C.HOUSES[nx.wed])) return false;
+  const q = left ? nx : F.filter(p => C.HOUSES[p.wed] && p !== dead).sort((a, b) => !!a.dead - !!b.dead || a.born - b.born)[0], b = q && q.wed; if (!b || b === h || B.crownHouse(s, b) || B.houseStand(s, b) !== "free" || W(s, b).war || R.aiwars.some(w => w.includes(h) && w.includes(b)) || s.siege && B.houseHoldings(s, h).includes(s.siege.target) || !chance(s, left ? 0.2 : 0.35)) return false;
   const id = seatId(s, h), went = []; if (!id) return false; const r = R.hold[id]; r.was = h; r.liege = b;
   for (const x of B.houseHoldings(s, h)) { const L = R.hold[x].lord; if (!L || chance(s, 0.6)) { R.hold[x].was = h; R.hold[x].liege = b; went.push(x); } }
-  const t = `${hm(id)} went to House ${HN(b)}, through ${q.name}'s marriage.`; hist(s, h, t); hist(s, b, t); news(s, `House ${HN(h)} has nobody left at home. ${hm(id)}${went.length ? ` and ${went.length} more keep${went.length > 1 ? "s" : ""}` : ""} go${went.length ? "" : "es"} to House ${HN(b)}, through ${q.name}'s marriage.`); R.st = R.st || {}; R.st.inherit = (R.st.inherit || 0) + 1; if (q.dead) return true; q.moved = b; return true;
+  const t = `${hm(id)} went to House ${HN(b)}, through ${q.name}'s marriage.`; hist(s, h, t); hist(s, b, t); news(s, `${left ? `${q.name} married into House ${HN(b)}, and is next in line at home.` : `House ${HN(h)} has nobody left at home.`} ${hm(id)}${went.length ? ` and ${went.length} more keep${went.length > 1 ? "s" : ""}` : ""} go${went.length ? "" : "es"} to House ${HN(b)}, through ${q.name}'s marriage.`); R.st = R.st || {}; R.st.inherit = (R.st.inherit || 0) + 1; if (q.dead) return true; q.moved = b; return true;
 };
 
 /* ================= each season ================= */
