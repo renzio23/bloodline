@@ -614,7 +614,7 @@ function ledgerHtml(s) {   // v1.6.0 (Renzio: too wordy): one line of changes; t
 }
 /* v2.0.0 (Bloodline 2.0, interface rule 6): the season report as a digest (digest.js picks the lines).
    One strip of numbers (gold, food, men, renown, the dead), the 3 lines that matter, then every other line folded by topic. */
-const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\u2212-])(\d[\d,]*)( gold| food| renown| health| men| suspicion| infamy)?/g, (m, sg, n, u) => `<b class="${(sg === "+") !== / (suspicion|infamy)/.test(u || "") ? "pos" : "neg"}">${sg === "+" ? "+" : "\u2212"}${n}${u || ""}</b>`);
+const paintLine = x => esc(String(x).replace(/^\[SYSTEM\] ?/, "")).replace(/([+\u2212-])(\d[\d,]*(?:\.\d+)?)( gold| food| renown| health| men| suspicion| infamy)?/g, (m, sg, n, u) => `<b class="${(sg === "+") !== / (suspicion|infamy)/.test(u || "") ? "pos" : "neg"}">${sg === "+" ? "+" : "\u2212"}${n}${u || ""}</b>`);
 const shortN = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "m" : a >= 1e4 ? (n / 1e3).toFixed(a >= 1e5 ? 0 : 1) + "k" : fmt(n); };
 function digestStrip(s) {
   const L = s.ledger || {}, F = L.from || {}, T = L.to || {}, fs = BL.foodSeasons ? BL.foodSeasons(s) : 0;

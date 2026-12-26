@@ -200,7 +200,7 @@ function renderSheet(name) {
     const head = dug ? "The siege begins" : b ? (b.result === "won" ? "Victory" : b.result === "withdrew" ? "Withdrew" : b.result === "declined" ? "No battle" : "Defeat") : R.kind === "venture" ? (won ? (fightsNew ? "Victory" : "Back safely") : fightsNew ? "Defeat" : "It went badly") : R.kind === "court" || R.kind === "deed" ? (won ? "Done" : "It went badly") : won ? "Job done" : "It went badly";
     const chip = (a, z, inv) => { const d0 = z - a; return `<span class="lt-d ${d0 > 0 ? (inv ? "down" : "up") : d0 < 0 ? (inv ? "up" : "down") : ""}">${d0 > 0 ? `▲ ${fmt(d0)}` : d0 < 0 ? `▼ ${fmt(-d0)}` : "–"}</span>`; };
     const row = (k, a, z, cls) => a === z ? "" : `<div class="lt-row lt-line ${cls || ""}"><span class="lt-k" style="flex:1">${k}</span><span class="lt-v">${fmt(z)}</span>${chip(a, z)}</div>`;
-    const paint = x => esc(x.replace(/^\[SYSTEM\] ?/, "")).replace(/([+−-])(\d[\d,]*)( gold| food| renown| health| men)?/g, (m, sg, n, u) => `<b class="${sg === "+" ? "pos" : "neg"}">${sg === "+" ? "+" : "−"}${n}${u || ""}</b>`);
+    const paint = paintLine;   // v7.11.0: one rule for every number in the news (it called more suspicion good, and cut 3.8 in two)
     const TL = tellTake(s, "cresult"), srcs = TL.map(m => m.src); if (srcs.length) for (let i = lines.length; i--;) if (srcs.includes(lines[i])) lines.splice(i, 1);
     h = momentStrip(s, "cresult") + `<div class="lt-head"><div class="tiny dim">${esc(R.name || (R.kind === "venture" ? "Your venture" : R.kind === "court" ? "At court" : R.kind === "deed" ? "Done" : "The contract"))}</div><h2 class="cr-${won ? "won" : "lost"}">${head}</h2>${b ? `<p class="small muted" style="margin:4px 0 0">At ${esc(C.PLACES[b.place] ? C.PLACES[b.place].name : b.name)} · ${b.start.dead ? (b.start.you ? `${fmt(b.start.you)} men and ${fmt(b.start.dead)} dead` : `${fmt(b.start.dead)} dead`) : fmt(b.start.you)} against ${fmt(b.start.them)}</p>` : ""}${R.why && BL.whyLine ? (() => { const w = BL.whyLine(s, R.why, R.pv, R.kind); return w ? `<p class="whyl">${esc(w)}</p>` : ""; })() : ""}</div>
       <div class="lt ${won ? "cw" : "cl"}">${R.kind === "court" || R.kind === "deed" ? [["Gold", R.gold, Math.floor(s.gold)], ["Renown", R.renown, Math.floor(s.renown)], ["Men", R.men, BL.men(s)], ["Mana", R.mana, Math.round(s.hero.mana || 0)], ["Infamy", R.inf, Math.floor(s.infamy || 0)], ["Suspicion", R.sus, Math.floor(s.suspicion || 0)]].filter(x => x[1] != null && x[1] !== x[2]).map(x => row(x[0], x[1], x[2])).join("") || (R.kind === "deed" ? "" : `<div class="lt-row lt-line"><span class="lt-k dim" style="flex:1">Nothing in your counts changed.</span></div>`) : `${row("Gold", R.gold || 0, Math.floor(s.gold), "")}${row("Men", R.men || 0, BL.men(s))}${row("Renown", R.renown || 0, Math.floor(s.renown))}`}${R.kind === "venture" && R.hp != null && Math.round(s.hero.hp) !== R.hp ? row("Health", R.hp, Math.round(s.hero.hp)) : ""}${b ? `<div class="lt-row lt-line"><span class="lt-k" style="flex:1">Enemy lost</span><span class="lt-v">${fmt(Math.max(0, b.start.them - b.end.them))}</span></div>` : ""}</div>
@@ -633,8 +633,8 @@ function tileXP(s, id) {
   const r = { train_sword: [BL.swordRank(s), H.sword, P.sword, C.SWORD_XP], train_art: [BL.artRankRaw(s), H.necro, P.necro, C.ART_XP], train_mind: [BL.mindRank(s), H.mind || 0, P.mind, C.MIND_XP], train_fire: [BL.fireRank(s), H.fire || 0, P.fire, C.FIRE_XP] }[id];
   // v1.3.6 (Renzio): out of how much, e.g. 875/1,000
   if (id === "train_fire" && BL.fireCapped(s)) return `<i class="txp">${R[r[0]]} · needs Arcana ${BL.fireArcanaFor(r[0] + 1)} <em>(you ${H.stats.arcana})</em></i>`;   // v1.6.4
-  if (r) { const nx = r[3][r[0] + 1]; return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1])}${nx != null ? `/${fmt(nx)}` : ""} xp <em>+${fmt(r[2])}</em></i>`; }
-  if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts)}${nx != null ? `/${fmt(nx)}` : ""} pts <em>+${P.lore}</em></i>`; }
+  if (r) { const nx = r[3][r[0] + 1], from = r[3][r[0]] || 0; return `<i class="txp">${R[Math.max(0, r[0])]} · ${fmt(r[1] - from)}${nx != null ? `/${fmt(nx - from)}` : ""} xp <em>+${fmt(r[2])}</em></i>`; }
+  if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1], from = nx != null ? C.LORE_NEED[H.lore] : 0; return `<i class="txp">Lore ${H.lore} · ${fmt(H.lorePts - from)}${nx != null ? `/${fmt(nx - from)}` : ""} pts <em>+${P.lore}</em></i>`; }
   return "";
 }
 function trainKV(s, id) {
@@ -693,7 +693,7 @@ function treasurySheet(s) {
   if (army.length) row(out, "Army wages", atHome, (army.length < 3 ? army.filter(c => !c.band).map(c => `${coLabel(s, c)} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).slice(0, 6).join(" · ") : "") + (full - atHome > 1 ? `${army.length < 3 ? " · " : ""}household at home; ${fmt(Math.round(full))} in a season they fight` : ""));
   if (BL.councilWages && BL.councilWages(s)) row(out, "Council", BL.councilWages(s));
   if (BL.watchWages && BL.watchWages(s)) row(out, "The Lantern Watch", BL.watchWages(s));
-  const need = BL.foodNeed(s), grow = I ? I.food : 0, buy = Math.max(0, need - grow) * BL.foodPrice(s);
+  const need = BL.foodNeed(s), grow = I ? I.food : 0, buy = (BL.coinForecast(s).out.find(x => x[0] === "Food bought") || [0, 0])[1];
   if (buy) row(out, "Food to buy", buy, `you eat ${fmt(need)} a season${grow ? `, your lands grow ${fmt(grow)}` : ""}`);
   const tin = inc.reduce((a, r) => a + r.v, 0), tout = out.reduce((a, r) => a + r.v, 0), net = tin - tout;
   const L = r => `<dt>${esc(r.label)}</dt><dd>${fmt(r.v)}${r.sub ? `<br><span class="tiny dim">${esc(r.sub)}</span>` : ""}</dd>`;

@@ -860,7 +860,7 @@ function wallMore(s) {
   const legH = (royal || crown.length ? group("King’s Crownguard", crown.length + " legend" + (crown.length === 1 ? "" : "s"),
     (crown.length ? crown.map(l => row(l, s.kc && s.kc.lc === l.id ? "Lord Commander" : "White cloak")).join("") : '<p class="small muted">No legend wears the white cloak.</p>') +
     (guards.length ? fold("otherCloaks", `<b class="small">Other guards (${guards.length})</b>`, guards.map(w => bit(() => `<p class="small">${esc(w.name)} · ${w.lc ? "Lord Commander · " : ""}Sword ${C.RANKS[w.sword]}</p>`)).join("")) : "")) : "") +
-    (legs.length ? bit(() => `<p class="small muted">${full ? "Free a seat before asking a knight to join." : "Ask a free knight directly or seek a house’s leave. You can also challenge them to a duel."}</p>`) +
+    (legs.length ? bit(() => `<p class="small muted">${full ? BL.wallSeats(s) ? "Free a seat before asking a knight to join." : "They serve a lord. Win land of your own first." : "Ask a free knight directly or seek a house’s leave. You can also challenge them to a duel."}</p>`) +
     group("Free-roaming", free.length, free.map(ask).join("") || '<p class="small muted">No legends roam freely.</p>') +
     (sworn.length ? group("House service", sworn.length, sworn.map(ask).join("")) : "") : "");
   return { lordH, legH, listed: legs.length + crown.length };
