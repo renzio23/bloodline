@@ -234,20 +234,25 @@ C.NICKNAMES = {
 BL.nickFor = (s, traits, sex) => { const T = (traits || []).filter(t => C.NICKNAMES[t]); const L = T.length && chance(s, 0.6) ? C.NICKNAMES[pick(s, T)] : C.NICKNAMES.any; return pick(s, sex === "f" ? L.filter(n => !/beard|Bear/.test(n)).concat(L.some(n => !/beard|Bear/.test(n)) ? [] : ["the Grey"]) : L); };
 // a "nick" goes in the middle of a name: Lord Osric "Ironjaw" Bale
 BL.withNick = (name, nick) => { const p = name.split(" "); return p.length >= 3 ? `${p.slice(0, -1).join(" ")} "${nick}" ${p[p.length - 1]}` : `${name} "${nick}"`; };
+// v7.11.0: two people with one name from an old life don't get the same nickname on top of it. The second one goes without
+function nickIt(s, p, nick) {
+  if (BL.everyone && BL.everyone(s).some(x => x.p !== p && String(x.p.name).includes(`"${nick}"`) && BL.bareName(x.p.name) === BL.bareName(p.name))) return;
+  p.nick = nick; p.name = BL.withNick(p.name, nick);
+}
 function nickRealm(s) {
   const R = s.realm; if (!R || R.nicked) return; R.nicked = 1;
   for (const id in R.hold) { const L = R.hold[id].lord; if (!L || L.nick || /"/.test(L.name)) continue;
     if (id === "gravenrock") { L.nick = pick(s, C.VORN_NICKS); L.name = BL.withNick(L.name, L.nick); L.giant = 1; continue; }
-    if (!C.HOLDINGS[id].lord && chance(s, 0.25)) { L.nick = BL.nickFor(s, L.traits, L.sex); L.name = BL.withNick(L.name, L.nick); } }
-  for (const k in R.houses) { const W = R.houses[k]; if (W.staff && W.staff.arms && !W.staff.arms.nick && chance(s, 0.4)) { W.staff.arms.nick = BL.nickFor(s, [], W.staff.arms.sex); W.staff.arms.name = BL.withNick(W.staff.arms.name, W.staff.arms.nick); } }
+    if (!C.HOLDINGS[id].lord && chance(s, 0.25)) nickIt(s, L, BL.nickFor(s, L.traits, L.sex)); }
+  for (const k in R.houses) { const W = R.houses[k]; if (W.staff && W.staff.arms && !W.staff.arms.nick && chance(s, 0.4)) nickIt(s, W.staff.arms, BL.nickFor(s, [], W.staff.arms.sex)); }
 }
 // new lords and masters-at-arms later on get nicknames too
 function nickSeason(s) {
   const R = s.realm; if (!R) return;
   for (const id in R.hold) { const L = R.hold[id].lord; if (!L || L.nickTried) continue; L.nickTried = 1; if (L.nick || /"/.test(L.name) || L.mine) continue;
     if (id === "gravenrock" && /Vorn$/.test(L.name)) { L.nick = pick(s, C.VORN_NICKS); L.name = BL.withNick(L.name, L.nick); L.giant = 1; }
-    else if (!C.HOLDINGS[id].lord && chance(s, 0.2)) { L.nick = BL.nickFor(s, L.traits, L.sex); L.name = BL.withNick(L.name, L.nick); } }
-  for (const k in R.houses) { const a = R.houses[k].staff && R.houses[k].staff.arms; if (a && !a.nickTried) { a.nickTried = 1; if (!a.nick && chance(s, 0.4)) { a.nick = BL.nickFor(s, [], a.sex); a.name = BL.withNick(a.name, a.nick); } } }
+    else if (!C.HOLDINGS[id].lord && chance(s, 0.2)) nickIt(s, L, BL.nickFor(s, L.traits, L.sex)); }
+  for (const k in R.houses) { const a = R.houses[k].staff && R.houses[k].staff.arms; if (a && !a.nickTried) { a.nickTried = 1; if (!a.nick && chance(s, 0.4)) nickIt(s, a, BL.nickFor(s, [], a.sex)); } }
 }
 const _rs2 = BL.realmSeason;
 BL.realmSeason = function (s) { nickRealm(s); if (_rs2) _rs2(s); nickSeason(s); };
