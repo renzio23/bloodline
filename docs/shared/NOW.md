@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.9.2** (`main` at `ef67ed9`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.1, `a33279c`. Save schema 2.
+**Live game: v7.10.0** (`main` at `7ba5378`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.2, `ef67ed9`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,13 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.0 is built and tested. Wait for Renzio's "push it" for its exact commit.** Then release it like 7.9.2: `main` gets that commit and nothing after it; check every root file on the live site, his king and an old save, and that both open offline.
+**7.10.0 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.9.2 to 7.10.0 with the hero, lands, lords, family, companies, council and Chronicle the same; both open offline.
+
+**The next small update, when he asks** (his words, 26 Dec):
+1. In `saves/v1.5.0-1`, House Aurel has two living Joscelin Aurels, both 28, one the heir and one a child. It was there before 7.10.0, but the new Line page would show both. If they're the same person, merge them safely. If they're twins, give one another name. Check for others. (Never edit the fixture itself: mend it as it opens.)
+2. When his wife has gone home, "Trying for children" still says On. Make it make sense.
+
+**His answers on 7.10.0:** marriage stays at 18; captains and Pillars still can't be castellans; killing up the line stays as it is until he has played it.
 
 **7.10.0, a claim by blood** (Renzio, 26 Dec 2026). Level MEDIUM: marriages, great houses' families and missions. Save schema 2; `s.claim`, `uid`, `ours`, `far`, `ceded` and the like are optional. What's in it:
 - **The line** (`claim.js`): `B.claimSync(s)` puts whoever married you or yours on their own house's page (`W.fam`, role `away`, `ours`), where their `rel` says. `B.houseLine(s, h)` writes out the game's own order (`BL.nextKin`), your children after their mother or father. `B.claimIn(s, h)` is your place, `B.claims(s)` all of them. Safe to run twice, changes no name or age.
