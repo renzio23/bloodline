@@ -169,7 +169,7 @@ function tellTake(s, sheet) {
 const tellCrest = (s, m, n) => { const L = m.h && String(m.h).slice(0, 2) === "x:" ? ((s.realm || { hold: {} }).hold[m.h.slice(2)] || {}).lord : null, b = !m.h ? null : m.h === "me" ? (s.house ? s.house.sigil : s.company ? s.company.banner : null) : L ? (BL.lordArms ? BL.lordArms(L, s) : null) : (C.HOUSES[m.h] || {}).banner || null; return b ? bannerSVG(b, n) : ""; };
 function tellCards(s, L) {
   return L.map(m => {
-    if (m.big) { const l = (s.legends || []).find(l => l.id === m.lid), pic = l && BL.armsOf ? armsPic(BL.armsOf(l), (C.HOUSES[m.h] || {}).banner, m.end === "sworn" ? "wall" : "legend", l.name) : "";
+    if (m.big) { const l = (s.legends || []).find(l => l.id === m.lid), pic = l && BL.armsOf ? armsPic(BL.armsOf(l), BL.legendArms(s, l) || (C.HOUSES[m.h] || {}).banner, m.end === "sworn" ? "wall" : "legend", l.name) : "";
       return `<div class="tell-big${m.bad ? " bad" : ""}">${tellCrest(s, m, 54)}<h1>${esc(m.t)}</h1><p class="ep">${esc(m.ep || "")}</p>${pic}<p class="say">${esc(m.x)}</p><p class="to">${esc(m.to)}</p>${m.ren ? `<p class="ren"><b class="${m.ren > 0 ? "pos" : "neg"}">${m.ren > 0 ? "+" : "−"}${Math.abs(m.ren)} renown</b></p>` : ""}</div>`; }
     return `<div class="tell-one${m.bad ? " bad" : ""}">${tellCrest(s, m, 30)}<div><h2>${esc(m.t)}</h2><p>${esc(m.x)}</p>${m.to ? `<p class="to">${esc(m.to)}</p>` : ""}</div></div>`; }).join("");
 }
