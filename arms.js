@@ -39,10 +39,12 @@ BL.armsOwn = function (p) {
   const r = rng("arms:" + (p.nk || p.name)), sw = p.sword || 0, kind = pk(r, isHalloran(p) ? C.SWORDS : C.WEAPONS), master = r() < [0, 0.03, 0.12, 0.3, 0.6, 0.9][Math.min(5, sw)];
   return (p.arms = master ? { name: pk(r, W1) + pk(r, W2), kind, q: "master" } : { kind, q: "common" });
 };
+// v7.10.3: what a legend's good steel is called: the name a master would have given it, had one made it
+BL.armsCalled = p => { const r = rng("arms:" + (p.nk || p.name)); r(); r(); return pk(r, W1) + pk(r, W2); };
 // v7.0.0: the next name a smith would have thought of, when somebody else already carries this one
 BL.armsNamed = (was, taken) => { const i = Math.max(0, W1.findIndex(w => was.startsWith(w))), j = Math.max(0, W2.findIndex(w => was.endsWith(w))); for (let n = 1; n < W1.length * W2.length; n++) { const x = W1[(i + Math.floor((j + n) / W2.length)) % W1.length] + W2[(j + n) % W2.length]; if (!taken(x)) return x; } return was; };
 BL.armsText = a => !a ? "" : a.q === "common" ? cap(a.kind) : `${a.name} (${a.q === "starfall" ? "starfall " : ""}${a.kind})`;
-BL.armsTag = a => !a ? "" : a.q === "starfall" ? "Starfall" : a.q === "master" ? "Mastercrafted" : "Plain steel";
+BL.armsTag = a => !a ? "" : a.q === "starfall" ? "Starfall" : a.q === "master" ? "Mastercrafted" : a.q === "good" ? "Good steel" : "Plain steel";
 
 /* ---------- your own sword (v7.7.1, Renzio, 26 Dec 2026) ----------
    Only a smith's best (hero.weapon 3) can have a name: hero.swordName, a name and nothing else. It goes with the sword: to your heir, or to whoever takes it. */
@@ -124,7 +126,7 @@ BL.kitOpts = function (s, ref) {
   const H = giftWho(s, ref); if (!H) return [];
   const p = H.p, a = BL.armsOf(p), lvl = BL.armourOf(p), next = C.KIT_ARMOUR[lvl + 1];
   return [
-    { k: "blade", t: "Master-forge their weapon", cost: 450, d: `A mastercrafted ${a.kind}, with a name of its own. In the yard +4${/^cap:/.test(ref) ? "; their company fights a little harder (+2%)" : ""}.`, why: a.q !== "common" ? `${BL.armsText(a)} is already ${a.q === "starfall" ? "starfall steel" : "mastercrafted"}.` : s.gold < 450 ? "450 gold." : "" },
+    { k: "blade", t: "Master-forge their weapon", cost: 450, d: `${a.q === "good" ? `${a.name}, made again by a master: the same name and the same look` : `A mastercrafted ${a.kind}, with a name of its own`}. In the yard +4${/^cap:/.test(ref) ? "; their company fights a little harder (+2%)" : ""}.`, why: a.q !== "common" && a.q !== "good" ? `${BL.armsText(a)} is already ${a.q === "starfall" ? "starfall steel" : "mastercrafted"}.` : s.gold < 450 ? "450 gold." : "" },
     next ? { k: "armour", t: `${next.name}`, cost: next.cost, d: `Battle death risk from armour · ${Math.round(C.KIT_ARMOUR[lvl].guard * 100)}% → ${Math.round(next.guard * 100)}% of unarmoured risk.`, why: s.gold < next.cost ? `${next.cost} gold.` : "" }
       : { k: "armour", t: "Master plate", cost: 0, d: "", why: "The finest armour in your hall already." }
   ];
@@ -141,8 +143,8 @@ BL.kitGift = function (s, ref, k) {   // v3.3.3: was BL.gift, which overwrote th
   const H = giftWho(s, ref); if (!H) return "They're not here.";
   const o = BL.kitOpts(s, ref).find(x => x.k === k); if (!o) return ""; if (o.why) return o.why;
   const p = H.p; s.gold -= o.cost; let t = "";
-  if (k === "blade") { const a = BL.armsOf(p), nm = pk(rng("gift:" + p.name + s.turn), W1) + pk(rng("gift2:" + p.name + s.turn), W2);
-    p.arms = { name: nm, kind: a.kind, q: "master" }; t = `${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;
+  if (k === "blade") { const a = BL.armsOf(p), nm = a.q === "good" ? a.name : pk(rng("gift:" + p.name + s.turn), W1) + pk(rng("gift2:" + p.name + s.turn), W2);
+    p.arms = { name: nm, kind: a.kind, q: "master", ...(a.ds ? { ds: a.ds } : {}) }; t = a.q === "good" ? `${p.name.replace(/,.*$/, "")} has ${nm} back from the smith, mastercrafted now.` : `${p.name.replace(/,.*$/, "")} carries ${nm} now, a mastercrafted ${a.kind}.`;
     if (BL.bookDeed && /^wall:/.test(ref)) BL.bookDeed(s, p, `Given ${nm}, a mastercrafted ${a.kind}, by ${BL.heroName(s)}.`); }
   else { p.armour = BL.armourOf(p) + 1; t = `${p.name.replace(/,.*$/, "")} is fitted for ${C.KIT_ARMOUR[p.armour].name.toLowerCase()}.`; }
   const { before, after, wait } = BL.kitWarmth(s,H);

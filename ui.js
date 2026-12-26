@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.10.2";              // keep in step with sw.js
+const APP_VERSION = "v7.10.3";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -804,7 +804,12 @@ const DN = () => cap1(C.DARK_NAME);
 /* ---------- v0.5 part 2: court depth ---------- */
 // v1.6.0: lady lords were "his" in old text
 const herFix = (s, id, txt) => { const L = s.realm && s.realm.hold[id] && s.realm.hold[id].lord; return L && L.sex === "f" ? String(txt).replace(/\bhis\b/g, "her").replace(/\bHis\b/g, "Her").replace(/\bhim\b/g, "her").replace(/\bhe\b/g, "she") : txt; };
-const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+const cap1 = t => t == null ? missing("a word with nothing in it") : String(t).charAt(0).toUpperCase() + String(t).slice(1);
+/* v7.10.3 (Renzio): a missing detail never closes a page. On a person's page every line stands on its own: a line with nothing to show is left out and
+   the rest opens. It isn't hidden from us: it's logged as an error, and every phone test fails on one */
+const missing = (what, e) => { V.lastErr = `${APP_VERSION} ${V.sheet || V.tab}: missing ${what}${e ? ` ${e.stack || e}` : ""}`.slice(0, 1500); console.error(`MISSING on ${V.sheet || V.tab}: ${what}${e ? ` (${e.message || e})` : ""}`); return ""; };
+const bit = (fn, what) => { let h; try { h = fn(); } catch (e) { return missing(what || "a line", e); } const t = String(h).replace(/<[^>]*>/g, " "), m = h == null ? "a line" : /\b(undefined|NaN)\b|\[object Object\]/.exec(t); return m ? missing(what || `in "${t.trim().slice(0, 60)}"`) : h; };
+const kv = (dt, fn, at = "") => { const h = bit(fn, dt); return h === "" ? "" : `<dt>${dt}</dt><dd${at}>${h}</dd>`; };
 /* v0.6.9: a candidate's file. Accolades, the skill the seat needs, and their story. No loyalty meter: a hidden flaw shows only
    as a small tell woven into the story (and not always). Your spymaster, asking around or the Mind tell you plainly. */
 const SEAT_SKILL = { hand: "Statecraft", treasurer: "Head for numbers", marshal: "Command", spymaster: "Cunning", justice: "Law and judgement", scholar: "Learning" };

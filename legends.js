@@ -21,12 +21,19 @@ const LMAX = 7;   // v2.8.7 (Renzio: "make it 7, so my Pillars CAN be made up en
 const knightName = (s, sex) => BL.unlike(s, `${sex === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[sex || "m"])} ${pick(s, C.MINOR_SURNAMES)}`, sex);
 // v7.0.0: a name that fits the hand. A Halloran fights with a sword, so do you, and whoever already has a weapon is called after that one or none
 BL.epithets = (used, p = {}, more = []) => { const own = p.arms && p.arms.kind, hal = p.swordsman || p.halloran || BL.isHalloran(p), L = C.EPITHETS.filter(e => !used.includes(e) && !(hal && /spear|lance/i.test(e)) && !(own && !BL.armsFit({ epithet: e }, own))); return L.concat(["the Bright"], more).filter(e => e === "the Bright" || !used.includes(e)); };
+/* v7.10.3 (Renzio: the Starbearer's page crashed): a legend has a conscience, a flaw and a head for command from the day they're made, whoever makes
+   them. Only what's missing is filled in, from their own name, so it costs the save no dice and says the same every time. A Halloran is honourable */
+const LCON = ["honourable", "honourable", "pragmatic"];
+BL.legendWhole = function (l) {
+  if (!l || l.at === "hero") return l; let n = 7; for (const c of String(l.name) + "|" + l.id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  if (l.skill == null) l.skill = 4 + n % 4; if (!l.con) l.con = l.halloran ? "honourable" : LCON[(n >>> 5) % 3]; if (!l.flaw) l.flaw = "none"; return l;
+};
 function newLegend(s, o) {
   const sex = o.sex || (chance(s, 0.15) ? "f" : "m"), used = (s.legends || []).map(l => l.epithet);
   const ep = o.epithet || pick(s, BL.epithets(used, o));
   const l = Object.assign({ id: (s.legendN = (s.legendN || 0) + 1), name: knightName(s, sex), sex, born: s.year - ri(s, 24, 34), sword: 4, epithet: ep, at: "free", deed: BL.freshDeed(s), alive: 1, courted: -99 }, o);
   if (l.spear == null && chance(s, l.at === "h:aurel" ? 0.8 : 0.1)) l.spear = 1;   // v1.1.1: Sunvale's great warriors are mostly spearmen
-  return BL.legendKit(s, l);
+  return BL.legendKit(s, BL.legendWhole(l));
 }
 function initLegends(s) {
   if (!s.crown || s.legends) return;

@@ -169,7 +169,7 @@ function tellTake(s, sheet) {
 const tellCrest = (s, m, n) => { const L = m.h && String(m.h).slice(0, 2) === "x:" ? ((s.realm || { hold: {} }).hold[m.h.slice(2)] || {}).lord : null, b = !m.h ? null : m.h === "me" ? (s.house ? s.house.sigil : s.company ? s.company.banner : null) : L ? (BL.lordArms ? BL.lordArms(L, s) : null) : (C.HOUSES[m.h] || {}).banner || null; return b ? bannerSVG(b, n) : ""; };
 function tellCards(s, L) {
   return L.map(m => {
-    if (m.big) { const l = (s.legends || []).find(l => l.id === m.lid), pic = l && BL.armsOf ? armsPic(BL.armsOf(l), (C.HOUSES[m.h] || {}).banner, m.end === "sworn" ? "wall" : "legend", l.name) : "";
+    if (m.big) { const l = (s.legends || []).find(l => l.id === m.lid), pic = l && BL.armsOf ? armsPic(BL.armsOf(l), BL.legendArms(s, l) || (C.HOUSES[m.h] || {}).banner, m.end === "sworn" ? "wall" : "legend", l.name) : "";
       return `<div class="tell-big${m.bad ? " bad" : ""}">${tellCrest(s, m, 54)}<h1>${esc(m.t)}</h1><p class="ep">${esc(m.ep || "")}</p>${pic}<p class="say">${esc(m.x)}</p><p class="to">${esc(m.to)}</p>${m.ren ? `<p class="ren"><b class="${m.ren > 0 ? "pos" : "neg"}">${m.ren > 0 ? "+" : "−"}${Math.abs(m.ren)} renown</b></p>` : ""}</div>`; }
     return `<div class="tell-one${m.bad ? " bad" : ""}">${tellCrest(s, m, 30)}<div><h2>${esc(m.t)}</h2><p>${esc(m.x)}</p>${m.to ? `<p class="to">${esc(m.to)}</p>` : ""}</div></div>`; }).join("");
 }
@@ -604,7 +604,7 @@ function coPicker(s) {
   const F = freeC(s); if (F.length < 2) return "";
   const on = selCos(s).map(c => c.id);
   // v2.8.2: the company chips fold under one line (the drill and other pickers were 1.7 screens)
-  return fold("co-pick", `<span>Who goes: <b>${on.length} of ${F.length} companies</b> <span class="dim">· the rest can take another job</span></span>`, `<div class="chips">${F.map(c => `<button class="pill${on.includes(c.id) ? " good" : ""}" data-a="cosel" data-id="${c.id}">${on.includes(c.id) ? "✓ " : ""}${esc(coLabel(s, c))} · ${fmt(c.men)}${drilledFree(s, c) ? " · drilled" : ""}</button>`).join(" ")}</div>`, "bdfold");
+  return fold("co-pick", `<span>Who goes: <b>${on.length} of ${plural(F.length, "company", "companies")}</b> <span class="dim">· the rest can take another job</span></span>`, `<div class="chips">${F.map(c => `<button class="pill${on.includes(c.id) ? " good" : ""}" data-a="cosel" data-id="${c.id}">${on.includes(c.id) ? "✓ " : ""}${esc(coLabel(s, c))} · ${fmt(c.men)}${drilledFree(s, c) ? " · drilled" : ""}</button>`).join(" ")}</div>`, "bdfold");
 }
 function trainSheet(s, id) {
   const A = BL.actions(s).find(x => x.id === id);
@@ -647,7 +647,7 @@ function trainKV(s, id) {
     else if (id === "train_art") kv = line("Necromancy", H.necro, C.ART_XP, BL.artRankRaw(s), P.necro);
     else if (id === "train_mind") kv = line("The Mind", H.mind || 0, C.MIND_XP, BL.mindRank(s), P.mind);
     else if (id === "train_fire") { kv = line("Fire", H.fire || 0, C.FIRE_XP, BL.fireRank(s), P.fire, BL.fireCapped(s)); if (BL.fireCapped(s)) kv += `<dt>Held back</dt><dd><b style="color:var(--warn)">Needs Arcana ${BL.fireArcanaFor(BL.fireRank(s) + 1)}</b> (you have ${H.stats.arcana}). Your xp is enough; the rank comes when your arcana does. Practising Fire or the art can raise it.</dd>`; }
-    else if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; kv = `<dt>Lore</dt><dd><b>Level ${H.lore}</b> · ${fmt(H.lorePts)} points${nx != null ? `<br><span class="tiny dim">Level ${H.lore + 1} at ${nx} (${Math.max(0, nx - H.lorePts)} to go)</span>` : ""}</dd><dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${P.lore} lore</b>${P.necro ? ` and +${fmt(P.necro)} necromancy xp` : ""}</dd>`; }
+    else if (id === "seek") { const nx = C.LORE_NEED[H.lore + 1]; kv = `<dt>Lore</dt><dd><b>Level ${H.lore}</b> · ${plural(H.lorePts, "point")}${nx != null ? `<br><span class="tiny dim">Level ${H.lore + 1} at ${nx} (${Math.max(0, nx - H.lorePts)} to go)</span>` : ""}</dd><dt>This season</dt><dd><b style="color:var(--good,#74c487)">+${P.lore} lore</b>${P.necro ? ` and +${fmt(P.necro)} necromancy xp` : ""}</dd>`; }
     if (P.gold < 0) kv += `<dt>Cost</dt><dd>${fmt(-P.gold)} gold</dd>`;
   }
   const risk = { train_art: "A small chance someone sees.", train_fire: "A small chance someone sees.", train_mind: "People sometimes feel you there." }[id] || "";

@@ -341,15 +341,15 @@ function sheetLegend(s) {
   const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => String(x.id) === String(V.legId)), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   const guard = !l && BL.crownLegends(s).find(x => String(x.id) === String(V.legId));
   if (guard) return `<h2>${esc(guard.name)}</h2><b>${esc(guard.epithet)}</b>
-    <p class="gold">${esc(legendOath(s, guard))}</p>
-    <p>Age ${BL.legendAge(s, guard)} · Sword ${C.RANKS[guard.sword]} · Command ${guard.skill || 5} / 10</p>
-    ${guard.deed ? `<p>Known for the day they ${esc(guard.deed)}.</p>` : ""}
+    ${bit(() => `<p class="gold">${esc(legendOath(s, guard))}</p>`)}
+    ${bit(() => `<p>Age ${BL.legendAge(s, guard)} · Sword ${C.RANKS[guard.sword]} · Command ${guard.skill || 5} / 10</p>`)}
+    ${guard.deed ? bit(() => `<p>Known for the day they ${esc(guard.deed)}.</p>`) : ""}
     <p class="small muted">The white cloak binds this knight to the King. You cannot ask them to join your Pillars or duel them for service.</p>${back}`;
   if (!l) return `<h2>Gone</h2><p class="small muted">They're no longer to be found.</p>${back}`;
   const H = s.realm && s.realm.houses[l.house], p = legP(s, l), B = BL.buildOf ? C.BUILDS[BL.buildOf(p)] : null, A = BL.armsOf(p), D = BL.beforeDeeds ? BL.beforeDeeds(p) : [];
-  return `<h2>${esc(l.name)}</h2><p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>
-    <dl class="kv"><dt>Age</dt><dd>${l.age}</dd><dt>Sword</dt><dd>${C.RANKS[l.sword]}</dd><dt>Command</dt><dd>${l.skill} / 10</dd>${B ? `<dt>Build</dt><dd>${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}</dd>` : ""}${A ? `<dt>Weapon</dt><dd>${esc(BL.armsText(A))}${armsPic(A, H && H.banner, "pil", l.name)}</dd>` : ""}<dt>Service</dt><dd>${esc(["free", "hedge"].includes(l.at) ? legendOath(s,l) : BL.legendOrigin(s, l).line)}${l.house && H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}</dd><dt>Temper</dt><dd>${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}</dd></dl>
-    <label class="lab">Known for</label><p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>${D.slice(1).map(x => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`).join("")}${legBtns(s, l)}${back}`;
+  return `<h2>${esc(l.name)}</h2>${bit(() => `<p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>`)}
+    <dl class="kv">${kv(`Age`, () => `${l.age}`)}${kv(`Sword`, () => `${C.RANKS[l.sword]}`)}${kv(`Command`, () => `${l.skill} / 10`)}${B ? kv(`Build`, () => `${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}`) : ""}${A ? kv(`Weapon`, () => `${esc(BL.armsText(A))}${armsPic(A, BL.legendArms(s, (s.legends || []).find(x => x.id === l.id)) || H && H.banner, "pil", l.name)}`) : ""}${kv(`Service`, () => `${esc(["free", "hedge"].includes(l.at) ? legendOath(s,l) : BL.legendOrigin(s, l).line)}${l.house && H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}`)}${kv(`Temper`, () => `${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}`)}</dl>
+    <label class="lab">Known for</label>${bit(() => `<p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>`)}${D.slice(1).map(x => bit(() => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`)).join("")}${legBtns(s, l)}${back}`;
 }
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
    top of Home, at most a few cards, each a title, one line and one button. Your lands, the chapter's threat, food, wages. */

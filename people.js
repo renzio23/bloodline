@@ -170,7 +170,7 @@ B.onePerson = function (s) {
   B.onePlace(s);
   // the man you sent home from your council is still your lord at Cragmoor: he isn't a stranger who'll be back at the gate one day with a grudge
   const mine = new Set(); for (const h in (s.realm || {}).hold || {}) { const r = s.realm.hold[h]; if (r.liege === "you" && r.lord) mine.add(B.bareName(r.lord.name)); } for (const v of (s.dep && s.dep.rivals) || []) if (!v.done && mine.has(B.bareName(v.name))) v.done = 1;
-  const K = s.court; for (const l of s.legends || []) { let w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (!w && l.at !== "hero") w = waiter(s, l); if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
+  const K = s.court; for (const l of s.legends || []) { B.legendWhole(l); let w = l.at === "you" && K ? K.wall.find(w => w.poolId === l.id || w.legend === l.id || l.wallId != null && w.id === l.wallId) : null; if (!w && l.at !== "hero") w = waiter(s, l); if (w) l.alive = 1; if (!l.alive || l.at === "hero") continue;
     if (w) { B.asTheyAre(w); w.poolId = l.id; if (w.sword) l.sword = w.sword; if (w.skill) l.skill = w.skill; if (w.con) l.con = w.con; if (w.flaw) l.flaw = w.flaw; if (w.age) l.born = B.bornIn(s, w.age); l.wallId = w.id; } B.legendKit(s, l, w); }
   B.proven(s); B.settled(s);
 };
