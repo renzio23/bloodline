@@ -50,6 +50,7 @@ B.claimSync = function (s) {
     if (!e) e = place(s, x.h, p); if (e.uid !== p.uid || p.uid == null) B.link(s, e, p); e.ours = 1; if (p.f) e.f = p.f; if (e.dead) { delete e.dead; delete e.fate; }   // (she's at your table: whatever else was written there is wrong)
     if (p.gone) { if (e.role === "away") e.role = "child"; } else if (e.role !== "head") { if (e.role !== "away") e.was = e.role; e.role = "away"; }
     if (p.age != null && age(s, e) !== p.age) e.born = B.bornIn(s, p.age); }
+  for (const k of (D.kids || []).concat(D.sibs || [])) { const L = k.f && k.landed && s.realm.hold[k.landed] && s.realm.hold[k.landed].lord; if (L && L.kin && B.bareName(L.name).split(" ")[0] === B.bareName(k.name).split(" ")[0] && L.f !== k.f) L.f = k.f; }   // whose arms they fly (B.kidArms)
   const at = new Set(H.filter(x => !x.p.dead).map(x => x.p.uid));
   for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && !at.has(e.uid)) {
     const dw = D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name);
@@ -107,7 +108,7 @@ function offer(s, h, sex, lo, hi) {
   const L = loose(s, h, sex).filter(p => age(s, p) >= Math.max(C.WED_AGE, lo) && age(s, p) <= hi), rare = hash(`${h}|${s.year}|heir`) % 5 === 0;
   const near = L.filter(p => !p.far && (p.role !== "heir" || rare) && B.kinWants(s, h, p).ok).sort((a, b) => (b.role === "heir") - (a.role === "heir") || a.born - b.born)[0]; if (near) return near;
   const far = L.filter(p => p.far).sort((a, b) => b.born - a.born)[0]; if (far) return far;
-  return fam(s, h).filter(p => !p.dead && p.far && !p.ours).length < 3 ? branch(s, h, sex, clamp(ri(s, Math.max(C.WED_AGE, lo), Math.max(C.WED_AGE, Math.min(hi, 30))), C.WED_AGE, 60)) : L[0] || null;
+  return fam(s, h).filter(p => !p.dead && p.far && !p.ours && age(s, p) < 45).length < 3 ? branch(s, h, sex, clamp(ri(s, Math.max(C.WED_AGE, lo), Math.max(C.WED_AGE, Math.min(hi, 30))), C.WED_AGE, 60)) : L.find(p => p.role !== "heir") || null;
 }
 B.realMatch = function (s, h) {
   const sex = s.hero.sex === "f" ? "m" : "f", p = offer(s, h, sex, 18, Math.max(30, Math.min(48, s.hero.age + 6))); if (!p) return null; const as = B.kinNature(s, h, p);
@@ -158,7 +159,7 @@ B.askSay = askSay;
 const chairOpen = s => s.court ? B.seatsFor(s).filter(k => !s.court.seats[k]) : [];
 B.askPayWhy = function (s, h, p) { const w = B.claimShut(s, h); if (w) return w; const a = p.ask || {}; return a.k === "gold" ? (s.gold < a.c ? "Not enough gold" : "") : a.k === "office" ? (chairOpen(s).length ? "" : "No empty chair at your council") : a.k === "secret" ? (s.intr && s.intr.secrets[h] ? "" : `You know nothing about House ${HN(h)} worth burning`) : "No"; };
 B.chairOpen = chairOpen;
-function stepAside(s, h, p, how) { p.ceded = how; if (p.role === "heir") p.role = "child"; if (!fam(s, h).some(q => q.role === "heir" && !q.dead)) B.nameHeir(s, h); hist(s, h, `${p.name} gave up ${his(p)} place in the line.`); }
+function stepAside(s, h, p, how) { p.ceded = how; if (p.role === "heir") p.role = "child"; if (!fam(s, h).some(q => q.role === "heir" && !q.dead)) B.nameKinHeir(s, h); hist(s, h, `${p.name} gave up ${his(p)} place in the line.`); }
 B.claimPay = function (s, h, uid, seat) {
   const p = at(s, h, uid); if (!p || !p.ask || p.ceded) return ""; const why = B.askPayWhy(s, h, p); if (why) return why + "."; const a = p.ask; let t = "";
   if (a.k === "gold") { s.gold -= a.c; t = `${fmt(a.c)} gold leaves in a wine cart. ${p.name} signs, and asks to keep the pen.`; }
@@ -243,7 +244,8 @@ B.houseInherits = function (s, h, dead) {
 };
 
 /* ================= each season ================= */
-const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s) B.claimSync(s); } catch (e) { /* never breaks a load */ } return s; };
+// (offers made before 7.10 could be sixteen)
+const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments); try { if (s) { B.claimSync(s); const I = s.intr; if (I && I.matches) I.matches = I.matches.filter(m => !m.house || m.royal || m.age == null || m.age >= C.WED_AGE); } } catch (e) { /* never breaks a load */ } return s; };
 const _rs = B.realmSeason; B.realmSeason = function (s) { if (!s.dead) B.claimSync(s); const r = _rs.apply(this, arguments); if (!s.dead) { B.claimSync(s); B.claimSeason(s); } return r; };
 B.claimSeason = function (s) {
   if (!s.realm || !s.hero) return; const D = s.dyn || {};

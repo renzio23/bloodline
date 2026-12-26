@@ -140,7 +140,7 @@ BL.useMind = function (s, key, power) {
       t = `${L.name}'s will folds like wet paper. ${cap(he(L))} will never turn against you, and ${his(L)} eyes are a little empty now.`; chron(s, `Bent the will of ${L.name}.`); }
   } else if (k === "foe") {
     const r2 = R.hold[v], L = o, h = r2.liege;
-    if (power === 0) { L.read = s.turn; t = `At a parley, ${L.name} smiles at you and thinks ${L.op >= 50 ? "you'd make a better liege than his own" : L.op >= 30 ? "about what you'd pay him" : "that you're a jumped-up sellsword"}.`.replace(/\bhis\b/g, his(L)); }
+    if (power === 0) { L.read = s.turn; t = `At a parley, ${L.name} smiles at you and thinks ${L.op >= 50 ? "you'd make a better liege than his own" : L.op >= 30 ? `about what you'd pay ${him(L)}` : "that you're a jumped-up sellsword"}.`.replace(/\bhis\b/g, his(L)); }
     else if (power === 1) { if (I && h && C.HOUSES[h]) I.intel[h] = s.turn + 8; t = `You walk through ${L.name}'s memories: House ${HN(h)}'s councils, its strength, its plans. You'll know how they fight for a while.`; }
     else if (power === 2) { const SG = Math.round(20 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1)); L.op = clamp(L.op + SG, 0, 100); L.sugT = s.turn; t = `${L.name} rides home thinking better of you than ${he(L)} can explain. Opinion +${SG}.`; }
     else { L.opB = L.op; r2.liege = "you"; L.op = 100; L.dominated = 1; L.domT = s.turn; L.domKind = "foe"; L.domFrom = h; delete L.mg; if (R.houses[h]) R.houses[h].op -= 20;

@@ -27,15 +27,17 @@ const SCENE = {
 const AGAIN = (p, d, o) => `${o.N} doesn't ask this time. ${o.He}'s got the letter in ${o.his} hand and ${o.he} puts it down in front of you with one finger on the name. ${d.n}.\n\n"I thought there'd be an end to it," ${o.he} says.`;
 const parts = (s, p, d) => { const r = B.claimRec(s, SHE(s).h), more = (r.dead || []).filter(x => x.name !== d.name).slice(-2).map(x => first(x.name)); return [{ n: first(d.name), rel: d.rel || "cousin", sh: d.sh, him: him(d), He: cap(he(d)) }, { N: first(p.name), he: he(p), He: cap(he(p)), his: his(p), him: him(p), more: more.length ? list(more) : "" }]; };
 const OPEN = {
-  truth: o => `You tell ${o.him}. It doesn't take long. It's surprising how little of it there is, said out loud.`,
-  lie: o => `You say it well. ${o.N} listens to the whole of it, and watches your hands.`,
-  none: o => `You don't answer, and ${o.he} sits there and counts how long you don't answer for.` };
+  truth: [o => `You tell ${o.him}. It doesn't take long. It's surprising how little of it there is, said out loud.`, o => `You start at the wrong end, and have to go back. ${o.N} helps you with one of the dates.`],
+  lie: [o => `You say it well. ${o.N} listens to the whole of it, and watches your hands.`, o => `You've got it ready, and it comes out like something you've got ready. ${o.N} lets you get to the end.`],
+  none: [o => `You don't answer, and ${o.he} sits there and counts how long you don't answer for.`, o => `You look at the fire. ${o.N} looks at the fire. One of the logs goes over.`] };
 const END = {
   silence: [(o, d) => `"Thank you," ${o.N} says, and you never find out for what. ${o.He} comes down to supper at the usual time and passes you things. ${o.He} doesn't say ${d.n}'s name again, and nobody else does either, when ${o.he}'s in the room, because once somebody did.`,
     (o, d) => `Whatever ${o.he}'d been going to say, ${o.N} folds it up and puts it away. "Then it had better be worth it," ${o.he} says. That's all. After that ${o.he} sleeps with the window open, in any weather.`,
     (o, d) => `${o.N} nods, slowly, the way you do when a thing's the size you thought it was. ${o.He} moves over to make room for you. In the morning that side of the bed's cold, and it's been cold for hours.`],
   grief: [(o, d) => `${o.N} sits down on the floor, all at once, as if somebody had cut something, and makes a noise you've only heard animals make. You're not allowed to help.\n\n${o.He} doesn't go. ${o.He} moves ${o.his} things to the room at the end. Some nights you hear ${o.him} walking. Some nights you hear ${o.him} stop outside your door.`,
     (o, d) => `${o.He} hits you once, properly, and then holds on to your shirt with both hands, because there isn't anybody else there to hold on to. That's the worst of it.\n\n${o.N} doesn't go home. ${o.He} doesn't forgive you either, and says so every so often, quite calmly, as you might mention rain.`],
+  // somebody they hardly knew: it comes in by another door
+  far: [(o, d) => `"I hardly knew ${d.him}," ${o.he} says, and then can't stop saying it. ${o.N} says it to the maid, and to the dog. A week later you find ${o.him} on the back stairs with a child's glove that isn't either of yours, turning it the right way out.`],
   leave: [(o, d) => `${o.N} packs it ${o.him}self. One chest. ${o.He} won't have it carried. At the gate ${o.he} looks back at the windows, not at you.\n\n"Don't write," ${o.he} says. And then, a bit further on, turning round in the saddle: "Write when you're sorry."`,
     (o, d) => `${o.N}'s gone before you're dressed, and so's the good horse. ${o.He}'s left the bed made. You hadn't known ${o.he} knew how.`],
   tell: [(o, d) => `${o.N} writes it that night with the door open, so you can see ${o.him} do it. You could stop ${o.him}. You stand there. ${o.He} sands the page, and folds it, and fetches ${o.his} cloak.\n\n"They're my family," ${o.he} says. "You'd want to be told." ${o.He}'s going with the letter.`,
@@ -47,7 +49,7 @@ function answers(s, p, S, how) {
   if (how === "lie" && !S.know && !S.doubt && !WARY.includes(v) && chance(s, clamp(0.3 + s.hero.stats.cunning * 0.02, 0.3, 0.75))) { S.doubt = 1; bond(p, -2); return at(BELIEVED, "b")(o); }
   const again = S.know; S.know = 1; const n = p.bond + (how === "truth" ? 8 : how === "lie" ? -10 : -4) - love(d) * 8 - many * 15 - (again && S.hush ? 10 : 0) + ri(s, -8, 8), calm = ["shrewd", "sly", "cold", "dark"].includes(v);
   const k = calm && love(d) < 3 && n >= 35 && chance(s, 0.3) ? "help" : n >= (calm ? 25 : 42) ? "silence" : n >= (v === "pious" ? 28 : 15) ? "grief" : n >= (v === "pious" ? 18 : -8) ? "leave" : "tell";
-  const t = [OPEN[how](o), (k === "tell" ? END.tell[v === "pious" ? 1 : 0] : at(END[k], k))(o, dd)]; S.end = k; S.hush = k === "silence" || k === "help" ? 1 : 0; if (k !== "help") delete S.help;
+  const t = [at(OPEN[how], "o")(o), (k === "tell" ? END.tell[v === "pious" ? 1 : 0] : at(k === "grief" && love(d) < 2 ? END.far : END[k], k))(o, dd)]; S.end = k; S.hush = k === "silence" || k === "help" ? 1 : 0; if (k !== "help") delete S.help;
   if (k === "silence") bond(p, -12); else if (k === "help") { bond(p, -6); S.help = 1; const r = REC(s, S.h); r.guard = Math.max(0, (r.guard || 0) - 0.1); }
   else if (k === "grief") bond(p, -25); else { bond(p, -35); goes(s, p, S.h, k === "tell" ? "she" : ""); }
   chron(s, k === "leave" || k === "tell" ? `${p.name} left, and went home to House ${HN(S.h)}.` : `${p.name} asked about ${d.name}.`, k === "leave" || k === "tell"); return t.join("\n\n");

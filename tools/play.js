@@ -59,6 +59,7 @@ function resolvePending(s, smart) {
         if (p.id === "gloam_assault" && process.env.NORIDE) c = ok.find(x => !/Ride|Burn/.test(x.t)) || c; else if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
+        if (p.id === "claim_seat") c = ok[0]; if (p.id === "claim_proof") c = ok.find(x => /blood price/.test(x.t)) || ok[0]; if (p.id === "claim_rival") c = ok.find(x => /^Buy/.test(x.t)) || c;   // v7.10.0
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
       }
       BL.choose(s, c.i);
@@ -316,6 +317,18 @@ function botPledge(s, smart) { if (!BL.gcOn || process.env.NOGC || s.pending || 
   if (free() && (BL.gloamActive(s) || D.risen || D.at || D.pressure > 60)) { const w = BL.gcWays(s).filter(w => !w.why); if (w.length) BL.gcCall(s, smart ? w[0].k : pickR(w).k); }
   const how = process.env.GC || pickR(["ride", "hold", "other"]), H = BL.voices(s).filter(h => !BL.gcOf(s, h) || !smart && Math.random() < 0.15);
   for (const h of H) { if (!free() || smart && BL.gcSame && BL.gcSame(s, h) || BL.gcTalk(s, h)) continue; const p = s.pending, ok = p.choices.filter(c => c.ok), c = !smart ? pickR(ok) : (how === "other" && ok.find(c => /instead$/.test(c.t))) || (how === "hold" && ok.find(c => / to stand at /.test(c.t))) || ok.find(c => / to ride with you$/.test(c.t)) || ok.find(c => /^(Ask what|Stay to|Ask them to send|Take what)/.test(c.t)) || ok[ok.length - 1]; BL.choose(s, c.i); resolvePending(s, smart); } }
+// v7.10.0: a claim by blood. CLAIM=wait only marries for it, ask buys and befriends its way up, kill sends somebody after whoever's in front. The fuzz tries anything
+function botClaim(s, smart) {
+  if (!BL.claims || !s.intr || s.title < 4 || s.dead) return; const how = process.env.CLAIM; if (smart && !how) return; const I = s.intr;
+  if (smart && !I.spouse && I.matches.length) { const L = I.matches.filter(m => m.house && !m.royal).map(m => [m, BL.matchInfo(s, m), BL.closeWants(s, m)]).filter(([m, x]) => x.ok && x.price <= s.gold * 0.7).sort((a, b) => (a[2] ? a[2].i : 9) - (b[2] ? b[2].i : 9)); if (L.length && (L[0][2] || Math.random() < 0.1)) BL.marry(s, L[0][0].id); }
+  if (BL.askHome && I.spouse && I.spouse.gone) BL.askHome(s); if (how === "wait") return;
+  for (const c of BL.claims(s)) { const h = c.h; if (!smart && Math.random() < 0.5) continue;
+    for (const x of BL.claimAhead(s, h)) { const p = x.p; if (!p || Math.random() < (smart ? 0 : 0.5)) continue; const u = BL.uid(p);
+      if (x.age < 18) { if (s.gold > (smart ? 1500 : 200)) BL.claimGuard(s, h, u); const G = BL.guardMatches(s, h, p); if (G.length && Math.random() < 0.3) BL.claimPromise(s, h, u, G[0].id); }
+      else if (!p.ask) BL.claimAsk(s, h, u); else if (p.ask.k !== "no" && !(smart && p.ask.c > s.gold * 0.8)) BL.claimPay(s, h, u); }
+    if (smart && how !== "kill") { const op = s.realm.houses[h].op, a = BL.operatives(s, "envoy")[0]; if (op < 45 && a && s.gold > BL.missionCost(s, "envoy", "h:" + h) * 3 && !I.missions.some(m => m.key === "h:" + h)) BL.sendMission(s, "envoy", a.ref, "h:" + h); }
+    if (how === "kill" || !smart && Math.random() < 0.2) { const M = BL.claimMarks(s, h), O = M.length && BL.operatives(s, "assassinate"), key = M.length && `k:${h}:${BL.uid(M[0])}`; if (O && O.length && !I.missions.some(m => String(m.key).startsWith("k:"))) { const o = O.filter(o => !smart || !/^wall:/.test(o.ref)).map(o => [o, BL.missionOdds(s, "assassinate", o.ref, key) || 0]).sort((a, b) => b[1] - a[1])[0]; if (o && o[1] >= (smart ? 0.2 : 0) && s.gold > BL.missionCost(s, "assassinate", key)) BL.sendMission(s, "assassinate", o[0].ref, key); } } }
+}
 function botLand(s, smart, way) {
   if (!BL.landWays || s.pending || s.flow !== "act" || s.dead || s.title >= 4) return; const W = BL.landWays(s).filter(w => !w.why); if (!W.length) return;
   if (!way) { if (Math.random() < 0.35) { BL.landGo(s, pickR(W).k); resolvePending(s, smart); } return; }
@@ -508,6 +521,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (!smart) botDark(s, false);
     if (!smart) botDepth(s, false);
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
+    botClaim(s, smart); resolvePending(s, smart);
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
     botWord(s, smart); botLists(s, smart); botHome(s, smart); botPledge(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);

@@ -395,6 +395,8 @@ function renderSheet(name) {
   else if (name === "worn") h = sheetWorn(s);
   else if (name === "look") h = sheetLook(s);
   else if (name === "grant") h = sheetGrant(s);
+  else if (name === "landfor") h = sheetLandFor(s);
+  else if (name === "claimkin") h = sheetClaimKin(s);
   else if (name === "unseat") h = sheetUnseat(s);
   else if (name === "keep") h = sheetKeep(s);
   else if (name === "place") h = sheetPlace(s);

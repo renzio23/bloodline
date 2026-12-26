@@ -21,10 +21,10 @@ const _bc = B.battleContinue; B.battleContinue = function (s) {
   if (b && b.id !== last && b.result === "won" && b.start && b.start.you + b.start.them >= GREAT && b.start.them >= 300 && B.markPlace(b.place) && !B.momentSeen(s, "victory") && !s.dead) put(s, { k: "victory", id: b.id }); return r;
 };
 /* which moment is this page telling? page: "ev" a scene that's open, "wed" the day you married, "" nothing open: whatever's waiting */
-const EV = { succeeded: "heir", gloam_comes: "gloam", gloam_broken: "broken" };
+const EV = { succeeded: "heir", gloam_comes: "gloam", gloam_broken: "broken", claim_seat: "seat" };   // v7.10.0: a great house's chair, come by blood (claim.js)
 B.momentOf = (s, page) => {
   const p = s.pending, q = s.cer && s.cer.q || [], w = k => { const m = q.find(m => m.k === k && s.turn - m.n < 2); return m ? { ...m, q: 1 } : null; };
-  if (p) { if (p.type !== "event") return null; if (EV[p.id]) return p.result == null ? { k: EV[p.id] } : null; if (p.id === "origin" && p.result != null && s.origin) return { k: "secret" }; if (p.result != null && s.title >= 6 && w("crown")) return w("crown"); return p.id === "spouse_died" ? w("death") : null; }
+  if (p) { if (p.type !== "event") return null; if (EV[p.id]) { const d = p.id === "claim_seat" && B.claimSeat(s, String((s.evArg || [])[0] || "")); return p.result == null ? { k: EV[p.id], ...(d ? { h: d.h, id: d.id } : {}) } : null; } if (p.id === "origin" && p.result != null && s.origin) return { k: "secret" }; if (p.result != null && s.title >= 6 && w("crown")) return w("crown"); return p.id === "spouse_died" ? w("death") : null; }
   if (page === "wed") return B.spouse(s) && B.spouse(s).since === s.turn ? { k: "wed" } : null; return w("crown") || w("lord") || w("victory") || w("death");
 };
 /* what it's called, and one sentence. Never anything the save doesn't say */
@@ -38,6 +38,7 @@ B.momentText = (s, m) => {
   if (m.k === "heir") { const L = s.dyn.lastSucc, y = B.minor && B.minor(s); return { t: `${s.hero.name}`, x: y ? "Your feet don't reach the floor." : /steps down/.test(L.lines[0]) ? `${first(L.from)} gets up, and you sit down, and neither of you knows where to look.` : L.sib ? `It was your ${L.sib}'s chair. It's still set to ${L.sib === "sister" ? "her" : "his"} height.` : "It's been worn to the shape of somebody else." }; }
   if (m.k === "death") { const p = B.famOf(s, m.f), me = B.famOf(s, s.hero.f), k = (me.m || []).some(x => x.w === m.f) ? "spouse" : (me.pa || []).includes(m.f) ? "parent" : "child"; const L = DEAD[k]; return { t: p.n, x: k === "child" && p.b != null && p.d - p.b >= 64 ? "It's meant to go the other way round." : L[(s.cer.d || []).indexOf(m.f) % L.length] || L[0], kind: k }; }
   if (m.k === "victory") { const b = s.battles.find(b => b.id === m.id) || {}, st = b.start || {}, en = b.end || {}; return { t: b.name || "The field", x: en.them != null ? en.them > 0 ? `${num(st.them)} of them stood here this morning. ${num(en.them)} got away.` : `${num(st.them)} of them stood here this morning.` : "It's yours. It's very quiet." }; }
+  if (m.k === "seat") return { t: hm(m.id).replace(/^the /, "The "), x: w ? "Another gate, standing open." : "The gate's open. Nobody's been told to shut it." };
   if (m.k === "secret") return { t: "The first night", x: "One of the candles goes out, and it's easier to see." };
   if (m.k === "gloam") return { t: cap(C.DARK_NAME), x: w ? "The birds have stopped again." : "It was the birds that stopped first." };
   return { t: "Morning", x: s.dark && s.dark.fallen && s.dark.fallen.length ? "It's only snow. It's only fog. Somebody starts ringing a bell." : "A dog's barking somewhere, and nobody minds." };
