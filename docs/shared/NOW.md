@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.0** (`main` at `7ba5378`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.9.2, `ef67ed9`. Save schema 2.
+**Live game: v7.10.1** (`main` at `14ebb4f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.0, `7ba5378`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,7 +13,9 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.10.1 is built on `development`. Renzio decides: "push it", or more to change. Start nothing else.**
+**7.10.1 is live. Start nothing until Renzio says so: he's playing.** Checked on the live site: all 147 root files match the commit; his king and an old lord's save go from 7.10.0 to 7.10.1 with the compared facts the same; both open offline.
+
+**His answers on 7.10.1:** the King keeps his blessed doors (a veteran death knight has 5% against him, a shadow 16%), and the Envoy's own errands keep their old odds.
 
 **7.10.1, someone in the night** (Renzio, 26 Dec 2026). Level MEDIUM: it changes the odds of killing. Save schema 2; new and optional: `s.intr.ward`. What's in it:
 - **The dead as killers** (`shadows.js`): one table, `C.DEAD_KILL`, and `deadKill` for every killing (heir, lord, King). Living agents are unchanged. `masterOdds` keeps the old numbers for the Envoy's master's own errands, so nobody's lords are in more danger.

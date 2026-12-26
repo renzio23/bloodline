@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.10.1 Someone in the night (built 26 Dec 2026, not released)
+## 7.10.1 Someone in the night (live 26 Dec 2026, `14ebb4f`)
 - [x] Shadows and the dead are the better killers, for every killing; the price afterwards (`shadows.js`, `claimtales.js`, `tests/night.js`)
 - [x] The button and the list: quiet and loud apart, who can go, a warning, who's out or resting
 - [x] One answer for which house a target belongs to; errands keep the odds they left with
