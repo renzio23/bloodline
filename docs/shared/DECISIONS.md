@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 26 Dec 2026 (Renzio, with the 7.9.2 push): ruins and adventures stay on the adventurers' page only. Land and castellan's posts, claims on a keep, and a lord's marriage go on the page of the person or place too (next update).
 - 26 Dec 2026 (7.9.2, Renzio): everything you can do to win a lord is on one page, from his keep or his row; old places stay; no new ways and no changed odds. On the realm map the places you can tap are drawn over the paint, not in it: seats and your own keeps first, the rest as you come closer; yours, your lords' and your enemies' differ by pennant, rim and swords, not only by colour.
 - 26 Dec 2026 (Renzio, with the 7.9.1 push): a beast an adventurer killed leaves a grave too; any of the smiths can restyle your best sword; a sovereign's failed roll is final.
 - 26 Dec 2026 (7.9.1, Renzio): a season fills health up to what wounds allow, mana half; Rest always closes a wound. What you couldn't raise for want of rank, mana or dominion keeps a grave; what you chose, or a roll that failed, stands. The first smith and a Halloran make master plate too (this widens the line below); while it's a secret nobody hears it was him. Iron per weapon stays; only the gold differs.

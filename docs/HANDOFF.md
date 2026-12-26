@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.9.2 • Every way to win a lord, and castles you can find (built 26 Dec 2026)
+## v7.9.2 • Every way to win a lord, and castles you can find (live since 26 Dec 2026)
 Renzio only saw March, Send a lord, Turn and Ward on a keep's page, and couldn't find the castles on the realm map.
 - **"Win Lord X over":** one short page with every way that works on that lord now, with chance, cost and time. Back returns to it. The old places stay.
 - **Other pages:** what you can do to a house, a keep, a lair, a prisoner or an agent is offered on its own page too.
