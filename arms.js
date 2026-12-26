@@ -74,7 +74,7 @@ function deeds(p) {
   if (p.fromLord) { out.push(`Fostered at ${PLACE(r)} and squired for a hedge knight of ${PLACE(r)}.`); out.push(`Won ${pk(r, ["the squires' melee", "a ride at the ring", "first blood against outlaws"])} at sixteen.`); }
   else if (p.capId || p.ownKind) { out.push(`${cap(he)} rose in your own ranks: ${p.ownKind === "vet" ? "a veteran who stood out in your battles" : p.ownKind === "lt" ? "a lieutenant of your companies" : "a captain of your companies"}.`); out.push(`Fought for you at ${PLACE(r)}${r() < 0.5 ? ` and held when the line broke` : ""}.`); }
   else { if (p.src) out.push(`${cap(p.src)}.`); out.push(`${pk(r, ["Held a ford", "Broke", "Rode down", "Turned back", "Killed the leader of"])} ${pk(r, FOES)} at ${PLACE(r)}.`); }
-  if ((p.sword || 0) >= 3 && r() < 0.6) out.push(`${pk(r, ["Unhorsed", "Beat", "Bloodied"])} ${pk(r, ["a champion of House Aurel", "a Wintermarch giant", "a knight of the King's Wall", "the Lantern Watch's best"])} in single combat.`);
+  if ((p.sword || 0) >= 3 && r() < 0.6) out.push(`${pk(r, ["Unhorsed", "Beat", "Bloodied"])} ${pk(r, ["a champion of House Aurel", "a Wintermarch giant", "a knight of the King's Crownguard", "the Lantern Watch's best"])} in single combat.`);
   return out;
 }
 BL.beforeDeeds = p => p ? (p.before || (p.before = deeds(p))) : [];

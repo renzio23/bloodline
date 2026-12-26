@@ -1058,7 +1058,7 @@ BL.raise = function (s, kind, n) {
     // v1.5.9 (Renzio: no repeats): one [SYSTEM] line with the knight's real name, no second story line saying the same
     const dkn = s.hollow.dkNames[s.hollow.dkNames.length - 1];
     sys(s, `[SYSTEM] ${cap(dkn)} rises again as a death knight, yours now.`); chron(s, `Bound ${dkn} as a death knight.`, true);
-    if (p.witnesses && BL.graveWork) { const t = BL.graveWork(s, graveOf(s, p, 1)); if (t) say(s, t); }
+    if (p.witnesses && BL.graveWork) { const t = BL.graveWork(s, graveOf(s, p, 1)); if (t) say(s, t === "Nobody saw." ? `Nobody saw you bind ${dkn}.` : t); }
     if (!p.bodies && !p.champions.length) { pop(s); settle(s); }
     return;
   }

@@ -104,8 +104,10 @@ const known = (s, name, r, g) => {
   if (/^(Oswin|\S+) the Barrow-King$/.test(base)) return { life: `In life: a king of the Barrows, before there was a king of anything else. He was put down in his own hall, and got up again when this house told him to.` };
   if (/^(The|\S+ the) Drowned Thane$/.test(base)) return { life: "In life: thane of the Deep Halls under Wolfgap, who stayed when the water came in. He was beaten there, and fights for this house now." };
   const e = (s.chronicle || []).find(e => e && e.t && e.t.startsWith(`Slew ${base} in single combat at `));
-  if (e) return { life: `${g(`In life: ${pk(r, /^(Ser|Dame) /.test(base) ? LIVED.ser : LIVED.no)}`)}. ${e.t.replace(/^Slew .+? in single combat at (.+)\.$/, (m, at) => `Came out alone${PLACED().has(at) ? ` at ${at}` : ""}, and fell to ${rulerAt(s, e.n) ? `${rulerAt(s, e.n)}'s` : "your"} hand, ${String(e.d).replace(/^\w/, c => c.toLowerCase())}.`)}` };
-  if (W.k === "field") return { life: `${g(`In life: ${pk(r, /^(Ser|Dame) /.test(base) ? LIVED.ser : LIVED.no)}`)}. Fell in battle in year ${W.y}, and was bound before it was cold.` };
+  const G = (s.legends || []).find(l => base === l.name || base === `${l.name}, ${l.epithet}`);   // v7.11.0: a legend has a life of their own already
+  const was = () => G ? `In life: ${G.epithet}${G.deed ? `, who ${G.deed}` : ""}` : g(`In life: ${pk(r, /^(Ser|Dame) /.test(base) ? LIVED.ser : LIVED.no)}`);
+  if (e) return { life: `${was()}. ${e.t.replace(/^Slew .+? in single combat at (.+)\.$/, (m, at) => `Came out alone${PLACED().has(at) ? ` at ${at}` : ""}, and fell to ${rulerAt(s, e.n) ? `${rulerAt(s, e.n)}'s` : "your"} hand, ${String(e.d).replace(/^\w/, c => c.toLowerCase())}.`)}` };
+  if (W.k === "field") return { life: `${was()}. Fell in battle in year ${W.y}, and was bound before it was cold.` };
   return null;
 };
 

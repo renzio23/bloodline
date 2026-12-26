@@ -63,7 +63,7 @@ ev({ id: "dv_ask", valid: s => !!byKey(s, dec(arg(s))) && !!ASK[arg(s, 1)], titl
         go(s2) { s2.gold -= cost; let extra = "";
           if (k === "haunt") { s2.hero.mana -= 10; if (chance(s2, 0.15)) extra = ` A shepherd saw something on the hill. ${gain(s2, { suspicion: 4 })}.`; }
           if (k === "name" && chance(s2, 0.25)) extra = ` An old woman at the low table drops her cup. ${gain(s2, { suspicion: 3 })}.`;
-          chron(s2, `Did ${u.name} a kindness, though ${u.name} is dead.`);
+          chron(s2, `Did a kindness for ${u.name}, who has been dead a while.`);
           return `${k === "grave" ? "The stone goes up on an empty grave." : k === "haunt" ? `You stand with ${first(u.name)} for an hour, in the dark, on the old ground. Neither of you says anything.` : k === "name" ? "You say the name. The hall drinks to someone they don't know." : "The sword comes back wrapped in sacking. It goes down into the Hollow that night, and doesn't come up again without its owner."} ${favour(s2, u, 12)}${extra}`; } },
       { t: "No", go(s2) { return `${u.name} doesn't ask again. ${favour(s2, u, -8)}`; } }]; } });
 

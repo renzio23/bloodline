@@ -323,7 +323,7 @@ BL.callBanners = callBanners;
 BL.warTargets = function (s) {
   const mine = BL.mineAll(s), provs = new Set(mine.length ? [] : [BL.start(s).prov]);
   for (const id of mine) { const p = HD(id).prov; provs.add(p); for (const q of C.PROVINCES[p].adj) provs.add(q); }
-  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && (provs.has(HD(id).prov) || (!mine.length && s.seals?.exile?.id===id && !BL.isFallen(s,id))) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
+  return Object.keys(s.realm.hold).filter(id => { const l = s.realm.hold[id].liege; return l !== "you" && !(BL.isFallen && BL.isFallen(s, id)) && (provs.has(HD(id).prov) || (!mine.length && s.seals?.exile?.id===id)) && !(BL.crownHouse(s, l) && s.title < 5 && !(s.crown && s.crown.vacant)) && !(s.realm.houses[l].truce > s.turn); });
 };
 BL.defenders = function (s, id) {
   const r = s.realm.hold[id], H = HD(id), house = C.HOUSES[r.liege];

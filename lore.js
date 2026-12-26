@@ -35,6 +35,7 @@ function initLore(s) {
     W.fam = [head, person(s, k, "spouse", age - ri(s, 0, 8), hs === "f" ? "m" : "f"), person(s, k, "heir", ri(s, 12, age - 18)), person(s, k, "child", ri(s, 6, 16))];
     head.id=1; W.kinSeq=1;
     for(const child of W.fam.slice(2)){child.id=++W.kinSeq;child.parent=head.id}
+    { const sp = W.fam[1], kid = Math.min(W.fam[2].born, W.fam[3].born); if (sp.born > kid - 18) sp.born = kid - 18; }   // v7.11.0: a mother at 13 (Emmeline Garrow). New lives only: nobody you know gets older
     W.fam[2].die = Math.max(W.fam[2].die, age + 10); W.hist = W.hist || [];
     if (k !== "caddoc") {
       W.fam[2].role="child";

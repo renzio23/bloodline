@@ -113,7 +113,7 @@ function watchPick(s) {
 function councilCard(s) {
   const K = s.court; if (!K) return "";
   const seats = BL.seatsFor(s); if (!seats.length) return "";
-  const log = K.log.slice(0, 5);
+  const log = [...new Set(K.log)].slice(0, 5);
   return `<div class="card"><h2>Your council <span class="pill">${seats.filter(k => K.seats[k]).length}/${seats.length}</span> ${ibtn("i-council")}</h2>${itxt("i-council", `Tap a seat to see who's in it. <span style="color:#74c487">●</span> loyal <span style="color:#d8ac3c">●</span> wary <span style="color:#ea6767">●</span> unhappy <span style="color:#9b8cf2">●</span> knows your secret. They cost ${fmt(BL.councilWages(s))} gold a season.`)}${councilTable(s)}${log.length ? fold("coulog", "What your council did lately", log.map(t => `<p class="small" style="margin:3px 0">${esc(t)}</p>`).join("")) : ""}</div>`;
 }
 function wallCard(s) {
@@ -531,8 +531,8 @@ function fireCard(s) {
   const r = BL.fireRank(s); if (r < 0) return "";
   const h = s.hero, raw = C.FIRE_XP.filter(x => h.fire >= x).length - 1, next = C.FIRE_XP[raw + 1];
   return `<div class="card" style="border-color:#8a4a1f"><h2>Fire <span class="pill" style="background:#5a2a10;color:#ffcf9a">${R[r]}</span></h2>
-    <div class="barrow"><span>${next ? `To ${R[raw + 1]}` : "Mastered (for now)"}</span><b>${next ? `${fmt(h.fire - C.FIRE_XP[raw])} / ${fmt(next - C.FIRE_XP[raw])}` : fmt(h.fire)}</b></div>${bar(h.fire - C.FIRE_XP[raw], next ? next - C.FIRE_XP[raw] : 1, "#d9772b")}
-    ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Ready for ${R[raw]} rank, but your arcana only allows ${R[r]}.</p>` : ""}
+    <div class="barrow"><span>${raw > r ? `To ${R[r + 1]}` : next ? `To ${R[raw + 1]}` : "Mastered (for now)"}</span><b>${raw > r ? "Practised enough" : next ? `${fmt(h.fire - C.FIRE_XP[raw])} / ${fmt(next - C.FIRE_XP[raw])}` : fmt(h.fire)}</b></div>${raw > r ? bar(1, 1, "#d9772b") : bar(h.fire - C.FIRE_XP[raw], next ? next - C.FIRE_XP[raw] : 1, "#d9772b")}
+    ${raw > r ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Your arcana only allows ${R[r]}.</p>` : ""}
     ${fold("firepowers", "Spells", C.FIRE.map((m, i) => `<p class="small" style="margin:4px 0;${i > r ? "opacity:.45" : ""}"><b>${m.rank} ${esc(m.name)}</b>${i <= r && BL.mast && BL.mast(s, "fire", i) ? ` <span class="pill good">mastered +${BL.mast(s, "fire", i)}</span>` : ""} <span class="muted">${BL.fireCost ? BL.fireCost(s, i) : m.mana} mana. ${esc(m.desc)}</span></p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">Every rank above a spell's own makes it stronger and cheaper. The Church burns witches. Anyone who sees you use it will talk. Practise it as a training action.</p>`)}</div>`;
 }
 function wildsCard(s) {
@@ -746,7 +746,7 @@ function sheetGift(s) {
 function sheetJewels(s) {
   const p = BL.spouse && BL.spouse(s), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!p) return `<h2>Gifts</h2>${back}`;
   const given = p.gift > s.turn - 4;
-  return `<h2>A gift for ${esc(BL.given(p.name))}</h2>${bit(() => `<p class="small muted" style="margin:0 0 8px">One gift a year. ${given ? "You gave one this year." : `Their warmth now: ${Math.round(p.bond)}${p.traits.includes("cold") ? " (cold: gifts move them less)" : ""}.`}</p>`)}
+  return `<h2>A gift for ${esc(BL.given(p.name))}</h2>${bit(() => `<p class="small muted" style="margin:0 0 8px">One gift a year. ${given ? "You gave one this year." : `${p.sex === "f" ? "Her" : p.sex === "m" ? "His" : "Their"} warmth now: ${Math.round(p.bond)}${p.traits.includes("cold") ? " (cold: gifts move them less)" : ""}.`}</p>`)}
     ${C.JEWELS.map(J => { const e = BL.jewelEffect(s,J); return bit(() => `<button class="btn" data-a="sgift" data-k="${J.k}" ${given || s.gold < J.cost ? "disabled" : ""}><b>${esc(J.name)} · ${fmt(J.cost)} gold</b><span>${esc(J.d)} Warmth ${Math.round(p.bond)} → ${Math.round(e.bond)}${e.house ? `, House ${esc(C.HOUSES[p.house].name)} +${Math.round(e.house)}` : ""}${J.renown ? `, renown +${J.renown}` : ""}.</span></button>`); }).join("")}${back}`;
 }
 function yardLesson(s,w) {
@@ -835,8 +835,8 @@ function sheetWall(s) {
   const common = (() => { const w0 = K.wallC[0], why = w0 && BL.wallWilling ? BL.wallWilling(s, w0) : ""; return why && /^(Every seat|The arms)/.test(why) ? `<p class="small" style="margin:0 0 6px;color:var(--warn)">${esc(why)}</p>` : ""; })();   // v3.0.5
   return `<h2>The Pillars ${ibtn("i-wallc")}</h2>${itxt("i-wallc", "Sword B or better. Conscience and flaws stay hidden until you look into them (not for your own people you've served with). A zealot or greedy guard who learns what you are is a danger, until they're a sworn brother. Swearing one costs 100 gold of arms, and they must be willing: as many as you've seats for. Whoever has said yes to you waits here until you seat them or send them away; the wanderers change each spring.")}${common}
   ${ptabs("wall", [   // v1.8.34: the four sections are pages now
-    ["own", "Your people", cards(own) + (notYet || "") + (!own.length && !notYet ? `<p class="tiny dim" style="margin:0">Captains, lieutenants and veterans of yours join here once they reach B with the sword.</p>` : "") || `<p class="tiny dim">None yet.</p>`, own.length],
-    ["kin", "Lords' children", (kin.length || M.lordH) ? cards(kin) + M.lordH : "", kin.length],
+    ["own", "Yours", cards(own) + (notYet || "") + (!own.length && !notYet ? `<p class="tiny dim" style="margin:0">Captains, lieutenants and veterans of yours join here once they reach B with the sword.</p>` : "") || `<p class="tiny dim">None yet.</p>`, own.length],
+    ["kin", "Lords' kin", (kin.length || M.lordH) ? cards(kin) + M.lordH : "", kin.length],
     ["leg", "Legends", (leg.length || M.legH) ? cards(leg) + M.legH : "", leg.length + M.listed],
     ["wand", "Wanderers", cards(wand) || `<p class="tiny dim" style="margin:0">None this year.</p>`, wand.length]], { always: true })}${close}`;
 }
@@ -860,7 +860,7 @@ function wallMore(s) {
   const legH = (royal || crown.length ? group("King’s Crownguard", crown.length + " legend" + (crown.length === 1 ? "" : "s"),
     (crown.length ? crown.map(l => row(l, s.kc && s.kc.lc === l.id ? "Lord Commander" : "White cloak")).join("") : '<p class="small muted">No legend wears the white cloak.</p>') +
     (guards.length ? fold("otherCloaks", `<b class="small">Other guards (${guards.length})</b>`, guards.map(w => bit(() => `<p class="small">${esc(w.name)} · ${w.lc ? "Lord Commander · " : ""}Sword ${C.RANKS[w.sword]}</p>`)).join("")) : "")) : "") +
-    (legs.length ? bit(() => `<p class="small muted">${full ? "Free a seat before asking a knight to join." : "Ask a free knight directly or seek a house’s leave. You can also challenge them to a duel."}</p>`) +
+    (legs.length ? bit(() => `<p class="small muted">${full ? BL.wallSeats(s) ? "Free a seat before asking a knight to join." : "They serve a lord. Win land of your own first." : "Ask a free knight directly or seek a house’s leave. You can also challenge them to a duel."}</p>`) +
     group("Free-roaming", free.length, free.map(ask).join("") || '<p class="small muted">No legends roam freely.</p>') +
     (sworn.length ? group("House service", sworn.length, sworn.map(ask).join("")) : "") : "");
   return { lordH, legH, listed: legs.length + crown.length };
