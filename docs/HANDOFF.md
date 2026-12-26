@@ -7,7 +7,7 @@ Renzio saw "best 55%" and didn't know his death knights could go, or why a shado
 - **The dead are the better killers:** a shadow 41 to 51% against a great house's grown heir by necromancy, a fallen legend 43, an old death knight 37, a fresh one 25 (they were 12 to 27, 28, 23 and 13). Living people as before.
 - **It costs more afterwards:** suspicion, blessed doors for eight years, the house's opinion, and being looked at first once people already suspect you.
 - **The list** says who can go, quietly or loudly, and warns before somebody loud.
-- **NUMBERS**
+- **Long lives** (80 each way, the same seeds, a bot that kills its way up): 127 seats from 226 claims (56%), against 111 from 207 (54%) on 7.10.0. Deaths 447 against 362, accused 271 against 248. Raising suspicion, accusations and blessed doors alone didn't hold it (57 to 58%): a rich lord pays them off. Mana did.
 - **Mended:** two of a name in one house, "Trying for children" with nobody there, a crash when a lord behind a demand had died.
 
 ## v7.10.0 • A claim by blood (live 26 Dec 2026, `7ba5378`)
