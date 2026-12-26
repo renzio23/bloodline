@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v7.9.1 • Graves, health and the old smiths (built 26 Dec 2026)
+## v7.9.1 • Graves, health and the old smiths (released 26 Dec 2026, `a33279c`)
 Renzio killed the Basilisk one rank short of raising it, and it was gone for good. Now nothing rare is.
 - **Graves:** a beast you didn't raise waits where it fell, in old saves too; so do the greatest of your own dead, a spouse, and sovereigns you were short for. No second trophy, gold or renown. Lives without the dark arts see none of it.
 - **The first smith:** on the forge page once the burnt ring is found, with what you still need. He and a Halloran make master plate; star steel is his alone.
