@@ -25,7 +25,7 @@ const SH = s => s.shadow || (s.shadow = { mode: "command", sent: 0, lost: 0 });
 const isSh = ref => String(ref || "").startsWith("sh:");
 const busy = (s, i) => !!(s.intr && s.intr.missions.some(m => m.ref === "sh:" + i));
 BL.shadowsFree = s => { const out = []; for (let i = 1; i <= BL.shadowCount(s); i++) if (!busy(s, i)) out.push(i); return out; };
-BL.shadowMana = (s, type, key) => type === "assassinate" ? (key === "king" ? 40 : key === "heir" ? 32 : 25) : C.SHADOW_MANA[type] || 10;
+BL.shadowMana = (s, type, key) => type === "assassinate" ? (key === "king" ? 50 : key === "heir" || String(key).startsWith("k:") ? 40 : 25) : C.SHADOW_MANA[type] || 10;
 const holy = key => key === "church";
 BL.shadowMode = s => SH(s).mode;
 BL.setShadowMode = function (s, mode) { if (!["command", "free"].includes(mode)) return ""; SH(s).mode = mode;
