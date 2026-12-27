@@ -325,7 +325,8 @@ function resolveMission(s, m) {
         if (m.ref.startsWith("ag:")) { ilog(s, t); return say(s, t); } break;
       case "turn": { const r = R.hold[v]; if (r && r.lord && r.liege !== "you") { const old = r.liege; r.liege = "you"; r.lord.op = 45; R.houses[old].op -= 15; chron(s, `${r.lord.name} of ${hm(v)} swore to you, quietly.`, true); BL.news(s, `${r.lord.name} abandons House ${HN(old)}.`); BL.checkHighLord(s); I.wary[old] = (I.wary[old] || 0) + 0.12; t = `${nm} did it: ${r.lord.name} of ${hm(v)} is sworn to you now. House ${HN(old)} doesn't know how.`; } else t = `${nm} came back: the lord had already changed sides.`; break; }
       case "steal": if (!s.books.includes(v)) s.books.push(v); s.market.books = s.market.books.filter(b => b !== v); t = `${nm} came back with a copy of ${C.BOOKS[v].name}. Study it to learn the tactic.`; break;
-      case "assassinate": t = m.key.startsWith("k:") ? BL.claimKill(s, m.key, nm, m) : kill(s, m.key, nm, false); break;   // v7.10.0: k: somebody on a great house's own tree (claim.js)
+      case "assassinate": { const cw = BL.coldNight && BL.coldNight(s, m, nm); if (cw) { back(s, m); ilog(s, cw); return say(s, cw); } }   // v8.0.0: done, and nobody knows it yet (coldlord.js)
+        t = m.key.startsWith("k:") ? BL.claimKill(s, m.key, nm, m) : kill(s, m.key, nm, false); break;   // v7.10.0: k: somebody on a great house's own tree (claim.js)
       default: t = BL.missionEffect ? BL.missionEffect(s, m, h, nm) : ""; break;
     }
     if (BL.missionAfter) t = BL.missionAfter(s, m, h, t, "ok");   // v1.8.22: a Pillar's work is never quiet
@@ -347,7 +348,7 @@ function resolveMission(s, m) {
   }
   back(s, m); ilog(s, t); say(s, t);
 }
-BL.resolveMission = resolveMission;
+BL.resolveMission = resolveMission; BL.killNow = (s, key, nm) => kill(s, key, nm, false);
 function kill(s, key, nm, mind) {
   const R = s.realm, K = s.crown;
   if (key === "heir") { K.heirDead = 1; const old = K.heir; K.heir = "no heir of the body";
@@ -356,7 +357,7 @@ function kill(s, key, nm, mind) {
     return `${old} took ill at supper and was dead by morning. The court says fever.${BL.royalMatch(s) ? ` Through ${BL.spouse(s).name}, the line of Caddoc runs to you now.` : ""}`; }
   if (key === "king") { K.king.dies = s.turn + 1; return `${nm} did it. ${K.king.name} won't see another season, and his physicians will call it the cough.`; }
   const id = key.slice(2), r = R.hold[id]; if (!r || !r.lord) return `${nm} found the hall empty.`;
-  const old = r.lord.name, mine = r.liege === "you";
+  const old = r.lord.name, mine = r.liege === "you"; if (BL.bodyLies && nm) BL.bodyLies(s, { k: "lord", n: old, sex: r.lord.sex, h: C.HOUSES[r.liege] ? r.liege : null, hold: id, age: r.lord.born != null ? BL.ageNow(s, r.lord.born) : null, by: "you" });   // v8.0.0
   const heir = { name: BL.unlike(s, `${r.lord.sex === "f" ? "Lord" : "Lady"} ${pick(s, C.NAMES[r.lord.sex === "f" ? "m" : "f"])} ${r.lord.house}`, r.lord.sex === "f" ? "m" : "f"), sex: r.lord.sex === "f" ? "m" : "f", traits: chance(s, 0.5) ? [pick(s, Object.keys(C.LORD_TRAITS))] : [], gen: ri(s, 1, 4), op: mine ? 50 : ri(s, 20, 40), opL: ri(s, 30, 55), house: r.lord.house, banner: r.lord.banner };
   if (r.lord.head) heir.head = r.lord.head; if (r.lord.kneeled) heir.kneeled = r.lord.kneeled;
   r.lord = heir;

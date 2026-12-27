@@ -205,8 +205,8 @@ function seasonCard(s) {
   return h + `</div>`;   // v2.7.0: Next season is pinned above the tabs (nextDock in ui.js)
 }
 // v2.6.2 (Renzio): the threats you killed lie in graves you can come back to and raise. v7.9.1: so do great beasts, and the greatest of your own (graves.js)
-const graveBtn = g => `<button class="btn hollow grave" data-a="grave" data-id="${esc(g.ref)}"><b>${esc(g.name)}</b><span>${g.where ? `${esc(cap1(g.where))} · ` : ""}${esc(g.need || (g.cost ? `Ready · ${g.cost}` : "Ready"))}</span></button>`;
-const graves = s => { const G = BL.gravesOf(s); if (!G.length) return ""; const n = G.filter(g => !g.need).length, L = G.slice().sort((a, b) => !!a.need - !!b.need).map(graveBtn).join("");
+const graveBtn = g => `<button class="btn hollow grave" data-a="grave" data-id="${esc(g.ref)}"><b>${esc(g.name)}</b><span>${g.where ? `${esc(cap1(g.where))} · ` : ""}${esc(g.need || (g.ask ? `Question · ${g.cost}` : g.cost ? `Ready · ${g.cost}` : "Ready"))}</span></button>`;
+const graves = s => { const G = BL.gravesOf(s).concat(BL.bodiesOf ? BL.bodiesOf(s) : []); if (!G.length) return ""; const n = G.filter(g => !g.need).length, L = G.slice().sort((a, b) => !!a.need - !!b.need).map(graveBtn).join("");
   return G.length < 3 ? `<h3 class="sub" style="margin-top:12px">Graves</h3>${L}` : fold("graves", `<b>Graves</b> <span class="pill${n ? " good" : ""}">${n ? `${n} of ${G.length} ready` : G.length}</span>`, L); };
 /* v1.6.8 (Renzio's pick): the Unburied, with a job of their own each season, and your own trips down */
 function deadSection(s, mine, tile, detail) {

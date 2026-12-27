@@ -254,9 +254,9 @@ B.riseHope = function (s, id, o) {
 const fool = s => chance(s, C.HOPE.fool);
 // somebody big enough to hide behind, near enough to be some use, and with no reason to say no
 const behind = (s, id) => { const n = hold(s, id).levy || 0, you = B.atHand(s); return Object.keys(C.HOUSES).filter(h => { const w = W(s, h); return w && B.houseStand(s, h) === "free" && !w.war && !(w.truce > s.turn) && w.op < 25 && s.realm.liege !== h && !B.isAlly(s, h) && !B.bound(s, h) && nearH(s, h, id) && B.houseStrength(s, h) >= Math.max(n * 4, you * 0.2); }).sort((a, b) => W(s, a).op - W(s, b).op)[0] || null; };
-// what he does instead. The scene is brought to you once; after that he sits
+// what he does instead. The scene is brought to you once; after that he sits (v8.0.0: and doesn't shut a gate that's shut already, which kept it shut for years)
 B.smartMove = function (s, id) {
-  const z = Z(s), L = lordAt(s, id); if (!L || B.quiet(s, L) || s.dyn && s.dyn.wards.some(w => w.from === id) || s.turn - (L.dare == null ? -99 : L.dare) < C.HOPE.again || s.turn - (z.dt == null ? -99 : z.dt) < C.HOPE.gap || q(s, "pl_") || s.siege && s.siege.target === id) return false; L.dare = z.dt = s.turn;
+  const z = Z(s), L = lordAt(s, id); if (!L || hold(s, id).shut != null || B.quiet(s, L) || s.dyn && s.dyn.wards.some(w => w.from === id) || s.turn - (L.dare == null ? -99 : L.dare) < C.HOPE.again || s.turn - (z.dt == null ? -99 : z.dt) < C.HOPE.gap || q(s, "pl_") || s.siege && s.siege.target === id) return false; L.dare = z.dt = s.turn;
   const h = !L.head && !L.kneeled && behind(s, id); if (h && chance(s, 0.6)) s.queue.push(`pl_behind:${id}:${h}`); else { hold(s, id).shut = s.turn; L.op = Math.min(L.op == null ? 50 : L.op, 18); s.queue.push(`pl_gates:${id}`); } return true;
 };
 // what a lord who's had enough of you does about it, when nothing has a hold on him (realm.js asks)

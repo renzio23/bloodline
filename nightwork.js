@@ -17,7 +17,7 @@ B.nightWork = function (s, id, chosen) {
   const K = Object.keys(C.TONIGHT).filter(k => can(s, k, id)), on = (chosen || []).filter(k => K.includes(k)), out = {}; for (const k of on) { const w = pick(k); if (w) { gone.add(w.ref); out[k] = { ...w, on: 1 }; } } for (const k of K) if (!out[k]) { const w = pick(k); if (w) out[k] = w; } return K.map(k => out[k]).filter(Boolean); };
 B.goTonight = function (s, id, chosen) {
   if (NOW !== id) return tonight(id, () => B.goTonight(s, id, chosen)); const did = []; for (const w of B.nightWork(s, id, chosen).filter(w => w.on)) { const I = s.intr, k = key(s, w.k, id), old = s.realm.hold[id].lord, n = I.missions.length, r = B.sendMission(s, w.k, w.ref, k), m = I.missions[n]; if (!m) { if (r) X.say(s, r); continue; }
-    I.missions.splice(n, 1); const ok0 = (I.st.ok || {})[w.k] || 0; B.resolveMission(s, m); did.push({ k: w.k, who: w.who, ok: ((I.st.ok || {})[w.k] || 0) > ok0 ? 1 : 0, ...(w.k === "assassinate" && old ? { n: old.name } : {}) }); }
+    I.missions.splice(n, 1); m.tonight = 1; const ok0 = (I.st.ok || {})[w.k] || 0; B.resolveMission(s, m); did.push({ k: w.k, who: w.who, ok: ((I.st.ok || {})[w.k] || 0) > ok0 ? 1 : 0, ...(w.k === "assassinate" && old ? { n: old.name } : {}) }); }
   return did; };
 const SHOW = { scout: "eyes", sabotage: "burn", assassinate: "knife" };
 B.showTonight = function (s, did) { const b = s.pending, L = (did || []).filter(d => d.ok); if (!L.length || !b || b.type !== "battle") return; for (const d of L) { (b.arts = b.arts || []).push({ k: SHOW[d.k], r: 1, who: d.who });

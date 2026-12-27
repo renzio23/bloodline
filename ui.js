@@ -1569,6 +1569,8 @@ function handle(a, d, el) {
     case "hallcustom": deedRes("The custom of the hall", () => BL.hallCustom(s, d.id, d.k)); return;
     case "askaid": deedRes("The aid", () => BL.askAid(s, d.id)); SFX.coin(); return;
     case "stone": deedRes("A gift in stone", () => BL.raiseStone(s, d.id)); return;
+    case "coldrest": deedRes("Let go", () => BL.coldRest(s)); return;   // v8.0.0
+    case "coldover": deedRes("He kneels", () => BL.coldOver(s)); SFX.horn(); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;
     case "debtopen": V.debtBack = d.id && V.sheet !== "debts" && V.sheet !== "debt" ? ["win", "keep"].includes(V.sheet) ? V.sheet : null : null; V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;
     case "debtask": V.debtBack = ["win", "keep"].includes(V.sheet) ? V.sheet : null; V.debtKey = d.k; V.debtId = null; V.sheet = "debt"; rerender(); $("#sheet").scrollTop = 0; return;

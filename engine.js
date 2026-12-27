@@ -1371,6 +1371,7 @@ function sideStrength(s, b, side, who) {
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
   if (who === "you" && b.gloam && (b.arrows || (s.sf && s.sf.arrows > 0 && (s.sf.arrows--, b.arrows = 1)))) st *= 1.3;   // v1.1.2: a quiver of starfall arrows against the Gloam
   if (who === "you" && b.summoned) st += b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
+  if (b.aro && BL.arisePow) { if (who === "you") st += BL.arisePow(s, b); else st *= 1 - 0.15 * Math.min(1, b.aro.n / Math.max(1, 0.05 * sumMen(b.them))); }   // v8.0.0: the fallen got up, and they're behind them (risen.js)
   if (who === "you" && b.perks) st *= 1 + 0.05 * (b.perks.bold || 0) + 0.03 * (b.perks.proud || 0);   // v1.4: the commanders' traits
   if (who === "you" && b.champPow) st += b.champPow;   // v1.4: each commander on the field fights as a champion
   return st;
@@ -1493,6 +1494,7 @@ function endBattle(s, b, res, pursue) {
   { const side = res === "won" ? b.you : res === "lost" ? b.them : null; b.chase = !side ? 0 : shareOf(side, "cav") > 0 ? { by: "horse" } : pursue || (b.summoned && b.hRole && b.hRole.ghShare > 0 && res === "won") ? { by: "foot" } : 0; }
   finishBattle(s, b);
 }
+BL._finishBattle = finishBattle;
 function finishBattle(s, b) {
   const dT = Math.max(0, b.start.them + (b.turnMen || 0) - sumMen(b.them)), won = b.result === "won", c = b.contract;
   if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);
@@ -1542,13 +1544,15 @@ function finishBattle(s, b) {
   }
   if (b.wHeld || b.wDied) lines.push(b.wHeld ? `${fmt(b.wHeld)} of the fallen ${b.wHeld === 1 ? "is only wounded and lies" : "are only wounded and lie"} in your healers' tents${b.wDied ? `; ${fmt(b.wDied)} more found no room and died` : ""}.` : `${fmt(b.wDied)} wounded found no room in your tents and died.`);   // v1.7.3
   // the dead walked: who saw?
-  if (b.summoned) {
+  if (b.summoned || b.aro) {
     const survivors = b.hollowHost ? 0 : won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);   // v1.6.8: nothing in the Hollow lives to talk
     const ownMen = BL.men(s);
-    const seen = b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, 0.4, 1.3) : 1;
+    const seen = b.aro ? 1.3 : b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, 0.4, 1.3) : 1;
     const g = Math.round((15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100)) * seen);
     if (b.hollowHost) lines.push("Nothing living saw."); else if (!survivors && !sumMen(b.you)) lines.push("Nobody living got away to say what they saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
     if (!b.hollowHost && s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
+    if (b.aro) { lines.push("At sunset the fallen lay down again, each where he fell."); chron(s, `Said one word at ${C.PLACES[b.place].name}, and the fallen stood up.`, true); }
+    if (b.summoned) {
     const sel = b.summonSel || { skeleton: s.hollow.skeleton, ghoul: s.hollow.ghoul, deathknight: s.hollow.deathknight, creatures: s.hollow.creatures.map((c, i) => i) };
     // v1.5: skeletons took the blows and lose most; knights rarely fall; a Bound Blade at their head keeps more standing
     const keep = 1 - ((b.hRole && b.hRole.keep) || 0), LOSS = { skeleton: won ? 0.12 : 0.3, ghoul: won ? 0.07 : 0.25, deathknight: won ? 0.03 : 0.15 };
@@ -1557,6 +1561,7 @@ function finishBattle(s, b) {
     BL.syncDK(s);
     if (!won && sel.creatures.length && chance(s, 0.2)) { const i = pick(s, sel.creatures), lost = s.hollow.creatures[i]; if (lost) { s.hollow.creatures.splice(i, 1); lines.push(`${lost.name} was destroyed.`); } }
     if (!b.hollowHost) chron(s, `Loosed the dead at ${C.PLACES[b.place].name}.`, true);
+    }
   }
   b.summary = lines.join(" ");
   say(s, b.summary);
