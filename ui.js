@@ -1133,7 +1133,7 @@ function handle(a, d, el) {
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
-    case "sheet": if(d.s==="seal"){ V.sealShelf=d.shelf;V.sealSubject=d.subject; } V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
+    case "sheet": if (d.s === "hollow") V.trick = null; if(d.s==="seal"){ V.sealShelf=d.shelf;V.sealSubject=d.subject; } V.sheet = d.s; if (d.s === "found") { V.banner = null; V.found = { name: "" }; } if (d.s === "saves") refreshMeta().then(() => rerender()); rerender(); return;
     case "ledgeropen": V.sheet = "season"; rerender(); return;
     case "moment": { const m = momentHere(s); if (m) BL.momentShown(s, m); SFX.click(); changed({ keep: true }); return; }
     case "yearopen": V.yearBack = V.sheet === "season" ? 1 : 0; V.sheet = "year"; rerender(); return;   // v7.0.0: it waits in the season report until spring is over; it used to stop the game
@@ -1164,7 +1164,8 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": if (V.sheet === "dead" && V.ask) { V.ask = null; rerender(); $("#sheet").scrollTop = 0; return; }
+    case "close": if (V.sheet === "hollow" && V.trick) { V.trick = null; rerender(); return; }
+      if (V.sheet === "dead" && V.ask) { V.ask = null; rerender(); $("#sheet").scrollTop = 0; return; }
       for (const [a, b] of [["dead", "deadBack"], ["bond", "bondBack"], ["swords", "swBack"], ["win", "winBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"], ["claimkin", "kinBack"], ["landfor", "landBack"], ["grant", "grantBack"], ["arrange", "arrBack"], ["claim", "claimBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
       if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
@@ -1374,6 +1375,8 @@ function handle(a, d, el) {
     case "dead": V.dead = d.k; V.ask = null; if (V.sheet !== "dead") V.deadBack = V.sheet === "arise" ? null : V.sheet || null; V.sheet = "dead"; rerender(); $("#sheet").scrollTop = 0; return;   // v8.2.0: somebody in the Hollow
     case "deadask": V.ask = d.i == null ? null : { i: +d.i, q: d.q || null, n: +d.n || 0 }; rerender(true); $("#sheet").scrollTop = 0; return;
     case "deadnear": { const r = BL.setNear(s, d.k, d.on === "1"); if (r) toast(r); changed({ keep: true }); return; }
+    case "trick": { const r = BL.trick(s, d.k); if (!r) return; V.trick = { k: d.k, t: r }; changed({ keep: true }); $("#sheet").scrollTop = 0; return; }   // v8.2.0: for nothing
+    case "below": { const w = BL.belowGo(s, d.k); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "firstask": { const w = BL.firstAsk(s); if (w) toast(w); else V.sheet = null; changed(); return; }   // v8.2.0
     case "evening": { const w = BL.eveningGo(s, d.k); if (w) toast(w); else V.sheet = null; changed(); return; }   // v6.0.0
     case "caller": { const w = BL.seeCaller(s, d.q); if (w) toast(w); else V.sheet = null; changed(); return; }

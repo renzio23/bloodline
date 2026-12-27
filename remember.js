@@ -18,7 +18,7 @@ B.deadSince = (s, u) => { if (u.f) return s.first.at; const p = pageOf(s, u), t 
 
 /* ================= who can be asked about ================= */
 B.pastRulers = s => (s.dyn && s.dyn.rulers || []).map((r, i, L) => ({ i, name: r.name, sex: r.sex, from: r.from || 0, to: r.to != null ? r.to : s.turn, now: i === L.length - 1, r })).reverse();
-const REL = (s, r) => { const n = (s.dyn.rulers.length - 1) - r.i; return r.now ? "you" : n === 1 ? "before you" : `${n} before you`; };
+const REL = (s, r) => { const n = (s.dyn.rulers.length - 1) - r.i; return r.now ? "you" : n === 1 ? "before you" : `${n < 13 ? num(n) : n} before you`; };
 B.rulerRel = REL;
 
 /* ================= what the Chronicle has ================= */
