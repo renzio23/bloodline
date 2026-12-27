@@ -28,7 +28,7 @@ function gold(s, h) {
   if (hurt >= 8) why.push([hurt, Z0(s).h[h] && z.kn && z.kn.gold ? "He knows somebody's been at his money" : "He's been unlucky with money"]); if (F.length || war(s, h)) why.push([9 * (F.length + (war(s, h) ? 1 : 0)), `There's a war to pay for${F.length ? `, with House ${HN(F[0])}` : ""}`]); if (k.length) why.push([7 * k.length, `${cap(hm(k[k.length - 1].id))} doesn't pay him any more`]);
   const owes = B.houseStories && B.houseStories(s).find(t => t.k === "owe" && t.b === h); if (owes) why.push([15, `House ${HN(owes.a)} has sent a bill`]);
   const n = avg + clamp((L.length - 4) * 3, -9, 12) - why.reduce((a, x) => a + x[0], 0), g = n >= 58 ? "rich" : n >= 38 ? "steady" : n >= 20 ? "stretched" : "broke"; why.sort((a, b) => b[0] - a[0]);
-  return { k: "gold", n, w: g === "broke" ? 0 : g === "stretched" ? 1 : 2, g, say: why.length && n < 58 ? why[0][1] : n >= 58 ? "Good land, and a full barn" : avg >= 38 ? "He pays his bills at the end of the month" : "It's poor land, and always was" };
+  return { k: "gold", n, w: g === "broke" ? 0 : g === "stretched" ? 1 : 2, g, say: why.length && n < 58 ? (n >= 38 ? `${why[0][1].replace(/, with House .*/, "")}, and he's managing` : why[0][1]) : n >= 58 ? "Good land, and a full barn" : avg >= 38 ? "He pays his bills at the end of the month" : "It's poor land, and always was" };
 }
 function lords(s, h) {
   const L = lordsOf(s, h), fr = L.filter(id => hold(s, id).lord.fr), ill = L.filter(id => !hold(s, id).lord.fr && (hold(s, id).lord.opL == null ? 55 : hold(s, id).lord.opL) < 45), ok = L.length - fr.length - ill.length, r = L.length ? ok / L.length : 0, nm = id => hold(s, id).lord.name;
