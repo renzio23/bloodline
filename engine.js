@@ -1371,7 +1371,7 @@ function sideStrength(s, b, side, who) {
   if (who === "you" && s.hero.blade && !b.heroDown && side.units.some(u => u.hero)) st *= 1.06;   // v0.7.6: men fight harder beside a starfall blade
   if (who === "you" && b.gloam && (b.arrows || (s.sf && s.sf.arrows > 0 && (s.sf.arrows--, b.arrows = 1)))) st *= 1.3;   // v1.1.2: a quiver of starfall arrows against the Gloam
   if (who === "you" && b.summoned) st += b.summonPow != null ? b.summonPow : BL.hollowPower(s) * 0.85;
-  if (b.aro && BL.arisePow) { if (who === "you") st += BL.arisePow(s, b); else st *= 0.85; }   // v8.0.0: the fallen got up, and they're behind them (risen.js)
+  if (b.aro && BL.arisePow) { if (who === "you") st += BL.arisePow(s, b); else st *= 1 - 0.15 * Math.min(1, b.aro.n / Math.max(1, 0.05 * sumMen(b.them))); }   // v8.0.0: the fallen got up, and they're behind them (risen.js)
   if (who === "you" && b.perks) st *= 1 + 0.05 * (b.perks.bold || 0) + 0.03 * (b.perks.proud || 0);   // v1.4: the commanders' traits
   if (who === "you" && b.champPow) st += b.champPow;   // v1.4: each commander on the field fights as a champion
   return st;
@@ -1494,6 +1494,7 @@ function endBattle(s, b, res, pursue) {
   { const side = res === "won" ? b.you : res === "lost" ? b.them : null; b.chase = !side ? 0 : shareOf(side, "cav") > 0 ? { by: "horse" } : pursue || (b.summoned && b.hRole && b.hRole.ghShare > 0 && res === "won") ? { by: "foot" } : 0; }
   finishBattle(s, b);
 }
+BL._finishBattle = finishBattle;
 function finishBattle(s, b) {
   const dT = Math.max(0, b.start.them + (b.turnMen || 0) - sumMen(b.them)), won = b.result === "won", c = b.contract;
   if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);

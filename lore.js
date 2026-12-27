@@ -142,7 +142,7 @@ function familySeason(s) {
     fillHead(s, k);
     // a new child now and then for a head young enough
     const head = F.find(p => p.role === "head" && !p.dead), kin = !!(BL.claimIn && BL.claimIn(s, k));
-    if (head && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addKin(s, k, head, F.some(p => !p.dead && p.role === "heir") || kin && BL.claimIn(s, k).i === 0 ? "child" : "heir", 0); if (kin && !F.some(p => !p.dead && p.role === "heir")) BL.nameKinHeir(s, k); }
+    if (head && !head.cold && ageOf(s, head) >= 16 && ageOf(s, head) < 45 && s.season === 1 && F.filter(p => !p.dead && (p.role === "child" || p.role === "heir")).length < 3 && chance(s, 0.12)) { addKin(s, k, head, F.some(p => !p.dead && p.role === "heir") || kin && BL.claimIn(s, k).i === 0 ? "child" : "heir", 0); if (kin && !F.some(p => !p.dead && p.role === "heir")) BL.nameKinHeir(s, k); }
     if (F.length > 14) W.fam = F.filter(p => !p.dead || p.ours || F.slice(-10).includes(p) && p.role==="head" ||
       p.id!=null && F.some(q=>(!q.dead||q.ours)&&q.parent===p.id));
   }

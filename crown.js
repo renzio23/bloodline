@@ -268,7 +268,7 @@ BL.backClaimant = function (s, c) {
   return `You declare for ${S.claims[c].name}. Your strength counts for them now.`;
 };
 function endSuccession(s, win) {
-  const K = s.crown, S = K.succ, c = S.claims[win], h = c.house;
+  const K = s.crown, S = K.succ, c = S.claims[win], h = c.house; if (BL.coldCrown) BL.coldCrown(s, h, c);   // v8.0.0
   BL.afterContest(s,S,win);
   K.succ = null; K.vacant = 0; K.house = h;
   if(win==="heir"&&c.king){const p=(s.realm.houses[h]?.fam||[]).find(p=>!p.dead&&BL.bareName(p.name)===BL.bareName(c.name));if(p&&h==="caddoc"){p.king=c.name;p.die=999;}}   // v7.0.1: the old king, home again

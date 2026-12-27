@@ -312,7 +312,7 @@ function riseEnds(s) {
   const K = s.crown, R = s.realm, h = K.rebel.h, side = K.rebel.side; K.rebel = null;
   const rebels = BL.houseStrength(s, h) + (side === "join" || side === "lead" ? BL.yourStrength(s) : 0), crown = BL.houseStrength(s, K.house);
   if (rebels > crown * (side === "lead" ? 0.8 : 1) && R.houses[h] && BL.houseHoldings(s, h).length) {
-    const old = K.king.name; K.house = h; K.king = { name: C.HOUSES[h].head.replace(/^(Lord|Lady) /, m => m === "Lady " ? "Queen " : "King "), dies: s.turn + ri(s, 80, 200) };
+    if (BL.coldCrown) BL.coldCrown(s, h); const old = K.king.name; K.house = h; K.king = { name: C.HOUSES[h].head.replace(/^(Lord|Lady) /, m => m === "Lady " ? "Queen " : "King "), dies: s.turn + ri(s, 80, 200) };
     for (const id of ["kingsreach", "brindle", "hollin"]) if (R.hold[id] && R.hold[id].liege !== "you") R.hold[id].liege = h;
     K.disc = 30; if (s.keye) { s.keye.v = Math.min(s.keye.v, 30); s.keye.heat = 0; s.keye.refused = 0; }
     news(s, `The rising succeeds: ${old} is cast down, and ${K.king.name} takes the throne.`); chron(s, `${old} was cast down; ${K.king.name} took the throne.`, true);

@@ -55,6 +55,7 @@ function lordDies(s, id, how) {
   const n = heirOf(s, id, L), age = BL.lordAge(s, L), mine = r.liege === "you";
   const knew = mine && BL.lordSecrets && BL.lordSecrets(s).some(e => e.hold === id);
   r.lord = n; tally(s, "deaths"); if (mine) tally(s, "yours");
+  if (BL.bodyLies) BL.bodyLies(s, { k: "lord", n: L.name, sex: L.sex, h: C.HOUSES[r.liege] ? r.liege : null, hold: id, age, by: how ? /war|battle/.test(how) ? "war" : /kill|murder/.test(how) ? "?" : null : null });   // v8.0.0
   const cause = how || (age >= 60 ? "of old age" : pick(s, ["of a fever", "in a fall from his horse", "of a winter cough", "in his sleep"]).replace("his", his(L)));
   const tone = n.op >= 55 ? `${he(n)} admires you` : n.op >= 30 ? `${he(n)} will wait and see what you're like` : `${he(n)} never liked you`;
   if (mine) {
@@ -70,7 +71,7 @@ function lordsSeason(s) {
     const r = R.hold[id], L = r.lord; if (!L || !L.name) continue;
     if (L.head) { syncHead(s, id, r, L); continue; }   // a kneeling head follows the house's own family (lore.js)
     if (HD(id).seat && C.HOUSES[r.liege]) continue;      // a great house's head at its seat: lore.js
-    ageLord(s, id, L);
+    ageLord(s, id, L); if (L.cold) continue;   // v8.0.0: he's done that already (coldlord.js)
     const a = BL.ageNow(s, L.born);
     if ((a >= L.die && chance(s, 0.07)) || chance(s, 0.0012)) lordDies(s, id);
   }

@@ -69,7 +69,7 @@ const snap = s => {
   for (const b in (s.crown && s.crown.blades) || {}) o.blade[b] = s.crown.blades[b].at; o.fell = ((s.dark && s.dark.fallen) || []).slice(); o.rep = (s.report || []).slice(); o.chr = (s.chronicle || []).length; return o;
 };
 const DEAD = /\b(died|dies|dead|fell\b|falls|killed|slain|murdered|drown|didn't come back|cut down|buried)/i;
-B.tidingsLook = snap; B.tell = put;   // v8.0.0: a page of its own for something a rule says matters
+B.tidingsLook = snap; B.tellPage = put;   // v8.0.0: a page of its own for something a rule says matters
 const two = t => { const S = String(t || "").replace(/\s*\([^)]*\)/g, "").replace(/ A seat stands empty\./, "").match(/[^.!?]+[.!?]+["']?/g) || [String(t || "")]; let o = ""; for (const x of S.slice(0, 2)) if (!o || (o + x).length < 170) o += x; return o.trim(); };
 // what's different, and how it was told. `mode`: end (a season turned), scene, fight, battle. `shown`: the words already on the page in front of you
 B.tidingsDiff = (s, a, mode, shown) => {
