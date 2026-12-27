@@ -7,7 +7,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chron, chance, cap, fmt, gain } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^The /, "the ") : "the keep", pro = p => p.sex === "f" ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" }, first = n => B.given(n), open = s => !!(s.crown && s.crown.revealed), W = (s, h) => s.realm && s.realm.houses[h];
-const list = L => L.length < 2 ? L[0] || "" : `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}`, hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h ^ h >>> 9; }, one = (b, L) => L[hash(b.n) % L.length];
+const list = L => L.length < 2 ? L[0] || "" : `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}`, hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h ^ h >>> 9) >>> 0; }, one = (b, L) => L[hash(b.n) % L.length];
 C.ASK_DEAD = { rank: 2, mana: 25, turns: 4, n: 3 };
 const Z = s => s.bodies || (s.bodies = []), art = s => !!s.origin && !(B.minor && B.minor(s));
 B.askMana = s => B.mCost ? B.mCost(s, "necro", C.ASK_DEAD.rank, C.ASK_DEAD.mana) : C.ASK_DEAD.mana;

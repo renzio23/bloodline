@@ -9,7 +9,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chron, chance, cap, fmt, gain, say } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const HN = h => C.HOUSES[h] ? C.HOUSES[h].name : h, hm = id => C.HOLDINGS[id] ? C.HOLDINGS[id].name.replace(/^The /, "the ") : "the keep", pro = p => p.sex === "f" ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" }, first = n => B.given(n);
-const nick = n => { const m = /^(Lord|Lady) (\S+)/.exec(n || ""); return m ? `${m[1]} ${m[2]}` : first(n || ""); }, open = s => !!(s.crown && s.crown.revealed), W = (s, h) => s.realm && s.realm.houses[h], hold = (s, id) => s.realm && s.realm.hold[id], rulers = s => ((s.dyn || {}).rulers || []).length, hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h ^ h >>> 9; };
+const nick = n => { const m = /^(Lord|Lady) (\S+)/.exec(n || ""); return m ? `${m[1]} ${m[2]}` : first(n || ""); }, open = s => !!(s.crown && s.crown.revealed), W = (s, h) => s.realm && s.realm.houses[h], hold = (s, id) => s.realm && s.realm.hold[id], rulers = s => ((s.dyn || {}).rulers || []).length, hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h ^ h >>> 9) >>> 0; };
 const art = s => !!s.origin && !(B.minor && B.minor(s)), famP = (s, h, u) => ((W(s, h) || {}).fam || []).find(p => p.uid === u && !p.dead) || null;
 C.COLD = { rank: 4, mana: 70, eat: 20 };
 B.coldMana = s => B.mCost ? B.mCost(s, "necro", C.COLD.rank, C.COLD.mana) : C.COLD.mana;

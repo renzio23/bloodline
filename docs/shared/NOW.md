@@ -20,7 +20,7 @@ since: 2026-12-23T10:37Z
 - **Part 4, new powers: built.** `risen.js` (arise in battle), `bodies.js` (questions for the dead), `coldlord.js` (the lord who didn't die), `underroad.js` (the crypt in a siege, the company under the road, a dead king's word). Tests of the same names.
 - **Part 5, after the secret is out: built.** `known.js`: `s.kn`, the law on the dead (`C.LAWS.dead`), `B.openly`, leagues with a named leader (war cause `dead`), who leaves, old soldiers, captains beside the dead. Test: `tests/known.js` (11).
 - **Part 6, you after death: built.** `afterdeath.js`: `ad_rise`, `ad_tell`, `ad_talk`, `s.dyn.elder.risen/told`, one last battle (`b.eld`). Test: `tests/afterdeath.js` (8).
-- **Next:** a phone test for the 8.0 pages, the numbers against 7.12.1 (wars, realm, gold over 25 years within 5%, how many become High Lord and king), each power played by hand incl. closing halfway, version bump, the full gate once with `talecheck`, the update from 7.12.1 online then offline, notes, one-file build, report. Then stop: it gets an independent check.
+- **Next:** the numbers against 7.12.1 (wars, realm, gold over 25 years within 5%, how many become High Lord and king), each power played by hand incl. closing halfway, version bump, the full gate once with `talecheck`, the update from 7.12.1 online then offline, notes, one-file build, report. Then stop: it gets an independent check.
 - Compare with 7.12.1 (`ad0c040`) on every sim (`ROOT=dir`).
 
 **7.12.1 is live, with 7.11.0 and 7.12.0.** Checked on the live site: all 154 root files match the commit; his king and an old lord's save go from 7.10.3 to 7.12.1 with the compared facts the same; both open offline. Level MEDIUM, because it changes wars, and every phone test this time.
