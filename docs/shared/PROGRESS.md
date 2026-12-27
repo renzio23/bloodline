@@ -23,6 +23,16 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 8.2.0 The First, the Hollow, and a chance at every rank (built 27 Dec 2026, waiting for Renzio)
+- [x] The First: one servant with a name, early, never doubled, never lost (`tests/first.js`)
+- [x] They remember the rulers before you, only from what's written (`tests/remember.js`)
+- [x] Five kept close; who somebody was, the night they're raised (`tests/circle.js`)
+- [x] The Hollow as a place, powers for fun, the mask handed on (`tests/idle.js`)
+- [x] A chance at each of five ranks, in all four regions; the King's choice, and who paid for it (`tests/openings.js`)
+- [x] One life you follow, and where they lie (`tests/wanted.js`); places worth finding (`tests/places.js`)
+- [x] The phone test for all of it (`tests/hollow.js`)
+- [ ] Released: only on Renzio's "push it"
+
 ## 8.1.0 Friends, lords and heirs (live 27 Dec 2026, `91c7b0a`)
 - [x] No heir out of nowhere; your place in a line always told; old saves mended only where they prove it (`tests/lines.js`)
 - [x] First Pillar chosen from the Pillars card, with its own page

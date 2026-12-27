@@ -3,6 +3,10 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (8.2.0): the chances at each rank come in order, one at a time, at least two seasons apart, and are pushed in after three seasons if the door's always busy. A life that starts as a lord, and every old save, gets only the King's choice. Rewards stay small (3 to 6 renown, 20 to 200 gold), so the climb is the climb. A new region needs only parts in `openparts.js`; `tests/openings.js` goes through every combination by itself.
+- 27 Dec 2026 (8.2.0): never a King's choice from a child on the throne or a King who's at war with you: it waits.
+- 27 Dec 2026 (8.2.0): one life followed at a time (`s.want`); a friend is at most 15 points easier to ask, under the same ceiling as before; heads of great houses can be followed too, and rise as revenants, not as fallen legends.
+- 27 Dec 2026 (8.2.0): a place people talk about takes the season's one evening, never an action.
 - 27 Dec 2026 (8.2.0): the First lives in his own place in the save (`s.first`), not in the Hollow's lists, so no battle, trim or Gloam can reach him. In an older save the chosen servant stays in the lists and `B.firstKeep` brings him home. What he's good for stays small: he's company, not a strategy.
 - 27 Dec 2026 (8.1.0, Renzio): a lesser lord doesn't swear to you while you aren't his high lord or king. Won over, he's a friend: he keeps his lord and pays him. Any new way to bring a lord round goes through `B.winOver`; ask `B.oathNow` before anything makes one swear. Conquest, claims by blood and houses that kneel are as they were, and lords who'd sworn before 8.1 stay sworn.
 - 27 Dec 2026 (8.1.0): the lord who sits in a region's own seat (Highgate) can open it, because then you are the high lord there. He needs one more lord there with you. Without this the road to High Lord was twice as long. A High Lord named by the region who doesn't hold its seat gets no friends' oaths: that house keeps its lords.

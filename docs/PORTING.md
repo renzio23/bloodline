@@ -96,6 +96,13 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | risen.js | v8.0.0: Arise in the middle of a battle (`b.aro`) |
 | bodies.js | v8.0.0: three questions for a body you can reach; only what's true in the save |
 | coldlord.js | v8.0.0: a lord killed unseen and back in his chair by morning (`s.cold`) |
+| first.js | v8.2.0: the First, one named servant from early on (`s.first`), kept through battles, tides and heirs |
+| remember.js | v8.2.0: what the named dead say about past rulers, read from the Chronicle when asked |
+| circle.js | v8.2.0: the five kept close (`s.hollow.near`), and who somebody was on the night they're raised |
+| idle.js | v8.2.0: the Hollow as a place: tonight, powers for fun, the evening below, the First's errand, the mask an heir takes up (`s.hollow.tr`, `s.night.kept`) |
+| openings.js, openparts.js | v8.2.0: a chance at each of five ranks, put together from parts (the rules, and the words by region); the King's choice and who paid (`s.opn`) |
+| wanted.js | v8.2.0: one legend or head of a house you follow, meeting them, their grave (`s.want`) |
+| places.js | v8.2.0: places people talk about, one every two or three years (`s.far`); the rumours card shows it (rumours.js) |
 | lines.js | v8.1.0: who stands ahead of your blood in a great house, births, and the page when your place changes (`s.claim.line`, `houses[h].grown`) |
 | friends.js | v8.1.0: friends before vassals, the day they swear, their lord finding out, what a friend writes, the bond's steps and its page (`lord.fr`, `houses[h].ct`, `s.frn`) |
 | underroad.js | v8.0.0: the crypt in a siege, a company buried under a road, a dead king's word |
