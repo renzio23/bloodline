@@ -93,6 +93,7 @@ function resolvePending(s, smart) {
           if (p.round === 2) c = ids.includes("pursue_feint") ? (p.known && p.tThem === "feigned" ? "hold_line" : "pursue_feint") : ids.includes("feign") ? "feign" : ids.includes("duel") && BL.swordRank(s) >= 3 ? "duel" : "reserve";
           if (p.round === 3) c = ids.includes("pursue") ? "pursue" : "press";
           if (ids.includes("summon") && p.mom < -1.5 && BL.hollowPower(s) > 50 && s.suspicion < 40) c = "summon";
+          if (ids.includes("arise") && !process.env.NOPOW && (p.mom < 0 || p.morale.you < p.morale.them) && (s.crown && s.crown.revealed || s.suspicion < 45)) c = "arise"; else if (ids.includes("laststand") && !process.env.NOPOW && p.mom < -1) c = "laststand";   // v8.0.0
           if (ids.includes("summon") && p.hollowHost && !p.summonSel) c = "summon";   // v1.6.8: free in the Hollow
         }
         BL.battleRound(s, c);
@@ -228,6 +229,13 @@ function botDark(s, smart) {
   if (BL.squires && s.squires) for (const q of BL.squires(s)) if (!q.knight) { const w = s.court && s.court.wall.length ? pickR(s.court.wall) : null; BL.assignSquire(s, q.id, w ? w.id : "you"); }
   // v0.7.0: the Unburied: a marshal, and patrols in the deep Hollow
   if (s.origin && BL.ub) { const H = BL.ub(s); BL.syncDK(s); if (!BL.marshal(s) && H.dkNames.length) BL.setMarshal(s, H.dkNames[0]); if (H.patrol < 40 && (H.skeleton || 0) > 120 && Math.random() < 0.2) BL.postPatrol(s, 30); if (!smart && Math.random() < 0.03 && H.patrol) BL.postPatrol(s, -10); }
+  if (s.origin && !process.env.NOPOW && s.realm && s.flow === "act" && !s.pending) {   // v8.0.0: bury a company, sit with a body, talk to whoever ruled before, a dead king's word
+    if (BL.bury && (s.hollow.skeleton || 0) > 150 && Math.random() < 0.06) { const id = BL.mineAll(s).find(i => !BL.buryWhy(s, i)); if (id) BL.bury(s, id); }
+    if (BL.bodiesOf && Math.random() < 0.3) { const b = pickR(BL.bodiesOf(s)); if (b) BL.openGrave(s, b.ref); }
+    if (!s.pending && BL.elderWhy && BL.lichElder(s) && !BL.elderWhy(s) && Math.random() < 0.3) BL._.openEvent(s, "ad_talk");
+    if (!s.pending && BL.wordShow && BL.wordShow(s) && !BL.wordWhy(s) && Math.random() < 0.05) BL._.openEvent(s, "kw_hall");
+    if (s.pending) resolvePending(s, smart); if (s.pending || s.dead || s.flow !== "act") return;
+  }
   if (BL.gloamActive(s) && BL.fireRank(s) >= 3 && D.fallen.length && s.hero.mana >= BL.fireCost(s, 3)) BL.pyre(s, D.fallen[0]);
 }
 function botDarkAction(s, has) {
@@ -400,6 +408,7 @@ function botRealm(s, has) {
     // v1.8.4: offer terms when they look worn down; the bot keeps its word (fall choices put the kept ones first)
     if (BL.termsOdds && S2.termT !== s.turn) { const k = BL.termsOdds(s, "hard") > 0.45 ? "hard" : "generous"; if (BL.termsOdds(s, k) > 0.35) { BL.offerTerms(s, k); if (!s.siege) return ["rest"]; } }
     if (BL.siegeMind && BL.mindRank(s) >= 1 && !(S2.kn && S2.kn.food) && s.hero.mana > 30) BL.siegeMind(s, 1);
+    if (!process.env.NOPOW && has("siege_crypt") && s.hero.mana > 60 && Math.random() < 0.5) return ["siege_crypt"];   // v8.0.0
     if (S2.food > 2 && mine > theirs * 3) return ["siege_storm"];
     if (!S2.src && S2.food > 2 && Math.random() < 0.4) return ["siege_seize"];   // v1.8.31
     if (S2.src !== "burned" && S2.food > 3 && Math.random() < 0.1) return ["siege_burn"];
