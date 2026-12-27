@@ -1569,6 +1569,10 @@ function handle(a, d, el) {
     case "hallcustom": deedRes("The custom of the hall", () => BL.hallCustom(s, d.id, d.k)); return;
     case "askaid": deedRes("The aid", () => BL.askAid(s, d.id)); SFX.coin(); return;
     case "stone": deedRes("A gift in stone", () => BL.raiseStone(s, d.id)); return;
+    case "bury": deedRes("Under the road", () => BL.bury(s, d.id)); return;
+    case "digup": toast(BL.digUp(s, d.id)); changed({ keep: true }); return;
+    case "callbur": deedRes("Under their feet", () => BL.callBuried(s, d.id)); SFX.spell(); return;
+    case "kingword": V.sheet = null; BL._.openEvent(s, "kw_hall"); SFX.spell(); changed(); return;
     case "coldrest": deedRes("Let go", () => BL.coldRest(s)); return;   // v8.0.0
     case "coldover": deedRes("He kneels", () => BL.coldOver(s)); SFX.horn(); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;

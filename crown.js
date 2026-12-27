@@ -182,7 +182,7 @@ BL.houseRises = function (s, head, why) {
 function throneSeason(s) {
   const K = s.crown, R = s.realm;
   if (s.title >= 6) return;
-  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; if (BL.teachHeads) BL.teachHeads(s); s.queue.unshift("king_dies"); }
+  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; (K.past = K.past || []).push({ n: K.king.name, h: C.HOUSES[K.house] ? K.house : null, at: s.turn }); if (BL.teachHeads) BL.teachHeads(s); s.queue.unshift("king_dies"); }
   const S = K.succ;
   if (S) {
     S.left--;
@@ -268,7 +268,7 @@ BL.backClaimant = function (s, c) {
   return `You declare for ${S.claims[c].name}. Your strength counts for them now.`;
 };
 function endSuccession(s, win) {
-  const K = s.crown, S = K.succ, c = S.claims[win], h = c.house;
+  const K = s.crown, S = K.succ, c = S.claims[win], h = c.house; if (BL.coldCrown) BL.coldCrown(s, h, c);   // v8.0.0
   BL.afterContest(s,S,win);
   K.succ = null; K.vacant = 0; K.house = h;
   if(win==="heir"&&c.king){const p=(s.realm.houses[h]?.fam||[]).find(p=>!p.dead&&BL.bareName(p.name)===BL.bareName(c.name));if(p&&h==="caddoc"){p.king=c.name;p.die=999;}}   // v7.0.1: the old king, home again
