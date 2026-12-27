@@ -32,7 +32,7 @@ C.COUNCIL_TRAITS = {
 };
 C.COUNCIL_SOURCES = ["a knight's younger brother", "a scholar from Kingsreach", "a merchant's son with a head for numbers", "a knight too old to ride", "a priest's clerk", "a widow who ran her husband's lands", "a former steward of House Talbrook", "a reformed smuggler"];
 C.CONSCIENCE = { honourable: { name: "Honourable", desc: "Keeps oaths and hates crimes." }, pragmatic: { name: "Pragmatic", desc: "Weighs what is useful." }, ruthless: { name: "Ruthless", desc: "Does what's needed and sleeps well." } };
-C.FLAWS = { none: { name: "No flaw found" }, greedy: { name: "Greedy", desc: "Can be bought." }, zealot: { name: "Zealot", desc: "The Church would hear of a witch." }, bitter: { name: "Bitter", desc: "Leaves if neglected." } };
+C.FLAWS = { none: { name: "No flaw found" }, greedy: { name: "Greedy", desc: "Can be bought." }, zealot: { name: "Zealot", desc: "The Church would hear of a witch." }, bitter: { name: "Bitter", desc: "Takes it hard if you never ask." } };
 C.WALL_TIERS = [[0, "Stranger"], [25, "Trusted"], [50, "Friend"], [80, "Sworn brother"]];
 C.WALL_SOURCES = ["champion of the Harrowgate tourney", "a younger son of House Garrow", "a knight of House Aurel", "a hedge knight with no lord", "a reformed outlaw", "a Halloran cousin from Starcrest", "a knight who once fought against you"];
 C.NIGHT_MARCH_MANA = 15; C.WRAITH_MANA = 25; C.WRAITH_SIEGE_MANA = 30;
@@ -597,7 +597,6 @@ BL.courtSeason = function (s) {
   // the Pillars
   for (const wl of K.wall.slice()) {
     wl.bond = clamp(wl.bond + 1 + (wl.flaw === "bitter" && wl.bond < 30 ? -2 : 0), 0, 100);
-    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { BL.wallLeaves(s, wl, "neglect"); say(s, `${wl.name} of the Pillars has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
   }
   if (s.title >= 6 && K.wall.length && !K.wall.some(x => x.keeper)) K.wall[0].keeper = 1;
   BL.bookSync(s);

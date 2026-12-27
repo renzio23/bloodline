@@ -56,7 +56,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (await ev(() => window.__BL_UI.S.dep.factions.length)) errors.push(`${tag}: faction not broken by the secret`);
     // council feud, red line
     await ev(() => { const s = window.__BL_UI.S; window.BL._.openEvent(s, "council_feud:spymaster:treasurer"); window.__BL_UI.render(); }); await shot("06-feud"); await tap('[data-a="choose"]'); await tap('[data-a="evcont"]');
-    await ev(() => { const s = window.__BL_UI.S, w = s.court.wall[0]; if (w) window.BL._.openEvent(s, "wall_redline:" + w.id); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S, w = s.court.wall[0]; if (w) { w.bond = 5; window.BL._.openEvent(s, "wall_redline:" + w.id); } window.__BL_UI.render(); });
     if (await has('[data-a="choose"]')) { await shot("07-redline"); await ev(() => { const s = window.__BL_UI.S, p = s.pending; window.BL.choose(s, p.choices.find(c => /Release/.test(c.t)).i); window.__BL_UI.render(); }); await tap('[data-a="evcont"]'); }
     // ledger: call a favour
     await tap('[data-a="tab"][data-t="court"]'); await P.has('text=The ledger'); await page.locator('text=The ledger').first().scrollIntoViewIfNeeded();
