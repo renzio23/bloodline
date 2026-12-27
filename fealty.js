@@ -89,7 +89,8 @@ if (_fb) BL.forgeBlade = function (s, name, from, how, kind) {
 };
 
 /* ================= Domination, earned ================= */
-BL.puppets = s => s.realm ? Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.liege === "you" && r.lord && r.lord.dominated; }) : [];
+BL.puppets = s => s.realm ? Object.keys(s.realm.hold).filter(id => { const r = s.realm.hold[id]; return r.lord && r.lord.dominated && (r.liege === "you" || quietly(r)); }) : [];
+const quietly = r => !!(r && r.lord && r.lord.fr && r.lord.fr.k === "mind" && r.lord.dominated);   // v8.1.0: yours, under somebody else's banner
 BL.domCost = s => { const b = 25 + 5 * BL.puppets(s).length; return BL.mCost ? BL.mCost(s, "mind", 3, b) : b; };   // v1.8.4: mastery makes it cheaper too
 BL.mindCost = (s, p) => p === 3 ? BL.domCost(s) : C.MIND[p] ? (BL.mCost && C.MIND[p].mana ? BL.mCost(s, "mind", p, C.MIND[p].mana) : C.MIND[p].mana) : 0;
 BL.domNeed = (s, will) => Math.max(2, (will >= 13 ? 4 : 3) - (BL.mindRank(s) >= 4 ? 1 : 0));
@@ -143,6 +144,8 @@ BL.useMind = function (s, key, power) {
     if (power === 0) { L.read = s.turn; t = `At a parley, ${L.name} smiles at you and thinks ${L.op >= 50 ? "you'd make a better liege than his own" : L.op >= 30 ? `about what you'd pay ${him(L)}` : "that you're a jumped-up sellsword"}.`.replace(/\bhis\b/g, his(L)); }
     else if (power === 1) { if (I && h && C.HOUSES[h]) I.intel[h] = s.turn + 8; t = `You walk through ${L.name}'s memories: House ${HN(h)}'s councils, its strength, its plans. You'll know how they fight for a while.`; }
     else if (power === 2) { const SG = Math.round(20 * (BL.mPow ? BL.mPow(s, "mind", 2) : 1)); L.op = clamp(L.op + SG, 0, 100); L.sugT = s.turn; t = `${L.name} rides home thinking better of you than ${he(L)} can explain. Opinion +${SG}.`; }
+    else if (BL.oathNow && !BL.oathNow(s, v)) { L.opB = L.op; L.op = 100; L.dominated = 1; L.domT = s.turn; L.domKind = "foe"; L.domFrom = h; delete L.mg; delete L.fr; BL.winOver(s, v, { op: 100, k: "mind", how: "mind" });   // v8.1.0: his lord still has his oath, and you have everything else
+      t = `${L.name} rides home from a parley and goes on exactly as before: the same lord, the same rent, the same chair by the fire. ${cap(he(L))} belongs to you now. Nobody can tell, and ${he(L)} can't either.`; }
     else { L.opB = L.op; r2.liege = "you"; L.op = 100; L.dominated = 1; L.domT = s.turn; L.domKind = "foe"; L.domFrom = h; delete L.mg; if (R.houses[h]) R.houses[h].op -= 20;
       t = `${L.name} rides home from a parley and tells ${his(L)} household they serve you now. ${hm(v)} is yours.`; chron(s, `${L.name} of ${hm(v)} swore to you, and no one knows why.`, true); BL.checkHighLord(s); }
   } else if (k === "pr") {
@@ -196,6 +199,7 @@ BL.warmPuppet = function (s, id) {
 // where a lord lands after waking with a given opinion (and whether he remembers)
 function landing(s, id, op, rem) {
   const L = s.realm.hold[id].lord, K = kindOf(L), h = L.domFrom;
+  if (quietly(s.realm.hold[id])) return rem ? { go: "tell", t: `tells House ${HN(s.realm.hold[id].liege)} everything` } : op >= 40 ? { go: "friend", t: "stays your friend" } : { go: "part", t: "owes you nothing" };
   if (K === "head" && C.HOUSES[h]) { const ids = BL.sworn(s).filter(x => s.realm.hold[x].lord.kneeled === h); return rem || op < 35 ? { go: "house", t: `House ${HN(h)} breaks its oath: ${landsLine(s, ids)}${rem ? ", and war" : ""}` } : { go: "stay", t: `House ${HN(h)} stays knelt` }; }
   if (K === "foe" && C.HOUSES[h] && !BL.houseEnded(s, h)) return rem || op < 35 ? { go: "home", t: `goes back to House ${HN(h)} with ${landsLine(s, [id])}` } : { go: "stay", t: `stays sworn (House ${HN(h)} may call him back)`.replace(/\bhim\b/, him(L)) };
   return { go: "stay", t: op >= 35 ? "stays sworn" : op >= 15 ? "stays sworn, sullen: may hold back his levies".replace(/\bhis\b/, his(L)) : "may rise against you" };
@@ -215,7 +219,9 @@ BL.wakePuppet = function (s, id, mode) {
   let t = rem ? `${L.name} wakes, and remembers: your voice in ${his(L)} head, the years that weren't ${his(L)} own.` : `${L.name} wakes as if from a long fever${mode === "gentle" ? ", and thinks all of it was " + his(L) + " own choice" : ", and doesn't quite know where the years went"}.`;
   if (mode === "gentle" && chance(s, 0.1)) t += ` ${cap(he(L))} feels the seam. ${gain(s, { suspicion: 5 })}.`;
   if (rem && mode === "let") t += ` ${gain(s, { suspicion: 8 })}.`;
-  if (where.go === "home") { r.liege = h; L.op = rem ? 5 : op; delete L.wokeFrom; if (R.houses[h]) R.houses[h].op = clamp(R.houses[h].op - (rem ? 25 : 8), -100, 100);
+  if (where.go === "friend") { L.fr = { k: "friend", t: s.turn, how: "woke" }; t += ` ${cap(he(L))} ${where.t}.`; }
+  else if (where.go === "part" || where.go === "tell") { delete L.fr; t += ` ${cap(he(L))} ${where.t}.${where.go === "tell" ? BL.courtFound(s, r.liege, id, 20) : ""}`; }
+  else if (where.go === "home") { r.liege = h; L.op = rem ? 5 : op; delete L.wokeFrom; if (R.houses[h]) R.houses[h].op = clamp(R.houses[h].op - (rem ? 25 : 8), -100, 100);
     t += ` ${cap(he(L))} ${where.t}.`; BL.news && BL.news(s, `${L.name} goes back to House ${HN(h)}.`);
     if (rem && R.houses[h] && !R.houses[h].war && !(BL.isAlly && BL.isAlly(s, h)) && chance(s, 0.5)) t += " " + BL.declareWar(s, h, 0, { k: "woke", who: L.name }); }
   else if (where.go === "house") { const ids = BL.sworn(s).filter(x => R.hold[x].lord.kneeled === h).concat(id);
@@ -240,7 +246,7 @@ BL.renewPuppet = function (s, id) {
 /* ================= releasing a puppet ================= */
 BL.releaseOk = (s, how, order) => order && BL.mindRank(s) < 3 ? "Needs the Mind at B for a last order." : how === "gentle" && BL.mindRank(s) < 2 ? "Needs the Mind at C to wake them gently." : how === "gentle" && s.hero.mana < 12 ? "Needs 12 mana." : "";
 BL.releasePuppet = function (s, id, how, order) {
-  const R = s.realm, r = R.hold[id], L = r && r.lord; if (!L || !L.dominated || r.liege !== "you") return "No one there.";
+  const R = s.realm, r = R.hold[id], L = r && r.lord; if (!L || !L.dominated || r.liege !== "you" && !quietly(r)) return "No one there.";
   const why = BL.releaseOk(s, how, order); if (why) return why;
   if (order === "ward" && s.dyn && s.dyn.wards.some(w => w.from === id)) return "You already hold one of theirs.";
   if (how === "gentle") s.hero.mana -= 12;
@@ -400,7 +406,7 @@ BL.onSucceed = function (s, lines) {
 /* ================= each season ================= */
 function feSeason(s) {
   if (!s.realm || s.dead) return; const R = s.realm, F = FE(s);
-  for (const id in R.hold) { const r = R.hold[id]; if (r.lord && r.lord.dominated && r.liege !== "you") clearDom(r.lord); }
+  for (const id in R.hold) { const r = R.hold[id]; if (r.lord && r.lord.dominated && r.liege !== "you" && !quietly(r)) clearDom(r.lord); }
   for (const id of BL.puppets(s)) { const L = R.hold[id].lord; L.op = 100;
     if (L.renewBy != null && s.turn > L.renewBy) say(s, `Nobody renewed ${L.name}'s chains. ${BL.wakePuppet(s, id, "let")}`); }
   // kin notice a head of house who isn't himself

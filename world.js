@@ -46,6 +46,7 @@ function heirOf(s, id, L) {
   if (L.service) n.service={...L.service,depth:L.service.depth+1};
   if (L.tenure) { n.tenure = { ...L.tenure }; delete n.tenure.aid; }   // v5.2.0: the terms follow the family; each lord owes the aid once
   if (L.kneeled) n.kneeled = L.kneeled;
+  if (BL.friendOn) BL.friendOn(s, id, L, n);   // v8.1.0
   if (BL.folkOn) BL.folkOn(L, n);   // v7.6.0: the family goes with the keep (chairs.js)
   return n;
 }
@@ -172,7 +173,10 @@ function risingsSeason(s) {
     if (helper) R.hold[x.men].levy = Math.round(R.hold[x.men].levy * 0.9);
     if (chance(s, p)) {
       tally(s, "won");
-      if (backed) {
+      if (backed && BL.winOver && !BL.oathNow(s, x.id)) {   // v8.1.0: he beat his lord, and has better terms from him. He knows who stood by him
+        L.opL = 20; tally(s, "toYou"); BL.winOver(s, x.id, { op: 75, how: "rising" }); say(s, `${L.name} has won ${his(L)} rising. House ${HN(x.house)} had to give ${him(L)} better terms than ${he(L)}'d asked for.${helper ? ` ${helper.name} comes home proud.` : ""}`); news(s, `House ${HN(x.house)} buys off ${L.name} of ${hm(x.id)} with new terms.`);
+        if (x.men && BL.courtFound) say(s, `${helper ? helper.name : "Your lord"} rode with ${him(L)} under your colours.${BL.courtFound(s, x.house, x.id, 8)}`);
+      } else if (backed) {
         r.liege = "you"; L.op = clamp(Math.max(L.op, 60), 0, 100); L.opL = 0; tally(s, "toYou");
         say(s, `${L.name} has won ${his(L)} rising against House ${HN(x.house)}, and swears ${hm(x.id)} to you, who stood by ${him(L)}.${helper ? ` ${helper.name} comes home proud.` : ""}`);
         chron(s, `${L.name} broke from House ${HN(x.house)} and swore ${hm(x.id)} to you.`, true); news(s, `${hm(x.id)} breaks from House ${HN(x.house)} and swears to ${BL.heroName(s)}.`);
@@ -387,16 +391,17 @@ function seatCheck(s) {
     if (R.seatsSeen.includes(p)) continue; R.seatsSeen.push(p);
     const seat = C.PROVINCES[p].seat, ids = Object.keys(R.hold).filter(id => id !== seat && HD(id).prov === p && R.hold[id].lord && C.HOUSES[R.hold[id].liege]);
     if (!ids.length) continue;
-    const yes = [], no = [];
+    const yes = [], no = [], old = [];
     for (const id of ids) {
       const r = R.hold[id], L = r.lord, h = r.liege;
-      if (chance(s, BL.seatSwearOdds(s, id))) { r.was = h; r.liege = "you"; L.op = clamp(Math.max(L.op || 0, 20), 0, 100); L.swore = s.turn; delete r.refusedSeat; yes.push(id); hist(s, h, `${L.name} of ${hm(id)} swore to ${BL.heroName(s)} when ${hm(seat)} fell.`); }
+      if (chance(s, BL.seatSwearOdds(s, id))) { r.was = h; r.liege = "you"; L.op = clamp(Math.max(L.op || 0, 20), 0, 100); L.swore = s.turn; delete r.refusedSeat; if (L.fr) { old.push(id); delete L.fr; } yes.push(id); hist(s, h, `${L.name} of ${hm(id)} swore to ${BL.heroName(s)} when ${hm(seat)} fell.`); }
       else { r.refusedSeat = p; no.push(id); }
     }
     const nm = id => `${R.hold[id].lord.name} of ${hm(id)}`;
     say(s, `With ${hm(seat)} yours, the lords of ${C.PROVINCES[p].name.replace(/^the /, "")} answer. ${yes.length ? `${yes.map(nm).join(", ")} swear${yes.length === 1 ? "s" : ""} to you.` : "None of them swears to you."}${no.length ? ` ${no.map(id => `${nm(id)} stays with House ${HN(R.hold[id].liege)}`).join("; ")}: easier to turn while you hold ${hm(seat)}.` : ""}`);
     chron(s, `The lords of ${C.PROVINCES[p].name} answered: ${yes.length} swore to you, ${no.length} stayed with their houses.`, yes.length > 0);
     if (yes.length) news(s, `${yes.length} lord${yes.length === 1 ? "" : "s"} of ${C.PROVINCES[p].name.replace(/^the /, "")} swear${yes.length === 1 ? "s" : ""} to ${BL.heroName(s)}.`);
+    if (old.length && BL.swearScene) BL.swearScene(s, old, "seat", p);   // v8.1.0: your friends, all together
     if (BL.checkHighLord) BL.checkHighLord(s);
   }
   for (const k of R.seatsSeen.slice()) if (!held.includes(k)) R.seatsSeen = R.seatsSeen.filter(x => x !== k);   // lost it: taking it again asks them again

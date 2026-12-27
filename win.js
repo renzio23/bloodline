@@ -32,7 +32,7 @@ B.winWays = function (s, id) {
   { const key = L ? "l:" + id : "h:" + h, note = (s.debts ? s.debts.notes : []).find(n => n.key === key || n.keep === id);
     if (note) { if (note.keep) add("debt", `${note.key === key ? cap(he) : note.who} owes you ${fmt(note.owed)} gold`, note.keep === id ? `${L ? "This keep" : "A keep"} is the pledge. ${note.due > s.turn ? `Due in ${pl(note.due - s.turn, "season")}.` : "It's due."}` : `${C.HOLDINGS[note.keep].name} is the pledge.`, "", { a: "debtopen", id: note.id }); }
     else { const n = B.borrowers(s).find(b => b.key === key), S = n && B.debtSecs(s, n).find(o => o.k === "keep"); if (S) { const o = B.debtOdds(s, { key, owed: S.owed, sec: "keep", maker: s.hero.name });
-      add("lend", L ? `Lend ${him} gold, the keep as pledge` : `Lend ${him} gold, ${C.HOLDINGS[S.keep].name} as pledge`, `${fmt(n.ask)} gold, two years. Unpaid, ${L ? `${he} kneels` : "it's yours"}. ${B.debtWord(o)}.`, B.lendWhy(s, n), { a: "debtask", k: key }); } } }
+      add("lend", L ? `Lend ${him} gold, the keep as pledge` : `Lend ${him} gold, ${C.HOLDINGS[S.keep].name} as pledge`, `${fmt(n.ask)} gold, two years. Unpaid, ${L ? B.oathNow && !B.oathNow(s, id) ? `${he}'s your friend` : `${he} kneels` : "it's yours"}. ${B.debtWord(o)}.`, B.lendWhy(s, n), { a: "debtask", k: key }); } } }
   // 5. the Mind, for somebody who has it
   if (rk >= 0) { if (L && far) shut.push("the Mind");
     else if (L) { const T = B.mindTargets(s).find(t => t.key === "foe:" + id), D = T && T.dom, m = D && (D.ready ? 3 : D.next), c = D && B.mindCost(s, m), left = D && D.need - D.n;
@@ -45,6 +45,6 @@ B.winWays = function (s, id) {
   if (far && shut.length) out.push({ k: "far", name: cap(shut.join(", ").replace(/, ([^,]*)$/, " or $1")), say: "", why: far });
   const F = L && fresh(s, L) && L.opL != null ? L.opL : null, lk = L && (L.leanSeen || (B.leanKnown && B.leanKnown(s, id))), seen = lk && C.HOUSES[lk] && lk !== h ? lk : null;
   const feel = !L ? "" : F == null ? "" : F >= 70 ? `Would die for House ${HN(h)}.` : F >= 55 ? `Loyal to House ${HN(h)}.` : F >= 40 ? `Serves House ${HN(h)}, and no more than that.` : F >= 25 ? `Tired of House ${HN(h)}.` : `Hates House ${HN(h)}.`;
-  return { id, h, who, he, him, his, lord: L, head: !L, feel, n: F, lean: seen, read: L && F == null && rk >= 0 && !far ? { mana: B.mindCost(s, 0), ok: s.hero.mana >= B.mindCost(s, 0) } : null, ways: out.filter(w => !w.why).concat(out.filter(w => w.why)), any: out.some(w => !w.why) };
+  return { id, h, who, he, him, his, lord: L, head: !L, then: L && B.oathNow && !B.oathNow(s, id) ? `Won, ${he}'s your friend, and swears once ${B.oathWhen(s, id)}.` : "", feel, n: F, lean: seen, read: L && F == null && rk >= 0 && !far ? { mana: B.mindCost(s, 0), ok: s.hero.mana >= B.mindCost(s, 0) } : null, ways: out.filter(w => !w.why).concat(out.filter(w => w.why)), any: out.some(w => !w.why) };
 };
 })(typeof window !== "undefined" ? window : globalThis);

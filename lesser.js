@@ -21,6 +21,7 @@ B.lesserTag = function (s, id) {
   if (B.risingAt && B.risingAt(s, id) || mine && r.trouble && r.trouble.kind === "rebel") return { k: "rebel", t: "Rebelling", c: "bad" };
   if (kin(s, L)) return { k: "kin", t: "Your kin", c: "gold" };
   if (mine) return L.op < 40 ? { k: "cold", t: "Unhappy", c: "warn" } : { k: "sworn", t: "Sworn", c: "good" };
+  { const f = B.friendOf && B.friendOf(s, id); if (f) return f.k === "mind" ? { k: "sworn", t: "Yours", c: "hollow" } : f.k === "afraid" ? { k: "cold", t: "Afraid", c: "warn" } : { k: "friend", t: "Friend", c: "good" }; }   // v8.1.0
   return learned(s, L) && L.opL < 40 ? { k: "cold", t: "Unhappy", c: "warn" } : null;
 };
 // somebody there needs you: trouble or a siege at a sworn lord's, or a neighbour who has asked

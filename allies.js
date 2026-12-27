@@ -35,6 +35,8 @@ const danger = (s, h, foe) => { const F = foesOf(s, foe), w = wars(s, h).find(x 
 // whose side they'd be on: nobody marches against their own lord, their family or their friends
 const lieges = (s, k) => great(k) ? [of(k)] : [hold(s, of(k)).liege], against = (s, k, foe) => !foe ? "" : lieges(s, k).includes(foe) ? "lord" : lieges(s, k).some(h => (B.alliesOf(s, h) || []).includes(foe)) || great(k) && fam(s, of(k)).some(p => !p.dead && p.wed === foe) ? "friend" : "";
 const houseIn = n => { const m = /^House ([A-Z]\S*)/.exec(n || ""), w = m && m[1].replace(/['’]s$/, ""); return w ? Object.keys(C.HOUSES).find(h => HN(h) === w) || null : null; };
+B.headTitled = headOf;
+const tied = (s, k) => k && !great(k) && B.friendOf ? B.friendOf(s, of(k)) : null, top0 = (s, h) => { const n = kinOf(s, h); return n === 2 ? 70 : n ? 80 : 90; }; B.wantsNothing = top0;   // v8.1.0: friends (friends.js), and where a house is fully your friend
 const pactAt = (s, k) => Z0(s).on.find(p => p.k === k) || null; B.swordsOn = s => s.realm ? Z0(s).on : [];
 B.swordsWith = pactAt;
 
@@ -49,7 +51,7 @@ B.swordLeads = s => !s.realm ? [] : Z0(s).on.filter(p => p.h && p.lead && p.lead
 const round = n => n < 100 ? Math.round(n) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50;
 function share(s, k, foe) {
   const r = rec0(s, k), won = Math.min(3, r.won || 0) * 0.01, sad = r.grief != null && s.turn - r.grief < 12 ? 1 - 0.6 * Math.min(1, r.part || 0) * (1 - (s.turn - r.grief) / 12) : 1;
-  if (!great(k)) { const L = lordOf(s, of(k)), q = clamp((L.op - TOP.lord) / (100 - TOP.lord), 0, 1); return clamp((TOP.lesser[0] + (TOP.lesser[1] - TOP.lesser[0]) * q + won * 2) * sad, 0.05, TOP.lesser[2]); }
+  if (!great(k)) { const L = lordOf(s, of(k)), F = tied(s, k); if (F) return clamp(((F.k === "mind" ? 0.9 : F.k === "afraid" ? 0.4 : 0.6 + 0.3 * clamp((L.op - 40) / 30, 0, 1)) + won) * sad, 0.05, 0.9); const q = clamp((L.op - TOP.lord) / (100 - TOP.lord), 0, 1); return clamp((TOP.lesser[0] + (TOP.lesser[1] - TOP.lesser[0]) * q + won * 2) * sad, 0.05, TOP.lesser[2]); }
   const h = of(k), n = kinOf(s, h), T = n === 2 ? TOP.family : n ? TOP.child : TOP.friend, lo = n ? 50 : TOP.like, q = clamp((W(s, h).op - lo) / (100 - lo), 0, 1);
   return clamp((T[0] + (T[1] - T[0]) * q + won + (owes(s, h) ? 0.02 : 0)) * (shares(s, h, foe) ? 1.4 : 1) * (danger(s, h, foe) ? 0.6 : 1) * sad, 0.02, T[2]);
 }
@@ -57,30 +59,31 @@ const strength = (s, k) => great(k) ? B.houseStrength(s, of(k)) : hold(s, of(k))
 const nearKeep = (s, h, foe) => { const P = new Set(B.houseHoldings(s, h).flatMap(id => [HD(id).prov].concat(C.PROVINCES[HD(id).prov].adj))); return B.warTargets(s).filter(id => hold(s, id).liege === foe && !HD(id).seat && P.has(HD(id).prov) && hold(s, id).lord).sort((a, b) => (HD(b).liege === h) - (HD(a).liege === h) || HD(a).levy - HD(b).levy)[0] || null; };
 function wants(s, k, men, foe) {
   const g = Math.max(60, Math.round(men * 0.06) * 10), z = hash(`${k}|${s.year}|want`), r = rec0(s, k); if (great(k)) {
-    const h = of(k), op = W(s, h).op, n = kinOf(s, h); if (owes(s, h)) return { k: "owed" }; if (op >= (n === 2 ? 70 : n ? 80 : 90)) return { k: "none" };
+    const h = of(k), op = W(s, h).op, n = kinOf(s, h); if (owes(s, h)) return { k: "owed" }; if (op >= top0(s, h)) return { k: "none" };
     const id = foe && nearKeep(s, h, foe), L = ["favour", "gold", "spoils", "help"].concat(id ? ["keep"] : []).filter(x => x !== "help" || !(r.help > s.turn)), w = L[z % L.length]; return w === "keep" ? { k: w, id, g } : { k: w, g };
   }
-  const L = lordOf(s, of(k)); return L.op >= 80 ? { k: "none" } : { k: z % 2 ? "gold" : "spoils", g };
+  const L = lordOf(s, of(k)); return L.op >= 80 || tied(s, k) ? { k: "none" } : { k: z % 2 ? "gold" : "spoils", g };
 }
 B.swordWant = (s, w) => ({ none: "Nothing", owed: "It's what they owe you", favour: "A favour, owed", gold: `${fmt(w.g)} gold now`, spoils: `${fmt(w.g)} gold, if you win`, keep: w.id ? `${cap(hm(w.id))}, if you take it` : "", help: "Your help in their next war" })[w.k];
 // friends never outnumber your own: what's left under that for one more of them, on top of what they'd send unasked
 const num = m => m.full != null ? m.full : m.men || 0;
 // v7.12.1 (Renzio): family by your marriage or your child's may bring up to half of your own, other friends a third between them, and all of them together never over half
-const famOf = (s, h) => !!h && kinOf(s, h) > 0;
-const room = (s, h) => { const M = B.muster(s), own = B.men(s) + M.reduce((a, m) => a + (m.ally ? 0 : num(m)), 0), sum = f => M.reduce((a, m) => a + (m.ally && !(h && m.h === h) && f(m) ? num(m) : 0), 0), all = own * Math.max(TOP.kin, TOP.most) - sum(() => true); return Math.max(0, famOf(s, h) ? all : Math.min(all, own * TOP.most - sum(m => !famOf(s, m.h)))); };
+const famOf = (s, h, k) => !!h && kinOf(s, h) > 0 || !!tied(s, k);   // v8.1.0: a lord who'd swear to you if he could counts with the family
+const room = (s, h, k) => { const M = B.muster(s), own = B.men(s) + M.reduce((a, m) => a + (m.ally ? 0 : num(m)), 0), sum = f => M.reduce((a, m) => a + (m.ally && !(h && m.h === h) && f(m) ? num(m) : 0), 0), all = own * Math.max(TOP.kin, TOP.most) - sum(() => true); return Math.max(0, famOf(s, h, k) ? all : Math.min(all, own * TOP.most - sum(m => !famOf(s, m.h, m.pact)))); };
 B.swordRoom = room;
 /* everything about asking one of them: { k, h, id, name, by, kin, op, lo, hi, p, want, gold, lead, risk, no, on }, or null when there's nobody to ask */
 B.swordCard = function (s, k, foe) {
   if (!s.realm || s.title < 4 || s.dead || !k) return null; const g = great(k), x = of(k), on = pactAt(s, k), r = rec0(s, k); let c;
   if (g) { const w = C.HOUSES[x] && W(s, x); if (!w || B.houseStand(s, x) !== "free" || C.HOUSES[x].crown || B.crownHouse(s, x)) return null; const kin = kinOf(s, x); if (!on && !kin && w.op < TOP.like && !owes(s, x)) return null;
     const by = headOf(s, x); c = { k, h: x, id: B.swordKeep(s, x), name: `House ${HN(x)}`, by, op: Math.round(w.op), kin: kinWord(s, x), arms: C.HOUSES[x].banner, no: w.war ? "At war with you." : "" }; }
-  else { const L = lordOf(s, x); if (!L || !on && (L.op || 0) < TOP.lord) return null; const l = hold(s, x).liege; c = { k, h: null, id: x, liege: l, name: L.name, by: L, op: Math.round(L.op), kin: "", arms: B.lordArms ? B.lordArms(L, s) : L.banner, risk: `Sworn to House ${HN(l)}, who won't like it.`, no: W(s, l) && W(s, l).war ? `${cap(his(L))} own lord is at war with you.` : L.born != null && age(s, L) < 18 ? "Not of age yet." : hold(s, x).trouble || B.risingAt(s, x) ? "Trouble at home." : "" }; }
+  else { const L = lordOf(s, x), F = L && tied(s, k); if (!L || !on && !F && (L.op || 0) < TOP.lord) return null; const l = hold(s, x).liege; c = { k, h: null, id: x, liege: l, name: L.name, by: L, op: Math.round(L.op), kin: "", arms: B.lordArms ? B.lordArms(L, s) : L.banner, risk: F ? F.known != null ? `House ${HN(l)} knows, and won't like it.` : `House ${HN(l)} may hear of it.` : `Sworn to House ${HN(l)}, who won't like it.`, no: F && F.host ? `House ${HN(l)} has ${F.host.n}.` : W(s, l) && W(s, l).war ? `${cap(his(L))} own lord is at war with you.` : L.born != null && age(s, L) < 18 ? "Not of age yet." : hold(s, x).trouble || B.risingAt(s, x) ? "Trouble at home." : "" }; }
   if (on) return { ...c, on, no: "", lo: on.m, hi: on.m, p: 1, want: on.want, lead: on.lead };
-  const str = strength(s, k), top = room(s, c.h), all = str * share(s, k, foe), men = Math.min(all, top / 1.12), a = against(s, k, foe), dg = g ? danger(s, x, foe) : "", kin = g ? kinOf(s, x) : 0; c.lo = round(men * 0.88); c.hi = round(men * 1.12); c.top = all > men ? 1 : 0; c.want = wants(s, k, men, foe); c.gold = /favour|spoils|help|keep/.test(c.want.k) ? c.want.g : 0;
+  const str = strength(s, k), top = room(s, c.h, k), all = str * share(s, k, foe), men = Math.min(all, top / 1.12), a = against(s, k, foe), dg = g ? danger(s, x, foe) : "", kin = g ? kinOf(s, x) : 0; c.lo = round(men * 0.88); c.hi = round(men * 1.12); c.top = all > men ? 1 : 0; c.want = wants(s, k, men, foe); c.gold = /favour|spoils|help|keep/.test(c.want.k) ? c.want.g : 0;
   if (!c.no) c.no = a === "lord" ? g ? "You'd be asking them to fight themselves." : `Never against ${his(c.by)} own lord.` : a ? `House ${HN(foe)} are their friends.` : r.broke > s.turn - 12 ? "You broke your word to them. They remember." : r.asked != null && s.turn - r.asked < 4 ? `You've asked this year. Again in ${pl(4 - (s.turn - r.asked), "season")}.` : r.grief != null && s.turn - r.grief < 4 ? "They're still burying the last ones." : men < 40 ? all >= 40 ? "Your friends already match your own men." : "They've nobody to spare." : "";
   const F = g ? fam(s, x) : null, q = g ? leader(s, x, men / Math.max(1, str) >= 0.15) : null; if (g && F.length && !q && !c.no) c.no = "They've nobody of age to lead them.";
   c.lead = g ? q ? { name: q.name, sex: q.sex, rel: q.role === "head" ? "" : B.greatRel(F, B.houseHeadP(s, x), q) } : null : { name: c.by.name, sex: c.by.sex, rel: "" };
   c.p = g ? owes(s, x) ? 0.95 : TOP.base + (c.op - TOP.like) / 100 + kin * 0.15 + (shares(s, x, foe) ? 0.15 : 0) - (dg ? 0.2 : 0) + Math.min(0.15, 0.05 * (r.won || 0)) : TOP.base + (c.op - TOP.lord) / 80 + ((c.by.opL != null ? c.by.opL : 60) < 40 ? 0.15 : 0);
+  { const F = tied(s, k); if (F) c.p = F.k === "mind" ? 1 : F.k === "afraid" ? 0.85 : c.op >= 40 ? 0.95 : 0.7; else if (c.want.k === "none" && !dg) c.p = Math.max(c.p, 0.95); }   // v8.1.0: a true friend comes when you ask
   c.p = clamp(c.p - (s.season === 2 ? 0.05 : 0), 0.05, 0.95); c.dg = dg; return c;
 };
 // everybody worth writing to, the likeliest and largest first. Lesser lords only where your name reaches
@@ -105,7 +108,7 @@ B.askSwords = function (s, k, foe, how) {
   const w = how === "gold" && c.gold ? { k: "gold", g: c.gold } : c.want; if (w.k === "gold" && s.gold < w.g) return { ok: 0, t: `They want ${fmt(w.g)} gold.` };
   const h = c.h, r = rec(s, k); r.asked = s.turn; if (h) B.houseFamily(s, h);
   if (!chance(s, c.p)) { const t = refusal(s, c, foe); say(s, `You asked ${c.name} for swords. ${t}`); return { ok: 0, no: 1, t }; }
-  const str = strength(s, k), men = Math.max(20, Math.round(Math.min(str * share(s, k, foe), room(s, h) / 1.12) * X.rf(s, 0.88, 1.12))), q = h ? leader(s, h, men / Math.max(1, str) >= 0.15) : c.by; if (!q) { return { ok: 0, no: 1, t: `"I'd send them," ${c.by.name} writes, "and there's nobody of age here to put in front of them."` }; }
+  const str = strength(s, k), men = Math.max(20, Math.round(Math.min(str * share(s, k, foe), room(s, h, k) / 1.12) * X.rf(s, 0.88, 1.12))), q = h ? leader(s, h, men / Math.max(1, str) >= 0.15) : c.by; if (!q) { return { ok: 0, no: 1, t: `"I'd send them," ${c.by.name} writes, "and there's nobody of age here to put in front of them."` }; }
   if (w.k === "gold") s.gold -= w.g; if (w.k === "owed") { const e = owes(s, h); if (e) { e.used = 1; s.dep.st.called++; } } if (w.k === "favour" && s.dep) B.ledger(s, { kind: "debt", house: h, desc: `House ${HN(h)} sent you swords when you asked.` }); if (w.k === "help") r.help = s.turn + 40;
   const rel = h && q.role !== "head" ? B.greatRel(fam(s, h), B.houseHeadP(s, h), q) : "", p = { k, h, id: h ? null : c.id, n: c.name, m: men, m0: men, at: s.turn, until: s.turn + (foe ? TOP.war : TOP.year), foe: foe || null, war: foe && W(s, foe).war ? 1 : 0, want: w, lead: { uid: B.uid(q), name: h && q.role === "head" ? c.by.name : q.name, sex: q.sex, rel }, fights: 0, won: 0, lost: 0, hard: 0 };
   Z(s).on.push(p); r.n = (r.n || 0) + 1; const tail = blame(s, p);
@@ -115,7 +118,7 @@ B.askSwords = function (s, k, foe, how) {
 const himself = p => p.sex === "f" ? "herself" : "himself";
 // it isn't only you they're holding it against
 function blame(s, p) {
-  const foe = p.foe; let t = ""; if (p.id) { const L = hold(s, p.id).lord, l = hold(s, p.id).liege; if (L.opL != null) L.opL = clamp(L.opL - 15, 0, 100); if (W(s, l)) W(s, l).op = clamp(W(s, l).op - 8, -100, 100); t = ` House ${HN(l)} has heard (−8).`; }
+  const foe = p.foe; let t = ""; if (p.id) { const L = hold(s, p.id).lord, l = hold(s, p.id).liege, F = tied(s, p.k); if (F) { if (chance(s, F.known != null ? 1 : F.k === "mind" ? 0.25 : 0.4)) t = B.courtFound(s, l, p.id, 8); } else { if (L.opL != null) L.opL = clamp(L.opL - 15, 0, 100); if (W(s, l)) W(s, l).op = clamp(W(s, l).op - 8, -100, 100); t = ` House ${HN(l)} has heard (−8).`; } }
   if (foe && W(s, foe)) { W(s, foe).op = clamp(W(s, foe).op - 5, -100, 100); if (p.h && !wars(s, p.h).includes(foe) && B.houseStand(s, foe) === "free" && !(B.alliesOf(s, foe) || []).includes(p.h) && s.realm.aiwars.length < 4 && chance(s, 0.25)) { s.realm.aiwars.push([foe, p.h, ri(s, 4, 8), { k: "ally", t: `the men it lent ${B.heroName(s)}`, by: foe }]); news(s, `House ${HN(foe)} is at war with House ${HN(p.h)}, over the men it lent ${B.heroName(s)}.`); t += ` House ${HN(foe)} has gone to war with them over it.`; } }
   return t;
 }
@@ -138,7 +141,7 @@ B.muster = function (s) {
   const own = B.men(s) + out.reduce((a, m) => a + (m.ally ? 0 : m.men), 0), auto = out.reduce((a, m) => a + (m.ally ? m.men : 0), 0), more = [];
   for (const p of Z0(s).on) { if (p.h ? !W(s, p.h) || W(s, p.h).war || B.houseStand(s, p.h) !== "free" : !lordOf(s, p.id)) continue; const m = p.h && by[p.h], n = Math.min(p.m, Math.round(strength(s, p.k))) - (m ? m.men : 0); if (n > 0) more.push({ p, m, n }); else if (m) name(m, p); }
   const fit = (L, top) => { const sum = L.reduce((a, x) => a + x.n, 0), k = sum ? Math.min(1, Math.max(0, top) / sum) : 1; for (const x of L) x.n = Math.floor(x.n * k); };   // v7.12.1: friends to a third first, then everybody to a half
-  fit(more.filter(x => !famOf(s, x.p.h)), own * TOP.most - out.reduce((a, m) => a + (m.ally && !famOf(s, m.h) ? m.men : 0), 0)); fit(more, own * Math.max(TOP.kin, TOP.most) - auto);
+  fit(more.filter(x => !famOf(s, x.p.h, x.p.k)), own * TOP.most - out.reduce((a, m) => a + (m.ally && !famOf(s, m.h, m.pact) ? m.men : 0), 0)); fit(more, own * Math.max(TOP.kin, TOP.most) - auto);
   for (const { p, m, n: x } of more) { if (m) { m.men += x; m.full = num(m) + x; name(m, p); } else if (x > 0) out.push(name({ from: p.h ? B.swordKeep(s, p.h) : p.id, h: p.h || undefined, lord: null, men: x, full: x, q: p.h ? C.HOUSES[p.h].q || 1 : HD(p.id).q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }, p)); }
   for (const m of out) if (m.ally && camp(m.from)) { m.men = 0; m.answer = "away"; }   // they're at your siege already
   return out;

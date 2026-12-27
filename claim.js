@@ -18,7 +18,6 @@ const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul
 const W = (s, h) => s.realm && s.realm.houses[h], fam = (s, h) => (W(s, h) || {}).fam || [], Z = s => s.claim || (s.claim = { h: {}, got: [], riv: [] }), Z0 = s => s.claim || { h: {}, got: [], riv: [] };
 const titled = p => /^(Lord|Lady|King|Queen|Prince|Princess) /.test(p.name) ? p.name : `${p.sex === "f" ? "Lady" : "Lord"} ${p.name}`;
 const great = (s, h) => !!(C.HOUSES[h] && !C.HOUSES[h].crown && W(s, h) && !B.crownHouse(s, h));
-B.CLAIM_CHILD = 0.6;   // a new head of theirs has a child already, this often, when nobody but yours is left to follow
 root.BLCLAIM = 1; B._claim = { Z, Z0, W, fam, titled, first, he, his, him, hash, HN, hm, great, hist, news, age, ev };
 
 /* ================= whose they are now ================= */
@@ -75,7 +74,7 @@ B.houseLine = function (s, h, head) {
     if (p.ours) blood(s, p.f, out, bs, p); if (p.id != null) for (const c of kids(p.id)) put(c); };
   const named = F.find(p => p.role === "heir" && !p.dead && p !== hd); if (named) put(named); const up = new Set();
   for (let p = hd; p && p.id != null && !up.has(p); p = p.parent == null ? null : F.find(x => x.id === p.parent)) { up.add(p); for (const c of kids(p.id)) put(c); }
-  for (const c of kids(undefined)) put(c); return out;
+  for (const c of kids(undefined)) put(c); for (const c of F.filter(p => NODE.test(p.role) && !seen.has(p) && p !== hd).sort(order)) put(c); return out;   // v8.1.0: a cousin in the seat doesn't rub out the family that had it
 };
 const can = (s, h) => great(s, h) && (B.houseStand(s, h) === "free" || B.houseStand(s, h) === "sworn");
 // your place in it: { i (0 is next), x (who), line }, or null
@@ -99,7 +98,7 @@ B.kinWants = function (s, h, p) { const w = want(p), op = w.op ? Math.min(75, ba
 const loose = (s, h, sex) => { const out = B.kinAway(s); return fam(s, h).filter(p => !p.dead && /^(child|heir)$/.test(p.role) && p.sex === sex && !p.wed && !p.kept && !p.ours && !p.promised && !p.withYou && !p.king && !(p.fate && p.fate !== "free") && !B.atTable(s, p) && !out(p)); };
 // somebody of theirs nobody had introduced you to: a niece, a cousin. On their page from now on, and last in the line
 function branch(s, h, sex, a) {
-  const F = fam(s, h), hd = B.houseHeadP(s, h), gap = hd ? age(s, hd) - a : 30, p = { name: B.unlike(s, `${pick(s, C.NAMES[sex])} ${HN(h)}`, sex), sex, born: B.bornIn(s, a), role: "child", die: ri(s, 58, 82), far: 1, id: nextId(s, h) };
+  const F = fam(s, h), hd = B.houseHeadP(s, h), gap = hd ? age(s, hd) - a : 30, p = { name: B.unlike(s, `${pick(s, C.NAMES[sex])} ${HN(h)}`, sex), sex, born: B.bornIn(s, a), role: "child", die: ri(s, 58, 82), far: F.some(q => q.ours && !q.ceded && q.far) ? 2 : 1, id: nextId(s, h) };
   if (hd) { p.of = titled(hd); p.kw = gap >= 14 ? (sex === "f" ? "niece" : "nephew") : "cousin"; } F.push(p); return p;
 }
 B.kinNature = function (s, h, p) { if (!p.as) { const m = X.newMatch(s, h, { sex: p.sex, name: p.name }); p.as = { traits: m.traits, skill: m.skill, bond: m.bond }; } return p.as; };

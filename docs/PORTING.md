@@ -96,6 +96,8 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | risen.js | v8.0.0: Arise in the middle of a battle (`b.aro`) |
 | bodies.js | v8.0.0: three questions for a body you can reach; only what's true in the save |
 | coldlord.js | v8.0.0: a lord killed unseen and back in his chair by morning (`s.cold`) |
+| lines.js | v8.1.0: who stands ahead of your blood in a great house, births, and the page when your place changes (`s.claim.line`, `houses[h].grown`) |
+| friends.js | v8.1.0: friends before vassals, the day they swear, their lord finding out, what a friend writes, the bond's steps and its page (`lord.fr`, `houses[h].ct`, `s.frn`) |
 | underroad.js | v8.0.0: the crypt in a siege, a company buried under a road, a dead king's word |
 | known.js | v8.0.0: once everybody knows: `B.openly` (what each open use costs), the law on the dead, leagues against you, old soldiers' bones, captains beside the dead |
 | afterdeath.js | v8.0.0: a ruler who dies may get up and serve the heir: what the living are told, a yearly answer, one last battle |

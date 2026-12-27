@@ -118,6 +118,21 @@ BL.makeKeeper = function (s,id) {
   return t+(bonus?` Bond +${bonus}.`:"")+(s.court.wall.length>1?" The others lose 3 bond, or 6 if bitter.":"");
 };
 
+/* v8.1.0 (Renzio never found it: it was inside a Pillar's page, under Orders): chosen from the Pillars card, with a page of its own.
+   keeperCan: who could be named today, the closest first. nameKeeper: the choice, and what's told */
+BL.keeperCan = s => !s.court ? [] : s.court.wall.filter(w => !w.keeper && BL.postOf(s, w) !== "away").sort((a, b) => b.bond - a.bond || b.sword - a.sword);
+const KSAY = {
+  hard: w => `"About time," ${he(w)} says, loud enough for the others. Then ${he(w)} goes round and moves everybody's bed.`,
+  sour: w => `${cap(he(w))} looks along the line of the others, one at a time, to see who minds. "Thank you," ${he(w)} says to you. It sounds as if it's been a while.`,
+  soft: w => `${cap(he(w))} asks if you're sure, and then if you've asked the others, and then ${he(w)} has to go and stand outside for a bit.`,
+  plain: w => `${cap(he(w))} doesn't say anything. In the morning there's a new list of who stands where, in ${w.sex === "f" ? "her" : "his"} handwriting, and it's better than yours was.`,
+  old: w => `"I'd have done it for the bigger bed," ${he(w)} says, and kisses your hand, which ${he(w)}'s never done before.` };
+BL.nameKeeper = function (s, id) {
+  const w = BL.wallById(s, +id), was = BL.keeperOf(s), b0 = w && w.bond; if (!w || !BL.keeperCan(s).includes(w)) return ""; const t = BL.makeKeeper(s, id); if (!t) return "";
+  const k = w.con === "ruthless" ? "hard" : w.flaw === "bitter" ? "sour" : (w.age || 0) >= 48 ? "old" : w.con === "compassionate" || (w.age || 99) <= 24 ? "soft" : "plain", up = Math.round(w.bond - b0), n = s.court.wall.length;
+  chron(s, `${w.name} was named First Pillar${was ? `, in ${was.name}'s place` : ""}.`, true);
+  BL.tellPage(s, { k: "keeper", big: 1, t: w.name, ep: "First Pillar", x: KSAY[k](w), to: `${up > 0 ? `Bond +${up}. ` : ""}${n > 1 ? "The others lose 3, or 6 if they're bitter. " : ""}${cap(he(w))} decides who stands where, and can lead an army.` }); return t; };
+
 /* ================= one request a year ================= */
 const REQ = {
   cut: { who: p => BL.temper(p) === "greedy" || (p.traits || []).includes("greedy") || p.flaw === "greedy", ask: (s, p) => BL.voice(s, "bd_req", [`${p.name} asks for a share of what the last campaigns brought in.`, `${p.name} has worked out what ${he(p)}'s owed. It's on a very small piece of paper, and ${he(p)}'s written it very large.`, `${p.name} would like to talk about money. ${cap(he(p))}'s been to look at your new hangings first. "Nice," ${he(p)} says. "Were they dear?"`, `${p.name} says that the other lords' people get a share of what comes in. ${cap(he(p))}'s asked them. ${cap(he(p))}'s asked all of them.`, `"It isn't about the money," says ${p.name}, and then says how much.`]), cost: s => Math.round(clamp((s.gold || 0) * 0.05, 50, 300)), give: "Give them their cut" },

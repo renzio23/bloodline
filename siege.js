@@ -262,16 +262,20 @@ X.ACT.scheme = function (s, o) {
   if (mind && chance(s, BL.mindChance(s, 10))) t += them(BL.mindKnows(s, L, "lord") ? `He feels you there, and knows what it is. ${gain(s, { suspicion: 6 })}. ` : "He shivers once, and doesn't know why. ");
   if (chance(s, p)) {
     const op = how === "threat" ? 15 : how === "bribe" ? 35 : 50;
-    r.liege = "you"; L.op = Math.max(L.op, op); const H = R.houses[h]; if (H) H.op -= how === "threat" ? 25 : 15;
     if (how === "threat") s.infamy += 3;
+    if (!BL.winOver(s, id, { op: how === "threat" ? 20 : how === "bribe" ? 50 : 62, k: how === "threat" ? "afraid" : "friend", how })) {   // v8.1.0: he has a lord, and it isn't you (friends.js)
+      t += them(how === "threat" ? `He looks at your army for a long time. "What do you want me to do?" he says. He'll go on paying House ${HN(h)}. He'll do as you say, for as long as there's more of you.` : how === "bribe" ? `He counts the gold, and then he looks up. "I've a lord already," he says. "But I never had a friend who could count." You shake on it.` : `He hears you out. He can't kneel: he has a lord, and it isn't you. He gives you his hand instead, and holds on to it a bit longer than people do.`);
+      BL.checkHighLord(s); say(s, t); return;
+    }
+    const H = R.houses[h]; if (H) H.op -= how === "threat" ? 25 : 15;
     chron(s, `${L.name} of ${hm(id)} swore to you, quietly.`, true); news(s, `${L.name} abandons House ${HN(h)}.`);
     t += them(how === "threat" ? `He looks at your army, and kneels. ${hm(id)} is yours, out of fear.` : how === "bribe" ? `He takes the gold, and your hand. ${hm(id)} is sworn to you now.` : `He hears you out, and in the end he kneels. ${hm(id)} and all its ${fmt(r.levy)} levies are yours, and he came of his own will.`);
     if (H && H.op < -20 && chance(s, 0.35)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
     BL.checkHighLord(s); say(s, t); return;
   }
   if (chance(s, BL.reportRisk(s, id))) {
-    L.op = clamp(L.op - 15, 0, 100); R.houses[h].op -= 12;
-    t += `${L.sex === "f" ? "She" : "He"} refuses, and by the next moon House ${HN(h)} knows everything you said.`;
+    L.op = clamp(L.op - 15, 0, 100);
+    t += `${L.sex === "f" ? "She" : "He"} refuses, and by the next moon House ${HN(h)} knows everything you said.${BL.courtFound(s, h, id, how === "threat" ? 18 : 12)}`;
     if (how === "threat" && chance(s, 0.4)) t += " " + BL.declareWar(s, h, 0, { k: "lure" }).trim();
   } else { L.op = clamp(L.op - 4, 0, 100); t += (L.sex === "f" ? "She" : "He") + " refuses, politely. Whatever was said stays between the two of you."; }
   say(s, t);
