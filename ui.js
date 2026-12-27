@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v8.2.1";              // keep in step with sw.js
+const APP_VERSION = "v8.3.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -567,7 +567,7 @@ function menCard(s) {
 function statsBlock(s) {
   const tier = BL.suspicionTier(s), men = BL.men(s), wages = Math.round(BL.wages(s));
   const tp = BL.titleProgress(s);
-  const held = s.title >= 4 ? `<div class="stat" style="grid-column:1/-1" data-a="tab" data-t="realm"><div class="k">Realm held</div><div class="v">${BL.provincesHeld(s).length} of 8 provinces <small>${Math.round(BL.provincesHeld(s).length / 8 * 100)}%</small></div><div class="small muted">${BL.mineAll(s).length} holding${BL.mineAll(s).length === 1 ? "" : "s"} · ${fmt(BL.musterTotal(s))} banners · ${esc(C.HARVESTS[s.realm.harvest].name.toLowerCase())} harvest</div></div>` : "";
+  const held = s.title >= 4 ? `<div class="stat" style="grid-column:1/-1" data-a="tab" data-t="realm"><div class="k">Realm held</div><div class="v">${BL.regionsLed(s).length} of 8 regions <small>${Math.round(BL.regionsLed(s).length / 8 * 100)}%</small></div><div class="small muted">${BL.mineAll(s).length} holding${BL.mineAll(s).length === 1 ? "" : "s"} · ${fmt(BL.musterTotal(s))} banners · ${esc(C.HARVESTS[s.realm.harvest].name.toLowerCase())} harvest</div></div>` : "";
   const prog = held + (tp.next ? `<div class="stat" style="grid-column:1/-1"><div class="k">Next title: ${esc(tp.next)}</div><div class="row" style="margin-top:5px">${tp.reqs.map((r, i) => `<button class="chip ${r.ok ? "ok" : "no"}" data-a="reqhow" data-i="${i}">${r.ok ? "✓" : "·"} ${esc(r.t)} <b>${esc(r.v)}</b> <span class="dim">ⓘ</span></button>`).join("")}</div></div>` : "");
   return `<div class="grid2 st3">
     <div class="stat" data-a="sheet" data-s="treasury" role="button"><div class="k">Gold <span class="tiny dim">· details</span></div><div class="v">${fmt(s.gold)}${wages ? `<small>-${fmt(wages)}/season</small>` : ""}</div></div>
@@ -722,8 +722,8 @@ function sheetBond(s) {
   const q = V.bond && BL.bondCard(s, V.bond), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!q) return `<h2>Nobody there</h2>${back}`;
   const b = q.b, f = q.fight, men = f.lo === f.hi ? fmt(f.lo) : `${fmt(f.lo)} to ${fmt(f.hi)}`, arms = q.house ? C.HOUSES[q.h].banner : BL.lordArms ? BL.lordArms(q.by, s) : q.by.banner, row = (t, x) => x ? `<dt>${t}</dt><dd>${x}</dd>` : "";
   return `<h2 class="swh"><span style="line-height:0;flex:none">${bannerSVG(arms, 30)}</span><span>${esc(q.name)}</span></h2><div class="bondbig" data-bond="${b.n}">${bondPips(b)}<b style="color:${BCOL[b.cls]}">${esc(b.word)}</b> <span class="small dim">${b.op}</span></div>
-    <p class="small" style="margin:6px 0 8px">${esc(b.does)}</p><dl class="kv">${row("Fight for you", `<b data-fight="${f.w}" style="color:${BCOL[f.w === "yes" ? "good" : f.w === "maybe" ? "warn" : "bad"]}">${f.w === "yes" ? "Yes" : f.w === "maybe" ? "Maybe" : "No"}</b>${f.w !== "no" && f.hi ? `, ${b.kind === "sworn" ? "" : "about "}${men} men` : ""}${f.why ? `<div class="tiny dim">${esc(f.why)}</div>` : ""}`)}${row("Never against", q.never.map(esc).join(", "))}${row("In the way", q.way.map(esc).join(" "))}${row("You know", !q.house && BL.overlordLine ? esc(BL.overlordLine(s, V.bond.slice(2))) : "")}${row("Brings you closer", q.near.map((t, i) => esc(i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(", "))}</dl>
-    ${q.war || q.oath ? `<p class="small muted" style="margin:8px 0 0">${esc([q.oath, q.war].filter(Boolean).join(" "))}</p>` : ""}${q.house || b.kind === "sworn" ? "" : swBtn(s, V.bond)}${q.house ? wantBox(s, "g:" + q.h) : ""}${back}`;
+    <p class="small" style="margin:6px 0 8px">${esc(b.does)}</p><dl class="kv">${row("Fight for you", `<b data-fight="${f.w}" style="color:${BCOL[f.w === "yes" ? "good" : f.w === "maybe" ? "warn" : "bad"]}">${f.w === "yes" ? "Yes" : f.w === "maybe" ? "Maybe" : "No"}</b>${f.w !== "no" && f.hi ? `, ${b.kind === "sworn" ? "" : "about "}${men} men` : ""}${f.why ? `<div class="tiny dim">${esc(f.why)}</div>` : ""}`)}${row("Never against", q.never.map(esc).join(", "))}${row("In the way", q.way.map(esc).join(" "))}${row("How it is", !q.house && BL.overlordLine ? esc(BL.overlordLine(s, V.bond.slice(2))) : "")}${row("Brings you closer", q.near.map((t, i) => esc(i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(", "))}</dl>
+    ${q.war || q.oath ? `<p class="small muted" style="margin:8px 0 0">${esc([q.oath, q.war].filter(Boolean).join(" "))}</p>` : ""}${!q.house && s.ovl && s.ovl.id === V.bond.slice(2) && BL.overOf(s) ? (w => `<button class="btn" data-a="overgo" ${w ? "disabled" : ""}><b>Go and see ${q.by.sex === "f" ? "her" : "him"}</b>${w ? `<span>${esc(w)}</span>` : ""}</button>`)(BL.overCan(s)) : ""}${q.house || b.kind === "sworn" ? "" : swBtn(s, V.bond)}${q.house ? wantBox(s, "g:" + q.h) : ""}${back}`;
 }
 // v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
 const shortNm = n => { const w = String(n || "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : BL.given(n); };
@@ -1166,7 +1166,7 @@ function handle(a, d, el) {
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
     case "close": if (V.sheet === "hollow" && V.trick) { V.trick = null; rerender(); return; }
       if (V.sheet === "dead" && V.ask) { V.ask = null; rerender(); $("#sheet").scrollTop = 0; return; }
-      for (const [a, b] of [["dead", "deadBack"], ["bond", "bondBack"], ["swords", "swBack"], ["win", "winBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"], ["claimkin", "kinBack"], ["landfor", "landBack"], ["grant", "grantBack"], ["arrange", "arrBack"], ["claim", "claimBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
+      for (const [a, b] of [["dead", "deadBack"], ["bond", "bondBack"], ["swords", "swBack"], ["win", "winBack"], ["holds", "holdsBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"], ["claimkin", "kinBack"], ["landfor", "landBack"], ["grant", "grantBack"], ["arrange", "arrBack"], ["claim", "claimBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
       if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "look") { const b = V.lookBack; V.lookBack = V.lookSel = V.lookFor = null; if (b) { V.sheet = b; rerender(); return; } } if ((V.sheet === "sword" || V.sheet === "worn") && V.swordBack) { V.sheet = V.swordBack; V.swordBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && (V.misHere || !(V.mis && V.mis.type))) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
@@ -1178,7 +1178,7 @@ function handle(a, d, el) {
     case "legtab": V.ptab = V.ptab || {}; V.ptab.wall = "leg"; V.sheet = "wall"; rerender(); return;   // v3.2.9
     case "courtlegend": deedRes("A legend at court", () => BL.courtLegend(s, +d.id)); changed({ keep: true }); return;
     case "turnsteward": deedRes("Their steward", () => BL.turnSteward(s, d.h)); changed({ keep: true }); return;
-    case "lore": V.loreHouse = d.h; V.loreBack = V.sheet === "win" ? "win" : null; if (d.tab) { V.ptab = V.ptab || {}; V.ptab.lore = d.tab; } V.sheet = "lore"; rerender(); return;
+    case "lore": V.loreHouse = d.h; V.loreBack = V.sheet === "win" ? "win" : V.sheet === "holds" ? "holds" : null; if (V.sheet === "holds") V.holdsBack = null; if (d.tab) { V.ptab = V.ptab || {}; V.ptab.lore = d.tab; } V.sheet = "lore"; rerender(); return;
     case "swords": V.sw = { foe: d.foe || (d.k ? swFoe(s) : null), one: d.k || null }; V.swBack = V.sheet || null; V.sheet = "swords"; rerender(); $("#sheet").scrollTop = 0; return;   // v7.11.0: ask for swords (allies.js)
     case "swpick": V.sw = { ...V.sw, k: V.sw && V.sw.k === d.k ? null : d.k, say: "" }; rerender(true); return;
     case "swask": { const r = BL.askSwords(s, d.k, V.sw && V.sw.foe, d.how); V.sw = { ...V.sw, k: r.ok ? d.k : null, say: r.t }; if (r.ok) { SFX.horn(); buzz(20, 2); } changed({ keep: true }); $("#sheet").scrollTop = 0; return; }
@@ -1382,6 +1382,15 @@ function handle(a, d, el) {
     case "caller": { const w = BL.seeCaller(s, d.q); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "listsgo": { V.sheet = null; if (!BL.act(s, d.k === "tourney" ? "tourney" : "lists")) toast("Not this season."); changed(); return; }   // v6.0.0
     case "landgo": { V.sheet = null; const t = BL.landGo(s, d.k); if (t) toast(t); changed(); return; }   // v6.0.0
+    case "holds": V.holdH = d.h; V.holdK = null; V.holdsBack = V.sheet === "lore" ? "lore" : null; V.sheet = "holds"; rerender(); return;   // v8.3.0: what holds a high lord up (holds.js)
+    case "holdk": V.holdK = V.holdK === d.k ? null : d.k; rerender(); return;
+    case "holdgo": { const w = BL.holdStart(s, V.holdH, d.k, d.w); if (w) toast(w); else V.holdK = null; changed(); return; }
+    case "holdstop": toast(BL.holdStop(s)); changed(); return;
+    case "holdend": V.sheet = null; BL._.openEvent(s, "hu_end:" + d.h); changed(); return;
+    case "sowgo": V.sheet = null; BL._.openEvent(s, "hu_sow:" + d.id); changed(); return;
+    case "handask": { const w = BL.handAsk(s, d.h, d.u); toast(w || "They're on your list of matches, under Family."); changed(); return; }
+    case "overgo": { const w = BL.overGo(s); if (w) toast(w); else V.sheet = null; changed(); return; }   // v8.3.0: go and see your overlord (liege.js)
+    case "oathsay": { const w = BL.oathSay(s, d.p); toast(w); changed(); return; }   // v8.3.0 (whose.js)
     case "regionask": V.sheet = null; BL.regionOpen(s, d.i); changed(); return;   // v6.0.0
     case "regionname": { const t = BL.regionAsk(s, d.k); if (s.pending) V.sheet = null; else toast(t); changed(); return; }
     case "warsopen": V.sheet = "wars"; if (d.h) (V.ptab = V.ptab || {}).wars = d.h; rerender(); return;   // v5.3.0
@@ -1426,7 +1435,7 @@ function handle(a, d, el) {
     case "secret": deedRes("A secret used", () => BL.useSecret(s, d.h)); SFX.level(); changed({ keep: true }); return;
     case "ldenvoy": V.misBack = V.sheet === "lore" ? "lore" : null; V.misHere = !!V.misBack; V.mis = { type: "envoy", key: "h:" + d.h }; V.sheet = "mission"; rerender(); return;   // v3.0.2: from a house's page
     case "misopen": V.misBack = null; V.misHere = false; V.mis = {}; V.sheet = "mission"; rerender(); return;
-    case "heldmis": V.misBack = ["keep", "lore", "claimkin"].includes(V.sheet) ? V.sheet : null; V.misHere = !!V.misBack; V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
+    case "heldmis": V.misBack = ["keep", "lore", "claimkin", "holds"].includes(V.sheet) ? V.sheet : null; V.misHere = !!V.misBack; V.mis = { type: d.t, key: d.k }; V.sheet = "mission"; rerender(); return;   // v1.8.23
     case "exchange": deedRes("Under a white flag", () => BL.exchangeCaptive(s,d.id,d.pid)); return;
     case "ransom": deedRes("Ransom", () => BL.ransom(s, d.id)); SFX.click(); changed({ keep: true }); return;
     case "misset": V.mis[d.k] = d.v || null; if (d.k !== "loud") V.mis.loud = null; if (d.k === "type") { V.mis.key = null; V.mis.esc = null; } rerender(); return;

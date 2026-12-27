@@ -81,7 +81,7 @@ const kinNext = function(F,head=F.find(p=>p.role==="head"&&!p.dead)) {
   if(named)return named;
   const visit=(parent,seen)=>{
     const children=F.filter(p=>(p.role==="child"||p.role==="heir") && p.parent===parent && !seen.has(p))
-      .sort((a,b)=>(a.far||0)-(b.far||0)||(a.sex==="f")-(b.sex==="f")||a.born-b.born);   // v7.10.0: a niece comes after the children of the house
+      .sort((a,b)=>(a.gave||0)-(b.gave||0)||(a.far||0)-(b.far||0)||(a.sex==="f")-(b.sex==="f")||a.born-b.born);   // v7.10.0: a niece comes after the children of the house
     for(const p of children){
       if(!p.dead)return p;
       seen.add(p);

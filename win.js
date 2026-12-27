@@ -33,6 +33,8 @@ B.winWays = function (s, id) {
     if (note) { if (note.keep) add("debt", `${note.key === key ? cap(he) : note.who} owes you ${fmt(note.owed)} gold`, note.keep === id ? `${L ? "This keep" : "A keep"} is the pledge. ${note.due > s.turn ? `Due in ${pl(note.due - s.turn, "season")}.` : "It's due."}` : `${C.HOLDINGS[note.keep].name} is the pledge.`, "", { a: "debtopen", id: note.id }); }
     else { const n = B.borrowers(s).find(b => b.key === key), S = n && B.debtSecs(s, n).find(o => o.k === "keep"); if (S) { const o = B.debtOdds(s, { key, owed: S.owed, sec: "keep", maker: s.hero.name });
       add("lend", L ? `Lend ${him} gold, the keep as pledge` : `Lend ${him} gold, ${C.HOLDINGS[S.keep].name} as pledge`, `${fmt(n.ask)} gold, two years. Unpaid, ${L ? B.oathNow && !B.oathNow(s, id) ? `${he}'s your friend` : `${he} kneels` : "it's yours"}. ${B.debtWord(o)}.`, B.lendWhy(s, n), { a: "debtask", k: key }); } } }
+  // v8.3.0: a word about his lord (holds.js)
+  { const w = L && B.sowWays ? B.sowWays(s, id) : null; if (w && !far) add("sow", `Turn ${him} against ${his} lord`, w.devoted ? `${cap(he)}'d never leave House ${HN(h)}.` : w.ways.length ? `${cap(pl(w.ways.length, "way").replace(/^1 /, "one ").replace(/^2 /, "two ").replace(/^3 /, "three "))} that might work on ${him}. This season.` : "", w.devoted ? `${cap(he)}'d never leave House ${HN(h)}.` : B.sowWhy(s, id), { a: "sowgo", id }); }
   // 5. the Mind, for somebody who has it
   if (rk >= 0) { if (L && far) shut.push("the Mind");
     else if (L) { const T = B.mindTargets(s).find(t => t.key === "foe:" + id), D = T && T.dom, m = D && (D.ready ? 3 : D.next), c = D && B.mindCost(s, m), left = D && D.need - D.n;

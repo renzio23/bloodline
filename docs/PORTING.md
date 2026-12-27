@@ -102,6 +102,11 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | idle.js | v8.2.0: the Hollow as a place: tonight, powers for fun, the evening below, the First's errand, the mask an heir takes up (`s.hollow.tr`, `s.night.kept`) |
 | openings.js, openparts.js | v8.2.0: a chance at each of five ranks, put together from parts (the rules, and the words by region); the King's choice and who paid (`s.opn`) |
 | wanted.js | v8.2.0: one legend or head of a house you follow, meeting them, their grave (`s.want`) |
+| whose.js | v8.3.0: who leads, holds, is sworn, commands (`B.regionLead`, `B.regionOath`); leading a region without its capital (`s.wh`) |
+| liege.js | v8.3.0: your overlord as a person (`s.ovl`; `B.overMan`); on the Court page |
+| houses.js | v8.3.0: five stories between houses, one or two at a time, and what a house remembers of you (`s.hs`, `B.houseMem`) |
+| holds.js | v8.3.0: what holds a high lord up, plans, turning his lords, talking to him; the same four for you; asking for a hand (`s.hup`, `lord.sow`). Not `s.hd`: that's silver.js |
+| noticed.js | v8.3.0: how people behave now they know the name; a feast, a picture, somebody's gift, an old grave (`s.ntc`; the last word on `B.lastWays`, `B.lastDo`) |
 | beasts.js | v8.2.1: great beasts and the named dead in a battle (`C.BEASTS`, `s.bst`; in a battle `b.brk`, `b.bst`); last word on fear, the odds and summon mana |
 | places.js | v8.2.0: places people talk about, one every two or three years (`s.far`); the rumours card shows it (rumours.js) |
 | lines.js | v8.1.0: who stands ahead of your blood in a great house, births, and the page when your place changes (`s.claim.line`, `houses[h].grown`) |

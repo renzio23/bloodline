@@ -502,6 +502,20 @@ function botSwords(s, smart) {
   if (!smart && Math.random() < 0.05 && BL.swordsOn(s).length) BL.thankSwords(s, pickR(BL.swordsOn(s)).k);
   global.SWN = (global.SWN || 0) + BL.swordsOn(s).length;
 }
+// v8.3.0: what holds a high lord up (NOHOLD=1 leaves it out). A sensible bot works on whoever leads its own region: a plan against his gold and his favour, a quiet word with his worst-treated lord, and then
+// it goes and talks to him. The fuzz does any of it to anybody, asks for hands, and has pictures painted
+function botHolds(s, smart) {
+  if (!BL.holdsUp || process.env.NOHOLD || s.title < 4 || s.dead || s.pending || !s.realm || s.siege) return; const run = id => { BL._.openEvent(s, id); };
+  const L = Object.keys(C.HOUSES).filter(h => BL.holdsUp(s, h) && !s.realm.houses[h].war); if (!L.length) return; const p = BL.homeProv(s), h = smart ? L.find(h => BL.holdsLead(s, h).includes(p)) : pickR(L); if (!h) return;
+  if (smart) {
+    if (s.title >= 5 && Math.random() < 0.7) return; if (BL.holdReady(s, h)) { run("hu_end:" + h); if (s.pending) { const k = s.pending.choices.findIndex(c => c.ok); BL.choose(s, k); global.HOLDS = global.HOLDS || []; global.HOLDS.push([s.turn, h, k]); } resolvePending(s, smart); return; }
+    const q = BL.holdsUp(s, h); if (!q.plan) for (const x of q.L) { if (x.w < 1) continue; const o = BL.holdPlans(s, h, x.k).filter(o => !o.why && o.g * 3 < s.gold && o.p >= 0.5).sort((a, b) => b.p - a.p)[0]; if (o) { BL.holdStart(s, h, x.k, o.w); break; } }
+    const id = Object.keys(s.realm.hold).filter(id => s.realm.hold[id].liege === h && BL.sowWays(s, id) && !BL.sowWhy(s, id) && !BL.sowWays(s, id).devoted).sort((a, b) => s.realm.hold[a].lord.opL - s.realm.hold[b].lord.opL)[0]; if (id && Math.random() < 0.5) { run("hu_sow:" + id); if (s.pending) BL.choose(s, 0); resolvePending(s, smart); }
+    return; }
+  if (Math.random() < 0.3) { const k = pickR(["gold", "favour"]), o = pickR(BL.holdPlans(s, h, k).concat([null])); if (o) BL.holdStart(s, h, k, o.w); } if (Math.random() < 0.03) BL.holdStop(s);
+  if (Math.random() < 0.3) { const id = pickR(Object.keys(s.realm.hold)); if (BL.sowWays(s, id) && !BL.sowWhy(s, id)) { run("hu_sow:" + id); resolvePending(s, smart); } } if (BL.holdReady(s, h) && Math.random() < 0.5) { run("hu_end:" + h); resolvePending(s, smart); }
+  if (Math.random() < 0.05 && BL.lastWays) { const o = pickR(BL.lastWays(s).filter(o => !o.why).concat([null])); if (o) BL.lastDo(s, o.g, o.id, o.z); } if (Math.random() < 0.1) { const x = pickR(BL.houseFamily(s, h)), a = x && BL.handWhy(s, h, x.name); if (a && !a.why) BL.handAsk(s, h, x.name); resolvePending(s, smart); }
+}
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
 // v6.0: the bot's own dice are seeded too, so a life that breaks can be played again: SALT=n (printed with any error)
 const SALT = +(process.env.SALT || Math.floor(Math.random() * 1e6)), dice = n => { let a = (n * 7919 + SALT) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
@@ -549,7 +563,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     botClaim(s, smart); resolvePending(s, smart);
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
-    botSwords(s, smart); botWord(s, smart); botLists(s, smart); botHome(s, smart); botBelow(s, smart); botFar(s, smart); botPledge(s, smart);   // v6.0.0
+    botSwords(s, smart); botHolds(s, smart); if (BL.overGo && !process.env.NOHOLD && s.title >= 1 && s.title < 6 && !s.dead && !s.pending && Math.random() < 0.1) { BL.overGo(s); resolvePending(s, smart); } botWord(s, smart); botLists(s, smart); botHome(s, smart); botBelow(s, smart); botFar(s, smart); botPledge(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});
