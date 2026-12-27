@@ -806,7 +806,7 @@ BL.peaceTerm = function (s, h, kind, ref) {
 };
 BL.peaceDone = peaceDone;
 // v7.12.1 (Renzio): bending the knee in a war is a surrender, and it says so, with what goes with it. A crowned head never does it
-BL.canYield = (s, h) => s.title >= 6 || (s.crown && s.crown.house === "you") ? "A king kneels to nobody." : !s.realm.houses[h] || BL.houseStand && BL.houseStand(s, h) !== "free" ? "There's nobody there to kneel to." : "";
+BL.canYield = (s, h) => s.title >= 6 || (s.crown && s.crown.house === "you") ? "A crown kneels to nobody." : !s.realm.houses[h] || BL.houseStand && BL.houseStand(s, h) !== "free" ? "There's nobody there to kneel to." : "";
 BL.yieldLine = (s, h) => { const L = s.realm.liege, was = L && L !== h && C.HOUSES[L] ? ` Your oath to House ${C.HOUSES[L].name} ends.` : ""; return `The war ends and you keep your lands, but you lose your freedom. House ${C.HOUSES[h].name} becomes your liege and calls you to its wars.${was} Breaking the oath later costs you your good name.`; };
 BL.swearFealty = function (s, h) {
   const W = s.realm.houses[h], no = BL.canYield(s, h); if (no) return no;
