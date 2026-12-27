@@ -13,10 +13,10 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.12.1 is built and being tested: Renzio pushes 7.12.1, which includes 7.11.0 and 7.12.0.** Never release 7.12.0 or 7.11.0 by itself (Renzio, 27 Dec 2026). Level MEDIUM, because it changes wars, and every phone test this time.
+**7.12.1 is finished and waits for "push it". It includes 7.11.0 and 7.12.0.** Never release 7.12.0 or 7.11.0 by itself (Renzio, 27 Dec 2026). Level MEDIUM, because it changes wars, and every phone test this time.
 - **What it is:** lords rise only with real hope (`B.riseHope`, `B.smartMove`, `C.HOPE` in feuds.js; asked by realm.js, crown.js and depth.js); family swords to half (`allies.js`); big contracts vary; surrender says so; captains' wants; the seal's tabs; `treaty` mended. New and optional in the save: `hold.shut`, `lord.dare`, `s.bb.dt`.
 - **War numbers** against 7.12.0 are in HANDOFF.md: about the same, risings nearly halved.
-- **Tests:** 84 rule tests, his king and 14 lives clean; old saves, consistency, every story choice and all 49 phone tests still running (27 Dec, 00:33 UTC).
+- **Tests:** on the final code: 84 rule tests, all 51 phone tests, 66 old saves, his king 20 years on, 28 lives, consistency checks (8 lives, 66 saves), every story choice, and a phone on 7.10.3 taking the update offline: clean, first time. Not done: a real iPhone, a review by somebody who did not build it.
 - **Left as it is on purpose:** a lord thrown out by decree can still rise with no hope (the button shows the odds), "let them fight it out" between an uncle and a nephew, and claimants of fallen houses. `tools/jobsim.js` said the odds for captains on even jobs were 10 points too low in one small random sample (known: DECISIONS, 23 Dec).
 
 **7.12.0, underneath it:**
