@@ -25,7 +25,8 @@ B.openFriend = s => { const z = Z(s), p = z.p; return p && z.did[1] && !p.lost &
 B.overlord = s => { const o = Z(s).ov, L = lordIs(s); return o && L ? { id: o.id, name: o.n, lord: L, know: o.know, k: o.k, want: o.know > 2 ? O[Z(s).r].lords[o.k].want : "" } : null; };
 // what sort of King he is, when it comes to it. The same King's always the same sort
 const MAN = ["help", "refuse", "right"]; B.kingManner = s => { const K = s.crown && s.crown.king; return K ? MAN[(hash(`${K.name}|${s.seed || 0}`) >>> 2) % 3] : "refuse"; };
-const kingOn = s => { const K = s.crown; return !!(K && K.king && !K.vacant && K.house !== "you" && s.title < 6 && !atWar(s, K.house) && !(K.king.born != null && B.ageNow(s, K.king.born) < 16)); };   // a grown King, who isn't at war with you
+const young = (s, h) => { const p = B.houseHeadP(s, h); return !!(p && p.born != null && B.ageNow(s, p.born) < 16); };
+const kingOn = s => { const K = s.crown; return !!(K && K.king && !K.vacant && K.house !== "you" && s.title < 6 && !atWar(s, K.house) && !young(s, K.house)); };   // a grown King, who isn't at war with you
 const WV = { fight: "It's two days since the fighting, and you've still got somebody's blood down one sleeve.", contracts: "You're on the way back from the job, with your pay in your boot.", train_sword: "You've been at the posts since it got light, and you can't quite close your right hand.", pit: "Your nose has stopped bleeding, more or less.", study: "You've been reading, and everything's got a pale edge to it.", train_art: "You've been up all night, and it's not a thing that you can explain to people.", train_mind: "You've had other people's thoughts in your head all week.", train_fire: "Your eyebrows are growing back.", labour: "You've been carrying things all season for people who don't know your name.", hunt: "You've come in from the wilds with mud to the knee.", wilds: "You've come in from the wilds with mud to the knee.", delve: "You've been under the ground so long that the daylight makes you sneeze.", rest: "You've done nothing at all, all season, and you've been enjoying it.", lists: "You've still got a dent in you from the lists.", tourney: "They're still taking the stands down." };
 const weave = s => WV[Z(s).w] || "";
 function cast(s) {
@@ -100,7 +101,7 @@ B.overlordLine = (s, id) => { const o = B.overlord(s); return o && o.id === id &
 const _act = B.act; B.act = function (s, id) { const r = _act.apply(this, arguments); if (s && s.opn && s.opn.did && !s.opn.did[5] && r && id) s.opn.w = WV[id] ? id : ""; return r; };
 B.openDue = function (s) {   // which one's next, and since when. 0: none
   const z = Z(s); if (!s.opn || s.dead || s.title > 5) return null; const at = k => z.t[NEED[k]] == null ? null : Math.max(z.t[NEED[k]], z.last);
-  if (z.dl && z.dl.n != null && !z.dl.told) return s.turn - z.dl.n >= PAYAT ? { k: "paid", n: z.dl.n + PAYAT } : null;
+  if (z.dl && z.dl.n != null && !z.dl.told && s.turn - z.dl.n >= PAYAT) return { k: "paid", n: z.dl.n + PAYAT };
   if (!z.old && !z.miss) for (const k of [1, 2, 3]) if (!z.did[k]) { if (k === 3 && z.p.gone) continue; const t = at(k); return t != null && s.title >= NEED[k] && s.turn - t >= (k === 1 ? 2 : 1) && (k !== 2 || kingOn(s)) ? { k, n: t } : null; }
   if (!z.did[4]) { const t = at(4); return t != null && s.title >= 4 && kingOn(s) && s.turn - t >= (z.old ? 6 : 3) ? { k: 4, n: t } : null; }
   if (!z.old && !z.miss && !z.did[5]) { const t = at(5); return t != null && s.title === 5 && s.turn - t >= 2 ? { k: 5, n: t } : null; } return null; };

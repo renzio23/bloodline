@@ -86,7 +86,7 @@ const mode = s => { const o = s.first || (s.first = { by: by(s) }); if (!o.how) 
 B.firstRaise = function (s, k) {
   const c = C.FIRST[k]; if (!c || !B.firstOpen(s) || !B.firstThree(s).includes(k)) return "";
   s.first = { by: by(s), k, n: c.n, sx: c.sx, r: c.r, at: s.turn, y: s.year, d: B.date(s), for: s.hero.name, lv: 0, seen: {}, sig: sig(s) }; chron(s, `Raised ${c.n}, ${c.what}. The first of them with a name.`, true); if (B.dbSync) B.dbSync(s);
-  const g = B.firstGift(s); return `${c.life}\n\nIt takes most of the night, and you do it badly. ${c.sx === "f" ? "She" : "He"} sits up all at once, like somebody late for work. ${c.hi}\n\n${g.t}: ${g.say}, and more with the years.`;
+  const g = B.firstGift(s); return `${c.n}. ${c.life}\n\nIt takes most of the night, and you do it badly. ${c.sx === "f" ? "She" : "He"} sits up all at once, like somebody late for work. ${c.hi}\n\n${g.t}: ${g.say}, and more with the years.`;
 };
 B.firstChoose = function (s, key) {
   if (!B.firstOpen(s)) return ""; const u = _db(s).find(u => u.k === key && PEOPLE.includes(u.kind)); if (!u) return "";

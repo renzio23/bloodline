@@ -488,6 +488,17 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## The First, and a chance at every rank (v8.2.0; Renzio, 27 Dec 2026)
+- **Somebody dead with a name stands beside you from the start.** Not strong: company. There's one, he can't be lost, and he outlives you. Five more are kept close; the rest are an army.
+- **The dead remember only what's written.** Ask them about a ruler and they answer from the Chronicle, or say that they weren't there.
+- **The Hollow is somewhere you go.** An evening there is the same one evening you'd have at home. Powers used for fun are free, pay nothing and change nothing.
+- **A chance at every rank he earns, and it always comes.** What it is and how it ends isn't fixed: a trouble, a person, an overlord, a sort of King and a house in need are put together for each life. They cost no action and arrive in the middle of what you were doing. Nothing you do there makes the climb quicker or slower.
+- **Somebody in danger can always be got out, and it costs something.** With powers it's cheaper, and somebody may see. Leaving them is a choice too, and it's remembered.
+- **Kings choose between two places, and somebody pays.** What was said, what was chosen and who paid is kept (`s.opn.dl`). Neither answer is the right one.
+- **An old save keeps the past it has.** Nobody's put into it that you'd have had to meet.
+- **You can follow one life at a time.** What you hear is true. When they die you're told where, and raising them costs what it always did.
+- **Most places people talk about are ordinary**, and still worth the ride. None comes round twice. The strange ones are rare on purpose.
+
 ## Friends, lords and heirs (v8.1.0; Renzio, 27 Dec 2026)
 - **Friends before vassals.** A lord has one lord. Until that can be you, he's your friend: he sends men when asked, writes what he hears, and keeps paying the other one. He swears out loud when you hold his region's seat or the crown, when his lord's house has fallen, or in a war between the two of you, where each friend chooses by his bond: join, stay at home, or fight you, and the page says which beforehand.
 - **Fear isn't friendship, and the Mind isn't either.** A threatened lord does as he's told while you're three times the stronger. One held by the Mind is yours, and looks like his lord's.
