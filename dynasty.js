@@ -549,7 +549,7 @@ BL.takeGift = function (s) {
   const why = BL.canTakeGift(s); if (why) return why;
   const E = BL.lichElder(s); E.lich = 0; E.gaveAt = s.turn;
   s.hero.lich = 1; s.hero.lichAt = s.turn;
-  if (E.age >= C.LICH_DUST_AGE) {
+  if (E.age >= C.LICH_DUST_AGE || E.risen) {   // v8.0.0: somebody who has already died has nothing to go back to
     E.dead = 1; chron(s, `${E.name} ${E.title} gave the undying gift to ${BL.heroName(s)}, and crumbled to dust in the crypt, ${E.age} years old.`, true);
     return `You go down into the crypt and ask. ${E.name} puts a cold hand on your chest, and your heart stops, and you go on. ${E.name} smiles, and is dust before the smile is finished: ${E.age} years caught up in a breath. You will not age again. You will have no more children.`;
   }

@@ -28,6 +28,7 @@ B.lawsShown = s => Object.keys(C.LAWS).filter(k => !C.LAWS[k].known || on(s));
 const _lo = B.lawOp; B.lawOp = (s, id) => _lo(s, id) + (on(s) ? C.LAWS.dead.opts[law(s)].op : 0);
 const _gar = B.deadGarOk; B.deadGarOk = (s, id) => _gar(s, id) || (on(s) && law(s) === "hidden" ? "Your own law keeps them off the walls." : "");
 const home = s => { let n = 0; for (const id in s.realm.hold) { const r = hold(s, id); if (r.dg) { n += r.dg; s.hollow.skeleton = (s.hollow.skeleton || 0) + r.dg; r.dg = 0; } } return n; };
+B.deadLay = (s, u) => B.layDead(s, u.name);
 const _sl = B.setLaw; B.setLaw = function (s, k, v) { if (k === "dead" && !on(s)) return ""; const was = k === "dead" ? law(s) : null, t = _sl.apply(this, arguments); if (k !== "dead" || !t || /can't/.test(t)) return t;
   if (v === "hidden") { const n = home(s); return n ? `${t} ${n} of your dead come down off the walls.` : t; }
   const V = peek(s).vow; if (was === "hidden" && V && V.until > s.turn) { const L = V.with.filter(h => can(s, h)); delete s.kn.vow; if (L.length) { for (const h of L) W(s, h).op = clamp(W(s, h).op - 20, -100, 100); return `${t} You'd promised ${list(L.map(h => `House ${HN(h)}`))} you wouldn't (−20).`; } } return t; };
@@ -39,8 +40,8 @@ function lawYear(s) { const z = Z(s), k = law(s), D = B.direct(s).filter(id => i
   if (n && D.length) lines.push(`${k === "all" ? "A lot of" : "Some"} families have gone from ${D.length > 2 ? `${num(D.length)} of your holdings` : list(D.map(hm))}, with their beds on the cart (prosperity −${n}).`);
   if (k === "all") { const room = Math.max(0, Math.floor((B.dominion(s) - B.hollowUsed(s)) / C.HOLLOW.skeleton.dom)), m = Math.min(room, 6 * B.direct(s).length, 60); s.hollow.skeleton = (s.hollow.skeleton || 0) + m; fav(s, -5); if (m) lines.push(`${m} who died in your lands this year have come up to the house. Your people's favour −5.`); }
   if (lines.length) say(s, lines.join(" ")); }
-ev({ id: "kn_law", valid: s => on(s) && !peek(s).law, title: "Whose are they?",
-  text: s => `There's a woman at the gate with a spade. She isn't there about you, exactly. Her father died on Tuesday, and he's in the ground at ${hm(B.direct(s)[0] || B.seatOf(s))}, and what she'd like to know is whether he's staying in it.\n\nShe'll wait. There are a few more behind her. It turns out it's a thing everybody has been wondering, and nobody at the house had thought of.`,
+ev({ id: "kn_law", valid: s => on(s) && !peek(s).law && B.direct(s).length > 0, title: "Whose are they?",
+  text: s => `There's a woman at the gate with a spade. She isn't there about you, exactly. Her father died on Tuesday, and he's in the ground at ${hm(B.direct(s)[0])}, and what she'd like to know is whether he's staying in it.\n\nShe'll wait. There are a few more behind her. It turns out it's a thing everybody has been wondering, and nobody at the house had thought of.`,
   choices: s => { const set = (v, t) => s2 => { Z(s2).law = 1; s2.realm.laws.dead = v; s2.realm.lawAt.dead = s2.turn; const n = v === "hidden" ? home(s2) : 0; chron(s2, `Made a law about the dead: ${C.LAWS.dead.opts[v].name.toLowerCase()}.`, true); if (v !== "asked") fav(s2, v === "hidden" ? 5 : -6); return t + (n ? ` ${n} of yours come down off the walls that night.` : ""); }; const O = C.LAWS.dead.opts; return [
     { t: "\"He's staying in it.\"", hint: `${O.hidden.desc} Favour +5.`, go: set("hidden", "She looks at you for a while, to see if it's one of those answers. Then she gives you the spade. She doesn't need it now, and it's a good one.") },
     { t: "\"Did anybody ask him?\"", hint: O.asked.desc, go: set("asked", "Nobody had. She goes home to think about what he'd have said. By the end of the month there's a book for it at the church door, with two columns, and somebody has had to rule another page.") },
@@ -95,7 +96,8 @@ ev({ id: "kn_bones", valid: s => on(s) && !!oldCo(s) && law(s) !== "hidden" && !
     { t: "Not from them", hint: "Nothing changes.", go: s2 => { Z(s2).bones = { n: 0, co: c.name, at: s2.turn }; return "\"Fair enough,\" says the front one. He leaves the paper, though, in case."; } }]; } });
 const readyTo = c => (c.traits || []).includes("veteran") || (c.traits || []).includes("steady") || (c.traits || []).includes("loyal") && (c.bond || 0) >= 60;
 B.besideDead = c => c && c.wd && c.wd.k || 0;
-B.besideText = (s, c) => !open(s) || !c ? "" : { 1: "Marches beside your dead (+6%).", "-1": "Won't march beside your dead (−12% when they're called).", "-2": "Marches beside your dead because you told them to." }[B.besideDead(c)] || "";
+B.besideText = (s, c) => s && !open(s) || !c ? "" : { 1: "Marches beside your dead (+6%).", "-1": "Won't march beside your dead (−12% when they're called).", "-2": "Marches beside your dead because you told them to." }[B.besideDead(c)] || "";
+const _ol = B.officerLines; if (_ol) B.officerLines = function (k) { const L = _ol.apply(this, arguments) || [], t = B.besideText(null, k); return t ? L.concat(t) : L; };
 const _lm = B.lineMult; B.lineMult = function (s, b, u) { const v = _lm.apply(this, arguments); if (!open(s) || !(b.summoned || b.aro)) return v; const c = s.companies.find(x => x.id === u.co), k = B.besideDead(c && c.captain); return v * (k === 1 ? 1.06 : k === -1 ? 0.88 : 1); };
 function capBattle(s, b) { if (!on(s) || !(b.summoned || b.aro)) return; for (const u of b.you.units) { const c = s.companies.find(x => x.id === u.co), k = c && c.captain; if (!k) continue; const w = k.wd = k.wd || { n: 0 }; w.n++; if (w.k) continue; if (B.zealot(k)) w.k = -1; else if (w.n >= (readyTo(k) ? 1 : 3)) { w.k = 1; say(s, `${k.name} has stopped looking round at your dead. ${cap(pro(k).he)} gives them orders now, like anybody.`); } else if (w.n === 1 && !Z(s).capAsk) { s.kn.capAsk = k.id; } } }
 const asker = s => { const id = peek(s).capAsk, c = id && s.companies.find(x => x.captain && x.captain.id === id); return c && !B.besideDead(c.captain) ? c : null; };
@@ -111,9 +113,9 @@ const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(th
 function knownSeason(s) { const z = Z(s); if (!s.realm.laws.dead) s.realm.laws.dead = "asked"; if (z.capAsk === -1) z.capAsk = 0;
   if (s.season === 0 && s.turn > z.at) lawYear(s);
   if (z.bones && z.bones.n > 0 && s.season === 2) { const n = Math.min(z.bones.n, Math.ceil(z.bones.n0 / 3)); z.bones.n -= n; s.hollow.skeleton = (s.hollow.skeleton || 0) + n; s.hollow.armSk = (s.hollow.armSk || 0) + n; say(s, `${cap(num(n))} of the old men of ${z.bones.co} have gone, one way, and come up to the house the other. Their families are paid.`); }
-  leagueSeason(s); const q = k => s.queue.some(x => String(x).startsWith(k)); if (!B.doorFree(s) || s.pending) return;
+  leagueSeason(s); const q = k => s.queue.some(x => String(x).startsWith(k)); if (!z.law && B.direct(s).length && !q("kn_law")) { B.doorTake(s); s.queue.push("kn_law"); return; } if (!B.doorFree(s) || s.pending) return;   // the first question can't wait for a quiet door
   const push = id => { B.doorTake(s); s.queue.push(id); }, age = s.turn - z.at, seen = s.seen || {};
-  if (!z.law && !q("kn_law")) return push("kn_law"); if (z.capAsk && asker(s) && !q("kn_cap")) return push("kn_cap"); if (z.capAsk && !asker(s)) z.capAsk = 0;
+  if (z.capAsk && asker(s) && !q("kn_cap")) return push("kn_cap"); if (z.capAsk && !asker(s)) z.capAsk = 0;
   if (age >= 3 && !z.cart && law(s) !== "hidden" && B.direct(s).length > 1) { z.cart = 1; return push("kn_carts"); }
   if (age >= 5 && law(s) !== "hidden" && !(z.bones && s.turn - z.bones.at < 40) && oldCo(s) && !q("kn_bones") && chance(s, 0.15)) return push("kn_bones");
   if (age >= 7 && !z.mine && s.hd && count(s) >= 20 && !q("kn_mine") && chance(s, 0.2)) return push("kn_mine"); }
