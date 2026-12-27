@@ -280,7 +280,7 @@ BL.muster = function (s) {
   const atSiege = id => !!(s.siege && (s.siege.levies || []).some(u => u.from === id)) || R.threats.some(t => t.id === id);   // v3.0.4: or shut in, besieged themselves
   for (const id of BL.direct(s)) { const n = Math.round(R.hold[id].levy * 0.8 * BL.levyMult(s, id)); if (n > 0) out.push(atSiege(id) ? { from: id, name: `${hm(id)} levies`, men: 0, q: 1, op: 100, answer: R.threats.some(t => t.id === id) ? "shut" : "away" } : { from: id, name: `${hm(id)} levies`, men: n, q: 1, op: 100, answer: "comes" }); }
   for (const id of BL.sworn(s)) {
-    const L = R.hold[id].lord, full = Math.round(R.hold[id].levy * BL.levyMult(s, id)), op = L.op + (L.traits.includes("loyal") ? 15 : 0);
+    const L = R.hold[id].lord, full = Math.round(R.hold[id].levy * BL.levyMult(s, id)), op = L.op + (L.traits.includes("loyal") ? 15 : 0) + (BL.dread ? BL.dread(s, L) : 0);   // v8.0.0: once they know what you are, they don't keep you waiting (known.js)
     let men = 0, answer;
     if (BL.inField(s, id) || R.threats.some(t => t.id === id)) { answer = R.threats.some(t => t.id === id) ? "shut" : "away"; }
     else if (r_trouble(s, id)) { answer = "busy"; }
