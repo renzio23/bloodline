@@ -64,7 +64,7 @@ const mate = s => mates(s).find(m => m.name === A(s));
 ev({ id: "grave_mate", valid: s => !!(s.origin && mate(s)), title: s => `The grave of ${mate(s).name}`,
   text: s => { const m = mate(s); return `You know the way in the dark by now. ${B.given(m.name)} wouldn't know you, if you did it. You've told yourself that every time you've come.`; },
   choices: s => { const m = mate(s); return [
-    { t: `Raise ${B.given(m.name)}`, hint: "A death knight, who won't know you. Monstrous, if anyone finds out: your children would feel it.", req: s2 => needs(s2, 2) || null, go: (s2, h) => { const g = G(s2); g.m = g.m.filter(x => x !== m); return B.raiseMate(s2, m, h); } }, later,
+    { t: `Raise ${B.given(m.name)}`, hint: "A death knight. Monstrous, if anyone finds out: your children would feel it.", req: s2 => needs(s2, 2) || null, go: (s2, h) => { const g = G(s2); g.m = g.m.filter(x => x !== m); return B.raiseMate(s2, m, h); } }, later,
     { t: "Let them rest", hint: "For good.", go: s2 => { const g = G(s2); g.m = g.m.filter(x => x !== m); return "You put the lamp down on the stone, and leave it there, and find your own way back."; } }]; } });
 
 /* ---------- when it's looked at ---------- */

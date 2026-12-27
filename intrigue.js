@@ -347,6 +347,7 @@ function resolveMission(s, m) {
   }
   back(s, m); ilog(s, t); say(s, t);
 }
+BL.resolveMission = resolveMission;
 function kill(s, key, nm, mind) {
   const R = s.realm, K = s.crown;
   if (key === "heir") { K.heirDead = 1; const old = K.heir; K.heir = "no heir of the body";

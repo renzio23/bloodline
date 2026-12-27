@@ -187,7 +187,7 @@ function raiseFallen(s, f, h) {
   if (BL.judgeChoice) BL.judgeChoice(s, "cruel");
   if (BL.ariseFallen && f.field && !great) BL.ariseFallen(s, f.name, pw);
   // v8.0.0: suspicion only when somebody living really could have found out
-  if (!(s.crown && s.crown.revealed)) out += h.chance(s, SAW) ? ` ${h.pick(s, WHO(f, P))} ${h.gain(s, { suspicion: great ? 9 : 6 })}.` : " Nobody saw.";
+  if (!(s.crown && s.crown.revealed)) out += h.chance(s, SAW * (!f.field && BL.nightCover ? BL.nightCover(s) : 1)) ? ` ${h.pick(s, WHO(f, P))} ${h.gain(s, { suspicion: great ? 9 : 6 })}.` : " Nobody saw.";
   // the family finds out
   const house = f.house || (f.kind === "lord" ? null : null), lordHold = f.lordOf || (f.kind === "lord" ? f.hold : null);
   if (house && s.realm && s.realm.houses[house] && h.chance(s, 0.4)) { s.realm.houses[house].op = clamp(s.realm.houses[house].op - 25, -100, 100); out += ` Word reaches House ${C.HOUSES[house].name} that ${f.name} walks again. They will never forgive it (−25 opinion).`; }

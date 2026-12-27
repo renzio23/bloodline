@@ -654,8 +654,9 @@ ev({ id: "spouse_died", valid: s => !!(s.intr && s.intr.spouse && s.intr.spouse.
 BL.raiseMate = function (s, p, h) {
   s.hollow.deathknight = (s.hollow.deathknight || 0) + 1; s.hollow.dkNames = s.hollow.dkNames || []; s.hollow.dkNames.push(p.name);
   const at = p.died != null ? p.died : s.turn; BL.dkWas(s, p.name, { k: "mate", sex: p.sex, h: p.house, y: s.year, wed: p.since != null ? Math.floor((at - p.since) / 4) : null });
+  const near = (p.bond || 0) >= 80 ? 2 : (p.bond || 0) >= 60 ? 1 : 0; if (near) { (s.hollow.dkXp = s.hollow.dkXp || [])[s.hollow.dkNames.length - 1] = near; }   // v8.0.0: somebody close to you rises a little stronger
   const w = (s.dyn.widowed || []).slice().reverse().find(x => x.name === p.name); if (w) w.raised = 1; for (const k of BL.kids(s)) k.love = clamp(k.love - 15, 0, 100);
-  return `${p.grave ? "You fill it in again, so that nobody will know it's empty." : "The coffin they bury is full of stones."} ${p.name} walks in the Hollow now, and doesn't know you. ${h.gain(s, { infamy: 4, suspicion: 6 })}.`; };
+  return `${p.grave ? "You fill it in again, so that nobody will know it's empty." : "The coffin they bury is full of stones."} ${p.name} walks in the Hollow now, and ${near ? `knew your step before you spoke. ${cap(he(p))} rose a little stronger for it` : "doesn't know you"}. ${h.chance(s, p.grave ? 0.35 : 0.6) ? `Somebody noticed. ${h.gain(s, { infamy: 4, suspicion: 6 })}` : h.gain(s, { infamy: 4 })}.`; };
 
 ev({ id: "succeeded", valid: s => !!(s.dyn && s.dyn.lastSucc), title: s => `${s.dyn.lastSucc.from} ${s.dyn.lastSucc.title}`,
   text: s => { const L = s.dyn.lastSucc.lines, n = s.dyn.lastSucc.cut; return n ? [L.slice(0, 1), L.slice(1, n), L.slice(n)].filter(x => x.length).map(x => x.join(" ")).join("\n\n") : L.join(" "); },
