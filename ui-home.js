@@ -337,6 +337,11 @@ function buriedBlades(s) {
   const G = s.steel && s.steel.grave ? Object.keys(s.steel.grave).filter(b => s.crown.blades[b] && s.crown.blades[b].at === "grave") : []; if (!G.length) return "";
   return `<div class="card"><h2>In the ground</h2>${G.map(b => `<p class="small" style="margin:4px 0">${bladeSvg(b, esc(C.BLADES[b].name))} lies with ${esc(s.steel.grave[b].who)}.</p><button class="btn" data-a="unbury" data-b="${esc(b)}" ${BL.canUnbury(s, b) ? "disabled" : ""}><b>${V.unbAsk === b ? "Tap again to open the grave" : "Open the grave"}</b><span>${BL.gloamActive(s) ? "Nobody would blame you, this year." : "Infamy +8, your sworn lords −6, your people −5."}</span></button>`).join("")}</div>`;
 }
+// v8.2.0: the one you've got to have: a button on their page, and what you've heard since
+function wantBox(s, k) {
+  const q = BL.wantWho && BL.wantWho(s, k); if (!q) return ""; const on = BL.wanted(s), mine = on && on.k === k, p = q.sex === "f" ? "her" : "him", L = mine ? on.w.log.slice(-3).reverse() : [], K = mine ? BL.wantKnows(s, k) : [];
+  return `${mine ? `<label class="lab">What you've heard</label>${K.map(t => `<p class="small gold" style="margin:0 0 4px">${esc(t)}.</p>`).join("")}${L.length ? L.map(x => `<p class="small muted" style="margin:0 0 4px" data-heard="1">${esc(x.t)}</p>`).join("") : `<p class="small muted" style="margin:0 0 4px">Nothing yet.</p>`}` : ""}<button class="btn" data-a="want" data-k="${esc(k)}"><b>${mine ? `Stop listening out for ${k[0] === "g" ? esc(q.name) : p}` : `Keep an eye on ${k[0] === "g" ? esc(q.name) : p}`}</b>${mine ? "" : `<span>${on ? `Instead of ${esc(on.name)}.` : `You'll hear how it goes, and where ${q.sex === "f" ? "she" : "he"}'s buried.`}</span>`}</button>`;
+}
 function sheetLegend(s) {
   const l = (BL.legendKnights ? BL.legendKnights(s) : []).find(x => String(x.id) === String(V.legId)), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
   const guard = !l && BL.crownLegends(s).find(x => String(x.id) === String(V.legId));
@@ -344,12 +349,12 @@ function sheetLegend(s) {
     ${bit(() => `<p class="gold">${esc(legendOath(s, guard))}</p>`)}
     ${bit(() => `<p>Age ${BL.legendAge(s, guard)} · Sword ${C.RANKS[guard.sword]} · Command ${guard.skill || 5} / 10</p>`)}
     ${guard.deed ? bit(() => `<p>Known for the day they ${esc(guard.deed)}.</p>`) : ""}
-    <p class="small muted">The white cloak binds this knight to the King. You cannot ask them to join your Pillars or duel them for service.</p>${back}`;
+    <p class="small muted">The white cloak binds this knight to the King. You cannot ask them to join your Pillars or duel them for service.</p>${wantBox(s, "l:" + guard.id)}${back}`;
   if (!l) return `<h2>Gone</h2><p class="small muted">They're no longer to be found.</p>${back}`;
   const H = s.realm && s.realm.houses[l.house], p = legP(s, l), B = BL.buildOf ? C.BUILDS[BL.buildOf(p)] : null, A = BL.armsOf(p), D = BL.beforeDeeds ? BL.beforeDeeds(p) : [];
   return `<h2>${esc(l.name)}</h2>${bit(() => `<p class="small" style="margin:0 0 8px"><b>${esc(cap1(l.title))}</b></p>`)}
     <dl class="kv">${kv(`Age`, () => `${l.age}`)}${kv(`Sword`, () => `${C.RANKS[l.sword]}`)}${kv(`Command`, () => `${l.skill} / 10`)}${B ? kv(`Build`, () => `${esc(BL.buildText(p))}${B.desc ? ` <span class="dim small">· ${esc(B.desc)}</span>` : ""}`) : ""}${A ? kv(`Weapon`, () => `${esc(BL.armsText(A))}${armsPic(A, BL.legendArms(s, (s.legends || []).find(x => x.id === l.id)) || H && H.banner, "pil", l.name)}`) : ""}${kv(`Service`, () => `${esc(["free", "hedge"].includes(l.at) ? legendOath(s,l) : BL.legendOrigin(s, l).line)}${l.house && H ? ` <span class="dim small">· thinks ${H.op >= 50 ? "well" : H.op >= 20 ? "little" : "ill"} of you</span>` : ""}`)}${kv(`Temper`, () => `${esc(cap1(l.con))}${l.con === "ruthless" ? ` <span class="dim small">· half the time swears to whoever beats them</span>` : ""}`)}</dl>
-    <label class="lab">Known for</label>${bit(() => `<p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>`)}${D.slice(1).map(x => bit(() => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`)).join("")}${legBtns(s, l)}${back}`;
+    <label class="lab">Known for</label>${bit(() => `<p class="small" style="margin:0 0 6px">${esc(l.desc)}</p>`)}${D.slice(1).map(x => bit(() => `<p class="small muted" style="margin:0 0 4px">${esc(x)}</p>`)).join("")}${legBtns(s, l)}${wantBox(s, "l:" + l.id)}${back}`;
 }
 /* v2.7.0 (Renzio, UI redesign; like King of Dragon Pass's advisors and Reigns' one card at a time): what needs you, at the
    top of Home, at most a few cards, each a title, one line and one button. Your lands, the chapter's threat, food, wages. */

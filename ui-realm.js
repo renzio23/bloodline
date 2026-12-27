@@ -284,7 +284,7 @@ function rentHtml(s, id) {
 /* v2.2.1 (2.0 plan: "Rumours instead of hidden chances"): what people say, and how to follow it up (rumours.js) */
 function rumoursCard(s) {
   const L = BL.rumours ? BL.rumours(s) : []; if (!L.length) return "";
-  return `<div class="card" data-rumours="${L.length}"><h2>Rumours <span class="pill">${L.length}</span></h2>${more("rumours", L.map(r => `<div class="co"><p class="small" style="margin:0;font-style:italic">${esc(r.text)}</p><p class="tiny" style="margin:4px 0 0;color:${r.ready ? "var(--ok)" : "var(--soft)"}">${esc(r.how)}</p></div>`), 4)}</div>`;
+  return `<div class="card" data-rumours="${L.length}"><h2>Rumours <span class="pill">${L.length}</span></h2>${more("rumours", L.map(r => `<div class="co"><p class="small" style="margin:0;font-style:italic">${esc(r.text)}</p><p class="tiny" style="margin:4px 0 0;color:${r.ready ? "var(--ok)" : "var(--soft)"}">${esc(r.how)}</p>${r.go ? `<button class="btn center" data-a="fargo" ${r.ready ? "" : "disabled"}><b>Go and see</b></button>` : ""}</div>`), 4)}</div>`;
 }
 
 // Only facts already visible to the ruler belong on the public map.
@@ -371,10 +371,12 @@ function townRow(s, id) {
   if (t && (t.friend || t.no && !t.done)) L.push(["The town", t.friend ? `Remembers what you did for ${esc(t.name)}: holds a season longer in a siege` : `You had nothing for ${esc(t.name)}, ${esc(t.d.toLowerCase())}`]);
   return L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
 }
+// v8.2.0: a line each, and the rest on their own page, before you've a court as well as after
+const legendLine = (s, l) => { const w = BL.wanted(s); return `<button class="pcard prow" data-a="legend" data-id="${l.id}"><span><b>${esc(l.name)}</b> <span class="small dim">${esc(l.epithet)}</span><br><span class="small muted">Sword ${C.RANKS[l.sword]} · ${BL.legendAge(s, l)} · ${esc(legendOath(s, l))}</span></span>${w && w.k === "l:" + l.id ? `<span class="pill gold">An eye on</span>` : `<span class="dim">›</span>`}</button>`; };
 function legendsCard(s) {   // v3.2.9: one pool; win them from the Pillars' Legends tab
   if (!s.crown || !BL.legends) return ""; if (BL.poolSeed) BL.poolSeed(s); const L = BL.legends(s); if (!L.length) return "";
   const n = BL.legendCount ? BL.legendCount(s) : L.length, rank = l => l.at === "hero" ? 0 : l.at === "you" ? 1 : l.at === "king" ? 2 : 3;
-  return `<div class="card"><h2>Legends of the realm <span class="pill">${n} counted</span> ${ibtn("leghelp")}</h2>${itxt("leghelp", "The realm always has at least seven living legends (your own squires and you don't count). They age, retire and die, and new ones rise within about a year: like the old Kingsguard, most from small houses, some hedge knights who owe no lord, a few from the great houses, and a few the King keeps in his Crownguard. Win one from your Pillars' Legends tab. Reach S rank with the sword and enough renown, and the realm will give you a name too.")}${L.slice().sort((a, b) => rank(a) - rank(b)).map(l => legendRow(s, l, 0)).join("")}
+  return `<div class="card"><h2>Legends of the realm <span class="pill">${n} counted</span> ${ibtn("leghelp")}</h2>${itxt("leghelp", "The realm always has at least seven living legends (your own squires and you don't count). They age, retire and die, and new ones rise within about a year: like the old Kingsguard, most from small houses, some hedge knights who owe no lord, a few from the great houses, and a few the King keeps in his Crownguard. Win one from your Pillars' Legends tab. Reach S rank with the sword and enough renown, and the realm will give you a name too.")}${L.slice().sort((a, b) => rank(a) - rank(b)).map(l => BL.wantWho(s, "l:" + l.id) ? legendLine(s, l) : legendRow(s, l, 0)).join("")}
     ${s.court ? `<button class="btn center" data-a="legtab"><b>Win one: the Pillars' Legends</b></button>` : ""}</div>`;
 }
 function loreCourt(s, k) {
