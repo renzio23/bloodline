@@ -112,6 +112,7 @@ function refreshMatches(s) {
   const gv = s.realm.hold.gravenrock; if (gv && gv.lord && /Vorn/.test(gv.lord.name) && (gv.liege === "you" || (C.HOUSES[gv.liege] && !s.realm.houses[gv.liege].war)) && chance(s, 0.5)) { const m = newMatch(s, null, { surname: "Vorn", vorn: 1, rel: `${gv.lord.name}'s ${s.hero.sex === "f" ? "son" : "daughter"}`, dowry: 60 }); if (!m.traits.includes("giant")) m.traits.unshift("giant"); m.traits = m.traits.slice(0, 2); out.push(m); }
   const K = s.crown;
   if (K && K.house === "caddoc" && !K.vacant && s.title < 6) out.push(newMatch(s, "caddoc", { name: C.ROYAL_MATCH[s.hero.sex === "f" ? "m" : "f"], royal: 1, age: ri(s, 18, 24), rel: `${K.king.name}'s ${s.hero.sex === "f" ? "younger son" : "daughter"}`, dowry: 400 }));
+  if (BL.overMatch) for (const m of BL.overMatch(s)) out.push(m);   // v8.3.0: the overlord's own (liege.js)
   I.matches = out;
 }
 BL.refreshMatches = s => { initIntrigue(s); refreshMatches(s); };
@@ -145,7 +146,8 @@ BL.marry = function (s, mid) {
     const W = s.realm.houses[m.house]; W.op = clamp(W.op + 30, -100, 100); W.truce = Math.max(W.truce || 0, s.turn + 8);
     t += ` House ${HN(m.house)} is bound to yours.`;
   }
-  if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 25, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); lordsOp(s, -2); t += ` ${L.name} is your kin now. Your other lords mutter that you married beneath you.`; }
+  if (m.over) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 25, 0, 100); t += ` ${L.name} cries all the way through it, and says that it's the candles.`; }
+  else if (m.lord) { const L = s.realm.hold[m.lord].lord; L.op = clamp(L.op + 25, 0, 100); if (!L.traits.includes("loyal")) L.traits.push("loyal"); lordsOp(s, -2); t += ` ${L.name} is your kin now. Your other lords mutter that you married beneath you.`; }
   if (m.royal) { s.crown.claim = Math.max(s.crown.claim || 0, 2); church(s, 4); t += ` You have married into the royal house. If ${s.crown.heir} were ever to die, the crown would pass through ${m.name} to you.`; }
   chron(s, `Married ${m.name}${m.house ? ` of House ${HN(m.house)}` : ""}.`, true);
   BL.news(s, `${BL.heroName(s)} marries ${m.name}.`);

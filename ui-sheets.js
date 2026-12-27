@@ -124,8 +124,8 @@ function sheetRegion(s) {
   const voices = `<p class="small muted" style="margin:0 0 8px">${N.with} of ${N.of} lords would say your name${n || s.title >= 5 ? "" : `; ${N.need >= N.of ? `it takes all ${N.need}` : `${N.need} is enough`}`}. They go by what you've done for them. Trade, loans and a good word from their house count too.</p>${more("voices", N.V.sort((a, b) => b.x - a.x).map(row), 6)}`;
   const asks = A.length ? A.map(a => `<button class="btn" data-a="regionask" data-i="${a.i}"><b>${esc(a.t)}</b><span>${esc(a.line.replace(/([^.?!])$/, "$1."))} ${a.left} season${a.left === 1 ? "" : "s"} left.</span></button>`).join("") : `<p class="small muted" style="margin:0">Nobody is asking for anything. It happens.</p>`;
   const say = why ? "" : `<p class="small muted" style="margin:0 0 8px">${h !== "you" && C.HOUSES[h] ? `House ${esc(C.HOUSES[h].name)} holds ${esc(HNm(seat))}, and would go on holding it.` : ""} High Lord is a word. Somebody has to say it.</p>${BL.regionNamers(s, p).map(x => `<button class="btn${x.ok ? " primary" : ""}" data-a="regionname" data-k="${x.k}" ${x.ok ? "" : "disabled"}><b>${esc(x.name)}${x.cost && x.ok ? ` · ${fmt(x.cost)} gold` : ""}</b><span>${esc(x.ok ? `${x.say} ${x.after}` : x.why)}</span></button>`).join("")}`;
-  const cur = n ? `<p class="small" style="margin:0 0 8px;color:var(--gold)">You speak for ${esc(P.name)}, by ${n.by === "crown" ? `${esc(n.who)}'s writ` : n.by === "house" ? `${esc(n.who)}'s leave` : n.by === "sword" ? "holding most of it" : n.by === "kin" ? "the family's own asking" : n.by === "north" ? "the word of everyone who came back" : "the word of its lords"}, since ${esc(n.d)}. When you ride to a siege here, they come too.</p>` : "";
-  return `<h2>${esc(P.name.replace(/^the /, "The "))}</h2>${cur}${ptabs("region", [["asks", "Asking", asks, A.length], ["voices", "The lords", voices, N.with], say ? ["name", "Who says it", say] : null], { always: 1, first: A.length ? "asks" : "voices" })}${close}`;
+  const cur = n ? `<p class="small" style="margin:0 0 8px;color:var(--gold)">You speak for ${esc(P.name)}, by ${n.by === "crown" ? `${esc(n.who)}'s writ` : n.by === "house" ? `${esc(n.who)}'s leave` : n.by === "sword" ? "holding most of it" : n.by === "kin" ? "the family's own asking" : n.by === "north" ? "the word of everyone who came back" : "the word of its lords"}, since ${esc(n.d)}.</p>` : "", four = s.title >= 5 ? `<dl class="kv" data-four>${BL.regionFour(s, p).map(([t, x]) => `<dt>${esc(t)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>${BL.oathAsk(s, p) ? `<button class="btn primary" data-a="oathsay" data-p="${p}"><b>Let your friends here swear to you</b><span>${esc(BL.oathAskLine(s, p))}</span></button>` : ""}` : "";
+  return `<h2>${esc(P.name.replace(/^the /, "The "))}</h2>${four || cur}${ptabs("region", [["asks", "Asking", asks, A.length], ["voices", "The lords", voices, N.with], say ? ["name", "Who says it", say] : null], { always: 1, first: A.length ? "asks" : "voices" })}${close}`;
 }
 // v6.0.0: you and one great house. Why it's quiet, what could change that, and what an army on a hill might get without being used
 function sheetBetween(s) {
@@ -352,6 +352,7 @@ function renderSheet(name) {
   else if (name === "lore") h = loreSheet(s);
   else if (name === "swords") h = sheetSwords(s);   // v7.11.0
   else if (name === "bond") h = sheetBond(s);   // v8.1.0
+  else if (name === "holds") h = sheetHolds(s);   // v8.3.0
   else if (name === "win") h = sheetWin(s);   // v7.9.2
   else if (name === "debts") h = debtSheet(s) + close;
   else if (name === "debt") h = debtPage(s);

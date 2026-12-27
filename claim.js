@@ -105,7 +105,7 @@ function branch(s, h, sex, a) {
 B.kinNature = function (s, h, p) { if (!p.as) { const m = X.newMatch(s, h, { sex: p.sex, name: p.name }); p.as = { traits: m.traits, skill: m.skill, bond: m.bond }; } return p.as; };
 // one a house, a year. lo..hi: the ages that would do
 function offer(s, h, sex, lo, hi) {
-  const L = loose(s, h, sex).filter(p => age(s, p) >= Math.max(C.WED_AGE, lo) && age(s, p) <= hi), rare = hash(`${h}|${s.year}|heir`) % 5 === 0;
+  const L = loose(s, h, sex).filter(p => age(s, p) >= Math.max(C.WED_AGE, lo) && age(s, p) <= hi), rare = B.heirOffered ? B.heirOffered(s, h) : hash(`${h}|${s.year}|heir`) % 5 === 0;   // v8.3.0: who you are to them, not one year in five (holds.js)
   const near = L.filter(p => !p.far && (p.role !== "heir" || rare) && B.kinWants(s, h, p).ok).sort((a, b) => (b.role === "heir") - (a.role === "heir") || a.born - b.born)[0]; if (near) return near;
   const far = L.filter(p => p.far).sort((a, b) => b.born - a.born)[0]; if (far) return far;
   return fam(s, h).filter(p => !p.dead && p.far && !p.ours && age(s, p) < 45).length < 3 ? branch(s, h, sex, clamp(ri(s, Math.max(C.WED_AGE, lo), Math.max(C.WED_AGE, Math.min(hi, 30))), C.WED_AGE, 60)) : L.find(p => p.role !== "heir") || null;

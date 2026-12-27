@@ -34,7 +34,7 @@ const nearSeat = (s, id) => B.friendsOf(s).filter(x => x !== id && HD(x).prov ==
 B.seatNeeds = (s, id) => s.title >= 5 ? 0 : Math.max(0, 1 - B.sworn(s).length - nearSeat(s, id).length);
 B.seatReady = (s, id) => { const f = B.friendOf(s, id); return !!f && f.k !== "afraid" && !f.host && C.PROVINCES[HD(id).prov].seat === id && s.title >= 4 && !B.oathNow(s, id) && !B.seatNeeds(s, id); };
 B.winOver = function (s, id, o) {
-  const r = hold(s, id), L = r.lord, h = r.liege; L.op = clamp(Math.max(L.op || 0, o.op), 0, 100); if (B.oathNow(s, id)) { swear(s, id); return true; }
+  const r = hold(s, id), L = r.lord, h = r.liege; L.op = clamp(Math.max(L.op || 0, o.op), 0, 100); const w0 = B.oathNow(s, id); if (w0) { swear(s, id); if (w0 === "named" && C.HOUSES[h]) like(s, h, -8); return true; }
   L.fr = { k: o.k || "friend", t: s.turn, how: o.how }; if (B.folkFor) B.folkFor(s, id); chron(s, L.fr.k === "afraid" ? `${L.name} of ${hm(id)} does what you ask, out of fear.` : `${L.name} of ${hm(id)} became your friend. House ${HN(h)} is still ${his(L)} lord.`);
   if (B.tellPage && L.fr.k === "friend") B.tellPage(s, { k: "friend", big: 1, t: `${nick(L.name)} is your friend`, ep: hm(id), x: `House ${HN(h)} is still ${his(L)} lord, and gets ${his(L)} rent. You get ${his(L)} letters, and ${his(L)} men when you ask. ${cap(he(L))}'ll swear to you the day ${he(L)} can: when ${B.oathWhen(s, id, 1)}.` });
   return false;
@@ -76,12 +76,12 @@ const nm = (s, id) => `${hold(s, id).lord.name} of ${hm(id)}`;
 const NUM = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 B.swearScene = function (s, ids, why, p) {
   if (!ids.length || !B.tellPage) return; const L = ids.map(id => hold(s, id).lord), n = ids.length, a = nick(L[0].name), z = n > 1 ? nick(L[n - 1].name) : "", mind = L.filter(l => l.dominated || l.cold).length;
-  const keys = why === "keys"; if (keys) why = "seat"; const at = why === "seat" ? `the hall at ${hm(C.PROVINCES[p].seat)}` : why === "king" ? "the long room under the throne" : "the yard, because it's a fine day";
+  const keys = why === "keys"; if (keys) why = "seat"; const at = why === "seat" ? `the hall at ${hm(C.PROVINCES[p].seat)}` : why === "king" ? "the long room under the throne" : why === "named" && B.seatOf(s) ? `your own hall at ${hm(B.seatOf(s))}, which is a good deal smaller than the one at ${hm(C.PROVINCES[p].seat)}` : "the yard, because it's a fine day";
   const x = keys ? n === 1 ? `${L[0].name} has put out every chair in ${hm(C.PROVINCES[p].seat)}, and there's nobody to sit on them. "I thought more people would come," ${he(L[0])} says, and kneels anyway.`
     : `${a} has put out every chair in ${hm(C.PROVINCES[p].seat)}, and nobody's sitting. ${z} has brought a cheese, and can't find anywhere to put it. "Are we doing it now?" ${he(L[n - 1])} says. "I thought there'd be a bell." So they do it now, all of them at once, round the cheese.`
     : n === 1 ? `${L[0].name} comes to ${at} with ${his(L[0])} hat in ${his(L[0])} hand. "I've been wanting to do this sitting down for years," ${he(L[0])} says, and kneels.`
     : `They've come to ${at}, ${(NUM[n] || String(n)).toLowerCase()} of them, and it turns out each of them thought there was only one. ${a} looks at ${z}. "You too?" ${he(L[0])} says. "Since when?" Then they kneel, all at once, and somebody's knee cracks, and nobody says whose.`;
-  B.tellPage(s, { k: "swear", big: 1, t: n === 1 ? `${a} swears to you` : `${NUM[n] || n} friends swear together`, ep: why === "seat" ? C.PROVINCES[p].name.replace(/^the /, "The ") : why === "king" ? "Your lords" : "Their lord is gone", x: `${x}${mind && n > 1 ? ` ${mind === 1 ? "One of them hasn't" : `${NUM[mind] || mind} of them haven't`} blinked in a while.` : ""}\n\nSworn to you now: ${list(ids.map(id => nm(s, id)))}.` });
+  B.tellPage(s, { k: "swear", big: 1, t: n === 1 ? `${a} swears to you` : `${NUM[n] || n} friends swear together`, ep: why === "seat" || why === "named" ? C.PROVINCES[p].name.replace(/^the /, "The ") : why === "king" ? "Your lords" : "Their lord is gone", x: `${x}${mind && n > 1 ? ` ${mind === 1 ? "One of them hasn't" : `${NUM[mind] || mind} of them haven't`} blinked in a while.` : ""}\n\nSworn to you now: ${list(ids.map(id => nm(s, id)))}.` });
 };
 /* a war between you and their lord: everybody picks, and it's all told at once */
 function choose(s, h) {
@@ -207,8 +207,8 @@ B.friendsSeason = function (s) {
   for (const id in s.realm.hold) { const r = hold(s, id), L = r.lord, f = L && L.fr; if (!f) continue; if (r.liege === "you" || !lordOf(s, id)) { delete L.fr; continue; }
     const h = r.liege, w = W(s, h); if (f.home && !(W(s, f.home) || {}).war) delete f.home; if (f.host && (f.host.until <= s.turn || f.host.h !== h || !w || B.houseStand(s, h) !== "free")) { say(s, `${f.host.n} is home again at ${hm(id)}. ${nick(L.name)} has written to you twice about it, and both letters are mostly blots.`); delete f.host; }
     if (f.k === "afraid" && !(w && w.war) && B.yourStrength(s) < r.levy * C.FRIEND.afraid) { delete L.fr; L.op = Math.min(L.op, 10); say(s, `${L.name} of ${hm(id)} has counted your men again, and isn't afraid of you any more.${C.HOUSES[h] ? B.courtFound(s, h, id, 8) : ""}`); continue; }
-    const why = B.oathNow(s, id); if (why && why !== "war") (by[why === "seat" ? "seat:" + HD(id).prov : why] = by[why === "seat" ? "seat:" + HD(id).prov : why] || []).push(id); }
-  for (const k in by) { const [why, p] = k.split(":"), cost = {}; for (const id of by[k]) { const h = hold(s, id).liege; if (why === "king" && C.HOUSES[h]) cost[h] = Math.min(20, (cost[h] || 0) + 8); swear(s, id); } for (const h in cost) like(s, h, -cost[h]);
+    const why = B.oathNow(s, id); if (why && why !== "war") { const g = why === "seat" || why === "named" ? `${why}:${HD(id).prov}` : why; (by[g] = by[g] || []).push(id); } }
+  for (const k in by) { const [why, p] = k.split(":"), cost = {}; for (const id of by[k]) { const h = hold(s, id).liege; if ((why === "king" || why === "named") && C.HOUSES[h]) cost[h] = Math.min(20, (cost[h] || 0) + 8); swear(s, id); } for (const h in cost) like(s, h, -cost[h]);
     chron(s, `${list(by[k].map(id => nm(s, id)))} swore to you.`, true); B.swearScene(s, by[k], why, p); const C1 = Object.keys(cost); if (C1.length) say(s, `${list(C1.map(h => `House ${HN(h)} (−${cost[h]})`))} would rather your friends had asked first.`); if (B.checkHighLord) B.checkHighLord(s); }
   warNow(s); seats(s); letters(s);
 };

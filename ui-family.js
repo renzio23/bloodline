@@ -46,7 +46,7 @@ function sheetLife(s) {
     <button class="btn center" data-a="famtree" style="margin-top:12px"><b>The family tree</b></button><button class="btn center" data-a="close" style="margin-top:8px"><b>Back</b></button>`;
 }
 /* v7.0.0: what lasts: somewhere for the gold to go, if you like. One page, nothing to keep up */
-const LAST_G = [["place", "A place, in new stone"], ["field", "A field you won"], ["grave", "Somebody's grave"], ["blade", "An old blade"], ["child", "A child"], ["hall", "Where it started"]];
+const LAST_G = [["feast", "A feast"], ["art", "A picture of a battle"], ["talent", "Somebody with a gift"], ["dig", "An old grave"], ["place", "A place, in new stone"], ["field", "A field you won"], ["grave", "Somebody's grave"], ["blade", "An old blade"], ["child", "A child"], ["hall", "Where it started"]];
 function sheetLasting(s) {
   const W = BL.lastWays(s), D = BL.lastDone(s), y = BL.yearIn(s), yrs = y > 0 ? s.gold / y : 0, P = V.lastP || "";
   const row = o => { const k = `${o.g}|${o.id}|${o.z}`, on = P === k; return `<button class="btn lastrow${on ? " on" : ""}" data-a="lastpick" data-k="${esc(k)}" ${o.why && !on ? 'data-poor="1"' : ""}><b>${esc(o.n)}</b><span>${fmt(o.c)} gold</span></button>${on ? `<div class="lastask"><p class="small" style="margin:0 0 4px">${esc(o.d)}</p><p class="tiny dim" style="margin:0 0 8px">${esc(o.gain)}</p>${o.why ? `<p class="small" style="margin:0;color:var(--warn)">${esc(o.why)}</p>` : `<button class="btn primary center" data-a="lastdo" data-k="${esc(k)}"><b>Pay ${fmt(o.c)}</b></button>`}</div>` : ""}`; };

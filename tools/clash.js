@@ -1,0 +1,8 @@
+/* v8.3.0: does a new module use a save field, a scene or a table that another one owns? To read, not a verdict: some share on purpose.
+   node tools/clash.js whose.js liege.js ...     with no names, the 8.2.1 and 8.3.0 ones */
+const fs=require("fs"),path=require("path"),d=path.join(__dirname,".."),NEW=process.argv.length>2?process.argv.slice(2):["whose.js","liege.js","houses.js","holds.js","noticed.js","beasts.js"],all=fs.readdirSync(d).filter(f=>/\.js$/.test(f));const R={};for(const f of all)R[f]=fs.readFileSync(d+"/"+f,"utf8");
+const ids={};for(const f of all)for(const m of R[f].matchAll(/\b(?:ev|E\.push|BLE\.push)\(\{ ?id: "([\w]+)"/g))(ids[m[1]]=ids[m[1]]||[]).push(f);for(const i in ids)if(ids[i].length>1)console.log("event twice:",i,ids[i].join());
+for(const n of NEW.filter(n=>R[n])){const flds=new Set([...R[n].matchAll(/\bs\.(\w+) \|\| \(s\.\1 = /g)].map(m=>m[1]).concat([...R[n].matchAll(/\bs\.(\w+) = /g)].map(m=>m[1])));for(const f of flds){const o=all.filter(x=>x!==n&&new RegExp(`\\bs\\.${f} (=|\\|\\| \\(s)[^=]`).test(R[x]));if(o.length)console.log(n,"writes s."+f,"as do",o.slice(0,6).join())}
+for(const m of R[n].matchAll(/\bC\.([A-Z]\w+) = /g)){const o=all.filter(x=>x!==n&&new RegExp(`\\bC\\.${m[1]} = `).test(R[x]));if(o.length)console.log(n,"replaces C."+m[1],o.join())}
+for(const m of R[n].matchAll(/\b(?:lord|l|r|w|c|p)\.(\w+) = /g)){}
+const seen=new Set();for(const m of R[n].matchAll(/\bB\.(\w+) = /g)){if(seen.has(m[1]))continue;seen.add(m[1]);const o=all.filter(x=>x!==n&&new RegExp(`\\b(B|BL)\\.${m[1]} = `).test(R[x]));if(o.length&&!new RegExp(`= B\\.${m[1]}[;,]`).test(R[n]))console.log(n,"takes over B."+m[1],o.join())}}
