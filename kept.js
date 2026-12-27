@@ -50,7 +50,9 @@ B.keptKin = s => s.realm ? list(s).filter(c => home(c) && lives(s, c)) : [];
 B.keptOf = (s, h, name) => list(s).find(c => c.h === h && c.name === name) || null;
 
 /* ================= what they can become ================= */
-const swordOf = (s, c) => Object.assign(B.newCaptain(s, { traits: 0, bond: Math.max(40, heart(c)), skill: 3 + (c.born % 3) }), { name: c.name, sex: c.sex, age: age(s, c), sword: 2, from: "your own hall" }, B.carry(c, {}));
+// one person, one number: whoever they become is still their family's child (v8.2.0)
+const same = (s, c) => { const p = kinOf(s, c); if (p) c.uid = B.uid(p); return c; };
+const swordOf = (s, c) => Object.assign(B.newCaptain(s, { traits: 0, bond: Math.max(40, heart(c)), skill: 3 + (c.born % 3) }), { name: c.name, sex: c.sex, age: age(s, c), sword: 2, from: "your own hall" }, B.carry(same(s, c), {}));
 function toSquire(s, c) {
   const q = { id: (s.sqN = (s.sqN || 0) + 1), name: c.name, sex: c.sex, born: c.born, rank: 0.3, habits: [], knight: null, deed: 0, from: "house:" + c.h, heir: (kinOf(s, c) || {}).role === "heir", ward: 1, kept: 1 }; if (kinOf(s, c)) B.link(s, kinOf(s, c), q);
   B.sqTalent(s, q); (s.squires = s.squires || []).push(q); c.sq = q.id;
@@ -58,7 +60,7 @@ function toSquire(s, c) {
 const deskFor = s => ["treasurer", "scholar", "spymaster", "hand"].filter(k => B.seatsFor(s).includes(k)).sort((a, b) => !!s.court.seats[a] - !!s.court.seats[b])[0] || null;
 function toDesk(s, c) {
   const k = s.court && deskFor(s); if (!k) return ""; const K = s.court;
-  const o = { id: K.next++, name: c.name, sex: c.sex, age: age(s, c), skill: clamp(5 + (c.born % 4), 2, 10), traits: ["loyal"], known: ["loyal"], op: Math.max(50, heart(c)), src: "raised in your own hall", auth: "ask", since: s.turn, stolen: 0, audited: -99, seat: k }; B.carry(c, o);
+  const o = { id: K.next++, name: c.name, sex: c.sex, age: age(s, c), skill: clamp(5 + (c.born % 4), 2, 10), traits: ["loyal"], known: ["loyal"], op: Math.max(50, heart(c)), src: "raised in your own hall", auth: "ask", since: s.turn, stolen: 0, audited: -99, seat: k }; B.carry(same(s, c), o);
   if (!K.seats[k]) { K.seats[k] = o; return `${c.name} takes the ${B.seatName(s, k)}'s chair.`; }
   K.cands[k] = [o].concat(K.cands[k] || []); return `${c.name} waits at court for the ${B.seatName(s, k)}'s chair.`;
 }

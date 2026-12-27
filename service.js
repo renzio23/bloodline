@@ -140,7 +140,7 @@ B.jobDone = function (s, c, won) { const x = hirerOf(s, c); if (!x) return; x.jo
 B.hirerLine = (s, c) => { const h = c.hirer; if (!h) return ""; const x = B.hirerKnown(s, h.key); return `For ${h.name}, ${h.trade}${x && x.jobs ? ` · ${x.won} of ${x.jobs} done${c.known ? " · pays you a tenth more" : ""}` : ""}`; };
 const HB = s => { const x = B.hirerKnown(s, String((s.evArg || [])[0] || "").replace(/_/g, " ")); return x && s.title >= 4 && s.realm ? x : null; };
 const market = s => B.direct(s).filter(id => !s.realm.hold[id].trouble && s.realm.hold[id].pros < 90).sort((a, b) => s.realm.hold[b].pros - s.realm.hold[a].pros)[0] || null;
-ev({ id: "hirer_back", valid: s => !!HB(s), title: s => HB(s).name,
+ev({ id: "hirer_back", valid: s => { const x = HB(s); return !!x && !B.everyone(s).some(y => y.p && B.bareName(y.p.name) === B.bareName(x.name)); }, title: s => HB(s).name,
   text: s => { const x = HB(s), f = x.first, yrs = Math.max(1, Math.round((s.turn - f.n) / 4)); return x.won > x.jobs / 2
     ? `Your steward has turned away an old ${x.sex === "f" ? "woman" : "man"} twice, and now ${he(x)}'s sitting on the steps. It's ${x.name}, once ${x.trade}. ${yrs} years ago ${he(x)} paid you ${fmt(f.pay)} gold${f.men > 1 ? ` and you had ${fmt(f.men)} men to your name` : ""}. "${f.job}," ${he(x)} says, when you come out. "${cap(f.d)}. You looked about twelve." ${cap(he(x))} looks up at the walls. "I tell everyone I found you. Nobody believes me."`
     : `${x.name} was ${x.trade} when you were nobody, and ${he(x)} hired you. "${f.job}," ${he(x)} says. "${cap(f.d)}. ${x.jobs - x.won === 1 ? "You lost" : `You lost ${times(x.jobs - x.won)}`}, and I'd put everything I had on you." ${cap(he(x))} isn't angry. It might be easier if ${he(x)} were.`; },
