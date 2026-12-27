@@ -7,7 +7,8 @@
 Put within reach at the same time: "Legends of the realm" can be tapped before you've a court; the First and the friend from your first chance are on Home and on the Night page.
 Old saves: nobody's added that you'd have had to meet; a servant already there can be made the First, and only the King's choice comes.
 Left out on purpose: one small item Renzio hasn't decided.
-@@NUM@@
+Numbers against 8.1.0 (`tools/firstsim.js`, 384 lives of 30 years each way, 96 a region; middle values): the first named servant at age 16.75, was 21.75. Captain after 11 seasons (12), Warlord 18 (19), Lord 25 (27), High Lord 70 (70); Lord by region 26, 27, 25, 24 (27, 27, 26, 27). Kings 79 and 93, within chance. Gold on average 15,500 and 16,000; keeps 6 and 6; battles won 86% and 86%; wars 1,375 and 1,333; still hidden 301 and 295 lives. A save 332 KB and 332 KB, after 80 years 650 and 642. A season takes as long as it did. The first four chances came in every life that stayed at the rank; the fifth in 212 of 244: 28 of the other 32 became High Lord and King in the same season, the last four within a year.
+48 more lives of 80 years each way: High Lord 89 and 75, wars 360 and 427, kings 44 and 43; too few lives to tell from chance, and the 384 say no change.
 Caught while testing, all of them 8.2's own: the same evening could be heard again word for word after "Not tonight"; the First's habits came round every year; a boy king, or one at war with you, could have been asked to choose; the season report had grown too long in the year of the First.
 
 ## v8.1.0 • Friends, lords and heirs (live 27 Dec 2026, `91c7b0a`, with 8.0.0 in it)
