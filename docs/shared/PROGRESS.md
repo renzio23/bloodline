@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, not released)
+## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, live 27 Dec 2026)
 - [x] A sworn lord rises only with real hope (friends, your army away, a war you're losing); otherwise he shuts his gates or finds a bigger house to hide behind; one in twenty does it anyway
 - [x] Family swords up to half of your own men and banners, other friends a third, never over half together
 - [x] Big contracts: 2,200 to 5,800 men, 4,000 on average, same pay on average
@@ -31,18 +31,18 @@
 - [x] No two captains want the same thing in the same words
 - [x] The privy seal's tabs match the others
 - [x] `treaty`, `closeout-phone` and `upgrade` are in the full gate; `tests/hope.js`
-- [ ] Released
+- [x] Released
 
-## 7.12.0 Bad blood, and more reasons for war (built 26 to 27 Dec 2026, not released)
+## 7.12.0 Bad blood, and more reasons for war (built 26 to 27 Dec 2026, live 27 Dec 2026)
 - [x] Feuds: a proud sworn lord, or a house that fears your rise; one person, a temper, sometimes a point; five steps, and what each answer costs
 - [x] Their heir carries it on, or is sick of it; it ends in peace, respect, a wedding, war or worse
 - [x] Sparks between the houses, each with a way to stop it, a side to take or a way to profit
 - [x] A succession where every house has its reason
 - [x] A warning before every war, a year between them, a line on a house's and a lord's page
 - [x] Rule tests `tests/feuds.js`, `tests/sparks.js`; `tools/bloodsim.js` for how often
-- [ ] Released
+- [x] Released
 
-## 7.11.0 Allies who march with you (built 26 to 27 Dec 2026, not released)
+## 7.11.0 Allies who march with you (built 26 to 27 Dec 2026, live 27 Dec 2026)
 - [x] Castles, shields and names stay on the painted map at any size; taps land where you see them; your sigil on your keeps
 - [x] Ask for swords: who might come, how many, how likely and what they'd want, before you ask; for one war or a year
 - [x] Somebody real of theirs leads them, and can win glory, quarrel, be hurt, taken or killed; losses and shared wins are remembered
@@ -50,7 +50,7 @@
 - [x] War numbers before and after (`tools/warsim.js`): about the same
 - [x] The overnight sweep: four lives page by page, about 45 faults mended (`tests/sweep.js`)
 - [x] Full gate on the finished version (three finds, fixed and rerun)
-- [ ] Released
+- [x] Released
 
 ## 7.10.3 People whole, weapons of their own, zealots who stay (live 26 Dec 2026, `2576f7f`)
 - [x] The new Starbearer's page opens; every new legend has a conscience, skill and flaw; old saves filled in once
