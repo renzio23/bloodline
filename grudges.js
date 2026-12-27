@@ -46,7 +46,7 @@ function grSeason(s) {
   // 2. a lord broken to your will (beaten and made to kneel)
   for (const id of Object.keys(s.realm.hold)) {
     const r = s.realm.hold[id], L = r.lord;
-    if (L && L.dominated && L.domKind === "foe" && !L.grdMark) { L.grdMark = 1; const h = L.domFrom && C.HOUSES[L.domFrom] ? L.domFrom : null;
+    if (L && L.dominated && L.domKind === "foe" && !L.grdMark && !(L.fr && L.fr.k === "mind")) { L.grdMark = 1; const h = L.domFrom && C.HOUSES[L.domFrom] ? L.domFrom : null;
       addGrudge(s, { house: h, fam: L.house || (h ? C.HOUSES[h].name : "Nobody"), lord: L.name, sex: L.sex || "m", hold: id, why: "broke", g: 70 }); }
   }
   // 3. a great house you've shamed (their opinion of you in the dirt)
