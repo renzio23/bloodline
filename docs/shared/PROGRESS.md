@@ -30,7 +30,7 @@
 - [x] Friends before vassals; the day they swear; a region's own seat that opens itself
 - [x] The high lord finds out, and answers as himself
 - [x] Numbers against 8.0.0 (HANDOFF.md)
-- [ ] The full gate, once, on the final version
+- [x] The full gate, once, on the final version; three faults found, mended and rerun
 - [ ] Renzio's "push it"
 
 ## 8.0.0 The dead and the living (built 27 Dec 2026, waiting for Renzio)

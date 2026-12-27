@@ -17,7 +17,8 @@ since: 2026-12-23T10:37Z
 - **What it is:** `lines.js` (no heir out of nowhere, a page when a place in a line changes), First Pillar from the Pillars card (bonds.js, ui-court.js), the bond's meter and page and friends before vassals (`friends.js`; `B.winOver`, `B.oathNow`), the high lord who finds out (`fr_ans`), the region's own seat (`fr_seat`). New and optional in the save: `lord.fr`, `houses[h].ct`, `houses[h].grown`, `s.claim.line/mended/ward`, `s.frn`.
 - **Numbers** against 8.0.0 are in HANDOFF.md. The road to High Lord is as quick as it was (12 seasons, 13 before). Kings are fewer (44 and 58 in 128 lives) and keeps at the end 9 and 17: that's what the ruling does, and he's been told. If he wants it back: `C.FRIEND` (`join`, `home`, `ease`, `cheap`).
 - **`B.canSwear` is the companies' oath** (household.js), `B.oathNow` is a lord's. They were one name for a day, and every sellsword swore for nothing.
-- **Next:** the full gate once on the final version, the report. Then stop.
+- **Tests:** the full gate is done; what it found is mended and rerun (HANDOFF.md). Not tested: a real iPhone, and nobody who didn't build it has looked.
+- **Next:** Renzio's independent check, and his word. Nothing else to do.
 
 **8.0.0 is finished and tested (level LARGE, Renzio's go-ahead 27 Dec 2026). One update, parts in order, a checkpoint after each. Nothing goes live without his "push it".** The brief is private: ask Renzio for it, don't write it down here.
 - **Part 1, the dead are loyal: built.** No loyalty anywhere (`legion.js`, `sovereigns.js`, `deadvoice.js`, `threat.js`, `story.js`, `ui-army.js`); old saves drop it on loading. `bedside.js`: a last night with somebody who dies slowly, what they answered (`s.bed.said`), who heard it, and whoever an heir can't hold yet sleeps below (`hollow.asleep`, `st.wait`). Tests: `tests/loyal.js` (22), `tests/darkness.js`.
