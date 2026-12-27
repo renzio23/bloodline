@@ -3,6 +3,7 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (8.2.0): the First lives in his own place in the save (`s.first`), not in the Hollow's lists, so no battle, trim or Gloam can reach him. In an older save the chosen servant stays in the lists and `B.firstKeep` brings him home. What he's good for stays small: he's company, not a strategy.
 - 27 Dec 2026 (8.1.0, Renzio): a lesser lord doesn't swear to you while you aren't his high lord or king. Won over, he's a friend: he keeps his lord and pays him. Any new way to bring a lord round goes through `B.winOver`; ask `B.oathNow` before anything makes one swear. Conquest, claims by blood and houses that kneel are as they were, and lords who'd sworn before 8.1 stay sworn.
 - 27 Dec 2026 (8.1.0): the lord who sits in a region's own seat (Highgate) can open it, because then you are the high lord there. He needs one more lord there with you. Without this the road to High Lord was twice as long. A High Lord named by the region who doesn't hold its seat gets no friends' oaths: that house keeps its lords.
 - 27 Dec 2026 (8.1.0, Renzio): nobody appears on a great house's page already grown and ahead of your blood. Children are born at nought, and every change of place in a line is told. An old save is mended only where it proves the child was made up.

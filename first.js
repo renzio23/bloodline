@@ -56,7 +56,8 @@ C.FIRST_GIFT = {
   coin: { t: "Still takes things across the water, now and then", v: [1, 2, 5, 10, 18], say: n => `${n} gold a season` }
 };
 const LV = [0, 16, 48, 100, 180], WORD = ["New to it", "Getting the way of it", "Good at it", "Very good at it", "Nobody living is better"];
-const OWNG = { "death knight": "sword", revenant: "scout", wight: "art", "fallen legend": "wounds" };   // a servant you already had
+const OWNG = { "death knight": ["sword", "hire", "horse", "gear"], revenant: ["scout", "jobs", "hire", "wounds"], wight: ["art", "scout", "quiet"], "fallen legend": ["sword", "wounds", "jobs", "horse"] };   // a servant you already had
+const ownGift = (kind, n) => { const L = OWNG[kind] || OWNG.wight; return L[hash(n) % L.length]; };
 
 /* ================= who it is ================= */
 const PEOPLE = ["death knight", "revenant", "fallen legend", "wight"];
@@ -64,7 +65,7 @@ const find = (s, o) => { if (!o || !s.hollow) return null; const H = s.hollow; i
 B.theFirst = s => { const o = s && s.first; return s && s.origin && o && (o.k || o.own) ? o : null; };
 B.isFirst = (s, name) => { const o = B.theFirst(s); return !!o && (o.n === name || !!(o.own && (o.own.dk || o.own.cr) === name)); };
 B.firstLevel = (s, o) => { const n = s.turn - (o || B.theFirst(s)).at; let l = 0; for (let i = 0; i < LV.length; i++) if (n >= LV[i]) l = i; return l; };
-B.firstGift = s => { const o = B.theFirst(s); if (!o) return null; const id = o.k ? C.FIRST[o.k].g : OWNG[o.kind] || "sword", G = C.FIRST_GIFT[id], l = B.firstLevel(s, o); return { id, n: G.v[l], l, t: G.t, say: G.say(G.v[l]), word: WORD[l], next: LV[l + 1] != null ? LV[l + 1] - (s.turn - o.at) : 0 }; };
+B.firstGift = s => { const o = B.theFirst(s); if (!o) return null; const id = o.k ? C.FIRST[o.k].g : ownGift(o.kind, o.own.dk || o.own.cr), G = C.FIRST_GIFT[id], l = B.firstLevel(s, o); return { id, n: G.v[l], l, t: G.t, say: G.say(G.v[l]), word: WORD[l], next: LV[l + 1] != null ? LV[l + 1] - (s.turn - o.at) : 0 }; };
 const gift = (s, id) => { const g = s && s.first && B.firstGift(s); return g && g.id === id ? g.n : 0; };
 B.firstGiven = o => { const n = String(o.n).replace(/^(Ser|Dame|Lord|Lady|The) /, ""); return B.given ? B.given(o.n).replace(/^The /, "the ") : n.split(" ")[0]; };
 const pro = o => o.sx === "f" ? { he: "she", him: "her", his: "her", He: "She" } : { he: "he", him: "him", his: "his", He: "He" };
@@ -95,11 +96,11 @@ B.firstChoose = function (s, key) {
   return `You tell ${B.firstGiven(s.first)} that ${q.he}'s to come up when ${q.he} likes, and not only when there's a battle on. ${q.He} thinks about it. "Is there something wrong?" ${q.he} says. You say no. That's what makes it strange.\n\nThe Hollow won't lose ${q.him} now, whatever ${q.he} falls in. ${g.t}: ${g.say}.`;
 };
 ev({ id: "fi_offer", wait: 1, valid: s => B.firstOpen(s), title: "Somebody with a name",
-  text: s => mode(s) === "own" ? "You've never had to choose between them. There's always been something for all of them to do.\n\nBut there's one you'd miss. Tell that one to come up and sit with you, now and then. It takes nothing away from the others. They'd be surprised to hear there was anything to take." : `${B.artRank(s) < 2 ? "You can't raise a knight. You've tried, and it was only bones, and they fell over.\n\nThere are three graves, though, near here, that you keep walking past." : `You've raised all sorts, since. You never went back for the first ones.\n\nThere are three graves near ${B.home(s).town} that you used to walk past every day.`} Nobody visits. They were nobody much. You think one of them might get up, if you asked by name.\n\nJust one. ${({ witch: "Morwen says that you only ever get one like that, and she won't say who hers was.", book: "There's a note in the margin of the book: the first is given. After that, you pay.", ring: "The ring's warm at all three.", pact: `"The first is a gift," says the voice in the dark. It doesn't often use that word.` })[s.origin] || ""}`,
+  text: s => mode(s) === "own" ? "You've never had to choose between them.\n\nBut there's one you'd miss. Tell that one to come up and sit with you. The Hollow won't lose them after that, whatever happens. The others won't mind." : `${B.artRank(s) < 2 ? "You can't raise a knight. You've tried, and it was only bones.\n\nThere are three graves near here, though, that you keep walking past." : `You've raised all sorts, since. You never went back for the first ones.\n\nThere are three graves near ${B.home(s).town} that you used to walk past every day.`} They were nobody much. One of them might get up, if you asked by name. Whoever it is gets better at things, with the years.\n\nJust one. ${({ witch: "Morwen says that you only ever get one like that, and she won't say who hers was.", book: "There's a note in the margin of the book: the first is given. After that, you pay.", ring: "The ring's warm at all three.", pact: `"The first is a gift," says the voice in the dark. It doesn't often use that word.` })[s.origin] || ""}`,
   choices: s => {
     const later = { t: "Not yet", hint: "You can ask later, from the Hollow.", go: s2 => { s2.first = s2.first || { by: by(s2) }; return "You leave them where they are. They're good at that."; } };
-    if (mode(s) === "own") { const L = B.firstOwn(s); return L.slice(0, 5).map(u => ({ t: u.name, hint: `${cap(u.kind)}. ${C.FIRST_GIFT[OWNG[u.kind]].t}: ${C.FIRST_GIFT[OWNG[u.kind]].say(C.FIRST_GIFT[OWNG[u.kind]].v[0])}.`, go: s2 => B.firstChoose(s2, u.k) || "Gone already." })).concat({ ...later, hint: L.length > 5 ? `Or pick any of the ${L.length}, later, from the Hollow.` : later.hint }); }
-    return B.firstThree(s).map(k => { const c = C.FIRST[k], G = C.FIRST_GIFT[c.g]; return { t: `${c.n}, ${c.what}`, hint: `${G.t}: ${G.say(G.v[0])}. Better with the years.`, go: s2 => B.firstRaise(s2, k) || "The grave's quiet." }; }).concat(later); } });
+    if (mode(s) === "own") { const L = B.firstOwn(s); return L.slice(0, 5).map(u => ({ t: u.name, hint: (G => `${cap(G.say(G.v[0]))}.`)(C.FIRST_GIFT[ownGift(u.kind, u.kind === "death knight" ? s.hollow.dkNames[u.dk] : u.c.name)]), go: s2 => B.firstChoose(s2, u.k) || "Gone already." })).concat({ ...later, hint: L.length > 5 ? `Or pick any of the ${L.length}, later, from the Hollow.` : later.hint }); }
+    return B.firstThree(s).map(k => { const c = C.FIRST[k], G = C.FIRST_GIFT[c.g]; return { t: `${c.n}, ${c.what}`, hint: `${cap(G.say(G.v[0]))}.`, go: s2 => B.firstRaise(s2, k) || "The grave's quiet." }; }).concat(later); } });
 
 B.firstAsk = s => { if (s.pending || s.dead || s.flow && s.flow !== "act") return "Not now."; if (!B.firstOpen(s)) return "You've had yours."; X.openEvent(s, "fi_offer"); return ""; };
 
@@ -146,7 +147,7 @@ function warn(s) {
 const _os = B.onSucceed; B.onSucceed = function (s, lines) {
   if (_os) _os.apply(this, arguments); const o = s.first; if (!o) return;
   if (!s.origin) { if (o.k || o.own) { const n = o.n; if (Array.isArray(lines)) lines.push(`${n} went with the rest. ${o.k ? "There's a drawer that nobody can explain, with everything in it put away." : "Nobody in the house knows that there was anybody to go."}`); if (o.k && s.hollow && s.hollow.dbook) for (const p of s.hollow.dbook.pages) if (p.k === "first:" + n && !p.end) p.end = { d: B.date(s), t: "Gone, when nobody was left who knew to ask." }; } delete s.first; return; }
-  if (!(o.k || o.own)) return; const old = (s.dyn && s.dyn.lastSucc && s.dyn.lastSucc.from) || (s.dyn && s.dyn.rulers.length > 1 && s.dyn.rulers[s.dyn.rulers.length - 2].name) || "", f = String(old).split(" ")[0], down = Array.isArray(lines) && /steps down/.test(lines[0]);
+  if (!(o.k || o.own)) return; const R = s.dyn && s.dyn.rulers || [], L0 = R[R.length - 1], old = (L0 && L0.name !== s.hero.name ? L0 : R[R.length - 2] || {}).name || "", f = String(old).split(" ")[0], down = Array.isArray(lines) && /steps down/.test(lines[0]);
   keep(s); o.sig = sig(s); if (!Array.isArray(lines) || !f) return;
   if (o.k) { if (!down) lines.push(C.FIRST[o.k].bed); lines.push(C.FIRST[o.k].heir(f)); if (!down) chron(s, `${o.n} was in the room when ${old} died.`); }
   else { lines.push(`${o.n} is still on the stair. ${pro(o).He} looks at you, and moves over, to make room.`); }
@@ -171,7 +172,8 @@ B.firstPay = (s, pay) => { const n = gift(s, "jobs"); return n && pay > 0 ? Math
 
 /* ================= every season ================= */
 const _rs = B.realmSeason; B.realmSeason = function (s) {
-  const r = _rs ? _rs.apply(this, arguments) : undefined; if (!s.origin || s.dead) return r; if (!s.first) { const at = s.originBy && s.originBy.at; if ((at == null || s.turn > at) && !s.queue.length && !(B.doorFree && at == null && !B.doorFree(s))) { s.first = { by: by(s), asked: s.turn }; s.queue.push("fi_offer"); } return r; }
+  const r = _rs ? _rs.apply(this, arguments) : undefined; if (!s.origin || s.dead) return r; if (!B.theFirst(s) && !(s.first && s.first.asked)) {   // new: the season after the pact. An old save: when there's a quiet moment
+    const o = s.first || (s.first = { by: by(s), since: s.turn }), at = s.originBy && s.originBy.at, w = s.turn - (o.since || s.turn); if (at != null ? s.turn > at && (!s.queue.length || w > 2) : s.queue.length < 3 && (w > 5 || !B.doorFree || B.doorFree(s))) { o.asked = s.turn; if (B.doorTake) B.doorTake(s); s.queue.push("fi_offer"); } return r; }
   keep(s); if (!B.theFirst(s)) return r; days(s); warn(s);
   const f = gift(s, "meat"), c = gift(s, "coin"), q = gift(s, "quiet"); if (f) s.food += f; if (c) s.gold += c; if (q && s.suspicion > 0 && !(s.crown && s.crown.revealed)) s.suspicion = clamp(s.suspicion - (Math.floor(q * (s.turn + 1) / 4) - Math.floor(q * s.turn / 4)), 0, 100); return r;
 };
