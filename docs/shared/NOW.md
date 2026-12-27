@@ -13,7 +13,7 @@ since: 2026-12-27T12:56Z
 
 
 ## Exact next task
-**8.2.0's final commit is `158591a` (gated; releasable on its own). On top of it, on `development`: 8.2.1 in three pieces, each its own commit: (1) Pillars who left can be won back, (2) Pillars swear for life, (3) great beasts and the named dead matter in battle. No full gate for 8.2.1 (Renzio): the tests it touches, the old saves, the battle comparison. After it: 8.3.0. The briefs are private.**
+**8.2.0's final commit is `158591a` (gated). 8.2.1 is finished on top of it: three pieces and this one ("v8.2.1: finished"), which is its final commit. No full gate for 8.2.1, by Renzio's word: its own tests, the 66 old saves, 32 lives and the battle comparison are clean (HANDOFF.md). Each can be released by its own commit. Next, on top: 8.3.0. The briefs are private.**
 
 **8.2.0 is built and waits for Renzio's "push it" (LARGE).** Nothing more to build. The brief is private: ask Renzio for it, don't write it down here. When he says it for this exact commit: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. What was built, in order:
 1. **The First: built** (`first.js`, `ui-hollow.js`, a door on the Night page). `s.first`, optional. Test: `node tests/first.js` (18).
