@@ -15,8 +15,9 @@ since: 2026-12-27T12:56Z
 ## Exact next task
 **8.2.0 is being built (LARGE).** The brief is private: ask Renzio for it, don't write it down here. Six steps, in order, each finished and tested before the next. Version numbers stay 8.1.0 until the end.
 1. **The First: built** (`first.js`, `ui-hollow.js`, a door on the Night page). `s.first`, optional. Test: `node tests/first.js` (18).
-2. **They remember: next.** Ask a named servant about the rulers before; read from the Chronicle when asked, nothing stored.
-3. The Circle. 4. The Hollow as a place, and powers for fun. 5. The four openings (Duskmere first, complete). 6. One legend you want, and places worth finding.
+2. **They remember: built** (`remember.js`): ask a named servant about the rulers before; read from the Chronicle when asked, nothing stored. Test: `tests/remember.js` (9).
+3. **The Circle: built** (`circle.js`, `s.hollow.near`): five kept close, only they ask and quarrel (`deadvoice.js`); a page for each of the named dead (`sheetDead`); who somebody was is shown the night they're raised (the Arise card). Test: `tests/circle.js` (8).
+4. **Next: the Hollow as a place, and powers for fun.** 5. The four openings (Duskmere first, complete). 6. One legend you want, and places worth finding.
 - **At the end:** `sh tools/bump.sh 8.1.0 8.2.0`, notes, a bug sweep, a new game in each region, the full gate once with `talecheck`, a short report. Then wait for his "push it".
 - **The climb, measured on 8.1.0 before anything changed** (`node tools/firstsim.js 48 120`, 48 lives a region; median seasons): first named servant at age 21.75 kess, 22.25 winter, 21.75 sun, 22.25 dusk. Captain 12, 12, 12, 12. Warlord 21, 19, 21, 19. Lord 27, 26, 26, 27. High Lord 46, 52, 88, 84. 12 lives of 80 years: High Lord 33, 63, 149, 86; 43 keeps; 642 KB a save. It mustn't be slower at the end.
 

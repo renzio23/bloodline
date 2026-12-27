@@ -45,7 +45,7 @@ function pick0(u, L) { let h = 0; for (const ch of u.name) h = (h * 31 + ch.char
 function dvSeason(s) {
   if (!s.origin || !s.hollow || s.pending || s.queue.some(q => /^dv_/.test(q))) return;
   const D = s.hollow.dv || (s.hollow.dv = { t: -99 }); if (s.turn - D.t < 6 || !chance(s, 0.12)) return;
-  const T = talkers(s); if (!T.length) return;
+  const T = BL.near ? BL.near(s).filter(u => byKey(s, u.k)) : talkers(s); if (!T.length) return;   // v8.2.0: it's the ones you keep close who ask, and who fall out
   const r = X.rnd(s);
   if (T.length >= 2 && r < 0.3) { const a = pick(s, T), b = pick(s, T.filter(x => x !== a)); D.t = s.turn; s.queue.push(`dv_feud:${enc(a.k)}:${enc(b.k)}`); return; }
   const u = pick(s, T);
