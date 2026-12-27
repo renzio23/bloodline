@@ -23,6 +23,7 @@ BL.battleReasons = function (s, b) {
   if (b.you.gen && b.them.gen) add(0.05 * (b.you.gen - b.them.gen), "you were the better general", "their general was better");
   const mY = b.morale.you, mT = b.morale.them; add((mY - mT) / 180, "their nerve broke first", "your men's nerve broke first");
   if (b.summoned) add(Math.log(1 + (b.hollowShare || 0)) * 1.4, "the dead came out of the Hollow", "even the dead weren't enough");
+  if (b.brk && b.bst && BL.isGreatBeast) { const g = b.bst.find(e => BL.isGreatBeast({ key: e.k })); if (g) add(-Math.log(b.brk.inf) * 1.4, `${g.n} broke their line`, `even ${g.n} wasn't enough`); }   // v8.2.1
   if (b.champDead) add(0.25, "their champion fell", "");
   if (b.heroDown) add(-0.25, "", "you went down on the field");
   if (b.turned && b.turned.length) add(-0.3 * b.turned.length, "", "allies turned on you");
