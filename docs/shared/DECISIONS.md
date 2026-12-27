@@ -3,6 +3,10 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (8.0.0, Renzio): the dead are always yours; the living are the ones you answer to. Never bring back loyalty, refusal or betrayal for anybody raised. Opinions and quarrels among the dead are character only.
+- 27 Dec 2026 (8.0.0, Renzio): suspicion rises only when somebody living saw it or could really find out. If no living witness gets away, it doesn't rise. After the reveal the price is infamy, favour, opinions and wars (`B.openly`), never a new meter.
+- 27 Dec 2026 (8.0.0, Renzio): the silver explains a rich lord's gold and must never add to it (within 5% over 25 years: `tools/goldsim.js`).
+- 27 Dec 2026 (8.0.0): somebody who died and got up can't become mortal again: when the gift leaves them they're dust. Their one last battle is the end of them too.
 - 27 Dec 2026 (7.12.1, Renzio): proud lords aren't stupid. Before anything starts a sworn lord's rising, ask `B.riseHope(s, id)`: he needs a quarter of the strength you have at hand (friends in arms and half of whoever's at war with you count for him; companies away, and a war you're losing, count against you). Without it he does something smarter (`B.smartMove`), and one in twenty rises all the same. The exceptions are your own acts, with the odds on the button: throwing him out by decree, marching on him.
 - 27 Dec 2026 (7.12.1, Renzio): family by your marriage or your child's may bring up to half of your own men and sworn banners; other friends a third between them; everybody together never over half. This replaces the flat third of 7.11.0.
 - 27 Dec 2026 (7.12.1, Renzio): bending the knee in a war is called a surrender, with what it costs, and a king is never offered it.

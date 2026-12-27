@@ -23,6 +23,17 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 8.0.0 The dead and the living (built 27 Dec 2026, waiting for Renzio)
+- [x] Part 1: the dead are loyal, two kinds of death (`tests/loyal.js`)
+- [x] Part 2: the living answer back; night work on the march page; who stands with your dead when the Gloam comes (`tests/mourners.js`)
+- [x] Part 3: where the gold comes from (`tests/silver.js`)
+- [x] Part 4: Arise in battle, questions for the dead, the lord who didn't die, their own ancestors, the buried army, a dead king's word (`risen bodies coldlord underroad`)
+- [x] Part 5: after the secret is out (`tests/known.js`)
+- [x] Part 6: you, after death (`tests/afterdeath.js`)
+- [x] Every new power tapped through on a phone screen, shut halfway (`tests/deadliving.js`)
+- [ ] The full gate, once, on the final version
+- [ ] An independent check, then Renzio's "push it"
+
 ## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, live 27 Dec 2026)
 - [x] A sworn lord rises only with real hope (friends, your army away, a war you're losing); otherwise he shuts his gates or finds a bigger house to hide behind; one in twenty does it anyway
 - [x] Family swords up to half of your own men and banners, other friends a third, never over half together

@@ -488,6 +488,18 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## The dead and the living (v8.0.0; Renzio, 27 Dec 2026)
+**The dead are always yours. The living are the ones you answer to.**
+- **No loyalty for the dead.** Nobody raised refuses, sulks or turns. They keep their voices, opinions and quarrels with each other: that's character, never disobedience. Somebody close to you in life rises a little stronger; nobody rises weaker for having hated you.
+- **Two kinds of death.** In battle nobody is asked: you find them on the field, and that's the moment. Slowly, you can sit with them and ask. Whatever they say they serve completely, but anybody living who heard the answer remembers it.
+- **Whoever reacts is somebody real**, already in the save, who could really have seen it. No living witness got away: suspicion doesn't move.
+- **Unfair, never free.** Every new power costs mana, is rare, and depends on who saw. Arise is once a battle and never over the dead. One cold lord at a time and never the King. A dead king speaks for you once in a life.
+- **The body can't lie, and proves nothing to the living.** It says only what's true in this save, or that it doesn't know.
+- **The silver explains, it never pays.** The gold a rich lord has came from what the game already pays him.
+- **After the reveal there's still a price**, in what there already was: infamy, favour, lords' opinions, wars. A league always has a named leader, a reason true in this life, and real hope of winning.
+- **After death you can get up and serve your heir.** One undying at a time, the pact stays in the blood, and the last battle is the last.
+- **All of it can be left alone.** A life without the dark arts never sees a word of it.
+
 ## Lords who can count (v7.12.1; Renzio, 27 Dec 2026)
 "Proud lords aren't stupid." A lord with 3,500 men used to rise against 134,000. Now he rises with friends, while your army's away, or while you're losing a war, and you're told which. Otherwise he shuts his gates and dares you (no tribute, no men, until he thinks better of it or two years pass), or finds a bigger house to hide behind, and taking him back means facing them. Each is one scene with a soft answer, a hard one and leaving it be, and none is free. A doomed rising still happens, about one time in twenty: some people are like that.
 
