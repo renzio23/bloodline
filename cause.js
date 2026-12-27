@@ -280,6 +280,8 @@ B.hostAsk = function (s, h, k) {
   if (w.war) quiet(s, h, 12, `They gave you ${hm(id)}.`); chron(s, `House ${HN(h)} gave up ${hm(id)} without a blow struck.`, true); news(s, `House ${HN(h)} hands ${hm(id)} to ${B.heroName(s)}.`); if (B.checkHighLord) B.checkHighLord(s);
   return `${line} The key to ${hm(id)} comes out on a cushion. It's an ordinary cushion, somebody's sat on it. Renown +6.`;
 };
+// v8.3.0: a legend whose house has just given you its last keep is free that day, not next season (the gate, 27 Dec 2026)
+const _ha = B.hostAsk; B.hostAsk = function (s) { const r = _ha.apply(this, arguments); if (s.legends && s.realm && B.lordless) B.lordless(s); return r; };
 
 /* ================= a thing that happened, on its own page ================= */
 // a result too long for a toast. Kept in the save, so closing the game halfway loses nothing

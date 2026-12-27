@@ -16,7 +16,7 @@ since: 2026-12-27T12:56Z
 **Three versions wait for Renzio's "push it", each releasable by its own commit:**
 - **8.2.0: `158591a`** (full gate done, clean after two repairs).
 - **8.2.1: `70bba7b`** (its own tests, old saves, lives and the battle comparison; no full gate, by his word).
-- **8.3.0: the commit called "v8.3.0: finished"** (the full gate is running on it; the result is written here when it's read). LARGE. What it is, its numbers and what was left out: HANDOFF.md. The brief is private: ask Renzio. Part C isn't started and mustn't be until he says so.
+- **8.3.0: the newest commit called "v8.3.0: final"** (the full gate ran once, on `5ef7219`, with `talecheck`: 55 phone tests, the live 8.1.0 to 8.3.0 online and offline, 109 rule tests, 480 lives, the 66 old saves, three parts of talecheck, all clean; `truthcheck` found one thing. A legend kept serving a house that had just knelt to your host and had no land left, until the next season (a 6.0 rule, not new). Mended after the gate in `cause.js`, one line, with a check in `tests/cause.js` that fails without it; that truthcheck, `cause`, ten neighbouring rule tests and the 66 old saves ran again, clean). LARGE. What it is, its numbers and what was left out: HANDOFF.md. The brief is private: ask Renzio. Part C isn't started and mustn't be until he says so.
 When he says it for an exact version: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. Nothing else to build.
 
 **8.2.0 is built and waits for Renzio's "push it" (LARGE).** Nothing more to build. The brief is private: ask Renzio for it, don't write it down here. When he says it for this exact commit: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. What was built, in order:
