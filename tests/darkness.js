@@ -144,12 +144,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.used = { hero: 0, hero2: 0, h: 0, co: 0, cos: {}, cur: null, ids: [], pts: { train: 0, venture: 0 } }; s.hero.mana = 500;
       s.legion.fallen.push({ name: "Ser Corran Halloran", sex: "m", sword: 5, cmd: 6, post: "of the Pillars", con: "honourable", legend: "starcrest", house: "aurel", t: s.turn, present: 0 }); window.BL._.openEvent(s, "lg_revenant:Ser Corran Halloran"); window.__BL_UI.render(); });
     if (!(await has('text=Ride out and raise Corran'))) errors.push(`${tag}: no ride out`); else { await shot("23f2-rideout"); await tap('[data-a="choose"]'); await shot("23f3-legend"); await tap('[data-a="evcont"]'); }
-    { const r = await ev(() => { const s = window.__BL_UI.S, c = s.hollow.creatures.find(x => x.key === "fallenlegend"); return c ? [c.pw, c.fl.kind, c.fl.loyal, (s.used.ids || []).includes("rideout")] : null; });
-      if (!r || r[0] !== 84 || r[1] !== "duel" || r[2] !== 30 || !r[3]) errors.push(`${tag}: the fallen legend is wrong: ${JSON.stringify(r)}`); }
+    { const r = await ev(() => { const s = window.__BL_UI.S, c = s.hollow.creatures.find(x => x.key === "fallenlegend"); return c ? [c.pw, c.fl.kind, c.fl.loyal == null && window.BL.summonPreset(s, "all").creatures.includes(s.hollow.creatures.indexOf(c)), (s.used.ids || []).includes("rideout")] : null; });
+      if (!r || r[0] !== 84 || r[1] !== "duel" || r[2] !== true || !r[3]) errors.push(`${tag}: the fallen legend is wrong: ${JSON.stringify(r)}`); }
     await resolve(); await tap('[data-a="tab"][data-t="army"]');
     if (!(await P.has('text=Bone giant'))) errors.push(`${tag}: the Hollow doesn't list the bone giant`); else { await page.locator('text=Bone giant').first().scrollIntoViewIfNeeded(); await shot("23g-hollow"); }
     if (!(await P.has('text=Fallen legends · 1'))) errors.push(`${tag}: no fallen legends on the Hollow card`);
-    // v1.8.13: Hollow sovereigns: face one, raise one (one chance), it speaks, they quarrel, you mend a sulk
+    // v1.8.13: Hollow sovereigns: face one, raise one (one chance), it speaks, they quarrel, and (v8.0.0) every one of them comes when it's called
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; s.hero.hp = window.BL.maxHp(s); s.sov = { st: { sexton: { met: s.turn, xp: 0, loyal: 50 } }, gone: [] }; window.BL._.openEvent(s, "sov_found:sexton"); window.__BL_UI.render(); });
     if (!(await has('text=The Sexton'))) errors.push(`${tag}: no sovereign encounter`); else { await shot("23h-sov-found"); await tap('[data-a="choose"]'); }
     if (!(await ev(() => window.__BL_UI.S.pending && window.__BL_UI.S.pending.type === "fight"))) errors.push(`${tag}: facing a sovereign didn't start a fight`);
@@ -162,12 +162,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     if (!(await has('text=Your sovereigns quarrel'))) errors.push(`${tag}: no quarrel`); else { await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
     await ev(() => { const s = window.__BL_UI.S; s.pending = null; s.stack = []; s.queue = []; window.BL._.openEvent(s, "sov_counsel:firstknight"); window.__BL_UI.render(); });
     if (!(await has('text=The First Knight speaks'))) errors.push(`${tag}: no counsel`); else { await tap('[data-a="choose"]'); await tap('[data-a="evcont"]'); }
-    await ev(() => { const s = window.__BL_UI.S; s.sov.st.greyherald.loyal = 10; window.__BL_UI.render(); });
+    // v8.0.0: an old save's sulking sovereign, loaded: no loyalty left on it, and it answers the call
+    { const r = await ev(() => { const o = JSON.parse(window.BL.serialize(window.__BL_UI.S)); o.sov.st.greyherald.loyal = 10; const s = window.BL.load(JSON.stringify(o)), i = s.hollow.creatures.findIndex(c => c.sov === "greyherald"); return [s.sov.st.greyherald.loyal === undefined, window.BL.summonPreset(s, "all").creatures.includes(i)]; }); if (!r[0] || !r[1]) errors.push(`${tag}: an old save's sulking sovereign won't come: ${r}`); }
     await tap('[data-a="tab"][data-t="army"]');
     if (!(await P.has('text=Sovereigns · 2'))) errors.push(`${tag}: no sovereigns on the Hollow card`);
-    else { const m = page.locator('[data-a="sovmend"][data-id="greyherald"]'); if (!(await m.count()) || !(await m.first().isVisible())) { await page.locator('details[data-k="sov-greyherald"] > summary').click(); await page.waitForTimeout(150); }
+    else { if (!(await page.locator('details[data-k="sov-greyherald"][open]').count())) { await page.locator('details[data-k="sov-greyherald"] > summary').click(); await page.waitForTimeout(150); }
       await page.locator('details[data-k="sov-greyherald"]').scrollIntoViewIfNeeded(); await shot("23k-sovereigns");
-      if (await m.count()) { await m.first().click(); await page.waitForTimeout(100); if ((await ev(() => window.__BL_UI.S.sov.st.greyherald.loyal)) !== 30) errors.push(`${tag}: sitting with a sulking sovereign didn't help`); } else errors.push(`${tag}: no way to mend a sulk`); }
+      if (await page.locator('[data-a="sovmend"], [data-a="flmend"]').count() || await P.has("text=Loyalty")) errors.push(`${tag}: the dead still have a loyalty to mend`); }
     // v2.8.22: the realm breaks, and the house lives on (Renzio's pick: survivable)
     await ev(() => { const s = window.__BL_UI.S, D = s.dark; D.broken = 0; D.lost = 1; D.come = 1; D.fallen = ["kingsreach"]; window.BL._.openEvent(s, "gloam_overrun"); window.__BL_UI.render(); });
     await shot("24-overrun"); await tap('[data-a="choose"]'); await page.waitForTimeout(300);

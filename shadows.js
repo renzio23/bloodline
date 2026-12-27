@@ -106,7 +106,7 @@ BL.missionAfter = function (s, m, h, t, how) {
   if (!isSh(m.ref)) return _ma ? _ma.apply(this, arguments) : t;
   if (how === "ok" && m.type === "assassinate") t += ` The body was cold as frost and white as chalk.${afterDead(s, m, h)}`;
   else if (how !== "ok") t += ` ${gain(s, { suspicion: 3 })}.`;
-  if (m.envoy) t = `${BL.envoyGone(s) ? `A shadow went out by itself${m.master ? ", on its old master's business" : ""}` : `The Envoy sent a shadow out${m.master ? " on his master's business" : ""}`}. ${t}`;
+  if (m.envoy) t = `${BL.envoyGone(s) ? `A shadow went out by itself${m.master ? ", on its old master's business" : ", on yours"}` : `The Envoy sent a shadow out${m.master ? " on his master's business" : ""}`}. ${t}`;
   return t;
 };
 
@@ -116,7 +116,7 @@ function envoySeason(s) {
   const R = s.realm;
   for (const i of BL.shadowsFree(s)) {
     if (!chance(s, 0.4)) continue;
-    const master = chance(s, 1 / 3);
+    const master = chance(s, 1 / 3) && !BL.envoyGone(s);   // v8.0.0: with him gone they've nobody else's errands to run: the dead are yours
     let type, key;
     if (master) {   // his master's errands: anyone at all, your own people included
       const own = BL.sworn(s).filter(id => R.hold[id].lord && !R.hold[id].lord.head), allies = Object.keys(R.houses).filter(h => BL.isAlly && BL.isAlly(s, h));

@@ -123,7 +123,7 @@ BL.dbLife = (s, u) => {
   if (u.kind === "fallen legend" || u.kind === "revenant") {
     const T = C.THREATS && Object.values(C.THREATS).find(t => c.name && t.name && cap(t.name.replace(/^the /, "")) === c.name);
     const was = T ? `${cap(T.name)}, ${T.who}.` : c.was ? `In life: ${c.was}.` : "";
-    const con = c.con || (c.fl && c.fl.con), tem = con === "ruthless" ? "Cold, and colder now. Obeys you the way a blade obeys a hand." : con === "honourable" ? "Hates what you made of them, and serves anyway, because they swore." : con === "greedy" ? "Still counts coin that no longer matters to them." : con === "pragmatic" ? "Takes death the way they took everything: as a fact to work with." : pk(r, DK_TEMPER);
+    const con = c.con || (c.fl && c.fl.con), tem = con === "ruthless" ? "Cold, and colder now. Obeys you the way a blade obeys a hand." : con === "honourable" ? "Would never have chosen this, and has told you so. Does everything you ask, exactly, and to time." : con === "greedy" ? "Still counts coin that no longer matters to them." : con === "pragmatic" ? "Takes death the way they took everything: as a fact to work with." : pk(r, DK_TEMPER);
     const dkl = c.dark && BL.darkBladeName ? ` Carries ${BL.darkBladeName(c.dark)}: the shadow of the starfall blade they died with, grave-iron that remembers the shape.` : "";
     return { life: was + dkl, temper: tem, want: u.kind === "fallen legend" && C.FL_KINDS && c.fl ? `${C.FL_KINDS[c.fl.kind].name}: ${C.FL_KINDS[c.fl.kind].text}` : "" };
   }
@@ -142,7 +142,7 @@ BL.dbSync = function (s) {
     for (let i = p.ci || 0; i < ch.length; i++) { const e = ch[i]; if (e && typeof e === "object" && e.t && e.t.includes(u.name)) { const t = `${e.d}: ${e.t}`; if (!p.deeds.includes(t)) p.deeds.push(t); } }
     p.ci = ch.length; if (p.deeds.length > 24) p.deeds = p.deeds.slice(-24);
   }
-  for (const p of B.pages) if (!p.end && !U.some(u => u.k === p.k)) p.end = { d: BL.date(s), t: "Gone from the Hollow." };
+  for (const p of B.pages) if (!p.end && !U.some(u => u.k === p.k)) p.end = { d: BL.date(s), t: BL.sleepers && BL.sleepers(s).some(w => w.name === p.name) ? "Lay down below, to wait for a stronger hand." : "Gone from the Hollow." };
   B.init = 1; if (B.pages.length > 80) B.pages = B.pages.filter(p => !p.end).concat(B.pages.filter(p => p.end).slice(-30));
   return B.pages;
 };

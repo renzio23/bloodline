@@ -280,7 +280,7 @@ function unburiedCard(s) {
     <div class="card"><h2>Deep Hollow patrols ${ibtn("patrolhelp")}</h2>${itxt("patrolhelp", "Skeletons you post down in the deep Hollow keep watch there. Now and then they bring back lost souls, grave goods, the old smiths' marks, or warnings of what's gathering in the north. Sometimes something down there takes a few. More of them, and a marshal, means more finds. They can't carry starfall iron: it burns the dead.")}
       <p class="small" style="margin:0 0 6px">${fmt(H.patrol)} on patrol</p><div class="row"><button class="btn center" data-a="patrol" data-n="-25" ${H.patrol ? "" : "disabled"}><b>−25</b><span>call home</span></button><button class="btn center" data-a="patrol" data-n="25" ${(H.skeleton || 0) >= 1 ? "" : "disabled"}><b>+25</b><span>send skeletons</span></button></div></div>`;
 }
-// v1.8.13 (Renzio): the Hollow sovereigns, one card each: rank, loyalty, what they do
+// v1.8.13 (Renzio): the Hollow sovereigns, one card each: rank, and what they do
 // v1.8.14: fallen legends (your great dead), the same shape as the sovereigns
 // v2.6.4 (Renzio): a fallen legend, a commanding revenant or a warrior sovereign can be Marshal of the Unburied
 function marshalBtn(s, c) {
@@ -292,20 +292,18 @@ function marshalBtn(s, c) {
 function flBlock(s) {
   const L = BL.fallenLegends ? BL.fallenLegends(s) : []; if (!L.length) return "";
   return `<div class="olab" style="margin-top:10px">Fallen legends · ${L.length}</div>` + L.map((c, i) => { const K = C.FL_KINDS[c.fl.kind], r = BL.flRank(c), nx = C.SOV_RANKS[r + 1];
-    return fold("fl-" + i, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(c.name)}</b> <span class="small dim">${esc(BL.flRankName(c))}</span>${bar(c.fl.loyal, 100, c.fl.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(c.pw)}</span></span>`,
-      `<dl class="kv"><dt>Was</dt><dd>${esc(c.was || "")}</dd><dt>Rank</dt><dd>${esc(BL.flRankName(c))}${nx ? ` · ${c.fl.xp}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(c.fl.loyal)}${c.fl.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
+    return fold("fl-" + i, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(c.name)}</b> <span class="small dim">${esc(BL.flRankName(c))}</span></span><span class="pill hollow">${Math.round(c.pw)}</span></span>`,
+      `<dl class="kv"><dt>Was</dt><dd>${esc(c.was || "")}</dd><dt>Rank</dt><dd>${esc(BL.flRankName(c))}${nx ? ` · ${c.fl.xp}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>${esc(K.name)}</b> <span class="muted">${esc(K.text)}</span></p>
-      ${marshalBtn(s, c)}
-      ${c.fl.loyal < 60 ? `<button class="btn" data-a="flmend" data-n="${esc(c.name)}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.given(c.name))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("");
+      ${marshalBtn(s, c)}`, "row-fold"); }).join("");
 }
 function sovBlock(s) {
-  if (!BL.sovOwned) return flBlock(s); const own = BL.sovOwned(s); if (!own.length) return flBlock(s);
+  if (!BL.sovOwned) return flBlock(s); const own = BL.sovOwned(s), W = BL.sleepers(s), lie = W.length ? `<p class="small" style="margin:10px 0 0">${esc(W.slice(0, 3).map(w => w.name).join(", "))}${W.length > 3 ? ` and ${W.length - 3} more` : ""} ${W.length > 1 ? "sleep" : "sleeps"} below <span class="muted">until ${esc(W[0].need)}</span></p>` : ""; if (!own.length) return lie + flBlock(s);
   return `<div class="olab" style="margin-top:10px">Sovereigns · ${own.length}</div>` + own.map(id => { const S = C.SOVS[id], st = BL.sovSt(s, id), r = BL.sovRank(s, id), nx = C.SOV_RANKS[r + 1];
-    return fold("sov-" + id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(BL.sovName(s, id))}</b> <span class="small dim">${esc(BL.sovRankName(s, id))}</span>${bar(st.loyal, 100, st.loyal < 25 ? "#b0574f" : "#8f84d8")}</span><span class="pill hollow">${Math.round(S.power * (1 + 0.25 * r))}</span></span>`,
-      `<dl class="kv"><dt>Rank</dt><dd>${esc(BL.sovRankName(s, id))}${nx ? ` · ${st.xp || 0}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd><dt>Loyalty</dt><dd>${Math.round(st.loyal)}${st.loyal < 25 ? " · sulking: won't come when you call" : ""}</dd></dl>
+    return fold("sov-" + id, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(BL.sovName(s, id))}</b> <span class="small dim">${esc(BL.sovRankName(s, id))}</span></span><span class="pill hollow">${Math.round(S.power * (1 + 0.25 * r))}</span></span>`,
+      `<dl class="kv"><dt>Rank</dt><dd>${esc(BL.sovRankName(s, id))}${nx ? ` · ${st.xp || 0}/${nx[0]} battles to ${esc(nx[1])}` : ""}</dd></dl>
       <p class="small" style="margin:3px 0"><b>Always</b> <span class="muted">${esc(S.always)}</span></p><p class="small" style="margin:3px 0"><b>In battle</b> <span class="muted">${esc(S.battle)}</span></p><p class="small" style="margin:3px 0"><b>For you</b> <span class="muted">${esc(S.world)}</span></p><p class="small" style="margin:3px 0"><b>Top rank</b> <span class="muted">${esc(S.top)}</span></p>
-      ${marshalBtn(s, s.hollow.creatures.find(x => x.sov === id))}
-      ${st.loyal < 60 ? `<button class="btn" data-a="sovmend" data-id="${id}" ${s.hero.mana >= 20 ? "" : "disabled"}><b>Sit with ${esc(BL.sovName(s, id).replace(/^the /, ""))}</b><span>20 mana. +20 loyalty. Free: doesn't use your season.</span></button>` : ""}`, "row-fold"); }).join("") + flBlock(s);
+      ${marshalBtn(s, s.hollow.creatures.find(x => x.sov === id))}`, "row-fold"); }).join("") + lie + flBlock(s);
 }
 
 /* v2.8.22 (polish): the Unburied card groups its creatures by kind (late in a reign it listed 40+ rows, one per name):

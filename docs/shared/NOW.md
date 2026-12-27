@@ -13,7 +13,12 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.12.1 is live, with 7.11.0 and 7.12.0. Start nothing until Renzio says so.** Checked on the live site: all 154 root files match the commit; his king and an old lord's save go from 7.10.3 to 7.12.1 with the compared facts the same; both open offline. Level MEDIUM, because it changes wars, and every phone test this time.
+**8.0.0 is being built (level LARGE, Renzio's go-ahead 27 Dec 2026). One update, parts in order, a checkpoint after each. Nothing goes live without his "push it".** The brief is private: ask Renzio for it, don't write it down here.
+- **Part 1, the dead are loyal: built.** No loyalty anywhere (`legion.js`, `sovereigns.js`, `deadvoice.js`, `threat.js`, `story.js`, `ui-army.js`); old saves drop it on loading. `bedside.js`: a last night with somebody who dies slowly, what they answered (`s.bed.said`), who heard it, and whoever an heir can't hold yet sleeps below (`hollow.asleep`, `st.wait`). Tests: `tests/loyal.js` (22), `tests/darkness.js`.
+- **Next: part 2**, what living people do about a dead face they know (new module after `bedside.js`), one plan on the march page, and who stands with you when the Gloam comes. Then gold (3), new powers (4), life after the secret (5), a ruler after death (6), and the full gate once.
+- Compare with 7.12.1 (`ad0c040`) on every sim (`ROOT=dir`).
+
+**7.12.1 is live, with 7.11.0 and 7.12.0.** Checked on the live site: all 154 root files match the commit; his king and an old lord's save go from 7.10.3 to 7.12.1 with the compared facts the same; both open offline. Level MEDIUM, because it changes wars, and every phone test this time.
 - **What it is:** lords rise only with real hope (`B.riseHope`, `B.smartMove`, `C.HOPE` in feuds.js; asked by realm.js, crown.js and depth.js); family swords to half (`allies.js`); big contracts vary; surrender says so; captains' wants; the seal's tabs; `treaty` mended. New and optional in the save: `hold.shut`, `lord.dare`, `s.bb.dt`.
 - **War numbers** against 7.12.0 are in HANDOFF.md: about the same, risings nearly halved.
 - **Tests:** on the final code: 84 rule tests, all 51 phone tests, 66 old saves, his king 20 years on, 28 lives, consistency checks (8 lives, 66 saves), every story choice, and a phone on 7.10.3 taking the update offline: clean, first time. Not done: a real iPhone, a review by somebody who did not build it.

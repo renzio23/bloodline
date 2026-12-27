@@ -169,14 +169,14 @@ BL.inheritPreview = function (s, k) {   // what an heir would start with if they
   const knows = !!(k.knows || k.edu === "arts");
   return { sword: sw, gen: Math.round(Math.max(k.gen || 0, (H.gen || 0) * 0.25)), necro: s.origin && knows ? Math.round(Math.max(k.necro || 0, (H.necro || 0) * 0.2)) : 0, grown: f };
 };
-function trimHost(s, cap) {
+function trimHost(s, cap, keep) {   // v8.0.0: keep, when it's the real thing: whoever has a name lies down and waits instead of being lost
   const h = s.hollow, before = BL.hollowCount(s);
-  while (BL.hollowUsed(s) > cap && h.creatures.length) h.creatures.pop();
+  while (BL.hollowUsed(s) > cap && h.creatures.length) { const c = h.creatures.pop(); if (keep && !c.sov) keep.push(c); }
   for (const kind of ["deathknight","ghoul","skeleton"]) {
     const excess = BL.hollowUsed(s) - cap;
     if (excess > 0 && h[kind]) h[kind] = Math.max(0, h[kind] - Math.ceil(excess / C.HOLLOW[kind].dom));
   }
-  if (h.dkNames) h.dkNames.length = Math.min(h.dkNames.length, h.deathknight || 0);
+  if (h.dkNames) { if (keep) for (let i = h.deathknight || 0; i < h.dkNames.length; i++) keep.push({ key: "dk", name: h.dkNames[i], xp: (h.dkXp || [])[i] || 0 }); h.dkNames.length = Math.min(h.dkNames.length, h.deathknight || 0); }
   h.armSk = Math.min(h.armSk || 0, h.skeleton || 0);
   h.armGh = Math.min(h.armGh || 0, h.ghoul || 0);
   return before - BL.hollowCount(s);
@@ -488,8 +488,8 @@ function succeed(s, k, cause, title, retire) {
   } else if (s.origin) {
     // trim the Hollow to what the heir can hold
     const cap2 = BL.dominion(s); let trimmed = 0;
-    trimmed = trimHost(s, cap2);
-    lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, though ${fmt(trimmed)} of the dead slip free of a weaker hand` : ""}.`);
+    const kept = []; if (BL.syncDK) BL.syncDK(s); trimmed = trimHost(s, cap2, kept); if (kept.length) s.hollow.asleep = (s.hollow.asleep || []).concat(kept);
+    lines.push(`${k.name} knows the secret, and the Hollow answers ${him(k)}${trimmed ? `, ${trimmed > kept.length ? `though ${fmt(trimmed - kept.length)} of the dead go back to the earth` : ""}${kept.length ? `${trimmed > kept.length ? ", and " : "though "}${kept.length === 1 ? kept[0].name : `${fmt(kept.length)} with names of their own`} ${kept.length > 1 ? "lie" : "lies"} down to wait until ${he(k)} can hold them` : ""}` : ""}.`);
     if (s.origin === "pact" && !(BL.envoyGone && BL.envoyGone(s))) lines.push(`The Pale Envoy stands at the back of the funeral and bows to ${k.name}. The pact was made with the blood, not with one of you.`);   // v1.6.9
     if (s.companion && s.companion.alive) s.companion.bond = Math.round(s.companion.bond * 0.6);
     if (s.night && s.night.unlocked) { s.night.unlocked = 0; lines.push("The masked rider is never seen again."); }

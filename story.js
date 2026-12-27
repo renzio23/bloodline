@@ -125,7 +125,7 @@ ev({ id: "st_sov_argues", valid: s => !!cast.sov(s), title: s => `${BL.sovName(s
   text: s => `${BL.sovName(s, cast.sov(s))} speaks from the dark of the Hollow, as it does now and then. "You rule the living like a shepherd. They're not sheep; they're wolves who haven't found each other yet. Let me show them a little fear, and they'll never rise."`,
   choices: [
     { t: "Let it", hint: "Your men's fear; the people's favour suffers.", go(s, h) { done(s); bond(s, -8); fav(s, -5); return `For a month, nobody sleeps well in your lands. Nobody rises, either. ${h.gain(s, { infamy: 3 })}.`; } },
-    { t: "Overrule it", hint: "Will. It sulks.", go(s, h) { done(s); const st2 = s.sov && s.sov.st[cast.sov(s)]; if (st2 && st2.loyal != null) st2.loyal = clamp(st2.loyal - 8, 0, 100); return `"As you command," it says, in a voice like a closing tomb. It doesn't speak again for a season.`; } }] });
+    { t: "Overrule it", hint: "It's only advice.", go(s, h) { done(s); return `"As you command," it says, in a voice like a closing tomb, and means it. It'll have another opinion by the spring.`; } }] });
 ev({ id: "st_heir_asks", valid: s => !!cast.heir(s), title: s => `${nm(cast.heir(s))} asks a question`,
   text: s => { const k = cast.heir(s); return `${nm(k)} sits on the edge of your table, too old now for the wooden sword. "When it's mine," ${he(k)} says, "what's the one thing you'd want me never to forget?"`; },
   choices: [

@@ -84,7 +84,7 @@ B.breakWord = function (s) { const L = B.zealWord(s); if (!L.length) return ""; 
   for (const p of L) { p.zeal.word = 0; p.zeal.broke = (p.zeal.broke || 0) + 1; const d = bump(p, -HURT); if (B.bookDeed && p.flaw) B.bookDeed(s, p, "Found an empty grave, and an empty promise."); t += ` ${L.length > 1 && p !== L[0] ? `${first(p)} walks there every morning too.` : `${first(p)} walks round the graves every morning, and knows how the turf ought to lie. ${He(p)} doesn't say anything. ${He(p)} only looks at you.`}${d}`; }
   chron(s, `Broke your word to ${names(L)}.`); return t; };
 // the four doors to it: the cold tent, the two graves, the deathbed
-for (const id of ["lg_revenant", "grave_great", "grave_mate", "spouse_died"]) { const e = by(id); if (!e) continue; const c0 = e.choices;
+for (const id of ["lg_revenant", "grave_great", "grave_mate", "spouse_died", "bed_said"]) { const e = by(id); if (!e) continue; const c0 = e.choices;
   e.choices = s => { const L = c0(s), W = B.zealWord(s); if (W.length) for (const c of L) if (/^(Raise|Ride out and raise) /.test(c.t)) { const g = c.go; c.hint = [c.hint, `Breaks your word to ${names(W)}.`].filter(Boolean).join(" "); c.go = (s2, h, p) => `${g(s2, h, p)}${B.breakWord(s2)}`; } return L; }; }
 
 /* ---------- if it ever wears thin ---------- */

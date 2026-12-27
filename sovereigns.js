@@ -1,6 +1,6 @@
 // v1.8.13 (Renzio: "big bosses from the Hollow, like Beru was to Jinwoo, the strongest summon at once; intelligent, unlike the
 // beasts; each with unique abilities"): the Hollow sovereigns. Beat one, then you get ONE chance to raise it. A raised sovereign
-// keeps its name and mind, ranks up in battle, speaks to you, sulks if you ignore it, and your heir must be able to hold it.
+// keeps its name and mind, ranks up in battle, speaks to you, and (v8.0.0) always comes when it's called. An heir without the art can't hold it yet: it lies down and waits.
 // Each has: something it always does, something in battle, something it does for you outside battle, and more at its top rank.
 // Sources: the First Knight is the deep Hollow's boss; the Gravemother lairs beyond it; Ferrus sleeps under the Ashen Reach;
 // every Gloam tide's general can be raised once its tide is broken.
@@ -42,7 +42,7 @@ C.SOVS = {
     meet: "The restless tide is broken. In a churchyard in the middle of your lands, a bent old man in a gravedigger's coat is still filling in a grave nobody dug. He leans on his spade and waits for you." },
   returned: { name: "the Returned", short: "the Returned", power: 65, dom: 45, will: 5, he: "they",
     always: "Your death knights fight a tenth harder: they know your blood.", battle: "A tenth harder when they're on the field.",
-    world: "When you die, they hold your sovereigns for an heir who can't, so none walk free.", top: "At Sovereign rank, your death knights a fifth harder.",
+    world: "When you die, they keep your sovereigns awake for an heir who can't, so none of them has to lie down and wait.", top: "At Sovereign rank, your death knights a fifth harder.",
     meet: "The tide of your blood is broken. At its head, in the ruins, your own ancestor stands alone, grey-eyed, wearing the face you know from the hall's old portrait. They know your name." }
 };
 C.SOV_RANKS = [[0, "Risen"], [3, "Bound"], [8, "Sworn"], [15, "Sovereign"]];
@@ -62,8 +62,9 @@ const TIDE_GEN = { grey: "greyherald", winter: "shepherd", drowned: "drownedking
 /* ---------- state ---------- */
 const SV = s => s.sov || (s.sov = { st: {}, gone: [] });
 BL.sovSt = (s, id) => SV(s).st[id];
-BL.sovOwned = s => Object.keys(SV(s).st).filter(id => SV(s).st[id].yours && !SV(s).st[id].free);
-BL.sovHas = (s, id) => !!(s.origin && SV(s).st[id] && SV(s).st[id].yours && !SV(s).st[id].free);
+BL.sovOwned = s => Object.keys(SV(s).st).filter(id => SV(s).st[id].yours && !SV(s).st[id].wait);
+BL.sovWaiting = s => s.origin && s.sov ? Object.keys(SV(s).st).filter(id => SV(s).st[id].yours && SV(s).st[id].wait) : [];   // v8.0.0: yours, asleep below until the ruler's art can hold them
+BL.sovHas = (s, id) => !!(s.origin && SV(s).st[id] && SV(s).st[id].yours && !SV(s).st[id].wait);
 BL.sovRank = (s, id) => { const st = SV(s).st[id]; let r = 0; if (st) C.SOV_RANKS.forEach(([n], i) => { if ((st.xp || 0) >= n) r = i; }); return r; };
 BL.sovRankName = (s, id) => C.SOV_RANKS[BL.sovRank(s, id)][1];
 BL.sovName = (s, id) => id === "returned" && BL.tideKin ? `${BL.tideKin(s)} the Returned` : cap(C.SOVS[id].name);
@@ -75,7 +76,7 @@ BL.sovMet = (s, id) => !!SV(s).st[id];
 
 /* ---------- finding them ---------- */
 BL.sovOffer = (s, id, ev) => offer(s, id, ev);   // v3.5.0: the Hollow board's sovereign's trail
-function offer(s, id, ev) { const st = SV(s).st; if (st[id] || !s.origin) return; st[id] = { met: s.turn, xp: 0, loyal: 50 }; if (!s.queue.includes(`${ev}:${id}`)) s.queue.push(`${ev}:${id}`); }
+function offer(s, id, ev) { const st = SV(s).st; if (st[id] || !s.origin) return; st[id] = { met: s.turn, xp: 0 }; if (!s.queue.includes(`${ev}:${id}`)) s.queue.push(`${ev}:${id}`); }
 // the First Knight: the deep Hollow's boss is down; keep him out of the death-knight list, he's more than that
 const _dg = X.DONE.dgFight;
 X.DONE.dgFight = function (s, r, d, f) {
@@ -108,16 +109,14 @@ BL.summonPower = function (s, sel) {
 };
 const _hp = BL.hollowPower;
 BL.hollowPower = function (s) { let p = _hp(s); if (!s.sov) return p; if (BL.sovHas(s, "firstknight")) p += (s.hollow.deathknight || 0) * C.HOLLOW.deathknight.power * (top(s, "firstknight") ? 0.5 : 0.25); return p; };
-// a sulking sovereign won't come when called
-const _pre = BL.summonPreset;
-BL.summonPreset = function (s, kind, where) { const sel = _pre.apply(this, arguments); if (s.sov && sel && sel.creatures) sel.creatures = sel.creatures.filter(i => { const c = s.hollow.creatures[i]; return !(c && c.sov && SV(s).st[c.sov] && SV(s).st[c.sov].loyal < 25); }); return sel; };
-BL.sovSulks = (s, id) => !!(SV(s).st[id] && SV(s).st[id].loyal < 25);
-// after a battle: ranks, loyalty, the brood, the hunger clock
+// a battle's worth of seasoning, in one or out of one. Says so if it makes a rank
+BL.sovSeason = function (s, id) { const st = SV(s).st[id]; if (!st) return ""; const r0 = BL.sovRank(s, id); st.xp = (st.xp || 0) + 1; if (BL.sovRank(s, id) === r0) return ""; syncPow(s, id); chron(s, `${BL.sovName(s, id)} rose to ${BL.sovRankName(s, id)}.`, true); return `${BL.sovName(s, id)} is ${BL.sovRankName(s, id)} now.`; };
+// after a battle: ranks, the brood, the hunger clock
 const _bc = BL.battleContinue;
 BL.battleContinue = function (s) {
   const b = s.pending;
   if (b && b.type === "battle" && b.summoned && !b.sovDone && s.sov) { b.sovDone = 1; SV(s).fed = s.turn;
-    for (const id of BL.sovOwned(s)) if (inSel(s, b.summonSel, id)) { const st = SV(s).st[id], r0 = BL.sovRank(s, id); st.xp = (st.xp || 0) + 1; st.loyal = clamp(st.loyal + 2, 0, 100); if (BL.sovRank(s, id) > r0) { syncPow(s, id); say(s, `${BL.sovName(s, id)} is ${BL.sovRankName(s, id)} now.`); chron(s, `${BL.sovName(s, id)} rose to ${BL.sovRankName(s, id)}.`, true); } }
+    for (const id of BL.sovOwned(s)) if (inSel(s, b.summonSel, id)) { const t = BL.sovSeason(s, id); if (t) say(s, t); }
     if (b.result === "won" && BL.sovHas(s, "gravemother") && inSel(s, b.summonSel, "gravemother")) { const sel = b.summonSel || {}, room = BL.dominion(s) - BL.hollowUsed(s), n = Math.max(0, Math.min(Math.floor(room / 2), Math.round(((sel.skeleton || 0) + (sel.ghoul || 0)) * 0.1))); if (n) { s.hollow.ghoul += n; say(s, `The Gravemother's brood: ${n === 1 ? "one new ghoul crawls" : `${fmt(n)} new ghouls crawl`} out of the field.`); } } }
   return _bc.apply(this, arguments);
 };
@@ -147,6 +146,8 @@ BL.realmSeason = function (s) {
   if (V.miss && V.miss.length && BL.artRank(s) >= 2) offer(s, V.miss.shift(), "sov_found");
   // a sovereign waiting to be raised or faced comes back round
   for (const id in V.st) { const st = V.st[id]; if (st.later && s.turn >= st.later && !st.yours && !st.lost) { st.later = 0; s.queue.push(`${st.beaten ? "sov_rise" : "sov_found"}:${id}`); } }
+  // v8.0.0: one that lay down when an heir couldn't hold it gets up again the season they can
+  if (BL.artRankRaw(s) >= 2) for (const id of BL.sovWaiting(s)) if (room() >= C.SOVS[id].dom) { const st = V.st[id]; delete st.wait; s.hollow.creatures.push({ key: "sov_" + id, name: BL.sovName(s, id), sov: id, pw: C.SOVS[id].power }); syncPow(s, id); say(s, `${BL.sovName(s, id)} is awake. It says it was only resting its eyes, and asks what year it is.`); chron(s, `${BL.sovName(s, id)} woke, and serves House ${s.house ? s.house.name : s.hero.name} again.`, true); }
   // they speak
   const own = BL.sovOwned(s);
   if (own.length && chance(s, 0.04) && !s.queue.some(q => /^sov_counsel/.test(q))) s.queue.push("sov_counsel:" + pick(s, own));
@@ -158,10 +159,11 @@ const _od = BL.onDeath;
 BL.onDeath = function (s, cause) {
   const own = s.sov ? BL.sovOwned(s) : [], keeper = own.includes("returned");
   const r = _od.apply(this, arguments);
+  if (r && s.origin) for (const id of own) if (creIdx(s, id) < 0) SV(s).st[id].wait = 1;   // no room for it in a weaker hand: asleep, not lost
   if (r && own.length && !keeper && BL.artRankRaw(s) < 2) {
-    const lost = own.filter(() => chance(s, 0.5));
-    for (const id of lost) { SV(s).st[id].free = 1; const i = creIdx(s, id); if (i >= 0) s.hollow.creatures.splice(i, 1); }
-    if (lost.length) { say(s, `Your heir can't hold what you held. ${lost.map(id => BL.sovName(s, id)).join(" and ")} walked out of the Hollow and didn't come back.`); chron(s, `${lost.map(id => BL.sovName(s, id)).join(" and ")} went free when the old ${s.hero.sex === "f" ? "queen" : "lord"} died.`, true); }
+    const lost = own.filter(id => chance(s, 0.5) && !SV(s).st[id].wait);
+    for (const id of lost) { SV(s).st[id].wait = 1; const i = creIdx(s, id); if (i >= 0) s.hollow.creatures.splice(i, 1); }
+    if (lost.length) { say(s, `Your art isn't strong enough yet for everything you've been left. ${lost.map(id => BL.sovName(s, id)).join(" and ")} lay down in the Hollow to wait for you. ${lost.length > 1 ? "They're" : "It's"} still yours, and ${lost.length > 1 ? "they'll" : "it'll"} get up when you can hold ${lost.length > 1 ? "them" : "it"} (C rank).`); chron(s, `${lost.map(id => BL.sovName(s, id)).join(" and ")} lay down to wait until ${s.hero.name} is strong enough.`, true); }
   }
   return r;
 };
@@ -179,10 +181,9 @@ function rise(s, id, h) {
   s.hero.mana -= BL.sovCost(id); X.addNecro(s, 80);
   const crumble = makeRoom(s, id);
   if (!h.chance(s, BL.sovOdds(s, id))) { st.lost = 1; chron(s, `Tried to raise ${BL.sovName(s, id)}, and failed. It's gone for good.`, true); return `You reach into the Hollow and take hold of ${BL.sovName(s, id)}, and it's like holding a river. It slips through you and goes where the old dead go. There won't be another chance.`; }
-  st.yours = 1; st.since = s.turn; st.loyal = 50; st.xp = 0;
+  st.yours = 1; st.since = s.turn; st.xp = 0;
   s.hollow.creatures.push({ key: "sov_" + id, name: BL.sovName(s, id), sov: id, pw: S.power });
   sys(s, `[SYSTEM] ${BL.sovName(s, id)} is yours: a Hollow sovereign.`); chron(s, `Raised ${BL.sovName(s, id)}, a sovereign of the Hollow.`, true);
-  if (!(s.crown && s.crown.revealed)) s.suspicion = clamp(s.suspicion + 5, 0, 100);
   return `${BL.sovName(s, id)} rises.${crumble} It looks at you, and you feel it weigh you up: mind, will, blood. Then it kneels. "${{ firstknight: "I held the line for a king once. I'll hold it for you.", gravemother: "Feed me, little lord, and my children are yours.", ferrus: "Bring me iron. I'll show you what it's for.", drownedking: "The water forgets nothing. Neither will I.", greyherald: "I have no master now. Give me one.", shepherd: "Every flock needs a shepherd. Show me yours.", sexton: "I know where they're all buried. All of them.", returned: "You've done well with what we left you. Let me help." }[id]}"`;
 }
 
@@ -217,9 +218,10 @@ ev({ id: "sov_rise", valid: s => !!(C.SOVS[A(s)] && SV(s).st[A(s)] && !SV(s).st[
       go(s2) { const st = SV(s2).st[A(s2)]; st.waits = (st.waits || 0) + 1; st.beaten = 1; st.later = s2.turn + 2; return "You bind it where it lies with what you have. It won't hold forever."; } },
     { t: "Let it go", go(s2) { SV(s2).st[A(s2)].lost = 1; return "You let it go back into the grey. Some things should stay dead."; } }
   ] });
+const SEAS = "A battle's worth of seasoning for them. The other will do as you say.";
 const COUNSEL = {
   firstknight: ["\"Your knights are soft,\" says the First Knight. \"Give me the yard for a season.\"", "Your death knights drill under him all winter.", s => { const H = s.hollow; H.dkXp = H.dkXp || []; (H.dkNames || []).forEach((n, i) => { H.dkXp[i] = (H.dkXp[i] || 0) + 1; }); }],
-  gravemother: ["\"I'm hungry,\" says the Gravemother, in the dark behind your eyes. \"Give me fifty.\"", "She eats fifty skeletons, and purrs.", s => { s.hollow.skeleton = Math.max(0, s.hollow.skeleton - 50); }],
+  gravemother: ["\"I'm hungry,\" says the Gravemother, in the dark behind your eyes. \"Give me fifty.\"", s => s.hollow.skeleton >= 2 ? "She eats them, slowly, and purrs, and in the morning there are half as many ghouls." : "There's nothing to give her but your apologies. She eats those.", s => { const n = Math.min(50, s.hollow.skeleton || 0) & ~1; s.hollow.skeleton -= n; s.hollow.ghoul = (s.hollow.ghoul || 0) + n / 2; }],
   ferrus: ["\"There's iron under the Reach still,\" says Old Ferrus. \"Dig.\"", "He marks the places on a map in soot.", s => { if (s.dark) s.dark.bed = 1; }],
   drownedking: ["\"Your secret leaks,\" says the Drowned King. \"Let the rivers have the ones who talk.\"", "Three men who'd been talking don't come home. Nobody talks for a while.", s => { s.suspicion = Math.max(0, s.suspicion - 6); }],
   greyherald: ["\"It's stirring,\" says the Grey Herald. \"Not yet. But I can hear it.\"", "You know how long the quiet has left.", s => { if (s.dark && s.dark.at && !s.dark.come) s.dark.at = Math.max(s.turn + 4, s.dark.at + 4); }],
@@ -230,18 +232,18 @@ const COUNSEL = {
 ev({ id: "sov_counsel", valid: s => !!(C.SOVS[A(s)] && BL.sovHas(s, A(s))), title: s => `${BL.sovName(s, A(s))} speaks`,
   text: s => COUNSEL[A(s)][0],
   choices: s => [
-    { t: "Do as it asks", go(s2) { const id = A(s2), st = SV(s2).st[id]; st.loyal = clamp(st.loyal + 8, 0, 100); COUNSEL[id][2](s2); return `${COUNSEL[id][1]} ${BL.sovName(s2, id)} is pleased with you.`; } },
-    { t: "Remind it who rules", go(s2) { const id = A(s2), st = SV(s2).st[id]; st.loyal = clamp(st.loyal - 10, 0, 100); return st.loyal < 25 ? `${BL.sovName(s2, id)} goes silent, and stays silent. It won't come when you call until you've made it up.` : `${BL.sovName(s2, id)} bows its head. It doesn't like it.`; } }
+    { t: "Do as it asks", go(s2) { const id = A(s2), w = COUNSEL[id][1], t = typeof w === "function" ? w(s2) : w; COUNSEL[id][2](s2); return t; } },
+    { t: "Not this time", go(s2) { return `${BL.sovName(s2, A(s2))} bows its head. "It was only a thought," it says. That's all. It'd wait a hundred years to say it again.`; } }
   ] });
 ev({ id: "sov_quarrel", valid: s => { const [a, b] = s.evArg || []; return !!(BL.sovHas(s, a) && BL.sovHas(s, b)); }, title: "Your sovereigns quarrel",
   text: s => { const [a, b] = s.evArg; return `${BL.sovName(s, a)} and ${BL.sovName(s, b).replace(/^The /, "the ")} have been at each other in the Hollow for a month. ${a === "firstknight" || b === "firstknight" ? "The First Knight calls the other an animal with no honour." : "Each says the other is wasting your dead."} Both want you to choose.`; },
   choices: s => { const [a, b] = s.evArg; return [
-    { t: `Side with ${BL.sovName(s, a).replace(/^The /, "the ")}`, go(s2) { SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal + 10, 0, 100); SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal - 12, 0, 100); return `${BL.sovName(s2, a)} is pleased. ${BL.sovName(s2, b)} sulks.`; } },
-    { t: `Side with ${BL.sovName(s, b).replace(/^The /, "the ")}`, go(s2) { SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal + 10, 0, 100); SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal - 12, 0, 100); return `${BL.sovName(s2, b)} is pleased. ${BL.sovName(s2, a)} sulks.`; } },
-    { t: "Silence them both", go(s2) { SV(s2).st[a].loyal = clamp(SV(s2).st[a].loyal - 4, 0, 100); SV(s2).st[b].loyal = clamp(SV(s2).st[b].loyal - 4, 0, 100); return "They go quiet. Neither likes it."; } }
+    { t: `Side with ${BL.sovName(s, a).replace(/^The /, "the ")}`, hint: SEAS, go(s2) { const t = BL.sovSeason(s2, a); return `${BL.sovName(s2, b)} says you're wrong, at length, and then does it your way to the letter. ${t}`.trim(); } },
+    { t: `Side with ${BL.sovName(s, b).replace(/^The /, "the ")}`, hint: SEAS, go(s2) { const t = BL.sovSeason(s2, b); return `${BL.sovName(s2, a)} says you're wrong, at length, and then does it your way to the letter. ${t}`.trim(); } },
+    { t: "Let them settle it, once", hint: "15 mana to hold the roof up. A battle's seasoning for both.", req: s2 => s2.hero.mana < 15 ? "Needs 15 mana." : null, go(s2) { s2.hero.mana -= 15; const t = [BL.sovSeason(s2, a), BL.sovSeason(s2, b)].filter(Boolean).join(" "); return `It goes on for three nights, and dust comes down in the kitchens. On the fourth morning they're standing side by side, looking straight ahead, and neither will say who won. ${t}`.trim(); } }
   ]; } });
-// a sulking sovereign can be won back: an offering (the Hollow card has the button)
-BL.sovMend = function (s, id) { const st = SV(s).st[id]; if (!st || !BL.sovHas(s, id)) return ""; if (s.hero.mana < 20) return "Needs 20 mana."; s.hero.mana -= 20; st.loyal = clamp(st.loyal + 20, 0, 100); return `You go down into the Hollow and sit with ${BL.sovName(s, id)} a while. ${st.loyal >= 25 ? "It'll come when you call again." : "It's listening, at least."}`; };
+// v8.0.0 (Renzio): the dead are always yours. No loyalty, no sulking, and whatever an old save had walk out of the Hollow only lay down
+const _mig = BL.migrate; BL.migrate = function (s) { if (_mig) _mig(s); if (s.sov && s.sov.st) for (const id in s.sov.st) { const st = s.sov.st[id]; delete st.loyal; if (st.free || st.yours && !st.lost && !((s.hollow && s.hollow.creatures) || []).some(c => c.sov === id)) { delete st.free; st.wait = 1; } } for (const c of (s.hollow && s.hollow.creatures) || []) if (c.fl) delete c.fl.loyal; };
 /* ---------- v1.8.42 (Renzio: "for one-on-ones like beast fights and sovereigns, only a few death knights or beasts; no skeletons or
    ghouls; and let them take the hit"): in a fight with no army, up to C.FIGHT_PLACES of your big dead come: death knights, wights,
    revenants, raised beasts, sovereigns. A bone giant fills two places; the bound companies (bone archers, grave riders) and the
