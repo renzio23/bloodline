@@ -1370,6 +1370,7 @@ function handle(a, d, el) {
     case "word": { V.sheet = null; const t = BL.reignGo(s, d.k); if (t) toast(t); changed(); return; }   // v6.0.0
     case "gccall": { toast(BL.gcCall(s, d.k)); changed(); return; }   // v6.0.0
     case "gctalk": { const w = BL.gcTalk(s, d.h); if (w) toast(w); else V.sheet = null; changed(); return; }
+    case "firstask": { const w = BL.firstAsk(s); if (w) toast(w); else V.sheet = null; changed(); return; }   // v8.2.0
     case "evening": { const w = BL.eveningGo(s, d.k); if (w) toast(w); else V.sheet = null; changed(); return; }   // v6.0.0
     case "caller": { const w = BL.seeCaller(s, d.q); if (w) toast(w); else V.sheet = null; changed(); return; }
     case "listsgo": { V.sheet = null; if (!BL.act(s, d.k === "tourney" ? "tourney" : "lists")) toast("Not this season."); changed(); return; }   // v6.0.0

@@ -375,6 +375,7 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "firstp") h = firstPillarSheet(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
+  else if (name === "hollow") h = sheetHollow(s);   // v8.2.0
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);
