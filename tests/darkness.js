@@ -82,7 +82,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
       if (await need('[data-a="bround"][data-id="firestorm"]', "call down fire")) { await shot("07-battle-fire"); await tap('[data-a="bround"][data-id="firestorm"]'); await shot("08-after-fire"); } }
     await resolve();
     // a fight with Kindle
-    await ev(() => { const s = window.__BL_UI.S; window.BL.startFight(s, window.BL._.foeFrom(s, "wight", 1), { kind: "test", witnesses: false, flee: true, done: null }, "A wight steps out of the barrow."); window.__BL_UI.render(); });
+    await ev(() => { const s = window.__BL_UI.S; s.hero.mana = Math.max(s.hero.mana, 40); /* v8.0.0: whoever ended that battle may have raised the dead with it, and that takes nearly all there is */ window.BL.startFight(s, window.BL._.foeFrom(s, "wight", 1), { kind: "test", witnesses: false, flee: true, done: null }, "A wight steps out of the barrow."); window.__BL_UI.render(); });
     if (await need('[data-a="move"][data-m="fire"]', "Kindle")) { await tap('[data-a="move"][data-m="fire"]'); await shot("09-kindle"); }
     await resolve();
     // the signs
