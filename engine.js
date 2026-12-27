@@ -1587,7 +1587,7 @@ function closeBattle(s, b, bodies, champs = []) {
     night: b.hollowHost || b.terrain === "hollow" || (b.war && /hollow|dark|gloam|threat/i.test(b.war.kind || "")) || /Gloam|Hollow|the grey/.test(b.name || "") ? 1 : 0 });   // v2.8.18: the Night page's battles
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
-  b.closed = 1;
+  b.closed = 1; if (BL.openBattle) BL.openBattle(s, b);   // v8.0.0
   b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1, men: b.summoned ? 0 : b.you.units.reduce((n, u) => n + (u.hero ? 0 : u.men), 0), place: `at ${C.PLACES[b.place].name}` }) : null;   // v6.0.0: once the dead have fought in front of them, there is nothing left to see
   b.after = chain;
 }

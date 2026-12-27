@@ -182,7 +182,7 @@ BL.houseRises = function (s, head, why) {
 function throneSeason(s) {
   const K = s.crown, R = s.realm;
   if (s.title >= 6) return;
-  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; if (BL.teachHeads) BL.teachHeads(s); s.queue.unshift("king_dies"); }
+  if (!K.vacant && s.turn >= K.king.dies) { K.vacant = 1; (K.past = K.past || []).push({ n: K.king.name, h: C.HOUSES[K.house] ? K.house : null, at: s.turn }); if (BL.teachHeads) BL.teachHeads(s); s.queue.unshift("king_dies"); }
   const S = K.succ;
   if (S) {
     S.left--;
