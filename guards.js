@@ -42,6 +42,7 @@ BL.guardOdds = function (s, post) {
 BL.bestOn = (s, post) => BL.onPost(s, post).sort((a, b) => (b.sword || 0) - (a.sword || 0))[0];
 
 /* ---------- battle: only those at your side ride with you ---------- */
+// v8.2.1: and somebody who's still a stranger to you puts half as much heart into your men
 const _obs = BL.onBattleStart;
 BL.onBattleStart = function (s, b) {
   const K = K_(s); const had = b.morale ? b.morale.you : 0;
@@ -49,7 +50,7 @@ BL.onBattleStart = function (s, b) {
   if (!K || b.led || !K.wall.length || !b.wallsworn) return;
   BL.arrangePosts(s);
   const old = Math.min(20, K.wall.length * 4) + (K.wall.some(w => w.keeper) ? 4 : 0), side = BL.onPost(s, "you");
-  const neu = Math.min(20, side.length * 4) + (side.some(w => w.keeper) ? 4 : 0);
+  const neu = Math.min(20, side.reduce((a, w) => a + (w.bond < 25 ? 2 : 4), 0)) + (side.some(w => w.keeper) ? 4 : 0);
   b.morale.you += neu - old; b.wallsworn = side.map(w => w.id);
   const i = (b.log || []).findIndex(l => typeof l === "string" && l.indexOf("The Pillars ride at your side") === 0);
   if (i >= 0) b.log[i] = side.length ? `The Pillars ride at your side: ${side.map(w => w.name).join(", ")}.` : "None of your Pillars ride with you: they're at their posts.";
