@@ -3,6 +3,8 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (8.2.1, Renzio): Pillars swear for life. Once sworn, a flaw, a quarrel or low opinion never makes one go; they may still die, be sent away by you, or be taken by the crown's own scene. Anybody who left before it (or wouldn't swear) can be won back. A zealot at 80 still keeps his 7.10.3 word.
+- 27 Dec 2026 (8.2.1, Renzio): great beasts and the named dead change a battle: fear is of what came, not only how many; a beast breaks part of a line (`C.BEASTS`), less against a bigger host and hardly at all against the Gloam. The price is mana, everybody who lives having seen it, a year out for a hurt beast, and hosts that have heard of it coming ready. The odds shown count it.
 - 27 Dec 2026 (8.2.0): the chances at each rank come in order, one at a time, at least two seasons apart, and are pushed in after three seasons if the door's always busy. A life that starts as a lord, and every old save, gets only the King's choice. Rewards stay small (3 to 6 renown, 20 to 200 gold), so the climb is the climb. A new region needs only parts in `openparts.js`; `tests/openings.js` goes through every combination by itself.
 - 27 Dec 2026 (8.2.0): never a King's choice from a child on the throne or a King who's at war with you: it waits.
 - 27 Dec 2026 (8.2.0): one life followed at a time (`s.want`); a friend is at most 15 points easier to ask, under the same ceiling as before; heads of great houses can be followed too, and rise as revenants, not as fallen legends.

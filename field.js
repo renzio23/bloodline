@@ -97,7 +97,7 @@ B.captainsAfterBattle = function (s, b) { return watch(s, b, () => _cab.apply(th
 B.onBattleEnd = function (s, b) { return watch(s, b, () => _obe ? _obe.apply(this, arguments) : undefined); };
 /* ---------- which of your creatures came ---------- */
 const _ds = B.deadShow;
-B.deadShow = function (s, b) { const d = _ds.apply(this, arguments); if (!d || !d.be) return d; const L = s.hollow && s.hollow.creatures || [], q = b.summonSel, bk = (q ? q.creatures || [] : L.map((_, i) => i)).map(i => L[i] && L[i].key).filter(Boolean).slice(0, 12); return bk.length ? { ...d, bk } : d; };
+B.deadShow = function (s, b) { const d = _ds.apply(this, arguments); if (b.bk) return { ...d, be: Math.max(d ? d.be : 0, b.bk.length), bk: b.bk }; if (!d || !d.be) return d; const L = s.hollow && s.hollow.creatures || [], q = b.summonSel, bk = (q ? q.creatures || [] : L.map((_, i) => i)).map(i => L[i] && L[i].key).filter(Boolean).slice(0, 12); return bk.length ? { ...d, bk } : d; };
 // what the record keeps of all that. Called as the battle is put away (engine.js, closeBattle)
 B.fieldRec = (s, b) => { const pw = (b.arts || []).concat(b.nightMarch ? [{ k: "march", r: 1 }] : []); return { ...(b.there && b.there.length ? { there: b.there } : {}), ...(pw.length ? { arts: pw } : {}), ...(b.coats && Object.keys(b.coats).length ? { coats: b.coats } : {}) }; };
 if (typeof module !== "undefined" && module.exports) module.exports = B;

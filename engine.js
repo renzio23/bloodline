@@ -1363,6 +1363,7 @@ function sideStrength(s, b, side, who) {
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
     if (u.plate && T.plate) p *= T.plate;
+    if (who === "them" && b.brk) p *= b.brk[U.cls] == null ? b.brk.inf : b.brk[U.cls];   // v8.2.1: what a great beast has made of them (beasts.js)
     if (who === "you" && u.co) { const c = s.companies.find(x => x.id === u.co); if (c && c.honour && b.start && b.start.them > b.start.you) p *= 1.08;   // v5.3.0: a company that carries a dead captain's name
       if (c && c.captain && c.captain.blade) { p *= 1.08; if ((C.BLADES[c.captain.blade] || {}).spear && b.them.units.some(x => (C.UNITS[x.type] || {}).cls === "cav")) p *= 1.06; }
       if (BL.knackMult) p *= BL.knackMult(c, BL.battleKinds(b)) * BL.stdMult(c) * BL.lineMult(s, b, u); }   // v0.7.6: a captain with a starfall blade (v1.1.2: a spear holds horse)
@@ -1403,7 +1404,7 @@ function resolveRound(s, b, choice) {
     const beastsOnly = b.summonSel && b.summonSel.creatures.length && sc === b.summonSel.creatures.length;   // v1.5.9: beasts with no dead
     if (beastsOnly) b.log.push(`You open the Hollow. ${cap(b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and "))} step${b.summonSel.creatures.length === 1 ? "s" : ""} onto the field. Men on both sides scream.`); else
     b.log.push(`You open the Hollow. ${fmt(sc)} dead pour onto the field${b.summonSel && b.summonSel.creatures.length ? `, ${b.summonSel.creatures.map(i => s.hollow.creatures[i] && s.hollow.creatures[i].name).filter(Boolean).join(" and ")} among them` : ""}. Men on both sides scream.`);
-    if (!b.hollowHost) { mT *= 0.8; b.morale.them -= 20; }   // v1.6.8: the Hollow's own things don't fear the dead
+    if (!b.hollowHost) { const q = BL.deadFear ? BL.deadFear(s, b) : 1; mT *= 1 - 0.2 * q; b.morale.them -= Math.round(20 * q); }   // v8.2.1: fear is of what came (beasts.js). v1.6.8: the Hollow's own things don't fear the dead
     choice = r === 3 ? "press" : r === 2 ? "commit" : "advance";
     if (BL.hollowRise) BL.hollowRise(s, b, notes);   // v1.5: who leads them, and the death knights go for their champion
   }
@@ -1548,7 +1549,7 @@ function finishBattle(s, b) {
   if (b.summoned || b.aro) {
     const survivors = b.hollowHost ? 0 : won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);   // v1.6.8: nothing in the Hollow lives to talk
     const ownMen = BL.men(s);
-    const seen = b.aro ? 1.3 : b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, 0.4, 1.3) : 1;
+    const seen = b.aro ? 1.3 : b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, b.bst && BL.isGreatBeast && b.bst.some(e => BL.isGreatBeast({ key: e.k })) ? 0.9 : 0.4, 1.3) : 1;   // v8.2.1: nobody takes a great beast for a trick of the light
     const g = Math.round((15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100)) * seen);
     if (b.hollowHost) lines.push("Nothing living saw."); else if (!survivors && !sumMen(b.you)) lines.push("Nobody living got away to say what they saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
     if (!b.hollowHost && s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
@@ -1560,7 +1561,7 @@ function finishBattle(s, b) {
     for (const k of ["skeleton", "ghoul", "deathknight"]) { const was = s.hollow[k] || 0, gone = Math.round((sel[k] || 0) * LOSS[k] * keep); s.hollow[k] = Math.max(0, was - gone);
       const ak = k === "skeleton" ? "armSk" : k === "ghoul" ? "armGh" : null; if (ak && s.hollow[ak] && was) s.hollow[ak] = Math.min(s.hollow[k], Math.round(s.hollow[ak] * (1 - gone / was))); }
     BL.syncDK(s);
-    if (!won && sel.creatures.length && chance(s, 0.2)) { const i = pick(s, sel.creatures), lost = s.hollow.creatures[i]; if (lost) { s.hollow.creatures.splice(i, 1); lines.push(`${lost.name} was destroyed.`); } }
+    if (!won && sel.creatures.length && chance(s, 0.2)) { const i = pick(s, sel.creatures), lost = s.hollow.creatures[i]; if (lost) { s.hollow.creatures.splice(i, 1); sel.creatures = sel.creatures.filter(x => x !== i).map(x => x > i ? x - 1 : x); lines.push(`${lost.name} was destroyed.`); } }
     if (!b.hollowHost) chron(s, `Loosed the dead at ${C.PLACES[b.place].name}.`, true);
     }
   }
