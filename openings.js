@@ -101,7 +101,7 @@ B.overlordLine = (s, id) => { const o = B.overlord(s); return o && o.id === id &
 const _act = B.act; B.act = function (s, id) { const r = _act.apply(this, arguments); if (s && s.opn && s.opn.did && !s.opn.did[5] && r && id) s.opn.w = WV[id] ? id : ""; return r; };
 B.openDue = function (s) {   // which one's next, and since when. 0: none
   const z = Z(s); if (!s.opn || s.dead || s.title > 5) return null; const at = k => z.t[NEED[k]] == null ? null : Math.max(z.t[NEED[k]], z.last);
-  if (z.dl && z.dl.n != null && !z.dl.told) return s.turn - z.dl.n >= PAYAT ? { k: "paid", n: z.dl.n + PAYAT } : null;
+  if (z.dl && z.dl.n != null && !z.dl.told && s.turn - z.dl.n >= PAYAT) return { k: "paid", n: z.dl.n + PAYAT };
   if (!z.old && !z.miss) for (const k of [1, 2, 3]) if (!z.did[k]) { if (k === 3 && z.p.gone) continue; const t = at(k); return t != null && s.title >= NEED[k] && s.turn - t >= (k === 1 ? 2 : 1) && (k !== 2 || kingOn(s)) ? { k, n: t } : null; }
   if (!z.did[4]) { const t = at(4); return t != null && s.title >= 4 && kingOn(s) && s.turn - t >= (z.old ? 6 : 3) ? { k: 4, n: t } : null; }
   if (!z.old && !z.miss && !z.did[5]) { const t = at(5); return t != null && s.title === 5 && s.turn - t >= 2 ? { k: 5, n: t } : null; } return null; };
