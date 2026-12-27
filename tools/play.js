@@ -94,6 +94,7 @@ function resolvePending(s, smart) {
           if (p.round === 3) c = ids.includes("pursue") ? "pursue" : "press";
           if (ids.includes("summon") && p.mom < -1.5 && BL.hollowPower(s) > 50 && s.suspicion < 40) c = "summon";
           if (ids.includes("arise") && !process.env.NOPOW && (p.mom < 0 || p.morale.you < p.morale.them) && (s.crown && s.crown.revealed || s.suspicion < 45)) c = "arise"; else if (ids.includes("laststand") && !process.env.NOPOW && p.mom < -1) c = "laststand";   // v8.0.0
+          if (process.env.BEAST && ids.includes("summon") && !p.summoned && s.suspicion < 60) { const G = s.hollow.creatures.map((q, i) => [i, BL._.C.CREATURES[q.key] && BL._.C.CREATURES[q.key].power || 0, q]).filter(q => q[1] >= 40 && !(q[2].hurt > s.turn)).sort((x, y) => y[1] - x[1]).map(q => q[0]); for (let n = Math.min(3, G.length); n; n--) { const e = { creatures: G.slice(0, n) }; if (BL.summonCost(s, e, "battle") <= s.hero.mana) { BL.battleRound(s, "summon", e); global.BEASTS = (global.BEASTS || 0) + 1; c = null; break; } } if (!c) continue; }   // v8.2.1: BEAST=1: every battle, whatever great beasts it can afford
           if (ids.includes("summon") && p.hollowHost && !p.summonSel) c = "summon";   // v1.6.8: free in the Hollow
         }
         BL.battleRound(s, c);
