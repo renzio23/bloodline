@@ -13,7 +13,7 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**8.0.0 is built and being tested (level LARGE, Renzio's go-ahead 27 Dec 2026). One update, parts in order, a checkpoint after each. Nothing goes live without his "push it".** The brief is private: ask Renzio for it, don't write it down here.
+**8.0.0 is finished and tested (level LARGE, Renzio's go-ahead 27 Dec 2026). One update, parts in order, a checkpoint after each. Nothing goes live without his "push it".** The brief is private: ask Renzio for it, don't write it down here.
 - **Part 1, the dead are loyal: built.** No loyalty anywhere (`legion.js`, `sovereigns.js`, `deadvoice.js`, `threat.js`, `story.js`, `ui-army.js`); old saves drop it on loading. `bedside.js`: a last night with somebody who dies slowly, what they answered (`s.bed.said`), who heard it, and whoever an heir can't hold yet sleeps below (`hollow.asleep`, `st.wait`). Tests: `tests/loyal.js` (22), `tests/darkness.js`.
 - **Part 2, the living answer back: built.** `mourners.js` (family who recognised a named dead person; a spouse who covers for you or hates it; who stands by your dead when the Gloam comes), `nightwork.js` ("Tonight" on the march page: scout, fire the stores, kill the lord, before the battle). Test: `tests/mourners.js` (19).
 - **Part 3, where the gold comes from: built.** `silver.js`: `s.hd`, scenes `hd_books`, `hd_say`, `hd_near`, `hd_crown`, a line in the Treasury. Test: `tests/silver.js` (7). Measured with `tools/goldsim.js`.
@@ -21,7 +21,8 @@ since: 2026-12-23T10:37Z
 - **Part 5, after the secret is out: built.** `known.js`: `s.kn`, the law on the dead (`C.LAWS.dead`), `B.openly`, leagues with a named leader (war cause `dead`), who leaves, old soldiers, captains beside the dead. Test: `tests/known.js` (11).
 - **Part 6, you after death: built.** `afterdeath.js`: `ad_rise`, `ad_tell`, `ad_talk`, `s.dyn.elder.risen/told`, one last battle (`b.eld`). Test: `tests/afterdeath.js` (8).
 - **Numbers against 7.12.1: done**, in HANDOFF.md. Nothing moved by more than about a tenth that isn't chance; gold is the same; a life without the dark arts plays exactly as before.
-- **Next:** the full gate once with `talecheck` on this version (it includes the update from 7.12.1, online then offline), the one-file build, the report. Then stop: it gets an independent check, and nothing goes live without Renzio's "push it".
+- **The full gate, once, with `talecheck`:** every phone test, 93 rule tests, 480 lives, 66 old saves, the consistency checks, every story choice, and a phone on 7.12.1 taking the update online and then opening offline. It found one fault: the Family page had grown, so the card of a spouse who's gone home was folded away with its button (`data-lead` in ui-court.js; `claimpages` and its neighbours again, clean). Two tests had to be led past new scenes (`darkness`: enough mana for the fight; `ceremony`: an heir answers the elder first). Not done: a real iPhone, a review by somebody who didn't build it.
+- **Next:** an independent check of this commit. Nothing goes live without Renzio's "push it". **8.1.0 is built on top of it** (its own commit; the brief is private).
 - Compare with 7.12.1 (`ad0c040`) on every sim (`ROOT=dir`).
 
 **7.12.1 is live, with 7.11.0 and 7.12.0.** Checked on the live site: all 154 root files match the commit; his king and an old lord's save go from 7.10.3 to 7.12.1 with the compared facts the same; both open offline. Level MEDIUM, because it changes wars, and every phone test this time.

@@ -31,7 +31,7 @@
 - [x] Part 5: after the secret is out (`tests/known.js`)
 - [x] Part 6: you, after death (`tests/afterdeath.js`)
 - [x] Every new power tapped through on a phone screen, shut halfway (`tests/deadliving.js`)
-- [ ] The full gate, once, on the final version
+- [x] The full gate, once, on the final version
 - [ ] An independent check, then Renzio's "push it"
 
 ## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, live 27 Dec 2026)
