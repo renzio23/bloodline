@@ -383,7 +383,7 @@ function sheetMind(s) {
 function sheetPuppet(s) {
   const id = V.pupId, r = s.realm && s.realm.hold[id], L = r && r.lord, back = `<div class="row" style="margin-top:14px"><button class="btn center" data-a="mindopen"><b>← The Mind</b></button><button class="btn center" data-a="close"><b>Close</b></button></div>`;
   if (!L || !L.dominated) return `<h2>Gone</h2><p class="small muted">They're not yours any more.</p>${back}`;
-  const P = BL.wakePreview(s, id), rk = BL.mindRank(s), g = !!V.pupGentle, ok = (h, o) => BL.releaseOk(s, h, o);
+  const qt = r.liege !== "you" && C.HOUSES[r.liege] ? C.HOUSES[r.liege].name : "", P = BL.wakePreview(s, id), rk = BL.mindRank(s), g = !!V.pupGentle, ok = (h, o) => BL.releaseOk(s, h, o);
   const kind = L.domKind === "head" ? `Head of House ${C.HOUSES[L.domFrom] ? C.HOUSES[L.domFrom].name : ""}: the whole house knelt with ${L.sex === "f" ? "her" : "him"}.` : L.domKind === "foe" ? C.HOUSES[s.realm.hold[id].liege] ? `Still sworn to House ${C.HOUSES[s.realm.hold[id].liege].name}, as far as anybody knows.` : `Taken from House ${C.HOUSES[L.domFrom] ? C.HOUSES[L.domFrom].name : ""}.` : "Sworn to you before.";
   const renew = L.renewBy != null ? `<button class="btn primary" data-a="mind" data-k="pup:${id}" data-p="0" ${s.hero.mana < C.MIND[0].mana ? "disabled" : ""}><b>Renew ${esc(L.name.split(" ")[1] || L.name)}</b><span>${C.MIND[0].mana} mana. Your parent's chains, your hand. Wakes after ${Math.max(0, L.renewBy - s.turn)} more seasons if you don't.</span></button>` : "";
   const ord = (o, t, d) => { const why = ok(g ? "gentle" : "let", o); return `<button class="btn" data-a="pupfree" data-o="${o}" ${why ? "disabled" : ""}><b>${t}</b><span>${esc(why || d)}</span></button>`; };
@@ -394,7 +394,7 @@ function sheetPuppet(s) {
   <div class="row"><button class="btn center" data-a="pupfree" data-h="gentle" ${ok("gentle") ? "disabled" : ""}><b>Wake gently</b><span>${esc(ok("gentle") || "12 mana")}</span></button><button class="btn center" data-a="pupfree" data-h="let"><b>Just let go</b><span>Free</span></button></div>
   <label class="lab" style="margin-top:8px">A last order <span class="dim">(B rank), then ${g ? "wake gently" : "let go"}</span></label>
   <div class="seg"><button data-a="pupg" data-v="0" class="${g ? "" : "on"}">Let go</button><button data-a="pupg" data-v="1" class="${g ? "on" : ""}">Wake gently (+12 mana)</button></div>
-  ${ord("keep", "Step down", `${HNm(id)} becomes yours to rule or grant. ${L.sex === "f" ? "Her" : "His"} child becomes a claimant.`)}${ord("ward", "Send me your heir", "A ward at your table keeps the family honest.")}${ord("rent", "A year's rents", `About ${fmt(Math.round((BL.holdingGold ? BL.holdingGold(s, id) : 40) * 4))} gold.`)}${back}`;
+  ${ord("keep", "Step down", `${HNm(id)} becomes yours to rule or grant. ${L.sex === "f" ? "Her" : "His"} child becomes a claimant.${qt ? ` House ${qt} −20.` : ""}`)}${qt ? "" : ord("ward", "Send me your heir", "A ward at your table keeps the family honest.")}${ord("rent", "A year's rents", `About ${fmt(Math.round((BL.holdingGold ? BL.holdingGold(s, id) : 40) * 4))} gold.`)}${back}`;
 }
 // v3.0.6 (Renzio OK'd): a brother or sister folds open to marry them off, grant them a keep or knight them
 function sibRow(s, x) {

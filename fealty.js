@@ -248,6 +248,7 @@ BL.releaseOk = (s, how, order) => order && BL.mindRank(s) < 3 ? "Needs the Mind 
 BL.releasePuppet = function (s, id, how, order) {
   const R = s.realm, r = R.hold[id], L = r && r.lord; if (!L || !L.dominated || r.liege !== "you" && !quietly(r)) return "No one there.";
   const why = BL.releaseOk(s, how, order); if (why) return why;
+  if (order === "ward" && quietly(r)) return `House ${HN(r.liege)} would ask why.`;
   if (order === "ward" && s.dyn && s.dyn.wards.some(w => w.from === id)) return "You already hold one of theirs.";
   if (how === "gentle") s.hero.mana -= 12;
   let pre = "";
@@ -262,6 +263,7 @@ function stepDown(s, id, how) {
   const heirSex = chance(s, 0.75) ? "m" : "f", heir = BL.unlike(s, `${pick(s, C.NAMES[heirSex])} ${L.house || bare(L.name).split(" ").slice(-1)[0]}`, heirSex);
   let t = `On your last order ${L.name} names you heir to ${hm(id)} before ${his(L)} lords and goes to the cloister. ${hm(id)} is yours to rule, or to grant.`;
   if (L.head && C.HOUSES[L.head]) t += ` The rest of House ${HN(L.head)} stays knelt, for now, with no head.`;
+  if (quietly(r)) { const o = r.liege; r.was = o; r.liege = "you"; delete r.refusedSeat; if (R.houses[o]) { R.houses[o].op = clamp(R.houses[o].op - 20, -100, 100); t += ` House ${HN(o)} has lost a keep to a signature (−20).`; } }   // v8.1.0: everybody sees this one
   r.lord = null; r.cast = null; r.gar = Math.max(r.gar || 0, 60);
   if (rem) t += ` In the cloister, ${he(L)} remembers. ${gain(s, { suspicion: 8 })}.`;
   if (BL.addRival) { BL.addRival(s, { name: heir, sex: heirSex, from: "dispossessed", knows: rem ? 1 : 0, grudge: 70 }); t += ` ${heir}, ${his(L)} ${heirSex === "f" ? "daughter" : "son"}, rides away from the keep that should have been ${heirSex === "f" ? "hers" : "his"}.`; }
