@@ -23,6 +23,16 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, not released)
+- [x] A sworn lord rises only with real hope (friends, your army away, a war you're losing); otherwise he shuts his gates or finds a bigger house to hide behind; one in twenty does it anyway
+- [x] Family swords up to half of your own men and banners, other friends a third, never over half together
+- [x] Big contracts: 2,200 to 5,800 men, 4,000 on average, same pay on average
+- [x] "Surrender: bend the knee" says what you lose; a king never sees it
+- [x] No two captains want the same thing in the same words
+- [x] The privy seal's tabs match the others
+- [x] `treaty`, `closeout-phone` and `upgrade` are in the full gate; `tests/hope.js`
+- [ ] Released
+
 ## 7.12.0 Bad blood, and more reasons for war (built 26 to 27 Dec 2026, not released)
 - [x] Feuds: a proud sworn lord, or a house that fears your rise; one person, a temper, sometimes a point; five steps, and what each answer costs
 - [x] Their heir carries it on, or is sick of it; it ends in peace, respect, a wedding, war or worse

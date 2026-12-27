@@ -2,7 +2,7 @@
    Family by marriage, a house that likes you or owes you, and a lesser lord who likes you, even one sworn to somebody else, can be asked to march. The page says
    first who might come, about how many, what they'd want and how likely it is. Somebody real leads them, and can be hurt, taken or killed.
    What comes without asking (in-laws 8%, your child's 4%, a favour called 6%) is still the least a house sends: asking tops it up, and never counts it twice.
-   Everybody together never outnumbers your own men and your sworn banners.
+   Family (your marriage, a child's) up to half of your own men and sworn banners, other friends a third, and never over half together (v7.12.1).
    k: "h:talbrook" for a great house, "l:highgate" for the lord of a keep. Looking never rolls and never changes anything.
    s.al = { on: [{ k, h, id, n (who they are), m (men now), m0, at, until, foe, war (it has begun), want: {k, g, id}, lead: {uid, name, sex, rel}, fights, won, lost, hard, seen, camp }],
      rec: { k: { asked, n (times they came), won, grief (when they lost many), part, broke, help (you promised, until), called } },

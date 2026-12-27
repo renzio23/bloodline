@@ -32,7 +32,7 @@ const srv=http.createServer((req,res)=>{
     BL.takeCaptive(s,{kind:"spouse",house});
     BL.addPrisoner(s,{name:"Ser Red",house,val:9000});
     BL.exchangeCaptive(s,spouse.held,s.court.prisoners.at(-1).id);
-    s.dyn.kids=Array.from({length:9},(_,i)=>({alive:1,id:40+i,name:i?"Daughter"+i:"Heir",born:s.turn-4*(20-i),sex:"f"}));
+    s.dyn.kids=Array.from({length:9},(_,i)=>({alive:1,id:40+i,name:i?"Daughter"+i:"Heir",born:s.turn-4*(26-i),sex:"f"}));
     s.dyn.heir=40;
     BL.takeCaptive(s,{kind:"kid",id:42,house});
     BL.addPrisoner(s,{name:"Ser Green",house,val:100});
