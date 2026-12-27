@@ -89,6 +89,16 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | builds.js | Body builds (Slight to Huge) and height, with their effects |
 | ops.js | Missions by build, loud Pillar missions, escorts, your people held and rescues |
 | map.js | Drawing the plain realm map and the plain battle replays (UI only) |
+| bedside.js | v8.0.0: two kinds of death: a last night with somebody who dies slowly, what they said, who heard |
+| mourners.js | v8.0.0: a named dead person's own people when they've really seen them; a spouse who covers for you or hates it; who stands beside your dead when the Gloam comes |
+| nightwork.js | v8.0.0: "Tonight" on the march page: the missions that help this fight, done before it starts |
+| silver.js | v8.0.0: where a rich lord's gold comes from, the story told about it, and who works it out. It never pays |
+| risen.js | v8.0.0: Arise in the middle of a battle (`b.aro`) |
+| bodies.js | v8.0.0: three questions for a body you can reach; only what's true in the save |
+| coldlord.js | v8.0.0: a lord killed unseen and back in his chair by morning (`s.cold`) |
+| underroad.js | v8.0.0: the crypt in a siege, a company buried under a road, a dead king's word |
+| known.js | v8.0.0: once everybody knows: `B.openly` (what each open use costs), the law on the dead, leagues against you, old soldiers' bones, captains beside the dead |
+| afterdeath.js | v8.0.0: a ruler who dies may get up and serve the heir: what the living are told, a yearly answer, one last battle |
 | feuds.js | v7.12.0: bad blood: who quarrels with you and over what, its steps, its ends, `B.warRoom` (may anybody start a war with you now) |
 | sparks.js | v7.12.0: why the houses fight each other, and what reaches you of it: hunger, weddings, wards, a murder blamed wrongly, two heirs, an untried king |
 | allies.js | v7.11.0: asking other houses and lords for swords: who, how many, the price, who leads them, what happens to them, what they ask back |

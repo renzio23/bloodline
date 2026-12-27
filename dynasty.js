@@ -420,7 +420,7 @@ function lichElder(s, E) {
   // children who know the secret learn from them too
   for (const k of BL.kids(s)) if (k.knows && s.origin && (k.necro || 0) < Math.min(top, C.ART_XP[4])) k.necro = Math.min(top, C.ART_XP[4], (k.necro || 0) + 10);
   // and sometimes the realm hears whispers about what lives under your hall
-  if (!(s.crown && s.crown.revealed) && chance(s, 0.06)) say(s, `Servants won't go below the hall after dark. They say someone down there still talks. ${gain(s, { suspicion: 3 })}.`);
+  if (!(s.crown && s.crown.revealed) && E.told !== "dream" && chance(s, 0.06)) say(s, `Servants won't go below the hall after dark. They say someone down there still talks. ${gain(s, { suspicion: 3 })}.`);
 }
 function elderSeason(s) {
   for (const O of (s.dyn && s.dyn.olders) || []) { if (O.dead) continue; if (s.season === 0) O.age++; if (chance(s, O.age > 60 ? (O.age - 55) * 0.006 : 0.002)) { O.dead = 1; chron(s, `${O.name} ${O.title} died in the hall, aged ${O.age}.`, true); } }
