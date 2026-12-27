@@ -5,9 +5,12 @@ cd "$(dirname "$0")/.." || exit 1
 export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NODE_PATH=${NODE_PATH:-$(npm root -g)}
 node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree
 run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
-run ui crown intrigue darkness tales forge siege worldmap living painter steelart homeart ceremony polish maplabels battlebars treeside nozoom swordhand arms words told played graveside winover castles mapsize swords claimpages lesserpage people > /tmp/gA.log &
-run realm court dynasty depth replay fealty bonds length estate roster politics legacy mapspeed armies kinseats comfort frozen > /tmp/gB.log &
-wait; cat /tmp/gA.log /tmp/gB.log
+run ui crown intrigue darkness tales forge siege worldmap living painter steelart homeart ceremony polish maplabels battlebars treeside nozoom swordhand arms words told played graveside winover castles mapsize swords claimpages lesserpage people treaty > /tmp/gA.log &
+run realm court dynasty depth replay fealty bonds length estate roster politics legacy mapspeed armies kinseats comfort closeout-phone frozen > /tmp/gB.log &
+wait
+# v7.12.1: the live version takes this one: the save kept, the old cache gone, opens offline
+UP=$(mktemp -d); if git archive origin/main 2>/dev/null | tar -x -C "$UP" 2>/dev/null && [ -f "$UP/sw.js" ]; then node tests/upgrade.js "$UP" > /tmp/g_upgrade.log 2>&1; echo "upgrade $? $(tail -n1 /tmp/g_upgrade.log)" >> /tmp/gB.log; else echo "upgrade NOT RUN: no copy of the live version here (git fetch origin main)" >> /tmp/gB.log; fi
+cat /tmp/gA.log /tmp/gB.log
 sh tools/rules.sh   # rule tests (v5.2.0: all of them; v7.0.0: four at a time, the list is in there)
 node tools/play.js fuzz 120 > /tmp/gf1.log 2>&1 & LORD=1 node tools/play.js fuzz 120 > /tmp/gf2.log 2>&1 & wait
 tail -n1 /tmp/gf1.log; tail -n1 /tmp/gf2.log
