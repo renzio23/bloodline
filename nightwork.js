@@ -5,7 +5,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, cap, he } = X;
-C.TONIGHT = { scout: "See how they'll stand", sabotage: "Fire their stores", assassinate: "Kill the lord in bed" };
+C.TONIGHT = { scout: "Scout their line", sabotage: "Fire their stores", assassinate: "Kill their lord" };
 const key = (s, k, id) => k === "sabotage" ? "h:" + s.realm.hold[id].liege : "x:" + id, dead = o => o.dead || o.shadow;
 const can = (s, k, id) => { const r = s.realm.hold[id], I = s.intr; return k === "scout" ? !(B.hasIntel(s, r.liege) || I.scouted[id] > s.turn) : k === "sabotage" ? !(I.sab[r.liege] > s.turn - 4) : !!r.lord && !(C.HOLDINGS[id].seat && C.HOUSES[r.liege]); };   // (a great house's head, or a king, isn't somebody you visit on the way)
 // the army's going there anyway: a lord you could never have sent for from home is in reach tonight

@@ -459,8 +459,8 @@ function pickHboard(s) {
 function tonightCard(s, t) {
   if (!s.origin) return ""; const nm = BL.artRank(s) >= 3, cost = nm ? BL.mCost(s, "necro", 3, C.NIGHT_MARCH_MANA) : 0, on = V.warWork || [], L = BL.nightWork(s, t, on), used = L.filter(w => w.on).reduce((a, w) => a + w.mana, 0) + (V.warNight ? cost : 0), left = s.hero.mana - used;
   if (!nm && !L.length) return "";
-  const row = (a, k, sel, name, note, m) => { const no = !sel && left < m; return `<${no ? "div" : `button data-a="${a}" data-v="${k}"`} class="banrow${sel ? "" : " off"}"><span class="grow">${sel ? "\u25CF " : "\u25CB "}${esc(name)}</span><span style="color:${sel ? "var(--ok)" : "var(--soft)"}">${no ? `needs ${m} mana` : `${note ? note + " · " : ""}${m} mana`}</span></${no ? "div" : "button"}>`; };
-  return `<div class="card"><h2>Tonight</h2>${L.map(w => row("warwork", w.k, w.on, C.TONIGHT[w.k], `${esc(BL.given(w.who))} ${Math.round(w.p * 100)}%`, w.mana)).join("")}${nm ? row("warnight", V.warNight ? 0 : 1, V.warNight, "March by the dead's roads", "", cost) : ""}<p class="tiny dim" style="margin:6px 0 0">${V.warNight ? "You arrive unseen: their line is shaken, you know their formation, and no relief comes for two seasons." : on.includes("assassinate") ? "They'll know something wasn't natural about it." : "Whoever goes won't be in the battle."}</p></div>`;
+  const row = (a, k, sel, name, note, m) => { const no = !sel && left < m; return `<${no ? "div" : `button data-a="${a}" data-v="${k}"`} class="banrow"><span class="grow">${sel ? "\u25CF " : "\u25CB "}${esc(name)}</span><span style="white-space:nowrap;color:${sel ? "var(--ok)" : "var(--soft)"}">${no ? `needs ${m} mana` : `${note ? note + " · " : ""}${m} mana`}</span></${no ? "div" : "button"}>`; };
+  return `<div class="card"><h2>Tonight</h2>${L.map(w => row("warwork", w.k, w.on, C.TONIGHT[w.k], `${esc(/^A /.test(w.who) ? "Shadow" : BL.given(w.who))} ${Math.round(w.p * 100)}%`, w.mana)).join("")}${nm ? row("warnight", V.warNight ? 0 : 1, V.warNight, "March by the dead's roads", "", cost) : ""}<p class="tiny dim" style="margin:6px 0 0">${V.warNight ? "You arrive unseen: their line is shaken, you know their formation, and no relief comes for two seasons." : on.includes("assassinate") ? "They'll know something wasn't natural about it." : "Whoever goes won't be in the battle."}</p></div>`;
 }
 function pickWar(s) {
   const close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
@@ -726,7 +726,7 @@ function treasurySheet(s) {
     const [t0, ...rest] = tips;
     gap = fold("tr-gap", "<b>Why your wages are high</b>", [t0, ...rest].map(x => `<p class="small" style="margin:0 0 6px">${x}</p>`).join(""), "row-fold");
   }
-  return `<div class="hrow"><h2 class="grow">Treasury</h2>${lastLink(s, 1)}</div>${coinCard(s)}
+  return `<div class="hrow"><h2 class="grow">Treasury</h2>${lastLink(s, 1)}</div>${(t => t ? `<p class="small muted" style="margin:0 0 6px">${esc(t)}</p>` : "")(BL.goldLine(s))}${coinCard(s)}
     <div class="card"><h2>Coming in <span class="pill good">+${fmt(tin)}</span></h2>${inc.length ? `<dl class="kv">${inc.map(L).join("")}</dl>` : '<p class="small muted" style="margin:0">Nothing steady yet. Lands come with a lordship; trade routes later.</p>'}
     ${landRows ? fold("tr-lands", "<b>Each holding</b>", `<dl class="kv">${landRows}</dl>`) : ""}</div>
     <div class="card"><h2>Going out <span class="pill bad">−${fmt(tout)}</span></h2>${out.length ? `<dl class="kv">${out.map(L).join("")}</dl>${army.length > 2 ? fold("tr-army", "<b>Each company</b>", `<p class="small muted" style="margin:0">${army.filter(c => !c.band).map(c => `${esc(coLabel(s, c))} ${fmt(Math.round(c.men * (C.UNITS[c.type] ? C.UNITS[c.type].wage + C.GEAR[c.gear].wage : 0) * (c.house ? 0.8 : 1) * hw(c)))}`).join(" · ")}</p>`) : ""}` : '<p class="small muted" style="margin:0">Nothing.</p>'}</div>
