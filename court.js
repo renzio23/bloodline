@@ -353,6 +353,24 @@ BL.BOOK_PAGE = BOOK_PAGE;
 function bookPage(s, w, old) {
   return { id: w.id, name: w.name, sex: w.sex, src: w.src || "", sworn: old ? null : BL.date(s), swornYear: old ? null : s.year, age: w.age || null, ruler: s.hero.name, deeds: [], battles: 0, first: null, end: null, black: 0, old: old ? 1 : 0 };
 }
+/* v8.2.1 (Renzio's Ser Bastian Halloran: he left over what was done, and his page said he'd broken his oath): how somebody left is written down as they go,
+   and never guessed from the words in the season's report */
+const LEFT = { disgust: "Couldn't stomach what you'd done, and left the Pillars.", secret: "Learned what you are, and left the Pillars.", neglect: "Was never once asked for counsel, and left the Pillars.", released: "Asked to be released, and you said yes." }, BROKE = "Broke the oath and left the Pillars.";
+BL.wallLeaves = function (s, w, why) {
+  const K = s.court; if (!K || !K.wall.includes(w)) return; const p = BL.bookSync(s).find(x => x.id === w.id && !x.end);
+  if (p) { p.inf = s.infamy; p.end = { d: BL.date(s), t: LEFT[why], died: 0 }; }
+  K.wall = K.wall.filter(x => x !== w); BL.arrangePosts && BL.arrangePosts(s);
+};
+// pages written before that: only what the save itself still knows. Whoever nothing speaks for stays as they are
+function mendPage(s, p) {
+  p.mend = 1; if (!p.black || !p.end || p.end.t !== BROKE) return;
+  const r = ((s.dep && s.dep.rivals) || []).find(r => r.from === "wall" && r.name === p.name), n = p.snap || {}, g = r ? Math.round(r.grudge * 100) / 100 : null, bitter = n.flaw === "bitter";
+  const could = (!p.snap || n.con === "honourable") && (p.inf == null || p.inf >= 20);   // the kind who can't stomach things, and there was something to stomach
+  const why = (s.chronicle || []).some(c => c && c.t && c.t.includes(p.name) && /after learning what you are/.test(c.t)) ? "secret"
+    : could && g === 45 ? "disgust"   // what somebody who watched you ask forgiveness, and didn't believe it, always left with
+    : r && r.knows ? "secret" : bitter && (g == null || g >= 55) ? "neglect" : could && ([5, 25, 65, 85].includes(g) || !r && p.snap) ? "disgust" : bitter ? "neglect" : "";   // (bought off or sent from the gate since, it moves by twenty)
+  if (!why) return; p.black = 0; p.end.t = LEFT[why]; if (p.inf == null) p.inf = s.infamy;
+}
 BL.bookSync = function (s) {
   const K = s.court; if (!K) return [];
   if (!K.book) {   // old saves: today's Pillars get pages; earlier names get a line
@@ -373,12 +391,13 @@ BL.bookSync = function (s) {
     p.ci = (s.chronicle || []).length;
     if (p.deeds.length > BOOK_DEEDS) p.deeds = p.deeds.slice(-BOOK_DEEDS);
   }
+  for (const p of B) if (p.end && !p.mend) mendPage(s, p);
   for (const p of B) if (!p.end && p.id != null && !K.wall.some(w => w.id === p.id)) {
     const lines = (s.chronicle || []).slice(p.ci || 0).filter(c => typeof c === "object" && c.t && c.t.includes(p.name)).map(c => c.t).concat((s.report || []).filter(t => typeof t === "string" && t.includes(p.name)));
     const last = lines[lines.length - 1] || "";
-    p.black = /vows or no vows|leaves your service|throws the purse|leaves angry/.test(last) ? 1 : 0;
+    p.black = 0; p.mend = 1;
     const died = /fell|died|dead|killed|slain/i.test(last); p.inf = s.infamy;
-    p.end = { d: BL.date(s), t: p.black ? "Broke the oath and left the Pillars." : died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : /learning what you are|what you've been doing|leaves your service|goes with your leave|something has gone/i.test(last) ? (/learning what you are|leaves your service/.test(last) ? "Learned what you are, and left the Pillars." : /goes with your leave/.test(last) ? "Couldn't stomach what you'd done; you let them go." : "Couldn't stomach what you'd done, and left the Pillars.") : last ? `Left the Pillars: ${last.replace(/\s*[+-]\d.*$/, "").slice(0, 140)}` : "Left the Pillars.", died: died ? 1 : 0 };
+    p.end = { d: BL.date(s), t: died ? last.replace(/^.*?(fell|died)/, (m, v) => `${v[0].toUpperCase()}${v.slice(1)}`) : /release/i.test(last) ? "Released from the vows." : /vows or no vows/.test(last) ? LEFT.neglect : /learning what you are|what you've been doing|leaves your service|goes with your leave|throws the purse/i.test(last) ? (/learning what you are|leaves your service|throws the purse/.test(last) ? LEFT.secret : /goes with your leave/.test(last) ? "Couldn't stomach what you'd done; you let them go." : LEFT.disgust) : last ? `Left the Pillars: ${last.replace(/\s*[+-]\d.*$/, "").slice(0, 140)}` : "Left the Pillars.", died: died ? 1 : 0 };
   }
   return B;
 };
@@ -578,7 +597,7 @@ BL.courtSeason = function (s) {
   // the Pillars
   for (const wl of K.wall.slice()) {
     wl.bond = clamp(wl.bond + 1 + (wl.flaw === "bitter" && wl.bond < 30 ? -2 : 0), 0, 100);
-    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { K.wall = K.wall.filter(x => x !== wl); say(s, `${wl.name} of the Pillars has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
+    if (wl.flaw === "bitter" && wl.bond < 15 && s.turn - wl.since > 8 && chance(s, 0.2)) { BL.wallLeaves(s, wl, "neglect"); say(s, `${wl.name} of the Pillars has gone, vows or no vows. ${cap(he(wl))} said you never once asked ${his(wl)} counsel.`); }
   }
   if (s.title >= 6 && K.wall.length && !K.wall.some(x => x.keeper)) K.wall[0].keeper = 1;
   BL.bookSync(s);
@@ -595,7 +614,7 @@ BL.tellPillar = function (s, id) {
   const p = BL.tellPillarOdds(s, w); w.knows = 1;
   if (p >= 1) { w.bond = clamp(w.bond + 8, 0, 100); chron(s, `Told ${w.name} the truth.`); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret. +8 bond.`; }
   if (chance(s, p)) { w.bond = clamp(w.bond + 10, 0, 100); chron(s, `Told ${w.name} the truth.`); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too." +10 bond.`; }
-  s.court.wall = s.court.wall.filter(x => x !== w); church(s, -10); chron(s, `${w.name} left your Pillars after learning what you are.`, true);
+  BL.wallLeaves(s, w, "secret"); church(s, -10); chron(s, `${w.name} left your Pillars after learning what you are.`, true);
   return `${w.name} hears you out, then leaves your service before dawn. By the next new moon the Hierarch knows. ${gain(s, { suspicion: 25 })}.`;
 };
 
@@ -617,10 +636,10 @@ ev({ id: "wall_secret", valid: (s) => !!cw(s), title: s => `${cw(s).name} saw`,
   choices: s => { const w = cw(s); return w.bond >= 50 && w.flaw !== "zealot" ? [{ t: "Tell them everything", go(s2, h) { w.bond = clamp(w.bond + 8, 0, 100); return `You tell ${w.name} the whole of it. ${cap(he(w))} listens, and swears again, to you and your secret.`; } }] : [
     { t: "Talk to them, honestly", hint: "Presence and your bond.", go(s2, h) { const p = clamp(0.25 + w.bond / 100 + s2.hero.stats.presence * 0.02 + (w.con === "ruthless" ? 0.25 : w.con === "pragmatic" ? 0.1 : -0.05) - (w.flaw === "zealot" ? 0.35 : 0), 0.05, 0.95);
       if (h.chance(s2, p)) { w.bond = clamp(w.bond + 10, 0, 100); return `It takes all night. In the end ${w.name} kneels again. "Then I guard that too."`; }
-      s2.court.wall = s2.court.wall.filter(x => x !== w); church(s2, -10); return `${w.name} hears you out, then leaves your service before dawn. By the next new moon the Hierarch knows. ${h.gain(s2, { suspicion: 25 })}.`; } },
+      BL.wallLeaves(s2, w, "secret"); church(s2, -10); return `${w.name} hears you out, then leaves your service before dawn. By the next new moon the Hierarch knows. ${h.gain(s2, { suspicion: 25 })}.`; } },
     { t: "Pay for silence", hint: "300 gold. Works on the greedy and the practical.", req: s2 => s2.gold < 300 ? "Not enough gold." : null, go(s2, h) { s2.gold -= 300;
       if (w.flaw === "greedy" || w.con !== "honourable" ? h.chance(s2, 0.85) : h.chance(s2, 0.3)) { w.bond = clamp(w.bond - 5, 0, 100); return `${w.name} takes the gold and says nothing. It sits between you now.`; }
-      s2.court.wall = s2.court.wall.filter(x => x !== w); return `${w.name} throws the purse at your feet and leaves. ${h.gain(s2, { suspicion: 20 })}.`; } },
+      BL.wallLeaves(s2, w, "secret"); return `${w.name} throws the purse at your feet and leaves. ${h.gain(s2, { suspicion: 20 })}.`; } },
     { t: "Make sure they never speak", hint: "Your guard, murdered. The Hollow takes them.", go(s2, h) { s2.court.wall = s2.court.wall.filter(x => x !== w);
       s2.hollow.deathknight = (s2.hollow.deathknight || 0) + 1; s2.hollow.dkNames = s2.hollow.dkNames || []; s2.hollow.dkNames.push(w.name); BL.dkWas(s2, w.name, { k: "wall", sex: w.sex, y: s2.year });
       for (const o of s2.court.wall) o.bond = clamp(o.bond - 6, 0, 100);
@@ -751,16 +770,19 @@ BL.courtSeason = function (s) { _cs(s); if (s.court) watchSeason(s); };
 
 BL._evmap = null;   // rebuild the event map with the court's events
 /* ================= v3.0.8 (Renzio: "should I be able to talk Pillars who deserted back into the Pillars?" Yes, by kind) =================
+   (v8.2.1: and nobody is taken for a deserter over the words in a report. Neglected: like the released, without the head start.)
    Released, or gone because they couldn't stomach what you did: seek them out (150 gold, a Presence roll, once a year each); the
    disgusted only once your infamy is 10 lower than when they left. Deserters (broke the oath) never: an oathbreaker can't stand
    among the Pillars. Those who learned your secret: only through the Mind (Memories, B), which takes the knowing with it.
    Those given lands or dead: no. Back, they're a willing candidate again (a seat and the oath as usual). */
-BL.pillarWhy = p => !p || !p.end ? "" : p.end.died ? "dead" : p.black ? "desert" : /Released/.test(p.end.t) ? "released" : /Given lands/.test(p.end.t) ? "land" : /Learned what you are/.test(p.end.t) ? "secret" : /stomach/.test(p.end.t) ? "disgust" : p.end.t === "Sworn before the Book was kept." ? "old" : "left";
+BL.pillarWhy = p => !p || !p.end ? "" : p.end.died ? "dead" : p.black ? "desert" : /Released|Asked to be released/.test(p.end.t) ? "released" : /Given lands/.test(p.end.t) ? "land" : /Learned what you are/.test(p.end.t) ? "secret" : /stomach/.test(p.end.t) ? "disgust" : /asked for counsel/.test(p.end.t) ? "neglect" : p.end.t === "Sworn before the Book was kept." ? "old" : "left";
+// the legend a page is about: by their number, or on an old page by the name
+const legendOf = (s, p) => { const u = p.snap && p.snap.kit && p.snap.kit.uid, L = (s.legends || []).filter(l => l.at !== "hero"); return u != null && L.find(l => l.uid === u) || L.find(l => (l.at === "free" || l.at === "gone") && String(p.name).split(",")[0] === l.name) || null; };
 BL.pillarBack = function (s, id) {   // what stands in the way, or ""
   const K = s.court, p = K && (K.book || []).find(x => x.id === +id); if (!p || !p.end) return "No one by that name.";
   const why = BL.pillarWhy(p);
   if (p.back || (K.wallC || []).some(w => w.id === p.id) || K.wall.some(w => w.id === p.id)) return "They came back to you already.";
-  const kit = p.snap && p.snap.kit, now = kit && kit.uid != null ? BL.placesOf(s, kit.uid)[0] : null, L = kit && kit.uid != null && (s.legends || []).find(l => l.uid === kit.uid);
+  const kit = p.snap && p.snap.kit, now = kit && kit.uid != null ? BL.placesOf(s, kit.uid)[0] : null, L = legendOf(s, p);
   if (now) return now.k === "prisoner" ? "They're in your cells." : now.k === "lord" ? "They hold land of their own now." : "They came back to you already.";
   if (L && L.alive && !["free", "you"].includes(L.at)) return `They serve ${BL.legendServes(s, L)} now. Ask from the legends' page.`;
   // v3.3.1 (Renzio: "I can still seek out Orrin though he's dead"): a death worded some other way, or one of your risen dead now
@@ -789,7 +811,8 @@ BL.pillarSeek = function (s, id) {
   const why = BL.pillarWhy(p), sn = p.snap || {}; p.backT = s.turn;
   if (why === "secret") { s.hero.mana -= 20; if (BL.addMind) BL.addMind(s, 10); }
   else { s.gold -= 150; if (!chance(s, clamp(0.3 + s.hero.stats.presence * 0.025 + (why === "released" ? 0.2 : 0), 0.15, 0.85))) return `You find ${p.name}, and talk long into the night. ${p.sex === "f" ? "She" : "He"} isn't ready. Try again in a year.`; }
-  const w = BL.comesBack(s, { ...sn, ...(sn.kit || {}), born: sn.born || s.year - 30, name: p.name, sex: sn.sex || p.sex || "m", battles: p.battles || 0 }, "page", p.id); p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
+  const l = legendOf(s, p), lk = l && !(sn.kit && sn.kit.uid != null) ? { ...Object.fromEntries(["sword", "skill", "con", "flaw", "sex", "born"].filter(k => l[k] != null).map(k => [k, l[k]])), ...BL.carry(l, {}) } : {};
+  const w = BL.comesBack(s, { ...lk, ...sn, ...(sn.kit || {}), ...(lk.uid != null ? { uid: lk.uid } : {}), born: sn.born || lk.born || s.year - 30, name: p.name, sex: sn.sex || lk.sex || p.sex || "m", battles: p.battles || 0 }, "page", p.id); p.back = 1;   // the old page stays in the Book; sworn again, they get a new one
   const R = s.dep && s.dep.rivals && s.dep.rivals.find(r => !r.done && r.name === p.name); if (R) R.done = 1;
   chron(s, `${p.name} came back to your service.`, true);
   return why === "secret" ? `You walk through ${p.name}'s memories and take the knowing out of them. ${p.sex === "f" ? "She" : "He"} remembers serving you, and nothing else. ${BL.joinNow(s, w)}` : `${p.name} hears you out, and takes your hand. ${BL.joinNow(s, w)}`;
