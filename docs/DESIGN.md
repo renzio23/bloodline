@@ -488,6 +488,9 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Lords who can count (v7.12.1; Renzio, 27 Dec 2026)
+"Proud lords aren't stupid." A lord with 3,500 men used to rise against 134,000. Now he rises with friends, while your army's away, or while you're losing a war, and you're told which. Otherwise he shuts his gates and dares you (no tribute, no men, until he thinks better of it or two years pass), or finds a bigger house to hide behind, and taking him back means facing them. Each is one scene with a soft answer, a hard one and leaving it be, and none is free. A doomed rising still happens, about one time in twenty: some people are like that.
+
 ## Bad blood, and more reasons for war (v7.12.0; Renzio, 26 Dec 2026)
 - **A quarrel is a person.** One lord or one head of a house drives it, with a temper (proud, hot, cold or merry) and sometimes a point, and the point is only ever what the record shows. When they die, their heir may carry it on or be sick of it.
 - **It climbs one step at a time:** something small, then riders or rumours, then a glove or a letter, then counting men. Every step can be answered softly or hard, and what works depends on who they are: laughing ends it with a merry one and makes it worse with a proud one. It's never both free and certain.
@@ -499,7 +502,7 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **You can ask, and you know before you ask.** Who might come, about how many, how likely, and what they'd want. Opinion, blood, a shared enemy, trouble at home and what you've done for them before all count. A no has a real reason, in their words.
 - **They're people, not a number.** One grown member of the family rides at their head under their own banner. If they fall, their line changes and whoever you married from that house grieves. Put them in the worst of it again and again and the family notices.
 - **It goes both ways.** A house you've called on may call on you, once a year at most. A broken promise is remembered.
-- **Wars stay as hard as they were.** Friends are at most a third of your own strength, and other houses call theirs.
+- **Wars stay as hard as they were.** Friends are at most a third of your own strength (family up to half, and never over half together, since v7.12.1), and other houses call theirs.
 
 ## Faith and an oath, and a weapon each (v7.10.3; Renzio, 26 Dec 2026)
 - **At 80, people stay.** Whoever is that close keeps your secret for certain, believer or not. A believer pays for it: a scene where faith and oath pull against each other, and one thing asked, that your own dead stay buried. You can say no. Told by you it's easier (+4) than found out (−6). Breaking your word costs 40, and the button says so first.
