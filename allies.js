@@ -17,7 +17,7 @@ const news = (s, t) => B.news && B.news(s, t), hist = (s, h, t) => B.houseHist &
 const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ h >>> 13) >>> 0; };
 const NONE = { on: [], rec: {}, held: [], sent: [] }, Z0 = s => s.al || NONE, Z = s => s.al || (s.al = { on: [], rec: {}, held: [], sent: [] });
 const rec0 = (s, k) => Z0(s).rec[k] || {}, rec = (s, k) => { const z = Z(s); return z.rec[k] || (z.rec[k] = {}); }, fam = (s, h) => (W(s, h) || {}).fam || [], age = (s, p) => B.ageNow(s, p.born);
-C.ASK_SWORDS = { family: [0.08, 0.18, 0.25], child: [0.06, 0.12, 0.18], friend: [0.05, 0.12, 0.12], lesser: [0.2, 0.5, 0.5], like: 40, lord: 50, war: 12, year: 4, most: +(typeof process !== "undefined" && process.env && process.env.SWMOST) || 0.33, base: 0.2 };
+C.ASK_SWORDS = { family: [0.08, 0.18, 0.25], child: [0.06, 0.12, 0.18], friend: [0.05, 0.12, 0.12], lesser: [0.2, 0.5, 0.5], like: 40, lord: 50, war: 12, year: 4, most: +(typeof process !== "undefined" && process.env && process.env.SWMOST) || 0.33, kin: 0.5, base: 0.2 };
 const TOP = C.ASK_SWORDS;
 
 /* ================= who they are ================= */
@@ -65,7 +65,9 @@ function wants(s, k, men, foe) {
 B.swordWant = (s, w) => ({ none: "Nothing", owed: "It's what they owe you", favour: "A favour, owed", gold: `${fmt(w.g)} gold now`, spoils: `${fmt(w.g)} gold, if you win`, keep: w.id ? `${cap(hm(w.id))}, if you take it` : "", help: "Your help in their next war" })[w.k];
 // friends never outnumber your own: what's left under that for one more of them, on top of what they'd send unasked
 const num = m => m.full != null ? m.full : m.men || 0;
-const room = (s, h) => { const M = B.muster(s), own = B.men(s) + M.reduce((a, m) => a + (m.ally ? 0 : num(m)), 0); return Math.max(0, own * TOP.most - M.reduce((a, m) => a + (m.ally && !(h && m.h === h) ? num(m) : 0), 0)); };
+// v7.12.1 (Renzio): family by your marriage or your child's may bring up to half of your own, other friends a third between them, and all of them together never over half
+const famOf = (s, h) => !!h && kinOf(s, h) > 0;
+const room = (s, h) => { const M = B.muster(s), own = B.men(s) + M.reduce((a, m) => a + (m.ally ? 0 : num(m)), 0), sum = f => M.reduce((a, m) => a + (m.ally && !(h && m.h === h) && f(m) ? num(m) : 0), 0), all = own * Math.max(TOP.kin, TOP.most) - sum(() => true); return Math.max(0, famOf(s, h) ? all : Math.min(all, own * TOP.most - sum(m => !famOf(s, m.h)))); };
 B.swordRoom = room;
 /* everything about asking one of them: { k, h, id, name, by, kin, op, lo, hi, p, want, gold, lead, risk, no, on }, or null when there's nobody to ask */
 B.swordCard = function (s, k, foe) {
@@ -135,8 +137,9 @@ B.muster = function (s) {
   for (const m of M) { const h = m.ally ? houseIn(m.name) : null; if (!h) { out.push(m); continue; } m.h = h; m.from = B.swordKeep(s, h); if (by[h]) { by[h].men += m.men; by[h].full = num(by[h]) + num(m); continue; } by[h] = m; out.push(m); }   // two reasons to come, one body of men
   const own = B.men(s) + out.reduce((a, m) => a + (m.ally ? 0 : m.men), 0), auto = out.reduce((a, m) => a + (m.ally ? m.men : 0), 0), more = [];
   for (const p of Z0(s).on) { if (p.h ? !W(s, p.h) || W(s, p.h).war || B.houseStand(s, p.h) !== "free" : !lordOf(s, p.id)) continue; const m = p.h && by[p.h], n = Math.min(p.m, Math.round(strength(s, p.k))) - (m ? m.men : 0); if (n > 0) more.push({ p, m, n }); else if (m) name(m, p); }
-  const sum = more.reduce((a, x) => a + x.n, 0), k = sum ? Math.min(1, Math.max(0, own * TOP.most - auto) / sum) : 1;
-  for (const { p, m, n } of more) { const x = Math.floor(n * k); if (m) { m.men += x; m.full = num(m) + x; name(m, p); } else if (x > 0) out.push(name({ from: p.h ? B.swordKeep(s, p.h) : p.id, h: p.h || undefined, lord: null, men: x, full: x, q: p.h ? C.HOUSES[p.h].q || 1 : HD(p.id).q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }, p)); }
+  const fit = (L, top) => { const sum = L.reduce((a, x) => a + x.n, 0), k = sum ? Math.min(1, Math.max(0, top) / sum) : 1; for (const x of L) x.n = Math.floor(x.n * k); };   // v7.12.1: friends to a third first, then everybody to a half
+  fit(more.filter(x => !famOf(s, x.p.h)), own * TOP.most - out.reduce((a, m) => a + (m.ally && !famOf(s, m.h) ? m.men : 0), 0)); fit(more, own * Math.max(TOP.kin, TOP.most) - auto);
+  for (const { p, m, n: x } of more) { if (m) { m.men += x; m.full = num(m) + x; name(m, p); } else if (x > 0) out.push(name({ from: p.h ? B.swordKeep(s, p.h) : p.id, h: p.h || undefined, lord: null, men: x, full: x, q: p.h ? C.HOUSES[p.h].q || 1 : HD(p.id).q || 1, op: 100, answer: "comes", cost: 0, turn: 0, harvest: false, ally: 1 }, p)); }
   for (const m of out) if (m.ally && camp(m.from)) { m.men = 0; m.answer = "away"; }   // they're at your siege already
   return out;
 };
@@ -187,7 +190,7 @@ ev({ id: "sw_taken", valid: s => { const q = heldOf(s); return !!q && !!fam(s, q
 const free = (s, q) => { const z = Z(s); z.held = z.held.filter(x => x !== q); };
 ev({ id: "sw_fell", valid: s => up(s, kk(s)), title: s => `${arg(s, 2)} is dead`, text: s => { const k = kk(s), n = arg(s, 2), sp = B.spouse(s), kin = great(k) && sp && !sp.gone && sp.house === of(k) && !B.absent(sp); return `They bring ${n} in on a door. Somebody's closed the eyes, and somebody's cleaned the face and stopped at the ears.\n\n${great(k) ? `${letter(s, k).name} doesn't know yet. You're the one who has to say.` : `At ${hm(of(k))} they're still setting a place.`}${kin ? `\n\n${sp.name} has come out without a cloak. ${cap(he(sp))} stands and looks for a long time. ${older(s, sp, k, n) ? `"I taught ${n.split(" ")[0]} to whistle,"` : `"${n.split(" ")[0]} taught me to whistle,"`} ${he(sp)} says, and goes back in.` : ""}`; },
   choices: s => { const k = kk(s), n = arg(s, 2), who = nameOf(s, k); return [{ t: "Take the body home yourself", hint: `Nine days on the road, and 60 gold. ${who} +10.`, req: s2 => s2.gold < 60 ? "Not enough gold." : null, go: s2 => { s2.gold -= 60; kLike(s2, k, 10); return `It's nine days. At the gate they all come out, and nobody says anything about whose war it was. ${letter(s2, k).name} takes the bridle out of your hand and leads the horse in ${himself(letter(s2, k))}.`; } },
-    { t: "Write, and say how it was", hint: `${who} +3.`, go: s2 => { kLike(s2, k, 3); return `You write that ${n.split(" ")[0]} was brave, and that it was quick. One of those is true. You seal it before you can look at it again.`; } },
+    { t: "Write, and say how it was", hint: `${who} +3.`, go: s2 => { kLike(s2, k, 3); return `You write that ${n.replace(/^(Lord|Lady|Ser) /, "").split(" ")[0]} was brave, and that it was quick. One of those is true. You seal it before you can look at it again.`; } },
     { t: "Send the sword back, with a purse", hint: `200 gold, and no letter. ${who} −4.`, req: s2 => s2.gold < 200 ? "Not enough gold." : null, go: s2 => { s2.gold -= 200; kLike(s2, k, -4); return `The purse comes back by the same rider, with the seal not broken. They've kept the sword.`; } }]; } });
 const older = (s, sp, k, n) => { const f = great(k) && fam(s, of(k)).find(f => f.name === n && f.dead) || {}; return f.born == null || B.spouseAge ? !(B.spouseAge && f.born != null && B.spouseAge(s) < age(s, f)) : (sp.born != null ? sp.born <= f.born : true); };
 const P1 = s => pactAt(s, kk(s));

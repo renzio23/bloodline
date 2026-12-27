@@ -162,7 +162,9 @@ BL.crownSeason = function (s) {
     const HL = head && R.hold[head].lord; if (HL && HL.brew != null && HL.op >= cool) delete HL.brew;
     if (HL && HL.op < cool && !BL.bound(s, h) && !BL.quiet(s, HL)) {
       if (HL.brew == null) { if (chance(s, 0.12)) { HL.brew = s.turn + 2; say(s, `${HL.name} has been having the old banner mended, House ${C.HOUSES[h].name}'s own. "It's only for the moths," ${HL.sex === "f" ? "she" : "he"} says. If ${HL.sex === "f" ? "she" : "he"} thinks no better of you by next year, there'll be a rising.`); } }
-      else if (s.turn >= HL.brew && BL.warRoom(s, h)) BL.houseRises(s, head);
+      else if (s.turn >= HL.brew && BL.warRoom(s, h)) {   // v7.12.1: not without hope. The banner goes back in the chest, or the gates are shut
+        const H = BL.riseHope ? BL.riseHope(s, head) : { ok: true }; if (H.ok || chance(s, C.HOPE.fool)) { if (H.why) say(s, H.why); BL.houseRises(s, head); }
+        else { HL.brew = s.turn + 6; if (!BL.smartMove(s, head)) say(s, `${HL.name} has counted your men, and put the old banner back in its chest.`); } }
     }
   }
   throneSeason(s);

@@ -1113,6 +1113,7 @@ function enemyArmy(s, kind, menTarget) {
   return { kind, units, gen: clamp(Math.round(1 + Math.sqrt(menTarget) / 9 + rf(s, -1, 1.5)), 1, 7), tactics: E.tactics.slice(), champion: E.champ };
 }
 const LADDER = [[0.15, 0.3], [0.3, 0.5], [0.5, 0.75], [0.75, 1.0], [1.0, 1.3], [1.3, 1.8]];
+const bandRoll = (s, i) => { let x = Math.imul(((s.seed || 1) ^ Math.imul(s.turn + 1, 40503)) + i * 7919, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 function makeContract(s, kind, men, i, n) {
   const pw = armyPower(s) + BL.heroWorth(s);
   const L = LADDER[Math.min(LADDER.length - 1, n === 5 && i >= 4 ? 5 : i)] || [0.55, 1.35], mult = rf(s, L[0], L[1]);
@@ -1123,7 +1124,8 @@ function makeContract(s, kind, men, i, n) {
     pass: { place: K.pass, enemy: "clansmen", att: "them", name: `Hold ${HM.pass.replace(/^the /, "the ")} for a season`, desc: K.prov === "dusk" ? "Saltreach raiders want the causeway. Hold it." : "Clansmen want the pass. Hold it." },
     skirmish: { place: pick(s, [HP(K.battle), HP(K.grant), K.hills]), enemy: "host", att: pick(s, ["you", "them"]), name: `Fight for ${s.title >= 4 ? `House ${HM.house}` : HM.patronShort} against ${enemyLordName(s)}`, desc: "A border war between lords. Real armies, real knights." } }[kind];
   const powPerMan = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }[P.enemy];
-  const enemyMen = Math.min(4000, Math.max(8, Math.round(pw * mult / powPerMan)));
+  // v7.12.1 (Renzio): a big job was 4,000 men, every time. Now it's about that: 2,200 to 5,800, as often under as over, so the work is as hard and pays as well as it did. No dice: the same board says the same number twice
+  const want = Math.max(8, Math.round(pw * mult / powPerMan)), enemyMen = want <= 4000 ? want : Math.round(4000 + clamp(want - 4000, 300, 1800) * (bandRoll(s, i) + bandRoll(s, i + 50) - 1));
   const e = enemyArmy(s, P.enemy, enemyMen);
   const ambush = kind === "escort" ? chance(s, 0.6) : true;
   const pay = Math.round((25 + enemyMen * ENEMY[P.enemy].pay * (kind === "escort" ? 0.8 : 1)) * (s.title >= 1 && s.title <= 3 ? 1.25 : 1));   // v2.8.13 (Renzio: Lord sooner): sellsword years pay a quarter more

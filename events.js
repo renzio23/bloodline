@@ -461,11 +461,11 @@ ev({ id: "liege_call", manual: 1, valid: s => R(s).liege === arg(s),
     { t: "Send gold instead", req: s => s.gold >= 150 ? null : "Needs 150 gold.", go(s, h) { s.gold -= 150; R(s).houses[arg(s)].op += 5; return "150 gold buys you out of the fighting. Your liege notes it."; } },
     { t: "Refuse", go(s, h) { R(s).houses[arg(s)].op -= 25; return `House ${HO(arg(s)).name} will remember that you didn't come.`; } }
   ] });
-ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s).house].war && R(s).hold[RB().start(s).patron].liege === "you", w: 30, force: 1,
+ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s).house].war && R(s).hold[RB().start(s).patron].liege === "you" && !RB().canYield(s, RB().start(s).house), w: 30, force: 1,
   title: s => `Terms from ${RB().placeName(root.BLC.HOUSES[RB().start(s).house].seat)}`,
   text: s => `${root.BLC.HOUSES[RB().start(s).house].head} writes: {region} was never worth a war. Swear to House {house} as Warden of {region}, keep {patronHold} and all you've taken, and this ends today.`,
   choices: [
-    { t: "Kneel and keep {region}", go: (s, h) => RB().swearFealty(s, RB().start(s).house) },
+    { t: "Surrender: kneel and keep {region}", hint: s => RB().yieldLine(s, RB().start(s).house), go: (s, h) => RB().swearFealty(s, RB().start(s).house) },
     { t: "Refuse: {region} is yours alone", go: (s, h) => `You send the letter back unanswered. ${h.gain(s, { renown: 4 })}.` }
   ] });
 ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).length >= 1, w: 1.2, valid: s => RB().sworn(s).length >= 1,

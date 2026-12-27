@@ -503,7 +503,7 @@ function sealPage(s) {
     shelves.get(shelf).push(o);
   }
   const selected=shelves.has(V.sealShelf)?V.sealShelf:shelves.keys().next().value;
-  const tabs=shelves.size>1?`<div class="lenses">${[...shelves.keys()].map(key=>`<button data-a="shelf" data-k="${key}" aria-pressed="${selected===key}">${key}</button>`).join("")}</div>`:"";
+  const tabs=shelves.size>1?`<div class="seg ptabs" data-ptabs="seal">${[...shelves.keys()].map(key=>`<button data-a="shelf" data-k="${key}" class="${selected===key?"on":""}" aria-pressed="${selected===key}">${key}</button>`).join("")}</div>`:"";
   for(const o of shelves.get(selected)||[]){
     if(!groups.has(o.group)) groups.set(o.group,[]);
     groups.get(o.group).push(`<button class="btn" data-a="sealact" data-id="${esc(o.key)}" ${o.why?"disabled":""}><b>${esc(o.title)}</b><span>${esc(o.detail)}${o.why?" · "+esc(o.why):""}</span></button>`);

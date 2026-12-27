@@ -151,7 +151,7 @@ BL.realmSeason = function (s) {
       const L = r.lord; let t = 48 + BL.lawOp(s, id) + Math.min(18, s.renown / 25) - Math.min(30, s.infamy / 3) + (L.traits.includes("loyal") ? 15 : 0) - (L.traits.includes("ambitious") ? 10 : 0) - (L.traits.includes("proud") ? 5 : 0);
       L.op = clamp(L.op + (t - L.op) * 0.08, 0, 100);
       if (L.kneeled) L.op -= BL.kneelSore(s, L);
-      if (L.op < 15 && !r.trouble && !BL.quiet(s, L) && chance(s, L.kneeled ? 0.3 : 0.2)) BL.startTrouble(s, id, "rebel");   // v5.2.1: through BL, so a ward in your hall counts here too
+      if (L.op < 15 && !r.trouble && !BL.quiet(s, L) && chance(s, L.kneeled ? 0.3 : 0.2)) (BL.lordMove || ((a, b) => BL.startTrouble(a, b, "rebel")))(s, id);   // v7.12.1: he rises if there's any hope in it, and does something cleverer if there isn't (feuds.js)
     }
   }
   // great houses drift toward neutral; wars wear them down
@@ -805,8 +805,11 @@ BL.peaceTerm = function (s, h, kind, ref) {
   return "";
 };
 BL.peaceDone = peaceDone;
+// v7.12.1 (Renzio): bending the knee in a war is a surrender, and it says so, with what goes with it. A crowned head never does it
+BL.canYield = (s, h) => s.title >= 6 || (s.crown && s.crown.house === "you") ? "A king kneels to nobody." : !s.realm.houses[h] || BL.houseStand && BL.houseStand(s, h) !== "free" ? "There's nobody there to kneel to." : "";
+BL.yieldLine = (s, h) => { const L = s.realm.liege, was = L && L !== h && C.HOUSES[L] ? ` Your oath to House ${C.HOUSES[L].name} ends.` : ""; return `The war ends and you keep your lands, but you lose your freedom. House ${C.HOUSES[h].name} becomes your liege and calls you to its wars.${was} Breaking the oath later costs you your good name.`; };
 BL.swearFealty = function (s, h) {
-  const W = s.realm.houses[h];
+  const W = s.realm.houses[h], no = BL.canYield(s, h); if (no) return no;
   BL.endWar(W); W.op = Math.max(W.op, 10); W.truce = s.turn + 12; s.realm.liege = h;
   s.realm.threats = s.realm.threats.filter(t => t.house !== h);
   if (s.siege && s.realm.hold[s.siege.target].liege === h) endSiege(s, false);
