@@ -256,17 +256,17 @@ function squiresSheet(s) {
 // v2.7.3 (Renzio: "background story and details for the unique Unburied, like the Pillars have"): the Book of the Dead
 function sheetDeadBook(s) {
   const P = (BL.dbSync(s) || []).slice(), U = BL.dbUniques(s), close = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`;
-  const ORDER = ["sovereign", "fallen legend", "death knight", "revenant", "beast", "wight", "bone giant"];
+  const ORDER = ["the First", "sovereign", "fallen legend", "death knight", "revenant", "beast", "wight", "bone giant"];
   const live = P.filter(p => !p.end).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)), gone = P.filter(p => p.end).reverse();
   const page = p => { const u = U.find(x => x.k === p.k), L = u ? BL.dbLife(s, u) : null, M = BL.marshal && BL.marshal(s) === p.name, H = s.hollow;
     const rank = u && u.kind === "death knight" ? `${BL.ubTitle(H.dkXp[u.dk] || 0)} · ${H.dkXp[u.dk] || 0} battle${(H.dkXp[u.dk] || 0) === 1 ? "" : "s"}` : u && u.c && u.c.fl ? `${BL.flRankName(u.c)} · strength ${Math.round(u.c.pw)}` : u && u.c && u.c.sov && BL.sovRankName ? `${BL.sovRankName(s, u.c.sov)}` : u && u.c ? `strength ${Math.round(u.c.pw || C.CREATURES[u.c.key].power)}` : "";
-    return fold("db-" + p.k, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(p.name)}</b> <span class="small dim">${esc(p.kind)}</span></span>${M ? '<span class="pill gold">Marshal</span>' : p.end ? '<span class="pill">Gone</span>' : ""}</span>`,
+    return fold("db-" + p.k, `<span class="hrow" style="width:100%"><span class="grow"><b>${esc(p.name)}</b> ${p.kind === "the First" ? "" : `<span class="small dim">${esc(p.kind)}</span>`}</span>${u && u.first ? '<span class="pill hollow">The First</span>' : M ? '<span class="pill gold">Marshal</span>' : p.end ? '<span class="pill">Gone</span>' : ""}</span>`,
       `${L && L.life ? `<p class="small" style="margin:4px 0">${esc(L.life)}</p>` : ""}${L && L.temper ? `<p class="small muted" style="margin:2px 0"><i>${esc(L.temper)}</i></p>` : ""}${L && L.want ? `<p class="small muted" style="margin:2px 0">${esc(L.want)}</p>` : ""}
       <p class="small" style="margin:6px 0 2px">${p.rz ? `Raised ${esc(p.rz)}.` : "Raised before the Book was kept."}${rank ? ` <span class="muted">${esc(rank)}.</span>` : ""}</p>
       ${p.deeds.length ? `<ul class="small" style="margin:4px 0 4px 16px;padding:0">${p.deeds.slice(-8).map(d => `<li style="margin:2px 0">${esc(d)}</li>`).join("")}</ul>` : `<p class="tiny dim" style="margin:2px 0">Nothing written yet.</p>`}
       ${p.end ? `<p class="small" style="margin:4px 0"><b>${esc(p.end.t)}</b> <span class="dim">${esc(p.end.d)}</span></p>` : ""}`); };
   return `<h2>The Book of the Dead ${ibtn("i-dbook")}</h2>${itxt("i-dbook", "Every one of your dead with a name of their own: who they were, how they died, how they came to you, and what they've done since. Only you can read it.")}
-    ${live.length || gone.length ? sections(s, "dbook", [["sov", "Sovereigns", ["sovereign"]], ["leg", "Legends", ["fallen legend"]], ["dk", "Death knights", ["death knight"]], ["rev", "Revenants", ["revenant", "wight"]], ["beast", "Beasts", ["beast", "bone giant"]]]
+    ${live.filter(p => p.kind === "the First").map(page).join("")}${live.length || gone.length ? sections(s, "dbook", [["sov", "Sovereigns", ["sovereign"]], ["leg", "Legends", ["fallen legend"]], ["dk", "Death knights", ["death knight"]], ["rev", "Revenants", ["revenant", "wight"]], ["beast", "Beasts", ["beast", "bone giant"]]]
       .map(([k, n, kinds]) => { const L = live.filter(p => kinds.includes(p.kind) || (k === "beast" && !ORDER.includes(p.kind))); return [k, `${n} ${L.length}`, more("db-" + k, L.map(page), 10)]; }).concat([["gone", `Gone ${gone.length}`, more("db-gone", gone.map(page), 10)]])) : '<p class="small dim">None yet.</p>'}${close}`;
 }
 function unburiedCard(s) {

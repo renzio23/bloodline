@@ -10,7 +10,7 @@
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chance, chron, cap, fmt, say } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const Z = s => s.mourn || (s.mourn = {}), peek = s => s.mourn || {}, open = s => !!(s.crown && s.crown.revealed), arg = s => (s.evArg || [])[0], HN = h => C.HOUSES[h].name, W = (s, h) => s.realm && s.realm.houses[h], mind = s => B.mindRank ? B.mindRank(s) : -1;
 const pro = p => (p.sex ? p.sex === "f" : /^(Dame|Lady|Queen) /.test(p.name || "")) ? { he: "she", him: "her", his: "her", He: "She" } : { he: "he", him: "him", his: "his", He: "He" }, bare = n => B.bareName(n), first = n => B.given(n), hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-const TALK = ["death knight", "revenant", "fallen legend", "wight"], named = s => s.origin && s.hollow && B.dbUniques ? B.dbUniques(s).filter(u => TALK.includes(u.kind)) : [];
+const TALK = ["death knight", "revenant", "fallen legend", "wight"], named = s => s.origin && s.hollow && B.dbUniques ? B.dbUniques(s).filter(u => TALK.includes(u.kind) && !u.first) : [];
 const plain = n => String(n).replace(/ the Wight$/, "").split(",")[0], sur = n => { const b = bare(plain(n)); return /\b(the|of)\b/.test(b) ? "" : b.split(" ").length > 1 ? b.split(" ").pop() : ""; };
 
 /* ---------- who they had ---------- */

@@ -224,8 +224,8 @@ function renderSheet(name) {
     const A0 = s.arise || [], first = A0[0], last = A0[A0.length - 1], L = [];
     for (const m of A0) { const p = L[L.length - 1], k = t => String(t).replace(/: .*$/, ""); if (p && p.to === m.from && k(p.title) === k(m.title)) L[L.length - 1] = Object.assign({}, m, { from: p.from }); else L.push(m); }   // v7.0.0: two ranks in one season is one climb, told once
     if (!first) h = `<button class="btn center" data-a="close"><b>Continue</b></button>`;
-    else { const up = last.str > first.str0 ? `<p class="small" style="margin:12px 0 0">Your strength <b>${fmt(first.str0)} → <span class="gold">${fmt(last.str)}</span></b></p>` : "";
-      h = `<div class="arise"><div class="tiny dim">${esc(BL.date(s))}</div>${L.map(m => `<h1 class="arise-t">${esc(m.title)}</h1><p class="arise-ft"><span class="dim">${esc(m.from)}</span> → <b class="gold">${esc(m.to)}</b></p><p>${esc(m.line)}</p>`).join("")}${up}</div>
+    else { const up = last.str > first.str0 && !L.every(m => m.kind === "who") ? `<p class="small" style="margin:12px 0 0">Your strength <b>${fmt(first.str0)} → <span class="gold">${fmt(last.str)}</span></b></p>` : "";
+      h = `<div class="arise"><div class="tiny dim">${esc(BL.date(s))}</div>${L.map(m => m.kind === "who" ? whoCard(s, m) : `<h1 class="arise-t">${esc(m.title)}</h1><p class="arise-ft"><span class="dim">${esc(m.from)}</span> → <b class="gold">${esc(m.to)}</b></p><p>${esc(m.line)}</p>`).join("")}${up}</div>
       <button class="btn primary center" data-a="close" style="margin-top:14px"><b>Rise</b></button>`; }
   } else if (name === "born") {   // v1.5.9 (Renzio): a birth gets its own announcement, and you choose the name
     const K = (S.newborns || []).map(id => ((s.dyn && s.dyn.kids) || []).find(k => k.id === id)).filter(Boolean), p = BL.spouse ? BL.spouse(s) : null;
@@ -375,6 +375,8 @@ function renderSheet(name) {
   else if (name === "book") h = sheetBook(s);
   else if (name === "firstp") h = firstPillarSheet(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
+  else if (name === "dead") h = sheetDead(s);
+  else if (name === "hollow") h = sheetHollow(s);   // v8.2.0
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);

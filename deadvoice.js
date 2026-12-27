@@ -12,7 +12,7 @@ const ev = o => { o.manual = 1; E.push(o); };
 const arg = (s, i = 0) => (s.evArg || [])[i] || "";
 
 // who can speak: the Book of the Dead's names, minus beasts and the bone giant (they don't talk)
-const talkers = s => (BL.dbUniques ? BL.dbUniques(s) : []).filter(u => !["beast", "bone giant"].includes(u.kind));
+const talkers = s => (BL.dbUniques ? BL.dbUniques(s) : []).filter(u => !["beast", "bone giant", "the First"].includes(u.kind));
 const byKey = (s, k) => talkers(s).find(u => u.k === k);
 const first = n => BL.given(String(n).replace(/^the /i, ""));   // v7.8.0: "Side with Black"
 // a small favour, whatever kind of dead they are
@@ -45,7 +45,7 @@ function pick0(u, L) { let h = 0; for (const ch of u.name) h = (h * 31 + ch.char
 function dvSeason(s) {
   if (!s.origin || !s.hollow || s.pending || s.queue.some(q => /^dv_/.test(q))) return;
   const D = s.hollow.dv || (s.hollow.dv = { t: -99 }); if (s.turn - D.t < 6 || !chance(s, 0.12)) return;
-  const T = talkers(s); if (!T.length) return;
+  const T = BL.near ? BL.near(s).filter(u => byKey(s, u.k)) : talkers(s); if (!T.length) return;   // v8.2.0: it's the ones you keep close who ask, and who fall out
   const r = X.rnd(s);
   if (T.length >= 2 && r < 0.3) { const a = pick(s, T), b = pick(s, T.filter(x => x !== a)); D.t = s.turn; s.queue.push(`dv_feud:${enc(a.k)}:${enc(b.k)}`); return; }
   const u = pick(s, T);
