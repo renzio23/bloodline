@@ -42,6 +42,8 @@ BL.ariseCheck = function (s) {
   Object.assign(A, now);
   while (Q.length > 3) Q.shift();   // a flood of moments (an old save catching up) shows only the last few
 };
+// v8.0.0: somebody of yours, found on the field, and got up again. The great ones have a card already
+BL.ariseFallen = function (s, name, pw) { const Q = s.arise = s.arise || [], old = Q.find(q => q.kind === "beast" && q.names), n = (old ? old.names : []).concat(name), str = BL.strength(s), line = `${n.length === 1 ? n[0] : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`} ${n.length === 1 ? "gets" : "get"} up, and ${n.length === 1 ? "stands" : "stand"} where ${n.length === 1 ? "your sword arm is" : "you can see them"}.`; const to = n.length === 1 ? `Revenant, strength ${pw}` : `${n.length} of yours`; if (old) { old.names = n; old.line = line; old.to = to; } else Q.push({ kind: "beast", title: "Arise", line, names: n, from: "Fallen", to, at: s.turn, str0: str, str }); };
 // once a season: remember your strength (for "a year ago")
 const _rs = BL.realmSeason;
 BL.realmSeason = function (s) {

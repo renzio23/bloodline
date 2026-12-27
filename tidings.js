@@ -69,7 +69,7 @@ const snap = s => {
   for (const b in (s.crown && s.crown.blades) || {}) o.blade[b] = s.crown.blades[b].at; o.fell = ((s.dark && s.dark.fallen) || []).slice(); o.rep = (s.report || []).slice(); o.chr = (s.chronicle || []).length; return o;
 };
 const DEAD = /\b(died|dies|dead|fell\b|falls|killed|slain|murdered|drown|didn't come back|cut down|buried)/i;
-B.tidingsLook = snap;
+B.tidingsLook = snap; B.tell = put;   // v8.0.0: a page of its own for something a rule says matters
 const two = t => { const S = String(t || "").replace(/\s*\([^)]*\)/g, "").replace(/ A seat stands empty\./, "").match(/[^.!?]+[.!?]+["']?/g) || [String(t || "")]; let o = ""; for (const x of S.slice(0, 2)) if (!o || (o + x).length < 170) o += x; return o.trim(); };
 // what's different, and how it was told. `mode`: end (a season turned), scene, fight, battle. `shown`: the words already on the page in front of you
 B.tidingsDiff = (s, a, mode, shown) => {
@@ -79,12 +79,12 @@ B.tidingsDiff = (s, a, mode, shown) => {
   const add = (k, bad, t, x, to, h, src) => out.push({ k, bad, t, x: two(x), to, h, src });
   // your Pillars. Matched by the whole name: two people can share a first one
   for (const [id, o] of a.wall) { const w = o.p, f = w.name.split(",")[0], now = b.wall.get(id);
-    if (!now) { const L = line(null, f), dead = DEAD.test(L); if (told(f) || waits(/^(lg_revenant|cap_next|rival_back)/, bare(f))) continue; if (dead) add("pillar", 3, `${f} is dead`, L, "A seat stands empty among your Pillars", null, L); else if (mode !== "scene" && L) add("pillar", 2, `${f} is gone`, L, "A seat stands empty among your Pillars", null, L); }
+    if (!now) { const L = line(null, f), dead = DEAD.test(L); if (told(f) || waits(/^(lg_revenant|bed_night|cap_next|rival_back)/, bare(f))) continue; if (dead) add("pillar", 3, `${f} is dead`, L, "A seat stands empty among your Pillars", null, L); else if (mode !== "scene" && L) add("pillar", 2, `${f} is gone`, L, "A seat stands empty among your Pillars", null, L); }
     else if (now.held && !o.held && !told(f)) { const L = line(/taken|cells|captur|held/i, f); add("taken", 3, `${f} is taken`, L || `${w.name} is in an enemy cell.`, "Pay, or go and get them", null, L); } }
   for (const [id, o] of b.wall) if (!a.wall.has(id) && mode === "end" && !told(o.p.name.split(",")[0])) { const L = line(null, o.p.name.split(",")[0]); add("joined", 0, o.p.name, L || `${o.p.name} takes the oath.`, "Now one of your Pillars", null, L); }
   // your captains: the ones who'd been with you
   for (const [id, o] of a.caps) { const p = o.p, f = p.name, now = b.caps.get(id); if (a.wall.size && [...a.wall.values()].some(w => w.p.capId === id)) continue;
-    if (!now && !told(f) && !waits(/^cap_next/) && !waits(/^lg_revenant/, bare(f))) { const L = line(null, f); if (!L) continue; if (DEAD.test(L)) { if (o.bond >= 60) add("captain", 2, `${p.name} is dead`, L, `${cap(o.co)} needs a captain`, null, L); } else if (mode === "end" && /left|gone|desert|went over|walk|rode (off|away)|won't/i.test(L)) add("captain", 1, `${p.name} is gone`, L, "", null, L); }
+    if (!now && !told(f) && !waits(/^cap_next/) && !waits(/^(lg_revenant|bed_night)/, bare(f))) { const L = line(null, f); if (!L) continue; if (DEAD.test(L)) { if (o.bond >= 60) add("captain", 2, `${p.name} is dead`, L, `${cap(o.co)} needs a captain`, null, L); } else if (mode === "end" && /left|gone|desert|went over|walk|rode (off|away)|won't/i.test(L)) add("captain", 1, `${p.name} is gone`, L, "", null, L); }
     else if (now && now.held && !o.held && !told(f)) { const L = line(/taken|cells|captur/i, f); add("taken", 2, `${p.name} is taken`, L || `${p.name} is in an enemy cell.`, "Pay, or go and get them", null, L); } }
   // your children
   for (const [id, o] of a.kids) { const k = o.p, now = b.kids.get(id); if (!now || !o.alive) continue;

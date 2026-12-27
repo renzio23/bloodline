@@ -25,7 +25,7 @@ BL.setMarshal = function (s, name) {
 };
 // keep the record lined up when knights are bound or lost (the engine adds and drops names at the end)
 const _sync = BL.syncDK;
-BL.syncDK = function (s) { _sync(s); UB(s); const H0 = s.hollow; if (H0.armSk > (H0.skeleton || 0)) H0.armSk = H0.skeleton || 0; if (H0.armGh > (H0.ghoul || 0)) H0.armGh = H0.ghoul || 0; if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal} doesn't answer you any more. Your dead have no marshal.`); s.hollow.marshal = null; } };
+BL.syncDK = function (s) { _sync(s); UB(s); const H0 = s.hollow; if (H0.armSk > (H0.skeleton || 0)) H0.armSk = H0.skeleton || 0; if (H0.armGh > (H0.ghoul || 0)) H0.armGh = H0.ghoul || 0; if (s.hollow.marshal && !s.hollow.dkNames.includes(s.hollow.marshal)) { say(s, `${s.hollow.marshal} isn't in the Hollow any more. Your dead have no marshal.`); s.hollow.marshal = null; } };
 // how much stronger a summon is: knights' ranks, and the marshal
 // v1.5: which knights ride out. The one you pick to lead, then the ones beside them, then the marshal, then the most blooded.
 BL.dkLeadDefault = s => { const H = UB(s); if (!H.dkNames.length) return null; const m = H.dkNames.indexOf(BL.marshal(s)); if (m >= 0) return m;

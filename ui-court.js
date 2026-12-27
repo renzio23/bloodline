@@ -450,7 +450,7 @@ function wedBlock(s, k, isH) {
 }
 function inheritance(s, k) {
   const p = BL.bequest(s, k);
-  return [p.regent ? "Regent · " + p.regent : "Of age", s.origin ? p.knows ? "Knows the secret · the Hollow holds " + p.cap + (p.lost ? " for them: " + p.lost + " of your dead go" : " for them, and none are lost") : "Doesn't know the secret · all " + p.lost + " of your dead go" : ""].filter(Boolean).join(" · ");
+  return [p.regent ? "Regent · " + p.regent : "Of age", s.origin ? p.knows ? "Knows the secret · the Hollow holds " + p.cap + (p.lost ? " for them: " + p.lost + " of your dead won’t fit" : " for them, and none are lost") : "Doesn't know the secret · all " + p.lost + " of your dead go" : ""].filter(Boolean).join(" · ");
 }
 function heirLine(s, k, short, young) {
   return bit(() => { const P = BL.inheritPreview(s, k), R = C.RANKS; return `<p class="tiny" style="margin:0 0 6px">${young ? "Under a regent. Grown: " : ""}${short ? "" : `If ${esc(k.name.split(" ")[0])} took over today: `}<b>${short ? "Sword" : "sword"} ${R[xpRank(P.sword, C.SWORD_XP)]}</b> · generalship ${xpRank(P.gen, C.GEN_XP) + 1}${P.necro ? ` · necromancy ${R[xpRank(P.necro, C.ART_XP)]}` : ""}${short ? "" : `<span class="dim">. Some of your skill passes in the blood; teachers and training add the rest.</span>`}</p>`; });

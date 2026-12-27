@@ -154,7 +154,7 @@ ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).r
     { t: "Raise them", hint: `40 mana and ${dom} room. A fallen legend, strength ${R.pw}: ${C.FL_KINDS ? C.FL_KINDS[R.kind].name : R.kind}.${id === "wfgeneral" ? " Suspicion +15, and the Order's next witchfinder comes sooner." : " Suspicion +9."}`,
       req: s2 => BL.artRank(s2) < 2 ? "Needs necromancy C." : s2.hero.mana < 40 ? "Needs 40 mana." : BL.dominion && BL.hollowUsed && BL.dominion(s2) - BL.hollowUsed(s2) < dom ? `Needs ${dom} room in the Hollow.` : null,
       go(s2, h) { s2.hero.mana -= 40; X.addNecro(s2, 90); const T0 = C.THREATS[id], TT = TH(s2); (TT.raised || (TT.raised = [])).push(id);
-        s2.hollow.creatures.push({ key: "fallenlegend", name: cap(T0.name.replace(/^the /, "")), pw: R.pw, sex: "m", sword: 5, cmd: 6, was: T0.who.split(",")[0], fl: { kind: R.kind, xp: 0, loyal: id === "crusade" || id === "wfgeneral" ? 30 : 45, pw0: R.pw, con: null } });
+        s2.hollow.creatures.push({ key: "fallenlegend", name: cap(T0.name.replace(/^the /, "")), pw: R.pw, sex: "m", sword: 5, cmd: 6, was: T0.who.split(",")[0], fl: { kind: R.kind, xp: 0, pw0: R.pw, con: null } });
         X.chron(s2, `Raised ${T0.name} as a fallen legend.`, true);
         let out = `${R.line} Strength ${R.pw}.`;
         if (!(s2.crown && s2.crown.revealed)) out += ` ${h.gain(s2, { suspicion: id === "wfgeneral" ? 15 : 9 })}.`;
@@ -167,7 +167,6 @@ ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).r
 // command (4+), or a warrior sovereign (the First Knight, the Drowned King, the Returned); never a beast or a breeder.
 // Renzio: no loyalty test, your dead are bound to you. One Marshal at a time; a raised one gives the Marshal's edge (+10% when they ride, patrols x1.25) on top of their gift.
 C.MARSHAL_SOVS = ["firstknight", "drownedking", "returned"];
-const loyalOf = (s, c) => c.fl ? c.fl.loyal : c.sov && BL.sovSt ? (BL.sovSt(s, c.sov) || {}).loyal || 0 : 100;
 BL.marshalCands = s => (s.origin && s.hollow && s.hollow.creatures || []).filter(c => c.fl || (c.key === "revenant" && (c.cmd || 0) >= 4) || (c.sov && C.MARSHAL_SOVS.includes(c.sov) && !(BL.sovSt && (BL.sovSt(s, c.sov) || {}).free)));
 BL.flMarshal = s => { const n = s.hollow && s.hollow.flMarshal; return n ? BL.marshalCands(s).find(c => c.name === n) || null : null; };
 const _mar = BL.marshal;
@@ -212,7 +211,6 @@ BL.setFlMarshal = function (s, name) {
   s.hollow.flMarshal = name; s.hollow.marshal = null; X.chron(s, `Named ${name} ${/\bMarshal$/.test(name) ? "the marshal" : "Marshal"} of ${C.ARMY_NAME}.`, true);
   return `${name} takes the head of ${C.ARMY_NAME}. The death knights fall in behind without a sound.`;
 };
-BL.marshalLoyal = loyalOf;
 const _smar = BL.setMarshal;
 BL.setMarshal = function (s) { const r = _smar.apply(this, arguments); if (s.hollow && s.hollow.marshal) s.hollow.flMarshal = null; return r; };
 // v2.6.4 (Renzio's pick, "keep training past S"): once necromancy is S, every practice deepens your reserves:

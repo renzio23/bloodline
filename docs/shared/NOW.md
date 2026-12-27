@@ -5,7 +5,7 @@ since: 2026-12-23T10:37Z
 
 # Now
 
-**Live game: v7.10.3** (`main` at `2576f7f`; Renzio said "Push it" for exactly that, 26 Dec 2026). Before it: v7.10.2, `4c1921f`. Save schema 2.
+**Live game: v7.12.1** (`main` at `ad0c040`; Renzio said "Push it" for exactly that, 27 Dec 2026; it brought 7.11.0 and 7.12.0 with it). Before it: v7.10.3, `2576f7f`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,14 +13,20 @@ since: 2026-12-23T10:37Z
 
 
 ## Exact next task
-**7.12.0 is built on top of 7.11.0 and waits for "push it" too** (level MEDIUM, because it adds scenes and changes how often wars come). It's in this checkpoint. "Push it" for 7.11.0 means `1608114` and nothing after it.
+**7.12.1 is live, with 7.11.0 and 7.12.0. Start nothing until Renzio says so.** Checked on the live site: all 154 root files match the commit; his king and an old lord's save go from 7.10.3 to 7.12.1 with the compared facts the same; both open offline. Level MEDIUM, because it changes wars, and every phone test this time.
+- **What it is:** lords rise only with real hope (`B.riseHope`, `B.smartMove`, `C.HOPE` in feuds.js; asked by realm.js, crown.js and depth.js); family swords to half (`allies.js`); big contracts vary; surrender says so; captains' wants; the seal's tabs; `treaty` mended. New and optional in the save: `hold.shut`, `lord.dare`, `s.bb.dt`.
+- **War numbers** against 7.12.0 are in HANDOFF.md: about the same, risings nearly halved.
+- **Tests:** on the final code: 84 rule tests, all 51 phone tests, 66 old saves, his king 20 years on, 28 lives, consistency checks (8 lives, 66 saves), every story choice, and a phone on 7.10.3 taking the update offline: clean, first time. Not done: a real iPhone, a review by somebody who did not build it.
+- **Left as it is on purpose:** a lord thrown out by decree can still rise with no hope (the button shows the odds), "let them fight it out" between an uncle and a nephew, and claimants of fallen houses. `tools/jobsim.js` said the odds for captains on even jobs were 10 points too low in one small random sample (known: DECISIONS, 23 Dec).
+
+**7.12.0, underneath it:**
+Finished at `f99be5c` (level MEDIUM).
 - **What it is:** `feuds.js` (one quarrel at a time, one person behind it), `sparks.js` (why the houses fight each other, and what reaches you), new reasons in `cause.js`, and a king's cool houses may rise after a long peace, with two seasons' warning (crown.js). New and optional in the save: `s.bb`.
 - **How often** (numbers in HANDOFF.md): tune `C.BLOOD` and `B.itch` in feuds.js; `node tools/bloodsim.js 10 100` with `LORD=1`, `POL=firm|soft`, `ROOT=dir`. Wars others start: every 6.5 years, 5.3 as a High Lord (his aim was 5 to 6). Small lords see fewer, about one in 14 years.
 - **Two wars within a year** still happens in one case: you refuse the King's summons while another war is young. That's the player's own choice, and the button says it means war.
 - **Tests:** 83 rule tests, 66 old saves, his king 20 years on, 14 lives: consistency checks, all three parts of every story choice, 21 phone tests (5 of them again on the final numbers): clean. Not done: the other 26 phone tests on 7.12.0, a real iPhone, a review by somebody who didn't build it.
-- **Left as it is on purpose:** a proud lord with 3,500 men can still rise against a king with 134,000. The scene shows both numbers.
 
-**7.11.0 is finished and waits for "push it"** (Renzio, 26 Dec 2026; level LARGE). The code is final at `54740e2`; what comes after it is notes and one test's measure (a thin key on a shield counts as arms). **7.12.0 is built on top of it, separately** (level MEDIUM): never release 7.12.0 when he says "push it" for 7.11.0.
+**7.11.0 is finished** (Renzio, 26 Dec 2026; level LARGE). The code is final at `54740e2`; what comes after it is notes and one test's measure (a thin key on a shield counts as arms). 
 
 **7.11.0, allies who march with you.** Save schema 2; new and optional: `s.al`.
 - **The map.** The castles stood at fixed pixels while the painting is a share of the box, and the box's width comes from 100dvh: when Safari's bars moved after the map was drawn, they came apart (WebKitGTK shows it: 29 of 29 castles off on 7.10.3). Now they stand at a share of the map too (`fx`, `fy` in art-keeps.js), `keepWatch` in atlas.js measures again when the size changes, and `A.pick` reads the size as it is. Your sigil on your keeps; closer in, each lord's own arms. Test: `tests/mapsize.js` (7.10.3 fails 140 of 212).
@@ -31,7 +37,7 @@ since: 2026-12-23T10:37Z
 - **Not done:** a real iPhone; a review by somebody who didn't build it.
 - **Left for Renzio to decide:** the privy seal's cream tabs; enemy bands of exactly 4,000 in big contracts; the third-of-your-own limit keeps a rich friend's offer small; captains who share a want word for word; a king still offered "Bend the knee" to a house he's at war with.
 
-**7.10.3 is live. Start nothing until Renzio says so.** Checked on the live site: all 151 root files match the commit; his king and an old lord's save go from 7.10.2 to 7.10.3 with the compared facts the same; both open offline.
+**7.10.3.** Checked on the live site: all 151 root files match the commit; his king and an old lord's save go from 7.10.2 to 7.10.3 with the compared facts the same; both open offline.
 
 **7.10.3, people whole, weapons of their own, and zealots who stay** (Renzio, 26 Dec 2026). Level MEDIUM. Save schema 2; new and optional: `arms.ds`, `arms.q: "good"`, `l.coat`, `person.zeal`. What's in it:
 - **The Starbearer's page.** `BL.legendWhole` (legends.js) gives every new legend a conscience, skill and flaw, wherever they come from (`newLegend`, `poolSeed`, `onePerson`), and fills in old saves once, by hash, never over what's there.

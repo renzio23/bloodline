@@ -914,12 +914,12 @@ ev({ id: "gravedigger", cd: 24, when: s => ART(s) && s.turn >= 6, title: "The gr
     { t: "Make him the next grave", go(s, h) { h.chron(s, "Killed a gravedigger who knew too much."); return `Nobody looks for gravediggers. ${h.gain(s, { infamy: 2, necro: 10 })}.`; } },
     { t: "Tell him it's resurrection men", hint: "Cunning.", go(s, h) { if (h.chance(s, 0.4 + st(s, "cunning") * 0.02)) return `He believes in body-snatchers more easily than in what you are. ${h.gain(s, { suspicion: -2 })}.`; return `He nods and goes straight to the priest. ${h.gain(s, { suspicion: 8 })}.`; } }
   ] });
-ev({ id: "loose_dead", cd: 20, when: s => ART(s) && s.hollow.skeleton >= 5, title: "One of yours walked off",
-  text: "A skeleton slipped your binding in the night. A milkmaid saw it walking along the Downs road, very slowly, towards the church.",
+ev({ id: "loose_dead", cd: 20, when: s => ART(s) && s.hollow.skeleton >= 5, title: "One of yours took you at your word",
+  text: "You told a skeleton to walk the wall until you said to stop, and the wall ran out. It's kept going. A milkmaid saw it on the Downs road, very slowly, doing exactly what it was told, towards the church.",
   choices: [
     { t: "Hunt it down yourself", go(s, h) { s.hollow.skeleton -= 1; return `You catch it at the lychgate and it falls to pieces in your hands. ${h.gain(s, { suspicion: 2 })}.`; } },
     { t: "Let it reach the church", go(s, h) { s.hollow.skeleton -= 1; church(s, -2); return `It lies down in front of the altar, and the priest has a story he'll tell forever. ${h.gain(s, { suspicion: 6 })}.`; } },
-    { t: "Call it back with your will", hint: "Will.", go(s, h) { if (h.chance(s, 0.3 + st(s, "will") * 0.035)) return `It turns on the road and walks back to you. ${h.gain(s, { necro: 15 })}.`; s.hollow.skeleton -= 1; return `It doesn't come. The milkmaid tells everyone. ${h.gain(s, { suspicion: 5 })}.`; } }
+    { t: "Call it back with your will", hint: "Will.", go(s, h) { if (h.chance(s, 0.3 + st(s, "will") * 0.035)) return `It turns on the road and walks back to you. ${h.gain(s, { necro: 15 })}.`; s.hollow.skeleton -= 1; return `It's out of your reach by then, and nobody's told it otherwise. The milkmaid tells everyone. ${h.gain(s, { suspicion: 5 })}.`; } }
   ] });
 ev({ id: "ghoul_hunger", cd: 16, when: s => ART(s) && s.hollow.ghoul >= 5, title: "The ghouls are hungry",
   text: "Your ghouls have been restless in the crypt. They need meat, and the crypt rats aren't enough any more.",

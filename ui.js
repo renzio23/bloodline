@@ -1309,8 +1309,6 @@ function handle(a, d, el) {
     case "stplay": case "stspeed": case "stskip": case "ststill": window.BLS.tap(d.a, el); return;   // v7.0.0: the stage
     case "replay": { window.BLM.replayAgain(d.id); const box = el.parentNode && el.parentNode.querySelector(`.replay[data-id="${d.id}"]`); if (box) { box.dataset.auto = "1"; box.removeAttribute("data-run"); window.BLM.startReplays(s, SET.motion); } return; }
     case "raise": BL.raise(s, d.k); if (d.k !== "leave") SFX.spell(); changed(); return;
-    case "flmend": { const r = BL.flMend(s, d.n); if (r) toast(r); changed({ keep: true }); return; }
-    case "sovmend": { const r = BL.sovMend(s, d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "bind": { const r = BL.bindDead(s, d.k); if (r) SFX.spell(); changed(); return; }
     case "trophy": BL.trophy(s, d.id); if (d.id === "raise") SFX.spell(); else SFX.coin(); changed(); return;
     case "words": V.house.words = d.w; rerender(true); return;
