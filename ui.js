@@ -723,7 +723,7 @@ function sheetBond(s) {
   const b = q.b, f = q.fight, men = f.lo === f.hi ? fmt(f.lo) : `${fmt(f.lo)} to ${fmt(f.hi)}`, arms = q.house ? C.HOUSES[q.h].banner : BL.lordArms ? BL.lordArms(q.by, s) : q.by.banner, row = (t, x) => x ? `<dt>${t}</dt><dd>${x}</dd>` : "";
   return `<h2 class="swh"><span style="line-height:0;flex:none">${bannerSVG(arms, 30)}</span><span>${esc(q.name)}</span></h2><div class="bondbig" data-bond="${b.n}">${bondPips(b)}<b style="color:${BCOL[b.cls]}">${esc(b.word)}</b> <span class="small dim">${b.op}</span></div>
     <p class="small" style="margin:6px 0 8px">${esc(b.does)}</p><dl class="kv">${row("Fight for you", `<b data-fight="${f.w}" style="color:${BCOL[f.w === "yes" ? "good" : f.w === "maybe" ? "warn" : "bad"]}">${f.w === "yes" ? "Yes" : f.w === "maybe" ? "Maybe" : "No"}</b>${f.w !== "no" && f.hi ? `, ${b.kind === "sworn" ? "" : "about "}${men} men` : ""}${f.why ? `<div class="tiny dim">${esc(f.why)}</div>` : ""}`)}${row("Never against", q.never.map(esc).join(", "))}${row("In the way", q.way.map(esc).join(" "))}${row("You know", !q.house && BL.overlordLine ? esc(BL.overlordLine(s, V.bond.slice(2))) : "")}${row("Brings you closer", q.near.map((t, i) => esc(i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(", "))}</dl>
-    ${q.war || q.oath ? `<p class="small muted" style="margin:8px 0 0">${esc([q.oath, q.war].filter(Boolean).join(" "))}</p>` : ""}${q.house || b.kind === "sworn" ? "" : swBtn(s, V.bond)}${back}`;
+    ${q.war || q.oath ? `<p class="small muted" style="margin:8px 0 0">${esc([q.oath, q.war].filter(Boolean).join(" "))}</p>` : ""}${q.house || b.kind === "sworn" ? "" : swBtn(s, V.bond)}${q.house ? wantBox(s, "g:" + q.h) : ""}${back}`;
 }
 // v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
 const shortNm = n => { const w = String(n || "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : BL.given(n); };
@@ -1439,6 +1439,8 @@ function handle(a, d, el) {
     case "spar": s.sparWith = d.r || null; rerender(true); return;
     case "lordsword": toast(BL.lordSwordAsk(s, d.id)); changed({ keep: true }); return;
     case "legask": deedRes("A legend", () => BL.legendAsk(s, d.id, +d.m)); return;
+    case "want": { const y = V.sheet ? $("#sheet").scrollTop : 0; toast(BL.wantSet(s, d.k)); changed(); if (V.sheet) $("#sheet").scrollTop = y; return; }   // v8.2.0
+    case "fargo": { const t = BL.farGo(s); if (t) toast(t); changed(); return; }
     case "legduel": { if (window.confirm && !window.confirm("Challenge them to a duel? You fight it yourself, to the yield. Lose or yield, and you take a wound, drop to 30% health and lose a little renown. You can't try again for a year.")) return; const t = BL.legendDuel(s, d.id); if (t) toast(t); else { V.sheet = null; } changed(); return; }
     case "audread": { const t = BL.useMind(s, "foe:" + d.id, 0); toast(t.length > 140 ? t.slice(0, 137) + "…" : t); changed({ keep: true }); return; }
     case "relieve": if (!s.realm.threats.some(t => t.id === d.id)) return; V.sheet = null; BL._.openEvent(s, "besieged:" + d.id); changed(); return;   // v3.0.4: the besieged pop-up again, from Home or the keep
