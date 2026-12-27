@@ -143,7 +143,7 @@ function grantFaction(s, F, done) {
 }
 function breakFaction(s, F, revolt) {
   const D = s.dep; D.factions = D.factions.filter(x => x !== F);
-  const rose = [];
+  const rose = [], H = revolt && BL.riseHope ? BL.riseHope(s, F.leader, { with: F.members }) : { ok: true }; if (revolt && !H.ok && !chance(s, C.HOPE.fool)) { revolt = 0; if (BL.smartMove) BL.smartMove(s, F.leader); }   // v7.12.1: together or not at all
   for (const id of F.members) { const L = LORD(s, id); if (!L) continue; if (revolt && (id === F.leader || chance(s, 0.55)) && !s.realm.hold[id].trouble) { BL.startTrouble(s, id, "rebel"); rose.push(L.name); } else L.op = clamp(L.op - 8, 0, 100); }
   if (rose.length) { D.st.revolts++; chron(s, `${cap(C.FACTIONS[F.kind].name)} rose against you: ${rose.join(", ")}.`, true); }
   return rose;

@@ -185,7 +185,7 @@ function risingsSeason(s) {
       news(s, `House ${HN(x.house)} crushed ${L.name}'s rising at ${hm(x.id)}. ${r.lord.name} holds it now.`); hist(s, x.house, `Put down ${L.name}'s rising at ${hm(x.id)}.`);
       if (backed) { const W = R.houses[x.house], found = chance(s, x.men ? 0.8 : 0.5);
         say(s, `${L.name}'s rising at ${hm(x.id)} failed.${found ? ` House ${HN(x.house)} knows who paid for it.` : " Nobody has traced it back to you, yet."}`);
-        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && !BL.bound(s, x.house) && chance(s, 0.3)) { BL.blame(s, x.house, "purse", { id: x.id }); W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
+        if (found && W) { W.op = clamp(W.op - 25, -100, 100); if (!W.war && !BL.bound(s, x.house) && (!BL.warRoom || BL.warRoom(s, x.house)) && chance(s, 0.3)) { BL.blame(s, x.house, "purse", { id: x.id }); W.war = 1; W.weary = 0; say(s, `House ${HN(x.house)} declares war on you for it.`); chron(s, `House ${HN(x.house)} went to war with you over the rising at ${hm(x.id)}.`, true); s.stop = s.stop || "war"; } } }
     }
     if (x.gold || x.men) tally(s, "backed");
     return false;

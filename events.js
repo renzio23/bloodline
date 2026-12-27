@@ -461,11 +461,11 @@ ev({ id: "liege_call", manual: 1, valid: s => R(s).liege === arg(s),
     { t: "Send gold instead", req: s => s.gold >= 150 ? null : "Needs 150 gold.", go(s, h) { s.gold -= 150; R(s).houses[arg(s)].op += 5; return "150 gold buys you out of the fighting. Your liege notes it."; } },
     { t: "Refuse", go(s, h) { R(s).houses[arg(s)].op -= 25; return `House ${HO(arg(s)).name} will remember that you didn't come.`; } }
   ] });
-ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s).house].war && R(s).hold[RB().start(s).patron].liege === "you", w: 30, force: 1,
+ev({ id: "talbrook_terms", once: 1, when: s => R(s) && R(s).houses[RB().start(s).house].war && R(s).hold[RB().start(s).patron].liege === "you" && !RB().canYield(s, RB().start(s).house), w: 30, force: 1,
   title: s => `Terms from ${RB().placeName(root.BLC.HOUSES[RB().start(s).house].seat)}`,
   text: s => `${root.BLC.HOUSES[RB().start(s).house].head} writes: {region} was never worth a war. Swear to House {house} as Warden of {region}, keep {patronHold} and all you've taken, and this ends today.`,
   choices: [
-    { t: "Kneel and keep {region}", go: (s, h) => RB().swearFealty(s, RB().start(s).house) },
+    { t: "Surrender: kneel and keep {region}", hint: s => RB().yieldLine(s, RB().start(s).house), go: (s, h) => RB().swearFealty(s, RB().start(s).house) },
     { t: "Refuse: {region} is yours alone", go: (s, h) => `You send the letter back unanswered. ${h.gain(s, { renown: 4 })}.` }
   ] });
 ev({ id: "bannerman_request", cd: 10, when: s => s.title >= 4 && RB().sworn(s).length >= 1, w: 1.2, valid: s => RB().sworn(s).length >= 1,
@@ -523,6 +523,8 @@ ev({ id: "rider_church", news: 1, once: 1, when: s => N(s).unlocked && N(s).lege
 
 /* ================= v0.2b: the crown and the Church ================= */
 const K = s => s.crown;
+// v7.12.0: and why: up to three houses with a reason worth telling, by who they stand with
+const whoFor = s => { const S = K(s).succ, w = S.why || {}, L = Object.keys(w).filter(h => S.backers[h] && S.claims[S.backers[h]] && !(S.backers[h] === "heir" && /blood/.test(w[h]))).slice(0, 3).map(h => `House ${HO(h).name} is with ${S.claims[S.backers[h]].name}, ${w[h]}`); return L.length ? `${L.join("; ")}.` : ""; };
 ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) root.BL.startSuccession(s); return !!K(s).succ; },
   title: s => `${K(s).king.name} is dead`,
   text: s => {
@@ -530,7 +532,7 @@ ev({ id: "king_dies", manual: 1, valid: s => { if (!K(s).succ && !K(s).backing) 
     const rivals=Object.keys(claims).filter(k=>k!=="heir").map(k=>claims[k].name);
     return [K(s).king.name+" died at Kingsreach.",claims.heir?claims.heir.name+" has a claim by blood.":"",
       rivals.length?rivals.join(" and ")+(rivals.length===1?" has":" have")+" raised banners for the throne.":"",
-      "The great houses are choosing sides."].filter(Boolean).join(" ");
+      "The great houses are choosing sides.", whoFor(s)].filter(Boolean).join(" ");
   },
   choices: s => [
     ...Object.keys(K(s).succ.claims).map(c => ({ t: `Declare for ${K(s).succ.claims[c].name}`, hint: c === "heir" ? "Loyalty. The Church approves." : `House ${HO(K(s).succ.claims[c].house).name}, ${RB().fmt(RB().houseStrength(s, K(s).succ.claims[c].house))} swords.`, go: s => RB().backClaimant(s, c) })),

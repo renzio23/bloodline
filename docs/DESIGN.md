@@ -488,6 +488,13 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Bad blood, and more reasons for war (v7.12.0; Renzio, 26 Dec 2026)
+- **A quarrel is a person.** One lord or one head of a house drives it, with a temper (proud, hot, cold or merry) and sometimes a point, and the point is only ever what the record shows. When they die, their heir may carry it on or be sick of it.
+- **It climbs one step at a time:** something small, then riders or rumours, then a glove or a letter, then counting men. Every step can be answered softly or hard, and what works depends on who they are: laughing ends it with a merry one and makes it worse with a proud one. It's never both free and certain.
+- **Nobody comes without saying so first.** The last step always gives a season or two. No two new wars in a year unless they're allied, a year's peace after one ends, and nobody starts one in mourning, under a new ruler, or against a sellsword.
+- **Every war of the realm's own is over something** (`sparks.js`): hunger, a broken wedding, a child who died in somebody's care, a murder blamed on the wrong house, two heirs and one chair, a house grown too big, a king nobody's afraid of. The game says what. You can stop it, take a side, profit or leave it.
+- **One telling each.** These start the wars, risings and leagues the game already had. When the throne's empty it's still the one war of succession; now each house has its reason for whom it follows.
+
 ## Allies who march with you (v7.11.0; Renzio, 26 Dec 2026)
 - **You can ask, and you know before you ask.** Who might come, about how many, how likely, and what they'd want. Opinion, blood, a shared enemy, trouble at home and what you've done for them before all count. A no has a real reason, in their words.
 - **They're people, not a number.** One grown member of the family rides at their head under their own banner. If they fall, their line changes and whoever you married from that house grieves. Put them in the worst of it again and again and the family notices.

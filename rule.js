@@ -49,22 +49,7 @@ BL.fallChoose = function (s, choice) {
   const id = p.id, h = p.from, r = s.realm.hold[id], L = r.lord, seat = p.seat && !L, R = s.realm, U = RU(s);
   if (choice === "example") {
     const who = seat ? C.HOUSES[h].head : L.name;
-    _fch(s, "execute");
-    if (seat) { const W = R.houses[h]; for (const f of W.fam || []) if (f.role !== "away") f.dead = 1; for (const f of (R.fallen || []).filter(x => x.h === h)) for (const q of f.ppl) q.fate = "dead";
-      for (const o of BL.houseHoldings(s, h)) { const x = R.hold[o]; x.liege = "you"; if (x.lord) { x.lord.op = 20; x.lord.kneeled = h; } } BL.markHead(s, h); }
-    r.pros = 5; r.levy = Math.round((r.levy || HD(id).levy) * 0.33); r.razed = s.turn;
-    const yrs = seat ? 40 : 20; U.fear = Math.max(U.fear || 0, s.turn + yrs); U.st.examples++;
-    const song = `The Ashes of ${seat ? HN(h) : hm(id)}`; U.songs.push(song);
-    s.infamy += seat ? 25 : 12; s.renown += seat ? 10 : 4; if (seat && R.houses[h]) BL.endWar(R.houses[h]);
-    for (const k of BL.sworn(s)) { const x = R.hold[k].lord; if (x) { x.op = clamp(x.op - (seat ? 6 : 3), 0, 100); x.cowed = U.fear; } }
-    for (const k in R.houses) if (k !== h && R.houses[k]) R.houses[k].op = clamp(R.houses[k].op - (seat ? 10 : 4), -100, 100);
-    if (s.crown && s.crown.church) s.crown.church.gift -= seat ? 15 : 6;
-    if (s.court) for (const w of s.court.wall) if (w.con === "honourable") w.bond = clamp(w.bond - 10, 0, 100);
-    chron(s, `Made an example of ${seat ? `House ${HN(h)}` : `${who} of ${hm(id)}`}. The singers call it "${song}".`, true);
-    if (BL.news) BL.news(s, `${seat ? `House ${HN(h)}` : who} is no more. They're singing "${song}" in every hall.`);
-    s.stop = s.stop || "event";   // the fall already moved the season on (it may have opened the next event): don't clear it
-    say(s, `${who} dies, and ${seat ? "every one of the family with " + (/^Lady /.test(who) ? "her" : "him") : "the kin with him"}. ${hm(id)} burns for three days. Within a season every hall in Thalmere knows a new song, "${song}", and no one sings it loudly. +${seat ? 25 : 12} infamy. Lords will think twice before they rise against you for ${seat ? "ten" : "five"} years.`);
-    return;
+    _fch(s, "execute"); made(s, id, h, who, seat); return;
   }
   if (choice === "break") {
     _fch(s, "hold"); const W = R.houses[h];
@@ -82,6 +67,26 @@ BL.fallChoose = function (s, choice) {
     return;
   }
 };
+// what's left when you've made an example of somebody
+function made(s, id, h, who, seat) {
+  const R = s.realm, r = R.hold[id], U = RU(s);
+  if (seat) { const W = R.houses[h]; for (const f of W.fam || []) if (f.role !== "away") f.dead = 1; for (const f of (R.fallen || []).filter(x => x.h === h)) for (const q of f.ppl) q.fate = "dead";
+    for (const o of BL.houseHoldings(s, h)) { const x = R.hold[o]; x.liege = "you"; if (x.lord) { x.lord.op = 20; x.lord.kneeled = h; } } BL.markHead(s, h); }
+  r.pros = 5; r.levy = Math.round((r.levy || HD(id).levy) * 0.33); r.razed = s.turn;
+  const yrs = seat ? 40 : 20; U.fear = Math.max(U.fear || 0, s.turn + yrs); U.st.examples++;
+  const song = `The Ashes of ${seat ? HN(h) : hm(id)}`; U.songs.push(song);
+  s.infamy += seat ? 25 : 12; s.renown += seat ? 10 : 4; if (seat && R.houses[h]) BL.endWar(R.houses[h]);
+  for (const k of BL.sworn(s)) { const x = R.hold[k].lord; if (x) { x.op = clamp(x.op - (seat ? 6 : 3), 0, 100); x.cowed = U.fear; } }
+  for (const k in R.houses) if (k !== h && R.houses[k]) R.houses[k].op = clamp(R.houses[k].op - (seat ? 10 : 4), -100, 100);
+  if (s.crown && s.crown.church) s.crown.church.gift -= seat ? 15 : 6;
+  if (s.court) for (const w of s.court.wall) if (w.con === "honourable") w.bond = clamp(w.bond - 10, 0, 100);
+  chron(s, `Made an example of ${seat ? `House ${HN(h)}` : `${who} of ${hm(id)}`}. The singers call it "${song}".`, true);
+  if (BL.news) BL.news(s, `${seat ? `House ${HN(h)}` : who} is no more. They're singing "${song}" in every hall.`);
+  s.stop = s.stop || "event";   // the fall already moved the season on (it may have opened the next event): don't clear it
+  say(s, `${who} dies, and ${seat ? "every one of the family with " + (/^Lady /.test(who) ? "her" : "him") : "the kin with him"}. ${hm(id)} burns for three days. Within a season every hall in Thalmere knows a new song, "${song}", and no one sings it loudly. +${seat ? 25 : 12} infamy. Lords will think twice before they rise against you for ${seat ? "ten" : "five"} years.`);
+}
+// v7.12.0: the same thing, done to somebody sworn to you who rose and was beaten (feuds.js)
+BL.exampleOf = function (s, id) { const r = s.realm.hold[id], L = r && r.lord; if (!L || r.liege !== "you") return; r.lord = null; r.trouble = null; r.gar = Math.max(r.gar || 0, 80); s.infamy += 6; made(s, id, null, L.name, false); };
 
 /* ---------- fear: no risings, wearier enemies, easier kneeling ---------- */
 const _ko = BL.kneelOdds;

@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v7.11.0";              // keep in step with sw.js
+const APP_VERSION = "v7.12.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -1367,7 +1367,7 @@ function handle(a, d, el) {
     case "warhow": toast(BL.warHow(s, d.h, d.k)); changed({ keep: true }); return;
     case "peace": V.peaceH = d.h; V.sheet = "peace"; rerender(); return;   // v3.0.7: the price of peace, chosen
     case "peaceterm": if (!window.confirm || window.confirm("Make peace on these terms?")) { const h = V.peaceH; V.sheet = null; deedRes("Peace", () => BL.peaceTerm(s, h, d.k, d.ref)); changed({ keep: true }); } return;
-    case "kneel": if (!window.confirm || window.confirm(`Swear fealty to House ${C.HOUSES[d.h].name}?`)) { deedRes("Fealty", () => BL.swearFealty(s, d.h)); changed(); } return;
+    case "kneel": if (!window.confirm || window.confirm(`Surrender to House ${C.HOUSES[d.h].name}?\n\n${BL.yieldLine(s, d.h)}`)) { deedRes("Fealty", () => BL.swearFealty(s, d.h)); changed(); } return;
     case "tentsup": { const r = BL.tentsUp(s); if (r) toast(r); changed({ keep: true }); return; }
     case "gar": { const r = s.realm.hold[d.id]; toast(BL.setGarrison(s, d.id, r.gar + +d.d)); changed({ keep: true }); return; }
     case "castopen": V.castId = d.id; V.sheet = "castellan"; rerender(); return;
