@@ -3,6 +3,10 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 27 Dec 2026 (8.1.0, Renzio): a lesser lord doesn't swear to you while you aren't his high lord or king. Won over, he's a friend: he keeps his lord and pays him. Any new way to bring a lord round goes through `B.winOver`; ask `B.oathNow` before anything makes one swear. Conquest, claims by blood and houses that kneel are as they were, and lords who'd sworn before 8.1 stay sworn.
+- 27 Dec 2026 (8.1.0): the lord who sits in a region's own seat (Highgate) can open it, because then you are the high lord there. He needs one more lord there with you. Without this the road to High Lord was twice as long. A High Lord named by the region who doesn't hold its seat gets no friends' oaths: that house keeps its lords.
+- 27 Dec 2026 (8.1.0, Renzio): nobody appears on a great house's page already grown and ahead of your blood. Children are born at nought, and every change of place in a line is told. An old save is mended only where it proves the child was made up.
+- 27 Dec 2026 (8.1.0, Renzio): one meter and one set of words for every bond (`C.BOND`), and it never promises what the muster or `swordCard` wouldn't do. Don't print a bare opinion number anywhere new: use `bwd`.
 - 27 Dec 2026 (8.0.0, Renzio): the dead are always yours; the living are the ones you answer to. Never bring back loyalty, refusal or betrayal for anybody raised. Opinions and quarrels among the dead are character only.
 - 27 Dec 2026 (8.0.0, Renzio): suspicion rises only when somebody living saw it or could really find out. If no living witness gets away, it doesn't rise. After the reveal the price is infamy, favour, opinions and wars (`B.openly`), never a new meter.
 - 27 Dec 2026 (8.0.0, Renzio): the silver explains a rich lord's gold and must never add to it (within 5% over 25 years: `tools/goldsim.js`).

@@ -17,7 +17,7 @@ const FOR = {
   men: [["contracts", "contracts pay for more men"], ["drill", "make the men you have count"]],
   sword: [["train_sword", "the sword, three times a season"], ["pit", "real fights teach fastest"]],
   keeps: [["war", "keeps are taken in war"], ["scheme", "turn its lord, and the keep comes too"]],
-  sworn: [["scheme", "turn a lord to your side"], ["war", "take a keep and its lord kneels"]],
+  sworn: [["scheme", "win a friend who'll swear when you take the seat"], ["war", "take a keep and its lord kneels"]],
   seat: [["war", "march on a province seat"], ["scheme", "turn its lords before you march"]],
   prosper: [["hold_court", "justice and order raise prosperity"], ["feast", "a feast for your lords"]],
   acclaim: [["feast", "win the great houses over"], ["hunt_guest", "a hunt with a great lord"], ["scheme", "turn the doubters"]],

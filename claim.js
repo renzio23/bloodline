@@ -18,7 +18,6 @@ const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul
 const W = (s, h) => s.realm && s.realm.houses[h], fam = (s, h) => (W(s, h) || {}).fam || [], Z = s => s.claim || (s.claim = { h: {}, got: [], riv: [] }), Z0 = s => s.claim || { h: {}, got: [], riv: [] };
 const titled = p => /^(Lord|Lady|King|Queen|Prince|Princess) /.test(p.name) ? p.name : `${p.sex === "f" ? "Lady" : "Lord"} ${p.name}`;
 const great = (s, h) => !!(C.HOUSES[h] && !C.HOUSES[h].crown && W(s, h) && !B.crownHouse(s, h));
-B.CLAIM_CHILD = 0.6;   // a new head of theirs has a child already, this often, when nobody but yours is left to follow
 root.BLCLAIM = 1; B._claim = { Z, Z0, W, fam, titled, first, he, his, him, hash, HN, hm, great, hist, news, age, ev };
 
 /* ================= whose they are now ================= */
@@ -40,6 +39,7 @@ function place(s, h, p) {
   if (m) { e.of = p.rel.split("'s ")[0]; e.kw = kw; }
   e.id = nextId(s, h); F.push(e); return e;
 }
+const isDow = (D, e) => !!(D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name));
 const near = (a, b) => a != null && b != null && Math.abs(a - b) <= 1;
 /* one person, one record of each: whoever married in is on their own house's page, with the same number. Safe to run at any time */
 B.claimSync = function (s) {
@@ -53,7 +53,7 @@ B.claimSync = function (s) {
   for (const k of (D.kids || []).concat(D.sibs || [])) { const L = k.f && k.landed && s.realm.hold[k.landed] && s.realm.hold[k.landed].lord; if (L && L.kin && B.bareName(L.name).split(" ")[0] === B.bareName(k.name).split(" ")[0] && L.f !== k.f) L.f = k.f; }   // whose arms they fly (B.kidArms)
   const at = new Set(H.filter(x => !x.p.dead).map(x => x.p.uid));
   for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && !at.has(e.uid)) {
-    const dw = D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name);
+    const dw = isDow(D, e);
     if (dw) { if (e.die === 999) e.die = Math.max(age(s, e) + 2, 60 + hash(e.name + "|" + e.born) % 25); } else { e.dead = 1; hist(s, h, `${e.name} died, far from home.`); } }
 };
 
@@ -75,7 +75,7 @@ B.houseLine = function (s, h, head) {
     if (p.ours) blood(s, p.f, out, bs, p); if (p.id != null) for (const c of kids(p.id)) put(c); };
   const named = F.find(p => p.role === "heir" && !p.dead && p !== hd); if (named) put(named); const up = new Set();
   for (let p = hd; p && p.id != null && !up.has(p); p = p.parent == null ? null : F.find(x => x.id === p.parent)) { up.add(p); for (const c of kids(p.id)) put(c); }
-  for (const c of kids(undefined)) put(c); return out;
+  for (const c of kids(undefined)) put(c); for (const c of F.filter(p => NODE.test(p.role) && !seen.has(p) && p !== hd).sort(order)) put(c); return out;   // v8.1.0: a cousin in the seat doesn't rub out the family that had it
 };
 const can = (s, h) => great(s, h) && (B.houseStand(s, h) === "free" || B.houseStand(s, h) === "sworn");
 // your place in it: { i (0 is next), x (who), line }, or null
@@ -99,7 +99,7 @@ B.kinWants = function (s, h, p) { const w = want(p), op = w.op ? Math.min(75, ba
 const loose = (s, h, sex) => { const out = B.kinAway(s); return fam(s, h).filter(p => !p.dead && /^(child|heir)$/.test(p.role) && p.sex === sex && !p.wed && !p.kept && !p.ours && !p.promised && !p.withYou && !p.king && !(p.fate && p.fate !== "free") && !B.atTable(s, p) && !out(p)); };
 // somebody of theirs nobody had introduced you to: a niece, a cousin. On their page from now on, and last in the line
 function branch(s, h, sex, a) {
-  const F = fam(s, h), hd = B.houseHeadP(s, h), gap = hd ? age(s, hd) - a : 30, p = { name: B.unlike(s, `${pick(s, C.NAMES[sex])} ${HN(h)}`, sex), sex, born: B.bornIn(s, a), role: "child", die: ri(s, 58, 82), far: 1, id: nextId(s, h) };
+  const F = fam(s, h), hd = B.houseHeadP(s, h), gap = hd ? age(s, hd) - a : 30, p = { name: B.unlike(s, `${pick(s, C.NAMES[sex])} ${HN(h)}`, sex), sex, born: B.bornIn(s, a), role: "child", die: ri(s, 58, 82), far: F.some(q => q.ours && !q.ceded && q.far) ? 2 : 1, id: nextId(s, h) };
   if (hd) { p.of = titled(hd); p.kw = gap >= 14 ? (sex === "f" ? "niece" : "nephew") : "cousin"; } F.push(p); return p;
 }
 B.kinNature = function (s, h, p) { if (!p.as) { const m = X.newMatch(s, h, { sex: p.sex, name: p.name }); p.as = { traits: m.traits, skill: m.skill, bond: m.bond }; } return p.as; };
@@ -264,7 +264,7 @@ const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments);
 const _rs = B.realmSeason; B.realmSeason = function (s) { if (!s.dead) B.claimSync(s); const r = _rs.apply(this, arguments); if (!s.dead) { B.claimSync(s); B.claimSeason(s); } return r; };
 B.claimSeason = function (s) {
   if (!s.realm || !s.hero) return; const D = s.dyn || {};
-  for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && e.die !== 999 && s.season === 2 && age(s, e) >= e.die && chance(s, 0.5)) {
+  for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && e.die !== 999 && isDow(D, e) && s.season === 2 && age(s, e) >= e.die && chance(s, 0.5)) {
     e.dead = 1; if (D.dowager && D.dowager.name === e.name) D.dowager.dead = 1; const q = e.f && B.famOf(s, e.f); if (q && q.d == null) { q.d = s.turn; q.end = { how: "Old age", age: age(s, e) }; } hist(s, h, `${e.name} died, far from home.`);
     say(s, `${e.name}, your ${e.sex === "f" ? "mother" : "father"}, died in ${his(e)} sleep, aged ${age(s, e)}.`); chron(s, `${e.name}, who married into the house from House ${HN(h)}, died at ${age(s, e)}.`, true); }
 };

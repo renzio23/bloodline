@@ -81,7 +81,7 @@ B.debtSecs = function (s, n) {
   if (kp) out.push("keep"); if (kid) out.push("child");
   if (p.h && !p.royal && s.title < 6 && p.op >= 10 && !(s.dep && s.dep.acclaim && s.dep.acclaim[p.h])) out.push("voice");
   return out.map(k => { const S = C.DEBT_SEC[k]; return { k, name: S.name, owed: Math.round(n.ask * (1 + S.fee)), keep: k === "keep" ? kp : null, kid: k === "child" ? kid : null,
-    desc: k === "keep" ? (p.h ? `${hm(kp)}. ${S.desc}` : `${hm(kp)} itself. Default, and ${p.name} kneels to you.`) : k === "child" ? `${kid.name}, ${B.ageNow(s, kid.born)}. ${S.desc}` : S.desc }; });
+    desc: k === "keep" ? (p.h ? `${hm(kp)}. ${S.desc}` : `${hm(kp)} itself. Default, and ${p.name} ${B.oathNow && !B.oathNow(s, kp) ? "is your friend for good" : "kneels to you"}.`) : k === "child" ? `${kid.name}, ${B.ageNow(s, kid.born)}. ${S.desc}` : S.desc }; });
 };
 B.lend = function (s, key, sec) {
   if (busy(s, key)) return "They already owe you.";
@@ -180,6 +180,8 @@ function takePledge(s, n) {
     for (const x in s.realm.houses) if (x !== h && s.realm.houses[x].op < 60) s.realm.houses[x].op = clamp(s.realm.houses[x].op + 3, -100, 100);
     return `The gates of ${hm(n.keep)} stay shut${W ? `, and House ${HN(h)} goes to war rather than pay` : ""}. But the seal is real and the realm has read it: every other house thinks a little better of you, and the men inside know whose keep it is.`;
   }
+  if (n.key[0] === "l" && h && B.winOver && !B.winOver(s, n.keep, { op: 50, how: "debt" })) {   // v8.1.0: his own debt, and somebody else's oath
+    close(s, n, "pledge"); return `A clerk reads the paper aloud in the hall at ${hm(n.keep)}. House ${HN(h)} is still ${his(r.lord)} lord, and paper can't change that. It can change the rest. ${r.lord.name} pours you a drink ${he(r.lord)} can't afford. "Well," ${he(r.lord)} says. "What can I do for you?"`; }
   r.liege = "you"; r.was = h; r.lord.op = Math.max(r.lord.op || 0, 38); r.lord.opL = 0; if (h) s.realm.houses[h].op = clamp(s.realm.houses[h].op - 18, -100, 100);
   if (B.keyeHeat) B.keyeHeat(s, 5, `You took ${hm(n.keep)} for a debt`);
   close(s, n, "pledge"); chron(s, `Took ${hm(n.keep)} for ${bare(n.who)}'s debt, without a blow.`, true); hist(s, h, `Lost ${hm(n.keep)} to ${B.heroName(s)} for a debt.`); news(s, `${hm(n.keep)} passes to ${B.heroName(s)}: a pledge, unpaid.`);
@@ -241,7 +243,7 @@ B.makeMatch = function (s, a, b) {
 };
 
 /* ================= backing a claimant ================= */
-C.CLAIM_TERMS = { kneel: { name: "Kneel to me", desc: "If it works, the keep swears to you. Their liege will know why." }, friend: { name: "Owe me", desc: "If it works, nothing changes on the map. But the lord inside is yours, the day you need the gate opened." } };
+C.CLAIM_TERMS = { kneel: { name: "Stand with me", desc: "If it works, the new lord is your friend: men when you ask, and an oath the day one can be given." }, friend: { name: "Owe me", desc: "If it works, nothing changes on the map. But the lord inside is yours, the day you need the gate opened." } };
 B.claimTargets = function (s) {
   if (!s.realm || s.title < 4) return []; const R = s.realm, near = new Set(B.myProvs(s).flatMap(p => [p].concat(C.PROVINCES[p].adj || [])));
   return Object.keys(R.hold).filter(id => { const r = R.hold[id]; return HD(id) && !HD(id).seat && r.lord && C.HOUSES[r.liege] && near.has(HD(id).prov) && !r.lord.owes && !B.risingAt(s, id) && !B.isFallen(s, id) && !(s.siege && s.siege.target === id) && (r.lord.heirOf || (r.lord.opL != null && r.lord.opL < 50)); })
@@ -276,7 +278,8 @@ function claimsSeason(s) {
     if (chance(s, p)) {
       const sur = c.name.split(" ").slice(2).join(" ");
       r.lord = { name: `${c.sex === "f" ? "Lady" : "Lord"} ${c.name.split(" ").slice(1).join(" ")}`, sex: c.sex, traits: ["ambitious"], gen: 4, op: 75, opL: c.term === "friend" ? 55 : 0, house: sur, banner: old.banner || null, born: s.year - 32, die: 68 };
-      if (c.term === "kneel") { r.liege = "you"; r.was = c.h; W.op = clamp(W.op - 20, -100, 100); if (B.keyeHeat) B.keyeHeat(s, 6, `You put a claimant in ${hm(c.id)}`); chron(s, `${r.lord.name} took ${hm(c.id)} with your gold, and swore to you.`, true); news(s, `${old.name} is thrown out of ${hm(c.id)} by ${his(c)} own kin. The new lord swears to ${B.heroName(s)}.`); if (B.checkHighLord) B.checkHighLord(s); say(s, `${r.lord.name} holds ${hm(c.id)}, and swears it to you as promised.`); }
+      if (c.term === "kneel" && B.winOver && !B.winOver(s, c.id, { op: 75, how: "claim" })) { const known = chance(s, 0.65); news(s, `${old.name} is thrown out of ${hm(c.id)} by ${his(c)} own kin.`); say(s, `${r.lord.name} holds ${hm(c.id)}, for House ${HN(c.h)}, and for you.${known ? B.courtFound(s, c.h, c.id, 15) : ` Nobody's asked who paid.`}`); }
+      else if (c.term === "kneel") { r.liege = "you"; r.was = c.h; W.op = clamp(W.op - 20, -100, 100); if (B.keyeHeat) B.keyeHeat(s, 6, `You put a claimant in ${hm(c.id)}`); chron(s, `${r.lord.name} took ${hm(c.id)} with your gold, and swore to you.`, true); news(s, `${old.name} is thrown out of ${hm(c.id)} by ${his(c)} own kin. The new lord swears to ${B.heroName(s)}.`); if (B.checkHighLord) B.checkHighLord(s); say(s, `${r.lord.name} holds ${hm(c.id)}, and swears it to you as promised.`); }
       else { r.lord.owes = { to: s.house ? s.house.name : B.heroName(s), at: s.turn }; news(s, `${r.lord.name} takes ${hm(c.id)} from ${his(c)} own kin. House ${HN(c.h)} shrugs, and accepts ${his(c)} oath.`); chron(s, `Put ${r.lord.name} in ${hm(c.id)}, quietly.`); say(s, `${r.lord.name} holds ${hm(c.id)} now, sworn to House ${HN(c.h)}. A small wrapped key arrives with no letter.`); }
     } else {
       const known = chance(s, c.term === "friend" ? 0.35 : 0.65); news(s, `A rising of kin at ${hm(c.id)} is put down.`);

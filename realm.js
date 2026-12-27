@@ -97,10 +97,12 @@ BL.ownerName = (s, id) => { const l = s.realm.hold[id].liege; return l === "you"
 /* v2.1.1 (2.0 plan: tiers you can feel): a sworn lord's opinion is four tiers, and each tier is what it does.
    The banners (BL.muster), tribute, turning in battle and trading keeps all step at these same lines. */
 C.OP_TIERS = [
-  { at: 60, name: "Loyal", cls: "good", does: "Brings all their men, pays tribute, would sell or trade their keep." },
-  { at: 40, name: "Lukewarm", cls: "", does: "Brings half their men and pays tribute. Rarely turns in battle (1 in 14)." },
-  { at: 25, name: "Resentful", cls: "warn", does: "Comes only for pay, still pays tribute, may turn in battle (1 in 4)." },
-  { at: -999, name: "Hostile", cls: "bad", does: "Refuses your call and pays nothing. Below 15, may rise against you." }];
+  { at: 80, name: "True friend", cls: "good", does: "Brings every man, never turns, and never quarrels with you." },   // v8.1.0: one scale for everybody (friends.js)
+  { at: 60, name: "Close", cls: "good", does: "Brings every man and never turns in battle. Would sell or trade their keep." },
+  { at: 40, name: "Warm", cls: "", does: "Brings half their men and pays tribute. Rarely turns in battle (1 in 14)." },
+  { at: 25, name: "Wary", cls: "warn", does: "Comes only for pay, still pays tribute, may turn in battle (1 in 4)." },
+  { at: 15, name: "Cold", cls: "bad", does: "Refuses your call and pays nothing." },
+  { at: -999, name: "Hostile", cls: "bad", does: "Refuses your call, pays nothing, and may rise against you." }];
 BL.opTierOf = op => C.OP_TIERS.find(t => op >= t.at);
 BL.opTier = op => BL.opTierOf(op).name;
 BL.lordTitle = s => {
@@ -362,7 +364,7 @@ BL.extActions = function (s, add) {
     const tr = BL.troubles(s);
     if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
     add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : BL.direct(s).length ? " and "+hm(BL.direct(s)[0])+"’s levies" : " in exile"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
-    add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. If he turns, his holding and levies are yours.", BL.schemeTargets(s).length > 0, s.title >= 5 && !BL.schemeTargets(s).length ? "No other house's lord is close enough to talk to. Your own lords are under Court." : "No lords within reach.");
+    add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. Win him, and he's your friend: men when you ask, and his oath when he can give it.", BL.schemeTargets(s).length > 0, s.title >= 5 && !BL.schemeTargets(s).length ? "No other house's lord is close enough to talk to. Your own lords are under Court." : "No lords within reach.");
   }
   if (s.suspicion >= 8 || (s.night && s.night.trail >= 8)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");
 };
@@ -578,7 +580,7 @@ BL.fallChoices = function (s) {
     out.push({ id: "hold", name: "Take the seat yourself", desc: `${head} goes to your cells; the rest of House ${hn} fights on.` });
     out.push({ id: "execute", name: `Execute ${head}`, desc: "The realm will remember. So will every lord who serves you." });
   } else if (L) {
-    out.push({ id: "oath", name: `Take ${L.name}'s oath`, desc: `${L.name} keeps ${hm(p.id)} as your sworn lord. Resentful at first.` });
+    out.push({ id: "oath", name: `Take ${L.name}'s oath`, desc: `${L.name} keeps ${hm(p.id)} as your sworn lord. Wary at first.` });
     const bl = BL.bladesAt ? BL.bladesAt(s, p.id).filter(b => !C.BLADES[b].halloran) : [];
     if (bl.length) out.push({ id: "oathblade", name: `Take ${L.name}’s oath and ${C.BLADES[bl[0]].name}`, desc: `${L.name} keeps ${hm(p.id)} but will resent losing the house’s starfall blade.` });
     out.push({ id: "hold", name: `Hold ${hm(p.id)} yourself`, desc: `${L.name} is ransomed back to House ${C.HOUSES[p.from].name} for about ${fmt(H.levy * 0.4)} gold. The rents and levies are yours.` });
@@ -1020,8 +1022,8 @@ BL.replaceCaptain = function (s, coId, key) {
 
 /* ================= titles ================= */
 BL.highLordProgress = function (s) {
-  const p = BL.provincesHeld(s).length, n = BL.sworn(s).length;
-  return { next: "High Lord", reqs: [{ t: "Hold a province seat", ok: p >= 1, v: p >= 1 ? C.PROVINCES[BL.provincesHeld(s)[0]].short : "none yet" }, { t: "3 sworn lords", ok: n >= 3, v: `${n}/3` }] };
+  const p = BL.provincesHeld(s).length, n = BL.sworn(s).length, f = n < 3 && BL.friendsReady ? BL.friendsReady(s) : 0;   // v8.1.0: friends who'd swear the day you take their seat
+  return { next: "High Lord", reqs: [{ t: "Hold a province seat", ok: p >= 1, v: p >= 1 ? C.PROVINCES[BL.provincesHeld(s)[0]].short : "none yet" }, { t: "3 sworn lords", ok: n >= 3, v: `${n}/3${f ? `, ${f} would` : ""}` }] };
 };
 BL.checkHighLord = function (s, up) {
   if (s.title !== 4) return;

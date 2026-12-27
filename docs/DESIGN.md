@@ -488,6 +488,14 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Friends, lords and heirs (v8.1.0; Renzio, 27 Dec 2026)
+- **Friends before vassals.** A lord has one lord. Until that can be you, he's your friend: he sends men when asked, writes what he hears, and keeps paying the other one. He swears out loud when you hold his region's seat or the crown, when his lord's house has fallen, or in a war between the two of you, where each friend chooses by his bond: join, stay at home, or fight you, and the page says which beforehand.
+- **Fear isn't friendship, and the Mind isn't either.** A threatened lord does as he's told while you're three times the stronger. One held by the Mind is yours, and looks like his lord's.
+- **His lord is a person too.** He finds out only when somebody could have told him, and answers in his own temper: a friend is hurt and asks to your face; others warn, demand, take a son as a guest, offer more, or march if they've real hope. What it costs is always on the button.
+- **The day they swear is one scene, all together.**
+- **A bond is read, not guessed.** Six steps, one word, and what that step does. The page behind it says yes, maybe or no to fighting for you, about how many, who never, what's in the way and what would help.
+- **A family is what was there yesterday.** Nobody arrives half grown.
+
 ## The dead and the living (v8.0.0; Renzio, 27 Dec 2026)
 **The dead are always yours. The living are the ones you answer to.**
 - **No loyalty for the dead.** Nobody raised refuses, sulks or turns. They keep their voices, opinions and quarrels with each other: that's character, never disobedience. Somebody close to you in life rises a little stronger; nobody rises weaker for having hated you.

@@ -351,6 +351,7 @@ function renderSheet(name) {
   else if (name === "cand") h = candFile(s);
   else if (name === "lore") h = loreSheet(s);
   else if (name === "swords") h = sheetSwords(s);   // v7.11.0
+  else if (name === "bond") h = sheetBond(s);   // v8.1.0
   else if (name === "win") h = sheetWin(s);   // v7.9.2
   else if (name === "debts") h = debtSheet(s) + close;
   else if (name === "debt") h = debtPage(s);
@@ -372,6 +373,7 @@ function renderSheet(name) {
   else if (name === "roll") h = sheetRoll(s);   // v5.3.0
   else if (name === "wall") h = sheetWall(s);
   else if (name === "book") h = sheetBook(s);
+  else if (name === "firstp") h = firstPillarSheet(s);
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
@@ -510,11 +512,11 @@ function pickScheme(s) {
     const best = id => { const i = BL.audienceInfo(s, id, "bribe", mind), j = BL.audienceInfo(s, id, "promise", mind); return Math.round(Math.max(i.exact ? i.p : i.hi, j.exact ? j.p : j.hi) * 100); };
     const row = id => { const r = s.realm.hold[id], L = r.lord; return `<button class="btn" data-a="audpick" data-id="${id}"><b>${esc(L.name)} · up to ${chW(best(id), 1)}</b><span>${esc(HNm(id))} · ${fmt(r.levy)} levies · ${esc(L.traits.map(t => C.LORD_TRAITS[t].name).join(", "))}</span></button>`; };
     const hs = [...new Set(T.map(id => s.realm.hold[id].liege))];
-    return `<h2>Request an audience ${ibtn("i-aud")}</h2>${itxt("i-aud", "A private word with another house's lord. A lord who turns brings the holding and every one of its levies. A loyal one who refuses tells his liege; others keep it to themselves. Uses your court action. Reading him first (the Mind) shows the exact odds and whether he'd talk.")}
+    return `<h2>Request an audience ${ibtn("i-aud")}</h2>${itxt("i-aud", "A private word with another house's lord. Win him and he's your friend: men when you ask, and his oath the day you hold his region's seat, or the crown. A loyal one who refuses tells his liege; others keep it to themselves. Uses your court action. Reading him first (the Mind) shows the exact odds and whether he'd talk.")}
       ${shut ? `<p class="small" style="color:var(--warn);margin:4px 0 8px">${esc(A ? A.why || "You can't hold an audience this season." : "You can't hold an audience this season.")}</p>` : ""}
       <p class="tiny dim" style="margin:0 0 6px">Pick a lord to see the offers.</p>${ptabs("aud", hs.map(h => { const M = T.filter(id => s.realm.hold[id].liege === h).sort((a, b) => best(b) - best(a)); return [h, C.HOUSES[h].name, more("aud-" + h, M.map(row)), M.length]; }))}${close}`;
   }
-  return `<h2>Request an audience ${ibtn("i-aud")}</h2>${itxt("i-aud", "A private word with another house's lord. A lord who turns brings the holding and every one of its levies. A loyal one who refuses tells his liege; others keep it to themselves. Uses your court action.")}
+  return `<h2>Request an audience ${ibtn("i-aud")}</h2>${itxt("i-aud", "A private word with another house's lord. Win him and he's your friend: men when you ask, and his oath the day you hold his region's seat, or the crown. A loyal one who refuses tells his liege; others keep it to themselves. Uses your court action.")}
   ${shut && T.length ? `<p class="small" style="color:var(--warn);margin:4px 0 8px">${esc(A ? A.why || "You can't hold an audience this season." : "You can't hold an audience this season.")}</p>` : ""}${none}
   ${rk >= 2 && T.length ? `<label class="lab">How you speak <span class="dim">· a setting, then pick an offer below</span></label><div class="seg" style="margin-bottom:8px"><button data-a="audmind" data-v="0" class="${mind ? "" : "on"}">Words only</button><button data-a="audmind" data-v="1" class="${mind ? "on" : ""}" ${s.hero.mana >= mc ? "" : "disabled"}>Lean on ${T.length === 1 && s.realm.hold[T[0]].lord.sex === "f" ? "her" : "his"} mind (${mc} mana)</button></div>` : ""}
   ${T.map(id => { const r = s.realm.hold[id], L = r.lord, th = t => BL.asThem(L, t), cost = BL.bribeCost(s, id), I = k => BL.audienceInfo(s, id, k, mind), ip = I("promise"), ib = I("bribe"), it = I("threat");
@@ -554,7 +556,7 @@ function reqHow(s, r) {
         P("A great house defends its seat with half of everything else it holds, so the richest house's seat is the hardest, even next door. Its war with another house, or keeps of its taken first, thin the host.") +
         P("When a great house's seat falls, choose <b>Make the house kneel</b>: its head and every lord still sworn to it swear to you. That is the seat and your sworn lords in one stroke.") : P("No seat is in reach yet. You can march on holdings in your own provinces and the ones next to them, so take holdings toward a seat first. The crown's seat can't be taken until you're High Lord."));
   }
-  if (/sworn lords/.test(T)) return P("A lord is sworn to you when their holding's liege is you. Take a holding that has a lord (war or a lord you send) and keep them, or turn a lord with <b>Request an audience</b> in your season (gold, an offer or a threat; lords in your provinces and the ones next to them). A great house that kneels brings all its lords at once. Keep their opinion above 25 or they may rebel.");
+  if (/sworn lords/.test(T)) return P("A lord is sworn to you when their holding's liege is you. Take a holding that has a lord (war or a lord you send) and keep them, or make friends first: a lord you win over with <b>Request an audience</b>, an agent or a loan swears to you the day you take his region's seat. A great house that kneels brings all its lords at once. Keep their opinion above 25 or they may rebel.");
   return P("Keep playing toward it; the number fills as you go.");
 }
 function sheetSend(s) {
@@ -755,7 +757,6 @@ function nightRow(s, sel, id) {
   const r = s.realm.hold[id], h = r.liege, H = h && h !== "you" ? s.realm.houses[h] : null, D = C.NIGHT_DEEDS[sel], N = s.night || {};
   const loc = s.siege ? C.HOLDINGS[s.siege.target].prov : BL.start(s).prov, near = C.HOLDINGS[id].prov === loc ? 1.3 : 1;
   const tr = Math.round(D.trail * near * (N.last === sel ? 1.4 : 1) * (1 - s.hero.stats.cunning / 60) * ((N.legend || 0) > 60 ? 1.2 : 1));
-  const opW = v => v >= 40 ? "friendly" : v >= 10 ? "warm" : v > -10 ? "neutral" : v > -40 ? "cold" : "hostile";
   const cruel = r.lord && r.lord.traits.some(t => t === "cruel" || t === "greedy");
   const tags = [];
   if (H && H.war) tags.push(["at war with you", "bad"]);
@@ -766,7 +767,7 @@ function nightRow(s, sel, id) {
   if (r.fled) tags.push(["lord fled", ""]);
   const effect = sel === "wagon" ? `+~${fmt(Math.min(300, 40 + Math.round(C.HOLDINGS[id].levy * 0.012)))} gold` : sel === "haunt" ? `They lose ~${fmt(Math.round(r.levy * 0.05))} men${r.haunt ? `; haunted ${r.haunt} of 3` : ""}` : sel === "terror" ? `They lose ~${fmt(Math.round(C.HOLDINGS[id].levy * 0.08))} men and rents` : "";
   return `<button class="btn hollow" data-a="nightset" data-d="${sel}" data-t="${id}"><b>${esc(HNm(id))}</b>
-    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${opW(H.op)} (${Math.round(H.op)}). ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail about +${tr}.</span>
+    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${bwd(s, "h:" + h)}. ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail about +${tr}.</span>
     ${tags.length ? `<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${tags.map(([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`).join("")}</span>` : ""}</button>`;
 }
 function leadNote(s) {

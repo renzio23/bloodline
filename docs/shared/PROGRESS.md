@@ -23,6 +23,16 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 8.1.0 Friends, lords and heirs (built 27 Dec 2026, on top of 8.0.0, waiting for Renzio)
+- [x] No heir out of nowhere; your place in a line always told; old saves mended only where they prove it (`tests/lines.js`)
+- [x] First Pillar chosen from the Pillars card, with its own page
+- [x] A bond you can read, the same everywhere (`tests/friends.js`, `tests/friendpages.js`)
+- [x] Friends before vassals; the day they swear; a region's own seat that opens itself
+- [x] The high lord finds out, and answers as himself
+- [x] Numbers against 8.0.0 (HANDOFF.md)
+- [x] The full gate, once, on the final version; three faults found, mended and rerun
+- [ ] Renzio's "push it"
+
 ## 8.0.0 The dead and the living (built 27 Dec 2026, waiting for Renzio)
 - [x] Part 1: the dead are loyal, two kinds of death (`tests/loyal.js`)
 - [x] Part 2: the living answer back; night work on the march page; who stands with your dead when the Gloam comes (`tests/mourners.js`)
@@ -31,7 +41,7 @@
 - [x] Part 5: after the secret is out (`tests/known.js`)
 - [x] Part 6: you, after death (`tests/afterdeath.js`)
 - [x] Every new power tapped through on a phone screen, shut halfway (`tests/deadliving.js`)
-- [ ] The full gate, once, on the final version
+- [x] The full gate, once, on the final version
 - [ ] An independent check, then Renzio's "push it"
 
 ## 7.12.1 Lords with sense, and seven repairs (built 27 Dec 2026, live 27 Dec 2026)

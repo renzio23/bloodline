@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v8.0.0";              // keep in step with sw.js
+const APP_VERSION = "v8.1.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -711,6 +711,20 @@ const stormPill = O => `<span class="pill ${oddCls(O.diff)}" data-odds="${O.win}
 const OPEN = load("bl-open") || {};
 // v2.1.1 (tiers you can feel): one chip for a lord's opinion: the tier, the number small, and (on their own page) what the tier does
 const opChip = (op, does) => { const T = BL.opTierOf(op); return `<span class="pill ${T.cls}" data-tier="${T.name}">${T.name}</span> <span class="tiny dim">${Math.round(op)}</span>${does ? `<div class="tiny dim">${esc(T.does)}</div>` : ""}`; };
+/* v8.1.0 (Renzio): a bond you can read. Six pips and a word, the same for a great house, somebody else's lord and your own; tap it for the rest.
+   k: "h:house" or "l:keep". pips: just the picture and the word (for rows that open something else). bwd: the word in a sentence */
+const BCOL = { bad: "#ea6767", warn: "#e3a44a", "": "#d8ac3c", good: "#74c487" };
+const bondPips = (b, sm) => `<span class="bpips${sm ? " sm" : ""}" role="img" aria-label="${esc(b.word)}: ${b.n + 1} of 6">${C.BOND.map((_, i) => `<i style="${i <= b.n ? `background:${BCOL[b.cls]};border-color:${BCOL[b.cls]}` : ""}"></i>`).join("")}</span>`;
+const pips = (s, k, word) => { const b = BL.bondOf(s, k); return b ? `<span class="bondw" data-bond="${b.n}">${bondPips(b, 1)}${word ? `<b style="color:${BCOL[b.cls]}">${esc(b.word)}</b>` : ""}</span>` : ""; };
+const bondBtn = (s, k) => { const b = BL.bondOf(s, k); return b ? `<button class="bondm" data-a="bond" data-k="${k}" data-bond="${b.n}">${bondPips(b)}<b style="color:${BCOL[b.cls]}">${esc(b.word)}</b><span class="dim" aria-hidden="true">›</span></button>` : ""; };
+const bwd = (s, k) => { const b = BL.bondOf(s, k); return b ? `${b.word} (${b.op})` : ""; };
+function sheetBond(s) {
+  const q = V.bond && BL.bondCard(s, V.bond), back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!q) return `<h2>Nobody there</h2>${back}`;
+  const b = q.b, f = q.fight, men = f.lo === f.hi ? fmt(f.lo) : `${fmt(f.lo)} to ${fmt(f.hi)}`, arms = q.house ? C.HOUSES[q.h].banner : BL.lordArms ? BL.lordArms(q.by, s) : q.by.banner, row = (t, x) => x ? `<dt>${t}</dt><dd>${x}</dd>` : "";
+  return `<h2 class="swh"><span style="line-height:0;flex:none">${bannerSVG(arms, 30)}</span><span>${esc(q.name)}</span></h2><div class="bondbig" data-bond="${b.n}">${bondPips(b)}<b style="color:${BCOL[b.cls]}">${esc(b.word)}</b> <span class="small dim">${b.op}</span></div>
+    <p class="small" style="margin:6px 0 8px">${esc(b.does)}</p><dl class="kv">${row("Fight for you", `<b data-fight="${f.w}" style="color:${BCOL[f.w === "yes" ? "good" : f.w === "maybe" ? "warn" : "bad"]}">${f.w === "yes" ? "Yes" : f.w === "maybe" ? "Maybe" : "No"}</b>${f.w !== "no" && f.hi ? `, ${b.kind === "sworn" ? "" : "about "}${men} men` : ""}${f.why ? `<div class="tiny dim">${esc(f.why)}</div>` : ""}`)}${row("Never against", q.never.map(esc).join(", "))}${row("In the way", q.way.map(esc).join(" "))}${row("Brings you closer", q.near.map((t, i) => esc(i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(", "))}</dl>
+    ${q.war || q.oath ? `<p class="small muted" style="margin:8px 0 0">${esc([q.oath, q.war].filter(Boolean).join(" "))}</p>` : ""}${q.house || b.kind === "sworn" ? "" : swBtn(s, V.bond)}${back}`;
+}
 // v2.8.22: a short name for tight labels: "Ser Garran Holt" -> Garran, "the Pale Envoy" -> Envoy (was "the")
 const shortNm = n => { const w = String(n || "").split(" "); return /^the$/i.test(w[0]) && w.length > 1 ? w[w.length - 1] : BL.given(n); };
 const fold = (k, summary, body, cls = "") => `<details class="fold ${cls}" data-k="${k}" ${OPEN[k] ? "open" : ""}><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
@@ -1150,7 +1164,7 @@ function handle(a, d, el) {
     case "ltpromote": { const r = BL.promoteLt(s, +d.id, +d.i); if (r) toast(r); if (V.sheet === "lts") { V.ltSel = null; V.sheet = "capone"; } changed({ keep: true }); return; }
     case "ltmove": { const r = BL.moveLt(s, +d.f, +d.i, +d.id); if (r) toast(r); changed({ keep: true }); return; }
     case "cresagain": { const g = V.cres && V.cres.again, bk = V.cres && V.cres.back; V.cres = null; V.sheet = bk === "acts" ? "acts" : null; V.pick = null; if (g) handle(g.a, g.d, el); return; }
-    case "close": for (const [a, b] of [["swords", "swBack"], ["win", "winBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"], ["claimkin", "kinBack"], ["landfor", "landBack"], ["grant", "grantBack"], ["arrange", "arrBack"], ["claim", "claimBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
+    case "close": for (const [a, b] of [["bond", "bondBack"], ["swords", "swBack"], ["win", "winBack"], ["debt", "debtBack"], ["lore", "loreBack"], ["mind", "mindBack"], ["claimkin", "kinBack"], ["landfor", "landBack"], ["grant", "grantBack"], ["arrange", "arrBack"], ["claim", "claimBack"]]) if (V.sheet === a && V[b]) { V.sheet = V[b]; V[b] = null; if (a === "mind") V.mindT = null; rerender(); return; }   // v7.9.2: back to the lord you were winning over
       if (V.sheet === "arise") S.arise = []; if (V.sheet === "year" && V.yearBack) { V.yearBack = 0; V.sheet = "season"; rerender(); return; } if (V.sheet === "yard") { V.yShow = 0; V.yPick = null; } if (V.sheet === "mind") V.mindT = null; if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly && V.audList) { V.audOnly = null; V.audList = 0; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "trouble" && V.trT) { V.trT = null; rerender(); return; }
       if (V.sheet === "pick" && V.pick === "scheme" && V.audOnly) { V.audOnly = null; if (V.audBack) { V.sheet = V.audBack; V.audBack = null; rerender(); return; } } if (V.sheet === "gift" && V.giftBack) { V.sheet = V.giftBack; V.giftBack = null; rerender(); return; } if (V.sheet === "lay" && V.layBack) { V.sheet = V.layBack; V.layBack = null; rerender(); $("#sheet").scrollTop = V.layY || 0; return; } if (V.sheet === "look") { const b = V.lookBack; V.lookBack = V.lookSel = V.lookFor = null; if (b) { V.sheet = b; rerender(); return; } } if ((V.sheet === "sword" || V.sheet === "worn") && V.swordBack) { V.sheet = V.swordBack; V.swordBack = null; rerender(); return; } if (V.sheet === "blade" && V.bladeBack) { V.sheet = V.bladeBack; V.bladeBack = null; rerender(); return; } if (V.sheet === "mission" && V.misBack && (V.misHere || !(V.mis && V.mis.type))) { V.sheet = V.misBack; V.misBack = null; V.mis = {}; rerender(); return; } if (V.sheet === "legend" && V.legBack) { V.sheet = V.legBack; V.legBack = null; rerender(); if (V.legBackY != null) { $("#sheet").scrollTop = V.legBackY; V.legBackY = null; } return; } if (V.sheet === "pillar" && V.pilBack) { V.sheet = V.pilBack; V.pilBack = null; rerender(); if (V.pilBackY != null) { $("#sheet").scrollTop = V.pilBackY; V.pilBackY = null; } return; } if (V.sheet === "born") S.newborns = null; if (V.sheet === "cresult") { const bk = V.cres && !(V.cres.again && BL.slotsLeft(S) === 0) && V.cres.back; V.cres = null; if (bk) { V.sheet = bk; V.pick = null; rerender(); return; } } V.sheet = null; V.pick = null; rerender(); return;
@@ -1347,6 +1361,7 @@ function handle(a, d, el) {
     case "senddo": { const [kind, id] = V.send.target.split(":"); const msg = BL.sendCampaign(s, { lord: V.send.lord, with: (V.send.lords || []).slice(1), target: { kind, id }, orders: V.send.orders || "careful", co: V.send.co ? +V.send.co : null, cos: V.send.co ? [+V.send.co] : [], wall: V.send.wall ? +V.send.wall : null }); V.send.lords = null; V.send.target = null; V.sheet = null; SFX.horn(); toast(msg); changed(); return; }
     case "gift": deedRes("A gift", () => BL.gift(s, d.id)); SFX.coin(); changed({ keep: true }); return;
     case "renounce": if (!window.confirm || window.confirm("Renounce your oath? Your liege will not forgive it.")) { deedRes("Oath renounced", () => BL.renounce(s)); changed(); } return;
+    case "bond": V.bondBack = V.sheet || null; V.bond = d.k; V.sheet = "bond"; rerender(); $("#sheet").scrollTop = 0; return;   // v8.1.0
     case "between": V.betweenH = d.h; V.sheet = "between"; rerender(); return;   // v6.0.0
     case "quarrelopen": if (BL.quarrelOpen(s, d.h)) V.sheet = null; changed(); return;
     case "hostask": { const t = BL.hostAsk(s, d.h, d.k); V.sheet = null; BL.tell(s, "The host in the valley", t); changed(); return; }
@@ -1524,7 +1539,7 @@ function handle(a, d, el) {
     case "vet": { const t = BL.vetWall(s, +d.id, d.h); if (/^(Your spymaster|Old comrades|.* looked into)/.test(t) || / looked into /.test(t)) { V.vetRes = { title: d.h === "spy" ? "Your spymaster reports" : "What people say", text: t, id: +d.id }; V.vetBack = V.sheet; V.sheet = "vetres"; rerender(); } else toast(t); changed({ keep: true }); return; }   // v1.3.8: a proper pop-up
     case "swear": deedRes("Sworn", () => BL.swear(s, +d.id)); SFX.level(); V.sheet = null; changed({ keep: true }); return;
     case "wallgift": deedRes("A gift", () => BL.wallGift(s, +d.id)); SFX.coin(); changed({ keep: true }); return;
-    case "keeper": toast(BL.makeKeeper(s, +d.id)); changed({ keep: true }); return;
+    case "keeper": { const t = BL.nameKeeper(s, +d.id); if (t) V.sheet = null; else toast("They can't be named today."); changed({ keep: true }); return; }
     case "relask": V.relAsk = +d.id; rerender(); return;   // 16 Dec (Renzio): an in-game "are you sure", at the bottom of the page
     case "relno": V.relAsk = null; rerender(); return;
     case "wallrelease": V.relAsk = null; if (V.sheet === "pillar") V.sheet = null; deedRes("Released", () => BL.release(s, +d.id)); changed({ keep: true }); return;
@@ -1575,7 +1590,7 @@ function handle(a, d, el) {
     case "callbur": deedRes("Under their feet", () => BL.callBuried(s, d.id)); SFX.spell(); return;
     case "kingword": V.sheet = null; BL._.openEvent(s, "kw_hall"); SFX.spell(); changed(); return;
     case "coldrest": deedRes("Let go", () => BL.coldRest(s)); return;   // v8.0.0
-    case "coldover": deedRes("He kneels", () => BL.coldOver(s)); SFX.horn(); return;
+    case "coldover": deedRes(BL.coldOf(s) && BL.oathNow(s, BL.coldOf(s).z.id) ? BL.coldOf(s).z.sex === "f" ? "She kneels" : "He kneels" : "Under another banner", () => BL.coldOver(s)); SFX.horn(); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;
     case "debtopen": V.debtBack = d.id && V.sheet !== "debts" && V.sheet !== "debt" ? ["win", "keep"].includes(V.sheet) ? V.sheet : null : null; V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;
     case "debtask": V.debtBack = ["win", "keep"].includes(V.sheet) ? V.sheet : null; V.debtKey = d.k; V.debtId = null; V.sheet = "debt"; rerender(); $("#sheet").scrollTop = 0; return;

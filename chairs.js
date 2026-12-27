@@ -26,6 +26,7 @@ function fill(s, id, L, name) {
   if (A < 64 && z % 100 < 75) add("sib", Math.max(16, A - 1 - (z >>> 8) % 9), 1);
   if (A >= 37 && (z >>> 3) % 100 < 80) { const a = A - 21 - (z >>> 12) % Math.min(11, A - 36); add("child", a, 2); if (a > 18 && (z >>> 5) % 100 < 45) add("child", a - 1 - (z >>> 16) % 3, 3); }
 }
+B.folkFor = (s, id) => { const L = s.realm.hold[id].lord; if (!L) return; let nm = null; fill(s, id, L, () => nm || (nm = B.unlikeAll(s))); for (const p of L.folk || []) if (p.uid == null) B.uid(p); };   // v8.1.0: a friend's people, for when his lord wants one of them
 B.folkSeason = function (s) {
   if (!s || !s.realm || !s.realm.hold || s.title < 4 || s.dead) return; const here = new Set(seats(s).map(c => c.uid)); let nm = null; const name = () => nm || (nm = B.unlikeAll(s));
   for (const id of B.sworn(s)) { const L = s.realm.hold[id].lord; fill(s, id, L, name); if (!L.folk) continue;
