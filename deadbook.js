@@ -142,7 +142,7 @@ BL.dbSync = function (s) {
     for (let i = p.ci || 0; i < ch.length; i++) { const e = ch[i]; if (e && typeof e === "object" && e.t && e.t.includes(u.name)) { const t = `${e.d}: ${e.t}`; if (!p.deeds.includes(t)) p.deeds.push(t); } }
     p.ci = ch.length; if (p.deeds.length > 24) p.deeds = p.deeds.slice(-24);
   }
-  for (const p of B.pages) if (!p.end && !U.some(u => u.k === p.k)) p.end = { d: BL.date(s), t: "Gone from the Hollow." };
+  for (const p of B.pages) if (!p.end && !U.some(u => u.k === p.k)) p.end = { d: BL.date(s), t: BL.sleepers && BL.sleepers(s).some(w => w.name === p.name) ? "Lay down below, to wait for a stronger hand." : "Gone from the Hollow." };
   B.init = 1; if (B.pages.length > 80) B.pages = B.pages.filter(p => !p.end).concat(B.pages.filter(p => p.end).slice(-30));
   return B.pages;
 };

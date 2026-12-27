@@ -1547,7 +1547,7 @@ function finishBattle(s, b) {
     const ownMen = BL.men(s);
     const seen = b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, 0.4, 1.3) : 1;
     const g = Math.round((15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100)) * seen);
-    if (b.hollowHost) lines.push("Nothing living saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
+    if (b.hollowHost) lines.push("Nothing living saw."); else if (!survivors && !sumMen(b.you)) lines.push("Nobody living got away to say what they saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
     if (!b.hollowHost && s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
     const sel = b.summonSel || { skeleton: s.hollow.skeleton, ghoul: s.hollow.ghoul, deathknight: s.hollow.deathknight, creatures: s.hollow.creatures.map((c, i) => i) };
     // v1.5: skeletons took the blows and lose most; knights rarely fall; a Bound Blade at their head keeps more standing

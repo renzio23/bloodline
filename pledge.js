@@ -37,7 +37,7 @@ const last = (s, h) => { const P = (Z0(s).past || [])[0]; return !P ? null : P.c
 B.gcSees = function (s, h) { const w = W(s, h), n = B.belief(s, h), op = w.op, war = !!w.war, m = strength(s, h), will = war ? -3 : (op >= 60 ? 2 : op >= 30 ? 1 : op >= 0 ? 0 : op >= -25 ? -1 : -3) + (B.houseSworn(s, h) ? 1 : 0), weary = w.weary >= 5; return { belief: n, op, war, men: m, will, weary, believes: C.BELIEF[n], wants: war ? "at war with you" : will >= 2 ? "would do it for you" : will === 1 ? "likes you" : will === 0 ? "doesn't mind you" : will === -1 ? "doesn't trust you" : "wouldn't cross the road", has: m < 600 ? "next to nobody" : weary ? `${fmt(m)}, and tired` : fmt(m) }; };
 const n0 = (s, h) => headN(s, h);
 const together = s => (Z0(s).next || []).filter(p => p.st !== "no").length >= 2 && B.gcOpen(s) ? 1 : 0;
-const score = (s, h) => { const v = B.gcSees(s, h); return v.belief + v.will + together(s) + (last(s, h) === "came" ? 1 : 0); };
+const score = (s, h) => { const v = B.gcSees(s, h); return v.belief + v.will + (B.livingWord ? B.livingWord(s).n : 0) + together(s) + (last(s, h) === "came" ? 1 : 0); };
 // v7.0.0: is it near enough to stop you for? A promise can be for a tide twenty years off, and Home said "Something's coming" all that time. The North page keeps it
 B.gcNear = s => { const D = s.dark; return !!(D && B.gcOn(s) && (B.gloamActive(s) || D.risen || B.gcOpen(s) || s.gc && (s.gc.next || []).length && (D.at && s.turn >= D.at - 4 || s.gc.at != null && s.turn <= s.gc.at))); };
 B.gcOpen = s => Z0(s).to != null && s.turn <= Z0(s).to;

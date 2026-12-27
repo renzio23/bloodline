@@ -397,7 +397,7 @@ ACT.trouble = function (s, o) {
 };
 ACT.war = function (s, o) {
   const id = o.target; const r = s.realm.hold[id]; if (!r || r.liege === "you") return;
-  let txt = declareWar(s, r.liege, 1, { id });
+  let txt = declareWar(s, r.liege, 1, { id }); const did = o.tonight && o.tonight.length && BL.goTonight ? BL.goTonight(s, id, o.tonight) : null;   // v8.0.0: your dead went first (nightwork.js)
   const B = callBanners(s, !!o.pay, o.skip || null, r.liege), D = BL.defenders(s, id);
   if (B.lines.length) txt += " " + B.lines.join(" ");
   if (r.lord) r.lord.op = clamp(r.lord.op - 20, 0, 100);
@@ -411,6 +411,7 @@ ACT.war = function (s, o) {
     X.startBattle(s, { name: `The battle for ${hm(id)}`, place: placeOf(id), terrainOverride: HD(id).terrain, att: "you", enemy: e, enemyName: `${BL.lordName(s, id)}'s host`, allies: B.units, chain: "warfield", big: D.field >= 3000 ? 1 : 0, war: { kind: "field", id },
       intro: nm ? `You come out of the dark before ${hm(id)}. ${BL.lordName(s, id)} scrambles to form a line.` : `${BL.lordName(s, id)} rides out to meet you before ${hm(id)}.` });
     if (nm && s.pending && s.pending.type === "battle") { const b = s.pending; b.known = 1; b.scouted = 1; b.morale.them -= Math.round(15 * (BL.mPow ? BL.mPow(s, "necro", 3) : 1)); b.nightMarch = 1; }
+    if (did) BL.showTonight(s, did);
   } else { say(s, `${BL.lordName(s, id)} shut the gates and waits behind ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}.`); beginSiege(s, id, D.gar); }
 };
 function placeOf(id) { const map = { highgate: "highgate", ashford: "ashford", harrowgate: "harrowgate", redford: "redford", greywood: "greywood" }; return map[id] || ("h:" + id); }
