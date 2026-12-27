@@ -13,6 +13,8 @@ since: 2026-12-27T12:56Z
 
 
 ## Exact next task
+**8.2.0's final commit is `158591a` (gated; releasable on its own). On top of it, on `development`: 8.2.1 in three pieces, each its own commit: (1) Pillars who left can be won back, (2) Pillars swear for life, (3) great beasts and the named dead matter in battle. No full gate for 8.2.1 (Renzio): the tests it touches, the old saves, the battle comparison. After it: 8.3.0. The briefs are private.**
+
 **8.2.0 is built and waits for Renzio's "push it" (LARGE).** Nothing more to build. The brief is private: ask Renzio for it, don't write it down here. When he says it for this exact commit: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. What was built, in order:
 1. **The First: built** (`first.js`, `ui-hollow.js`, a door on the Night page). `s.first`, optional. Test: `node tests/first.js` (18).
 2. **They remember: built** (`remember.js`): ask a named servant about the rulers before; read from the Chronicle when asked, nothing stored. Test: `tests/remember.js` (9).
@@ -21,7 +23,7 @@ since: 2026-12-27T12:56Z
 5. **The chances at each rank: built for all four regions** (`openings.js` the rules, `openparts.js` the words; state `s.opn`; `tests/openings.js`). Each region: 2 troubles, 3 people, 2 overlords, and the King one of three sorts. The King's choice is written down in `s.opn.dl` (which way, what was said, who paid) for a later update, and what the overlord wants in `B.overlord(s)`.
 6. **One life you follow, and places worth finding: built** (`wanted.js`, state `s.want`; `places.js`, state `s.far`; `tests/wanted.js`, `tests/places.js`; the phone test for every new page is `tests/hollow.js`, `ONLY=` and `WIDTH=` run parts).
 - **Checked:** the full gate, once, with `talecheck` (result below); a new game in each region and later lives in each, played by taps at 390x844; numbers against 8.1.0 (HANDOFF.md). Not tested: a real iPhone, and nobody who didn't build it has played it.
-- **Gate:** running on this commit; the result is written here when it's read.
+- **GATE, done once on `4e5c148` with `talecheck`:** 52 phone tests, 8.1.0 to 8.2.0 online and offline, 102 rule tests, 480 lives, the 66 old saves, three parts of `talecheck`: all clean. `truthcheck` found two faults, both older than 8.2.0 (they're in 8.1.0 too): somebody who hired you long ago came back under a name somebody else had by then (`people.js`, `service.js`), and a child you'd kept for a debt had two numbers once grown, so they counted as two people (`kept.js`). Mended in the commit after this line was written ("v8.2.0: what the gate found"), with a check for each (`tests/names.js`, `tests/promises.js`), and rerun on it: `truthcheck` on the same 16 lives and the 66 saves (0 finds), all 102 rule tests, 32 lives, the 66 old saves. **That commit is the one to release.**
 - **The climb, measured on 8.1.0 before anything changed** (`node tools/firstsim.js 48 120`, 48 lives a region; median seasons): first named servant at age 21.75 kess, 22.25 winter, 21.75 sun, 22.25 dusk. Captain 12, 12, 12, 12. Warlord 21, 19, 21, 19. Lord 27, 26, 26, 27. High Lord 46, 52, 88, 84. 12 lives of 80 years: High Lord 33, 63, 149, 86; 43 keeps; 642 KB a save. It mustn't be slower at the end.
 
 **8.1.0 is live, with 8.0.0 in it.** Checked on the live site: all 163 root files match the commit; his king and two old saves (v3.2.9, v1.8.32) go from 7.12.1 to 8.1.0 with the compared facts the same; all three open offline. Level LARGE. The brief is private: ask Renzio, don't write it down here.

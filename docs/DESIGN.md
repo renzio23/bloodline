@@ -488,6 +488,10 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - **Big news gets its own page, once, when it happens** (`tidings.js`): people you're close to, land, crowns, wars, named blades. Several in a season share a page, the worst first. Everyday things stay in the news.
 - **A weapon says what it is and how good it is by its shape**, not only its colour.
 
+## Pillars for life, and beasts in battle (v8.2.1; Renzio, 27 Dec 2026)
+**Pillars.** Somebody who'd die for you doesn't leave over a mood. A Pillar swears for life (`court.js`, `depth.js`), and from then on no flaw, quarrel or low opinion makes them go. What used to be a threat to leave is now something they say. They can die, you can send them away, a zealot who already knew can keep their word, and somebody past sixty can ask to stop. Anybody who left can be won back, once you've something to say to them.
+**Beasts.** The odds used to count what came out of the Hollow only as men. Now (`beasts.js`, `C.BEASTS`): fear is of what came; a great beast breaks a part of one line, by its own way of doing it (looking, flying, ramming, coming up from below); the greatest of the named dead break a piece too. It counts for less against a bigger host, hardly at all against the Gloam, and it shows on the table, in the record and in the odds. It costs mana by size, everybody who lives has seen it, a hurt beast is out for a year, and a host that has heard of yours comes ready for it.
+
 ## The First, and a chance at every rank (v8.2.0; Renzio, 27 Dec 2026)
 - **Somebody dead with a name stands beside you from the start.** Not strong: company. There's one, he can't be lost, and he outlives you. Five more are kept close; the rest are an army.
 - **The dead remember only what's written.** Ask them about a ruler and they answer from the Chronicle, or say that they weren't there.

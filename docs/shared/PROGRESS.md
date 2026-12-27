@@ -23,6 +23,12 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 8.2.1 Pillars for life, and beasts in battle (built 27 Dec 2026, waiting for Renzio)
+- [x] A Pillar who left can be won back; saves where they'd left under the old rules are mended (`tests/oath.js`)
+- [x] Pillars swear for life; the flaws that made them leave now say something else (`tests/oath.js`)
+- [x] Great beasts and the named dead matter in a battle, and the odds shown count them (`tests/beasts.js`)
+- [ ] Released: only on Renzio's "push it"
+
 ## 8.2.0 The First, the Hollow, and a chance at every rank (built 27 Dec 2026, waiting for Renzio)
 - [x] The First: one servant with a name, early, never doubled, never lost (`tests/first.js`)
 - [x] They remember the rulers before you, only from what's written (`tests/remember.js`)
