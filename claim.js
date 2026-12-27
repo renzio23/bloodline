@@ -39,6 +39,7 @@ function place(s, h, p) {
   if (m) { e.of = p.rel.split("'s ")[0]; e.kw = kw; }
   e.id = nextId(s, h); F.push(e); return e;
 }
+const isDow = (D, e) => !!(D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name));
 const near = (a, b) => a != null && b != null && Math.abs(a - b) <= 1;
 /* one person, one record of each: whoever married in is on their own house's page, with the same number. Safe to run at any time */
 B.claimSync = function (s) {
@@ -52,7 +53,7 @@ B.claimSync = function (s) {
   for (const k of (D.kids || []).concat(D.sibs || [])) { const L = k.f && k.landed && s.realm.hold[k.landed] && s.realm.hold[k.landed].lord; if (L && L.kin && B.bareName(L.name).split(" ")[0] === B.bareName(k.name).split(" ")[0] && L.f !== k.f) L.f = k.f; }   // whose arms they fly (B.kidArms)
   const at = new Set(H.filter(x => !x.p.dead).map(x => x.p.uid));
   for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && !at.has(e.uid)) {
-    const dw = D.dowager && !D.dowager.dead && (D.dowager.f != null ? D.dowager.f === e.f : D.dowager.name === e.name);
+    const dw = isDow(D, e);
     if (dw) { if (e.die === 999) e.die = Math.max(age(s, e) + 2, 60 + hash(e.name + "|" + e.born) % 25); } else { e.dead = 1; hist(s, h, `${e.name} died, far from home.`); } }
 };
 
@@ -263,7 +264,7 @@ const _ld = B.load; B.load = function () { const s = _ld.apply(this, arguments);
 const _rs = B.realmSeason; B.realmSeason = function (s) { if (!s.dead) B.claimSync(s); const r = _rs.apply(this, arguments); if (!s.dead) { B.claimSync(s); B.claimSeason(s); } return r; };
 B.claimSeason = function (s) {
   if (!s.realm || !s.hero) return; const D = s.dyn || {};
-  for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && e.die !== 999 && s.season === 2 && age(s, e) >= e.die && chance(s, 0.5)) {
+  for (const h in C.HOUSES) for (const e of fam(s, h)) if (e.ours && e.role === "away" && !e.dead && e.die !== 999 && isDow(D, e) && s.season === 2 && age(s, e) >= e.die && chance(s, 0.5)) {
     e.dead = 1; if (D.dowager && D.dowager.name === e.name) D.dowager.dead = 1; const q = e.f && B.famOf(s, e.f); if (q && q.d == null) { q.d = s.turn; q.end = { how: "Old age", age: age(s, e) }; } hist(s, h, `${e.name} died, far from home.`);
     say(s, `${e.name}, your ${e.sex === "f" ? "mother" : "father"}, died in ${his(e)} sleep, aged ${age(s, e)}.`); chron(s, `${e.name}, who married into the house from House ${HN(h)}, died at ${age(s, e)}.`, true); }
 };
