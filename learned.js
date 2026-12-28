@@ -41,7 +41,7 @@ K.at = (s, b, k) => b.kF != null ? b.kF : (b.kw && b.kw[k]) || 0; K.force = (b, 
 K.worst = (s, b, L) => L.reduce((a, k) => Math.max(a, K.at(s, b, k)), 0);
 const alone = (s, b) => { const w = b.war || {}, id = w.id, r = id && s.realm && s.realm.hold[id]; return !!(r && r.lord && !C.HOLDINGS[id].seat && men(b.them) < 0.2 * Math.max(1, B.houseStrength(s, r.liege))); };
 const _obs = B.onBattleStart; B.onBattleStart = function (s, b) { const r = _obs ? _obs.apply(this, arguments) : undefined; if (!b || !s.origin || !people(b)) return r; const h = K.house(s, b), V = {}; if (h) { b.kh = h; const z = Z(s), hp = z.hp, id = b.war && b.war.id, solo = alone(s, b) && !(hp && hp.to === id && hp.st === "in"); for (const k of K.kinds(s)) { const v = Math.min(solo ? 1 : 2, K.state(s, h, k)); if (v) V[k] = v; } const x = peek(s, h); if (x && x.f && V.sk === 1) b.kf = x.f; } else if (open(s) && heard(s) && /host|knights|lev/.test(b.ekind || "")) V.sk = 1;
-  if (Object.keys(V).length) b.kw = V; if (b.kf) b.log.push(C.CURES[b.kf].front); return r; };
+  if (Object.keys(V).length) b.kw = V; const aw = h ? K.afraidOf(s, h) : 0; if (aw && V.sk !== 2) b.morale.them -= 4 * aw; if (b.kf) b.log.push(C.CURES[b.kf].front); return r; };
 
 /* ---------- what you're told ---------- */
 // can anybody of yours say? Scouts on the day, a spymaster, somebody placed in their hall, or a book of theirs you've read
@@ -59,6 +59,8 @@ K.saw = function (s, h, L, n) { if (!h || !L.length || n < 1 || !s.realm) return
   if (r.f && L.includes("sk") && chance(s, 0.4)) { const f = r.f; delete r.f; delete r.ft; r.nf = f; say(s, `${cap(HN(h))} has stopped buying ${C.CURES[f].n}. According to the men who got home, ${C.CURES[f].over}.`); } };
 const hear = (s, h, L) => { if (!L.length) return 0; const r = H(s, h); let n = 0; for (const k of L) if (!r.k[k]) { r.k[k] = [0, s.turn]; n++; } return n; };
 K.tell = hear;
+// how frightened they are of you, for two years or so: one man's story does more than a thousand
+K.awe = (s, h, n) => { const r = H(s, h), a = r.a && r.a[1] > s.turn - 8 ? r.a[0] : 0; r.a = [Math.min(3, Math.max(a, n)), s.turn]; }; K.afraidOf = (s, h) => { const r = peek(s, h); return r && r.a && r.a[1] > s.turn - 8 ? r.a[0] : 0; };
 // a false cure: it costs them real money, and while they're paying for it they aren't paying for anything that works
 K.cure = (s, h, f) => { const r = H(s, h); r.f = f || pick(s, Object.keys(C.CURES).filter(x => x !== r.nf)); r.ft = s.turn; delete r.e; return r.f; };
 
@@ -105,7 +107,7 @@ const _mc = B.missionShown; B.missionShown = (s, type) => C.MISSIONS[type] && C.
 
 /* ================= a small lord, when the dead are coming to him ================= */
 // who's in front of you, and what he'd do about it: open the gate, run, send for his lord, or stand. Asked once, when you march
-const fear = (s, id) => { const L = s.realm.hold[id].lord, T = L.traits || [], r = Math.max(1, B.defenders(s, id).field), k = clamp(Math.log((B.yourStrength(s) + 2 * B.hollowPower(s)) / r) / 2.2, 0, 1.2); return clamp(0.35 + 0.4 * k + (T.includes("coward") ? 0.35 : 0) - (T.includes("brave") || T.includes("glory") ? 0.35 : 0) - (T.includes("proud") ? 0.15 : 0) - (T.includes("loyal") ? 0.1 : 0) - (T.includes("pious") ? 0.05 : 0), 0.05, 0.95); };
+const fear = (s, id) => { const L = s.realm.hold[id].lord, T = L.traits || [], r = Math.max(1, B.defenders(s, id).field), k = clamp(Math.log((B.yourStrength(s) + 2 * B.hollowPower(s)) / r) / 2.2, 0, 1.2); return clamp(0.35 + 0.4 * k + 0.07 * K.afraidOf(s, s.realm.hold[id].liege) + (T.includes("coward") ? 0.35 : 0) - (T.includes("brave") || T.includes("glory") ? 0.35 : 0) - (T.includes("proud") ? 0.15 : 0) - (T.includes("loyal") ? 0.1 : 0) - (T.includes("pious") ? 0.05 : 0), 0.05, 0.95); };
 K.afraid = (s, id) => { const r = s.realm && s.realm.hold[id]; return !!(s.origin && r && r.lord && !C.HOLDINGS[id].seat && C.HOUSES[r.liege] && !r.fled && K.state(s, r.liege, "sk") >= 1 && B.hollowCount(s) >= 25 && !(s.kw && s.kw.hp && s.kw.hp.to === id)); };
 K.small = fear;
 const _war = X.ACT.war; X.ACT.war = function (s, o) { const id = o && o.target; if (!id || !K.afraid(s, id)) return _war.apply(this, arguments); const h = s.realm.hold[id].liege, L = s.realm.hold[id].lord, p = fear(s, id), T = L.traits || [];

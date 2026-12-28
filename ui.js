@@ -609,7 +609,7 @@ function meterTiers(s, tier, cut) {   // cut (v7.0.0): Home leaves suspicion to 
   const c = [], chip = (k, v, cls) => `<span class="tchip"><span class="tiny dim">${k}</span> <span class="pill ${cls}">${esc(v)}</span></span>`;
   if (s.title >= 4 && BL.pop(s) && (!low || s.pop.fav < 40)) c.push(chip("People", cap1(BL.favourTier(s.pop.fav)), s.pop.fav < 22 ? "bad" : s.pop.fav < 40 ? "warn" : s.pop.fav >= 62 ? "good" : ""));
   if (s.title >= 1 && BL.pop(s) && BL.men(s) && (!low || s.pop.bond <= -25)) c.push(chip("Men", cap1(BL.bondTier(s.pop.bond)), s.pop.bond <= -25 ? "hollow" : s.pop.bond >= 25 ? "good" : ""));
-  if (s.origin && (s.suspicion >= 20 || s.crown && s.crown.revealed || !low)) c.push(s.crown && s.crown.revealed ? chip("Suspicion", "Revealed: the Church wants you dead", "bad") : chip("Suspicion", cut === 1 && c.length > 1 ? `${Math.round(s.suspicion)}%` : `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
+  if (s.origin && (s.suspicion >= 20 || s.crown && s.crown.revealed || !low)) c.push(s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill hollow">${esc(BL.seenAs(s).t)}</span></span>` : chip("Suspicion", cut === 1 && c.length > 1 ? `${Math.round(s.suspicion)}%` : `${tier.name} ${Math.round(s.suspicion)}%`, s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""));
   return c.join("");
 }
 /* v1.5.1 (Renzio): a short season ledger on top of the report: gold, food, men (and the barracks), renown, the dead */
@@ -1657,7 +1657,8 @@ function handle(a, d, el) {
     case "namesword": { const el = document.getElementById("swordname"), t = BL.nameSword(s, d.n || (el ? el.value : ""), V.sheet === "sword" ? V.swordRef : undefined); toast(t); if ((V.sheet === "sword" || BL.heroSword(s)) && !/^There's a /.test(t)) V.swordN = null; changed({ keep: true }); return; }
     case "renameblade": { const el = document.getElementById("rebladename"); toast(BL.renameBlade(s, d.b, el ? el.value : "")); V.reblade = null; changed({ keep: true }); return; }
     case "giveblade": if (V.sheet === "blade" || !window.confirm || window.confirm(`Give ${C.BLADES[d.b].name} away?`)) { toast(BL.giveBlade(s, d.b, +d.co)); changed({ keep: true }); } return;
-    case "reveal": if (!window.confirm || window.confirm("Reveal yourself to the realm? This can never be undone.")) { const t = BL.reveal(s, "choice"); s.report = [t]; s.repDate = "The reveal"; SFX.spell(); buzz(30, 2); V.tab = "home"; changed(); } return;
+    case "walk": BL.setWalk(s, d.v); changed({ keep: true }); return;   // v9.0.0: who gets home when they run
+    case "tellone": { if (V.tellAsk !== d.id) { V.tellAsk = d.id; rerender(true); return; } V.tellAsk = null; if (d.id === "all") { BL.askUnveil(s); V.sheet = null; SFX.spell(); changed(); return; } if (d.id === "army") { BL.tellArmy(s); V.sheet = null; changed(); return; } const t = d.id === "guard" ? BL.tellGuard(s) : BL.tellOne(s, d.id); if (t && BL.tell) BL.tell(s, d.id === "guard" ? "The guardroom" : "You've told them", t); V.sheet = null; changed(); return; }
     case "capset": toast(BL.replaceCaptain(s, V.capCo, d.k)); V.sheet = null; changed(); return;
     case "housedone": BL.houseDone(s, (V.house.name || V.houseDefault || "Ashborne").trim(), (V.house.words || C.WORDS_SUGGEST[0]).trim(), Object.assign({}, V.banner)); V.banner = null; SFX.level(); changed(); return;
     // banner editor

@@ -37,7 +37,7 @@ function tabHero(s) {
     ${raw > h.lore ? `<p class="small" style="color:var(--warn);margin:8px 0 0">Your lore only allows ${R[h.lore]}.</p>${BL.actions(s).some(a => a.id === "seek" && a.ok) ? `<button class="btn" data-a="act" data-id="seek"><b>Seek lore</b><span>What's holding the next rank back.</span></button>` : ""}` : ""}
     <p class="small muted" style="margin:8px 0 0">Hollow ${fmt(BL.hollowUsed(s))} / ${fmt(BL.dominion(s))} · Mana ${Math.round(h.mana)} / ${BL.maxMana(s)}</p>
     ${fold("spells", "Spells", C.NECRO.slice(0, Math.max(0, nr) + 1).map(n => `<p class="small" style="margin:4px 0"><b>${n.rank}</b> ${n.spells.map(esc).join(". ")}.</p>`).join("") + `<p class="tiny dim" style="margin:6px 0 0">${nr > 0 ? `Your dead fight ${nr * 4}% harder and cost ${nr * 5}% less to call. ` : ""}Every rank above a spell's own makes it stronger and cheaper. Lore caps your rank. Seek lore, read inscriptions in delves, and listen to your companion.</p>`)}</div>` : ""}
-  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${buriedBlades(s)}${smithCard(s)}${forgeCard(s)}${s.origin && BL.canReveal(s) && s.title >= 3 ? `<div class="card" style="border-color:#4b4285"><h2>The reveal ${ibtn("i-reveal")}</h2>${itxt("i-reveal", "Suspicion ends for good and your dead can fight in the open, but the Church calls a holy war, some houses join it, others kneel out of fear, and your own lords and men will waver. After that, using the dead where people can see costs infamy and favour, and houses may join against you.")}<p class="small muted" style="margin:0 0 6px">Stop hiding. You can never take it back.</p><button class="btn hollow" data-a="reveal"><b>Reveal yourself to the realm</b></button></div>` : s.crown && s.crown.revealed ? `<div class="card" style="border-color:#4b4285"><h2>Revealed</h2><p class="small muted" style="margin:0">The realm knows what you are. There's nothing left to suspect. Every time they see your dead at work, it costs infamy and the people's favour.</p></div>` : ""}`;
+  ${mindCard(s)}${fireCard(s)}${lichCard(s)}${heroBlades(s)}${buriedBlades(s)}${smithCard(s)}${forgeCard(s)}${knowsCard(s)}`;
   const P3 = `<div class="card"><h2>War <span class="pill">Generalship ${BL.genLevel(s)}</span></h2>
     ${(() => {   // v2.7.4 (UI redesign, interface rule 4): the tactics you know first; past six, the rest fold behind "N more"
       const row = t => fold("tac-" + t, `<b>${esc(C.TACTICS[t].name)}</b> ${tacState(t)}`, `<p class="small" style="margin:0">${esc(C.TACTICS[t].desc)}</p>${C.TACTICS[t].inspo ? `<p class="tiny dim" style="margin:4px 0 0">From ${esc(C.TACTICS[t].inspo)}.${C.TACTICS[t].needs ? ` Needs: ${esc(C.TACTICS[t].needs)}` : ""}</p>` : ""}`, "row-fold");
@@ -46,4 +46,21 @@ function tabHero(s) {
     })()}
     ${s.books.length ? fold("warbooks", `<span class="small">Your war books <span class="pill">${s.books.length}</span></span>`, `<p class="small muted" style="margin:0">${s.books.map(b => esc(C.BOOKS[b].name)).join("; ")}</p>`) : ""}</div>`;
   return sections(s, "hero", [["you", "You", P1 + P1w], ["arts", "Arts", P2], ["war", "War", P3]]);
+}
+
+/* v9.0.0 (Renzio): the four circles of who knows, in place of the old Reveal button: the people you've told, your army, whoever listens to rumours, everybody. */
+function knowsCard(s) {
+  if (!s.origin || !BL.circles || s.title < 1 && !BL.circles(s).told.length) return ""; const c = BL.circles(s), row = (n, v) => `<dt>${n}</dt><dd>${v}</dd>`, names = c.told.slice(0, 3).map(x => esc(BL.given(x.n))).join(", ") + (c.told.length > 3 ? ` and ${c.told.length - 3} more` : "");
+  return `<div class="card" style="border-color:#4b4285" data-knows="1"><h2>Who knows</h2><dl class="kv">${row("You told", c.told.length ? names : "Nobody")}${row("Your army", esc(c.armyT))}${c.open ? "" : row("Rumour", `${esc(BL.suspicionTier(s).name)} ${Math.round(c.sus)}%`)}${row("Everybody", c.open ? esc(c.as.t) + "." : "No")}</dl>
+  ${c.open ? "" : `<button class="btn hollow" data-a="sheet" data-s="knows"><b>Tell somebody</b></button>`}</div>`;
+}
+function sheetKnows(s) {
+  const c = BL.circles(s), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`, L = BL.tellable(s), armed = V.tellAsk, btn = (id, name, sub, warn, cls) => `<button class="btn ${cls || ""}${armed === id ? " primary" : ""}" data-a="tellone" data-id="${esc(id)}"><b>${armed === id ? `Yes: ${esc(name.replace(/^Tell /, "tell "))}` : esc(name)}</b><span${warn ? ' style="color:var(--warn)"' : ""}>${esc(sub)}</span></button>`;
+  const told = c.told.length ? fold("knows-told", `<b>They know</b> <span class="pill">${c.told.length}</span>`, `<p class="small" style="margin:0">${c.told.map(x => `${esc(x.n)}, ${esc(x.w)}`).join("<br>")}</p>`) : "";
+  const ppl = L.slice().sort((a, b) => b.read.ok - a.read.ok || (b.p.bond || 0) - (a.p.bond || 0)), rows = ppl.map(x => btn(x.ref, `Tell ${x.p.name}`, `${cap1(x.post)}. ${x.read.t}`, !x.read.ok));
+  const g = BL.canTellGuard(s) && BL.guardRead(s);
+  return `<h2>Who knows</h2>${c.open ? `<p class="small muted">${esc(c.as.t)}. There's nobody left to tell.</p>` : ""}${told}
+  ${g ? btn("guard", "Tell the household guard", g.t, !g.ok) : ""}${BL.canTellArmy(s) ? btn("army", "Tell the whole army", "You'll have to stand up and say it. After that it's an open secret, and people talk on leave (suspicion +2 a year, or more).") : ""}
+  ${rows.slice(0, 5).join("")}${rows.length > 5 ? fold("knows-more", `${rows.length - 5} more`, rows.slice(5).join(""), "row-fold") : ""}
+  ${BL.canReveal(s) && s.title >= 1 ? btn("all", "Let everybody see", "Once, for the whole family. It can't be taken back.", 0, "hollow") : ""}${close}`;
 }

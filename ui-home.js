@@ -89,7 +89,7 @@ function nightHome(s) {
   const AG = BL.agenda ? BL.agenda(s) : { you: [] }, ng = AG.you.filter(x => NIGHT_IDS.has(x.id));
   const tier = BL.suspicionTier(s);
   let h = `<div class="nighthead"><p class="nt">${esc(BL.date(s))} · Night</p><p class="nl">${esc(nightLine(s))}</p>
-    <div class="tierrow solo">${s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill bad">Revealed: the Church wants you dead</span></span>` : `<span class="tchip"><span class="tiny dim">Suspicion</span> <span class="pill ${s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""}">${esc(tier.name)} ${Math.round(s.suspicion)}%</span></span>`}${left ? `<span class="tchip"><span class="tiny dim">Actions</span> <span class="pill">${left} left</span></span>` : ""}</div></div>`;
+    <div class="tierrow solo">${s.crown && s.crown.revealed ? `<span class="tchip"><span class="pill hollow">${esc(BL.seenAs(s).t)}</span></span>` : `<span class="tchip"><span class="tiny dim">Suspicion</span> <span class="pill ${s.suspicion >= 60 ? "bad" : s.suspicion >= 40 ? "warn" : ""}">${esc(tier.name)} ${Math.round(s.suspicion)}%</span></span>`}${left ? `<span class="tchip"><span class="tiny dim">Actions</span> <span class="pill">${left} left</span></span>` : ""}</div></div>`;
   if (ng.length && SET.sugg && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
   h += hollowDoor(s);   // v8.2.0
   h += nightLog(s);   // v2.8.18

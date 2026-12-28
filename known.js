@@ -1,6 +1,6 @@
 /* v8.0.0: once everybody knows. Suspicion stops at the reveal, so from then on the price is paid in what the game already counts: infamy, the people's favour,
    what the lords think, and wars. There's no new meter.
-   1. In the open: every power the living see costs a little of each. Lords come quicker when they're called, because they're frightened.
+   1. In the open: lords come quicker when they're called, because they're frightened. (v9.0.0: using the dead where people can see costs nothing by itself.)
    2. The law on the dead in your lands (C.LAWS.dead, only once it's known): kept out of sight, only those who said yes, or everybody who dies. People leave; how many is your law's doing.
    3. The houses find each other: one of them leads, by name, for a reason that's true in this life, and only when together they've some hope of it.
    4. Old soldiers offer you their bones, if you'll look after whoever they leave. Captains learn to march beside the dead, or won't.
@@ -13,9 +13,8 @@ const list = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and 
 const count = s => (s.hollow.skeleton || 0) + (s.hollow.ghoul || 0) + (s.hollow.deathknight || 0);
 
 /* ================= 1. in the open ================= */
-// n: 1 for something seen, 2 for something they'll tell their children. Returns what it cost, to be shown where it happened
-B.openly = function (s, n) { if (!open(s)) return ""; const k = s.realm && law(s) === "hidden" ? n + 1 : n; s.infamy += n; fav(s, -k); if (s.realm) for (const id of B.sworn(s)) { const L = hold(s, id).lord; if (pious(L)) L.op = clamp(L.op - 2 * n, 0, 100); } return `Everybody saw. Infamy +${n}, your people's favour −${k}.`; };
-B.openBattle = function (s, b) { if (!open(s) || b.gloam || b.soulless || b.hollowHost) return; const n = b.aro || b.wraiths ? 2 : b.summoned ? 1 : 0; if (n) say(s, `${n > 1 ? "What you did at" : "Your dead stood in the line at"} ${C.PLACES[b.place] ? C.PLACES[b.place].name : "the field"}. ${B.openly(s, n)}`); capBattle(s, b); };
+// v9.0.0: being seen costs nothing by itself any more. What you do with them is what people hold against you (seen.js: B.deed)
+B.openBattle = function (s, b) { if (b.gloam && !b.summoned || b.hollowHost) return; capBattle(s, b); };
 // a frightened lord doesn't keep you waiting. A pious one would rather
 B.dread = (s, L) => !open(s) || !L || pious(L) ? 0 : (L.traits || []).includes("coward") ? 18 : (L.traits || []).includes("proud") ? 6 : 10;
 
@@ -96,10 +95,11 @@ ev({ id: "kn_bones", valid: s => on(s) && !!oldCo(s) && law(s) !== "hidden" && !
     { t: "Not from them", hint: "Nothing changes.", go: s2 => { Z(s2).bones = { n: 0, co: c.name, at: s2.turn }; return "\"Fair enough,\" says the front one. He leaves the paper, though, in case."; } }]; } });
 const readyTo = c => (c.traits || []).includes("veteran") || (c.traits || []).includes("steady") || (c.traits || []).includes("loyal") && (c.bond || 0) >= 60;
 B.besideDead = c => c && c.wd && c.wd.k || 0;
-B.besideText = (s, c) => s && !open(s) || !c ? "" : { 1: "Marches beside your dead (+6%).", "-1": "Won't march beside your dead (−12% when they're called).", "-2": "Marches beside your dead because you told them to." }[B.besideDead(c)] || "";
+B.besideText = (s, c) => s && !knowsIt(s) || !c ? "" : { 1: "Marches beside your dead (+6%).", "-1": "Won't march beside your dead (−12% when they're called).", "-2": "Marches beside your dead because you told them to." }[B.besideDead(c)] || "";
 const _ol = B.officerLines; if (_ol) B.officerLines = function (k) { const L = _ol.apply(this, arguments) || [], t = B.besideText(null, k); return t ? L.concat(t) : L; };
-const _lm = B.lineMult; B.lineMult = function (s, b, u) { const v = _lm.apply(this, arguments); if (!open(s) || !(b.summoned || b.aro)) return v; const c = s.companies.find(x => x.id === u.co), k = B.besideDead(c && c.captain); return v * (k === 1 ? 1.06 : k === -1 ? 0.88 : 1); };
-function capBattle(s, b) { if (!on(s) || !(b.summoned || b.aro)) return; for (const u of b.you.units) { const c = s.companies.find(x => x.id === u.co), k = c && c.captain; if (!k) continue; const w = k.wd = k.wd || { n: 0 }; w.n++; if (w.k) continue; if (B.zealot(k)) w.k = -1; else if (w.n >= (readyTo(k) ? 1 : 3)) { w.k = 1; say(s, `${k.name} has stopped looking round at your dead. ${cap(pro(k).he)} gives them orders now, like anybody.`); } else if (w.n === 1 && !Z(s).capAsk) { s.kn.capAsk = k.id; } } }
+const knowsIt = s => open(s) || !!(B.armyKnows && B.armyKnows(s));   // v9.0.0: your own men can know when nobody else does
+const _lm = B.lineMult; B.lineMult = function (s, b, u) { const v = _lm.apply(this, arguments); if (!knowsIt(s) || !(b.summoned || b.aro)) return v; const c = s.companies.find(x => x.id === u.co), k = B.besideDead(c && c.captain); return v * (k === 1 ? 1.06 : k === -1 ? 0.88 : 1); };
+function capBattle(s, b) { if (!knowsIt(s) || s.dead || !(b.summoned || b.aro)) return; for (const u of b.you.units) { const c = s.companies.find(x => x.id === u.co), k = c && c.captain; if (!k) continue; const w = k.wd = k.wd || { n: 0 }; w.n++; if (w.k) continue; if (B.zealot(k)) w.k = -1; else if (w.n >= (readyTo(k) ? 1 : 3)) { w.k = 1; say(s, `${k.name} has stopped looking round at your dead. ${cap(pro(k).he)} gives them orders now, like anybody.`); } else if (on(s) && w.n === 1 && !Z(s).capAsk) { s.kn.capAsk = k.id; } } }
 const asker = s => { const id = peek(s).capAsk, c = id && s.companies.find(x => x.captain && x.captain.id === id); return c && !B.besideDead(c.captain) ? c : null; };
 ev({ id: "kn_cap", valid: s => on(s) && !!asker(s), title: s => `${first(asker(s).captain.name)}'s left wing`,
   text: s => { const c = asker(s), k = c.captain, P = pro(k); return `${k.name} doesn't sit down. "They were on our left," ${P.he} says. "Yesterday. Whatever it was. I'd a man next to one of them who said it was humming."\n\n${cap(P.he)} looks at the wall. "They don't mind being hit. The lads saw that. They want to know what they're for, then, if there's ones who don't mind." There's a pause. "I didn't know what to tell them."`; },

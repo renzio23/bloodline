@@ -141,7 +141,7 @@ function summonPanel(s, where) {
 /* v9.0.0 (Renzio): a fight fits on one screen. Whatever has a price, in mana or in momentum, is a short button with its name and what it costs: the first tap
    says what it does and who'll see, the second does it. Everything else is one tap. Each keeps its own place for the whole fight, and one that's used or
    can't be used yet stays there, grey, so nothing jumps under your thumb */
-const PWN = { firestorm: ["Fire", "fire"], burninghost: ["Burning host", "fire"], wraiths: ["Wraith Host"], arise: ["Arise"], summon: ["Summon"], laststand: [""], spell: ["Grave Touch"], fire: ["Kindle", "fire"] }, priced = id => !!PWN[id] || /^t_/.test(id);
+const PWN = { firestorm: ["Fire", "fire"], burninghost: ["Burning host", "fire"], wraiths: ["Wraith Host"], arise: ["Arise"], unveil: ["Let them see"], summon: ["Summon"], laststand: [""], spell: ["Grave Touch"], fire: ["Kindle", "fire"] }, priced = id => !!PWN[id] || /^t_/.test(id);
 const pwOn = s => s.pending && V.pwAt === s.pending ? V.pw : null;
 const pwBtn = (s, a, m) => { const n = PWN[m.id] && PWN[m.id][0] || m.name.replace(/ · \d+◆$/, "").replace(/^Ask (.*) to come$/, "$1"), mo = (m.name.match(/(\d+)◆$/) || [])[1], mana = (m.desc.match(/(\d+) mana/) || [])[1], price = m.price || (mo ? "◆".repeat(+mo) : mana ? `${mana} mana` : m.id === "summon" ? `${fmt(BL.hollowCount(s))} dead` : "Once"), on = pwOn(s) === m.id;
   return `<button class="btn pw ${m.tech ? "tech" : PWN[m.id] && PWN[m.id][1] || "hollow"}${on ? " on" : ""}" data-a="${a}" ${a === "move" ? "data-m" : "data-id"}="${m.id}" ${m.ok ? "" : "disabled"} aria-expanded="${on}" aria-label="${esc(`${m.name}. ${m.desc}`)}"><b>${esc(n)}</b><span>${esc(price)}</span></button>`; };
@@ -198,7 +198,7 @@ function pBattle(s, b) {
     const opts = BL.tacticOptions(s);
     h += field(s, b) + armies + `<div class="card"><h2>The plan</h2>${(() => { const tb = o => `<button class="btn ${b.tYou === o.id ? "primary" : ""}" data-a="btac" data-id="${o.id}" ${o.ok ? "" : "disabled"}><b>${esc(o.name)}${o.mastered ? ' <span class="pill good">Mastered</span>' : ""}</b>${(t => t ? `<span>${t}</span>` : "")(`${esc(o.ok ? (b.known ? matchHint(o.id, b.tThem) : b.tYou === o.id ? C.TACTICS[o.id].desc : "") : o.why)}${o.ok && !b.known ? riskHint(s, b, o.id) : ""}`)}</button>`, ok = opts.filter(o => o.ok), no = opts.filter(o => !o.ok);
       return ok.map(tb).join("") + (no.length ? fold("btac-no", `<span class="small dim">${no.length} you can't use here</span>`, no.map(tb).join(""), "row-fold") : ""); })()}</div>
-    ${lineCard(s, b)}<div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
+    ${knowRow(s, b)}${lineCard(s, b)}<div class="log">${b.log.slice(-3).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div>
     <div class="row"><button class="btn" data-a="bscout" ${b.scouted ? "disabled" : ""}><b>Send scouts</b><span>${b.scouted ? (b.known ? "Their plan is known." : "Nothing learned.") : "Their formation, their numbers"}</span></button><button class="btn" data-a="bwithdraw"><b>Refuse the fight</b><span>Costs renown.</span></button></div>
     <button class="btn primary center stay" data-a="bbegin"><b>Sound the advance</b></button>`;
   } else if (b.phase === "done") {
@@ -214,7 +214,7 @@ function pBattle(s, b) {
 // v5.3.1: who has the van, who waits. Naming nobody is the battle as it always was.
 /* v9.0.0 (Renzio): the battle on one screen, nothing to scroll. The two armies, the field with all the room that's left, how it's going, your health and
    mana, what just happened, then the orders and the powers under your thumb. Tap an army for who's in it, More for everything that's been said */
-const ORDER_AT = { advance: 0, commit: 0, pursue_feint: 0, press: 0, hold: 1, reserve: 1, hold_line: 1, pursue: 1, loose: 2, feign: 2, duel: 3, withdraw: 3 }, PW_AT = ["firestorm", "burninghost", "wraiths", "arise", "summon", "laststand"];
+const ORDER_AT = { advance: 0, commit: 0, pursue_feint: 0, press: 0, hold: 1, reserve: 1, hold_line: 1, pursue: 1, loose: 2, feign: 2, duel: 3, withdraw: 3 }, PW_AT = ["firestorm", "burninghost", "wraiths", "arise", "summon", "unveil", "laststand"];
 function battlePowers(s, b, L) {
   const out = L.filter(m => priced(m.id)), has = id => out.some(m => m.id === id), put = (id, name, price, desc) => { if (!has(id)) out.push({ id, name, price, desc: desc || price, ok: false }); };
   if (!b.led && BL.fireRank && BL.fireRank(s) >= 1 && !has("firestorm") && !has("burninghost")) put(BL.fireRank(s) >= 4 ? "burninghost" : "firestorm", "Fire", "Used");
@@ -223,10 +223,10 @@ function battlePowers(s, b, L) {
   if (b.summoned) put("summon", "Summon", "They're here"); if (b.eld) put("laststand", b.eld.n.split(" ")[0], "Here");
   return out.sort((x, y) => PW_AT.indexOf(x.id) - PW_AT.indexOf(y.id));
 }
-const armyBox = (s, b, k) => { const known = b.known || b.round > 1 || b.phase === "done", tac = k === "you" ? C.TACTICS[b.tYou].name : known ? C.TACTICS[b.tThem].name : "not known"; return overBox(k === "you" ? "Yours" : "Theirs", `<div class="armies one"><div class="side"><div class="barrow"><span>Morale</span><b>${Math.max(0, Math.round(b.morale[k]))}</b></div><div class="barrow"><span>Formation</span><b>${esc(tac)}</b></div>${k === "them" ? `<div class="barrow"><span>Generalship</span><b>${b.them.gen}</b></div>` : ""}<div class="who">${sideList(b[k].units, k === "them" && !b.known && b.phase === "setup")}</div>${k === "you" ? `<div style="margin-top:6px">${esc(s.hero.name)} (worth ~${fmt(BL.heroWorth(s))} men)</div>${b.summoned ? `<div style="color:#cfc4ff">The Hollow: ${fmt(BL.hollowCount(s))} dead</div>` : ""}` : ""}</div></div>`); };
+const armyBox = (s, b, k) => { const known = b.known || b.round > 1 || b.phase === "done", tac = k === "you" ? C.TACTICS[b.tYou].name : known ? C.TACTICS[b.tThem].name : "not known"; return overBox(k === "you" ? "Yours" : "Theirs", `<div class="armies one"><div class="side"><div class="barrow"><span>Morale</span><b>${Math.max(0, Math.round(b.morale[k]))}</b></div><div class="barrow"><span>Formation</span><b>${esc(tac)}</b></div>${k === "them" ? `<div class="barrow"><span>Generalship</span><b>${b.them.gen}</b></div>` : ""}<div class="who">${sideList(b[k].units, k === "them" && !b.known && b.phase === "setup")}</div>${k === "them" && s.origin && !b.led && (s.orders.walk || BL.hollowCount(s) > 0) ? `<label class="lab">If they run, and they've seen your dead, who gets home?</label>${walkSeg(s)}` : ""}${k === "you" ? `<div style="margin-top:6px">${esc(s.hero.name)} (worth ~${fmt(BL.heroWorth(s))} men)</div>${b.summoned ? `<div style="color:#cfc4ff">The Hollow: ${fmt(BL.hollowCount(s))} dead</div>` : ""}` : ""}</div></div>`); };
 const momAt = b => Math.max(2, Math.min(98, 50 + (b.mom || 0) * 16));
 function fitBattle(s, b, T, P) {
-  const L = BL.roundChoices(s), O = L.filter(m => !priced(m.id)), W = battlePowers(s, b, L), cell = [null, null, null, null], staged = window.BLS.on(), phase = ["", "The opening", "The turning point", "The decision"][b.round], over = overOn(s), open = V.sumOpen === "battle";
+  const L = BL.roundChoices(s), O = L.filter(m => !priced(m.id)), W = /^r[wv]$/.test(b.phase) ? [] : battlePowers(s, b, L), cell = [null, null, null, null], staged = window.BLS.on(), ask3 = b.phase === "rw" || b.phase === "rv", phase = b.phase === "rw" ? "They're running" : b.phase === "rv" ? "They're all looking" : ["", "The opening", "The turning point", "The decision"][b.round], over = overOn(s), open = V.sumOpen === "battle";
   for (const m of O) { let i = ORDER_AT[m.id]; if (i == null || cell[i]) i = cell.findIndex(c => !c); if (i < 0) cell.push(m); else cell[i] = m; }
   const ord = m => m ? `<button class="btn" data-a="bround" data-id="${m.id}" ${m.ok ? "" : "disabled"}><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>` : "<i></i>", spirit = k => Math.max(0, Math.round(b.morale[k]));
   const top = staged ? "" : `<div class="st-top">${["you", "them"].map(k => `<button class="st-side ${k}" data-a="bover" data-k="${k}"><div><b>${esc(k === "you" ? s.hero.name : b.them.name || "The enemy")}</b><span>${fmt(b[k].units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0))} men · morale ${spirit(k)}</span></div></button>`).join("")}</div>`;
@@ -235,7 +235,7 @@ function fitBattle(s, b, T, P) {
   return `<div class="fitf btl">${head}${top}${staged ? field(s, b) : `<div class="oldf">${liveDiagram(s, b)}</div>`}
   <div class="bmid"><div><div class="bmet"><span>They're winning</span><b>${phase}</b><span>You're winning</span></div><div class="momentum thin" role="img" aria-label="${b.mom > 0.15 ? "You're winning" : b.mom < -0.15 ? "They're winning" : "Even"}"><i data-mom="${momAt(b)}" style="left:calc(${staged ? window.BLS.was(b, momAt(b)) : momAt(b)}% - 2px)"></i></div></div>
   ${hpPair(s)}${nowLine(b.log, staged)}</div>
-  <div class="bact"><div class="orders" role="group" aria-label="${esc(phase)}: your orders">${cell.map(ord).join("")}</div>${W.length ? `<div class="pwbox">${pwAsk(s, "bround", L)}${pwGrid(s, "bround", W)}</div>` : ""}</div>
+  <div class="bact"><div class="orders${ask3 ? " three" : ""}" role="group" aria-label="${esc(phase)}: your orders">${(ask3 ? L : cell).map(ord).join("")}</div>${W.length ? `<div class="pwbox">${pwAsk(s, "bround", L)}${pwGrid(s, "bround", W)}</div>` : ""}</div>
   ${over === "log" ? logBox(b.log) : over === "you" || over === "them" ? armyBox(s, b, over) : ""}</div>`;
 }
 function lineCard(s, b) {
@@ -247,6 +247,10 @@ function lineCard(s, b) {
   return fold("bline", `<span>The line: ${sum}</span>`, `${L ? `<button class="chip" data-a="blast" style="margin-top:6px">Same as last time: ${esc([L.use.van && `${nm(L.use.van)} in the van`, L.use.res && `${nm(L.use.res)} held back`].filter(Boolean).join(", "))}</button>` : ""}
     <p class="tiny dim" style="margin:2px 0">The van leads, and the reserve waits for the end. ${ibtn("i-line")}</p>${itxt("i-line", "Van: hits a quarter harder until the end, loses nearly twice the men, and risks its captain. Proud captains mind being passed over for lesser ones. Reserve: safe until sent in. Early, they're just more men; at the end they hit nearly twice as hard. If the day is lost first, they cover the retreat.")}${rows}`, "bdfold");
 }
+// v9.0.0: what they know about you, in one line, and what they've got for it a tap away
+function knowRow(s, b) { const k = BL.wk && s.origin && BL.wk.line(s, b); if (!k) return ""; const t = `<span${k.v === 2 ? ' style="color:var(--warn)"' : ""}>${esc(k.t)}</span>`; return k.L.length ? fold("bknow", t, k.L.map(x => `<p class="tiny" style="margin:2px 0">${esc(x)}</p>`).join(""), "bdfold") : `<p class="small muted" style="margin:8px 0">${t}</p>`; }
+const WALK = [["none", "Nobody"], ["one", "One man"], ["run", "All of them"], ["", "Ask me"]];
+const walkSeg = s => `<div class="seg names">${WALK.map(([v, n]) => `<button data-a="walk" data-v="${v}" class="${(s.orders.walk || "") === v ? "on" : ""}" aria-pressed="${(s.orders.walk || "") === v}">${n}</button>`).join("")}</div>`;
 const field = (s, b) => window.BLS.on() ? window.BLS.box(b, { live: 1 }) : liveDiagram(s, b);
 function liveDiagram(s, b) {
   return window.BLM.battle({ terrain: b.terrain, tYou: b.tYou, concealed: b.phase === "setup" && !b.known, tThem: b.phase === "setup" && !b.known ? "line" : b.tThem, you: b.you.units, them: b.them.units, heroDown: b.heroDown, champDead: b.champDead, result: b.phase === "done" ? b.result : null, dead: BL.deadShow(s, b) }, s);

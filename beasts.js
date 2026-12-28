@@ -51,7 +51,7 @@ const N = c => String(c.name).replace(/^the /, "the "), he = c => cap(N(c)), SAY
 /* What a line has left is e to the minus "break". Every one of yours that comes adds to it: the best in full, the next a bit less, and so on (0.75 each time), so
    three are much more than one and forty aren't four times ten. The common dead do it by how many there are of them against how many there are of the living. */
 const _hr = B.hollowRise, STEP = 0.75, COLD = 0.055;
-C.BREAK = { knight: [0.2, 0.42, 0.56], beast: 3.5, sov: 0.75, legend: 0.6, line: 0.95 };
+C.BREAK = { knight: [0.2, 0.42, 0.56], beast: 2.8, sov: 0.72, legend: 0.5, line: 0.95 };
 B.hollowRise = function (s, b, notes) {
   const r = _hr ? _hr.apply(this, arguments) : undefined, sel = b.summonSel; if (!sel || b.hollowHost) return r;
   const n = Math.max(1, men(b.them)), sp = spread(n), grey = b.gloam || b.soulless, cold = grey ? COLD : 1, wall = storm(b), P = [], L = came(s, sel), G = L.filter(B.isGreatBeast); let nerve = 0;

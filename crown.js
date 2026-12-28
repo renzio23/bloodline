@@ -147,7 +147,7 @@ BL.crownSeason = function (s) {
   }
   // the Church
   const ch = K.church;
-  if (K.revealed) ch.op = -100;
+  if (K.revealed) { const base = BL.churchBase ? BL.churchBase(s) : -40; ch.op = clamp(ch.op + (base + ch.gift - ch.op) * 0.06, -100, 100); ch.gift *= 0.96; }   // v9.0.0: they argue about you (answers.js)
   else {
     const base = 10 + (s.hero.bg === "acolyte" ? 10 : 0) + (has(s, "pious") ? 10 : 0) - s.suspicion / 3 - Math.min(40, s.infamy / 4) + (R.laws.witch === "banned" ? -25 : 0) + ch.gift;
     ch.op = clamp(ch.op + (base - ch.op) * 0.12, -100, 100); ch.gift *= 0.96;
@@ -313,29 +313,7 @@ BL.becomeKing = function (s, self) {
 
 /* ================= the reveal ================= */
 BL.canReveal = s => !!s.origin && !s.crown.revealed && s.title >= 1;
-BL.reveal = function (s, why) {
-  const K = s.crown, R = s.realm; if (!BL.canReveal(s)) return "";
-  K.revealed = 1; s.suspicion = 0; K.church.op = -100;
-  const atWar = BL.atWar(s).length > 0, inf = why === "forced" ? 15 : atWar ? 20 : 12;
-  s.infamy += inf;
-  const lines = [`You stand before the realm with the dead at your back. ${s.title >= 4 ? "Every lord in Thalmere hears of it within the month." : "The March will never forget it."} +${inf} infamy.`];
-  if (s.title >= 4) {
-    for (const id of BL.sworn(s)) { const L = R.hold[id].lord; L.op = clamp(L.op + (L.traits.some(t => t === "cruel" || t === "ambitious") ? 4 : -12), 0, 100); }
-    const mine = BL.yourStrength(s) + BL.hollowPower(s);
-    for (const h in C.HOUSES) {
-      const W = R.houses[h], str = BL.houseStrength(s, h); if (!str || W.war) continue;
-      if (str < mine * 0.6 && W.op > -40) s.queue.push("kneel_offer:" + h);
-      else if (W.op < 30 && !BL.bound(s, h) && chance(s, 0.55)) { BL.blame(s, h, "church"); W.war = 1; W.weary = 0; W.op = Math.min(W.op, -40); lines.push(`House ${C.HOUSES[h].name} answers the Church's call to holy war.`); }
-    }
-  }
-  if (s.infamy < 30 && BL.men(s)) { for (const c of s.companies) c.men = Math.round(c.men * 0.9); lines.push("A tenth of your own men deserted rather than fight beside the dead."); }
-  const N = s.night; if (N && N.unlocked) { chron(s, `${cap(N.name)} was ${BL.heroName(s)} all along.`, true); N.trail = 0; }
-  sys(s, "[SYSTEM] The reveal. Your power is no longer secret.");
-  chron(s, why === "forced" ? "Was forced to reveal the power of the dead." : `Revealed ${s.hero.sex === "f" ? "her" : "his"} power over the dead to the realm.`, true);
-  BL.news(s, `${BL.heroName(s)} commands the dead. The Church calls a holy war.`);
-  s.stop = s.stop || "reveal";
-  return lines.join(" ");
-};
+// v9.0.0: what happens when everybody sees is in seen.js (B.unveil), and what each of them does about it is in answers.js. No fixed infamy, and nobody goes to war on a throw of the dice
 
 /* ================= starfall blades ================= */
 BL.bladesAt = (s, where) => Object.keys(s.crown.blades).filter(b => s.crown.blades[b].at === where);
