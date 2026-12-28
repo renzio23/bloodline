@@ -143,6 +143,13 @@ const H = R.THINGS = {   // each about 90 wide round the middle of nothing, so i
   shard: T => { solid(T, [[-34, 14], [-8, -20], [36, -30], [22, -2], [-4, 26]], { k: "#1c1a28", d: "#3a384a", m: "#6a6a80", l: "#a8a8b8", h: "#f0eef4" }, { dir: -0.5 }); T.curve([[-26, 12], [0, -8], [28, -22]], 3, "#f0eef4"); },
   coin: T => { solid(T, ring(0, 0, 28), { ...GOLD }, { shine: 1 }); T.edge(ring(0, 0, 20), 3, GOLD.d, { min: 0.5 }); T.at(0, 0, 0, 1, () => solid(T, cr([[-10, 8, 1], [-12, -8, 1], [-5, -1], [0, -11, 1], [5, -1], [12, -8, 1], [10, 8, 1]]), { ...GOLD, m: "#8a5a1e" }, { w: 2 })); T.ink([[14, -26], [22, -14]], 5, "#120a10", { a0: 1, a1: 1 }); },
 };
+/* v9.1.0: what's found at night (shelves.js) */
+H.crown = T => { solid(T, cr([[-32, 24, 1], [-36, -16, 1], [-18, 2, 1], [-10, -28, 1], [4, 0, 1], [18, -28, 1], [22, 2, 1], [38, -14, 1], [32, 24, 1], [0, 30]]), GOLD, { w: 4, shine: 1 }); for (const q of [-18, 0, 18]) T.fill(ring(q, 15, 4), "#8e2f34"); };
+H.bell = T => { T.edge(ring(0, -28, 8), 4, GOLD.d, { min: 0.6 }); solid(T, cr([[-8, -22, 1], [8, -22, 1], [18, 2], [30, 26, 1], [-30, 26, 1], [-18, 2]]), GOLD, { w: 4, shine: 1 }); };
+H.horn = T => TR.horn(T); H.tooth = T => TR.tooth(T); H.book = T => { T.at(0, 0, 0.08, 1, () => { book(T, -30, 30, 54, 60, "#5a2a2c"); T.ink([[-18, -10], [12, -10]], 4, GOLD.m, { a0: 1, a1: 1 }); }); };
+H.hat = T => { solid(T, cr([[-44, 22], [-20, 8], [20, 8], [46, 20], [20, 32], [-22, 33]]), { k: "#1c1210", d: "#38241c", m: "#5c3f2e", l: "#8a6448", h: "#b98d68" }, { w: 4 }); solid(T, cr([[-22, 14, 1], [-18, -18], [-4, -26], [6, -18], [20, -20], [23, 14, 1]]), { k: "#1c1210", d: "#38241c", m: "#5c3f2e", l: "#8a6448", h: "#b98d68" }, { w: 4 }); };
+H.mask = T => { solid(T, cr([[-28, -22], [0, -34], [28, -22], [26, 10], [0, 38], [-26, 10]]), { k: "#07060c", d: "#14121d", m: "#262336", l: "#454060", h: "#77709a" }, { w: 4 }); T.fill(ring(-11, -6, 6, 4), "#000"); T.fill(ring(12, -9, 6, 4), "#000"); };
+H.wax = T => { solid(T, cr([[-42, 30, 1], [-42, -8, 1], [-30, -26], [30, -26], [42, -8, 1], [42, 30, 1]]), IRON, { w: 4 }); T.ink([[-42, -8], [42, -8]], 4, INK, { a0: 1, a1: 1 }); T.fill(cr([[-12, -14], [10, -16], [15, 4], [6, 20], [-2, 10], [-13, 8]]), "#8e2329"); T.fill(ring(1, -3, 5, 6), "#c4484a"); };
 R.thing = (T, k, i = 0) => (H[k] || H.coin)(T, i);
 /* ================= the chest. The one thing that's the same in the first room and in the last ================= */
 R.chest = (T, x, y, k, o = {}) => T.at(x, y, 0, k, () => {   // x, y: the middle of its foot. o: open, things, cold
@@ -199,7 +206,15 @@ R.home = function* (T, f, W, h, o = {}) {
   T.x.restore(); T.grain(0.4);
 };
 /* the chest by itself, open on the floor, with everything laid out where it can be looked at. R.lay says where, so the page can put a finger on each */
-R.open = (T, f, W, h, o = {}) => {
+/* the shelves in the Hollow: rock, three planks, one candle, and a card by everything */
+R.shelfAt = i => [132 + (i % 5) * 206, 216 + Math.floor(i / 5) * 262];
+R.shelves = (T, f, W, h, o = {}) => { T.seed(91); T.x.save(); const rows = Math.max(1, Math.ceil((f.c || []).length / 5)), HH = 320 + (rows - 1) * 262; T.x.scale(W / 1200, h / HH); const rock = { k: "#0e0c18", d: "#1b182a", m: "#2c2840", l: "#46405f" }; T.fill(rect(0, 0, 1200, 840), rock.d);
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 8; x++) { const a = x * 160 - (y % 2 ? 70 : 0), b = y * 122, c = mix(rock.d, (x * 7 + y * 3) % 3 ? rock.m : rock.k, 0.5); solid(T, cr([[a + 6, b + 8], [a + 150, b + 5], [a + 154, b + 112], [a + 80, b + 117], [a + 4, b + 111]]), { ...rock, m: c, l: mix(c, rock.l, 0.35) }, { w: 3 }); }
+  T.streak([0, 0, 1200, 840], [rock.k, rock.l], { dir: 1.5, n: 90, len: 70, w: 3, a: 0.16 }); const S = { lights: [] };
+  for (let r = 0; r < rows; r++) { const y = 282 + r * 262; T.over(rect(30, y + 22, 1170, y + 70), "#06050c", 0.5, "multiply"); plank(T, rect(26, y, 1174, y + 24), WOOD.dark); for (const q of [110, 1090]) solid(T, cr([[q - 9, y + 22, 1], [q + 9, y + 22, 1], [q + 4, y + 60], [q - 6, y + 62]]), IRON, { w: 3 }); }
+  (f.c || []).forEach((k, i) => { const [x, y] = R.shelfAt(i); T.at(x, y, 0, 1.8, () => { shade(T, [[-40, 28], [34, 26], [48, 35], [-24, 40]], 0.5); R.thing(T, k, i); }); T.at(x + 84, y + 54, 0.04, 1.2, () => { T.fill(rect(-15, -20, 17, 6), "#cdbb93"); T.curve([[-9, -12], [10, -13]], 2, "#5a4632"); T.curve([[-9, -5], [6, -6]], 2, "#5a4632"); }); });
+  candle(T, 1130, 282, 60, S); glow(T, 1124, 206, 520, "#ffc987", 0.62); glow(T, 1124, 206, 220, "#ffe3a8", 0.5); if (!o.lite) { T.over([[0, 0], [560, 0], [0, 840]], "#0a0818", 0.42, "multiply"); T.over([[1200, 840], [0, 840], [1200, 560]], "#0a0818", 0.34, "multiply"); } T.x.restore(); T.grain(0.4); };
+R.open = (T, f, W, h, o = {}) => { if (f.s) return R.shelves(T, f, W, h, o);
   T.seed(77); const w = WOOD.oak; T.x.save(); T.x.scale(W / 1200, h / 640); T.fill(rect(0, 0, 1200, 640), w.d); for (let i = 0; i < 8; i++) { const y = i * 82; T.tone(rect(-10, y, 1210, y + 80), mix(w.d, i % 2 ? w.m : w.k, 0.35), { dir: 0, len: 50, w: 3, d: 9 }); T.streak([0, y, 1200, y + 80], [w.k, w.m], { dir: 0, n: 40, len: 200, w: 2.4, a: 0.3, j: 0.01 }); T.ink([[0, y], [600, y + 2], [1200, y]], 5, w.k, { a0: 1, a1: 1 }); }
   R.chest(T, 600, 306, 0.98, { open: 1, things: [] }); const n = Math.max(1, (f.c || []).length); hang(T, cr([[70, 330, 1], [300, 316], [600, 326], [900, 314], [1130, 332, 1], [1150, 600], [860, 612], [600, 600], [320, 614], [50, 598]]), REDS, 12); T.streak([70, 330, 1140, 600], [REDS.d, REDS.l], { dir: 0.1, n: 90, len: 80, w: 3, a: 0.2 });
   (f.c || []).forEach((k, i) => { const x = R.at(i, n); T.at(x, 470, 0, n > 6 ? 1.15 : 1.5, () => { shade(T, [[-40, 34], [30, 30], [46, 42], [-20, 50]], 0.45); R.thing(T, k, i); }); }); glow(T, 420, 330, 620, "#ffc987", 0.6); if (!o.lite) T.over([[1200, 0], [1200, 420], [760, 0]], "#1a0f1e", 0.4, "multiply"); T.x.restore(); T.grain(0.4);
