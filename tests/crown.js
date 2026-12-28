@@ -81,10 +81,10 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; if (BL.startSuccession) BL.startSuccession(s); window.__BL_UI.render(); }); await resolve();
     await tap('[data-a="tab"][data-t="court"]'); await shot("20-succession");
     if (await page.locator('[data-a="back"][data-c="you"]').count()) { await tap('[data-a="back"][data-c="you"]'); await shot("21-claim"); }
-    // the reveal
+    // the reveal (v9.0.0: on the page of who knows, asked twice, and then a day you choose)
     await ev(() => { const s = window.__BL_UI.S; s.suspicion = 40; window.__BL_UI.render(); });
     await tap('[data-a="tab"][data-t="hero"]');
-    if (await page.locator('[data-a="reveal"]').count()) { await P.has('[data-a="reveal"]'); await page.locator('[data-a="reveal"]').first().scrollIntoViewIfNeeded(); await shot("22-reveal-card"); await tap('[data-a="reveal"]'); await resolve(); await shot("23-revealed"); }
+    if (await P.has('[data-s="knows"]')) { await page.locator('[data-s="knows"]').first().scrollIntoViewIfNeeded(); await shot("22-reveal-card"); await tap('[data-s="knows"]'); const all = '[data-a="tellone"][data-id="all"]'; if (!await page.locator(all).count()) errors.push(`${tag}: no reveal button`); else { await tap(all); await tap(all); await resolve(); if (!await ev(() => window.__BL_UI.S.crown.revealed)) errors.push(`${tag}: everybody was to see, and nobody has`); } await shot("23-revealed"); }
     else errors.push(`${tag}: no reveal button`);
     // King
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL; BL.becomeKing(s, "usurp"); window.__BL_UI.render(); }); await resolve();

@@ -177,7 +177,8 @@ function crusadeSeason(s) {
   if (U.crusadeT == null) U.crusadeT = s.turn;   // the clock starts at the reveal (or the first season this runs)
   if (U.crusade || s.turn - U.crusadeT < 8 || (U.crusadeBroken && s.turn < U.crusadeBroken) || !chance(s, 0.04 * (BL.hier && ["scholar", "peace"].includes(BL.hier(s).k) ? 0.4 : 1))) return;   // v5.4.0: a scholar or a peacemaker is slower to call one
   // v9.0.0: not while the Church is praying for you, and nobody breaks a truce for it (the independent review)
-  const said = s.kn && s.kn.an && s.kn.an.ch, op = BL.churchOp ? BL.churchOp(s) : -50; if (said === "with" || op > (said === "against" ? -10 : -25)) return;
+  const said = s.kn && s.kn.an && s.kn.an.ch, op = BL.churchOp ? BL.churchOp(s) : -50; if (said === "with" || op > (said === "against" ? -25 : -45)) return;   // the same line where they stop saying "it's wrong" and start saying "damned" (answers.js)
+ 
   const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30 && !BL.bound(s, h) && (R.houses[h].war || !(R.houses[h].truce > s.turn))); if (!join.length) return;
   const seat = (BL.seatOf && BL.seatOf(s)) || BL.mineAll(s)[0]; if (!seat || R.threats.some(t => t.id === seat)) return;
   U.crusadeT = s.turn; for (const h of join) if (!R.houses[h].war) { BL.blame(s, h, "church"); R.houses[h].war = 1; R.houses[h].weary = 0; }
