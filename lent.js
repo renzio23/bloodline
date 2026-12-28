@@ -118,6 +118,21 @@ function giveBack(s) {
   return `You take it off. It leaves a mark, all the way round, which will be gone by supper. "Who wants it?" you say, and there's a silence, because now that it's a question it's a different thing. ${K.king.name} has it in the end. ${sx === "f" ? "She" : "He"} asks you, quietly, whether there's a trick to it. You tell ${sx === "f" ? "her" : "him"} about the padding.`;
 }
 
+/* v9.0.0 (Renzio: "worth refusing"): asked to be king, and it's no, and it's not going to be yes. Somebody else goes under it, on your word, and nobody asks you again while they live. Before this it was
+   "not yet", every year, for as long as you held the city */
+const nextUp = s => { const h = target(s); if (!h) return null; const p = (W(s, h).fam || []).find(p => !p.dead && p.role === "head"), n = (p ? p.name : head(h)).replace(/^(Lord|Lady|King|Queen|Prince|Princess) /, ""), f = p ? p.sex === "f" : lady(h); return { h, n, f }; };
+const royalKeeps = s => { const D = B.direct(s), L = ["kingsreach", "brindle", "hollin"].filter(id => (s.realm.hold[id] || {}).liege === "you"); return D.some(id => !L.includes(id)) ? L : L.filter(id => id !== B.seatOf(s)); };   // you keep a roof of your own, whatever you give back
+B.refuseWho = s => s.crown && s.crown.vacant && !s.crown.succ && s.title >= 4 && s.title < 6 ? nextUp(s) : null;
+B.refuseThrone = function (s) {
+  const x = B.refuseWho(s), K = s.crown; if (!x) return ""; const mine = royalKeeps(s);
+  for (const id of mine) { s.realm.hold[id].liege = x.h; s.realm.hold[id].lord = null; } K.offered = 0; K.wonWar = 0; K.inherit = 0; K.backing = null; delete K.offerAt;
+  K.succ = { claims: { heir: { name: x.n, house: x.h, royalName: `${x.f ? "Queen" : "King"} ${x.n}` } }, backers: {}, left: 0 }; B.endSuccession(s, "heir"); s.queue = s.queue.filter(q => !/^(claimant_wins|coronation|acclamation|royal_inherit|throne_claimed)/.test(q)); K.no = { t: s.turn, n: K.king.name };
+  for (const h in C.HOUSES) if (alive(s, h)) W(s, h).op = clamp(W(s, h).op + (h === x.h ? 40 : 10), -100, 100); s.renown += 40; if (B.kfGain) B.kfGain(s, 25, "You put the crown on somebody else's head");
+  chron(s, `Was offered the crown of Thalmere, and refused it.`, true);
+  return `You pick it up, to see what it weighs, and everybody breathes in. Then you put it on ${x.n}, who'd only come to watch. It fits. You'd rather thought that it would.\n\n${x.f ? "She" : "He"} doesn't move at all for quite a long time. "Is it always like this?" ${x.f ? "she" : "he"} says. You say you wouldn't know. You're home by Thursday. (Renown +40. Every great house +10, House ${C.HOUSES[x.h].name} +40.)`; };
+const NOT_ME = s => { const x = B.refuseWho(s); if (!x) return []; const gives = royalKeeps(s).map(id => C.HOLDINGS[id].name.replace(/^The /, "the ")); return [{ t: `No. Put it on ${x.n}`, hint: `${x.f ? "Queen" : "King"} ${x.n}, on your word, and your friend. ${gives.length ? `${list(gives)} ${gives.length > 1 ? "go" : "goes"} with the crown. ` : ""}You stay as you are, and nobody asks you again while ${x.f ? "she" : "he"} lives. Renown +40.`, go: s2 => B.refuseThrone(s2) }]; };
+for (const id of ["coronation", "acclamation"]) { const e = E.find(e => e.id === id), was = e.choices; e.choices = s => { const L = (typeof was === "function" ? was(s) : was).slice(); return L.concat(NOT_ME(s)); }; }
+
 /* ================= you said no, once ================= */
 ev({ id: "lent_again", valid: s => s.title >= 4 && s.title < 6 && !!(s.lent && s.lent.no && s.crown && s.crown.vacant && !s.crown.succ), title: "They remember what you said",
   text: s => { const n = Math.round((s.turn - s.lent.no) / 4), h = B.kingHeir && B.kingHeir(s); return `${s.crown.king.name} is dead, and nobody has sharpened anything yet. They're in your yard instead, all the ones who walked up this road ${n < 2 ? "last year" : `${n} years ago`}, and one or two who've come in place of their fathers.\n\n"You said no," says the oldest, "so we thought we'd start with you. It's the only thing we've all ever agreed about." ${h ? `Somebody has brought ${h.name}, who's standing by the horses, trying to look like a person who isn't being discussed.` : ""}`; },
