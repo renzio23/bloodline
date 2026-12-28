@@ -182,7 +182,7 @@ function tabArmy(s) {
     B.hollow += unburiedCard(s);
   }
   h += barracksCard(s) + tentsCard(s) + musterCard(s);   // v2.7.4: your men's rules moved into a row above (menRow) that opens them   // v1.5.1 (Renzio): levies are the last resort, so they sit at the bottom
-  return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", "The Unburied", B.hollow]]);
+  return sections(s, "army", [["forces", "Forces", h], ["cos", "Companies", B.cos], ["gar", "Garrisons", B.gar], ["hollow", !BL.armyNamed(s) ? "The Unburied" : BL.armyName(s).length <= 14 ? cap1(BL.armyName(s)) : "The dead", B.hollow]]);
 }
 // v2.7.4 (UI redesign): how you treat your men, in one row: where they stand, and your three rules; tap to change them
 function menRow(s) {

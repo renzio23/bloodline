@@ -29,7 +29,7 @@ C.THREATS = {
     intro: "A great house has never accepted your lordship. Its sworn sword, Ser Malric Dunhallow, the Iron Glove, rides your borders with forty men and burns what he likes.",
     press: s => { const id = (BL.sworn ? BL.sworn(s) : [])[0], L = id && s.realm.hold[id].lord; if (L) L.op = clamp(L.op - 6, 0, 100); return `The Iron Glove burned a village under your banner. ${L ? `${L.name} wonders why you let him.` : "Your people wonder why you let him."}`; } },
   wfgeneral: { kind: "crown", name: "Witchfinder-General Odo Vesk", who: "the hand of the Grey Candle, who has burned three lords", foe: { hp: 120, atk: 15, def: 4, deceit: 0.25, holy: 1, boss: 1 }, dark: 1,
-    intro: "The Order sends its General to court: Odo Vesk, who has burned three lords and kneels to no one. He doesn't accuse you. He watches you, and smiles.",
+    intro: "The Grey Candle sends its General to court: Odo Vesk, who has burned three lords and kneels to no one. He doesn't accuse you. He watches you, and smiles.",
     press: s => { s.suspicion = clamp((s.suspicion || 0) + 5, 0, 100); return "Witchfinder-General Vesk preached against you in the cathedral. Suspicion +5."; } },
   fist: { kind: "crown", name: "Hollin the Fist", who: "the pretender's champion, who has never lost in the lists", foe: { hp: 120, atk: 15, def: 4, deceit: 0.2, boss: 1 }, clean: 1,
     intro: "A pretender claims your crown, and his champion, Hollin the Fist, has never lost a fight in the lists or out of them. He challenges you in front of the court.",
@@ -133,7 +133,7 @@ ev({ id: "thr_face", valid: s => !!TH(s).cur, title: s => `Face ${C.THREATS[TH(s
 
 // v2.6.2 (Renzio, 18 Dec: "I should be able to raise witchfinder generals when I kill them"): every threat you kill can be
 // raised as a fallen legend (necromancy C, 40 mana, room in the Hollow), except the Herald, who was never alive. Each keeps
-// something of what it was; raising the Witchfinder-General is the worst insult the Order has ever suffered, and it remembers.
+// something of what it was; raising the Witchfinder-General is the worst insult the Grey Candle has ever suffered, and it remembers.
 C.THR_RAISE = {
   corran: { pw: 55, kind: "plunder", line: "Black Corran sits up in the mud and grins at you with grey teeth. He still knows every road for nine days in any direction, and where the money goes." },
   ironglove: { pw: 60, kind: "duel", line: "The Iron Glove rises, and flexes the gauntlet that gave him his name. He'll call out their champions for you now." },
@@ -149,9 +149,9 @@ const RA = s => (s.evArg || [])[0];
 BL.thrGraves = s => { const T = TH(s); return s.origin ? T.beaten.filter((id, i, a) => C.THR_RAISE[id] && a.indexOf(id) === i && !(T.raised || []).includes(id)) : []; };
 BL.thrGrave = (s, id) => { if (s.pending || !BL.thrGraves(s).includes(id)) return false; X.openEvent(s, "thr_raise:" + id); return !!s.pending; };
 ev({ id: "thr_raise", valid: s => !!(s.origin && C.THR_RAISE[RA(s)] && !(TH(s).raised || []).includes(RA(s))), title: s => `${cap(C.THREATS[RA(s)].name)}, cold`,
-  text: s => `${cap(C.THREATS[RA(s)].name)} ${(TH(s).won || []).some(w => w.id === RA(s) && w.at === s.turn) ? "lies at your feet. The Hollow is already reaching for what's left." : "lies where you buried what was left. The Hollow never stopped reaching for what's left."} ${RA(s) === "wfgeneral" ? "The Order's own General, raised by the thing he hunted: there has never been an insult like it, and they will never forget it." : "You could let it."}`,
+  text: s => `${cap(C.THREATS[RA(s)].name)} ${(TH(s).won || []).some(w => w.id === RA(s) && w.at === s.turn) ? "lies at your feet. The Hollow is already reaching for what's left." : "lies where you buried what was left. The Hollow never stopped reaching for what's left."} ${RA(s) === "wfgeneral" ? "The Grey Candle's own General, raised by the thing he hunted: there has never been an insult like it, and they will never forget it." : "You could let it."}`,
   choices: s => { const id = RA(s), R = C.THR_RAISE[id], dom = C.CREATURES.fallenlegend.dom; return [
-    { t: "Raise them", hint: `40 mana and ${dom} room. A fallen legend, strength ${R.pw}: ${C.FL_KINDS ? C.FL_KINDS[R.kind].name : R.kind}.${id === "wfgeneral" ? " Suspicion +15, and the Order's next witchfinder comes sooner." : " Suspicion +9."}`,
+    { t: "Raise them", hint: `40 mana and ${dom} room. A fallen legend, strength ${R.pw}: ${C.FL_KINDS ? C.FL_KINDS[R.kind].name : R.kind}.${id === "wfgeneral" ? " Suspicion +15, and the Grey Candle's next witchfinder comes sooner." : " Suspicion +9."}`,
       req: s2 => BL.artRank(s2) < 2 ? "Needs necromancy C." : s2.hero.mana < 40 ? "Needs 40 mana." : BL.dominion && BL.hollowUsed && BL.dominion(s2) - BL.hollowUsed(s2) < dom ? `Needs ${dom} room in the Hollow.` : null,
       go(s2, h) { s2.hero.mana -= 40; X.addNecro(s2, 90); const T0 = C.THREATS[id], TT = TH(s2); (TT.raised || (TT.raised = [])).push(id);
         s2.hollow.creatures.push({ key: "fallenlegend", name: cap(T0.name.replace(/^the /, "")), pw: R.pw, sex: "m", sword: 5, cmd: 6, was: T0.who.split(",")[0], fl: { kind: R.kind, xp: 0, pw0: R.pw, con: null } });

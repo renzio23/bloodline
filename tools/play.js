@@ -49,6 +49,7 @@ function resolvePending(s, smart) {
         if (p.id === "king_dies" || p.id === "throne_claimed") { const S = s.crown.succ, best = S ? Object.keys(S.claims).sort((a, b) => BL.houseStrength(s, S.claims[b].house) - BL.houseStrength(s, S.claims[a].house))[0] : null, top = best ? BL.houseStrength(s, S.claims[best].house) : 0;
           const D = BL.defenders(s, "kingsreach"), canKR = BL.armyPower(s) + BL.musterTotal(s) * 0.8 > D.field * 0.55 * 0.9 * D.q * 1.35;
           c = ((BL.yourStrength(s) >= top * 0.75 || canKR) && ok.find(x => /own claim/.test(x.t))) || (best && ok.find(x => x.t.includes(S.claims[best].name))) || ok[0]; }
+        if (p.id === "sn_army" && smart) c = ok.find(x => !/Kneel/.test(x.t)) || c;   // v9.0.0
         if (p.id === "coronation") c = ok.find(x => /Hierarch/.test(x.t)) || ok.find(x => /yourself/.test(x.t)) || c;
         if (p.id === "acclamation" || p.id === "kneel_offer") c = ok[0];
         if (p.id === "royal_inherit") c = ok[0];
@@ -97,6 +98,10 @@ function resolvePending(s, smart) {
           if (process.env.BEAST && ids.includes("summon") && !p.summoned && s.suspicion < 60) { const G = s.hollow.creatures.map((q, i) => [i, BL._.C.CREATURES[q.key] && BL._.C.CREATURES[q.key].power || 0, q]).filter(q => q[1] >= 40 && !(q[2].hurt > s.turn)).sort((x, y) => y[1] - x[1]).map(q => q[0]); for (let n = Math.min(3, G.length); n; n--) { const e = BL.clampSummon(s, { creatures: G.slice(0, n) }, "battle"); if (BL.summonCount(e) && BL.summonCost(s, e, "battle") <= s.hero.mana) { BL.battleRound(s, "summon", e); global.BEASTS = (global.BEASTS || 0) + 1; c = null; break; } } if (!c) continue; }   // v8.2.1: BEAST=1: every battle, whatever great beasts it can afford
           if (ids.includes("summon") && p.hollowHost && !p.summonSel) c = "summon";   // v1.6.8: free in the Hollow
         }
+        // v9.0.0: whoever's running, and showing them. A careful player keeps the secret when they can and shows it when it's that or lose
+        if (smart && p.phase === "rw") { const none = ch.find(x => x.id === "wnone"), open = s.crown && s.crown.revealed; c = !open && none && BL.walkOdds(s, p) >= 0.5 ? "wnone" : "wrun"; }
+        else if (smart && p.phase !== "rv" && ch.some(x => x.id === "unveil") && !process.env.NOSHOW && (p.gloam || p.mom < -1.5) && Math.random() < 0.35) c = "unveil";
+        if (!ch.some(x => x.id === c)) c = pickR(ch).id;
         BL.battleRound(s, c);
       }
     } else if (p.type === "raise") {
@@ -231,7 +236,10 @@ function botDark(s, smart) {
   // v0.7.0: the Unburied: a marshal, and patrols in the deep Hollow
   if (s.origin && BL.ub) { const H = BL.ub(s); BL.syncDK(s); if (!BL.marshal(s) && H.dkNames.length) BL.setMarshal(s, H.dkNames[0]); if (H.patrol < 40 && (H.skeleton || 0) > 120 && Math.random() < 0.2) BL.postPatrol(s, 30); if (!smart && Math.random() < 0.03 && H.patrol) BL.postPatrol(s, -10); }
   if (s.origin && !process.env.NOPOW && s.realm && s.flow === "act" && !s.pending) {   // v8.0.0: bury a company, sit with a body, talk to whoever ruled before, a dead king's word
-    if (BL.bury && (s.hollow.skeleton || 0) > 150 && Math.random() < 0.06) { const id = BL.mineAll(s).find(i => !BL.buryWhy(s, i)); if (id) BL.bury(s, id); }
+    if (BL.tellable && !process.env.NOSHOW && Math.random() < 0.08) { const L = BL.tellable(s).filter(t => !smart || t.read.ok); if (L.length) BL.tellOne(s, pickR(L).ref); }   // v9.0.0: tell people, one at a time
+    if (BL.askUnveil && !process.env.NOSHOW && !s.pending && s.title >= 5 && Math.random() < (smart ? 0.004 : 0.01)) BL.askUnveil(s);
+    if (BL.nameArmy && !BL.armyNamed(s) && BL.hollowCount(s) > 100 && Math.random() < 0.05) BL.nameArmy(s, pickR(C.ARMY_IDEAS)); if (BL.setArrival && Math.random() < 0.05) BL.setArrival(s, pickR(Object.keys(C.ARRIVE)));
+    if (s.pending) return; if (BL.bury && (s.hollow.skeleton || 0) > 150 && Math.random() < 0.06) { const id = BL.mineAll(s).find(i => !BL.buryWhy(s, i)); if (id) BL.bury(s, id); }
     if (BL.bodiesOf && Math.random() < 0.3) { const b = pickR(BL.bodiesOf(s)); if (b) BL.openGrave(s, b.ref); }
     if (!s.pending && BL.elderWhy && BL.lichElder(s) && !BL.elderWhy(s) && Math.random() < 0.3) BL._.openEvent(s, "ad_talk");
     if (!s.pending && BL.wordShow && BL.wordShow(s) && !BL.wordWhy(s) && Math.random() < 0.05) BL._.openEvent(s, "kw_hall");
