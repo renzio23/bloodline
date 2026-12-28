@@ -88,7 +88,7 @@ BL.lossCost = function (s, f) {
     return `When you come to, ${BL.bladeName ? BL.bladeName(b) : C.BLADES[b].name} is gone. ${cap(by)} took it.`;
   }
   if (k === "steel") {   // v7.7.1: a sword with a name goes by it, and the one you're left with hasn't got one
-    const nm = BL.heroSword(s), called = BL.steelCalled(s), { now } = BL.steelGone(s);
+    const nm = BL.heroSword(s), called = BL.steelCalled(s), { was, now } = BL.steelGone(s); if (!mindless(f) && BL.swordTaken) BL.swordTaken(s, was, by);   // v9.1.0: and somebody's got it
     const t = mindless(f) ? `${cap(called)} broke on ${by}.` : `${cap(by)} took ${called} as a trophy.`; if (nm) X.chron(s, t, true); return `${t} ${now ? `${now.n || `Your other ${BL.swordKind(now).replace(/arming /, "")}`} is on your hip by evening.` : "You'll fight with worse steel until you buy better."}`; }
   if (k === "kin") {
     const q = kinPick(s); if (!q) return lossPurse(s, f);
