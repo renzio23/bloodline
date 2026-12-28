@@ -62,7 +62,7 @@ B.nightLook = function (s, first) { if (B.minor(s) || !B.start(s)) return []; co
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (s.hero && !s.dead && !B.minor(s)) { const fresh = !s.nm; for (const t of B.nightLook(s, fresh).slice(0, 1)) if (!fresh && Z(s).st.rode) say(s, t); for (const l of Z(s).L) if (B.chestGrows) B.chestGrows(s, l); } return r; };
 
 /* ================= the page for one of them ================= */
-B.nightAs = s => { const L = [{ k: "me", t: "As yourself" }]; if (B.nightOpen(s)) L.push({ k: "mask", t: cap(s.night.name) }); const d = B.doubles && B.doubles(s)[0]; if (d) L.push({ k: "double", t: `${B.deadFirst(d)}, in the mask` }); return L; };
+B.nightAs = s => { const L = [{ k: "me", t: "Yourself" }]; if (B.nightOpen(s)) L.push({ k: "mask", t: "In the mask" }); const d = B.doubles && B.doubles(s)[0]; if (d) L.push({ k: "double", t: `Send ${B.deadFirst(d)}` }); return L; };
 B.nightNow = s => { const a = Z0(s).as; return !B.nightOpen(s) || a === "me" ? "me" : a === "double" && B.doubles && B.doubles(s).length ? "double" : "mask"; };
 B.nightDress = (s, k) => { Z(s).as = k === "mask" || k === "double" ? k : "me"; };
 const find = (s, id) => B.nightLights(s).find(l => l.id === +id) || null, D0 = (s, l) => B.danger(s, { n: l.n, q: K[l.k].q || 1, k: K[l.k].h ? undefined : "rob", h: K[l.k].h === "church" ? "church" : K[l.k].h ? l.k === "host" ? l.w : (hold(s, l.at) || {}).liege : null });

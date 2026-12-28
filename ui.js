@@ -1251,6 +1251,7 @@ function handle(a, d, el) {
       const P = BL.sparPartners(s).find(x => x.ref === d.r); s.sparWith = d.r; V.sheet = null; cresSnap(s, P ? `Spar with ${BL.given(P.p.name)}` : A.name, "deed"); runAction("train_sword", {}, 1); return; }
     case "act": {
       const A = BL.actions(s).find(x => x.id === d.id); if (!A || !A.ok) return;
+      if (A.id === "nightout") { V.lightId = null; V.sheet = "night"; rerender(); return; }
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest", "hboard"].includes(A.id)) { if (A.id === "war") { V.warT = null; V.warSkip = []; V.warWork = []; } if (A.id === "trouble") V.trBan = 0; if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from

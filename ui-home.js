@@ -164,14 +164,14 @@ function actGroups(list, tile, detail) {
 function actsSheet(s) {
   // v2.7.0 (UI redesign): your companies' jobs open as a list too, like your own groups
   const g = V.grpK === "cos" ? ["cos", BL.freeCos(s, true).length > 1 || s.companies.filter(c => c.men > 0).length > 1 ? "Your companies" : "Your company", null] : ACT_GROUPS.find(x => x[0] === V.grpK); if (!g) return "";
-  const U = BL.used(s), acts = BL.actions(s).filter(a => g[2] ? a.track === "hero" && g[2].includes(a.id) : a.track !== "hero");
+  const U = BL.used(s), acts = BL.actions(s).filter(a => a.id !== "nightout").filter(a => g[2] ? a.track === "hero" && g[2].includes(a.id) : a.track !== "hero");
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.ok && TRAIN_ASK[a.id] ? tileXP(s, a.id) : a.track === "both" ? "<i>you lead</i>" : ""}</button>`;
   const a = acts.find(x => x.id === V.tile);
   return `<h2>${esc(g[1])}</h2>${V.repeat > 1 ? `<p class="tiny dim" style="margin:0 0 4px">Repeating for ${V.repeat === 4 ? "a year" : "two years"} where it can.</p>` : ""}<div class="tiles rows">${acts.map(tile).join("")}</div>
     ${a ? `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<div class="row"><button class="btn primary center" data-a="act" data-id="${a.id}" data-ok="1"><b>${TRAIN_ASK[a.id] ? "Confirm" : esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>${TRAIN_ASK[a.id] ? `<button class="btn center" data-a="tile" data-id=""><b>Cancel</b></button>` : ""}</div>` : ""}</div>` : `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Tap one to see it.</p>`}`;
 }
 function seasonCard(s) {
-  const U = BL.used(s), A = BL.actions(s), co = s.title >= 1;
+  const U = BL.used(s), A = BL.actions(s).filter(a => a.id !== "nightout"), co = s.title >= 1;   // v9.1.0: the way out at night is the map, not a tile
   const mine = A.filter(a => a.track === "hero"), theirs = A.filter(a => a.track !== "hero");
   const tile = a => `<button class="tile${a.ok ? "" : " no"}${V.tile === a.id ? " on" : ""}" data-a="tile" data-id="${a.id}"><b>${esc(a.name)}</b>${a.track === "both" ? '<i>you lead</i>' : ""}</button>`;
   const detail = list => { const a = list.find(x => x.id === V.tile); if (!a) return ""; return `<div class="tiledet"><p class="small" style="margin:0">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && TRAIN_ASK[a.id] ? trainKV(s, a.id) : ""}${a.ok && !TRAIN_ASK[a.id] && !PICKS.has(a.id) ? pvSlot(a.id) : ""}${a.ok ? `<button class="btn primary" data-a="act" data-id="${a.id}"${TRAIN_ASK[a.id] ? ' data-ok="1"' : ""}><b>${esc(a.name)}${a.plan && V.repeat > 1 && !U.h && !U.co ? ` ×${V.repeat}` : ""}</b></button>` : ""}</div>`; };

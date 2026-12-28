@@ -54,10 +54,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     await resolve();
     // night rider
     await page.evaluate(() => { const s = window.__BL_UI.S; s.queue = ["night_call"]; s.flow = "events"; window.BL._.nextQueued(s); window.__BL_UI.render(); });
-    await tap('[data-a="choose"]'); await shot("10-mask"); await tap('[data-a="maskpick"]'); await tap('[data-a="maskdone"]'); await resolve();
+    // v9.1.0: the mask is a scene of its own, and he's got one name; the night is a map with lights on it
+    await tap('[data-a="choose"]'); await resolve(); if (!(await page.evaluate(() => window.BL.nightOpen(window.__BL_UI.S)))) await page.evaluate(() => { const s = window.__BL_UI.S; s.queue = []; s.pending = null; s.flow = "act"; window.BL.maskMake(s); window.__BL_UI.render(); }); await shot("10-mask"); if (await page.evaluate(() => (window.__BL_UI.S.pending || {}).id === "wd_mask")) await tap('[data-a="choose"]'); await resolve();
+    if (!(await page.evaluate(() => { const s = window.__BL_UI.S; return window.BL.nightOpen(s) && s.night.name === "the Warden of the Night"; }))) errors.push(`${tag}: the mask didn't go on`);
     await page.evaluate(() => { const s = window.__BL_UI.S; s.hero.mana = Math.max(s.hero.mana, 40); window.__BL_UI.render(); }); await tap('[data-a="tab"][data-t="home"]'); await shot("11-home-night");
-    await tap('[data-a="sheet"][data-s="night"]'); await shot("12-night-sheet");
-    await tap('[data-a="nightset"][data-d="bandits"]');
+    await tap('[data-a="nightopen"]'); await shot("12-night-sheet"); await tap('.nlight'); await shot("12-night-light"); if (!(await page.locator('#sheet [data-a="nightride"], #sheet [data-a="nightas"]').count())) errors.push(`${tag}: a light with no way to ride to it`);
+    await page.evaluate(() => { const U = window.__BL_UI; U.V.sheet = null; U.V.lightId = null; U.render(); });
     await tap('[data-a="act"][data-id="train_sword"]'); await resolve(); await tap('[data-a="endturn"]'); await resolve(); await shot("13-after-night");
     // army: captains, garrisons
     await page.evaluate(() => { const s = window.__BL_UI.S, BL = window.BL; for (const c of s.companies) if (!c.captain && BL.ownCo(c)) BL.raiseCaptain(s, c.id, 0); window.__BL_UI.render(); });   // v1.7.5: raise captains from the ranks (they no longer come with the men)
