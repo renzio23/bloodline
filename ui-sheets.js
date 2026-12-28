@@ -558,7 +558,7 @@ function reqHow(s, r) {
 }
 function sheetSend(s) {
   const R = s.realm, close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Back</b></button>`;
-  const lords = BL.sworn(s).filter(id => !BL.inField(s, id) && R.hold[id].lord.op >= 25 && !BL.isFallen(s, id)).sort((a, b) => R.hold[b].levy - R.hold[a].levy);   // v7.0.0: the most men first; nobody rides out of a hall the Gloam has
+  const lords = BL.sworn(s).filter(id => !inRevolt(s, id) && !BL.inField(s, id) && R.hold[id].lord.op >= 25 && !BL.isFallen(s, id)).sort((a, b) => R.hold[b].levy - R.hold[a].levy);   // v7.0.0: the most men first; nobody rides out of a hall the Gloam has
   const T = BL.campaignTargets(s), O = V.send;
   if (!lords.length) return `<h2>Send a lord</h2><p class="muted">No sworn lord is both free and willing (opinion 25+).</p>${close}`;
   O.lords = (O.lords || (O.lord ? [O.lord] : [])).filter(id => lords.includes(id)); if (!O.lords.length) O.lords = [lords[0]]; O.lord = O.lords[0];

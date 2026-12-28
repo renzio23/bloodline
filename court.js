@@ -434,7 +434,7 @@ BL.grantLand = function (s, hid, who) {
 };
 BL.wardenOf = (s, prov) => s.court && s.court.wardens[prov];
 BL.makeWarden = function (s, hid) {
-  const r = s.realm.hold[hid]; if (!r || r.liege !== "you" || !r.lord) return "";
+  const r = s.realm.hold[hid]; if (!r || r.liege !== "you" || !r.lord || r.trouble && r.trouble.kind === "rebel") return "";
   const prov = HD(hid).prov; const old = s.court.wardens[prov];
   if (old && s.realm.hold[old] && s.realm.hold[old].lord) s.realm.hold[old].lord.op = clamp(s.realm.hold[old].lord.op - 30, 0, 100);
   s.court.wardens[prov] = hid; r.lord.op = clamp(r.lord.op + 20, 0, 100);

@@ -39,6 +39,8 @@
 **Lost and found, seen in play:** a chest nobody was told about turned up in years 71, 92, 106 and 106; the box under the stair in year 67.
 **Not tested:** a real iPhone.
 
+**A lord in revolt** (Renzio, 28 Dec, found in play): "Ride against him" first on his page, on his card at Court and on Home beside "Send a lord"; it opens Deal with trouble with him picked and the banners there to call. His page says "in revolt against you" and offers nothing that needs him to be loyal. When you can't ride, the button stays and says why. The same for bandits and raiders at any keep of yours. Found on the way: a standing order could send the rebel to put himself down. `tests/rideout.js`.
+
 ## v9.0.0 • Let them see (built 28 Dec 2026; released 28 Dec 2026)
 **The battle screen** (`fitBattle` in `ui-fight.js`, `stage.js`): every fight, siege, delve and result on one screen, nothing to scroll, at seven sizes. **Let them see** (`learned seen answers gifts`): what an enemy knows of the dead is held by people, in three states; the day everybody sees; what the army, the Church and the realm answer; each death knight has a gift. **Owed since 8.2** (`lesson signed haunt lastname openmore`). **The throne** (`kings years ready doors twoletters`): a king has a weakness and orders only a king gives; the Gloam comes after 45 to 74 years (`Sooner` keeps the old 14 to 17, `Later` 80 to 120); each generation leaves one preparation; several doors in one night. **Afterwards** (`opened songs ruling`): the family book, songs, being loved or feared.
 

@@ -838,8 +838,9 @@ const _campT = s => [...s.realm.threats.map(t => ({ kind: "threat", id: t.id, me
   ...BL.warTargets(s).filter(id => !BL.crownHouse(s, s.realm.hold[id].liege)).map(id => ({ kind: "holding", id, men: BL.defenders(s, id).field })).sort((a, b) => a.men - b.men)];
 BL.sendCampaign = function (s, o) {
   const R = s.realm, L = R.hold[o.lord] && R.hold[o.lord].lord; if (!L || R.hold[o.lord].liege !== "you") return "Choose a sworn lord.";
+  const reb = id => R.hold[id].trouble && R.hold[id].trouble.kind === "rebel"; if (reb(o.lord)) return `${L.name} is in revolt against you.`;   // v9.1.0
   if (BL.inField(s, o.lord)) return `${L.name} is already in the field.`;
-  const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !BL.inField(s, id));
+  const withL = (o.with || []).filter(id => id !== o.lord && R.hold[id] && R.hold[id].lord && R.hold[id].liege === "you" && !reb(id) && !BL.inField(s, id));
   if (R.campaigns.some(c => c.target.kind === o.target.kind && c.target.id === o.target.id)) return "Someone is already on that task.";
   if (o.target.kind === "holding") { const h = R.hold[o.target.id].liege; say(s, declareWar(s, h, 1, { id: o.target.id }).trim()); }
   const co = o.co ? s.companies.find(c => c.id === o.co && c.captain) : null;
