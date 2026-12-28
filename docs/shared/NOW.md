@@ -13,6 +13,8 @@ since: 2026-12-28T01:35Z
 
 
 ## Exact next task
+**Milestone 5, right now:** the full gate is running on `1935a1d` (`sh tools/gate.sh talecheck`; logs `/tmp/g_*.log`, `/tmp/gA.log`, `/tmp/gB.log`). Everything else in milestone 5 is done (`PROGRESS.md`). Left: read every log, mend what fails and rerun that and its neighbours, turn the 9.0.0 lines in `PROGRESS.md` to "checked", save, report to Renzio, stop. Nothing goes to `main` without his "push it".
+
 **9.0.0, on Renzio's word (28 Dec 2026): five milestones in order, no waiting between them, nothing live without his "push it".** The checklist, with states, is in `PROGRESS.md` ("9.0.0"). The brief is private: ask him.
 - **Milestone 1, the battle screen: built** (battles, duels, summoning, every other fight, results, delves, and a siege's own page `sheetSiege` in `ui-home.js`; `ui-fight.js` `fitBattle`; `stage.js` `view`/`size`; `--gap` in `ui.js` for the strip on an iPhone).
 - **Milestone 1's owed tests are done and clean:** rules 109 of 109, `length` was cut off by my own time limit (owed), frozen, nozoom, polish, comfort, darkness.

@@ -80,15 +80,15 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - K10 optional: built (`B.trained` in `doors.js`)
 
 **M5 Finish**
-- F1 full gate: not started
-- F2 figures: not started
-- F3 fullest battle screen: not started
-- F4 whole lives: not started
-- F5 old saves: not started
-- F6 repetition: not started
+- F1 full gate: in progress
+- F2 figures: checked (`HANDOFF.md`, top)
+- F3 fullest battle screen: checked (478 checks at seven sizes; a power that moved when another appeared, mended)
+- F4 whole lives: checked by script (13 lives, 40 to 110 years; two read in full, the rest in part), their late saves played on by taps on real screens
+- F5 old saves: checked (66 open and play on; every new scene with the game shut before and after each answer, and a death before, during and after it)
+- F6 repetition: checked (80 years: 41% word for word, 45% in 8.3.0)
 - F7 update and offline: not started
-- F8 overnight sweep: not started
-- F9 independent review: not started
+- F8 overnight sweep: checked
+- F9 independent review: checked (16 findings, 15 mended; a ruling scene can come back word for word decades later)
 
 ## 8.3.0 Whose realm it is (live 28 Dec 2026, `fc47903`)
 - [x] One answer each to who leads, holds, is sworn and commands; High Lord from your own keep (`tests/whose.js`)

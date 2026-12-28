@@ -2,7 +2,35 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v9.0.0 (in development): what 8.3.0 measured, before anything changed
+## v9.0.0 • Let them see (built 28 Dec 2026; not live until Renzio says "push it")
+**The battle screen** (`fitBattle` in `ui-fight.js`, `stage.js`): every fight, siege, delve and result on one screen, nothing to scroll, at seven sizes. **Let them see** (`learned seen answers gifts`): what an enemy knows of the dead is held by people, in three states; the day everybody sees; what the army, the Church and the realm answer; each death knight has a gift. **Owed since 8.2** (`lesson signed haunt lastname openmore`). **The throne** (`kings years ready doors twoletters`): a king has a weakness and orders only a king gives; the Gloam comes after 45 to 74 years (`Sooner` keeps the old 14 to 17, `Later` 80 to 120); each generation leaves one preparation; several doors in one night. **Afterwards** (`opened songs ruling`): the family book, songs, being loved or feared.
+
+**9.0.0 against 8.3.0** (`tools/nine.js`, 96 lives of 30 years; 20 of 120)
+
+| | 8.3.0 | 9.0.0 |
+|---|---|---|
+| Lord, season (of 96) | 28 (78) | 25 (85) |
+| High Lord, season | 65 (59) | 52 (63) |
+| by region: kess, winter, dusk, sun | 47, 49, 79, 91 | 37, 52, 67, 88 |
+| Kings in 30 years | 22 | 1 (15 of 64 on Sooner) |
+| Kings in 120 years; before the Gloam | 15; 3 | 17; 4 |
+| Keeps, friends, gold at year 30 | 5, 2, 3,855 | 5, 4, 2,422 |
+| Wars in 96 lives; battles won | 344; 85.4% | 670; 87.2% |
+| Lives ended | 21 | 17 |
+| Death knights at Lord, year 10, 15, 25 | 0, 2, 5, 12 | 0, 2, 4, 10 |
+| A throne question by High Lord; by year 30 | 15 of 59; 41 of 96 | 34 of 63; 77 of 96 |
+| Hidden for 80 years | all who hid | all who hid, 11 of 11 (nobody comes out by accident) |
+| Save at year 80, 120 | 642, 813 KB | 647, 829 KB |
+
+What moved, and why: kings come later because the empty throne of the Gloam comes later (meant). Wars nearly double in lives that let the dead be seen; lives that stay hidden have 4.8 wars each against 3.6. Gold is lower because the money goes into those wars.
+
+**What enemies know** (houses unaware / warned / ready): open family, year 10 5/289/0, 25 4/402/0, 50 19/60/0, 80 1/12/0; hidden, year 10 98/0/0, 25 92/6/0, 50 63/5/0, 80 7/4/0. Ready is rare on purpose: it takes knowledge, gold and time, and dies with whoever held it.
+**Gloam year**: Own time 45 to 74 (middle 59 to 65), Sooner 13.5 to 17, Later 85 to 114.
+**Men who leave after the first unveiling** (59 old realms, plain words / "go and be paid"): a loved commander 0 / 0; ordinary 0 / 0, or 3.5% / 7.8% with half the companies new; hated captains 0.1% / 0.7%, or 15.6% / 20% with new men; hated, harsh and unpaid 43% / 45%.
+**On a phone slowed four times**: a season 111 to 218 ms against 137 to 204; tabs, loading and saving the same. **Words heard before** in 80 years: 41% against 45%.
+**Words**: every new scene and answer at 120 or under (were up to 200), The throne at 80 to 105 (was 170 to 203).
+
+### What 8.3.0 measured, before anything changed
 `tools/nine.js`, the automatic player, 24 lives a region of 30 years and 5 a region of 120 years.
 - 30 years: Lord after 28 seasons (78 of 96), High Lord after 65 (59 of 96; kess 47, winter 49, dusk 79, sun 91), 22 kings, 1 before the Gloam. The Gloam at year 15 (9.8 to 21.5). At the end 5 keeps, 2 friends, 3,855 gold; 344 wars, 85.4% of battles won; 21 lives ended.
 - Death knights: 0 at Lord, 2 at year 10, 5 at year 15, 12 at year 25.
