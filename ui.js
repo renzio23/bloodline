@@ -3,7 +3,7 @@
    (loaded first; one shared scope, no wrapper). This file keeps the shared helpers, the render loop, the taps and start-up. */
 "use strict";
 const C = window.BLC, BL = window.BL;
-const APP_VERSION = "v8.3.0";              // keep in step with sw.js
+const APP_VERSION = "v9.0.0";              // keep in step with sw.js
 const $ = sel => document.querySelector(sel);
 const esc = v => String(v == null ? "" : v).replace(/([A-Za-z][a-rt-z]s)'s\b/g, "$1'").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = BL.fmt;
@@ -416,8 +416,8 @@ const V = { screen: "title", tab: "home", sheet: null, create: { bg: null, name:
 
 /* ---------- render: title and creation ---------- */
 // v7.0.0: three lines, once, for somebody coming back to a life they'd already started. A new player has nothing to compare it with
-const NEWS7 = ["The realm is painted: the map, your keeps, your battles and your own hall.", "Home is a place now, and there's a chest in it. What's inside depends on your life.", "A brother or sister can inherit, and what you build is there for whoever comes next."];
-const newsSeen = () => { try { return localStorage.getItem("bl-new") === "7"; } catch (e) { return true; } }, newsDone = () => { try { localStorage.setItem("bl-new", "7"); } catch (e) {} };
+const NEWS9 = ["A battle fits your phone: nothing to scroll, and every power is two taps away.", "When people find out about your dead, everybody answers as themselves.", "Kings are people, with something the matter with each of them. And the north comes in its own time."];
+const newsSeen = () => { try { return localStorage.getItem("bl-new") === "9"; } catch (e) { return true; } }, newsDone = () => { try { localStorage.setItem("bl-new", "9"); } catch (e) {} };
 const placePic = (id, se, label) => { const alt = woodcut({ season: se }, null); return window.BLA && BLA.view ? BLA.view(C.HOLDINGS[id] ? id : "highgate", se, { alt, cls: "viewpic", label }) : alt; };   // v7.0.0: the last life's own country on the menu; with no life yet, Highgate in autumn
 function renderTitle() {
   const a = V.auto;
@@ -428,7 +428,7 @@ function renderTitle() {
     <h1>Bloodline</h1>
     <p class="tag">What will your children inherit?</p>
     ${a && !a.meta.dead ? `<button class="btn primary" data-a="continue"><b>Continue</b><span>${esc(a.meta.name)}, ${esc(a.meta.title)} · ${esc(a.meta.date)} · age ${a.meta.age}</span></button>` : ""}
-    ${a && !newsSeen() ? `<div class="card" id="newin"><h2>New in 7.0</h2>${NEWS7.map(t => `<p class="small">${t}</p>`).join("")}<button class="btn center" data-a="newsok"><b>Got it</b></button></div>` : ""}
+    ${a && !newsSeen() ? `<div class="card" id="newin"><h2>New in 9.0</h2>${NEWS9.map(t => `<p class="small">${t}</p>`).join("")}<button class="btn center" data-a="newsok"><b>Got it</b></button></div>` : ""}
     ${V.autoBad ? `<div class="card"><h2>The autosave hit a bug</h2><p class="small muted">It's still here. Export it and send it to Claude with the error, so it can be fixed and you can carry on.</p><p class="tiny dim" style="word-break:break-all;max-height:120px;overflow:auto">${esc(V.lastErr || "")}</p><div class="row"><button class="btn center" data-a="exportauto"><b>Export the autosave</b></button><button class="btn center" data-a="copyerr"><b>Copy the error</b></button></div></div>` : ""}
     <button class="btn${a&&!a.meta.dead?"":" primary"}" data-a="new"><b>New life</b><span>Pick a background and begin at sixteen.</span></button>
     <button class="btn" data-a="sheet" data-s="saves"><b>Saves</b><span>Load a slot, or import a save file.</span></button>
