@@ -593,3 +593,11 @@ The full plan, the review and the ten interface rules are in `docs/V2_PLAN.md`. 
 - Best gear has a look you can choose, by picture. The smith's choice is always there and always good, so nobody has to.
 - What you wear in the dark is what you own, changed. While it's a secret it says nothing about you; once it isn't, your sigil is on it in old red.
 - The proving ground has two fields. Somebody living only faces the dead if they know, or everybody does, and may say no.
+
+## The night (v9.1.0; Renzio, 28 Dec 2026)
+- By day you're whoever your title says. By night there's somewhere to go, with nobody's leave: the same painted map, dark, with at most six lights. A light is something real in the save, it's finite, and when it's done it's done.
+- The first ride of a season is free. More take an ordinary action; small and near ones never do. Mana, wounds and distance are the limits; nobody's tired, and nobody loses anything by staying in.
+- You can go without a single living man, and say who comes: nobody, the First, a servant, the Order, the ones you choose, or everything. One good sword does a great deal against a few and nothing against thousands.
+- Gold was somebody's before it was yours. A chest's size comes from who had it, how long and where, and small takings are never a question.
+- The Warden of the Night becomes what he does. No score is ever shown: only what people say.
+- A camp's words are chosen when you arrive and not used again until most of the others have been, because somebody who loves this will stand outside three hundred of them.

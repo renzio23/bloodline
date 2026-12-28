@@ -102,6 +102,13 @@ Bloodline is a text-first medieval dynasty RPG. You start at 16 as a nobody, mak
 | idle.js | v8.2.0: the Hollow as a place: tonight, powers for fun, the evening below, the First's errand, the mask an heir takes up (`s.hollow.tr`, `s.night.kept`) |
 | openings.js, openparts.js | v8.2.0: a chance at each of five ranks, put together from parts (the rules, and the words by region); the King's choice and who paid (`s.opn`) |
 | wanted.js | v8.2.0: one legend or head of a house you follow, meeting them, their grave (`s.want`) |
+| alone.js | v9.1.0: who comes with you (`s.alo.w`, `B.comeWith`), one good sword against a few, danger said before you go (`B.danger`), going down alone (`B.goneDown`, `al_down`), being kept (`al_cell`), settling an easy one (`B.quick`) |
+| onehand.js | v9.1.0: one person at a gate: asking, the champion, the bedroom, the walls (`oh_gate`, `oh_bed`), and who holds a castle nobody was left in (`oh_hold`, `r.by`) |
+| nightmap.js, nightwords.js | v9.1.0: the realm at night (`s.nm`): lights are real things in the save (`B.lightKind`, `B.nightLights`, `B.nightDone`), one ride free and the rest an action, a camp; and the words for it, never the same twice running (`s.nwt`) |
+| chests.js, showy.js | v9.1.0: whose gold a chest is and what you do with it (`B.chestOf`, `ch_gold`), Corran's hoard, "Where is it?"; people see what you spend, never what's in your chest |
+| warden.js | v9.1.0: the Warden of the Night (`s.wd`): choosing the mask, three secrets, what leads to you (`B.maskLeads`), found out, the double, the hollow tree, the one you saved, the King's errand, the box |
+| nobodys.js | v9.1.0: a castle taken by nobody (`s.nc`, `s.ncl`), and saving it by day |
+| shelves.js, oddjobs.js | v9.1.0: what's found, on shelves (`B.shelf`), the sealed chest (`s.seal`), lost and found (`s.nm.fg`); and five more lights out of the houses' own stories and wars |
 | whose.js | v8.3.0: who leads, holds, is sworn, commands (`B.regionLead`, `B.regionOath`); leading a region without its capital (`s.wh`) |
 | liege.js | v8.3.0: your overlord as a person (`s.ovl`; `B.overMan`); on the Court page |
 | houses.js | v8.3.0: five stories between houses, one or two at a time, and what a house remembers of you (`s.hs`, `B.houseMem`) |
