@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 9.1.0 (in development; the brief is private: ask Renzio)
+## 9.1.0 (finished 28 Dec 2026, not live; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (seen happening in play; after milestone 5).
 **M1 Alone**
 - E1 readiness fixed: checked
@@ -75,7 +75,7 @@ States: not started, in progress, built (works, light checks pass), checked (see
 - H2 the sealed chest: checked
 - H3 lost and found: checked
 **M5 Finish**
-- full gate: in progress
+- full gate: checked, run once, on `2259a18`, with `talecheck`: 65 phone tests, 9.0.0 to 9.1.0 with the save kept and opening offline, 128 rule tests, 480 lives, the 66 old saves, three parts of `talecheck`: clean but for two finds. (1) `length`: a loyal lord's page with trouble at his keep was 56 px too long, from the new ride button; what you'd ask of him goes side by side now (`pairAsks`, `ui-realm.js`). (2) `truthcheck`: a child offered as a squire wasn't counted as named until you'd answered, so a rider met that season could have the same name (older than 9.1; `coming` in `people.js`). Both mended after the gate; `length` (114 screens), `truthcheck` on the 66 saves, `names waiting roles truth repairs region review91` and the phone tests `rideout comfort words realm kinseats overpages castles` rerun, clean.
 - figures: checked (HANDOFF.md)
 - phone: checked (six sizes)
 - whole lives: checked (eight, on real screens, no faults)
@@ -83,7 +83,7 @@ States: not started, in progress, built (works, light checks pass), checked (see
 - old saves: checked (66, and every new scene shut halfway)
 - exploits: checked
 - repetition: checked (46% of scenes heard before for a bot that rides four times a season; 39% in 9.0.0)
-- update and offline: in progress (in the gate)
+- update and offline: checked (`upgrade`: 9.0.0 to 9.1.0, save kept, old cache gone, opens offline)
 - overnight sweep: checked
 - independent review: checked (18 findings, all mended: tests/review91.js)
 - [x] Renzio, 28 Dec: when a lord of yours rebels, "Ride against him" on his page, at Court and on Home, with the banners; "in revolt against you"; nothing offered that needs him to be loyal; the button stays and says why when you can't. The same for bandits and raiders (`tests/rideout.js`)
