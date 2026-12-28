@@ -6,7 +6,7 @@
    a holding: r.ncg turn its strongroom was emptied, r.ncf turn its lord was frightened, r.nco turn he's back by, r.nct the town had it. */
 (function (root) {
 "use strict";
-const B = root.BL || require("./engine.js"), X = B._, { C, chron, say, cap, clamp, fmt, chance, gain } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
+const B = root.BL || require("./engine.js"), X = B._, { C, chron, say, cap, clamp, fmt, chance, gain } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; /* it can change hands while the page is open: then there's nothing to answer, only the way home */ const ch = o.choices; o.choices = s => o.valid(s) ? (typeof ch === "function" ? ch(s) : ch) : [{ t: "Go home", hint: "It's changed hands.", go: s2 => { if (s2.nm) delete s2.nm.now; return "There's a different flag up. It's still wet. Whoever's in there now, it isn't who you came about."; } }]; E.push(o); };
 const hold = (s, id) => s.realm && s.realm.hold[id], hm = id => C.HOLDINGS[id].name.replace(/^The /, "the "), HN = h => `House ${C.HOUSES[h].name}`, W = (s, h) => s.realm.houses[h], T = L => (L && L.traits) || [], open = s => !!(s.crown && s.crown.revealed);
 // it can change hands while he's in it: by war, by a marriage, by you
 const theirs = s => { const r = s.nc && hold(s, s.nc.id); return !!r && r.liege === s.nc.h && !!C.HOUSES[r.liege]; };
