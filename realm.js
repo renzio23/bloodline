@@ -660,7 +660,7 @@ ACT.cover = function (s, o) {
   const how = o.how || "rumours", st = s.hero.stats, N = s.night;
   if (how === "rumours") {
     const cost = Math.round(15 + s.suspicion / 2); s.gold = Math.max(0, s.gold - cost);
-    if (chance(s, 0.35 + st.cunning * 0.03)) { const d = ri(s, 18, 24); s.suspicion = clamp(s.suspicion - d, 0, 100); if (N) N.trail = Math.max(0, N.trail - 10); say(s, `For ${fmt(cost)} gold the talk in the taverns turned to someone else. -${d} suspicion${N && N.unlocked ? ", -10 trail" : ""}.`); }
+    if (chance(s, 0.35 + st.cunning * 0.03)) { const d = ri(s, 18, 24); s.suspicion = clamp(s.suspicion - d, 0, 100); if (N) N.trail = Math.max(0, N.trail - 10); say(s, `For ${fmt(cost)} gold the talk in the taverns turned to someone else. -${d} suspicion.`); }
     else { let t = `The rumours didn't take. ${gain(s, { suspicion: 6 })}.`; if (chance(s, 0.3)) t += ` One was traced back to you. ${gain(s, { infamy: 3 })}.`; say(s, `You spent ${fmt(cost)} gold on rumours. ${t}`); }
   } else if (how === "bribe") {
     const cost = Math.max(25, Math.round(s.suspicion * 5)); s.gold = Math.max(0, s.gold - cost);

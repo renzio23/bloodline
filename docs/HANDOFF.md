@@ -2,7 +2,12 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v9.0.0 • Let them see (built 28 Dec 2026; not live until Renzio says "push it")
+## v9.1.0 • Warden of the Night (built 28 Dec 2026; not live until Renzio says "push it")
+**Alone** (`learned alone onehand`): houses and the Church really get ready, on evidence that adds up and money given up for it; every door that said "you have no men" opens; who comes with you; one good sword against a few; danger said before you go; going down alone as a list of facts; one person at a gate, and who holds it after. **The night** (`nightmap nightwords chests showy oddjobs`): the realm map in the dark with at most six lights, each a real thing in the save; the first ride free, the rest an action; whose gold it was; nobody asks a rich lord where it came from. **The mask** (`warden`): three secrets kept apart, only real things lead to you, no score shown, the double, the hollow tree, the one you saved, the King's errand, who gets it after you. **Castles and what's kept** (`nobodys shelves`): a castle taken by nobody and saved by day; shelves; one sealed chest, lost and found. The bot plays all of it (`tools/play.js` `botNight`).
+
+@@FIGURES@@
+
+## v9.0.0 • Let them see (built 28 Dec 2026; released 28 Dec 2026)
 **The battle screen** (`fitBattle` in `ui-fight.js`, `stage.js`): every fight, siege, delve and result on one screen, nothing to scroll, at seven sizes. **Let them see** (`learned seen answers gifts`): what an enemy knows of the dead is held by people, in three states; the day everybody sees; what the army, the Church and the realm answer; each death knight has a gift. **Owed since 8.2** (`lesson signed haunt lastname openmore`). **The throne** (`kings years ready doors twoletters`): a king has a weakness and orders only a king gives; the Gloam comes after 45 to 74 years (`Sooner` keeps the old 14 to 17, `Later` 80 to 120); each generation leaves one preparation; several doors in one night. **Afterwards** (`opened songs ruling`): the family book, songs, being loved or feared.
 
 **9.0.0 against 8.3.0** (`tools/nine.js`, 96 lives of 30 years; 20 of 120)
