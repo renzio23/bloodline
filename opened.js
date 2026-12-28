@@ -26,7 +26,7 @@ B.bookRows = function (s, years) {   // everything it could say, best first, and
   for (const e of s.chronicle || []) { if (!e || !e.t || e.n == null || e.n < from || s.uv && e.n >= s.uv.t) continue; for (const q of KNEW) { const m = q.re.exec(e.t); if (!m || q.only && !q.only(m)) continue; all.push({ y: yr(e.d), at: e.n, by: rulerAt(s, e.n), pub: q.pub(m, s, e), t: q.t(m, s, e), h: q.keep ? keepHouse(s, m[2]) : null, w: q.w, k: q.k, soft: q.soft, v: (q.n ? Math.min(3, q.n(m) / 1500) : 2) + (q.w === "good" ? 0.5 : 0) }); break; } }
   const cap2 = clamp(1 + Math.floor(years / 7), 1, 8), out = []; all.sort((a, b) => b.v - a.v || a.at - b.at);
   // one of each kind before a second, and a fair share for everybody who ever kept the secret
-  for (let pass = 0; pass < 3 && out.length < cap2; pass++) for (const r of all) { if (out.length >= cap2) break; if (out.includes(r)) continue; const K = seen[r.k] || 0, P = out.filter(o => o.by === r.by).length; if (K > pass || P > pass + 1) continue; seen[r.k] = K + 1; out.push(r); }
+  for (let pass = 0; pass < 6 && out.length < cap2; pass++) for (const r of all) { if (out.length >= cap2) break; if (out.includes(r)) continue; const K = seen[r.k] || 0, P = out.filter(o => o.by === r.by).length; if (K > pass || pass < 3 && P > pass + 1) continue; seen[r.k] = K + 1; out.push(r); }
   return out.sort((a, b) => a.at - b.at).map(r => ({ y: r.y, at: r.at, by: r.by, pub: r.pub, t: r.t, h: r.h || null, w: r.w, ...(r.soft ? { soft: 1 } : {}), ...(r.n != null ? { n: r.n } : {}) }));
 };
 B.openBook = function (s) { if (!s.uv || s.bko) return ""; const L = B.bookRows(s, s.uv.y || 0); if (!L.length) return ""; s.bko = { t: s.turn, L }; return "bk_open"; };
