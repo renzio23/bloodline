@@ -7,7 +7,7 @@
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, say, chron, fmt, chance, cap, pick, rf } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 const hm = id => C.HOLDINGS[id].name.replace(/^The /, "the "), hold = (s, id) => s.realm.hold[id], first = n => B.given(n), pro = f => f ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" }, enc = k => String(k).replace(/:/g, "~"), dec = k => String(k || "").replace(/~/g, ":"), list = L => L.length < 2 ? L.join("") : `${L.slice(0, -1).join(", ")} and ${L[L.length - 1]}`;
-C.DOORS = { two: 14000, three: 30000, four: 3, share: [1, 1, 0.88, 0.8, 0.74], low: 0.15, high: 0.32, asks: 2, lord: 0.35 };
+C.DOORS = { two: 14000, three: 30000, four: 3, share: [1, 1, 0.8, 0.62, 0.52], low: 0.15, high: 0.32, asks: 2, lord: 0.35 };
 // what comes: the realm as the maps have it, never what you've made of yourself
 const BASE = Object.values(C.HOLDINGS).reduce((a, h) => a + h.levy, 0);
 B.gloamBase = () => Math.round(BASE * 0.97);
@@ -28,8 +28,8 @@ const word = p => p >= 0.98 ? "It'll hold" : p >= 0.7 ? `It should hold (about $
 // who you could send. Nobody goes to two doors
 const gone = s => { const z = s.dark.sent; return z && z.turn === s.turn ? Object.values(z.ids) : []; };
 B.doorHands = function (s) {
-  const out = [], off = gone(s), K = s.court && s.court.wall || []; for (const w of K) if (B.postOf(s, w) !== "away" && !(w.hurt > s.turn) && !off.includes("w:" + w.id)) out.push({ k: "w:" + w.id, n: w.name, sex: w.sex, up: 0.2 + 0.06 * (w.sword || 0), w });
-  const P = out.sort((a, b) => b.up - a.up).slice(0, 2); if (!s.origin) return P; const H = s.hollow, D = (H.dkNames || []).map((n, i) => ({ k: "d:" + n, n, sex: DK_SEX(n), up: 0.4 + 0.03 * Math.min(6, B.ubRank ? B.ubRank((H.dkXp || [])[i] || 0) : 0), dead: 1 })).filter(x => !off.includes(x.k)).sort((a, b) => b.up - a.up).slice(0, 2); return P.concat(D); };
+  const out = [], off = gone(s), K = s.court && s.court.wall || []; for (const w of K) if (B.postOf(s, w) !== "away" && !(w.hurt > s.turn) && !off.includes("w:" + w.id)) out.push({ k: "w:" + w.id, n: w.name.split(",")[0], sex: w.sex, up: 0.35 + 0.1 * Math.min(5, w.sword || 0), w });
+  const P = out.sort((a, b) => b.up - a.up).slice(0, 2); if (!s.origin) return P; const H = s.hollow, D = (H.dkNames || []).map((n, i) => ({ k: "d:" + n, n, sex: DK_SEX(n), up: 0.7 + 0.12 * Math.min(5, B.ubRank ? B.ubRank((H.dkXp || [])[i] || 0) : 0), dead: 1 })).filter(x => !off.includes(x.k)).sort((a, b) => b.up - a.up).slice(0, 2); return P.concat(D); };
 const DK_SEX = n => /^(Dame|Lady|Queen|Princess) /.test(n) ? "f" : "m";
 function lordLost(s, id) { const L = hold(s, id).lord; if (!L || L.head) return ""; const f = L.sex === "f"; if (!chance(s, C.DOORS.lord)) return ` ${first(L.name)} got out, with ${pro(f).his} household, and what they could carry.`; if (L.born != null) L.die = Math.min(L.die == null ? 999 : L.die, s.year - L.born); return ` ${first(L.name)} was brought out on a door. Nobody who's seen ${pro(f).him} thinks that ${pro(f).he} has long.`; }
 // one door, without you. Says what happened, and it's happened
@@ -55,6 +55,9 @@ ev({ id: "gloam_doors", valid: s => B.gloamActive(s) && args(s).length > 1, titl
 ev({ id: "gloam_who", valid: s => B.gloamActive(s) && mine(s, [(s.evArg || [])[0]]).length > 0, title: s => `Who goes to ${hm(s.evArg[0])}?`,
   text: s => { const id = s.evArg[0], v = B.doorLove(s, id), L = hold(s, id).lord; return `You're going the other way. ${cap(hm(id))} has ${inside(s, id)}. ${v === "home" ? "It's your own front door." : v === "kin" ? `${first(L.name)} used to be frightened of the dark.` : v === "friend" ? `${first(L.name)} hasn't asked you for anybody. That's how you know.` : "They've asked who's coming."} There's time to send one person.`; },
   choices: s => { const id = s.evArg[0], n = +s.evArg[1] || 2; return [...B.doorHands(s).map(h => ({ t: h.n, hint: `${word(B.doorOdds(s, id, h, n))}.${h.w ? " If it falls, about 1 in 3 that it's the last you see of them." : s.crown && s.crown.revealed ? "" : " By night. Somebody may see."}`, go: s2 => { const x = B.doorHands(s2).find(q => q.k === h.k); return B.doorStand(s2, id, x || null, n); } })), { t: "They'll have to hold it themselves", hint: `${word(B.doorOdds(s, id, null, n))}.`, go: s2 => B.doorStand(s2, id, null, n) }]; } });
+/* ---- the companies people trained to fight your dead (learned.js) turn out to be the only ones who've ever practised for this ---- */
+C.TRAINED = 1.25;
+B.trained = function (s, a) { if (!B.houseKnows) return; const L = []; for (const u of a.units) { const h = Object.keys(C.HOUSES).find(x => u.name === `House ${C.HOUSES[x].name}`); if (h && B.houseKnows(s, h) === 2) { u.q = Math.round((u.q || 1) * C.TRAINED * 100) / 100; L.push(C.HOUSES[h].name); } } if (L.length && a.lines) a.lines.push(`House${L.length > 1 ? "s" : ""} ${list(L)} brought the companies that ${L.length > 1 ? "they" : "it"}'d trained to fight yours. They go for the knees, all together, without being told.`); };
 // where it's looking, for whoever can see that far: all of them
 B.gcNexts = s => { const n = B.gcNext && B.gcNext(s), D = s.dark; return n ? [n, ...(D.also || []).filter(id => id !== n && !B.isFallen(s, id))] : []; };
 // a Pillar on somebody else's wall isn't on yours, till the season's out

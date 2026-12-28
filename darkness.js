@@ -369,6 +369,7 @@ function gloamAllies(s, at) {
     const r = s.realm.hold[id]; if (B.units.some(u => u.from === id) || r.trouble || BL.inField(s, id) || s.realm.threats.some(t => t.id === id)) continue;
     const n = Math.round(r.levy * BL.nthLevy(s, h)); if (n > 50) B.units.push({ name: `${r.lord.name}'s men`, type: "host", men: n, q: HD(id).q || 1, from: id, turn: 0 });
   }
+  if (BL.trained) BL.trained(s, B);   // v9.0.0
   return B;
 }
 BL.gloamAllies = gloamAllies;
