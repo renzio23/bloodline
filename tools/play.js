@@ -65,6 +65,7 @@ function resolvePending(s, smart) {
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "claim_seat") c = ok[0]; if (p.id === "claim_proof") c = ok.find(x => /blood price/.test(x.t)) || ok[0]; if (p.id === "claim_rival") c = ok.find(x => /^Buy/.test(x.t)) || c;   // v7.10.0
+        if (p.id === "oh_gate") c = ok.find(x => /^(Take it|Fight the)/.test(x.t)) || c; if (p.id === "oh_bed") c = ok.find(x => /^Go down/.test(x.t)) || c; if (p.id === "oh_hold") c = ok[0]; if (p.id === "al_down") c = ok[0]; if (p.id === "al_cell") c = ok.find(x => /^Get word/.test(x.t)) || ok.find(x => /^Pay/.test(x.t)) || c;   // v9.1.0
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
       }
       BL.choose(s, c.i);
@@ -100,6 +101,7 @@ function resolvePending(s, smart) {
           if (ids.includes("summon") && p.mom < -1.5 && BL.hollowPower(s) > 50 && s.suspicion < 40) c = "summon";
           if (ids.includes("arise") && !process.env.NOPOW && (p.mom < 0 || p.morale.you < p.morale.them) && (s.crown && s.crown.revealed || s.suspicion < 45)) c = "arise"; else if (ids.includes("laststand") && !process.env.NOPOW && p.mom < -1) c = "laststand";   // v8.0.0
           if (process.env.BEAST && ids.includes("summon") && !p.summoned && s.suspicion < 60) { const G = s.hollow.creatures.map((q, i) => [i, BL._.C.CREATURES[q.key] && BL._.C.CREATURES[q.key].power || 0, q]).filter(q => q[1] >= 40 && !(q[2].hurt > s.turn)).sort((x, y) => y[1] - x[1]).map(q => q[0]); for (let n = Math.min(3, G.length); n; n--) { const e = BL.clampSummon(s, { creatures: G.slice(0, n) }, "battle"); if (BL.summonCount(e) && BL.summonCost(s, e, "battle") <= s.hero.mana) { BL.battleRound(s, "summon", e); global.BEASTS = (global.BEASTS || 0) + 1; c = null; break; } } if (!c) continue; }   // v8.2.1: BEAST=1: every battle, whatever great beasts it can afford
+          if (ids.includes("summon") && !p.summoned && p.alone && p.with && p.with.w === "all") c = "summon";   // v9.1.0
           if (ids.includes("summon") && p.hollowHost && !p.summonSel) c = "summon";   // v1.6.8: free in the Hollow
         }
         // v9.0.0: whoever's running, and showing them. A careful player keeps the secret when they can and shows it when it's that or lose
@@ -418,9 +420,12 @@ function botDynasty(s, smart) {
   if (BL.canLich(s) && s.hero.age >= (smart ? 55 : 30) && Math.random() < 0.3) BL.openLichDoor(s);
   if (!smart && Math.random() < 0.02 && s.title >= 4) BL.setLaw(s, "succession", pickR(Object.keys(C.LAWS.succession.opts)));
 }
+// v9.1.0: ALONE=1: a lord with a strong Hollow (or a very good sword) who goes to war by himself, with everything he's got; the fuzz goes alone to one job in five, with anybody
+function botLone(s, has) { if (!process.env.ALONE || !BL.comeSet || s.siege || !has("war") || s.realm.threats.length || Math.random() < 0.3) return null; const T = BL.warTargets(s).filter(id => !BL.friendOf || !BL.friendOf(s, id)).map(id => { const D = BL.defenders(s, id), g = D.gar * D.q * C.WALLS[BL.wallsOf(s, id)].storm, o = s.realm.houses[s.realm.hold[id].liege].war && !s.realm.hold[id].fled ? D.field * D.q : 0; return { id, need: Math.max(g, o) }; }).sort((a, b) => a.need - b.need); const me = BL.hollowPower(s) * 0.85 + BL.heroWorth(s); if (!T.length || me < T[0].need * 1.3 || s.hero.mana < 40) return null; BL.comeSet(s, "all"); return ["war", { target: T[0].id, alone: 1 }]; }
+const loneO = (s, id, o) => { if (BL.ALONE && BL.ALONE[id] && !BL.minor(s) && Math.random() < 0.2) { o.alone = 1; delete o.send; delete o.cos; delete o.captain; delete o.by; if (Math.random() < 0.5) o.quick = 1; const W = BL.comeWays(s); if (W.length) BL.comeSet(s, pickR(W).k); } return o; };
 function botRealm(s, has) {
   if (s.title < 4) return null;
-  const R = s.realm;
+  const R = s.realm; { const l = botLone(s, has); if (l) return l; }
   for (const id of BL.direct(s)) if (R.hold[id].gar < 120 && s.gold > 400) BL.setGarrison(s, id, 120);
   for (const id of BL.direct(s)) for (const k of [BL.srcBuilding && BL.srcBuilding(id), "market", "granary", "mine", "barracks", "walls"].filter(Boolean)) { const o = BL.buildOptions(s, id).find(x => x.id === k); if (o && o.ok && s.gold > o.cost * 3 + BL.wages(s)) BL.build(s, id, k); }
   for (const id of BL.sworn(s)) if (R.hold[id].lord.op < 40 && s.gold > 600) BL.gift(s, id);
@@ -558,7 +563,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
   if (HP) { BL.setHabit(s, "table", HP[0]); BL.setHabit(s, "spoils", HP[1]); BL.setHabit(s, "disc", HP[2]); }
   else if (!smart) for (const k in C.HABITS) BL.setHabit(s, k, pickR(Object.keys(C.HABITS[k].opts)));
   while (!s.dead && s.turn < maxTurns) {
-    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; else if (Math.random() < 0.5) { const F = BL.freeCos(s); o.send = {}; for (const c of F) if (Math.random() < 0.7) o.send[c.id] = Math.round(c.men * Math.random()); o.co2 = F.filter(c => c.captain && Math.random() < 0.4).map(c => c.id); if (Math.random() < 0.2) o.seat2 = ["marshal", "keeper"]; if (Math.random() < 0.4 && F.length) o.captain = F[0].id; } } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, o]; })();
+    const [id, opt] = smart ? botAction(s) : (() => { const A = BL.actions(s).filter(a => a.ok); const a = pickR(A); const o = {}; if (a.id === "contracts") { o.id = s.contracts[0].id; if (Math.random() < 0.3) o.share = 0.3 + Math.random() * 0.7; else if (Math.random() < 0.5) { const F = BL.freeCos(s); o.send = {}; for (const c of F) if (Math.random() < 0.7) o.send[c.id] = Math.round(c.men * Math.random()); o.co2 = F.filter(c => c.captain && Math.random() < 0.4).map(c => c.id); if (Math.random() < 0.2) o.seat2 = ["marshal", "keeper"]; if (Math.random() < 0.4 && F.length) o.captain = F[0].id; } } if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = pickR(["barrows", "deephalls"]); if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = pickR(["haul", "forage"]); o.pay = Math.random() < 0.5; } if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = pickR(["bribe", "threat"]); } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = pickR(["rumours", "bribe", "alibi"]); botNight(s, false); return [a.id, loneO(s, a.id, o)]; })();
     if (!smart && BL.canFound(s) && Math.random() < 0.5) BL.found(s);
     // v0.6.9: forge a blade when the bot can
     // v1.1.2: forge a weapon of some kind (the fuzz tries them all), keep ore in the vault or the Hollow, melt now and then
@@ -614,7 +619,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
         if (s.flow === "act" && !s.dead && BL.freeCos(s).length && BL.actions(s).find(a => a.id === "drill" && a.ok) && undr.length) BL.act(s, "drill", { tactic: undr[0] });
       } else if (A2.length && Math.random() < 0.6) {
         const a = pickR(A2), o = {}; if (a.id === "contracts") o.id = s.contracts[0].id; if (a.track !== "hero" && BL.freeCos(s).length > 1 && Math.random() < 0.5) o.cos = [pickR(BL.freeCos(s)).id]; if (a.id === "drill") o.tactic = Object.keys(s.tactics).find(t => t !== "line"); if (a.id === "delve") o.site = "barrows"; if (a.id === "adventure") { const ad = s.intr.advs.find(x => !x.busy); o.adv = ad && ad.id; o.key = (BL.advTargets(s)[0] || {}).key; } if (a.id === "trouble") o.id = pickR(BL.troubles(s)); if (a.id === "cover") o.how = "rumours"; if (a.id === "scheme") { o.id = pickR(BL.schemeTargets(s)); o.how = "bribe"; } if (a.id === "war") { o.target = pickR(BL.warTargets(s)); o.supply = "haul"; }
-        BL.act(s, a.id, o);
+        BL.act(s, a.id, loneO(s, a.id, o));
       }
       resolvePending(s, smart);
     }

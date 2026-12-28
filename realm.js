@@ -362,8 +362,8 @@ BL.extActions = function (s, add) {
   const T = s.title;
   if (T >= 4) {
     const tr = BL.troubles(s);
-    if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.`, BL.men(s) > 0, "You have no men.");
-    add("war", "March to war", `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : BL.direct(s).length ? " and "+hm(BL.direct(s)[0])+"’s levies" : " in exile"}.`, BL.men(s) > 0 && BL.warTargets(s).length > 0, BL.men(s) ? "No targets within reach." : "You have no men.");
+    if (tr.length) add("trouble", "Deal with trouble", `${tr.map(id => `${C.TROUBLES[s.realm.hold[id].trouble.kind].name} at ${hm(id)}`).join("; ")}.${BL.men(s) ? "" : " Nobody will be with you."}`, true, "", BL.men(s) ? {} : { alone: 1 });
+    add("war", "March to war", !BL.men(s) ? "Ride up to somebody's gate. Nobody will be with you." : `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : BL.direct(s).length ? " and "+hm(BL.direct(s)[0])+"’s levies" : " in exile"}.`, BL.warTargets(s).length > 0, "No targets within reach.", BL.men(s) ? {} : { alone: 1 });
     add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. Win him, and he's your friend: men when you ask, and his oath when he can give it.", BL.schemeTargets(s).length > 0, s.title >= 5 && !BL.schemeTargets(s).length ? "No other house's lord is close enough to talk to. Your own lords are under Court." : "No lords within reach.");
   }
   if (s.suspicion >= 8 || (s.night && s.night.trail >= 8)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");

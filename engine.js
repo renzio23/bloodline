@@ -252,8 +252,9 @@ const PLANNABLE = { train_sword: 1, train_art: 1, seek: 1, study: 1, rest: 1, la
 const CO_ONLY = { drill: 1, siege_starve: 1, siege_supply: 1, siege_lift: 1 }, BOTH = { war: 1, siege_storm: 1, siege_night: 1 }, CAPTAIN_OK = { contracts: 1, trouble: 1 };
 const BIG = { adventure: 1, wilds: 1, hollowexplore: 1, hollowiron: 1, root_cult: 1 };
 const COURTLY = { hold_court: 1, feast: 1, hunt_guest: 1, scheme: 1, tourney: 1 };   // politics keep their pace: one a season
+const ALONE_OK = { contracts: 1, trouble: 1, war: 1, gloam: 1 };   // v9.1.0 (Renzio): what one person can ride out and do with nobody behind them
 const AT_SIEGE = { train_sword: 1, train_art: 1, seek: 1, study: 1, rest: 1, cover: 1, scheme: 1 };
-BL.trackOf = (id, opt = {}) => CO_ONLY[id] ? ["co"] : BOTH[id] ? ["hero", "co"] : CAPTAIN_OK[id] ? (opt.captain ? ["co"] : ["hero", "co"]) : ["hero"];
+BL.trackOf = (id, opt = {}) => opt.alone && !CO_ONLY[id] ? ["hero"] : CO_ONLY[id] ? ["co"] : BOTH[id] ? ["hero", "co"] : CAPTAIN_OK[id] ? (opt.captain ? ["co"] : ["hero", "co"]) : ["hero"];
 BL.HERO_SLOTS = 2;
 /* v1.5.9 (Renzio's call): actions grow with what you can do. 1 training action for every 2 training options you have,
    1 venture action for every 3 fight-and-explore options (at least 1 each). Guardrails (his pick on the card): each option
@@ -344,7 +345,8 @@ BL.actions = function (s) {
       a.ok = false; a.why = "You must be sixteen to venture in person. Train or give orders through your regent."; continue;
     }
     const needCo = a.track !== "hero" && anyCo;
-    if (needCo && !freeA) { a.ok = false; a.why = free || !BL.freeCos(s, true).length ? "Every company has had its work this season." : "Your drilled companies can only take a short job this season."; }
+    if (needCo && !freeA && ALONE_OK[a.id] && !BL.minor(s) && (a.id === "contracts" || a.id === "trouble" ? a.lead : !U.h)) a.alone = 1;   // v9.1.0: nobody's free, so nobody comes
+    else if (needCo && !freeA) { a.ok = false; a.why = free || !BL.freeCos(s, true).length ? "Every company has had its work this season." : "Your drilled companies can only take a short job this season."; }
     else if (a.track === "both" && U.h > 0) { a.ok = false; a.why = left2 ? "Leading the army takes your whole season, and you've already done something." : "Leading the army takes your season, and you've used it."; }
     else if (a.track === "hero" && !left2) { a.ok = false; a.why = "You've already had your season."; }
     else if (a.track === "hero" && BL.poolFull(s, a.id)) { a.ok = false; a.why = BL.poolWhy(s, a.id); }
@@ -362,7 +364,7 @@ function baseActions(s) {
   if (s.origin) add("seek", `Seek lore`, seekDesc(s));
   if (T === 0) add("labour", "Work for coin", "Haul, dig and guard for a few coins.");
   add("pit", "Fight in the pits", `${BL.home(s).town}'s fighting pits: coin and a name, if you win.`);
-  if (T >= 1) add("contracts", T >= 4 ? "Do a deed" : "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.` : "Nothing on the board this season.", s.contracts.length > 0 && men > 0, men ? "" : "You have no men yet. Recruit first.");
+  if (T >= 1) add("contracts", T >= 4 ? "Do a deed" : "Take a contract", s.contracts.length ? `${s.contracts.length} on the board this season.${men ? "" : " Nobody will be with you."}` : "Nothing on the board this season.", s.contracts.length > 0, "Nothing on the board this season.", men ? {} : { alone: 1 });
   add("delve", "Delve a barrow", "Underground: loot, lore and bodies, with no witnesses.");
   const lairs = Object.keys(s.lairs).filter(k => s.lairs[k] === 1);
   add("hunt", "Hunt a monster", lairs.length ? lairs.map(k => C.CREATURES[k].name).join(", ") : "No lairs known. Rumours come with time.", lairs.length > 0, "No lairs known yet.");
@@ -394,6 +396,8 @@ BL.act = function (s, id, opt = {}) {
   if (id === "drill") {   // v1.8.37: only the companies that can learn the formation drill; the rest stay free
     const pool = BL.freeCos(s), pick = Array.isArray(opt.cos) && opt.cos.length ? pool.filter(c => opt.cos.includes(c.id)) : pool, learn = pick.filter(c => drillable(c, opt.tactic));
     if (!learn.length) return false; opt = Object.assign({}, opt, { cos: learn.map(c => c.id) }); }
+  if (A.alone && !opt.captain && !opt.alone) opt = Object.assign({}, opt, { alone: 1 });
+  if (opt.alone && (!ALONE_OK[id] || opt.captain || BL.minor(s))) return false;
   const tr = BL.trackOf(id, opt);
   if (!U.h && !U.co) { s.report = []; s.sys = []; s.stop = null; s.repDate = BL.date(s); s.tier0 = BL.suspicionTier(s).at; }
   s._slot2 = 0;
@@ -421,13 +425,12 @@ BL.act = function (s, id, opt = {}) {
     for (const c of go) U.cos[c.id] = id;
     if (id === "drill") { U.tired = U.tired || {}; for (const c of go) U.tired[c.id] = 1; }
     U.cur = go.map(c => c.id); U.co = id;
-  } else U.cur = null;
-  s.flow = "action";
-  const fat = s.night && s.night.fatigue || 0; s._mult = tr.includes("hero") ? (fat >= 3 ? 0.6 : fat >= 2 ? 0.8 : 0) : 0;
+  } else U.cur = opt.alone ? [] : null;   // v9.1.0: an empty list is nobody; null is everybody
+  s.flow = "action"; s._mult = 0;
   s._ledBy = opt.captain && opt.by && BL.seatLeaders(s).some(p => p.by === opt.by) ? opt.by : null;
   // v1.4: how many of each company's men go, and who rides as co-commanders
   s._army = opt.send || opt.co2 || opt.seat2 || (s._lt2 && s._lt2.length) ? { send: opt.send || null, co2: opt.co2 || [], seat2: opt.seat2 || [], lt2: s._lt2 || [] } : null; s._lt2 = null;
-  const f = ACT[id]; s._acting = 1; try { f(s, opt); } finally { s._acting = 0; }
+  const f = ACT[id]; s._acting = 1; s._alone = opt.alone ? 1 : 0; try { f(s, opt); } finally { s._acting = 0; delete s._alone; }
   s._mult = 0; s._ledBy = null; s._army = null;
   if (!s.pending && s.flow === "action") s.flow = "act";
   if (s.tier0 != null && BL.suspicionTier(s).at > s.tier0) s.stop = s.stop || "suspicion";
@@ -821,7 +824,7 @@ function endFight(s, f, result, lastHit = 0) {
   if (result === "lost" && f.ctx.kind !== "pit") {
     const risk = f.ctx.risk != null ? f.ctx.risk : { dungeon: 0.22, hunt: 0.28, duel: 0.18, event: 0.2 }[f.ctx.kind] || 0.2;
     const over = lastHit > BL.maxHp(s) * 0.35 ? 1.4 : 1;
-    if (chance(s, risk * over * (has(s, "hardy") ? 0.7 : 1))) dead = true;
+    if (chance(s, risk * over * (has(s, "hardy") ? 0.7 : 1))) dead = !(BL.pulledOut && BL.pulledOut(s, f));   // v9.1.0: unless somebody comes for you (alone.js)
   }
   if (result === "lost") {
     const w0 = s.hero.wounds || 0, off = !dead && w0 < 3 && has(s, "hardy") && chance(s, 0.25); s.hero.wounds = Math.min(3, w0 + (off ? 0 : 1)); if (!dead) say(s, off ? "Anyone else would have a wound from that. You're hardy: it's only bruises." : s.hero.wounds > w0 ? "You took a wound: your top health is a tenth lower until it heals." : "You're carrying three wounds already. Rest until one closes."); s.hero.hp = Math.max(1, Math.round(BL.maxHp(s) * 0.3));
@@ -1146,10 +1149,10 @@ function enemyLordName(s) {
 function runContract(s, c, led, share) {
   share = clamp(+share || 1, 0.1, 1);
   const J = BL.jobCos(s), others = J ? J.filter(x => !led || x.id !== led.id).length : s.companies.length - 1, who = led ? `${led.captain.name} took ${led.name}${others > 0 ? ` and ${others === 1 ? "one more company" : `${others} more companies`}` : ""} on the contract. ` : "";
-  if(c.kind!=="escort" || !c.ambush || !s.orders.retreat || c.est < BL.jobMen(s)*share*s.orders.retreat) BL.tollAccept(s,c);
+  const lone = !!s._alone; if(lone || c.kind!=="escort" || !c.ambush || !s.orders.retreat || c.est < BL.jobMen(s)*share*s.orders.retreat) BL.tollAccept(s,c);
   if (c.kind === "escort" && !c.ambush) { say(s, `${who}The caravan reached the coast without trouble. ${gain(s, { gold: c.pay, renown: led ? 0 : 1 })}.`); if (BL.jobDone) BL.jobDone(s, c, true); return; }
   const est = c.est, mine = BL.jobMen(s) * share;
-  if (s.orders.retreat && est >= mine * s.orders.retreat) { say(s, `${who}Your standing orders say not to fight at ${s.orders.retreat} to 1, so the contract was turned down at the last moment. ${gain(s, { renown: -2 })}.`); return; }
+  if (!lone && s.orders.retreat && est >= mine * s.orders.retreat) { say(s, `${who}Your standing orders say not to fight at ${s.orders.retreat} to 1, so the contract was turned down at the last moment. ${gain(s, { renown: -2 })}.`); return; }
   startBattle(s, { name: `${c.name}`, place: c.place, att: c.att, enemy: c.enemy, contract: c, led, share,
     intro: c.kind === "escort" ? `Bandits burst out of the trees at ${C.PLACES[c.place].name}!` : `${c.desc} At ${C.PLACES[c.place].name}.` });
 }
@@ -1178,7 +1181,7 @@ BL.contractOdds = function (s, c, share = 1, led = false, cos = null) {
   const cavShare = sub ? list.filter(x => C.UNITS[x.type].cls === "cav").reduce((a, x) => a + x.men, 0) / Math.max(1, list.reduce((a, x) => a + x.men, 0)) : 0;
   const spearEdge = 1 + 0.6 * (2 / 3) * 0.25 * Math.min(1, cavShare / 0.3);
   const base = raw ? armyPower(s) * part * (ground / raw) : armyPower(s) * part;
-  const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
+  const pw = base * clamp(share, 0.1, 1) + (led ? 0 : BL.heroWorth(s) * (BL.oneMan ? BL.oneMan(s, c.est) : 1)), ratio = pw / Math.max(1, c.est * (PPM[c.enemy.kind] || 1) * spearEdge);
   const fight = BL.jobWin(ratio, led), win = BL.jobDoneOdds(c, fight), diff = BL.oddsLabel(win);
   return { diff, ratio, win, fight, men: Math.round(sub * clamp(share, 0.1, 1)) };
 };
@@ -1196,7 +1199,8 @@ function startBattle(s, o) {
     morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
-  if (s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
+  if (s._alone) { b.alone = 1; if (o.night) b.mask = 1; }   // v9.1.0
+  if (!b.alone && s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
   if (BL.armySetup) BL.armySetup(s, b, o);   // v1.4: commanders, their perks, champions
   b.cmd = battleCmd(s, o, them);   // v1.3: who leads each side, for the replay's commander symbols
@@ -1360,7 +1364,7 @@ function sideStrength(s, b, side, who) {
   // v1.4 unit roles: spears hold a charge (+25% against horse, opening and clash); archers falter with no line in front
   const other = who === "you" ? b.them : b.you, spear = b.round <= 2 ? 1 + 0.25 * Math.min(1, shareOf(other, "cav") / 0.3) : 1, noLine = shareOf(side, "inf") < 0.25 ? 0.8 : 1;
   for (const u of side.units) {
-    if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
+    if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : BL.oneMan && who === "you" ? BL.oneMan(s, sumMen(b.them)) : 1); continue; }   // v9.1.0: one good sword against a few
     if (u.back || u.ran) continue;   // v5.3.1: held in reserve, behind the hill. v9.0.0: or gone home, and only your dead left
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
@@ -1458,7 +1462,8 @@ function resolveRound(s, b, choice) {
   if (b.tYou === "pass" && b.att === "them") sT = narrow(sT, sY);
   if (b.tThem === "pass" && b.att === "you") sY = narrow(sY, sT);
   const skill = clamp(mY / mT, 1 / 3, 3);
-  const x = Math.log((sY / Math.max(1, sT)) * skill) + gauss(s) * 1.05;
+  let x = Math.log((sY / Math.max(1, sT)) * skill) + gauss(s) * 1.05;
+  if (BL.noBadRoll && BL.noBadRoll(s, b, sY / Math.max(1, sT) * skill)) x = Math.max(x, 0.35);   // v9.1.0: far too strong, by yourself, is far too strong
   b.mom += x;
   // v1.5: skeletons stand in the line and take the blows meant for your men; ghouls terrify
   const R = b.summoned && b.hRole, hold = R ? clamp(R.sk / Math.max(1, sY), 0, 0.45) : 0, dread = R ? Math.min(10, 40 * R.gh / Math.max(1, sY)) : 0;
@@ -1502,6 +1507,7 @@ function endBattle(s, b, res, pursue) {
 }
 BL._finishBattle = finishBattle;
 function finishBattle(s, b) {
+  if (BL.loneFall && b.result === "lost") BL.loneFall(s, b);   // v9.1.0: you went down, and there was nobody living with you (alone.js)
   if (BL.walkAsk && BL.walkAsk(s, b)) return;   // v9.0.0: they've seen your dead, and they're running: who gets home? (seen.js)
   const dT = Math.max(0, b.start.them + (b.turnMen || 0) - sumMen(b.them)), won = b.result === "won", c = b.contract;
   if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);

@@ -26,19 +26,19 @@
 ## 9.1.0 (in development; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (seen happening in play; after milestone 5).
 **M1 Alone**
-- E1 readiness fixed: in progress
-- E2 how it grows: in progress
+- E1 readiness fixed: built
+- E2 how it grows: built
 - E3 the mask teaches too: not started
-- E4 massacres unchanged: not started
-- A1 doors open: not started
-- A2 who comes: not started
-- A3 one-man war: not started
-- A4 who holds it: not started
-- A5 small groups: not started
-- A6 quick wins: not started
-- A7 fair danger: not started
-- A8 going down alone: not started
-- A9 being caught: not started
+- E4 massacres unchanged: built
+- A1 doors open: built
+- A2 who comes: built
+- A3 one-man war: built
+- A4 who holds it: built
+- A5 small groups: built
+- A6 quick wins: built
+- A7 fair danger: built
+- A8 going down alone: built
+- A9 being caught: built
 **M2 The night**
 - N1 the map: not started
 - N2 real lights: not started
