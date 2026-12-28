@@ -112,11 +112,12 @@ ev({ id: "vi_bless", valid: s => liked(s) && !!peek(s).ch, title: s => `${priest
 
 /* ================= season by season ================= */
 const ID = { church: "an_ask", split: "an_split", king: "an_king", knife: "an_knife" };
+const quietDay = s => !s.pending && s.knock !== s.turn && s.queue.length < 2;   // nobody else came this season
 function answerSeason(s) { const z = peek(s); if (!z.L) return; const due = z.L.filter(x => x[1] <= s.turn); if (due.length) for (const x of due) { const [k, h] = x[0].split(":"), drop = () => { z.L = z.L.filter(y => y !== x); };
     if (k === "away") { drop(); if (free(s, h) && !W(s, h).war) say(s, `House ${HN(h)} has moved its cattle back from the border, about a day's walk, and won't say why.`); continue; }
     const id = k === "kneel" ? "kneel_offer:" + h : k === "want" ? "an_want:" + h : ID[k], e = E.find(q => q.id === id.split(":")[0]); s.evArg = h ? [h] : []; let ok = true; try { ok = !e.valid || !!e.valid(s); } catch (err) { ok = false; } if (!ok) { if (k !== "knife" || s.turn - x[1] > 12) drop(); continue; }
-    if (k !== "kneel" && (!B.doorFree(s) || s.pending)) continue; drop(); if (k !== "kneel") B.doorTake(s); s.queue.push(id); if (k !== "kneel") return; }
-  if (!z.L.length && s.turn - s.kn.at >= 12 && s.turn - (z.v == null ? -99 : z.v) >= 20 && liked(s) && B.doorFree(s) && !s.pending && chance(s, 0.12)) { const V = VISIT.filter(v => !(z.vd || []).includes(v.id) && v.ok(s)); if (V.length) { B.doorTake(s); s.queue.push(pick(s, V).id); } } }
+    if (k !== "kneel" && (s.pending || s.queue.length > 4 || s.turn - (z.at == null ? -9 : z.at) < 2)) continue; drop(); if (k !== "kneel") { z.at = s.turn; B.doorTake(s); } s.queue.push(id); if (k !== "kneel") return; }   // (this is what everybody's talking about: whoever else is at the door can wait)
+  if (!z.L.length && s.turn - s.kn.at >= 12 && s.turn - (z.v == null ? -99 : z.v) >= 20 && liked(s) && quietDay(s) && chance(s, 0.12)) { const V = VISIT.filter(v => !(z.vd || []).includes(v.id) && v.ok(s)); if (V.length) { B.doorTake(s); s.queue.push(pick(s, V).id); } } }
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (open(s) && s.kn && !s.dead && s.origin && s.realm) { answerSeason(s); if (s.season === 0 && peek(s).chap) s.crown.church.gift += 2; } return r; };
 B._evmap = null;
 if (typeof module !== "undefined" && module.exports) module.exports = B;

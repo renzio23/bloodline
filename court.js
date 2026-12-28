@@ -464,7 +464,7 @@ BL.battleRound = function (s, choice, arg) {
     if (!b || b.type !== "battle" || b.wraiths || !BL.canWraiths(s) || s.hero.mana < WM(s)) return;
     s.hero.mana -= WM(s); b.wraiths = 1; b.known = 1; b.morale.them -= Math.round(30 * WP(s)); b.mom = (b.mom || 0) + 0.4;
     b.log.push(`A grey fog rolls over their line, and the Wraith Host walks in it. Men scream at shapes that aren't there. Their ${C.TACTICS[b.tThem].name.toLowerCase()} falls apart at the edges.`);
-    if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: 7 }) + ".");
+    if (!(s.crown && s.crown.revealed) && !b.unv) b.log.push(gain(s, { suspicion: 7 }) + ".");
     X.addNecro(s, 6); wallSees(s, "the Wraith Host");
     return;
   }

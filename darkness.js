@@ -268,7 +268,7 @@ BL.battleRound = function (s, choice, arg) {
     let killed = 0; for (const u of b.them.units) { const k = Math.round(u.men * frac); u.men -= k; killed += k; }
     b.morale.them -= b.gloam ? 12 : 22; b.mom = (b.mom || 0) + 0.3; addFire(s, 8);
     b.log.push(`You raise your hands and the sky over their line catches fire. ${fmt(killed)} of them burn${b.gloam ? ", and the Gloamed burn like tallow" : ""}.${b.gloam ? "" : " The rest scream and break ranks."}`);
-    if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: b.gloam ? 5 : 10 }) + ".");
+    if (!(s.crown && s.crown.revealed) && !b.unv) b.log.push(gain(s, { suspicion: b.gloam ? 5 : 10 }) + ".");
     return;
   }
   return _br(s, choice, arg);
