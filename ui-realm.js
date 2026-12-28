@@ -25,9 +25,9 @@ function temperRow(s) {
 }
 // v9.0.0: a king who's been told about the north, and what he's doing about it (ready.js)
 function buildsRow(s) {
-  const N = BL.kingBuilds(s), n = N && BL.readyNext(s), w = BL.tellWhy(s), q = pro => esc(pro.charAt(0).toUpperCase() + pro.slice(1));
+  const N = BL.kingBuilds(s), n = N && BL.readyNext(s), w = BL.kingTellWhy(s), q = pro => esc(pro.charAt(0).toUpperCase() + pro.slice(1));
   if (N) return `<p class="small" style="margin:8px 0 0">${esc(s.crown.king.name)} believes you about the north. Next spring: ${esc(n ? C.READY[n.k].t(n.id) : "nothing left to do")}.</p>`;
-  return w && !/^Not again/.test(w) ? "" : `<button class="btn" data-a="tellking" style="margin-top:8px" ${w ? "disabled" : ""}><b>Tell ${/^Queen/.test(s.crown.king.name) ? "her" : "him"} about the north</b><span>${w ? esc(w) : `If ${/^Queen/.test(s.crown.king.name) ? "she listens, she" : "he listens, he"} builds for it every spring: ${chW(BL.tellOdds(s) * 100)}`}</span></button>`;
+  return w && !/^Not again/.test(w) ? "" : `<button class="btn" data-a="tellking" style="margin-top:8px" ${w ? "disabled" : ""}><b>Tell ${/^Queen/.test(s.crown.king.name) ? "her" : "him"} about the north</b><span>${w ? esc(w) : `If ${/^Queen/.test(s.crown.king.name) ? "she listens, she" : "he listens, he"} builds for it every spring: ${chW(BL.kingTellOdds(s) * 100)}`}</span></button>`;
 }
 // v9.0.0: what only a crowned head can do. One order a season
 function readyRow(s) { return !BL.nthOpen || !s.dark || s.title < 6 ? "" : `<button class="btn" data-a="sheet" data-s="ready" style="margin-top:8px"><b>Make the realm ready</b><span>The north is ${esc(BL.readyWord(s))}</span></button>`; }
