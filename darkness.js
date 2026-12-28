@@ -374,7 +374,7 @@ function gloamAllies(s, at) {
 }
 BL.gloamAllies = gloamAllies;
 function gloamBattle(s, id, kind, led) {
-  const D = s.dark, B = gloamAllies(s, id), e = BL.gloamArmy(s, kind === "all" ? 0.92 : kind === "defend" ? rf(s, 0.34, 0.46) * bread(s, id) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
+  const D = s.dark, B = s._alone ? { units: [], lines: [] } : gloamAllies(s, id), e = BL.gloamArmy(s, kind === "all" ? 0.92 : kind === "defend" ? rf(s, 0.34, 0.46) * bread(s, id) : rf(s, 0.22, 0.32));   // v0.6.5: it comes in strength
   D.st.battles++; if (BL.gloamOwed) BL.gloamOwed(s, { units: B.units.filter(u => { const h = Object.keys(C.HOUSES).find(x => u.name === `House ${HN(x)}`); return !(h && BL.gcSpoken && BL.gcSpoken(s, h)); }) });   // what was promised was agreed already
   X.startBattle(s, { name: kind === "retake" ? `The taking back of ${hm(id)}` : kind === "defend" ? `The Gloam at ${hm(id)}` : kind === "all" ? `The whole of it, near ${hm(id)}` : `Battle against ${C.DARK_NAME} near ${hm(id)}`, place: BL.placeOf(id), terrainOverride: HD(id).terrain,
     att: kind === "defend" ? "them" : "you", enemy: e, enemyName: C.DARK_NAME, allies: B.units, chain: "gloam", big: 1, war: { kind: "gloam", id, how: kind }, led,
@@ -479,7 +479,7 @@ BL.extActions = function (s, add) {
   if (s.title >= 1) add("wilds", "Ride into the Wilds", "A season beyond the Teeth: break up what's gathering, find lairs, bones and older things. Dangerous.");
   if (s.dark.bed) add("dig", "Dig in the Ashen Reach", "Dig up the bones of ancient beasts: 40 men and 60 gold, or your dead by night (15 mana).");
   if (BL.fireRank(s) >= 0) add("train_fire", "Practise Fire", `Alone, at night, somewhere that can burn. Rank ${C.RANKS[BL.fireRank(s)]}.`);
-  if (BL.gloamActive(s)) add("gloam", `Fight ${C.DARK_NAME}`, `Take the war to it, or take a fallen holding back. Its host: about ${fmt(s.dark.host)}.`, BL.men(s) > 0, "You have no men.");
+  if (BL.gloamActive(s)) add("gloam", `Fight ${C.DARK_NAME}`, `Take the war to it, or take a fallen holding back. Its host: about ${fmt(s.dark.host)}.${BL.men(s) ? "" : " Nobody will be with you."}`, true, "", BL.men(s) ? {} : { alone: 1 });
 };
 
 /* ================= events ================= */
@@ -508,7 +508,7 @@ ev({ id: "gloam_council", valid: s => BL.gloamActive(s), title: "The great counc
 ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] && s.realm.hold[arg(s)].liege === "you" && !BL.isFallen(s, arg(s)), title: s => `${cap(C.DARK_NAME)} comes for ${hm(arg(s))}`,
   text: s => { const id = arg(s), r = s.realm.hold[id]; return `A grey host, maybe ${fmt(Math.round(s.dark.host * 0.3 * bread(s, id)))} strong, comes down on ${hm(id)}. Behind its ${C.WALLS[BL.wallsOf(s, id)].name.toLowerCase()}: ${r.gar ? `${fmt(r.gar)} men and ` : ""}${fmt(r.levy)} levies${BL.gcAt && BL.gcAt(s, id) ? `, and ${fmt(BL.gcAt(s, id))} who said they'd be there` : ""}. If it falls, its people join them.`; },
   choices: s => { const id = arg(s); return [
-    { t: "Ride to meet them", hint: s => s.crown && s.crown.house === "you" ? "Your army, your lords, and whoever promised to come." : "Your army, your banners, and the council's levies if you're Warden.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { gloamBattle(s2, id, "defend"); return "You ride to meet it."; } },
+    { t: "Ride to meet them", hint: s => s.crown && s.crown.house === "you" ? "Your army, your lords, and whoever promised to come." : "Your army, your banners, and the council's levies if you're Warden.", go(s2) { gloamBattle(s2, id, "defend"); return "You ride to meet it."; } },
     { t: "Send the dead by night", hint: "Your Hollow against theirs, out of sight. Some of yours won't come back.", show: s2 => s2.origin && BL.hollowPower(s2) > 0, req: s2 => s2.hero.mana < 20 ? "Needs 20 mana." : null, go(s2, h) {
         s2.hero.mana -= 20; const pw = BL.hollowPower(s2), need = s2.dark.host * 0.3 * 1.1 * bread(s2, id), ok = h.chance(s2, clamp(pw / need, 0.1, 0.85));
         for (const k of ["skeleton", "ghoul"]) s2.hollow[k] = Math.max(0, Math.round(s2.hollow[k] * h.rf(s2, 0.7, 0.9)));
@@ -569,7 +569,7 @@ ev({ id: "saviour_crown", valid: s => s.title >= 4 && s.title < 6 && !!s.crown, 
     { t: "Kneel to the King", hint: "Refuse it. Renown, royal favour and a pledge of wagons against the next tide.", go(s, h) { const W = s.realm.houses[s.crown.house]; BL.peaceOfNorth(s); if (W) W.op = clamp(W.op + 40, -100, 100); return `You kneel. The crown pledges wagons for the next tide. ${h.gain(s, { renown: 25 })}.`; } }] });
 ev({ id: "gloam_brink", valid: s => BL.gloamActive(s), title: "The realm is close to breaking",
   text: s => { const D = s.dark, K = BL.breakCost(s), kr = BL.gloamFront(s).slice(0, 3).includes("kingsreach"); return `${kr ? "Kingsreach is in its path." : `${D.fallen.length} holding${D.fallen.length === 1 ? " has" : "s have"} fallen.`} If Kingsreach falls, or fourteen holdings (${D.fallen.length} now), the realm breaks. Your house would live, but it would cost about ${fmt(K.men)} men${K.dead ? `, ${fmt(K.dead)} lesser dead` : ""} and ${fmt(K.gold)} gold, the fallen keeps would come back nearly empty${K.houses.length ? `, and the great houses that knelt to you would go their own way` : ""}.`; },
-  choices: s => [{ t: "March against it", hint: "A battle at the front now, with your banners.", req: s2 => BL.men(s2) ? null : "You have no men.", go(s2) { const f = BL.gloamFront(s2), id = f.includes("kingsreach") ? "kingsreach" : f[0]; s2.dark.credit += 2; gloamBattle(s2, id, "field"); return "You ride for the front."; } },
+  choices: s => [{ t: "March against it", hint: "A battle at the front now, with your banners.", go(s2) { const f = BL.gloamFront(s2), id = f.includes("kingsreach") ? "kingsreach" : f[0]; s2.dark.credit += 2; gloamBattle(s2, id, "field"); return "You ride for the front."; } },
     { t: "Hold where you are", hint: "Fight it later from the Realm tab (The North).", go: () => "You send word to every keep to hold, and keep your men close." }] });
 ev({ id: "gloam_overrun", valid: s => !!(s.dark && s.dark.lost), title: "The realm breaks",
   text: s => `${s.dark.fallen.includes("kingsreach") ? "Kingsreach falls" : "Too much of the realm has fallen"}. The grey host walks south through empty towns, and the living go with it, or under it. Then, fed, it stops, and turns back north with what it took. Your house is still standing. Not much else is.`,

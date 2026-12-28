@@ -23,7 +23,71 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 9.0.0 (in development; the brief is private: ask Renzio)
+## 9.1.0 (in development; the brief is private: ask Renzio)
+States: not started, in progress, built (works, light checks pass), checked (seen happening in play; after milestone 5).
+**M1 Alone**
+- E1 readiness fixed: in progress
+- E2 how it grows: in progress
+- E3 the mask teaches too: not started
+- E4 massacres unchanged: not started
+- A1 doors open: not started
+- A2 who comes: not started
+- A3 one-man war: not started
+- A4 who holds it: not started
+- A5 small groups: not started
+- A6 quick wins: not started
+- A7 fair danger: not started
+- A8 going down alone: not started
+- A9 being caught: not started
+**M2 The night**
+- N1 the map: not started
+- N2 real lights: not started
+- N3 tap and ride: not started
+- N4 how I hear: not started
+- N5 how often: not started
+- N6 finite: not started
+- N7 camps: not started
+- N8 as who: not started
+- N9 old deeds: not started
+- N10 before land: not started
+- G1 real chests: not started
+- G2 Corran: not started
+- G3 where is it: not started
+- G4 what I do with it: not started
+- G5 things beat gold: not started
+- G6 wealth isn't witchcraft: not started
+**M3 The mask**
+- P1 the name: not started
+- P2 choosing it: not started
+- P3 three secrets: not started
+- P4 no numbers: not started
+- P5 becomes what I do: not started
+- P6 the double: not started
+- P7 the hollow tree: not started
+- P8 the one I saved: not started
+- P9 others in masks: not started
+- P10 the King's errand: not started
+- P11 after me: not started
+**M4 Castles and keeping**
+- C1 nobody's castle: not started
+- C2 rescue it from myself: not started
+- H1 the shelves: not started
+- H2 the sealed chest: not started
+- H3 lost and found: not started
+**M5 Finish**
+- full gate: not started
+- figures: not started
+- phone: not started
+- whole lives: not started
+- going down: not started
+- old saves: not started
+- exploits: not started
+- repetition: not started
+- update and offline: not started
+- overnight sweep: not started
+- independent review: not started
+
+## 9.0.0 (released 28 Dec 2026; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (after milestone 5 only).
 **M1 The battle screen**
 - S1 order on screen: checked

@@ -96,7 +96,7 @@ ev({ id: "grudge_back", valid: s => !!(GR(s) && !GR(s).done && GR(s).kid), title
       { t: "Refuse", hint: "Your lords will see it.", go(s2) { for (const id of BL.sworn(s2)) { const L = s2.realm.hold[id].lord; if (L) L.op = clamp(L.op - 3, 0, 100); } s2.renown = Math.max(0, s2.renown - 4);
         again(s2, d, 5, "raid"); return `You have ${him(k)} shown out. Your lords say nothing, which says plenty. Renown −4, every sworn lord −3. ${ucf(he(k))}'ll be back, with friends.`; } }];
     if (d.as === "raid") return [
-      { t: "Ride out and end it", req: s2 => BL.men(s2) ? null : "You have no men.",
+      { t: "Ride out and end it", 
         go(s2, h) { end(s2, d, `Rode out against ${k.name}, come for ${his(k)} ${parent(d)}'s grudge.`); const n = Math.max(60, Math.round(BL.men(s2) * h.rf(s2, 0.3, 0.55)));
           h.battle(s2, { name: `${k.name}'s grudge`, place: C.PLACES[d.hold] ? d.hold : "redford", att: "them", enemy: h.enemy(s2, "raiders", n), enemyName: `${k.name}'s riders`, chain: "event", intro: `${k.name} waits for you with ${fmt(n)} hired swords under the ${d.fam} banner.` }); return "You ride out."; } },
       { t: "Pay them to go", hint: "250 gold. The grudge stays.", req: s2 => s2.gold < 250 ? "Not enough gold." : null,

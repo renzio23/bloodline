@@ -5,7 +5,7 @@ since: 2026-12-28T10:34Z
 
 # Now
 
-**Live game: v8.3.0** (`main` at `fc47903`; Renzio said "push it" for exactly that, 28 Dec 2026; it brought 8.2.0 and 8.2.1 with it). Before it: v8.1.0, `91c7b0a`. Save schema 2.
+**Live game: v9.0.0** (`main` at `66eb023`; Renzio said "push it", 28 Dec 2026). Before it: v8.3.0, `fc47903`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,9 +13,12 @@ since: 2026-12-28T10:34Z
 
 
 ## Exact next task
-**9.0.0 is finished and waiting for Renzio's "push it".** Build nothing until he answers. Nothing goes to `main` without it, for that exact commit. The game's code is as it was at `1935a1d`; after it only notes and two rule tests changed. The full gate is done: everything clean except `painter` (drawing speed: armour, the map and the wedding page take 55 to 96 ms a step against a limit of 50, on a slowed phone), and 8.3.0 fails the same three on the same machine, run alone. Worth a look one day, not caused by 9.0.0. Not tested: a real iPhone.
+**9.1.0, on Renzio's word (28 Dec 2026): five milestones in order, no waiting between them, nothing live without his "push it" for that exact commit.** Checklist with states: `PROGRESS.md` ("9.1.0"). The brief is private: ask him. Measure with `node tools/wardensim.js [lives a region] [seasons]` (`NIGHT=always|never`, `OPEN=1`, `ROOT=dir`, `JSON=file`, `add FILES`); 9.0.0's figures go in `HANDOFF.md`.
+- **Milestone 1: in progress.** Done: a house's stories add up (`learned.js`: `r.ac`, `r.sv`, `AT`), books, gear and trained men come of it. Next: the doors that refuse a ruler with no men (`alone.js`).
+- **Order that matters:** who's ready before one-man wars; fair danger and going down alone before going out more often; the night map before the old deeds move; the three secrets before the double, the King's errand and nobody's castle; who holds a castle before nobody's castle; real chests first among the money.
+- **Tests owed:** none yet.
 
-**9.0.0, on Renzio's word (28 Dec 2026): five milestones in order, no waiting between them, nothing live without his "push it".** The checklist, with states, is in `PROGRESS.md` ("9.0.0"). The brief is private: ask him.
+**9.0.0 is live.** Its record: the checklist, with states, is in `PROGRESS.md` ("9.0.0"). The brief is private: ask him.
 - **Milestone 1, the battle screen: built** (battles, duels, summoning, every other fight, results, delves, and a siege's own page `sheetSiege` in `ui-home.js`; `ui-fight.js` `fitBattle`; `stage.js` `view`/`size`; `--gap` in `ui.js` for the strip on an iPhone).
 - **Milestone 1's owed tests are done and clean:** rules 109 of 109, `length` was cut off by my own time limit (owed), frozen, nozoom, polish, comfort, darkness.
 - **Milestone 2, "let them see": built.** `learned.js`, `seen.js`, `answers.js`, `gifts.js`; rule tests of the same names; `tests/showing.js` on the phone; numbers in `HANDOFF.md`. Its end-of-milestone run is done: rules 113 (two failed: `battle`, mended in `film.js`; `risen`, whose player pressed "Let them see"), 66 old saves, 16 lives, all clean. Owed: the phone tests it touches.
