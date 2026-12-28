@@ -204,7 +204,7 @@ function throneSeason(s) {
 /* v7.0.1: a throne nobody sits in doesn't stay empty for ever. While Kingsreach is yours, or the crown is yours to take, nobody else asks for it. Otherwise,
    after a year somebody with a claim says so, you're told who and when, and a year after that they raise their banner: a war for the crown like any other,
    and you're asked whose side you're on, your own included. s.crown.emp = { t: since when, w: the season you were warned } */
-const THRONE = /^(king_dies|throne_claimed|coronation|acclamation|royal_inherit|kf_protect|lent_again)/;
+const THRONE = /^(king_dies|kq_next|throne_claimed|coronation|acclamation|royal_inherit|kf_protect|lent_again)/;
 BL.throneWait = 4;
 function emptyThrone(s) {
   const K = s.crown; if (!K.vacant || K.succ || K.wonWar || K.offered || s.title >= 6 || BL.heldThrone(s) || (s.queue || []).some(q => THRONE.test(q)) || s.pending && THRONE.test(s.pending.id || "")) { delete K.emp; return; }

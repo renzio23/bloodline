@@ -118,7 +118,7 @@ function alliancesSeason(s) {
     const h = w[side], foe = w[1 - side];
     for (const al of BL.alliesOf(s, h)) {
       const key = `${h}|${foe}|${al}`; R.ajoin = R.ajoin || [];
-      if (al === foe || !free(s, al) || !free(s, foe) || R.aiwars.some(x => x.includes(al) && x.includes(foe)) || R.ajoin.includes(key)) continue;
+      if (BL.realmPeace && BL.realmPeace(s) || al === foe || !free(s, al) || !free(s, foe) || R.aiwars.some(x => x.includes(al) && x.includes(foe)) || R.ajoin.includes(key)) continue;
       R.ajoin.push(key); if (R.ajoin.length > 30) R.ajoin.shift();
       if (!chance(s, 0.6)) continue;
       R.aiwars.push([al, foe, Math.max(2, w[2]), { k: "ally", t: `their friends in House ${HN(h)}`, by: al }]); news(s, `House ${HN(al)} rides with its ally, House ${HN(h)}, against House ${HN(foe)}.`); hist(s, al, `Went to war beside House ${HN(h)} against House ${HN(foe)}.`); tally(s, "joins");

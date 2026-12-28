@@ -468,7 +468,7 @@ BL.missionEffect = function (s, m, h, nm) {
   const R = s.realm;
   if (m.type === "discord") {
     const others = Object.keys(C.HOUSES).filter(x => x !== h && houseFree(s, x) && !BL.crownHouse(s, x) && !R.aiwars.some(w => w.includes(x) || w.includes(h)));
-    if (!others.length || BL.crownHouse(s, h)) return `${nm} tried, but nobody would quarrel.`;
+    if (!others.length || BL.crownHouse(s, h) || BL.realmPeace && BL.realmPeace(s)) return `${nm} tried, but nobody would quarrel.`;
     const b = others.sort((a, c) => (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[c].prov) ? 1 : 0) - (C.PROVINCES[C.HOUSES[h].prov].adj.includes(C.HOUSES[a].prov) ? 1 : 0))[0];
     R.aiwars.push([h, b, ri(s, 4, 8), { k: "letter", t: "a letter neither of them wrote", by: h, hid: 1 }]); BL.news(s, `War: House ${HN(h)} against House ${HN(b)}, over an insult.`);
     return `${nm} did it. House ${HN(h)} and House ${HN(b)} are at war, and neither knows why it started.`;

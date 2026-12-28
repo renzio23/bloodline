@@ -119,7 +119,7 @@ const himself = p => p.sex === "f" ? "herself" : "himself";
 // it isn't only you they're holding it against
 function blame(s, p) {
   const foe = p.foe; let t = ""; if (p.id) { const L = hold(s, p.id).lord, l = hold(s, p.id).liege, F = tied(s, p.k); if (F) { if (chance(s, F.known != null ? 1 : F.k === "mind" ? 0.25 : 0.4)) t = B.courtFound(s, l, p.id, 8); } else { if (L.opL != null) L.opL = clamp(L.opL - 15, 0, 100); if (W(s, l)) W(s, l).op = clamp(W(s, l).op - 8, -100, 100); t = ` House ${HN(l)} has heard (−8).`; } }
-  if (foe && W(s, foe)) { W(s, foe).op = clamp(W(s, foe).op - 5, -100, 100); if (p.h && !wars(s, p.h).includes(foe) && B.houseStand(s, foe) === "free" && !(B.alliesOf(s, foe) || []).includes(p.h) && s.realm.aiwars.length < 4 && chance(s, 0.25)) { s.realm.aiwars.push([foe, p.h, ri(s, 4, 8), { k: "ally", t: `the men it lent ${B.heroName(s)}`, by: foe }]); news(s, `House ${HN(foe)} is at war with House ${HN(p.h)}, over the men it lent ${B.heroName(s)}.`); t += ` House ${HN(foe)} has gone to war with them over it.`; } }
+  if (foe && W(s, foe)) { W(s, foe).op = clamp(W(s, foe).op - 5, -100, 100); if (p.h && !wars(s, p.h).includes(foe) && B.houseStand(s, foe) === "free" && !(B.realmPeace && B.realmPeace(s)) && !(B.alliesOf(s, foe) || []).includes(p.h) && s.realm.aiwars.length < 4 && chance(s, 0.25)) { s.realm.aiwars.push([foe, p.h, ri(s, 4, 8), { k: "ally", t: `the men it lent ${B.heroName(s)}`, by: foe }]); news(s, `House ${HN(foe)} is at war with House ${HN(p.h)}, over the men it lent ${B.heroName(s)}.`); t += ` House ${HN(foe)} has gone to war with them over it.`; } }
   return t;
 }
 /* home: with your thanks, or because it's over. What they went through is what they'll remember */

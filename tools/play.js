@@ -60,6 +60,7 @@ function resolvePending(s, smart) {
         if (p.id === "gloam_assault" && process.env.NORIDE) c = ok.find(x => !/Ride|Burn/.test(x.t)) || c; else if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
         if (p.id === "gloam_doors") { const L = p.arg.filter(id => !BL.isFallen(s, id) && s.realm.hold[id].liege === "you"), o = id => BL.doorOdds(s, id, null, L.length) - (BL.doorLove(s, id) ? 0.3 : 0), w = L.slice().sort((a, b) => o(a) - o(b))[0]; c = ok[L.indexOf(w)] || c; }   // v9.0.0: go where it's weakest, or where somebody lives
         if (p.id === "gloam_who") { const H = BL.doorHands(s).map((h, i) => [BL.doorOdds(s, p.arg[0], h, +p.arg[1] || 2), i]).sort((a, b) => b[0] - a[0])[0]; c = H && ok[H[1]] || c; }
+        if (/^(kq_day|dl_again|rl_beds|rl_back|rl_queue|rl_quiet|rl_plot|rl_king|bk_open|lg_end)$/.test(p.id)) c = ok[(s.turn * 7 + s.year) % ok.length]; if (p.id === "kq_next" || p.id === "rd_list") c = ok[0];   // v9.0.0: every answer gets tried
         if (p.id === "yb_stir") c = ok[0]; if (p.id === "yb_see") c = ok[0]; if (p.id === "yb_leave") c = ok[s.turn % 3] || c;
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
@@ -407,6 +408,12 @@ function botDynasty(s, smart) {
   const ad = BL.adults(s);
   if (smart && ad.length && !D.heir) { const best = ad.slice().sort((a, b) => (b.knows - a.knows) || BL.ability(b) - BL.ability(a))[0]; BL.nameHeir(s, best.id); }
   if (!smart && kids.length && Math.random() < 0.03) BL.nameHeir(s, pickR(kids).id);
+  // v9.0.0: tell a king about the north; order it, once you are one; call the grey ones off
+  if (BL.tellKing && s.title >= 4 && !s.pending && !s.dead && s.flow === "act") {
+    if (s.title < 6 && !process.env.NOTELL && BL.tellWhy(s) === "" && Math.random() < (smart ? 0.5 : 0.2)) BL.tellKing(s);
+    if (s.title >= 6 && Math.random() < 0.5) for (const k of ["wall", "grain", "fires", "peace", "penny"]) { const id = C.READY[k].pick ? BL.readyKeeps(s, k)[0] : null, g = BL.readyCost(s, k); if (C.READY[k].pick && !id || s.gold < g.gold * (smart ? 3 : 1)) continue; if (BL.readyGoWhy(s, k, id) === "") { BL.readyGo(s, k, id); break; } }
+    if (!s.pending && BL.candleWhy(s) === "" && s.wf && s.wf.on && Math.random() < 0.3) BL.candleGo(s);
+  }
   if (s.title >= 4) { const W = BL.wardTargets(s).filter(id => s.realm.hold[id].lord.op < 40); if (W.length && Math.random() < 0.1) BL.takeWard(s, W[0]); if (!smart && D.wards.length && Math.random() < 0.03) BL.returnWard(s, pickR(D.wards).id); }
   if (BL.canLich(s) && s.hero.age >= (smart ? 55 : 30) && Math.random() < 0.3) BL.openLichDoor(s);
   if (!smart && Math.random() < 0.02 && s.title >= 4) BL.setLaw(s, "succession", pickR(Object.keys(C.LAWS.succession.opts)));
