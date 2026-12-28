@@ -25,7 +25,7 @@ const came = (s, sel) => (sel && sel.creatures || []).map(i => s.hollow.creature
 
 /* ---------- fear ---------- */
 // what's left of it when they've heard, and when they're ready. Never nothing
-C.KNOWS = [1, 0.58, 0.25];
+C.KNOWS = [1, 0.58, 0.27];
 const F = (s, b, k) => C.KNOWS[B.wk ? B.wk.at(s, b, k) : 0], kindOf = c => C.BEASTS[c.key] ? "b:" + c.key : /^sov_/.test(c.key) || c.fl || c.key === "fallenlegend" ? "fl" : "sk";
 // one knight turns four hundred men. Fifteen thousand mostly haven't seen him
 const spread = n => clamp(Math.pow(4500 / Math.max(1, n), 0.45), 0.25, 1.6);
@@ -51,14 +51,14 @@ const N = c => String(c.name).replace(/^the /, "the "), he = c => cap(N(c)), SAY
 /* What a line has left is e to the minus "break". Every one of yours that comes adds to it: the best in full, the next a bit less, and so on (0.75 each time), so
    three are much more than one and forty aren't four times ten. The common dead do it by how many there are of them against how many there are of the living. */
 const _hr = B.hollowRise, STEP = 0.75, COLD = 0.055;
-C.BREAK = { knight: [0.2, 0.42, 0.56], beast: 2.8, sov: 0.72, legend: 0.5, line: 0.95 };
+C.BREAK = { knight: [0.18, 0.34, 0.5], beast: 2.8, sov: 0.72, legend: 0.5, line: 0.95 };
 B.hollowRise = function (s, b, notes) {
   const r = _hr ? _hr.apply(this, arguments) : undefined, sel = b.summonSel; if (!sel || b.hollowHost) return r;
   const n = Math.max(1, men(b.them)), sp = spread(n), grey = b.gloam || b.soulless, cold = grey ? COLD : 1, wall = storm(b), P = [], L = came(s, sel), G = L.filter(B.isGreatBeast); let nerve = 0;
   G.sort((x, y) => C.BEASTS[y.key].nerve - C.BEASTS[x.key].nerve);
   G.forEach((c, i) => { const e = C.BEASTS[c.key], f = F(s, b, "b:" + c.key), m = (wall ? /air|giant/.test(e.how) ? 0.7 : 0.5 : 1) * (e.how === "water" ? wet(b) ? 1.1 : 0.65 : 1) * f; P.push({ g: 1, v: [e.inf, e.arch, e.cav].map(x => x * C.BREAK.beast * m) }); nerve += e.nerve * [1, 0.7, 0.5][Math.min(2, i)] * m * Math.min(1.15, sp) * (grey ? 0.2 : 1); });
   for (const c of L) if (/^sov_/.test(c.key)) { const w = clamp((c.pw || C.CREATURES[c.key].power) / 70, 0.6, 1.4) * F(s, b, "fl"); P.push({ v: [1, 0.8, 1].map(x => x * C.BREAK.sov * w) }); nerve += 6 * cold * w; } else if (c.fl || c.key === "fallenlegend") { const w = F(s, b, "fl"); P.push({ v: [1, 0.7, 1].map(x => x * C.BREAK.legend * w) }); nerve += 5 * cold * w; }
-  if (sel.deathknight) { const D = B.summonDKs ? B.summonDKs(s, sel) : [], w = F(s, b, "dk") * (wall ? 0.7 : 1); for (const i of D) P.push({ v: [1, 1, 1].map(x => x * C.BREAK.knight[rankOf(s, i)] * w * (B.giftBreak ? B.giftBreak(s, b, i) : 1)) }); }
+  if (sel.deathknight) { const D = B.summonDKs ? B.summonDKs(s, sel) : [], w = F(s, b, "dk") * (wall ? 0.7 : 1); for (const i of D) P.push({ v: (B.giftBreak ? B.giftBreak(s, b, i) : [1, 1, 1]).map(x => x * C.BREAK.knight[rankOf(s, i)] * w) }); }
   const line = ((sel.skeleton || 0) + 1.6 * (sel.ghoul || 0)) / n, E = [0, 0, 0]; if (line > 0) { const x = C.BREAK.line * (1 - Math.exp(-2.4 * line)) * F(s, b, "sk") * (wall ? 0.5 : 1); P.push({ line: 1, v: [x, x, x * 1.2] }); }
   P.sort((x, y) => y.v[0] - x.v[0]); let j = 0; for (const x of P) { const k = x.line ? 1 : sp * Math.pow(STEP, j++); for (let i = 0; i < 3; i++) E[i] += x.v[i] * k * cold; }
   const K = { inf: Math.exp(-Math.min(2.4, E[0])), arch: Math.exp(-Math.min(2.4, E[1])), cav: Math.exp(-Math.min(2.6, E[2])) };

@@ -20,8 +20,8 @@ BL.ubTitle = xp => C.UB_RANKS[BL.ubRank(xp)][1];
 BL.marshal = s => { const H = UB(s); return H.marshal && (H.dkNames || []).includes(H.marshal) ? H.marshal : null; };
 BL.setMarshal = function (s, name) {
   const H = UB(s); BL.syncDK(s); if (!H.dkNames.includes(name)) return "No such knight.";
-  H.marshal = name; chron(s, `Named ${name} Marshal of ${C.ARMY_NAME}.`, true);
-  return `${name} kneels, and rises Marshal of ${C.ARMY_NAME}. Your dead fight harder with them at the front.`;
+  H.marshal = name; chron(s, `Named ${name} Marshal of ${BL.armyName(s)}.`, true);
+  return `${name} kneels, and rises Marshal of ${BL.armyName(s)}. Your dead fight harder with them at the front.`;
 };
 // keep the record lined up when knights are bound or lost (the engine adds and drops names at the end)
 const _sync = BL.syncDK;
@@ -41,7 +41,7 @@ BL.ubBonus = function (s, sel) {
   if (BL.marshal(s) && list.includes(H.dkNames.indexOf(H.marshal))) b += 0.1;
   return Math.min(b, 1.6);
 };
-function blooded(s, sel) { const H = UB(s); for (const i of BL.summonDKs(s, sel)) { const before = BL.ubRank(H.dkXp[i] || 0); H.dkXp[i] = (H.dkXp[i] || 0) + 1; if (BL.ubRank(H.dkXp[i]) > before) { sys(s, `[SYSTEM] ${H.dkNames[i]} is now a ${BL.ubTitle(H.dkXp[i])} of ${C.ARMY_NAME}.`); } } }
+function blooded(s, sel) { const H = UB(s); for (const i of BL.summonDKs(s, sel)) { const before = BL.ubRank(H.dkXp[i] || 0); H.dkXp[i] = (H.dkXp[i] || 0) + 1; if (BL.ubRank(H.dkXp[i]) > before) { sys(s, `[SYSTEM] ${H.dkNames[i]} is now a ${BL.ubTitle(H.dkXp[i])} of ${BL.armyName(s)}.`); } } }
 const _sp = BL.summonPower;
 BL.summonPower = (s, sel) => _sp(s, sel) * BL.ubBonus(s, sel) * (1 + (sel && sel.deathknight ? BL.dkCommand(s, sel).pow : 0));
 /* v1.5: a death knight leads the dead, the way a captain leads the living. What they bring depends on their rank;
@@ -158,7 +158,7 @@ function patrolSeason(s) {
   else if (k === "lore") { X.addNecro(s, 25); const F = BL.sf && BL.sf(s); if (F && F.lore < 100 && chance(s, 0.4)) { F.lore = Math.min(100, F.lore + 8); say(s, "Your patrol found the old smiths' marks on the black stone and brought you rubbings. +8% on the old way of starfall iron."); } else say(s, "Your patrol found writing in the deep, older than any house. +25 necromancy."); }
   else if (k === "warn") { s.dark.pressure = Math.max(0, s.dark.pressure - 4); say(s, "Your patrol felt the deep Hollow pull north, like a tide, and followed it until they saw something grey gathering beyond the Teeth. You know where it's coming from, now, and you can be ready."); chron(s, "Your patrols in the deep Hollow saw the Gloam gathering.", true); }
   else if (k === "attack") { const n = Math.max(1, Math.round(H.patrol * rf(s, 0.1, 0.25))); H.patrol -= n; say(s, `Something in the deep Hollow fell on your patrol. ${n} of them didn't come back.`); }
-  else if (k === "knight") { H.firstKnights = (H.firstKnights || 0) + 1; BL.syncDK(s); H.deathknight = (H.deathknight || 0) + 1; const nm = BL.dkUnique(s, `${pick(s, C.NAMES.m)} of the First Dark`); H.dkNames.push(nm); UB(s); H.dkXp[H.dkXp.length - 1] = 3; sys(s, `[SYSTEM] ${nm} joins ${C.ARMY_NAME} as a Bound Blade.`); chron(s, `Your patrol brought back ${nm}, a knight who fell in the First Dark.`, true); say(s, `Your patrol brought someone back: a knight in old black armour who fell in the First Dark and has walked the deep Hollow ever since. He kneels to you.`); }
+  else if (k === "knight") { H.firstKnights = (H.firstKnights || 0) + 1; BL.syncDK(s); H.deathknight = (H.deathknight || 0) + 1; const nm = BL.dkUnique(s, `${pick(s, C.NAMES.m)} of the First Dark`); H.dkNames.push(nm); UB(s); H.dkXp[H.dkXp.length - 1] = 3; sys(s, `[SYSTEM] ${nm} joins ${BL.armyName(s)} as a Bound Blade.`); chron(s, `Your patrol brought back ${nm}, a knight who fell in the First Dark.`, true); say(s, `Your patrol brought someone back: a knight in old black armour who fell in the First Dark and has walked the deep Hollow ever since. He kneels to you.`); }
 }
 // starfall iron burns the dead: your patrols can't carry it, so they never bring it back
 

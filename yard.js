@@ -248,7 +248,7 @@ BL.yardBout = function (s, refA, refB, o) {
 const stubborn = p => !!p && (p.flaw === "bitter" || (p.traits || []).some(x => x === "proud" || x === "ambitious" || x === "bold"));
 function seatName(s, key) {
   if (key === "keeper") return "First Pillar";
-  if (key === "marshal") return `Marshal of ${C.ARMY_NAME || "your dead"}`;
+  if (key === "marshal") return `Marshal of ${BL.armyName ? BL.armyName(s) : C.ARMY_NAME}`;
   const c = s.companies.find(x => "cap:" + x.id === key); return c ? `captain of ${c.name}` : "a captaincy";
 }
 BL.yardSeatName = seatName;

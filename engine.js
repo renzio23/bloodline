@@ -691,7 +691,7 @@ BL.fightMoves = function (s) {
   if (r >= 0) M.push({ id: "spell", name: "Grave Touch", desc: `Drain that ignores guards (6 mana).${f.ctx.witnesses ? " Witnesses will see." : ""}`, ok: s.hero.mana >= 6 });
   // v1.8.42 (Renzio: "let them take the hit"): your dead in front of you, or at your side. Changing it costs no exchange.
   if (f.allies && f.allies.hp > 0) M.push(f.stance === "side" ? { id: "front", name: "Dead: step in front", desc: "They take every blow meant for you and hit a little softer. Free." } : { id: "side", name: "Dead: to your side", desc: "They hit harder and only sometimes catch a blow. Free." });
-  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: "Summon the Unburied", desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "fight"), "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
+  if (r >= 0 && f.ctx.summon && BL.hollowCount(s) > 0 && !f.allies) M.push({ id: "summon", name: `Summon ${BL.armyName(s)}`, desc: "Choose who comes out of the Hollow, and how many. Bigger dead cost more mana.", ok: (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "fight"), "fight"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "fight") <= s.hero.mana; })() });
   if (f.ctx.flee) M.push({ id: "flee", name: "Flee", desc: "Run for it." });
   if (f.ctx.yield) M.push({ id: "yield", name: "Yield", desc: "Concede the fight." });
   return M.map(m => ({ ok: true, ...m }));
@@ -997,7 +997,7 @@ function leaveDungeon(s, g, keep) {
   say(s, `You climbed out of ${C.DUNGEONS[g.site].name} after ${g.floor} floor${g.floor === 1 ? "" : "s"}${g.cleared ? ", the place cleared" : ""}. ${parts.join(", ")}.`);
   const corpses = keep >= 1 ? g.corpses : 0, champs = keep >= 1 ? g.champions : [];
   pop(s);
-  if (s.origin && (corpses || champs.length)) push(s, raisePending(s, { bodies: corpses, champions: champs, where: "dungeon", witnesses: 0 }));
+  if (s.origin && (corpses || champs.length)) { const rp = BL._.raisePending(s, { bodies: corpses, champions: champs, where: "dungeon", witnesses: 0 }); if (rp.bodies || rp.champions.length) push(s, rp); }
 }
 
 /* ---------- hunting ---------- */
@@ -1335,7 +1335,7 @@ BL.roundChoices = function (s) {
     if (b.mom > 0) add("pursue", "Press and pursue", "Win, then ride down the routed: more dead, fewer survivors.");
     add("withdraw", "Sound the retreat", "Save your men. Lose the field.");
   }
-  if (hollow) add("summon", "Summon the Unburied", `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. ${b.hollowHost ? "In the Hollow they come free, and nothing living sees." : "Anyone who survives will talk."}`, (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "battle"), "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
+  if (hollow) add("summon", `Summon ${BL.armyName(s)}`, `Choose who comes, and how many. ${fmt(BL.hollowCount(s))} dead wait. ${b.hollowHost ? "In the Hollow they come free, and nothing living sees." : "Anyone who survives will talk."}`, (() => { const p = BL.clampSummon(s, BL.summonPreset(s, "all", "battle"), "battle"); return BL.summonCount(p) > 0 && BL.summonCost(s, p, "battle") <= s.hero.mana; })());
   return out;
 };
 BL.battleRound = function (s, choice, arg) {
@@ -1424,7 +1424,7 @@ function resolveRound(s, b, choice) {
   if (choice === "commit") { mY *= 1.2; b.reserve = "spent"; } if (choice === "reserve") { mY *= 0.94; b.reserve = "fresh"; }
   if (r === 3 && b.reserve === "fresh") { mY *= 1.12; notes.push("Your fresh reserves crash in."); } if (r === 3 && b.reserve === "spent") mY *= 0.95;
   if (ai === "commit") mT *= 1.2; if (ai === "reserve") mT *= 0.94;
-  if (choice === "duel") { film.duel = b.duel === "won" ? 1 : 0; if (b.duel === "won") { mY *= 1.45; b.morale.them -= 20; notes.push(`Their champion is dead. Their line wavers.`); } else { mY *= 0.72; b.morale.you -= 15; b.heroDown = 1; notes.push("Your men saw you fall. Their heart goes out of them."); } }
+  if (choice === "duel") { film.duel = b.duel === "won" ? 1 : 0; if (b.duel === "won") { mY *= 1.45; b.morale.them -= 20; notes.push(`Their champion is dead. Their line wavers.`); } else { mY *= 0.72; b.morale.you -= b.grd ? 4 : 15; b.heroDown = 1; notes.push(b.grd ? `You go down. ${b.grd.split(",")[0]} stands over you, and nothing gets past, and your men can see that from a long way off.` : "Your men saw you fall. Their heart goes out of them."); } }
   if (r === 2 && b.tYou === "envelop" && avgInfDiscipline(b) < 1.15 && chance(s, 0.18)) { mY *= 0.75; b.morale.you -= 12; notes.push("Your centre gives ground, and keeps giving: it breaks for real."); }
   if (r === 2 && b.tThem === "envelop" && chance(s, 0.12)) { mT *= 0.8; notes.push("Their centre breaks too early; the trap never closes."); }
   if (r === 3 && b.tYou === "rotation") { mY *= 1.12; notes.push("Fresh lines step forward."); }
@@ -1590,7 +1590,7 @@ function closeBattle(s, b, bodies, champs = []) {
   if (s.battles.length > 40) s.battles.shift();
   const chain = b.chain, result = b.result;
   b.closed = 1; if (BL.openBattle) BL.openBattle(s, b); if (BL.eldAfter) BL.eldAfter(s, b);   // v8.0.0
-  b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1, men: b.summoned ? 0 : b.you.units.reduce((n, u) => n + (u.hero ? 0 : u.men), 0), place: `at ${C.PLACES[b.place].name}` }) : null;   // v6.0.0: once the dead have fought in front of them, there is nothing left to see
+  b.pendingRaise = s.origin && bodies > 0 && result === "won" && !b.led ? BL._.raisePending(s, { bodies, arm: b.armBodies || 0, champions: champs, where: "battle", witnesses: 1, men: b.summoned ? 0 : b.you.units.reduce((n, u) => n + (u.hero ? 0 : u.men), 0), place: `at ${C.PLACES[b.place].name}` }) : null;   // v6.0.0: once the dead have fought in front of them, there is nothing left to see
   b.after = chain;
 }
 // v1.6.8 (Renzio): which dead stood on the field, for the battle pictures (and the death knight at their head)

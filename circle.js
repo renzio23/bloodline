@@ -15,8 +15,8 @@ B.isNear = (s, k) => B.near(s).some(u => u.k === k);
 B.farDead = s => { const K = new Set(B.near(s).map(u => u.k)); return others(s).filter(u => !K.has(u.k)); };
 B.setNear = function (s, k, on) {
   const L = B.near(s).map(u => u.k), u = others(s).find(u => u.k === k); if (!u) return "They aren't here."; const n = B.deadFirst(u);
-  if (on) { if (L.includes(k)) return ""; if (L.length >= B.NEAR) return `That's five. Let one of them go back down first.`; L.push(k); } else if (!L.includes(k)) return ""; else L.splice(L.indexOf(k), 1);
-  s.hollow.near = { L, set: 1 }; return on ? `${cap(n)} moves up nearer the fire. It isn't for the heat.` : `${cap(n)} goes and stands with the others. ${cap(n)}'s still yours. ${B.deadSex(u) === "f" ? "She" : "He"}'ll come if you call.`;
+  if (on) { if (L.includes(k)) return ""; if (L.length >= B.NEAR) return `The Order is five. Let one of them go back down first.`; L.push(k); } else if (!L.includes(k)) return ""; else L.splice(L.indexOf(k), 1);
+  s.hollow.near = { L, set: 1 }; return on ? `${cap(n)} moves up nearer the fire, with the Order. It isn't for the heat.` : `${cap(n)} goes and stands with the others. ${cap(n)}'s still yours. ${B.deadSex(u) === "f" ? "She" : "He"}'ll come if you call.`;
 };
 // left to itself, it settles once, fills up as people with names arrive, and forgets whoever's gone
 function settle(s) { const h = s.hollow; if (!s.origin || !h) return; const L = others(s); if (!h.near) { if (L.length) h.near = { L: guess(s) }; return; } h.near.L = h.near.L.filter(k => L.some(u => u.k === k)); if (!h.near.set) for (const u of L.slice().reverse()) { if (h.near.L.length >= B.NEAR) break; if (!h.near.L.includes(u.k)) h.near.L.push(u.k); } }
