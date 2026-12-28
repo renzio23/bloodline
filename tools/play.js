@@ -152,7 +152,7 @@ function botNight(s, smart) {
   // v9.1.0: a castle, now and then, and the chest with the wax on it. NOCASTLE=1 leaves both alone; CASTLE=1 does it whenever it can
   if (BL.ncOn && !process.env.NOCASTLE && !s.pending && !s.dead && s.flow === "act" && !BL.minor(s) && s.realm) {
     if (BL.sealTheirs(s) && BL.shelfHere(s) && Math.random() < 0.4) { BL._.openEvent(s, "sl_open"); return; } if (BL.shelfHere(s) && s.origin && s.gold > 4000 && Math.random() < 0.02) { BL._.openEvent(s, "sl_seal:" + Math.floor(s.gold * 0.1)); return; }
-    if (s.nc && s.nc.day == null && Math.random() < 0.25) { BL._.openEvent(s, "nc_mine"); return; }
+    if (s.nc && s.nc.day == null && Math.random() < 0.25) { BL._.openEvent(s, "nc_mine"); const c = s.pending && Math.random() < 0.5 && s.pending.choices.find(c => /^Throw/.test(c.t) && c.ok); if (c) BL.choose(s, c.i); return; }
     if (!s.nc && BL.nightOpen(s) && Math.random() < (process.env.CASTLE ? 0.5 : N === "always" ? 0.07 : 0.02)) { BL.nightDress(s, "mask"); const W = BL.comeWays(s).map(w => w.k); BL.comeSet(s, ["all", "order"].find(k => W.includes(k)) || "none"); const T = BL.nightTargets(s, "haunt").filter(id => !BL.ncWhy(s, id)), id = smart ? T.filter(id => BL.ncAsk(s, id) > 0.35).sort((a, b) => BL.defenders(s, a).gar - BL.defenders(s, b).gar)[0] : T.length && pickR(T); if (id && !BL.nightCall(s, id, "take")) { s.__cas = (s.__cas || 0) + 1; return; } }
   }
   for (let n = 0; n < (N === "always" ? 4 : 2) && !s.pending && !s.dead && s.flow === "act" && !BL.minor(s); n++) {
