@@ -72,13 +72,13 @@ const YEARLY = s => { if (!s.realm || !s.origin && !s.kw) return; const z = Z(s)
     for (const k in r.k) if (now - r.k[k][1] > (r.k[k][0] ? FADE.m : FADE.k) && !(r.c && r.c.t <= r.k[k][1] + 4)) delete r.k[k];
     const seen = Object.keys(r.k).filter(k => r.k[k][0]), times = seen.reduce((a, k) => Math.max(a, r.k[k][0]), 0), w = W(s, h), foe = h === "church" ? open(s) && (s.crown.church.op < -20) : !!w && (w.war || w.op < 0) && !B.bound(s, h), money = rich(s, h), lately = seen.length && now - Math.max(...seen.map(k => r.k[k][1])) < 80;
     // written down: by people who've seen it more than once, in a house with a library, once they've had years to think about it
-    if (!r.b && times >= 2 && money && r.m && chance(s, h === "church" ? 0.07 : 0.03)) { r.b = { t: now, k: seen.slice() }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
+    if (!r.b && times >= 2 && money && r.m && chance(s, h === "church" ? 0.1 : 0.08)) { r.b = { t: now, k: seen.slice() }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
     else if (r.b && foe && seen.some(k => !r.b.k.includes(k)) && chance(s, 0.15)) r.b.k = [...new Set(r.b.k.concat(seen))];
     // the wrong thing: anybody who's only heard
     if (!r.f && !r.b && !(r.e > now) && r.k.sk && foe && !(r.nft > now) && chance(s, 0.2)) { K.cure(s, h); for (const id of h === "church" ? [] : B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.98); } if (K.eyes(s, h)) say(s, `${cap(HN(h))} has spent a great deal of money on ${C.CURES[r.f].n}.`); }
     if (r.f && now - r.ft > 32) delete r.f;
     // the right thing: the money, somebody who knows, and a reason
-    if (foe && money && !r.f && (r.b || r.c) && !(r.e > now + 4) && !(r.no > now) && chance(s, (w && w.war ? 0.12 : 0.05) * (r.b && r.c ? 1.5 : 1))) r.e = now + 12;
+    if (foe && money && !r.f && (r.b || r.c) && !(r.e > now + 4) && !(r.no > now) && chance(s, (w && w.war ? 0.3 : 0.12) * (r.b && r.c ? 1.5 : 1))) r.e = now + 12;
     if (!r.w && foe && money && r.b && now - r.b.t >= 60 && times >= 3 && lately && !(r.no > now) && chance(s, 0.06)) r.w = { t: now, n: h === "church" ? 400 : clamp(Math.round(B.houseStrength(s, h) * 0.02 / 10) * 10, 60, 900), k: r.b.k.slice() };
     else if (r.w && (!money || !lately && chance(s, 0.12) || !foe && chance(s, 0.25))) delete r.w;
     if (!Object.keys(r.k).length && !r.b && !r.c && !r.w) delete z.H[h]; }
