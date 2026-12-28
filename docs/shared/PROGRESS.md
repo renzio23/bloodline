@@ -68,11 +68,11 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - O5 two checks: built. Talking a high lord down was hard, not hidden (half of what holds him up is enough now); a third opening trouble in every region (`openmore.js`), and the ones this phone has had come last
 
 **M4 Crown and dark**
-- K1 kings: not started
-- K2 a king's powers: not started
-- K3 the dilemma returns: not started
-- K4 the Gloam's time: not started
-- K5 full years before it: not started
+- K1 kings: in progress (written; tests owed)
+- K2 a king's powers: in progress (written; tests owed)
+- K3 the dilemma returns: in progress (written; tests owed)
+- K4 the Gloam's time: in progress (written; tests owed)
+- K5 full years before it: in progress (written; tests owed)
 - K6 the book opened: not started
 - K7 history becomes legend: not started
 - K8 ruling openly: not started

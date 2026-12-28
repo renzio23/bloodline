@@ -23,7 +23,7 @@ function line(s, key, L) { const z = Z(s), S = z.said || (z.said = {}), U = S[ke
 
 /* ================= a war between two houses, and why ================= */
 function fight(s, a, b, k, id, t, tell) {
-  if (a === b || !free(s, a) || !free(s, b) || R(s).aiwars.length >= 4 || R(s).aiwars.some(w => w.includes(a) && w.includes(b)) || (B.alliesOf(s, a) || []).includes(b)) return null;
+  if (a === b || B.realmPeace && B.realmPeace(s) || !free(s, a) || !free(s, b) || R(s).aiwars.length >= 4 || R(s).aiwars.some(w => w.includes(a) && w.includes(b)) || (B.alliesOf(s, a) || []).includes(b)) return null;
   const w = [a, b, ri(s, 4, 9), { k, by: a, t, ...(id ? { id } : {}) }]; R(s).aiwars.push(w); news(s, tell); hist(s, a, `Went to war with House ${HN(b)} over ${t}.`); hist(s, b, `House ${HN(a)} went to war with it over ${t}.`); Z(s).t = s.turn;
   if (R(s).liege === a || R(s).liege === b) s.queue.push(`liege_call:${R(s).liege}:${R(s).liege === a ? b : a}`); else bring(s, a, b); return w;
 }

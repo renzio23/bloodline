@@ -277,14 +277,15 @@ BL.battleRound = function (s, choice, arg) {
 /* ================= the Gloam ================= */
 function signsSeason(s) {
   const D = s.dark, gen = s.dyn ? s.dyn.gen : 1, yrs = s.turn / 4;
-  const want = D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
+  const own = !!s.gt && !D.tide, want = own ? BL.gloamSigns(s) : D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
   if (want > D.signs && s.season === 1 && !s.queue.some(q => /^gloam_sign/.test(q))) { D.signs++; s.queue.push("gloam_sign:" + D.signs); }
-  if (!D.at && !D.tide && gen >= D.gen && s.title >= 4 && (gen > 1 || yrs >= 12)) D.at = s.turn + ri(s, 6, 20);
+  if (own) { if (!D.at && !D.come) { const at = BL.gloamDue(s); if (at != null) D.at = at; } }   // v9.0.0: in years, not in generations (years.js)
+  else if (!D.at && !D.tide && gen >= D.gen && s.title >= 4 && (gen > 1 || yrs >= 12)) D.at = s.turn + ri(s, 6, 20);
   // v1.8.11: a year before a later tide, the signs
   if (D.tide && D.at && !D.come && !D.risen && s.turn >= D.at - 4) { D.risen = 1; D.kind = nextKind(s); s.queue.push("tide_rising"); }
   if (D.at && !D.come && s.turn >= D.at) { D.come = 1; D.kind = D.kind || nextKind(s); const T = BL.tideOf(s);
     const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0);
-    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.comeAt = s.turn; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); }
+    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.comeAt = s.turn; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); if (BL.gloamCame) BL.gloamCame(s); }
 }
 // where it strikes next: the northernmost holdings that still stand
 function frontTargets(s) {
