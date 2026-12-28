@@ -14,7 +14,7 @@ since: 2026-12-28T10:34Z
 
 ## Exact next task
 **9.1.0, on Renzio's word (28 Dec 2026): five milestones in order, no waiting between them, nothing live without his "push it" for that exact commit.** Checklist with states: `PROGRESS.md` ("9.1.0"). The brief is private: ask him. Measure with `node tools/wardensim.js [lives a region] [seasons]` (`NIGHT=always|never`, `OPEN=1`, `ROOT=dir`, `JSON=file`, `add FILES`); 9.0.0's figures go in `HANDOFF.md`.
-- **Milestone 1: in progress.** Done: a house's stories add up (`learned.js`: `r.ac`, `r.sv`, `AT`), books, gear and trained men come of it. Next: the doors that refuse a ruler with no men (`alone.js`).
+- **Milestone 1: built, but for the masked half of E3** (comes with the night map). `learned.js` (who gets ready), `alone.js` (who comes `s.alo.w`, one good sword `B.oneMan`, danger said first `B.danger`, going down `al_down`, being kept `al_cell`, settled in one go `B.quick`), `onehand.js` (a gate and one person `oh_gate`, `oh_bed`; who holds it `oh_hold`, `r.by`), `ui-night.js`. Tests: `tests/alone.js`, phone `tests/alonepages.js` (with `tests/pagekit.js`, shared). Measure: `tools/alonesim.js`, `tools/onesim.js`; `ALONE=1` on any sim. Next: the end-of-milestone run, then milestone 2: `nightmap.js`.
 - **Order that matters:** who's ready before one-man wars; fair danger and going down alone before going out more often; the night map before the old deeds move; the three secrets before the double, the King's errand and nobody's castle; who holds a castle before nobody's castle; real chests first among the money.
 - **Tests owed:** none yet.
 
