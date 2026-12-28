@@ -15,11 +15,11 @@ const penny = s => Z0(s).m != null && s.turn - Z0(s).m < 12;
 
 /* ================= the five things ================= */
 C.READY = {
-  wall: { name: "New walls", pick: 1, gold: 500, food: 0, d: "The walls there are a step better, for good. It's harder for anybody to take: them, or you.", t: id => `new walls at ${hm(id)}` },
-  grain: { name: "A full barn", pick: 1, gold: 0, food: 400, d: "Whatever comes at a keep with bread in it comes a quarter weaker.", t: id => `bread behind the walls of ${hm(id)}` },
-  fires: { name: "The old fires", gold: 300, food: 0, d: "Nine hills, from Wolfgap to Kingsreach. Help sets out a season sooner, and it strikes a sixth less often.", t: () => "the old fires, on nine hills" },
-  peace: { name: "The King's peace", gold: 0, food: 0, d: "Every war between the great houses stops, and none starts for three years. They don't like being told: each −4. If you break it yourself: renown −15.", t: () => "a peace between the great houses" },
-  penny: { name: "A penny for the north", gold: 0, food: 0, d: "Every house pays, and it goes on men for the walls. For three years every lord fights a tenth harder for his own. Each great house −4.", t: () => "a penny for the north" } };
+  wall: { name: "New walls", pick: 1, gold: 500, food: 0, d: "A step better, for good, and harder for you to take too.", t: id => `new walls at ${hm(id)}` },
+  grain: { name: "A full barn", pick: 1, gold: 0, food: 400, d: "Whatever comes at that keep comes a quarter weaker.", t: id => `bread behind the walls of ${hm(id)}` },
+  fires: { name: "The old fires", gold: 300, food: 0, d: "Help sets out a season sooner, and it strikes a sixth less often.", t: () => "the old fires, on nine hills" },
+  peace: { name: "The King's peace", gold: 0, food: 0, d: "No wars between great houses for three years. Each −4. Break it yourself: renown −15.", t: () => "a peace between the great houses" },
+  penny: { name: "A penny for the north", gold: 0, food: 0, d: "For three years every lord fights a tenth harder. Each great house −4.", t: () => "a penny for the north" } };
 const KEYS = Object.keys(C.READY);
 B.readyAt = s => s.realm && s.dark ? { walls: Object.keys(Z0(s).w || {}).filter(id => !fallen(s, id)), grain: Object.keys(Z0(s).g || {}).filter(id => !fallen(s, id)), fires: Z0(s).f != null, peace: B.realmPeace(s), penny: penny(s) } : { walls: [], grain: [], fires: false, peace: false, penny: false };
 B.readyN = s => { const r = B.readyAt(s); return r.walls.length + r.grain.length + (r.fires ? 1 : 0) + (r.peace ? 1 : 0) + (r.penny ? 1 : 0); };

@@ -58,6 +58,9 @@ function resolvePending(s, smart) {
         if (p.id === "bank_default") c = ok[0];
         if (p.id === "witch_meet") c = ok.find(x => /ally/.test(x.t)) || c;
         if (p.id === "gloam_assault" && process.env.NORIDE) c = ok.find(x => !/Ride|Burn/.test(x.t)) || c; else if (p.id === "gloam_assault") { const sc = BL.yourStrength(s) + BL.gloamAllies(s).units.reduce((a, u) => a + u.men, 0) * 0.8; c = (BL.men(s) > 0 && sc > s.dark.host * 0.33 ? ok.find(x => /Ride/.test(x.t)) : null) || ok.find(x => /Burn/.test(x.t)) || ok.find(x => /dead/.test(x.t) && BL.hollowPower(s) > s.dark.host * 0.25) || ok.find(x => /Trust/.test(x.t)) || c; }
+        if (p.id === "gloam_doors") { const L = p.arg.filter(id => !BL.isFallen(s, id) && s.realm.hold[id].liege === "you"), o = id => BL.doorOdds(s, id, null, L.length) - (BL.doorLove(s, id) ? 0.3 : 0), w = L.slice().sort((a, b) => o(a) - o(b))[0]; c = ok[L.indexOf(w)] || c; }   // v9.0.0: go where it's weakest, or where somebody lives
+        if (p.id === "gloam_who") { const H = BL.doorHands(s).map((h, i) => [BL.doorOdds(s, p.arg[0], h, +p.arg[1] || 2), i]).sort((a, b) => b[0] - a[0])[0]; c = H && ok[H[1]] || c; }
+        if (p.id === "yb_stir") c = ok[0]; if (p.id === "yb_see") c = ok[0]; if (p.id === "yb_leave") c = ok[s.turn % 3] || c;
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "claim_seat") c = ok[0]; if (p.id === "claim_proof") c = ok.find(x => /blood price/.test(x.t)) || ok[0]; if (p.id === "claim_rival") c = ok.find(x => /^Buy/.test(x.t)) || c;   // v7.10.0

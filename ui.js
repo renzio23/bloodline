@@ -444,6 +444,8 @@ function renderCreate() {
     <div class="bgcards">${C.BACKGROUNDS.map(b => `<button class="bgcard ${c.bg === b.id ? "on" : ""}" data-a="pickbg" data-id="${b.id}"><b>${esc(b.name)}</b><span>${esc(BL.htext({ start: c.start || "kess" }, b.blurb))}</span>${c.bg === b.id ? `<span style="margin-top:6px;color:var(--bone)">${esc(b.hook)} Traits: ${b.traits.map(t => C.TRAITS[t].name).join(", ")}.</span>` : ""}</button>`).join("")}</div>
     <label class="lab">Where you start</label>
     <div class="bgcards">${Object.keys(C.STARTS).map(k => { const R = C.STARTS[k], on = (c.start || "kess") === k; return `<button class="bgcard ${on ? "on" : ""}" data-a="pickstart" data-id="${k}"><b>${esc(R.short)}</b><span>${esc(R.desc)}</span>${on ? `${placePic(R.town, 0)}<span style="margin-top:6px;color:var(--bone)">${esc(R.perk)} Beasts to tame: ${esc(R.beast.toLowerCase())}.</span>` : ""}</button>`; }).join("")}</div>
+    <label class="lab">Trouble in the north</label>
+    <div class="seg">${Object.keys(C.GLOAM_TIME).map(k => `<button data-a="gtime" data-v="${k}" class="${(c.gt || "own") === k ? "on" : ""}">${esc(C.GLOAM_TIME[k].name)}</button>`).join("")}</div><p class="tiny dim" style="margin:4px 0 0">${esc(C.GLOAM_TIME[c.gt || "own"].d)}</p>
     <label class="lab" for="cname">Name</label>
     <input ${NAMEBOX} id="cname" maxlength="24" placeholder="Your name (blank: a random one)" value="${esc(c.name)}">
     <label class="lab">Born</label>
@@ -1135,12 +1137,13 @@ function handle(a, d, el) {
     case "totitle": V.screen = "title"; V.sheet = null; S = null; refreshMeta().then(render); return;
     case "pickbg": V.create.bg = d.id; SFX.click(); render(); return;
     case "sex": V.create.sex = d.v; render(); return;
+    case "gtime": V.create.gt = d.v; SFX.click(); render(); return;   // v9.0.0: when the north wakes (years.js)
     case "pickstart": V.create.start = d.id; SFX.click(); render(); return;
     case "randomlife": {
       const bg = C.BACKGROUNDS[Math.floor(Math.random() * C.BACKGROUNDS.length)], sex = Math.random() < 0.5 ? "m" : "f";
       const sts = Object.keys(C.STARTS);
       const box = document.getElementById("cname"), kept = ((box && box.value) || V.create.name || "").trim();   // v1.3.4: Random keeps a name you typed
-      V.create = { bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: kept || C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
+      V.create = { gt: V.create.gt, bg: bg.id, sex, start: sts[Math.floor(Math.random() * sts.length)], name: kept || C.NAMES[sex][Math.floor(Math.random() * C.NAMES[sex].length)] }; render(); return;
     }
     case "begin": { newsDone();
       const c = V.create; if (!c.bg) return;
@@ -1148,7 +1151,7 @@ function handle(a, d, el) {
       const box = document.getElementById("cname"); if (box && box.value.trim()) c.name = box.value;
       const typed = (c.name || "").trim(), L = C.NAMES[c.sex === "f" ? "f" : "m"], name = typed || L[Math.floor(Math.random() * L.length)];
       if (typed) { try { localStorage.setItem("bl-lastname", typed.slice(0, 24)); } catch (e) {} }
-      SFX.horn(); { const S = openSeen(); BL.openSeen = S; const g = BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess" }); if (g.opn && g.opn.tr) { S[g.opn.r] = (S[g.opn.r] || []).concat(g.opn.tr).slice(-6); store("bl-openings", S); } startGame(g); } return;
+      SFX.horn(); { const S = openSeen(); BL.openSeen = S; const g = BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess", gloam: c.gt || "own" }); if (g.opn && g.opn.tr) { S[g.opn.r] = (S[g.opn.r] || []).concat(g.opn.tr).slice(-6); store("bl-openings", S); } startGame(g); } return;
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
@@ -1440,6 +1443,10 @@ function handle(a, d, el) {
     case "unbury": if (V.unbAsk !== d.b) { V.unbAsk = d.b; rerender(true); return; } V.unbAsk = null; deedRes("Out of the ground", () => BL.unbury(s, d.b)); changed({ keep: true }); return;
     case "nthdo": V.nthDo = d.k; rerender(true); return;   // v5.5.0
     case "nthwho": V.nthWho = d.w; rerender(true); return;
+    case "tellking": deedRes("At Kingsreach", () => BL.tellKing(s)); changed({ keep: true }); return;   // v9.0.0 (ready.js)
+    case "rdypick": V.rdy = V.rdy === d.k ? null : d.k; rerender(); return;
+    case "rdygo": { const k = d.k; V.rdy = null; deedRes(C.READY[k].name.replace("King", s.hero.sex === "f" ? "Queen" : "King"), () => BL.readyGo(s, k, d.id)); changed({ keep: true }); return; }
+    case "candle": deedRes("The Grey Candle", () => BL.candleGo(s)); changed({ keep: true }); return;
     case "nthgo": { const k = d.k; V.nthDo = null; deedRes(C.NTH[k].name, () => BL.nthStart(s, k, d.w, d.x)); changed({ keep: true }); return; }
     case "nthdig": deedRes("Wolfgap", () => BL.nthDig(s)); changed({ keep: true }); return;
     case "lentgive": deedRes("As sworn", () => BL.lentGive(s, +d.i)); changed({ keep: true }); return;   // v5.5.0

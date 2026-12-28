@@ -277,20 +277,22 @@ BL.battleRound = function (s, choice, arg) {
 /* ================= the Gloam ================= */
 function signsSeason(s) {
   const D = s.dark, gen = s.dyn ? s.dyn.gen : 1, yrs = s.turn / 4;
-  const want = D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
+  const own = !!s.gt && !D.tide, want = own ? BL.gloamSigns(s) : D.at ? 4 : gen >= D.gen ? 3 : gen >= 2 || yrs >= 30 ? 2 : yrs >= 8 && s.title >= 3 ? 1 : 0;
   if (want > D.signs && s.season === 1 && !s.queue.some(q => /^gloam_sign/.test(q))) { D.signs++; s.queue.push("gloam_sign:" + D.signs); }
-  if (!D.at && !D.tide && gen >= D.gen && s.title >= 4 && (gen > 1 || yrs >= 12)) D.at = s.turn + ri(s, 6, 20);
+  if (own) { if (!D.at && !D.come) { const at = BL.gloamDue(s); if (at != null) D.at = at; } }   // v9.0.0: in years, not in generations (years.js)
+  else if (!D.at && !D.tide && gen >= D.gen && s.title >= 4 && (gen > 1 || yrs >= 12)) D.at = s.turn + ri(s, 6, 20);
   // v1.8.11: a year before a later tide, the signs
   if (D.tide && D.at && !D.come && !D.risen && s.turn >= D.at - 4) { D.risen = 1; D.kind = nextKind(s); s.queue.push("tide_rising"); }
   if (D.at && !D.come && s.turn >= D.at) { D.come = 1; D.kind = D.kind || nextKind(s); const T = BL.tideOf(s);
-    const total = BL.yourStrength(s) + Object.keys(C.HOUSES).reduce((a, h) => a + BL.houseStrength(s, h), 0);
-    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * gen) * T.host * (1 + 0.1 * D.tide) * (!D.tide && gen === 1 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.comeAt = s.turn; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); }
+    const total = BL.gloamBase();   // v9.0.0: as big as the realm on the maps, whoever you are by now. It used to count your own men in (doors.js)
+    D.host = Math.round((total * rf(s, 0.13, 0.18) + 1000 * Math.min(3, gen)) * T.host * (1 + 0.1 * Math.min(6, D.tide)) * (!D.tide && gen === 1 && yrs < 40 ? 0.6 : 1));   /* v1.8.11: a first tide in your own lifetime is a first stirring, smaller */ /* v0.6.5: was 0.11-0.16; v1.8.11: each tide bigger */ D.host0 = D.host; D.comeAt = s.turn; D.fallen = D.fallen || []; if (D.firstAt == null) D.firstAt = s.turn; (D.seen = D.seen || []).push(D.kind); dlog(s, `${cap(T.name)} came.`); s.queue.unshift("gloam_comes"); if (BL.gloamCame) BL.gloamCame(s); }
 }
 // where it strikes next: the northernmost holdings that still stand
-function frontTargets(s) {
+const frontTargets = s => frontOrder(s).slice(0, 4);
+function frontOrder(s) {
   const D = s.dark, all = Object.keys(s.realm.hold).filter(id => !D.fallen.includes(id)), T = BL.tideOf(s);
-  if (T.anywhere) { const h = id => { let x = (D.tide + 7) * 2654435761 >>> 0; for (const ch of id) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; }; return all.filter(id => id !== "kingsreach").sort((a, b) => h(a) - h(b)).slice(0, 4); }   // the same everywhere-at-once order all tide
-  return all.sort((a, b) => T.south ? HD(b).y - HD(a).y : HD(a).y - HD(b).y).slice(0, 4);
+  if (T.anywhere) { const h = id => { let x = (D.tide + 7) * 2654435761 >>> 0; for (const ch of id) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; }; return all.filter(id => id !== "kingsreach").sort((a, b) => h(a) - h(b)); }   // the same everywhere-at-once order all tide
+  return all.sort((a, b) => T.south ? HD(b).y - HD(a).y : HD(a).y - HD(b).y);
 }
 BL.gloamFront = s => s.dark && BL.gloamActive(s) ? frontTargets(s) : [];
 function fall(s, id) {
@@ -335,14 +337,15 @@ function gloamSeason(s) {
   if (chance(s, adv)) {
     const T = frontTargets(s); if (!T.length) return;
     // v6.0.0: it makes up its mind a season ahead, so there's something to find out, and somewhere to stand
-    const id = D.next && T.slice(0, 3).includes(D.next) ? D.next : pick(s, T.slice(0, 3)), r = R.hold[id]; D.next = null;
-    if (r.liege === "you") { if (!s.queue.some(q => /^gloam_assault/.test(q))) s.queue.unshift("gloam_assault:" + id); }
-    else {
-      const def = (Math.max(r.levy, 200) + (BL.gcAt ? BL.gcAt(s, id) : 0)) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3) * bread(s, id);
-      if (att > def) { fall(s, id); if (BL.gcMark) BL.gcMark(s, id, 0); } else { D.host -= Math.round(att * 0.25); const w = BL.gcMark ? BL.gcMark(s, id, 1) : ""; BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.${w}`); if (w) dlog(s, `${hm(id)} held.${w}`); }
+    const id = D.next && T.slice(0, 3).includes(D.next) ? D.next : pick(s, T.slice(0, 3)), W = [id, ...(D.also || []).filter(x => x !== id && !D.fallen.includes(x))].slice(0, BL.doorsAt(s)), n = W.length, sh = C.DOORS.share[n], you = W.filter(x => R.hold[x].liege === "you"); D.next = null; D.also = null;
+    // v9.0.0: at more than one door on the same night, a part of it at each (doors.js)
+    if (you.length && !s.queue.some(q => /^gloam_(assault|doors|who)/.test(q))) s.queue.unshift(you.length > 1 ? "gloam_doors:" + you.join(":") : "gloam_assault:" + you[0]);
+    for (const id of W) if (R.hold[id].liege !== "you") { const r = R.hold[id];
+      const def = (Math.max(r.levy, 200) + (BL.gcAt ? BL.gcAt(s, id) : 0)) * 0.55 * (1 + BL.wallsOf(s, id) * 0.3), att = D.host * rf(s, 0.12, 0.3) * bread(s, id) * sh;
+      if (att > def) { fall(s, id); if (BL.gcMark) BL.gcMark(s, id, 0); } else { D.host -= Math.round(att * 0.25 / (n * sh)); const w = BL.gcMark ? BL.gcMark(s, id, 1) : ""; BL.news(s, `${hm(id)} threw back ${C.DARK_NAME}.${w}`); if (w) dlog(s, `${hm(id)} held.${w}`); }
     }
   }
-  if (!D.next) { const T = frontTargets(s).slice(0, 3); D.next = T.length ? pick(s, T) : null; }
+  if (!D.next) { const T = frontTargets(s).slice(0, 3); D.next = T.length ? pick(s, T) : null; D.also = D.next ? BL.doorsNext(s, frontOrder(s), D.next) : null; }
   // overrun (v2.8.22, Renzio's pick: survivable; the realm breaks, the house goes on)
   if (D.fallen.includes("kingsreach") || D.fallen.length >= 14) { D.lost = 1; s.queue.unshift("gloam_overrun"); return; }
   // v2.8.22: a clear warning first, once a tide: Kingsreach is in its path, or 9 of 14 have fallen

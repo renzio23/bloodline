@@ -46,9 +46,11 @@ const who = s => B.deadBy(s, dec((s.evArg || [])[0]));
 ev({ id: "le_son", valid: s => { const u = who(s); return !!(u && B.lessonOf(s, u) && !B.lessonWhy(s, u)); }, title: s => B.lessonOf(s, who(s)) ? B.lessonOf(s, who(s)).b : "A lesson",
   text: s => { const u = who(s), o = B.lessonOf(s, u); return o ? T[o.id].t(nm(u), pro(B.deadSex(u))) : ""; },
   choices: s => { const u = who(s), o = B.lessonOf(s, u); if (!o) return [{ t: "Go up", go: () => "" }]; const p = pro(B.deadSex(u)); return [
-    { t: "Do it until it's right", hint: `${o.g === "sword" ? "Practice with a sword" : cap(o.g)} +${o.n}. It's your evening gone.`, go: s2 => { const h = s2.hero, z = h.less || (h.less = { k: [], g: [], at: 0 }); z.k.push(o.k); z.at = s2.turn; if (o.g === "sword") X.addSword(s2, o.n); else { h.stats[o.g] = Math.min(20, (h.stats[o.g] || 0) + o.n); z.g.push(o.g); } (s2.hh = s2.hh || {}).last = s2.turn; return cap(T[o.id].r(nm(u), p)); } },
-    { t: "Not tonight", go: () => "" }]; } });
+    { t: "Do it until it's right", hint: `${o.g === "sword" ? "Practice with a sword" : cap(o.g)} +${o.n}. It's your evening gone.`, go: s2 => { told(s2, o.id); const h = s2.hero, z = h.less || (h.less = { k: [], g: [], at: 0 }); z.k.push(o.k); z.at = s2.turn; if (o.g === "sword") X.addSword(s2, o.n); else { h.stats[o.g] = Math.min(20, (h.stats[o.g] || 0) + o.n); z.g.push(o.g); } (s2.hh = s2.hh || {}).last = s2.turn; return cap(T[o.id].r(nm(u), p)); } },
+    { t: "Not tonight", go: s2 => { told(s2, o.id); return ""; } }]; } });
+// what's been said isn't said again for six years, unless you go and ask for it (idle.js keeps the same list for the evenings)
+const told = (s, id) => { (s.hollow.evt = s.hollow.evt || {})["le:" + id] = s.turn; }, fresh = (s, o) => { const at = (s.hollow.evt || {})["le:" + o.id]; return at == null || s.turn - at >= C.NIGHT_REST; };
 // somebody down there has something to show you: one of the evenings, when it's been a while
-const _be = B.belowEvenings; B.belowEvenings = function (s) { const L = _be.apply(this, arguments); if (!L.length || L.length > 2 && s.turn % 3) return L; const u = B.deadTalk(s).find(u => B.lessonOf(s, u) && !B.lessonWhy(s, u)); if (!u) return L; const o = B.lessonOf(s, u), row = { k: `le_son:${enc(u.k)}`, t: `A lesson from ${nm(u)}`, d: `${o.b}.` }; return L.length > 2 ? L.slice(0, 2).concat(row) : L.concat(row); };
+const _be = B.belowEvenings; B.belowEvenings = function (s) { const L = _be.apply(this, arguments); if (!L.length || L.length > 2 && s.turn % 3) return L; const u = B.deadTalk(s).find(u => { const o = B.lessonOf(s, u); return o && fresh(s, o) && !B.lessonWhy(s, u); }); if (!u) return L; const o = B.lessonOf(s, u), row = { k: `le_son:${enc(u.k)}`, t: `A lesson from ${nm(u)}`, d: `${o.b}.` }; return L.length > 2 ? L.slice(0, 2).concat(row) : L.concat(row); };
 if (typeof module !== "undefined" && module.exports) module.exports = B;
 })(typeof window !== "undefined" ? window : globalThis);

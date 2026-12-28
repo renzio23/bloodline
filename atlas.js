@@ -101,6 +101,11 @@ function marks(o) {
       if (r.trouble && show(id)) g += `<text x="${ax}" y="${f(ay + u(6))}" font-size="${u(19)}" class="bang" stroke-width="${u(3.4)}">!</text>`;
       else if (foe && (L.includes("war") ? show(id) || top : z > 1)) g += `<g transform="translate(${ax} ${ay}) scale(${+u(z === 1 ? 0.8 : 1).toFixed(4)})" data-foe="1"><use href="#kx"/></g>`;
       else if (L.includes("ally") && (z > 1 || !plain)) g += [["#120e14", 3.4], ["#8fd19a", 1.7]].map(([c, w]) => `<path d="M${f(ax - u(3))},${ay} m${-u(3.4)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${u(6.8)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${-u(6.8)},0 m${u(5)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${u(6.8)},0 a${u(3.4)},${u(3.4)} 0 1,0 ${-u(6.8)},0" fill="none" stroke="${c}" stroke-width="${u(w)}"/>`).join("");
+      // v9.0.0: what a crowned head had done here before it comes (ready.js): a new white wall across the foot, a barn with bread in it, and the old fires burning
+      { const q = (k, dx, dy, o2 = 1) => `<g transform="translate(${f(x + dx)} ${f(foot + dy)}) scale(${+u(o2 * (z === 1 ? 0.92 : 1.1)).toFixed(4)})" data-rdy="${k}">`, e = Y.half + u(5);
+        if (L.includes("walls")) g += q("walls", -e, u(-1)) + `<path d="M-6,3 v-6 h2.4 v1.9 h2.4 v-1.9 h2.4 v1.9 h2.4 v-1.9 h2.4 v6z" fill="#f1ead8" stroke="#120e14" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+        if (L.includes("bread")) g += q("bread", e, u(-1)) + `<path d="M-4.6,3.4 v-4.6 l4.6,-3.8 l4.6,3.8 v4.6z" fill="#d6a95f" stroke="#120e14" stroke-width="1.5" stroke-linejoin="round"/><path d="M-1.2,3.4 v-3 h2.4 v3" fill="#120e14"/></g>`;
+        if (L.includes("fire")) g += q("fire", -e * 0.8, -u(tall * 0.8)) + `<circle r="8" fill="#ffb35a" opacity=".28"/><path d="M0,4.6 c-4.2,-.4 -4.4,-4.2 -1.6,-6.2 c.2,1.3 .8,1.7 1.3,1.8 c-.6,-2.4 .2,-4.6 2,-6 c-.2,2.6 3.2,3.8 2.6,7.2 c-.3,1.9 -2,3.1 -4.3,3.2z" fill="#ffb35a" stroke="#120e14" stroke-width="1.1"/></g>`; }
       if (r.fled && z > 1) g += `<circle cx="${f(x - Y.half * 0.86)}" cy="${ay}" r="${u(3)}" fill="#a796ff" stroke="#120e14" stroke-width="${u(1)}"/>`;
     }
     if (vis) { if (flag && (z > 1 || top)) taken.push({ ...lies(x + u(flag * 0.4), foot - u(tall + flag * 0.5), u(flag * 0.55), u(flag * 0.5)), k: 8 });   // the pennant is seen too
