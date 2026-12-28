@@ -5,7 +5,39 @@
 ## v9.1.0 • Warden of the Night (built 28 Dec 2026; not live until Renzio says "push it")
 **Alone** (`learned alone onehand`): houses and the Church really get ready, on evidence that adds up and money given up for it; every door that said "you have no men" opens; who comes with you; one good sword against a few; danger said before you go; going down alone as a list of facts; one person at a gate, and who holds it after. **The night** (`nightmap nightwords chests showy oddjobs`): the realm map in the dark with at most six lights, each a real thing in the save; the first ride free, the rest an action; whose gold it was; nobody asks a rich lord where it came from. **The mask** (`warden`): three secrets kept apart, only real things lead to you, no score shown, the double, the hollow tree, the one you saved, the King's errand, who gets it after you. **Castles and what's kept** (`nobodys shelves`): a castle taken by nobody and saved by day; shelves; one sealed chest, lost and found. The bot plays all of it (`tools/play.js` `botNight`).
 
-@@FIGURES@@
+**Figures** (`tools/wardensim.js`, 80 years, all four regions; 9.0.0 is 40 lives a column, 9.1.0 is 32, 32 and 24)
+
+| | 9.0.0 never out | 9.0.0 always out | 9.1.0 never out | 9.1.0 always, keeps it | 9.1.0 always, gives it away |
+|---|---|---|---|---|---|
+| Seasons to Captain / Warlord / Lord / High Lord | 10 / 16 / 25 / 72 | 10 / 16 / 25 / 60 | 10 / 18 / 26 / 59 | 5 / 10 / 15 / 47 | 8 / 14 / 22 / 76 |
+| Reached Lord, and the crown | 36 and 32 of 40 | 37 and 32 of 40 | 32 and 30 of 32 | 32 and 23 of 32 | 24 and 17 of 24 |
+| Lives cut short | 5 | 6 | 0 | 0 | 1 |
+| Keeps at the end; battles won | 44; 92.0% | 44; 91.8% | 44; 90.7% | 44; 90.9% | 44; 90.6% |
+| Gold in a season, Captain / Lord / King | 866 / 1,923 / 52,711 | 892 / 2,466 / 54,591 | 773 / 2,183 / 53,077 | 1,242 / 5,592 / 62,434 | 1,008 / 2,563 / 68,027 |
+| Gold in hand, Captain / Lord / King | 760 / 966 / 57,268 | – / 1,437 / 67,542 | 751 / 1,494 / 62,990 | 1,087 / 3,953 / 89,633 | 827 / 1,818 / 90,647 |
+| From the night a season, Captain / Warlord / Lord / King | 0 | 0 / 13 / 6 / 0 | 0 | 294 / 1,651 / 1,335 / 503 | 73 / 102 / 227 / 254 |
+| There to win / won / kept, all lives | – | – | – | 19.8M / 10.0M / 9.8M | 14.2M / 6.8M / 2.4M |
+| Lights a season, outings a season | – | – | 3.9 and 0 | 3.1 and 1.7 | 3.1 and 1.7 |
+| The mask came off | never | never | – | 22 of 32 lives, middle 45 years in | 15 of 24, 23 years in |
+| A save at 80 years | 625 KB | 641 KB | 660 KB | 680 KB | 686 KB |
+
+- **Not slower:** in 9.0.0 one life in ten died before Lord and dropped out of the middle; in 9.1.0 everybody gets there, the slow ones too. Counting those, the middle life is a Lord in about season 25 in both.
+- **Fewer kings among those always out** (71%, against 80%): the bot spends actions on the night that it would have spent on the crown. Nothing stops them.
+- **High Lord sooner for those who stay in** (59, against 72): fewer lives cut short, and small fights won by one good sword. Middle half 42 to 96, against 47 to 104.
+- **Who's ready for the dead**, open lives (32 of them, never out, 80 years): year 10 none; year 25, 2 of 30 lives met anybody; year 50, 8 of 30 (2 houses, the Church 8, 4 companies); year 80, 6 of 25. The first came 29 years after coming out, in the middle; the soonest 13. Lives that go out at night and are seen meet somebody oftener (18 of 23 at year 50 among the generous: nearly always the Church), because the mask teaches. Against houses that were ready there were 1 or 2 battles in 300. Battles won when open: 87.1%, against 90.7%.
+- **What the dead do to somebody unprepared is exactly as it was** (`tools/deadsim.js`, line for line).
+- **One good sword against 15 / 30 / 60 / 150 / 300 / 1,000:** 97 / 79 / 38 / 3 / 0 / 0 before, 100 / 100 / 81 / 20 / 1 / 0 now. At A against 60: 69; B 55; C 24.
+- **One-man wars** (`tools/onesim.js`, 1,500 dead behind him): small keeps by the front 15 of 16, by the bedroom 16 of 16, asked for 1 of 16, a duel 9 of 16; seats 4 and 6 of 10. All still held two years on. With only a sword: 0 and 3 of 11.
+- **Going down alone** (32 lives, always out): robbed and left 546, carried by the dead 136, the First 73, got himself out 72, taken 47 (47 of 47 out by a friend's word), they came 20, killed 0.
+- **What gave him away:** the dead being counted 20, a ring 15, a voice 14, a horse 14, being out 11, a sword 6, somebody robbed 3.
+- **120 years** (12 lives, always out): save 892 KB, against 837; Lord in season 14; nobody ready before year 10.
+- **Repetition** (80 years, always out): 46% of scenes heard word for word before, against 39%. A bot rides out four times a season; the camps are told about 130 ways and never the same twice in ten.
+- **Speed**, four times slower than a computer: home 108 ms (147), realm 215 (285), hero 99 (149), the night map 128, a season 144 (115).
+- **Going out never pays the same twice:** a place that's been robbed stays robbed; the double goes about once in three seasons; what's sealed can't be taken back by whoever sealed it.
+
+**The independent review** (by a session that built none of it) found 18 things, all mended, each with a check in `tests/review91.js`. The worst: robbing one tent for a paper on four thousand paid the whole paper. After it, whole lives showed that the mask's own scenes never came up, because everybody who wants a word shares one door and the mask was last in the queue: now it gets its turn (`turnFirst` in `warden.js`).
+**Lost and found, seen in play:** a chest nobody was told about turned up in years 71, 92, 106 and 106; the box under the stair in year 67.
+**Not tested:** a real iPhone.
 
 ## v9.0.0 • Let them see (built 28 Dec 2026; released 28 Dec 2026)
 **The battle screen** (`fitBattle` in `ui-fight.js`, `stage.js`): every fight, siege, delve and result on one screen, nothing to scroll, at seven sizes. **Let them see** (`learned seen answers gifts`): what an enemy knows of the dead is held by people, in three states; the day everybody sees; what the army, the Church and the realm answer; each death knight has a gift. **Owed since 8.2** (`lesson signed haunt lastname openmore`). **The throne** (`kings years ready doors twoletters`): a king has a weakness and orders only a king gives; the Gloam comes after 45 to 74 years (`Sooner` keeps the old 14 to 17, `Later` 80 to 120); each generation leaves one preparation; several doors in one night. **Afterwards** (`opened songs ruling`): the family book, songs, being loved or feared.
