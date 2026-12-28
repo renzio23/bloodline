@@ -247,6 +247,7 @@ function sheetKeep(s) {
   if (BL.canWin(s, id)) acts.push(winBtn(s, id));   // v7.9.2: every way to have him yours without a siege, on one page
   { const z = BL.hauntAt && BL.hauntAt(s, id); if (z) acts.push(bit(() => `<button class="btn hollow" data-a="hauntstop"><b>Call them home from ${esc(HNm(id))}</b><span>${esc(BL.hauntWhy(s, id))} ${chW(BL.hauntOdds(s, id, z.ease) * 100)}.</span></button>`)); }   // v9.0.0
   if (!mine && !fallen && BL.nightCalls && s.origin && BL.nightTargets(s, "haunt").includes(id)) acts.push(bit(() => `<button class="btn hollow" data-a="nightcall" data-id="${id}"><b>Call on ${L ? L.sex === "f" ? "her" : "him" : "them"} at night</b><span>${r.haunt ? `You've been ${r.haunt === 1 ? "once" : "twice"} already.` : "Not to stay."}</span></button>`));   // v9.1.0
+  if (BL.ncOn && BL.ncOn(s, id) && s.nc.day == null) acts.push(bit(() => `<button class="btn hollow" data-a="nightdoor" data-k="castle"><b>The Warden of the Night's in it</b><span>For now. You could do something about that.</span></button>`));   // v9.1.0
   { const b = BL.bodyAt && BL.bodyAt(s, id); if (b) acts.push(bit(() => `<button class="btn hollow" data-a="grave" data-id="${b.ref}" ${b.need ? "disabled" : ""}><b>Question ${esc(b.name)}</b><span>${esc(b.need || `Dead, and still here. ${b.cost}.`)}</span></button>`)); }   // v8.0.0
   let bury = "";
   if (mine && s.origin && BL.buriedAt) { const b = BL.buriedAt(s, id), d = b && BL.buriedDoes(s, id), y = b ? Math.floor((s.turn - b.at) / 4) : 0;   // v8.0.0: a company under the road (underroad.js)

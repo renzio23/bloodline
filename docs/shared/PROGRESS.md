@@ -28,7 +28,7 @@ States: not started, in progress, built (works, light checks pass), checked (see
 **M1 Alone**
 - E1 readiness fixed: built
 - E2 how it grows: built
-- E3 the mask teaches too: not started
+- E3 the mask teaches too: built
 - E4 massacres unchanged: built
 - A1 doors open: built
 - A2 who comes: built
@@ -40,34 +40,34 @@ States: not started, in progress, built (works, light checks pass), checked (see
 - A8 going down alone: built
 - A9 being caught: built
 **M2 The night**
-- N1 the map: not started
-- N2 real lights: not started
-- N3 tap and ride: not started
-- N4 how I hear: not started
-- N5 how often: not started
-- N6 finite: not started
-- N7 camps: not started
-- N8 as who: not started
-- N9 old deeds: not started
-- N10 before land: not started
-- G1 real chests: not started
-- G2 Corran: not started
-- G3 where is it: not started
-- G4 what I do with it: not started
-- G5 things beat gold: not started
-- G6 wealth isn't witchcraft: not started
+- N1 the map: built
+- N2 real lights: built
+- N3 tap and ride: built
+- N4 how I hear: built
+- N5 how often: built
+- N6 finite: built
+- N7 camps: built
+- N8 as who: built
+- N9 old deeds: built
+- N10 before land: built
+- G1 real chests: built
+- G2 Corran: built
+- G3 where is it: built
+- G4 what I do with it: built
+- G5 things beat gold: built
+- G6 wealth isn't witchcraft: built
 **M3 The mask**
-- P1 the name: not started
-- P2 choosing it: not started
-- P3 three secrets: not started
-- P4 no numbers: not started
-- P5 becomes what I do: not started
-- P6 the double: not started
-- P7 the hollow tree: not started
-- P8 the one I saved: not started
-- P9 others in masks: not started
-- P10 the King's errand: not started
-- P11 after me: not started
+- P1 the name: built
+- P2 choosing it: built
+- P3 three secrets: built
+- P4 no numbers: built
+- P5 becomes what I do: built
+- P6 the double: built
+- P7 the hollow tree: built
+- P8 the one I saved: built
+- P9 others in masks: built
+- P10 the King's errand: built
+- P11 after me: built
 **M4 Castles and keeping**
 - C1 nobody's castle: not started
 - C2 rescue it from myself: not started

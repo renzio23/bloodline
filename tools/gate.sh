@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NODE_PATH=${NODE_PATH:-$(npm root -g)}
 node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree
 run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
-run ui crown intrigue darkness tales forge siege worldmap living painter steelart homeart ceremony polish maplabels battlebars treeside nozoom swordhand arms words told played graveside winover castles mapsize swords claimpages lesserpage people treaty deadliving battlefit glass showing owedpages crownpages alonepages > /tmp/gA.log &
+run ui crown intrigue darkness tales forge siege worldmap living painter steelart homeart ceremony polish maplabels battlebars treeside nozoom swordhand arms words told played graveside winover castles mapsize swords claimpages lesserpage people treaty deadliving battlefit glass showing owedpages crownpages alonepages nightpages wardenpages > /tmp/gA.log &
 run realm court dynasty depth replay fealty bonds length estate roster politics legacy mapspeed armies kinseats comfort closeout-phone frozen friendpages hollow overpages holdpages > /tmp/gB.log &
 wait
 # v7.12.1: the live version takes this one: the save kept, the old cache gone, opens offline

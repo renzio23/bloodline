@@ -49,6 +49,7 @@ const LEAD = B.maskLeads = {
   sword: { t: () => "There's a man who's drawn a picture of the sword. It's quite good.", fix: "Buy the picture", cost: 40, done: "It's better than you'd thought. He's got the light on it just right. You burn it, and you feel bad about that for a week." },
   ring: { t: (s, l) => `${l.who}'s wearing a ring that was somebody's.`, fix: "Lose the ring", cost: 0, done: "\"I had it on this morning,\" says everybody, about something, once a year. You help to look." },
   out: { t: () => "Somebody called on you that night, and waited until four.", fix: "Say where you were", cost: 30, done: "You say that you were at a card game, and that you lost. You give four people the money to have been there. One of them starts to remember what you had in your hand." },
+  gain: { t: (s, l) => `He ran from ${nm(l.at)} the minute you rode in. Somebody'd like to know why he did that.`, fix: "Lose to him, somewhere public", cost: 0, done: "The miller finds you in the morning, tied to his gate, with a note. The note's very rude. You wrote it yourself, and you're rather proud of it." },
   hurt: { t: () => "He was limping when he went, they say. So were you.", fix: "Fall off something", cost: 0, done: "You do it in the market, at noon, off the steps, in front of everybody. It hurts a good deal more than the other one did." },
   dead: { t: () => "He's got the dead with him. So have you. They can count.", fix: "", cost: 0 },
   face: { t: (s, l) => `${cap(l.who || "Somebody")} has seen him with the mask off.`, fix: "", cost: 0 } };

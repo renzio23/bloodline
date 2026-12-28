@@ -1386,7 +1386,7 @@ function handle(a, d, el) {
     case "fall": V.weighLand=null; BL.fallChoose(s, d.id); SFX.level(); changed(); return;
 
     case "maskdone": BL.maskDone(s); SFX.spell(); changed(); return;
-    case "nightdoor": { const k = d.k; if (k === "mask") BL.maskMake(s); else if (!s.pending) BL._.openEvent(s, { tree: "wd_tree", leads: "wd_leads", errand: "wd_errand" }[k]); if (s.pending) { V.sheet = null; V.lightId = null; } changed(); return; }
+    case "nightdoor": { const k = d.k; if (k === "mask") BL.maskMake(s); else if (!s.pending) BL._.openEvent(s, { tree: "wd_tree", leads: "wd_leads", errand: "wd_errand", castle: "nc_mine" }[k]); if (s.pending) { V.sheet = null; V.lightId = null; } changed(); return; }
     case "nightopen": V.lightId = null; V.sheet = "night"; rerender(); return;   // v9.1.0: the realm at night (nightmap.js, ui-night.js)
     case "light": V.lightId = V.lightId === +d.id ? null : +d.id; rerender(); return;
     case "nightas": BL.nightDress(s, d.v); rerender(true); return;

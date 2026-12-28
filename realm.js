@@ -1115,7 +1115,7 @@ BL.afterDay = function (s, dayId) {
   N.trail = clamp(N.trail + tr, 0, 100); N.legend = clamp(N.legend + D.legend * (1 - N.legend / 120), 0, 100); N.creed = clamp(N.creed + D.creed, -100, 100);
   N.last = plan.deed; N.last_t = s.turn; N.alibi = 0;
   const txt = BL.nightDeed(s, plan.deed, plan.target, N.name);
-  say(s, `Night: ${txt} Legend ${Math.round(N.legend)}, trail +${tr} (${BL.alibiName(a)} alibi).`);
+  say(s, `Night: ${txt} They'll be talking about it.`);
   if (s.nightRaise) { const n = s.nightRaise; s.nightRaise = 0; if (s.pending) s.deferRaise = (s.deferRaise || 0) + n; else push(s, X.raisePending(s, { bodies: n, champions: [], where: "dungeon", witnesses: 0 })); }
 };
 BL.legendTier = n => { let t = C.LEGEND_TIERS[0]; for (const x of C.LEGEND_TIERS) if (n >= x.at) t = x; return t.name; };
