@@ -128,6 +128,8 @@ ev({ id: "kw_road", valid: s => !!HP(s), title: "Wagons on the road",
     { t: "Send the dead to sit on the road", hint: `10 mana. They stop for the night, and don't start again. ${open(s) ? "Everybody hears." : `${fmt(Math.round(p.n / 8))} of them will talk (suspicion +12).`}`, show: () => dead, go: s2 => { s2.hero.mana -= 10; delete s2.kw.hp; K.saw(s2, p.h, ["sk"], p.n); return `They come round the bend in the evening, and there are some people sitting on the road. They don't get up. ${fmt(p.n)} men have a long look at them, and nobody can think of a reason to go first. In the morning there are nine wagons and no horses.${open(s2) ? "" : ` ${gain(s2, { suspicion: 12 })}.`}`; } },
     { t: `Get to ${hm(p.to)} first`, hint: `You march now. They'll be there by the time you've sat down in front of it (+${fmt(p.n)} men inside).`, go: s2 => { arrive(s2, p); return "You go straight by. You can hear the drum, over the hill, for most of the afternoon."; } },
     { t: "Leave it for this year", hint: "They sit there a while, and eat, and go home.", go: s2 => { delete s2.kw.hp; return `They're there for a season. ${cap(hm(p.to))} feeds them. You hear it was mostly turnips, and that ${L0(s2, p)} is sorry now ${s2.realm.hold[p.to].lord && s2.realm.hold[p.to].lord.sex === "f" ? "she" : "he"} asked.`; } }]; } });
+// how much a house knows about any of yours: nothing, what to expect, or what to do about it
+B.houseKnows = (s, h) => !s.origin || !s.realm ? 0 : K.kinds(s).reduce((a, k) => Math.max(a, K.state(s, h, k)), 0);
 const L0 = (s, p) => { const L = s.realm.hold[p.to].lord; return L ? L.name : "somebody"; };
 B._evmap = null;
 if (typeof module !== "undefined" && module.exports) module.exports = B;

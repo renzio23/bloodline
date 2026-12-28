@@ -62,7 +62,7 @@ const _hb = BL.holdoutBonus; BL.holdoutBonus = (s, id) => (_hb ? _hb(s, id) : 0)
 /* ================= the siege: what you know, their spirit, sickness ================= */
 function SI(s) {
   const S2 = s.siege; if (!S2) return null;
-  if (S2.mor == null) S2.mor = clamp(60 + BL.wallsOf(s, S2.target) * 4 + (HD(S2.target).seat ? 8 : 0) - (s.realm.hold[S2.target].fled ? 20 : 0), 20, 90);
+  if (S2.mor == null) S2.mor = clamp(60 + BL.wallsOf(s, S2.target) * 4 + (HD(S2.target).seat ? 8 : 0) - (s.realm.hold[S2.target].fled ? 20 : 0) - (BL.fearAt ? BL.fearAt(s) : 0), 20, 90);
   if (!S2.kn) { S2.kn = {}; S2.gar0 = S2.gar0 || S2.gar; const f = Math.max(1, Math.round(S2.food)); S2.est = [Math.max(1, f - 1), f + 1]; S2.eaten = 0; }
   return S2;
 }

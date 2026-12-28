@@ -49,7 +49,7 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - D9 death knights and gifts: built (`gifts.js`)
 - D10 army's name, arrival, famous servants: built (`gifts.js`)
 - D11 who walks away: built (`seen.js`)
-- D12 the unveiling: built (`seen.js`; `B.openBook` waits for K6)
+- D12 the unveiling: built (`seen.js`; `B.openBook` is K6)
 - D13 the speech: built
 - D14 veterans remember: built
 - D15 telling people: built
@@ -73,11 +73,11 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - K3 the dilemma returns: in progress (written; tests owed)
 - K4 the Gloam's time: in progress (written; tests owed)
 - K5 full years before it: in progress (written; tests owed)
-- K6 the book opened: not started
-- K7 history becomes legend: not started
-- K8 ruling openly: not started
-- K9 the Gloam frightening: not started
-- K10 optional: not started
+- K6 the book opened: in progress (written, `opened.js`; tests owed)
+- K7 history becomes legend: in progress (written, `songs.js`; tests owed)
+- K8 ruling openly: in progress (written, `ruling.js`; tests owed)
+- K9 the Gloam frightening: in progress (written, `doors.js`, `darkness.js`; tests owed)
+- K10 optional: in progress (written, `B.trained` in `doors.js`; tests owed)
 
 **M5 Finish**
 - F1 full gate: not started
