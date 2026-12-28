@@ -68,16 +68,16 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - O5 two checks: built. Talking a high lord down was hard, not hidden (half of what holds him up is enough now); a third opening trouble in every region (`openmore.js`), and the ones this phone has had come last
 
 **M4 Crown and dark**
-- K1 kings: in progress (written; tests owed)
-- K2 a king's powers: in progress (written; tests owed)
-- K3 the dilemma returns: in progress (written; tests owed)
-- K4 the Gloam's time: in progress (written; tests owed)
-- K5 full years before it: in progress (written; tests owed)
-- K6 the book opened: in progress (written, `opened.js`; tests owed)
-- K7 history becomes legend: in progress (written, `songs.js`; tests owed)
-- K8 ruling openly: in progress (written, `ruling.js`; tests owed)
-- K9 the Gloam frightening: in progress (written, `doors.js`, `darkness.js`; tests owed)
-- K10 optional: in progress (written, `B.trained` in `doors.js`; tests owed)
+- K1 kings: built (`kings.js`)
+- K2 a king's powers: built (`ready.js`)
+- K3 the dilemma returns: built (`twoletters.js`)
+- K4 the Gloam's time: built (`years.js`, `s.gt`)
+- K5 full years before it: built (`years.js`, `s.yb`)
+- K6 the book opened: built (`opened.js`)
+- K7 history becomes legend: built (`songs.js`)
+- K8 ruling openly: built (`ruling.js`)
+- K9 the Gloam frightening: built (`doors.js`, `darkness.js`)
+- K10 optional: built (`B.trained` in `doors.js`)
 
 **M5 Finish**
 - F1 full gate: not started
