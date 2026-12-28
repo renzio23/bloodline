@@ -30,7 +30,7 @@ function sheetDead(s) {
   return `<h2>${esc(u.name.split(",")[0])} ${u.first ? '<span class="pill hollow">The First</span>' : M ? '<span class="pill gold">Marshal</span>' : ""}</h2><p class="small dim" style="margin:0 0 6px">${esc(cap1(u.f ? C.FIRST[u.f.k].what : u.kind))}</p>
     ${L.life ? `<p class="small" style="margin:4px 0">${esc(L.life)}</p>` : ""}${L.temper ? `<p class="small muted" style="margin:4px 0"><i>${esc(L.temper)}</i></p>` : ""}
     ${g ? `<p class="small" style="margin:6px 0">${esc(g.t)}: ${esc(g.say)}. <span class="dim">${esc(g.word)}.</span></p>` : L.want ? `<p class="small muted" style="margin:4px 0">${esc(L.want)}</p>` : ""}
-    ${u.kind === "death knight" && !u.first ? giftLine(s, u.name) : ""}
+    ${u.kind === "death knight" && !u.first ? dkGiftLine(s, u.name) : ""}
     ${talk && !BL.belowWhy(s) ? `<button class="btn" data-a="below" data-k="be_sit:${esc(u.k.replace(/:/g, "~"))}"><b>Spend the evening with ${BL.deadSex(u) === "f" ? "her" : "him"}</b><span>You've one a season.</span></button>` : ""}
     ${past.length ? `<h3 class="sub" style="margin-top:12px">Ask ${BL.deadSex(u) === "f" ? "her" : "him"} about</h3>${more("deadpast", past.map(r => `<button class="orowbtn" data-a="deadask" data-i="${r.i}"><span class="grow"><b>${esc(r.now ? "You" : r.name)}</b> <span class="small dim">${esc(r.now ? "when you were younger" : BL.rulerRel(s, r))}</span></span><span class="dim">›</span></button>`), 3)}` : ""}
     ${p && p.deeds.length ? fold("dead-deeds", `<b>What ${BL.deadSex(u) === "f" ? "she" : "he"}'s done</b>`, `<ul class="small" style="margin:4px 0 4px 16px;padding:0">${p.deeds.slice(-8).map(d => `<li style="margin:2px 0">${esc(d)}</li>`).join("")}</ul>`, "row-fold") : ""}
