@@ -272,13 +272,9 @@ function pFall(s, p) {
   <details class="fold"><summary>Compare land and income</summary>${choices.filter(c=>!c.no).map(c=>`<button class="btn" data-a="weighland" data-id="${esc(c.id)}"><b>${esc(c.name)} ›</b></button>`).join("")}</details>
   ${choices.map(c => `<button class="btn" data-a="fall" data-id="${c.id}" ${c.no ? "disabled" : ""}><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join("")}`;
 }
-function pMask(s) {
-  if (V.mask == null) V.mask = "";
-  return `<h2>A name for the night</h2><p class="muted">What will people call the masked rider who walks with the dead? Nobody must ever connect it to ${esc(s.hero.name)}.</p>${armourPic(s, 130, 156, { down: 1 })}
-  <label class="lab" for="maskname">Name</label><input ${NAMEBOX} id="maskname" maxlength="28" placeholder="${esc(C.MASK_NAMES[0])}" value="${esc(V.mask)}">
-  <div class="row" style="margin-top:6px">${C.MASK_NAMES.map(n => `<button class="chip" data-a="maskpick" data-w="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-  <p class="tiny dim">Each season you can choose one night deed, on top of your day. Your day action is your alibi. Too many nights in a row and you'll be exhausted.</p>
-  <button class="btn primary center" data-a="maskdone"><b>Ride as ${esc(V.mask || C.MASK_NAMES[0])}</b></button>`;
+function pMask(s) {   // v9.1.0: only for a game shut on the old page. Now it's a scene of its own (warden.js)
+  return `<h2>${esc(cap1(C.MASK_NAMES[0]))}</h2>${armourPic(s, 130, 156, { down: 1 })}<p>You put it on, and look in the bucket. There's somebody there. He looks as if he knows where he's going.</p>
+  <button class="btn primary center" data-a="maskdone"><b>Go out, and see</b></button>`;
 }
 // v3.2.0 (Renzio lost a shield wall to a feigned retreat): unscouted, warn when something they could do would break this formation
 function riskHint(s, b, mine) {

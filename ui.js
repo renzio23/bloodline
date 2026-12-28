@@ -1057,7 +1057,6 @@ document.addEventListener("input", e => {
   if (t.id === "hname") V.house.name = t.value;
   if (t.id === "hwords") V.house.words = t.value;
   if (t.id === "imptext") V.importText = t.value;
-  if (t.id === "maskname") { V.mask = t.value; const b = document.querySelector('[data-a="maskdone"] b'); if (b) b.textContent = `Ride as ${t.value.trim() || C.MASK_NAMES[0]}`; }
   if (/^sum_/.test(t.id)) { const k = t.id.slice(4); V.sum = Object.assign({}, V.sum, { [k]: Math.max(0, parseInt(t.value.replace(/\D/g, ""), 10) || 0) }); V.sumShare = -1; return; }
   if (/^n_/.test(t.id)) {                                   // recruit count typed by hand
     const max = +t.dataset.max || 0, v = Math.max(0, Math.min(max, parseInt(t.value.replace(/\D/g, ""), 10) || 0));
@@ -1384,8 +1383,9 @@ function handle(a, d, el) {
     case "schemeopen": V.audOnly = d.id || null; V.audBack = d.id ? V.sheet : null; V.pick = "scheme"; V.sheet = "pick"; rerender(); return;   // 16 Dec (Renzio): from a keep, just that lord
     case "weighland": V.weighLand = d.id ? {event:s.pending, choice:d.id} : null; rerender(); return;
     case "fall": V.weighLand=null; BL.fallChoose(s, d.id); SFX.level(); changed(); return;
-    case "maskpick": V.mask = d.w; rerender(true); return;
-    case "maskdone": BL.maskDone(s, (V.mask || "").trim() || C.MASK_NAMES[0]); V.mask = null; SFX.spell(); changed(); return;
+
+    case "maskdone": BL.maskDone(s); SFX.spell(); changed(); return;
+    case "nightdoor": { const k = d.k; if (k === "mask") BL.maskMake(s); else if (!s.pending) BL._.openEvent(s, { tree: "wd_tree", leads: "wd_leads", errand: "wd_errand" }[k]); if (s.pending) { V.sheet = null; V.lightId = null; } changed(); return; }
     case "nightopen": V.lightId = null; V.sheet = "night"; rerender(); return;   // v9.1.0: the realm at night (nightmap.js, ui-night.js)
     case "light": V.lightId = V.lightId === +d.id ? null : +d.id; rerender(); return;
     case "nightas": BL.nightDress(s, d.v); rerender(true); return;
