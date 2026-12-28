@@ -1071,6 +1071,7 @@ document.addEventListener("change", e => {
   }
 });
 // v1.3.4: the create screen remembers the last name you used
+const openSeen = () => load("bl-openings") || {};   // v9.0.0: which troubles this phone has had where, so a third game in one region isn't one of the first two
 function lastName() { try { return localStorage.getItem("bl-lastname") || ""; } catch (e) { return ""; } }
 function newLife() { V.screen = "create"; V.create = { bg: null, name: lastName(), sex: "m" }; V.sheet = null; render(); window.scrollTo(0, 0); }
 function startGame(s) { S = s; V.regn=V.mention=V.chronQuery=""; V.lens=null; if(window.BLA)BLA.reset(); V.keepId=V.prov=V.atlasPos=null; V.atlas=1; V.screen = "game"; V.tab = "home"; V.sheet = null; V.banner = null; V.lastSys = 0; window.scrollTo(0, 0); changed(); }
@@ -1147,7 +1148,7 @@ function handle(a, d, el) {
       const box = document.getElementById("cname"); if (box && box.value.trim()) c.name = box.value;
       const typed = (c.name || "").trim(), L = C.NAMES[c.sex === "f" ? "f" : "m"], name = typed || L[Math.floor(Math.random() * L.length)];
       if (typed) { try { localStorage.setItem("bl-lastname", typed.slice(0, 24)); } catch (e) {} }
-      SFX.horn(); startGame(BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess" })); return;
+      SFX.horn(); { const S = openSeen(); BL.openSeen = S; const g = BL.newGame({ name: name.slice(0, 24), sex: c.sex, background: c.bg, start: c.start || "kess" }); if (g.opn && g.opn.tr) { S[g.opn.r] = (S[g.opn.r] || []).concat(g.opn.tr).slice(-6); store("bl-openings", S); } startGame(g); } return;
     }
     case "tab": V.tab = d.t; render(); window.scrollTo(0, 0); return;
     case "chpin": BL.chapPin(s, d.id); rerender(true); return;   // v1.8.43
@@ -1634,6 +1635,9 @@ function handle(a, d, el) {
     case "callbur": deedRes("Under their feet", () => BL.callBuried(s, d.id)); SFX.spell(); return;
     case "kingword": V.sheet = null; BL._.openEvent(s, "kw_hall"); SFX.spell(); changed(); return;
     case "coldrest": deedRes("Let go", () => BL.coldRest(s)); return;   // v8.0.0
+    case "signgo": if (BL.signWhy(s) !== "" || s.pending || s.flow !== "act") return; V.sheet = null; BL._.openEvent(s, "sg_pen"); changed(); return;   // v9.0.0
+    case "hauntgo": deedRes("Somebody on the stair", () => BL.hauntStart(s, d.id)); return;
+    case "hauntstop": deedRes("Home again", () => BL.hauntStop(s)); return;
     case "coldover": deedRes(BL.coldOf(s) && BL.oathNow(s, BL.coldOf(s).z.id) ? BL.coldOf(s).z.sex === "f" ? "She kneels" : "He kneels" : "Under another banner", () => BL.coldOver(s)); SFX.horn(); return;
     case "opengate": deedRes("The key", () => BL.openGate(s, d.id)); SFX.horn(); return;
     case "debtopen": V.debtBack = d.id && V.sheet !== "debts" && V.sheet !== "debt" ? ["win", "keep"].includes(V.sheet) ? V.sheet : null : null; V.debtKey = null; V.debtId = d.id ? +d.id : null; V.sheet = d.id ? "debt" : "debts"; rerender(); $("#sheet").scrollTop = 0; return;

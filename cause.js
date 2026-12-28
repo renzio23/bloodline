@@ -47,6 +47,7 @@ const WHY = {
   feud: (s, h, o) => o.yours ? `It began over ${o.over || "something small"}, and you'd had enough.` : `It began over ${o.over || "something small"}, and ${o.who} never let it go.`,   // v7.12.0 (feuds.js)
   grain: () => "They're hungry, and you aren't.",   // v7.12.0 (sparks.js)
   murder: (s, h, o) => `You killed ${o.who}, and you've said so.`,
+  hand: (s, h, o) => `You had ${o.who} sign a paper. ${o.sex === "f" ? "She" : "He"} was dead at the time.`,   // v9.0.0 (signed.js)
   shelter: (s, h, o) => `${o.who} had gone to them for help, and you marched on ${o.who} anyway.`,   // v7.12.1
   drag: (s, h, o) => `You helped House ${HN(o.who)} against them.`,
   // yours
@@ -236,7 +237,7 @@ B.warSettle = function (s, h) {
   if (y.k === "name") { const g = Math.round((500 + s.infamy * 15) / 10) * 10; add("answer", "Answer for it", `${fmt(g)} gold to the people it was done to. Infamy −15.`, s.gold < g ? `Needs ${fmt(g)} gold.` : ""); }
   if (y.k === "grain") { const f = Math.round((120 + B.houseStrength(s, h) * 0.02) / 10) * 10; add("feed", "Send them grain", `${fmt(f)} food. It's what they came for.`, s.food < f ? `Needs ${fmt(f)} food.` : ""); }   // v7.12.0
   if (y.k === "dead") add("unseen", "Keep your dead out of sight", "It's what they came for. The law on your dead becomes \"Out of sight\". All of them go home.", w.weary >= 1 ? "" : "Too soon. They've only just got their boots on.");   // v8.0.0
-  if (["insult", "lure", "paper", "purse", "summons", "push", "answer", "knife", "feud", "drag", "shelter", "murder"].includes(y.k) && !y.yours && w.weary >= 2) { const g = Math.round(B.peaceCost(s, h) * 0.6); add("sorry", "Say you're sorry", `${fmt(g)} gold and 10 renown. You have to go there and say it.`, s.gold < g ? `Needs ${fmt(g)} gold.` : s.renown < 10 ? "Nobody would notice." : ""); }
+  if (["insult", "lure", "paper", "purse", "summons", "push", "answer", "knife", "feud", "drag", "shelter", "murder", "hand"].includes(y.k) && !y.yours && w.weary >= 2) { const g = Math.round(B.peaceCost(s, h) * 0.6); add("sorry", "Say you're sorry", `${fmt(g)} gold and 10 renown. You have to go there and say it.`, s.gold < g ? `Needs ${fmt(g)} gold.` : s.renown < 10 ? "Nobody would notice." : ""); }
   if (y.yours && y.k === "none" && !B.houseHoldings(s, h).some(x => s.siege && s.siege.target === x)) { const took = B.warBook(s, h).took.filter(x => mine(s, x)); if (!took.length && w.weary >= 1) add("wrong", "Go home, and say it was a mistake", "15 renown. No gold changes hands.", s.renown < 15 ? "Nobody would notice." : ""); }
   return out;
 };

@@ -524,6 +524,12 @@ function botHolds(s, smart) {
   if (Math.random() < 0.3) { const id = pickR(Object.keys(s.realm.hold)); if (BL.sowWays(s, id) && !BL.sowWhy(s, id)) { run("hu_sow:" + id); resolvePending(s, smart); } } if (BL.holdReady(s, h) && Math.random() < 0.5) { run("hu_end:" + h); resolvePending(s, smart); }
   if (Math.random() < 0.05 && BL.lastWays) { const o = pickR(BL.lastWays(s).filter(o => !o.why).concat([null])); if (o) BL.lastDo(s, o.g, o.id, o.z); } if (Math.random() < 0.1) { const x = pickR(BL.houseFamily(s, h)), a = x && BL.handWhy(s, h, x.name); if (a && !a.why) BL.handAsk(s, h, x.name); resolvePending(s, smart); }
 }
+// v9.0.0: a dead high lord signs his castle away, and a castle's haunted for a year (NOOWED=1 leaves both out). Lessons are among the evenings below (botBelow); a dying house asks by itself
+function botOwed(s, smart) {
+  if (!BL.signWhy || process.env.NOOWED || s.pending || s.dead || s.flow !== "act" || !s.realm || !s.origin) return;
+  if (BL.signWhy(s) === "" && Math.random() < (smart ? 0.5 : 0.3)) { BL._.openEvent(s, "sg_pen"); resolvePending(s, smart); if (s.pending || s.dead) return; }
+  if (!s.hnt && Math.random() < 0.25) { const L = Object.keys(s.realm.hold).filter(id => BL.hauntWhy(s, id) === "" && (!smart || BL.hauntOdds(s, id) >= 0.5)); if (L.length) BL.hauntStart(s, pickR(L)); } else if (s.hnt && !smart && Math.random() < 0.05) BL.hauntStop(s);
+}
 if (process.env.S2R) BL.SLOT2_RENOWN = +process.env.S2R;
 // v6.0: the bot's own dice are seeded too, so a life that breaks can be played again: SALT=n (printed with any error)
 const SALT = +(process.env.SALT || Math.floor(Math.random() * 1e6)), dice = n => { let a = (n * 7919 + SALT) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
@@ -571,7 +577,7 @@ function life(seed, smart, maxTurns = 200, start = null) {
     if (process.env.NOBIG && s.title < 4) s.contracts = s.contracts.filter(c => (c.est || 0) < 150);   // a life with no big battle in it
     botClaim(s, smart); resolvePending(s, smart);
     if (!smart || process.env.LAND) botLand(s, smart, smart ? process.env.LAND : null);
-    botSwords(s, smart); botHolds(s, smart); if (BL.overGo && !process.env.NOHOLD && s.title >= 1 && s.title < 6 && !s.dead && !s.pending && Math.random() < 0.1) { BL.overGo(s); resolvePending(s, smart); } botWord(s, smart); botLists(s, smart); botHome(s, smart); botBelow(s, smart); botFar(s, smart); botPledge(s, smart);   // v6.0.0
+    botSwords(s, smart); botHolds(s, smart); botOwed(s, smart); if (BL.overGo && !process.env.NOHOLD && s.title >= 1 && s.title < 6 && !s.dead && !s.pending && Math.random() < 0.1) { BL.overGo(s); resolvePending(s, smart); } botWord(s, smart); botLists(s, smart); botHome(s, smart); botBelow(s, smart); botFar(s, smart); botPledge(s, smart);   // v6.0.0
     if (!smart || process.env.PEACE || process.env.REGION || process.argv[2] === "fuzz") botRegion(s, smart);
     else if (BL.regionYours && s.title === 4 && !s.pending && !s.dead && !BL.regionWhy(s)) { const N = BL.regionNamers(s, BL.homeProv(s)).filter(n => n.ok).sort((a, b) => (a.k === "sword") - (b.k === "sword")); if (N.length) { BL.regionAsk(s, N[0].k); resolvePending(s, smart); } }   // v6.0.0: it's a button on Home, and anybody would press it
     const ok = BL.act(s, id, opt || {});
