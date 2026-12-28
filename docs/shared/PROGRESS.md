@@ -26,66 +26,66 @@
 ## 9.1.0 (in development; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (seen happening in play; after milestone 5).
 **M1 Alone**
-- E1 readiness fixed: built
-- E2 how it grows: built
-- E3 the mask teaches too: built
-- E4 massacres unchanged: built
-- A1 doors open: built
-- A2 who comes: built
-- A3 one-man war: built
-- A4 who holds it: built
-- A5 small groups: built
-- A6 quick wins: built
-- A7 fair danger: built
-- A8 going down alone: built
-- A9 being caught: built
+- E1 readiness fixed: checked
+- E2 how it grows: checked
+- E3 the mask teaches too: checked
+- E4 massacres unchanged: checked
+- A1 doors open: checked
+- A2 who comes: checked
+- A3 one-man war: checked
+- A4 who holds it: checked
+- A5 small groups: checked
+- A6 quick wins: checked
+- A7 fair danger: checked
+- A8 going down alone: checked
+- A9 being caught: checked
 **M2 The night**
-- N1 the map: built
-- N2 real lights: built
-- N3 tap and ride: built
-- N4 how I hear: built
-- N5 how often: built
-- N6 finite: built
-- N7 camps: built
-- N8 as who: built
-- N9 old deeds: built
-- N10 before land: built
-- G1 real chests: built
-- G2 Corran: built
-- G3 where is it: built
-- G4 what I do with it: built
-- G5 things beat gold: built
-- G6 wealth isn't witchcraft: built
+- N1 the map: checked
+- N2 real lights: checked
+- N3 tap and ride: checked
+- N4 how I hear: checked
+- N5 how often: checked
+- N6 finite: checked
+- N7 camps: checked
+- N8 as who: checked
+- N9 old deeds: checked
+- N10 before land: checked
+- G1 real chests: checked
+- G2 Corran: checked
+- G3 where is it: checked
+- G4 what I do with it: checked
+- G5 things beat gold: checked
+- G6 wealth isn't witchcraft: checked
 **M3 The mask**
-- P1 the name: built
-- P2 choosing it: built
-- P3 three secrets: built
-- P4 no numbers: built
-- P5 becomes what I do: built
-- P6 the double: built
-- P7 the hollow tree: built
-- P8 the one I saved: built
-- P9 others in masks: built
-- P10 the King's errand: built
-- P11 after me: built
+- P1 the name: checked
+- P2 choosing it: checked
+- P3 three secrets: checked
+- P4 no numbers: checked
+- P5 becomes what I do: checked
+- P6 the double: checked
+- P7 the hollow tree: checked
+- P8 the one I saved: checked
+- P9 others in masks: checked
+- P10 the King's errand: checked
+- P11 after me: checked
 **M4 Castles and keeping**
-- C1 nobody's castle: built
-- C2 rescue it from myself: built
-- H1 the shelves: built
-- H2 the sealed chest: built
-- H3 lost and found: built
+- C1 nobody's castle: checked
+- C2 rescue it from myself: checked
+- H1 the shelves: checked
+- H2 the sealed chest: checked
+- H3 lost and found: checked
 **M5 Finish**
 - full gate: not started
-- figures: not started
-- phone: not started
-- whole lives: not started
-- going down: not started
-- old saves: not started
-- exploits: not started
-- repetition: not started
+- figures: checked (HANDOFF.md)
+- phone: checked (six sizes)
+- whole lives: in progress
+- going down: checked
+- old saves: checked (66, and every new scene shut halfway)
+- exploits: checked
+- repetition: checked (46% of scenes heard before for a bot that rides four times a season; 39% in 9.0.0)
 - update and offline: not started
-- overnight sweep: not started
-- independent review: not started
+- overnight sweep: in progress
+- independent review: checked (18 findings, all mended: tests/review91.js)
 
 ## 9.0.0 (released 28 Dec 2026; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (after milestone 5 only).
