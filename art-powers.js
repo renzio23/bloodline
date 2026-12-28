@@ -91,10 +91,10 @@ const ladder = (x, X, y, h, n) => { const a = (hs(n, 1, 351) - 0.5) * 0.28; x.sa
 const breach = (x, X, y, lv) => { const h = lv > 2 ? 11 : lv > 1 ? 9 : 6; x.fillStyle = "#120c0cee"; x.fillRect(X - 5.2, y - h, 10.4, 2 * h); x.fillStyle = "#6b553d"; x.fillRect(X - 4, y - h, 8, 2 * h); for (let i = 0; i < 14; i++) { x.save(); x.translate(X + (hs(i, 1, 361) - 0.5) * 16, y + (hs(i, 2, 361) - 0.3) * 2.4 * h); x.rotate(hs(i, 3, 361) * PI); x.fillStyle = "#170e0c"; x.fillRect(-2.7, -0.7, 5.4, 1.5); x.fillStyle = i % 2 ? "#6b4a30" : "#4d3524"; x.fillRect(-2.5, -0.6, 5, 1); x.restore(); } };
 /* ================= the weather ================= thin, slow, and never enough to hide a piece */
 T.weather = (x, P, c, E) => {
-  const w = E.wx, { r } = E, W = T.W, H = T.H; if (!w && !P.D.gloam) return; x.setTransform(r, 0, 0, r, 0, 0);
+  const w = E.wx, { r } = E, ox = E.ox || 0, oy = E.oy || 0, W = E.vw || T.W, H = E.vh || T.H; if (!w && !P.D.gloam) return; x.setTransform(r, 0, 0, r, -ox * r, -oy * r);
   if (w === "rain") { x.strokeStyle = "#dfe8ea"; x.lineWidth = 0.5; x.globalAlpha = 0.3; x.beginPath(); for (let i = 0; i < 46; i++) { const y = ((hs(i, 2, 71) + c * (1.3 + hs(i, 1, 71) * 0.7)) % 1.1 - 0.05) * H, X = ((hs(i, 3, 71) * 1.2 - c * 0.1 + 99) % 1.2 - 0.1) * W; x.moveTo(X, y); x.lineTo(X - 2, y + 9); } x.stroke(); }
   if (w === "snow" || P.D.gloam) { const ash = w !== "snow"; x.fillStyle = ash ? "#a79fc4" : "#f3f5fb"; x.globalAlpha = 0.65; for (let i = 0; i < (ash ? 26 : 54); i++) { const y = ((hs(i, 2, 71) + c * (0.05 + 0.05 * hs(i, 1, 71)) * (ash ? 0.4 : 1)) % 1.05 - 0.02) * H, X = ((hs(i, 3, 71) + Math.sin(c * 0.6 + i) * 0.014 - c * 0.02 + 99) % 1) * W, s = 0.7 + 0.8 * hs(i, 5, 71); x.fillRect(X, y, s, s); } }
-  if (w === "mist") for (let i = 0; i < 4; i++) lay(x, r, cloud(r, i % 3, "#cdd3d6", "48"), W * (0.15 + 0.24 * i + 0.05 * Math.sin(c * 0.13 + i * 2)), H * (0.2 + 0.2 * i), 5, 2.6, 0, 0.55);
+  if (w === "mist") for (let i = 0; i < 4; i++) lay(x, r, cloud(r, i % 3, "#cdd3d6", "48"), W * (0.15 + 0.24 * i + 0.05 * Math.sin(c * 0.13 + i * 2)) - ox, H * (0.2 + 0.2 * i) - oy, 5, 2.6, 0, 0.55);
   x.globalAlpha = 1;
 };
 if (typeof module !== "undefined" && module.exports) module.exports = T;

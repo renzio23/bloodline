@@ -951,7 +951,7 @@ function render() {
    ambience(S); if (S && window.BLS) window.BLS.start(S, SET.motion); PT.mount(); portalPickers(); if (S && window.BLM && window.BLM.startReplays) window.BLM.startReplays(S, SET.motion); if (S) setTimeout(fillPreviews, 0); if (S && !S.dead && V.screen === "game" && window.BLA) BLA.ahead(S); }
 function renderAll() {
   if (!SET.motion) document.body.classList.add("calm"); else document.body.classList.remove("calm");
-  const sh = $("#sheet");
+  const sh = $("#sheet"); sh.classList.remove("fit");
   if (V.screen === "title") { renderTitle(); if (V.sheet) renderSheet(V.sheet); else { sh.hidden = true; unlockScroll(); } return; }
   if (V.screen === "create") { renderCreate(); sh.hidden = true; unlockScroll(); return; }
   renderGame();
@@ -984,11 +984,11 @@ let lastScroll = null;
 let shownKey = "";
 function topIfNew(k) { const sh = $("#sheet"); if (k !== shownKey) { shownKey = k; if (sh && !sh.hidden) sh.scrollTop = 0; } }
 function rerender(keepScroll) {
-  const sh = $("#sheet"), y = keepScroll ? sh.scrollTop : 0, was = sh.hidden ? "" : (V.shown || "");
+  const sh = $("#sheet"), ky = keepScroll && $("[data-keepy]") ? $("[data-keepy]").scrollTop : 0, y = keepScroll ? sh.scrollTop : 0, was = sh.hidden ? "" : (V.shown || "");
   render();
   // v1.8.33 (Renzio): a new pop-up (a contract's results after the board, say) opens at its top; the same one keeps its place
   const now = sh.hidden ? "" : (V.sheet || ""); V.shown = now;
-  if (keepScroll && now === was) sh.scrollTop = y; else if (!sh.hidden) sh.scrollTop = 0;
+  if (ky && $("[data-keepy]")) $("[data-keepy]").scrollTop = ky; if (keepScroll && now === was) sh.scrollTop = y; else if (!sh.hidden) sh.scrollTop = 0;
 }
 
 /* ---------- after every change: sounds, autosave ---------- */
@@ -1286,7 +1286,9 @@ function handle(a, d, el) {
       if (d.w === "host") { V.tile = null; const gc = BL.dkCommand(s, sel), nm = gc.glead != null ? gc.name : sel.deathknight ? s.hollow.dkNames[sel.lead] : null; deedRes("Your dead hunt a host", () => BL.deadJob(s, "host", nm, sel)); SFX.spell(); return; }   // v1.7.1
       BL.battleRound(s, "summon", sel); SFX.spell(); buzz(18); const b = s.pending; if (b && b.type === "battle" && b.phase === "done") { b.result === "won" ? SFX.win() : SFX.lose(); } changed(); return;
     }
-    case "move": {
+    case "bover": V.bov = d.k || null; V.bovAt = s.pending; rerender(true); return;   // v9.0.0: who's in an army, or the whole log
+    case "pwno": V.pw = null; rerender(true); return;
+    case "move": { if (priced(d.m) && d.m !== "summon" && pwOn(s) !== d.m) { V.pw = d.m; V.pwAt = s.pending; rerender(true); return; } V.pw = null;   // v9.0.0: whatever has a price says what it does first
       if (d.m === "summon") { V.sumOpen = "fight"; V.sum = BL.summonPreset(s, "all", "fight"); V.sumShare = 100; V.sumPick = null; /* v1.3.7: opens at a true 100% (it used to open on last time's pick) */ rerender(true); return; }
       const before = s.hero.hp, fb = s.pending.foe.hp;
       BL.fight(s, d.m);
@@ -1304,7 +1306,7 @@ function handle(a, d, el) {
     case "bscout": BL.battleSetup(s, "scout"); changed({ keep: true }); return;
     case "bwithdraw": BL.battleSetup(s, "withdraw"); changed(); return;
     case "bbegin": BL.battleSetup(s, "begin"); SFX.horn(); buzz(15); changed(); return;
-    case "bround": {
+    case "bround": { if (priced(d.id) && d.id !== "summon" && pwOn(s) !== d.id) { V.pw = d.id; V.pwAt = s.pending; rerender(true); return; } V.pw = null;
       if (d.id === "summon") { V.sumOpen = "battle"; V.sum = BL.summonPreset(s, "all", "battle"); V.sumShare = 100; V.sumPick = null; rerender(true); return; }
       BL.battleRound(s, d.id);
       if (d.id === "summon") SFX.spell(); else SFX.clash();

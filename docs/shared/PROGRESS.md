@@ -23,22 +23,22 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 8.3.0 Whose realm it is (built 27 Dec 2026, waiting for Renzio)
+## 8.3.0 Whose realm it is (live 28 Dec 2026, `fc47903`)
 - [x] One answer each to who leads, holds, is sworn and commands; High Lord from your own keep (`tests/whose.js`)
 - [x] Your overlord as a person (`tests/liege.js`, `tests/overpages.js`)
 - [x] Living houses: five stories, and a house that remembers (`tests/houses.js`)
 - [x] What holds a high lord up, one good way into each of the four, and the same four for you (`tests/holds.js`, `tests/holdpages.js`)
 - [x] The world notices; what gold's for (`tests/noticed.js`)
 - [ ] Left out for now: the dead man's signature, the haunted castle, a dying house asking for your child
-- [ ] Released: only on Renzio's "push it"
+- [x] Released on Renzio's "push it" for `fc47903`; checked live
 
-## 8.2.1 Pillars for life, and beasts in battle (built 27 Dec 2026, waiting for Renzio)
+## 8.2.1 Pillars for life, and beasts in battle (live 28 Dec 2026, inside 8.3.0)
 - [x] A Pillar who left can be won back; saves where they'd left under the old rules are mended (`tests/oath.js`)
 - [x] Pillars swear for life; the flaws that made them leave now say something else (`tests/oath.js`)
 - [x] Great beasts and the named dead matter in a battle, and the odds shown count them (`tests/beasts.js`)
-- [ ] Released: only on Renzio's "push it"
+- [x] Released inside 8.3.0 on Renzio's "push it"
 
-## 8.2.0 The First, the Hollow, and a chance at every rank (built 27 Dec 2026, waiting for Renzio)
+## 8.2.0 The First, the Hollow, and a chance at every rank (live 28 Dec 2026, inside 8.3.0)
 - [x] The First: one servant with a name, early, never doubled, never lost (`tests/first.js`)
 - [x] They remember the rulers before you, only from what's written (`tests/remember.js`)
 - [x] Five kept close; who somebody was, the night they're raised (`tests/circle.js`)
@@ -46,7 +46,7 @@
 - [x] A chance at each of five ranks, in all four regions; the King's choice, and who paid for it (`tests/openings.js`)
 - [x] One life you follow, and where they lie (`tests/wanted.js`); places worth finding (`tests/places.js`)
 - [x] The phone test for all of it (`tests/hollow.js`)
-- [ ] Released: only on Renzio's "push it"
+- [x] Released inside 8.3.0 on Renzio's "push it"
 
 ## 8.1.0 Friends, lords and heirs (live 27 Dec 2026, `91c7b0a`)
 - [x] No heir out of nowhere; your place in a line always told; old saves mended only where they prove it (`tests/lines.js`)

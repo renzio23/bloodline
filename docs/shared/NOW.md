@@ -1,11 +1,11 @@
-owner: claude-08fdf464
+owner: claude-83731443
 state: active
-turn: 6
-since: 2026-12-27T12:56Z
+turn: 7
+since: 2026-12-28T01:35Z
 
 # Now
 
-**Live game: v8.1.0** (`main` at `91c7b0a`; Renzio said "Push it" for exactly that, 27 Dec 2026; it brought 8.0.0 with it). Before it: v7.12.1, `ad0c040`. Save schema 2.
+**Live game: v8.3.0** (`main` at `fc47903`; Renzio said "push it" for exactly that, 28 Dec 2026; it brought 8.2.0 and 8.2.1 with it). Before it: v8.1.0, `91c7b0a`. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -13,13 +13,12 @@ since: 2026-12-27T12:56Z
 
 
 ## Exact next task
-**Three versions wait for Renzio's "push it", each releasable by its own commit:**
-- **8.2.0: `158591a`** (full gate done, clean after two repairs).
-- **8.2.1: `70bba7b`** (its own tests, old saves, lives and the battle comparison; no full gate, by his word).
-- **8.3.0: the commit called "v8.3.0: finished"** (the full gate is running on it; the result is written here when it's read). LARGE. What it is, its numbers and what was left out: HANDOFF.md. The brief is private: ask Renzio. Part C isn't started and mustn't be until he says so.
-When he says it for an exact version: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. Nothing else to build.
+**Nothing. Stand by for Renzio.** Part C of his plan isn't started and mustn't be until he says so (the brief is private: ask him).
 
-**8.2.0 is built and waits for Renzio's "push it" (LARGE).** Nothing more to build. The brief is private: ask Renzio for it, don't write it down here. When he says it for this exact commit: release as in CLAUDE.md, check the live site, tick PROGRESS and the roadmap. What was built, in order:
+**8.3.0 is live, with 8.2.0 (`158591a`) and 8.2.1 (`70bba7b`) in it.** Checked on the live site, 28 Dec: all 181 root files and the icons match the commit; four old saves (v3.2.9, v2.1.1, v1.8.32, v1.1.0) open there with the same people, land, wars, gold and Pillars as under 8.1.0; a new life starts; a phone on 8.1.0 takes it, keeps its save and opens offline. Not tested: a real iPhone. In 192 test lives only 5 high lords were talked round, so that road is the least known.
+8.3.0 (the full gate ran once, on `5ef7219`, with `talecheck`: 55 phone tests, the live 8.1.0 to 8.3.0 online and offline, 109 rule tests, 480 lives, the 66 old saves, three parts of talecheck, all clean; `truthcheck` found one thing. A legend kept serving a house that had just knelt to your host and had no land left, until the next season (a 6.0 rule, not new). Mended after the gate in `cause.js`, one line, with a check in `tests/cause.js` that fails without it; that truthcheck, `cause`, ten neighbouring rule tests and the 66 old saves ran again, clean).
+
+**8.2.0 went live inside 8.3.0.** The brief is private: ask Renzio. What was built, in order:
 1. **The First: built** (`first.js`, `ui-hollow.js`, a door on the Night page). `s.first`, optional. Test: `node tests/first.js` (18).
 2. **They remember: built** (`remember.js`): ask a named servant about the rulers before; read from the Chronicle when asked, nothing stored. Test: `tests/remember.js` (9).
 3. **The Circle: built** (`circle.js`, `s.hollow.near`): five kept close, only they ask and quarrel (`deadvoice.js`); a page for each of the named dead (`sheetDead`); who somebody was is shown the night they're raised (the Arise card). Test: `tests/circle.js` (8).
