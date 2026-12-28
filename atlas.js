@@ -48,7 +48,7 @@ const paint = e => {
   const box = e.firstElementChild; st.pu = size(e); const over = box.querySelector(".over"), top = marks(st); over.innerHTML = `<div class="keeps"></div>${top}`; over.firstElementChild.append(...st.pics.map(G.BLK.picture).filter(Boolean)); if (!below || below.k !== st.under) { const d = document.createElement("div"); d.innerHTML = st.under; below = { k: st.under, e: d.firstElementChild }; } over.prepend(below.e);
 };
 if (G.document) document.addEventListener("visibilitychange", () => { const e = document.visibilityState === "visible" && el(); if (e && st && st.pu && G.BLK.check(P.blank)) paint(e); });
-P.onPlace = (el, kind) => { if (kind !== "land" || !st) return; const o = document.querySelector("#atlas .oldmap"); if (o && !document.querySelector("#atlas .pieces:not(.near)>.pnt:not(.on)")) { o.remove(); whole = st.key; } };
+P.onPlace = (el, kind) => { if (kind !== "land") return; const n = document.querySelector(".nightmap .pieces"); if (n && !n.querySelector(".pnt:not(.on)")) n.classList.add("all");   /* v9.1.0: by night it comes all at once, never in squares */ if (!st) return; const o = document.querySelector("#atlas .oldmap"); if (o && !document.querySelector("#atlas .pieces:not(.near)>.pnt:not(.on)")) { o.remove(); whole = st.key; } };
 function tiles(e) {
   const [n, m] = CUT[st.z], near = e.querySelector(".near"), w = 360 / n, h = 440 / m, pu = size(e), x0 = e.scrollLeft / pu, y0 = e.scrollTop / pu, x1 = x0 + e.clientWidth / pu, y1 = y0 + e.clientHeight / pu, want = {};
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (i * w < x1 && (i + 1) * w > x0 && j * h < y1 && (j + 1) * h > y0) want[i + "," + j] = [i, j];
