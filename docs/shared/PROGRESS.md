@@ -33,9 +33,9 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - S5 summoning: built
 - S6 the plan page: built
 - S7 duels and pits: built
-- S8 every other fight: in progress
+- S8 every other fight: built (hunts, trials, the pit, melees, the Gloam, results, delves on one screen; a siege has its own one-screen page, opened from one line on Home)
 - S9 the strip at the bottom: built (a real iPhone has to say)
-- S10 nothing else changed: in progress
+- S10 nothing else changed: built (every power and action is still there; what has a price takes two taps)
 
 **M2 Let them see**
 - D1 old rules removed: not started

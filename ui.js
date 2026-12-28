@@ -985,6 +985,7 @@ function renderAll() {
   if (V.wantLedger && !V.sheet) { V.wantLedger = 0; if (S.ledger && S.ledger.from && !S.dead) V.sheet = "season"; }
   if (!V.sheet && BL.tidings(S).length) V.sheet = "tidings";   // v7.8.0: big news with no page of its own to stand on
   if (BL.ariseNext && !V.sheet && BL.ariseNext(S)) V.sheet = "arise";   // v2.5.0: a jump in power stops the game for a moment (found at the season's end, after its report)
+  if (V.sheet === "siege" && !S.siege) V.sheet = null;   // v9.0.0: it's over
   if (V.sheet) { try { renderSheet(V.sheet); fitSheet(); topIfNew("s:" + V.sheet); } catch (e) { V.lastErr = `${APP_VERSION} sheet ${V.sheet}: ${e && e.stack ? e.stack : e}`.slice(0, 1500); console.error(e); V.sheet = null; renderGame(); toast(`That page hit a bug: ${e && e.message ? e.message : e}`); sh.hidden = true; } return; }
   sh.hidden = true; sh.innerHTML = ""; unlockScroll(); shownKey = "";
 }
@@ -1247,7 +1248,7 @@ function handle(a, d, el) {
       if (["contracts", "delve", "hunt", "drill", "study", "war", "scheme", "trouble", "cover", "adventure", "wilds", "dig", "gloam", "hunt_guest", "hboard"].includes(A.id)) { if (A.id === "war") { V.warT = null; V.warSkip = []; V.warWork = []; } if (A.id === "trouble") V.trBan = 0; if (A.id === "adventure") V.advKey = null; if (A.id === "trouble") V.trT = null; V.audList = 0; if (A.id === "contracts") { V.send = null; V.lead = null; V.co2 = []; } V.audOnly = null; V.pick = A.id; V.sheet = "pick"; rerender(); return; }
       if (TRAIN_ASK[A.id] && !d.ok) { V.trainAsk = A.id; V.trainBack = V.sheet; V.sheet = "trainok"; rerender(); return; }   // v1.3.4: see the XP first
       const fromAct = V.sheet === "acts" || (V.sheet === "trainok" && V.trainBack === "acts") ? "acts" : null;   // v1.7.4: Back returns to the list you picked from
-      if (V.sheet === "acts" || V.sheet === "trainok" || V.sheet === "keep" || V.sheet === "lore") V.sheet = null;   // v3.0.2: siege deeds from a keep's page, a tourney from a house's
+      if (V.sheet === "acts" || V.sheet === "trainok" || V.sheet === "keep" || V.sheet === "lore" || V.sheet === "siege") V.sheet = null;   // v3.0.2: siege deeds from a keep's page, a tourney from a house's
       if (cresKind(A.id)) cresSnap(s, A.name, cresKind(A.id), A.id, {});   // v1.5.8 (Renzio): a results pop-up for everything in Fight and explore
       else if (TRAIN_ASK[A.id] || A.track === "hero") cresSnap(s, A.name, "deed", A.id, {});   // v1.7.4 (Renzio): training too, so you don't land back at the top
       if (V.cres) { V.cres.again = { a: "act", d: { id: A.id, ok: "1" } }; if (fromAct) V.cres.back = fromAct; }
@@ -1481,6 +1482,7 @@ function handle(a, d, el) {
     case "pilseek": deedRes("A Pillar sought", () => BL.pillarSeek(s, +d.id)); changed({ keep: true }); return;   // v3.0.8
     case "sibknight": deedRes("A knighting", () => BL.sibKnight(s, +d.id)); changed({ keep: true }); return;   // v3.0.6
     case "sibgrant": if (!window.confirm || window.confirm("Grant this keep to them?")) { deedRes("Land granted", () => BL.grantLand(s, d.id, d.who)); changed({ keep: true }); } return;
+    case "sgask": V.sgAsk = d.id || null; rerender(); return;
     case "sgscout": toast(BL.siegeScouts(s)); changed({ keep: true }); return;   // v3.0.3: the siege
     case "sgplan": BL.siegePlan(s, d.v); changed({ keep: true }); return;
     case "sgsend": toast(BL.siegeSendHome(s, d.id)); changed({ keep: true }); return;

@@ -177,12 +177,12 @@ function pFight(s, f) {
 }
 function pDungeon(s, g) {
   const D = C.DUNGEONS[g.site];
-  return `<h2>${esc(D.name.replace(/^the /, "The "))}</h2><p class="small muted" style="margin:0">Floor ${g.floor} of ${g.floors}${g.cleared ? " · cleared" : ""}</p>
+  return `<div class="fitf dgn"><div class="bhead"><h2>${esc(D.name.replace(/^the /, "The "))}</h2><span class="bsub">Floor ${g.floor} of ${g.floors}${g.cleared ? " · cleared" : ""}</span></div>
   <div class="tell">${esc(g.room.text)}</div>
-  ${hpBars(s)}
+  ${hpPair(s)}
   ${g.band ? `<div class="barrow"><span>${esc(g.band.desc)}</span><b>${Math.round(g.band.hp)} / ${Math.round(g.band.max || g.band.hp)}</b></div>${bar(g.band.hp, g.band.max || g.band.hp, "#6c5fc4")}<p class="tiny dim" style="margin:2px 0 6px">Your dead walk with you. Keeping them for the next fight: ${BL.bandKeep(s, g.band) ? `${BL.bandKeep(s, g.band)} mana` : "free"}.</p>` : ""}
-  <p class="small muted">Carrying: ${esc(`${fmt(g.loot.gold)} gold${g.loot.pages ? `, ${g.loot.pages} lore` : ""}${g.loot.books.length ? `, ${g.loot.books.map(b => C.BOOKS[b].name).join(", ")}` : ""}${g.corpses ? `, ${g.corpses} bodies to raise` : ""}`)}</p>
-  ${BL.dungeonChoices(s).map(c => `<button class="btn ${c.id === "raisebones" ? "hollow" : c.id === "leave" ? "" : ""}" data-a="dg" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b>${c.desc ? `<span>${esc(c.desc)}</span>` : ""}</button>`).join("")}`;
+  <p class="small muted" style="margin:6px 0">Carrying: ${esc(`${fmt(g.loot.gold)} gold${g.loot.pages ? `, ${g.loot.pages} lore` : ""}${g.loot.books.length ? `, ${g.loot.books.map(b => C.BOOKS[b].name).join(", ")}` : ""}${g.corpses ? `, ${g.corpses} bodies to raise` : ""}`)}</p>
+  <div class="dgo">${BL.dungeonChoices(s).map(c => `<button class="btn ${c.id === "raisebones" ? "hollow" : c.id === "leave" ? "" : ""}" data-a="dg" data-id="${c.id}" ${c.ok ? "" : "disabled"}><b>${esc(c.name)}</b>${c.desc ? `<span>${esc(c.desc)}</span>` : ""}</button>`).join("")}</div></div>`;
 }
 function sideList(units, est) {
   const by = {}; for (const u of units) { if (u.hero) continue; by[u.type] = (by[u.type] || 0) + u.men; }
@@ -203,9 +203,9 @@ function pBattle(s, b) {
     <button class="btn primary center stay" data-a="bbegin"><b>Sound the advance</b></button>`;
   } else if (b.phase === "done") {
     const won = b.result === "won";
-    h += `${(() => { const rec = s.battles.find(x => x.id === b.id); return window.BLS.can(rec) ? window.BLS.box(rec, { auto: 1 }) : rec && rec.rounds.length && rec.you.length && rec.start ? window.BLM.replay(rec, s, true) : liveDiagram(s, b); })()}<div class="tell st-after" style="${won ? "background:#1d2c22;border-color:#3f7a4c" : ""}">${won ? "Victory." : b.result === "declined" ? "No battle." : b.result === "withdrew" ? "Retreat." : "Defeat."}</div>
-    <div class="st-after"><p>${esc(b.summary || "")}</p>${b.why ? `<p class="small" style="margin:0 0 6px"><b>${esc(b.why.split(":")[0])}:</b>${esc(b.why.slice(b.why.indexOf(":") + 1))}</p>` : ""}<div class="log">${b.log.slice(-4).map(l => `<p class="muted">${esc(l)}</p>`).join("")}</div></div>
-    <button class="btn primary center stay" data-a="bcont"><b>Continue</b></button>`;
+    return `<div class="fitf btl done"><div class="bhead"><h2>${esc(b.name)}</h2><button class="pill" data-a="fwhy" data-w="${esc(T.note)}">${esc(T.name)}</button></div>${(() => { const rec = s.battles.find(x => x.id === b.id); return window.BLS.can(rec) ? window.BLS.box(rec, { auto: 1 }) : rec && rec.rounds.length && rec.you.length && rec.start ? window.BLM.replay(rec, s, true) : liveDiagram(s, b); })()}<div class="tell st-after" style="${won ? "background:#1d2c22;border-color:#3f7a4c" : ""}">${won ? "Victory." : b.result === "declined" ? "No battle." : b.result === "withdrew" ? "Retreat." : "Defeat."}</div>
+    <div class="st-after"><p>${esc(b.summary || "")}</p>${b.why ? `<p class="small" style="margin:0 0 6px"><b>${esc(b.why.split(":")[0])}:</b>${esc(b.why.slice(b.why.indexOf(":") + 1))}</p>` : ""}</div>
+    <div class="row"><button class="btn center more" data-a="bover" data-k="log"><b>How it went</b></button><button class="btn primary center" data-a="bcont"><b>Continue</b></button></div>${(o => o === "log" ? logBox(b.log) : o ? armyBox(s, b, o) : "")(overOn(s))}</div>`;
   } else {
     return fitBattle(s, b, T, P);
   }

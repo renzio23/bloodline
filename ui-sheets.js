@@ -177,7 +177,8 @@ function tellCards(s, L) {
 function renderSheet(name) {
   const s = S, sh = $("#sheet"); let h = "";
   const close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
-  if (name === "seal") h = sealPage(s) + close;
+  if (name === "siege") h = sheetSiege(s);
+  else if (name === "seal") h = sealPage(s) + close;
   else if (name === "found") {
     if (!V.banner) V.banner = BL.randomBanner(s);
     h = `<h2>Found your company</h2><p class="muted">Every company needs a name to shout and a banner to follow. 15 gold buys the cloth and the first round of drinks.</p>
@@ -408,7 +409,7 @@ function renderSheet(name) {
   else if (name === "place") h = sheetPlace(s);
   else if (name === "which") h = sheetWhich(s);
   if (!/^(life|book|battles|bladehist|deadbook)$/.test(name)) h = BL.crownWord(s, h, 1);   // v7.0.0: while a Queen reigns. Not in the books: there was a King then
-  sh.innerHTML = `<div class="wrap fade"><div class="pop">${popBar(h)}${h}</div></div>`; sh.hidden = false; lockScroll();
+  sh.innerHTML = `<div class="wrap fade"><div class="pop">${name === "siege" ? "" : popBar(h)}${h}</div></div>`; sh.classList.toggle("fit", name === "siege"); sh.hidden = false; lockScroll();
 }
 function renderPick(s) {
   const id = V.pick, close = `<button class="btn center" data-a="close"><b>Back</b></button>`;
