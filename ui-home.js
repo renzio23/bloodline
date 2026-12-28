@@ -16,7 +16,7 @@ function tabHome(s) {
   const letters=BL.sealChoices(s),letter=letters[0],urgent=letter&&!/^(ruin|teach|road|wardship|colours|duty|table:|endow|release|store)/.test(letter.key);
   if(urgent)h+=sealLink(s);
   h+=guideCard(s);
-  if (BL.nightOpen(s) && !hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
+  if (!hasNight(s)) h += nightCard(s);   // v2.7.2: with the pact, the night card lives on the Night page
   if (s.report.length || s.sys.length) {
     // v2.0.0 (Bloodline 2.0, rule 6): the 3 lines that matter; everything else is in the full report, folded by topic
     const D = BL.digest((s.sys || []).concat(s.report.filter(Boolean)).filter(l => !hasNight(s) || !isNightLine(l))), rest = D.topics.reduce((a, g) => a + g.n, 0);   // v2.8.18: the dark has its own report on the Night page
@@ -93,15 +93,14 @@ function nightHome(s) {
   if (ng.length && SET.sugg && !(U.h && !left)) h += `<div class="sugg voices night">${ng.map(x => { const a = A.find(m => m.id === x.id); return a ? voiceHtml(s, a, x) : ""; }).join("")}${V.sheet ? "" : detail(A.filter(a => ng.some(x => x.id === a.id)))}</div>`;
   h += hollowDoor(s);   // v8.2.0
   h += nightLog(s);   // v2.8.18
-  if (BL.nightOpen(s)) h += nightCard(s);
+  h += nightCard(s);
   h += darkCard(s);   // v2.8.17
   const dead = deadSection(s, mine, tile, detail);
   h += dead ? `<div class="card nightbox" data-keep="1">${dead}</div>` : "";
   return h;
 }
 function nightLine(s) {
-  const t = BL.threat && BL.threat(s), n = BL.nightOpen(s) && s.night;
-  if (n && n.plan) return `The house sleeps. ${cap1(n.name)} rides tonight.`;
+  const t = BL.threat && BL.threat(s);
   if (t) return `The house sleeps. Somewhere out there, ${t.name} is looking for you.`;
   if (s.suspicion >= 40) return "The house sleeps, but not everyone in it. People have started to talk.";
   return "The house sleeps. Below the chapel stair, the Hollow breathes.";
@@ -466,13 +465,11 @@ function siegeBanners(s) {
   return fold("sg-ban", `<b>Your banners here</b> <span class="small muted">${fmt(men)} men · ${U.length} banner${U.length === 1 ? "" : "s"}${free.length ? ` · ${free.length} could come` : ""}</span>`,
     `${U.map(row).join("") || '<p class="small dim">No banners at the siege.</p>'}<p class="tiny dim" style="margin:2px 0 6px">A lord minds a siege only past its first year (four seasons from when he came). Sending him home pleases him; it doesn't cost your season.</p>${free.length ? `<label class="lab">Call to the siege</label>${free.map(call).join("")}` : ""}`);
 }
+// v9.1.0: the way out at night. Everybody's got one, and whoever rides in a mask has what's said of them, in words
 function nightCard(s) {
-  const N = s.night, plan = N.plan && C.NIGHT_DEEDS[N.plan.deed];
-  return `<div class="card night"><h2>${esc(N.name.replace(/^./, c => c.toUpperCase()))} <span class="pill hollow">${esc(BL.legendTier(N.legend))}</span></h2><div class="nightrow">${armourPic(s, 92, 110, { down: 1 })}<div class="grow">
-    <div class="barrow"><span>Legend</span><b>${Math.round(N.legend)} · ${esc(BL.creedName(N.creed))}</b></div>${bar(N.legend, 100, "#a796ff")}
-    <div class="barrow"><span>Trail to you</span><b style="color:${N.trail >= 60 ? "var(--bad)" : N.trail >= 30 ? "var(--warn)" : "inherit"}">${esc(BL.trailTier(N.trail))} · ${Math.round(N.trail)}%</b></div>${bar(N.trail, 100, N.trail >= 60 ? "#ea6767" : N.trail >= 30 ? "#e3a44a" : "#7d7381")}</div></div>
-    ${N.fatigue >= 2 ? `<p class="small" style="color:var(--warn);margin:6px 0 0">${N.fatigue >= 3 ? "Exhausted: your days are much weaker." : "Tired: your days are weaker."} A night in will help.</p>` : ""}
-    <button class="btn hollow" data-a="sheet" data-s="night" style="margin-top:8px"><b>Tonight: ${plan ? esc(plan.name) : "stay in"}</b><span>${plan ? `${N.plan.target ? esc(HNm(N.plan.target)) + ". " : ""}Rides out when you end the season. Change it.` : "Choose a night deed. It happens when you end the season."}</span></button></div>`;
+  if (BL.minor(s) || !BL.nightLights) return ""; const n = BL.nightLights(s).length, N = s.night, m = BL.nightOpen(s), says = m && BL.maskSays ? BL.maskSays(s) : [];
+  const go = `<button class="btn hollow" data-a="nightopen"${m ? ` style="margin-top:8px"` : ""}><b>The realm, at night</b><span>${n ? `${n === 1 ? "One light" : `${cap1(["", "one", "two", "three", "four", "five", "six"][n] || String(n))} lights`}.` : "No lights. It's only dark."}</span></button>`;
+  return m ? `<div class="card night"><h2>${esc(cap1(N.name))}</h2><div class="nightrow">${armourPic(s, 92, 110, { down: 1 })}<div class="grow">${says.map(t => `<p class="small" style="margin:0 0 6px">${esc(t)}</p>`).join("")}</div></div>${go}</div>` : `<div class="card night">${go}</div>`;
 }
 
 /* v2.8.18 (Renzio: "there should also be a season so far in the night home section, separate from the day one, and show the

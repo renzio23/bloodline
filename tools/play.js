@@ -65,6 +65,7 @@ function resolvePending(s, smart) {
         if (p.id === "gloam_reveal") c = ok.find(x => /rumour/.test(x.t)) || c;
         if (p.id === "thr_face") { const th = BL.threat(s); c = (th && th.odds >= +(process.env.THR || 65) ? ok.find(x => x.t === "Fight") : null) || ok.find(x => /^Pay/.test(x.t)) || ok.find(x => x.t === "Not yet") || c; }
         if (p.id === "claim_seat") c = ok[0]; if (p.id === "claim_proof") c = ok.find(x => /blood price/.test(x.t)) || ok[0]; if (p.id === "claim_rival") c = ok.find(x => /^Buy/.test(x.t)) || c;   // v7.10.0
+        { const G = process.env.GREED, g = { nm_in: () => BL.nightCur(s) && BL.quietOdds(s, BL.nightCur(s)) > 0.55 ? ok[0] : ok[1], nm_yard: () => ok[0], nm_stay: () => ok[0], nm_tent: () => ok[0], ch_gold: () => G === "1" ? ok[0] : G === "0" ? ok.find(x => /^Give it back/.test(x.t)) || ok.find(x => /^Put it where/.test(x.t)) : null, ch_asks: () => G === "1" ? ok[ok.length - 1] : G === "0" ? ok[0] : null, ch_hid: () => ok[0], ch_tomb: () => ok[0] }[p.id]; if (g) c = g() || c; }   // v9.1.0: the night
         if (p.id === "oh_gate") c = ok.find(x => /^(Take it|Fight the)/.test(x.t)) || c; if (p.id === "oh_bed") c = ok.find(x => /^Go down/.test(x.t)) || c; if (p.id === "oh_hold") c = ok[0]; if (p.id === "al_down") c = ok[0]; if (p.id === "al_cell") c = ok.find(x => /^Get word/.test(x.t)) || ok.find(x => /^Pay/.test(x.t)) || c;   // v9.1.0
         if (p.id === "fire_found" || p.id === "saviour_crown" || p.id === "gloam_comes") c = ok[0];
       }
@@ -142,13 +143,14 @@ function botRecruit(s, keepMult) {
     if (n > 0) { const co = s.companies.find(c => c.type === t && c.men < 400); BL.recruit(s, t, n, co ? co.id : null); }
   }
 }
+// v9.1.0: the realm at night. NIGHT=never stays in; NIGHT=always rides to anything it can win, for as long as there are actions; otherwise the one free ride, most seasons.
+// GREED=1 keeps every coin, GREED=0 gives it all back, unset does a bit of each
 function botNight(s, smart) {
-  if (!BL.nightOpen || !BL.nightOpen(s)) return;
-  const D = BL.nightDeeds(s).filter(d => d.ok); if (!D.length) return;
-  if (smart && (s.night.trail > 45 || s.night.fatigue >= 2 || Math.random() < 0.4)) return;
-  const d = smart ? (D.find(x => x.id === (s.night.last === "bandits" ? "official" : "bandits")) || D[0]) : pickR(D);
-  const T = BL.nightTargets(s, d.id); if (d.target && !T.length) return;
-  BL.setNight(s, d.id, d.target ? pickR(T) : null);
+  const N = process.env.NIGHT; if (N === "never") return; const old = !BL.nightLights; if (old) { if (!BL.nightOpen || !BL.nightOpen(s)) return; const D = BL.nightDeeds(s).filter(d => d.ok); if (!D.length || smart && N !== "always" && (s.night.trail > 45 || s.night.fatigue >= 2 || Math.random() < 0.4)) return; const d = smart ? D.find(x => x.id === (s.night.last === "bandits" ? "official" : "bandits")) || D[0] : pickR(D), T = BL.nightTargets(s, d.id); if (d.target && !T.length) return; BL.setNight(s, d.id, d.target ? pickR(T) : null); return; }
+  for (let n = 0; n < (N === "always" ? 4 : 2) && !s.pending && !s.dead && s.flow === "act" && !BL.minor(s); n++) {
+    const W = BL.comeWays(s).map(w => w.k), hurt = s.hero.hp < BL.maxHp(s) * 0.55 || (s.hero.wounds || 0) >= 2; BL.comeSet(s, ["all", "order", "one"].find(k => W.includes(k)) || "none");
+    const L = BL.nightLights(s).map(l => ({ l, p: BL.nightPage(s, l.id) })).filter(x => x.p && !x.p.why && (N === "always" || !x.p.cost) && (!smart || !hurt && !x.p.dead && (!x.p.danger || /couldn't stop/.test(x.p.danger) || x.l.k === "lair" && s.hero.sword > 900 || x.l.k === "reeve" && BL.quietOdds(s, x.l) > 0.5 || Math.random() < 0.15))); if (!L.length) return;
+    const b = smart ? L.sort((a, b) => (b.l.g || 0) - (a.l.g || 0))[0] : pickR(L); if (BL.nightRide(s, b.l.id, { as: b.p.mask && Math.random() < 0.7 ? "mask" : "me", ...(b.p.quick && Math.random() < 0.8 ? { quick: 1 } : {}) })) return; if (s.pending) resolvePending(s, smart); }
 }
 function botCourt(s, smart) {
   const K = s.court; if (!K || s.title < 4) return;

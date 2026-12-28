@@ -92,7 +92,7 @@ const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age:
 function gain(s, g) {
   const out = [];
   const add = (k, label, v, round = true) => {
-    if (!v) return;
+    if (!v || s._mask && (k === "renown" || k === "infamy")) return;
     const target = ["hp", "mana", "sword", "necro", "gen"].includes(k) ? s.hero : s;
     const before = k==="lore"?s.hero.lorePts:target[k] || 0;
     let n = round ? Math.round(v) : v;
@@ -1189,7 +1189,7 @@ function startBattle(s, o) {
   const T = C.PLACES[o.place].terrain;
   const U0 = BL.used(s), away = (BL.awayCompanies ? BL.awayCompanies(s) : []).concat(U0.cur ? Object.keys(U0.cos).map(Number).filter(i => !U0.cur.includes(i)) : []);
   // v1.4: only the companies on this job go (others stay free), and a send map says how many of each
-  const snd = o.send || (s._army && s._army.send), cur = s._acting ? U0.cur : null;
+  const snd = o.send || (s._army && s._army.send), cur = s._alone ? [] : s._acting ? U0.cur : null;
   const you = { name: s.company ? s.company.name : "Your band", units: s.companies.filter(c => c.men > 0 && !away.includes(c.id) && (!cur || cur.includes(c.id)) && (!snd || +snd[c.id] > 0)).map(c => { const n = snd ? Math.min(c.men, Math.max(1, Math.round(+snd[c.id]))) : o.share && o.share < 1 ? Math.max(1, Math.round(c.men * o.share)) : c.men; return { co: c.id, name: c.name, type: c.type, men: n, m0: n, q: C.GEAR[c.gear].mult * (BL.srcUnitQ ? BL.srcUnitQ(s, c) : 1) * (U0.tired && U0.tired[c.id] ? 0.9 : 1), plate: c.gear === 3, vet: C.VETERANCY[BL.vet(c)].mult * capMult(c) }; }), gen: BL.genLevel(s) };
   if (o.led) you.gen = Math.max(1, Math.min(10, Math.round(BL.cmdOf(o.led.captain) * 0.7 + (ctr(o.led, "veteran") ? 1 : 0))));
   else if(!BL.minor(s)) you.units.unshift({ hero: 1, name: s.hero.name, type: "hero", men: 1, pow: BL.heroWorth(s), q: 1, vet: 1 });
@@ -1199,7 +1199,7 @@ function startBattle(s, o) {
     morale: { you: 100 + (BL.moraleBonus ? BL.moraleBonus(s) : 0), them: 100 }, start: { you: sumMen(you), them: sumMen(them) }, log: [o.intro], scouted: 0, known: 0, tYou: "line", tThem: null, rounds: [], summoned: 0, hollowShare: 0,
     contract: o.contract || null, big: !!o.big, reserve: null, duel: null, champDead: 0, feint: null, theirFeint: null, chain: o.chain || null, war: o.war || null,
     led: o.led ? { co: o.led.id, name: o.led.captain.name, trait: (o.led.captain.traits || []).find(t => ["bold", "cautious", "scout"].includes(t)) || null } : null };
-  if (s._alone) { b.alone = 1; if (o.night) b.mask = 1; }   // v9.1.0
+  if (s._alone) { b.alone = 1; if (o.night) b.mask = 1; } if (o.light) b.nm = o.light;   // v9.1.0
   if (!b.alone && s.companies.some(c => !away.includes(c.id) && ctr(c, "steady"))) b.morale.you += 6;
   b.tThem = aiTactic(s, b);
   if (BL.armySetup) BL.armySetup(s, b, o);   // v1.4: commanders, their perks, champions
@@ -1530,7 +1530,7 @@ function finishBattle(s, b) {
     s.siege.witness=s.court?.wall.find(w=>b.wallsworn?.includes(w.id))?.name;
   if (b.result === "declined") { if (c) say(s, `You turned down ${lcName(c.name)} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
   if (s.tactics[b.tYou]) { s.tactics[b.tYou].uses++; if (s.tactics[b.tYou].uses >= 3 && !s.tactics[b.tYou].m) { s.tactics[b.tYou].m = 1; sys(s, `[SYSTEM] Tactic mastered: ${C.TACTICS[b.tYou].name}.`); } }
-  const lines = [];
+  const lines = []; if (b.mask) s._mask = 1;   // v9.1.0: the name, good or bad, goes to whoever was in the mask (nightmap.js)
   if (won) {
     s.wins++;
     const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
@@ -1555,6 +1555,7 @@ function finishBattle(s, b) {
     lines.push(`${b.led ? `${b.led.name} was beaten` : b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. ${b.led ? "The company" : "You"} lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }
   }
+  if (b.mask) { delete s._mask; lines.forEach((l, i) => { lines[i] = l.replace(/\. \.$/, "."); }); }
   if (b.wHeld || b.wDied) lines.push(b.wHeld ? `${fmt(b.wHeld)} of the fallen ${b.wHeld === 1 ? "is only wounded and lies" : "are only wounded and lie"} in your healers' tents${b.wDied ? `; ${fmt(b.wDied)} more found no room and died` : ""}.` : `${fmt(b.wDied)} wounded found no room in your tents and died.`);   // v1.7.3
   // the dead walked: who saw? v9.0.0: seen.js says what it costs. Nobody deserts, and nobody hates you, only because they looked
   if (BL.whoSaw) lines.push(...BL.whoSaw(s, b));
@@ -1895,7 +1896,7 @@ BL.choose = function (s, i) {
   p.result = up1(clean(once(BL.htext(s, res || ""))));
   if (p.result) say(s, `${p.title}${/[.!?]$/.test(p.title) ? "" : ":"} ${p.result}`);
   // if the choice started a fight or battle, the event waits underneath it
-  if (s.pending !== p) return;
+  if (s.pending !== p) { if (!p.result && s.pending && s.pending.type === "battle") s.stack = s.stack.filter(x => x !== p); return; }   // v9.1.0: with nothing left to say it doesn't wait to say it
   if (!p.result) { pop(s); settle(s); }
 };
 BL.eventContinue = s => { const p = s.pending; if (p && p.type === "event" && p.result != null) { pop(s); settle(s); } };

@@ -171,7 +171,7 @@ BL.realmSeason = function (s) {
   if (s.deferRaise && s.origin) { const n = s.deferRaise; s.deferRaise = 0; push(s, X.raisePending(s, { bodies: n, champions: [], where: "dungeon", witnesses: 0 })); }
   if (s.siege) siegeSupply(s);
   // the night: trail cools when you stay in
-  const N = s.night; if (N && N.unlocked) { if (!N.rode) { N.trail = Math.max(0, N.trail - 4); N.fatigue = Math.max(0, N.fatigue - 1); N.legend = Math.max(0, N.legend - 0.6); } N.rode = 0; if (N.trail >= 100) s.queue.unshift("unmasked"); }
+  const N = s.night; if (N && N.unlocked) { if (!N.rode) { N.trail = Math.max(0, N.trail - 4); N.legend = Math.max(0, N.legend - 0.6); } N.rode = 0; if (N.trail >= 100) s.queue.unshift("unmasked"); }
 };
 
 /* ================= troubles in your lands ================= */
@@ -1057,22 +1057,11 @@ BL.nightTargets = function (s, deed) {
 BL.setNight = function (s, deed, target) { if (!BL.nightOpen(s)) return; s.night.plan = deed ? { deed, target: target || null } : null; };
 BL.alibi = (s, dayId) => s.night && s.night.alibi ? 0.15 : (C.ALIBI[dayId] != null ? C.ALIBI[dayId] : (/^siege_/.test(dayId) ? 0.5 : 0.8));
 BL.alibiName = a => C.ALIBI_NAMES.find(x => a <= x[0])[1];
-BL.afterDay = function (s, dayId) {
-  const N = s.night; if (!N || !N.unlocked) return;
-  const plan = N.plan; N.plan = null;
-  if (!plan) { N.alibi = 0; return; }
-  const D = C.NIGHT_DEEDS[plan.deed]; if (!D) return;
-  const ok = BL.nightDeeds(s).find(d => d.id === plan.deed);
-  if (!ok || !ok.ok) { say(s, `Night: you meant to ride as ${N.name}, but ${ok ? ok.why.toLowerCase().replace(/\.$/, "") : "it couldn't be done"}. You stayed in.`); N.alibi = 0; return; }
-  s.hero.mana -= D.mana; N.rode = 1; N.deeds++;
-  const loc = s.siege ? HD(s.siege.target).prov : BL.start(s).prov, tprov = plan.target ? HD(plan.target).prov : loc;
-  const a = BL.alibi(s, dayId), near = tprov === loc ? 1.3 : 1, pattern = N.last === plan.deed ? 1.4 : 1;
-  const tr = Math.round(D.trail * a * near * pattern * (1 - s.hero.stats.cunning / 60) * (N.legend > 60 ? 1.2 : 1) * 10) / 10;
-  N.trail = clamp(N.trail + tr, 0, 100); N.legend = clamp(N.legend + D.legend * (1 - N.legend / 120), 0, 100); N.creed = clamp(N.creed + D.creed, -100, 100);
-  N.fatigue = Math.min(3, (N.last_t === s.turn - 1 ? N.fatigue : 0) + 1); N.last = plan.deed; N.last_t = s.turn; N.alibi = 0;
-  const t = plan.target, r = t ? s.realm.hold[t] : null, who = N.name;
+// v9.1.0: one deed, and what came of it (nightmap.js uses the ones you do to a house)
+BL.nightDeed = function (s, deed, target, who) {
+  const N = s.night || {}, t = target, r = t ? s.realm.hold[t] : null;
   let txt = "";
-  switch (plan.deed) {
+  switch (deed) {
     case "bandits": {
       const g = ri(s, 20, 60); s.gold += g; const bodies = ri(s, 8, 24);
       const tr2 = BL.troubles(s).find(id => s.realm.hold[id].trouble.kind === "bandits");
@@ -1110,8 +1099,23 @@ BL.afterDay = function (s, dayId) {
       break;
     }
   }
+  return txt;
+};
+BL.afterDay = function (s, dayId) {
+  const N = s.night; if (!N || !N.unlocked) return;
+  const plan = N.plan; N.plan = null;
+  if (!plan) { N.alibi = 0; return; }
+  const D = C.NIGHT_DEEDS[plan.deed]; if (!D) return;
+  const ok = BL.nightDeeds(s).find(d => d.id === plan.deed);
+  if (!ok || !ok.ok) { say(s, `Night: you meant to ride as ${N.name}, but ${ok ? ok.why.toLowerCase().replace(/\.$/, "") : "it couldn't be done"}. You stayed in.`); N.alibi = 0; return; }
+  s.hero.mana -= D.mana; N.rode = 1; N.deeds++;
+  const loc = s.siege ? HD(s.siege.target).prov : BL.start(s).prov, tprov = plan.target ? HD(plan.target).prov : loc;
+  const a = BL.alibi(s, dayId), near = tprov === loc ? 1.3 : 1, pattern = N.last === plan.deed ? 1.4 : 1;
+  const tr = Math.round(D.trail * a * near * pattern * (1 - s.hero.stats.cunning / 60) * (N.legend > 60 ? 1.2 : 1) * 10) / 10;
+  N.trail = clamp(N.trail + tr, 0, 100); N.legend = clamp(N.legend + D.legend * (1 - N.legend / 120), 0, 100); N.creed = clamp(N.creed + D.creed, -100, 100);
+  N.last = plan.deed; N.last_t = s.turn; N.alibi = 0;
+  const txt = BL.nightDeed(s, plan.deed, plan.target, N.name);
   say(s, `Night: ${txt} Legend ${Math.round(N.legend)}, trail +${tr} (${BL.alibiName(a)} alibi).`);
-  if (N.fatigue >= 2) say(s, N.fatigue >= 3 ? "You are exhausted. Your days are suffering for your nights." : "Too many nights in the saddle. You're tired.");
   if (s.nightRaise) { const n = s.nightRaise; s.nightRaise = 0; if (s.pending) s.deferRaise = (s.deferRaise || 0) + n; else push(s, X.raisePending(s, { bodies: n, champions: [], where: "dungeon", witnesses: 0 })); }
 };
 BL.legendTier = n => { let t = C.LEGEND_TIERS[0]; for (const x of C.LEGEND_TIERS) if (n >= x.at) t = x; return t.name; };

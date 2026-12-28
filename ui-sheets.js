@@ -331,6 +331,7 @@ function renderSheet(name) {
       <button class="btn" data-a="importtext"><b>Import pasted save</b></button></div>${close}`;
   } else if (name === "pick") h = renderPick(s);
   else if (name === "night") h = sheetNight(s);
+  else if (name === "nightcall") h = sheetNightCall(s);
   else if (name === "dark") h = sheetDark(s);
   else if (name === "battles") h = sheetBattles(s);
   else if (name === "send") h = sheetSend(s);
@@ -531,19 +532,6 @@ function pickScheme(s) {
     return `<div class="card"><h2>${esc(L.name)}</h2><p class="small muted" style="margin:0">${esc(HNm(id))}, sworn to House ${esc(C.HOUSES[r.liege].name)}. ${fmt(r.levy)} levies. ${L.traits.map(t => C.LORD_TRAITS[t].name).join(", ")}.</p>
     <p class="tiny" style="margin:4px 0;color:${ip.exact ? "var(--soft)" : "var(--dim)"}">${ip.exact ? `${th("You've read him. If he refuses")}: <b>${Math.round(ip.risk * 100)}%</b> ${th("he tells")} House ${esc(C.HOUSES[r.liege].name)}.${ip.lean ? ` ${th("His")} heart is with House ${esc(C.HOUSES[ip.lean].name)}.` : ""}` : "Odds are a guess, and you can't tell if " + th("he'd talk.")}${!ip.exact && rk >= 0 ? ` <button class="chip" data-a="audread" data-id="${id}" ${s.hero.mana >= BL.mindCost(s, 0) ? "" : "disabled"}>${th("Read him first")} (${BL.mindCost(s, 0)} mana)</button>` : ""}</p>
     <div class="row"><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="promise" ${shut ? "disabled" : ""}><b>An honest offer · ${pc(ip)}</b><span>Protection and a place at your court. Free.</span></button><button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="bribe" ${s.gold >= cost && !shut ? "" : "disabled"}><b>Gold · ${pc(ib)}</b><span>${fmt(cost)} gold</span></button>${it.p ? `<button class="btn center" data-a="go" data-id="scheme" data-o="${id}" data-how="threat" ${shut ? "disabled" : ""}><b>Threaten · ${pc(it)}</b><span>${th("Infamy. He'll hate you.")}</span></button>` : ""}</div></div>`; }).join("")}${close}`;
-}
-function sheetNight(s) {
-  const N = s.night, D = BL.nightDeeds(s), close = `<button class="btn center" data-a="close" style="margin-top:14px"><b>Done</b></button>`;
-  const sel = V.nightDeed && C.NIGHT_DEEDS[V.nightDeed] ? V.nightDeed : null;
-  if (sel && C.NIGHT_DEEDS[sel].target) {
-    const rk = id => { const h = s.realm.hold[id].liege, H = h && s.realm.houses[h]; return H && H.war ? 0 : BL.isAlly && BL.isAlly(s, h) || BL.spouseHouse && BL.spouseHouse(s) === h ? 2 : 1; }, T = BL.nightTargets(s, sel).sort((a, b) => rk(a) - rk(b));   // v7.6.0: whoever you're at war with first, your allies last
-    return `<h2>${esc(C.NIGHT_DEEDS[sel].name)}</h2><p class="muted small">Whose halls? The trail shown is before your alibi.</p>${more("nighthall", T.map(id => nightRow(s, sel, id)), 5)}<button class="btn center" data-a="nightdeed" data-d=""><b>Back</b></button>`;
-  }
-  const a = BL.alibi(s, s.siege ? "siege" : "rest");
-  return `<h2>Tonight ${ibtn("i-night")}</h2><p class="muted small">${esc(N.name.replace(/^./, c => c.toUpperCase()))} rides after your day.</p>${itxt("i-night", "A good day alibi (contracts, drilling, the pits, the siege camp) keeps the trail cold; resting or practising alone doesn't. Repeating the same deed, or striking close to where you are, leaves a clearer trail.")}
-  <button class="btn ${N.plan ? "" : "primary"}" data-a="nightset" data-d=""><b>Stay in</b><span>The trail cools and you rest.</span></button>
-  ${(() => { const nb = d => `<button class="btn hollow ${N.plan && N.plan.deed === d.id ? "primary" : ""}" data-a="${d.target ? "nightdeed" : "nightset"}" data-d="${d.id}" ${d.ok ? "" : "disabled"}><b>${esc(d.name)} · ${d.mana} mana</b><span>${esc(d.ok ? d.desc : d.why)}</span></button>`, no = D.filter(d => !d.ok);   // v2.8.29: deeds you can't do tonight fold away
-    return D.filter(d => d.ok).map(nb).join("") + (no.length ? fold("night-no", `<span class="small dim">${no.length} you can't do tonight</span>`, no.map(nb).join(""), "row-fold") : ""); })()}${close}`;
 }
 function reqHow(s, r) {
   const T = r.t, P = x => `<p class="small">${x}</p>`;
@@ -760,23 +748,6 @@ function recruitPreview(s, t, n) {
     ${I ? `<dt>Income</dt><dd>+${fmt(net)}</dd>` : ""}
     <dt>Lasts</dt><dd><b style="color:${col}">${K.seasons >= 99 ? "paid for by your lands" : `~${K.seasons} season${K.seasons === 1 ? "" : "s"}`}</b></dd></dl>
     ${note ? `<p class="tiny" style="margin:4px 0 0;color:${bad || !max ? "var(--bad,#e05a5a)" : "var(--warn,#e0a050)"}">${note}</p>` : ""}`;
-}
-function nightRow(s, sel, id) {
-  const r = s.realm.hold[id], h = r.liege, H = h && h !== "you" ? s.realm.houses[h] : null, D = C.NIGHT_DEEDS[sel], N = s.night || {};
-  const loc = s.siege ? C.HOLDINGS[s.siege.target].prov : BL.start(s).prov, near = C.HOLDINGS[id].prov === loc ? 1.3 : 1;
-  const tr = Math.round(D.trail * near * (N.last === sel ? 1.4 : 1) * (1 - s.hero.stats.cunning / 60) * ((N.legend || 0) > 60 ? 1.2 : 1));
-  const cruel = r.lord && r.lord.traits.some(t => t === "cruel" || t === "greedy");
-  const tags = [];
-  if (H && H.war) tags.push(["at war with you", "bad"]);
-  if (h && BL.spouseHouse && BL.spouseHouse(s) === h) tags.push(["your spouse's kin", "bad"]);
-  else if (h && BL.isAlly && BL.isAlly(s, h)) tags.push(["your ally", "bad"]);
-  if (s.dyn && (s.dyn.wards || []).some(w => w.from === id)) tags.push(["you hold their child", "bad"]);
-  if (cruel) tags.push(["squeezes his people", "good"]);
-  if (r.fled) tags.push(["lord fled", ""]);
-  const effect = sel === "wagon" ? `+~${fmt(Math.min(300, 40 + Math.round(C.HOLDINGS[id].levy * 0.012)))} gold` : sel === "haunt" ? `They lose ~${fmt(Math.round(r.levy * 0.05))} men${r.haunt ? `; haunted ${r.haunt} of 3` : ""}` : sel === "terror" ? `They lose ~${fmt(Math.round(C.HOLDINGS[id].levy * 0.08))} men and rents` : "";
-  return `<button class="btn hollow" data-a="nightset" data-d="${sel}" data-t="${id}"><b>${esc(HNm(id))}</b>
-    <span>${esc(BL.lordName(s, id))}. ${H ? `House ${esc(C.HOUSES[h].name)}, ${bwd(s, "h:" + h)}. ` : ""}~${fmt(Math.round(r.levy))} men. ${effect ? `${esc(effect)}. ` : ""}Trail about +${tr}.</span>
-    ${tags.length ? `<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${tags.map(([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`).join("")}</span>` : ""}</button>`;
 }
 function leadNote(s) {
   if (BL.comeWays && !BL.minor(s) && noMen(s)) return comeCard(s);   // v9.1.0
