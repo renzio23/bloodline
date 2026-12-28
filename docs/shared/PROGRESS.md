@@ -61,11 +61,11 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - D21 names: built
 
 **M3 Still owed**
-- O1 lesson: not started
-- O2 signature: not started
-- O3 haunted castle: not started
-- O4 dying house: not started
-- O5 two checks: not started
+- O1 lesson: built (`lesson.js`)
+- O2 signature: built (`signed.js`)
+- O3 haunted castle: built (`haunt.js`)
+- O4 dying house: built (`lastname.js`; lesser houses only: a great house always finds a cousin, so its name never dies)
+- O5 two checks: built. Talking a high lord down was hard, not hidden (half of what holds him up is enough now); a third opening trouble in every region (`openmore.js`), and the ones this phone has had come last
 
 **M4 Crown and dark**
 - K1 kings: not started
