@@ -38,27 +38,27 @@ States: not started, in progress, built (works, light checks pass), checked (aft
 - S10 nothing else changed: built (every power and action is still there; what has a price takes two taps)
 
 **M2 Let them see**
-- D1 old rules removed: not started
-- D2 knowledge people hold: not started
-- D3 three states: not started
-- D4 false cures: not started
-- D5 finding out and acting: not started
-- D6 lesser houses, help on the road: not started
-- D7 battle numbers: not started
-- D8 the dead don't break: not started
-- D9 death knights and gifts: not started
-- D10 army's name, arrival, famous servants: not started
-- D11 who walks away: not started
-- D12 the unveiling: not started
-- D13 the speech: not started
-- D14 veterans remember: not started
-- D15 telling people: not started
-- D16 four circles: not started
-- D17 judged by deeds: not started
-- D18 the realm's answer: not started
-- D19 people come to me: not started
-- D20 the law: not started
-- D21 names: not started
+- D1 old rules removed: built
+- D2 knowledge people hold: built (`learned.js`, `s.kw`)
+- D3 three states: built
+- D4 false cures: built (three cures)
+- D5 finding out and acting: built (one line before a battle, a house's page, four missions)
+- D6 lesser houses, help on the road: built
+- D7 battle numbers: built (`tools/deadsim.js`; every number within a few points of the brief)
+- D8 the dead don't break: built
+- D9 death knights and gifts: built (`gifts.js`)
+- D10 army's name, arrival, famous servants: built (`gifts.js`)
+- D11 who walks away: built (`seen.js`)
+- D12 the unveiling: built (`seen.js`; `B.openBook` waits for K6)
+- D13 the speech: built
+- D14 veterans remember: built
+- D15 telling people: built
+- D16 four circles: built
+- D17 judged by deeds: built
+- D18 the realm's answer: built (`answers.js`)
+- D19 people come to me: built
+- D20 the law: built
+- D21 names: built
 
 **M3 Still owed**
 - O1 lesson: not started

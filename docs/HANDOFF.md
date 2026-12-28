@@ -9,6 +9,23 @@
 - A question about the throne by High Lord: 15 of 59. By year 30: 41 of 96 (succession 29, empty throne 29, rising 14).
 - 120 years (20 lives): 15 kings, 3 before the Gloam; 43 keeps; nobody who hid ever came out by themselves; a save 642 KB at year 80, 813 KB at year 120.
 
+**The dead in a battle** (`tools/deadsim.js`, 3,000 of your foot against 4,500 unless it says): 8.3.0, 400 battles, against 9.0.0, 200 to 300 battles, unaware / warned / ready.
+
+| You bring | 8.3.0 | 9.0.0 |
+|---|---|---|
+| Nobody | 43% | 42% |
+| One veteran knight | 46 | 71 / 63 / 53 |
+| Three | 55 | 93 / 80 / 63 |
+| Ten | 71 | 100 / 95 / 75 |
+| One great beast | 83 | 97 / 84 / 66 |
+| Three great beasts | 96 | 100 / 100 / 87 |
+| 1,000 skeletons against 1,000 | 60 | 96 / 84 / 67 |
+| 300 v 450, one knight | 51 | 89 / 74 / 63 |
+| 10,000 v 15,000, one knight / ten | 43 / 62 | 63 / 55 / 49, and 95 / 82 / 64 |
+| The Gloam, ten knights / nobody | 51 / 43 | 54 / 42 |
+
+**Letting them see**, 60 old realms, on a day of your choosing: 8.3.0 lost 6.7% of your men if your infamy was under 30 and none if it was over, put the Church at -99 and started 110 wars that day. 9.0.0 loses nobody without a cause (unpaid, new, ill-used, devout), puts the Church at -39, starts no war that day, and has about one more war a realm over the next five years, each with a name and a reason.
+
 ## v8.3.0 • Whose realm it is (live 28 Dec 2026, `fc47903`, with 8.2.0 and 8.2.1 in it)
 **Whose** (`whose.js`): one answer each to who leads a region, who holds its capital, who a lord is sworn to, who commands in war; every page asks the same place. High Lord from your own keep, and friends there who swear when you ask them. **The lord above you** (`liege.js`, `s.ovl`) is a person on the Court page: what he's like is found out by going; what he asks, once a year at most; ways of not being his man. **Living houses** (`houses.js`, `s.hs`): five stories (a runaway match, two who can't share, a hostage who won't go home, a debt, a pie), one or two at a time, sometimes at your door; what a house remembers of you shows in its Past and its next ruler starts from it. **What holds him up** (`holds.js`, `s.hup`): on a high lord's own page; one plan at a time; "Turn him against his lord" on the page for winning somebody over; "Ask for a hand" under a house's people; the same four for you under Court, Lords. **The world notices, and what gold's for** (`noticed.js`, `s.ntc`; four new groups in What lasts).
 Changed rule: an heir's hand is given to somebody the house would want, not one year in five (`B.heirOffered`; `tests/claim.js` says the new rule).

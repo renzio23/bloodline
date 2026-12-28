@@ -15,8 +15,10 @@ const P = f => f ? ["she", "her", "her", "She"] : ["he", "him", "his", "He"], ge
 const NEED = { 1: 0, 2: 2, 3: 3, 4: 4, 5: 5 }, Z = s => s.opn || {}, parts = s => O[Z(s).r] || null, trouble = s => (parts(s) || { tr: {} }).tr[Z(s).tr] || null;
 
 /* ================= who's in it ================= */
+// v9.0.0 (O5): the troubles this phone has had in this region, oldest first (the interface keeps the list; the rules never do). The ones it hasn't come first
+B.openSeen = {}; const freshTr = (r, L) => { const S = (B.openSeen || {})[r] || [], last = t => S.lastIndexOf(t), m = Math.min(...L.map(last)); return L.filter(t => last(t) === m); };
 const _ng = B.newGame; B.newGame = function () {
-  const s = _ng.apply(this, arguments), r = s.start || "kess", R = O[r]; if (!R) return s; const sd = `${s.seed || 0}|${s.hero.name}|`, tr = pickH(Object.keys(R.tr), sd + "tr"), pk = pickH(Object.keys(R.ppl), sd + "ppl"), ok = pickH(Object.keys(R.lords), sd + "lord"), q = R.ppl[pk], id = B.start(s).patron, L = s.realm && s.realm.hold[id] && s.realm.hold[id].lord;
+  const s = _ng.apply(this, arguments), r = s.start || "kess", R = O[r]; if (!R) return s; const sd = `${s.seed || 0}|${s.hero.name}|`, tr = pickH(freshTr(r, Object.keys(R.tr)), sd + "tr"), pk = pickH(Object.keys(R.ppl), sd + "ppl"), ok = pickH(Object.keys(R.lords), sd + "lord"), q = R.ppl[pk], id = B.start(s).patron, L = s.realm && s.realm.hold[id] && s.realm.hold[id].lord;
   s.opn = { r, tr, p: { k: pk, n: q.n, sx: q.sx, a: q.a }, ov: L ? { k: ok, n: L.name, id, know: 0 } : null, by: 0, did: {}, t: {}, last: s.turn, nb: 0 }; return s;
 };
 const lordIs = s => { const o = Z(s).ov, r = o && s.realm && s.realm.hold[o.id]; return r && r.lord && r.lord.name === o.n ? r.lord : null; }, atWar = (s, h) => !!(C.HOUSES[h] && s.realm && s.realm.houses[h] && s.realm.houses[h].war);
