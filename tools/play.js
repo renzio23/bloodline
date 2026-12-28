@@ -147,10 +147,12 @@ function botRecruit(s, keepMult) {
 // GREED=1 keeps every coin, GREED=0 gives it all back, unset does a bit of each
 function botNight(s, smart) {
   const N = process.env.NIGHT; if (N === "never") return; const old = !BL.nightLights; if (old) { if (!BL.nightOpen || !BL.nightOpen(s)) return; const D = BL.nightDeeds(s).filter(d => d.ok); if (!D.length || smart && N !== "always" && (s.night.trail > 45 || s.night.fatigue >= 2 || Math.random() < 0.4)) return; const d = smart ? D.find(x => x.id === (s.night.last === "bandits" ? "official" : "bandits")) || D[0] : pickR(D), T = BL.nightTargets(s, d.id); if (d.target && !T.length) return; BL.setNight(s, d.id, d.target ? pickR(T) : null); return; }
+  if (BL.maskCan && BL.maskCan(s) && !s.pending && Math.random() < 0.3) { BL.maskMake(s); return; }
+  if (BL.nightNotes && !s.pending && s.flow === "act") { if (BL.nightNotes(s) && Math.random() < 0.5) { BL._.openEvent(s, "wd_tree"); return; } if (BL.maskGot(s).length > 1 && Math.random() < 0.4 && !process.env.NOFIX) { BL._.openEvent(s, "wd_leads"); return; } if (BL.maskErrand(s) && Math.random() < 0.06) { BL._.openEvent(s, "wd_errand"); return; } }
   for (let n = 0; n < (N === "always" ? 4 : 2) && !s.pending && !s.dead && s.flow === "act" && !BL.minor(s); n++) {
     const W = BL.comeWays(s).map(w => w.k), hurt = s.hero.hp < BL.maxHp(s) * 0.55 || (s.hero.wounds || 0) >= 2; BL.comeSet(s, ["all", "order", "one"].find(k => W.includes(k)) || "none");
     const L = BL.nightLights(s).map(l => ({ l, p: BL.nightPage(s, l.id) })).filter(x => x.p && !x.p.why && (N === "always" || !x.p.cost) && (!smart || !hurt && !x.p.dead && (!x.p.danger || /couldn't stop/.test(x.p.danger) || x.l.k === "lair" && s.hero.sword > 900 || x.l.k === "reeve" && BL.quietOdds(s, x.l) > 0.5 || Math.random() < 0.15))); if (!L.length) return;
-    const b = smart ? L.sort((a, b) => (b.l.g || 0) - (a.l.g || 0))[0] : pickR(L); if (BL.nightRide(s, b.l.id, { as: b.p.mask && Math.random() < 0.7 ? "mask" : "me", ...(b.p.quick && Math.random() < 0.8 ? { quick: 1 } : {}) })) return; if (s.pending) resolvePending(s, smart); }
+    const b = smart ? L.sort((a, b) => (b.l.g || 0) - (a.l.g || 0))[0] : pickR(L); if (BL.nightRide(s, b.l.id, { as: b.p.mask && Math.random() < 0.7 ? BL.doubles && BL.doubles(s).length && !BL.doubleWhy(s, b.l) && Math.random() < 0.3 ? "double" : "mask" : "me", ...(b.p.quick && Math.random() < 0.8 ? { quick: 1 } : {}) })) return; if (s.pending) resolvePending(s, smart); }
 }
 function botCourt(s, smart) {
   const K = s.court; if (!K || s.title < 4) return;

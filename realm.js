@@ -171,7 +171,7 @@ BL.realmSeason = function (s) {
   if (s.deferRaise && s.origin) { const n = s.deferRaise; s.deferRaise = 0; push(s, X.raisePending(s, { bodies: n, champions: [], where: "dungeon", witnesses: 0 })); }
   if (s.siege) siegeSupply(s);
   // the night: trail cools when you stay in
-  const N = s.night; if (N && N.unlocked) { if (!N.rode) { N.trail = Math.max(0, N.trail - 4); N.legend = Math.max(0, N.legend - 0.6); } N.rode = 0; if (N.trail >= 100) s.queue.unshift("unmasked"); }
+  const N = s.night; if (N && N.unlocked) { if (!N.rode) { N.trail = Math.max(0, N.trail - 4); N.legend = Math.max(0, N.legend - 0.6); } N.rode = 0; }
 };
 
 /* ================= troubles in your lands ================= */
@@ -366,7 +366,7 @@ BL.extActions = function (s, add) {
     add("war", "March to war", !BL.men(s) ? "Ride up to somebody's gate. Nobody will be with you." : `Take a holding by force. Your men${BL.sworn(s).length || BL.direct(s).length > 1 ? " and your banners" : BL.direct(s).length ? " and "+hm(BL.direct(s)[0])+"’s levies" : " in exile"}.`, BL.warTargets(s).length > 0, "No targets within reach.", BL.men(s) ? {} : { alone: 1 });
     add("scheme", "Request an audience", "A private word with another house's lord: an offer, gold or a threat. Win him, and he's your friend: men when you ask, and his oath when he can give it.", BL.schemeTargets(s).length > 0, s.title >= 5 && !BL.schemeTargets(s).length ? "No other house's lord is close enough to talk to. Your own lords are under Court." : "No lords within reach.");
   }
-  if (s.suspicion >= 8 || (s.night && s.night.trail >= 8)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");
+  if (s.suspicion >= 8 || (BL.maskGot && BL.maskGot(s).length)) add("cover", "Cover your tracks", "Rumours, bribes or an alibi. More than resting can do, at a cost.");
 };
 BL.schemeTargets = s => BL.warTargets(s).filter(id => s.realm.hold[id].lord && !HD(id).seat);
 // v1.8.33 (Renzio): why a lord can't be approached, so an audience never opens empty
@@ -670,8 +670,8 @@ ACT.cover = function (s, o) {
   } else {
     const cost = 30; s.gold = Math.max(0, s.gold - cost);
     const d = ri(s, 12, 16); s.suspicion = clamp(s.suspicion - d, 0, 100);
-    if (N) { N.trail = Math.max(0, N.trail - 25); N.alibi = 1; }
-    say(s, `You were seen everywhere a decent ${s.title >= 4 ? "lord" : "soul"} should be: chapel, market, a wedding feast. -${d} suspicion${N && N.unlocked ? ", -25 trail, and an iron alibi tonight" : ""}. -${cost} gold.`);
+    if (N) { N.trail = Math.max(0, N.trail - 25); N.alibi = 1; if (BL.maskDrop) BL.maskDrop(s, 2); }
+    say(s, `You were seen everywhere a decent ${s.title >= 4 ? "lord" : "soul"} should be: chapel, market, a wedding feast. -${d} suspicion${N && N.unlocked ? ". Nobody's so sure about the man in the mask, either" : ""}. -${cost} gold.`);
   }
 };
 BL.coverInfo = function (s) {
@@ -679,7 +679,7 @@ BL.coverInfo = function (s) {
   return {
     rumours: { cost: Math.round(15 + s.suspicion / 2), odds: Math.round(clamp(0.35 + st.cunning * 0.03, 0, 1) * 100), gain: "-18 to -24 suspicion", risk: "If it fails, you're the rumour: more suspicion, sometimes infamy." },
     bribe: { cost: Math.max(25, Math.round(s.suspicion * 5)), odds: 100, gain: "-20 to -25 suspicion", risk: "One in seven talks later, and it comes back." },
-    alibi: { cost: 30, odds: 100, gain: "-12 to -16 suspicion, -25 trail", risk: "No risk. The rider's trail loses 25, and tonight's night deed gets an iron alibi.", ok: s.renown >= 10 || st.presence >= 10, why: "Needs 10 renown or 10 Presence: nobody notices a nobody." }
+    alibi: { cost: 30, odds: 100, gain: "-12 to -16 suspicion, and whatever they had on the Warden of the Night", risk: "No risk.", ok: s.renown >= 10 || st.presence >= 10, why: "Needs 10 renown or 10 Presence: nobody notices a nobody." }
   };
 };
 
@@ -1122,12 +1122,9 @@ BL.legendTier = n => { let t = C.LEGEND_TIERS[0]; for (const x of C.LEGEND_TIERS
 BL.trailTier = n => { let t = C.TRAIL_TIERS[0]; for (const x of C.TRAIL_TIERS) if (n >= x.at) t = x; return t.name; };
 BL.creedName = c => c >= 30 ? "protector of the poor" : c <= -30 ? "terror in the dark" : "neither saint nor demon yet";
 BL.creedLine = c => c >= 30 ? "The March calls the rider a protector of the poor." : c <= -30 ? "The March calls the rider a terror in the dark." : "The March doesn't yet know what to make of the rider.";
-BL.maskDone = function (s, name) {
+BL.maskDone = function (s) {   // v9.1.0: he's got one name (warden.js)
   if (!s.pending || s.pending.type !== "mask") return;
-  const N = s.night; N.unlocked = 1; N.name = (name || C.MASK_NAMES[0]).replace(/^\s+|\s+$/g, "").slice(0, 28);
-  if (!/^the /i.test(N.name) && N.name.split(" ").length > 1 && /^(grey|night|black|hooded|pale|lantern|widow)/i.test(N.name)) N.name = "the " + N.name;
-  sys(s, `[SYSTEM] A second life: ${N.name}.`); chron(s, `First rode out at night as ${N.name}.`, true);
-  pop(s); settle(s);
+  BL.wearMask(s); pop(s); settle(s);
 };
 X.H.mask = s => push(s, { type: "mask" });
 X.H.realm = BL;
