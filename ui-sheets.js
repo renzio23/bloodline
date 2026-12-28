@@ -390,6 +390,7 @@ function renderSheet(name) {
   else if (name === "lists") h = sheetLists(s);
   else if (name === "hearth") h = sheetHearth(s);
   else if (name === "chest") h = sheetChest(s);
+  else if (name === "shelf") h = sheetShelf(s);   // v9.1.0
   else if (name === "life") h = sheetLife(s);
   else if (name === "lasting") h = sheetLasting(s);
   else if (name === "table") h = sheetTable(s);

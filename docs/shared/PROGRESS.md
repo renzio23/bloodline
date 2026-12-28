@@ -69,11 +69,11 @@ States: not started, in progress, built (works, light checks pass), checked (see
 - P10 the King's errand: built
 - P11 after me: built
 **M4 Castles and keeping**
-- C1 nobody's castle: not started
-- C2 rescue it from myself: not started
-- H1 the shelves: not started
-- H2 the sealed chest: not started
-- H3 lost and found: not started
+- C1 nobody's castle: built
+- C2 rescue it from myself: built
+- H1 the shelves: built
+- H2 the sealed chest: built
+- H3 lost and found: built
 **M5 Finish**
 - full gate: not started
 - figures: not started

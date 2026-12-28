@@ -1387,6 +1387,11 @@ function handle(a, d, el) {
 
     case "maskdone": BL.maskDone(s); SFX.spell(); changed(); return;
     case "nightdoor": { const k = d.k; if (k === "mask") BL.maskMake(s); else if (!s.pending) BL._.openEvent(s, { tree: "wd_tree", leads: "wd_leads", errand: "wd_errand", castle: "nc_mine" }[k]); if (s.pending) { V.sheet = null; V.lightId = null; } changed(); return; }
+    case "shelfat": V.shelfAt = +d.i; rerender(true); return;   // v9.1.0: the shelves (shelves.js)
+    case "shelfpg": V.shelfPg = +d.v; V.shelfAt = 0; rerender(); return;
+    case "sealon": V.sealOn = 1; rerender(); return;
+    case "sealno": V.sealOn = 0; rerender(); return;
+    case "sealgo": case "sealopen": if (s.pending) return; BL._.openEvent(s, d.a === "sealopen" ? "sl_open" : "sl_seal:" + d.n); V.sealOn = 0; if (s.pending) V.sheet = null; changed(); return;
     case "nightopen": V.lightId = null; V.sheet = "night"; rerender(); return;   // v9.1.0: the realm at night (nightmap.js, ui-night.js)
     case "light": V.lightId = V.lightId === +d.id ? null : +d.id; rerender(); return;
     case "nightas": BL.nightDress(s, d.v); rerender(true); return;
