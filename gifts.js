@@ -9,7 +9,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chron, say, cap, fmt } = X;
-const men = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0), open = s => !!(s.crown && s.crown.revealed), first = n => B.given(n), hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }, storm = b => !!(b.war && b.war.kind === "storm"), P = n => /^(Dame|Lady|Queen) /.test(n) ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" };
+const men = side => side.units.reduce((a, u) => a + (u.hero ? 0 : u.men), 0), open = s => !!(s.crown && s.crown.revealed), first = n => B.given(n), hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }, storm = b => !!(b.war && b.war.kind === "storm"), P = n => B.deadSex({ name: n }) === "f" ? { he: "she", him: "her", his: "her" } : { he: "he", him: "him", his: "his" };
 
 /* ================= 1. gifts ================= */
 // n: its name. d: what it does, said once. w: why it's theirs. say: what's seen. b: extra on what a knight breaks (foot, bows, horse)

@@ -176,14 +176,16 @@ function crusadeSeason(s) {
   if (!isOpen(s) || !s.realm || s.pending) return; const U = RU(s), R = s.realm;
   if (U.crusadeT == null) U.crusadeT = s.turn;   // the clock starts at the reveal (or the first season this runs)
   if (U.crusade || s.turn - U.crusadeT < 8 || (U.crusadeBroken && s.turn < U.crusadeBroken) || !chance(s, 0.04 * (BL.hier && ["scholar", "peace"].includes(BL.hier(s).k) ? 0.4 : 1))) return;   // v5.4.0: a scholar or a peacemaker is slower to call one
-  const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30 && !BL.bound(s, h)); if (!join.length) return;
+  // v9.0.0: not while the Church is praying for you, and nobody breaks a truce for it (the independent review)
+  const said = s.kn && s.kn.an && s.kn.an.ch, op = BL.churchOp ? BL.churchOp(s) : -50; if (said === "with" || op > (said === "against" ? -10 : -25)) return;
+  const join = Object.keys(C.HOUSES).filter(h => R.houses[h] && BL.houseHoldings(s, h).length && R.houses[h].op < 30 && !BL.bound(s, h) && (R.houses[h].war || !(R.houses[h].truce > s.turn))); if (!join.length) return;
   const seat = (BL.seatOf && BL.seatOf(s)) || BL.mineAll(s)[0]; if (!seat || R.threats.some(t => t.id === seat)) return;
   U.crusadeT = s.turn; for (const h of join) if (!R.houses[h].war) { BL.blame(s, h, "church"); R.houses[h].war = 1; R.houses[h].weary = 0; }
-  const lead = join.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0], men = Math.round(join.reduce((a, h) => a + BL.houseStrength(s, h), 0) * 0.22);
-  R.threats.push({ id: seat, house: lead, men, left: BL.holdout(s, seat), warned: 0, fresh: 1, crusade: 1 }); U.crusade = { at: s.turn, seat, houses: join };
-  chron(s, `The Hierarch preached a crusade against you. ${join.map(h => `House ${HN(h)}`).join(", ")} took the sun.`, true);
+  const lead = join.sort((a, b) => BL.houseStrength(s, b) - BL.houseStrength(s, a))[0], lp = BL.houseHeadP && BL.houseHeadP(s, lead), hier = BL.hierarch ? BL.hierarch(s) : "The Hierarch", men = Math.round(join.reduce((a, h) => a + BL.houseStrength(s, h), 0) * 0.22);
+  R.threats.push({ id: seat, house: lead, men, left: BL.holdout(s, seat), warned: 0, fresh: 1, crusade: 1 }); U.crusade = { at: s.turn, seat, houses: join, who: lp ? lp.name : "", by: hier };
+  chron(s, `${hier} preached a crusade against you${lp ? `, and ${lp.name} was the first to kneel for it` : ""}. ${join.map(h => `House ${HN(h)}`).join(", ")} took the sun.`, true);
   if (BL.news) BL.news(s, `Crusade! ${join.length} great house${join.length === 1 ? "" : "s"} march on ${hm(seat)}.`);
-  say(s, `From the steps of the cathedral in Kingsreach the Hierarch names you an abomination and calls the faithful to war. ${join.map(h => `House ${HN(h)}`).join(", ")} answer${join.length === 1 ? "s" : ""}. ${fmt(men)} men march on ${hm(seat)} under the sun.`);
+  say(s, `${hier} says it from the steps of the cathedral, in the rain, without a hat. The dead are in God's keeping, and you've been in and helped yourself. ${lp ? `${lp.name} is the first to kneel${join.length > 1 ? ", and then you can hear all the others getting down" : ""}.` : ""} ${join.map(h => `House ${HN(h)}`).join(", ")} answer${join.length === 1 ? "s" : ""}. ${fmt(men)} men march on ${hm(seat)} under the sun.`);
   s.queue.unshift("besieged:" + seat);
 }
 function deadGarLost(s) { const R = s.realm; for (const id in R.hold) { const r = R.hold[id]; if (r.dg && r.liege !== "you") { { const tx = `The ${r.dg} dead on the walls of ${hm(id)} fell with it.`; say(s, tx); BL.yearNote(s, "dead", tx); }; r.dg = 0; } } }

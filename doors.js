@@ -30,7 +30,7 @@ const gone = s => { const z = s.dark.sent; return z && z.turn === s.turn ? Objec
 B.doorHands = function (s) {
   const out = [], off = gone(s), K = s.court && s.court.wall || []; for (const w of K) if (B.postOf(s, w) !== "away" && !(w.hurt > s.turn) && !off.includes("w:" + w.id)) out.push({ k: "w:" + w.id, n: w.name.split(",")[0], sex: w.sex, up: 0.35 + 0.1 * Math.min(5, w.sword || 0), w });
   const P = out.sort((a, b) => b.up - a.up).slice(0, 2); if (!s.origin) return P; const H = s.hollow, D = (H.dkNames || []).map((n, i) => ({ k: "d:" + n, n, sex: DK_SEX(n), up: 0.7 + 0.12 * Math.min(5, B.ubRank ? B.ubRank((H.dkXp || [])[i] || 0) : 0), dead: 1 })).filter(x => !off.includes(x.k)).sort((a, b) => b.up - a.up).slice(0, 2); return P.concat(D); };
-const DK_SEX = n => /^(Dame|Lady|Queen|Princess) /.test(n) ? "f" : "m";
+const DK_SEX = n => B.deadSex({ name: n });
 function lordLost(s, id) { const L = hold(s, id).lord; if (!L || L.head) return ""; const f = L.sex === "f"; if (!chance(s, C.DOORS.lord)) return ` ${first(L.name)} got out, with ${pro(f).his} household, and what they could carry.`; if (L.born != null) L.die = Math.min(L.die == null ? 999 : L.die, s.year - L.born); return ` ${first(L.name)} was brought out on a door. Nobody who's seen ${pro(f).him} thinks that ${pro(f).he} has long.`; }
 // one door, without you. Says what happened, and it's happened
 B.doorStand = function (s, id, by, n) {
