@@ -15,9 +15,9 @@ const penny = s => Z0(s).m != null && s.turn - Z0(s).m < 12;
 
 /* ================= the five things ================= */
 C.READY = {
-  wall: { name: "New walls", pick: 1, gold: 500, food: 0, d: "A step better, for good.", t: id => `new walls at ${hm(id)}` },
-  grain: { name: "A full barn", pick: 1, gold: 0, food: 400, d: "The Gloam comes at it a quarter weaker.", t: id => `bread behind the walls of ${hm(id)}` },
-  fires: { name: "The old fires", gold: 300, food: 0, d: "Help comes a season sooner. It strikes a sixth less often.", t: () => "the old fires, on nine hills" },
+  wall: { name: "New walls", pick: 1, gold: 500, food: 0, d: "Better, for good.", t: id => `new walls at ${hm(id)}` },
+  grain: { name: "A full barn", pick: 1, gold: 0, food: 400, d: "The Gloam's a quarter weaker there.", t: id => `bread behind the walls of ${hm(id)}` },
+  fires: { name: "The old fires", gold: 300, food: 0, d: "Help comes a season sooner. It strikes less often.", t: () => "the old fires, on nine hills" },
   peace: { name: "The King's peace", gold: 0, food: 0, d: "Three years. Each great house −4. Break it yourself: renown −15.", t: () => "a peace between the great houses" },
   penny: { name: "A penny for the north", gold: 0, food: 0, d: "Three years. Lords fight a tenth harder. Each great house −4.", t: () => "a penny for the north" } };
 const KEYS = Object.keys(C.READY);

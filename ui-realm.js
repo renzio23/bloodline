@@ -10,7 +10,7 @@ function throneNext(s) {
   return `${s.title >= 5 ? `Take Kingsreach, or win ${["no", "one", "two", "three", "four", "five", "six"][need] || need} great houses (now ${n})${wait && n >= need ? `: they'll ask you again in ${wait}.` : " and they'll offer it to you."}` : "A High Lord could take it."}${who}`;
 }
 function throneCard(s) {
-  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" data-lead="1" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. ${(() => { const n = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).length; return n ? `${n} great house${n === 1 ? " still holds" : "s still hold"} out. Win ${n === 1 ? "it" : "them"} by war, or summon ${n === 1 ? "it" : "them"} to kneel from ${n === 1 ? "its" : "each"} house's page.` : "Every great house is sworn to you, and counting your mistakes."; })()}</p>${readyRow(s)}${lentRow(s)}${BL.wordRow ? BL.wordRow(s) : ""}</div>` : "";
+  const K = s.crown; if (!K || s.title >= 6) return s.title >= 6 ? `<div class="card" data-lead="1" style="border-color:#6d5a2a"><h2>The throne</h2><p class="small muted" style="margin:0">You sit it. ${(() => { const n = Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && BL.houseHoldings(s, h).length).length; return n ? `${n} great house${n === 1 ? " still holds" : "s still hold"} out. Win ${n === 1 ? "it" : "them"} by war, or summon ${n === 1 ? "it" : "them"} from ${n === 1 ? "its" : "their"} page.` : "Every great house is sworn to you, and counting your mistakes."; })()}</p>${readyRow(s)}${lentRow(s)}${BL.wordRow ? BL.wordRow(s) : ""}</div>` : "";
   let t;
   if (K.succ) t = `War of succession. Claimants: ${Object.keys(K.succ.claims).map(c => `<b>${esc(K.succ.claims[c].name)}</b>${K.backing === c ? " (your side)" : ""}`).join(", ")}. About ${K.succ.left} season${K.succ.left === 1 ? "" : "s"} before it's decided.${K.backing === "you" ? ` ${BL.heldThrone(s) ? "You hold Kingsreach. To win now: " : "To win: hold Kingsreach with "}at least two great houses on your side (now ${BL.acclaimers(s).length}).` : ""}`;
   else if (K.vacant) t = `The throne stands empty. ${throneNext(s)}`;
@@ -27,7 +27,7 @@ function temperRow(s) {
 function buildsRow(s) {
   const N = BL.kingBuilds(s), n = N && BL.readyNext(s), w = BL.kingTellWhy(s), q = pro => esc(pro.charAt(0).toUpperCase() + pro.slice(1));
   if (N) return `<p class="small" style="margin:8px 0 0">${/^Queen/.test(s.crown.king.name) ? "She" : "He"} believes you about the north. Next spring: ${esc(n ? C.READY[n.k].t(n.id) : "nothing left to do")}.</p>`;
-  return w && !/^Not again/.test(w) ? "" : `<button class="btn" data-a="tellking" style="margin-top:8px" ${w ? "disabled" : ""}><b>Tell ${/^Queen/.test(s.crown.king.name) ? "her" : "him"} about the north</b><span>${w ? esc(w) : `${chW(BL.kingTellOdds(s) * 100)}. Then ${/^Queen/.test(s.crown.king.name) ? "she" : "he"} builds for it every spring.`}</span></button>`;
+  return w && !/^Not again/.test(w) ? "" : `<button class="btn" data-a="tellking" style="margin-top:8px" ${w ? "disabled" : ""}><b>Tell ${/^Queen/.test(s.crown.king.name) ? "her" : "him"} about the north</b><span>${w ? esc(w) : `${chW(BL.kingTellOdds(s) * 100)}. If so ${/^Queen/.test(s.crown.king.name) ? "she" : "he"} builds for it every spring.`}</span></button>`;
 }
 // v9.0.0: what only a crowned head can do. One order a season
 function readyRow(s) { return !BL.nthOpen || !s.dark || s.title < 6 ? "" : `<button class="btn" data-a="sheet" data-s="ready" style="margin-top:8px"><b>Make the realm ready</b><span>The north is ${esc(BL.readyWord(s))}</span></button>`; }
@@ -35,7 +35,7 @@ function sheetReady(s) {
   const r = BL.readyAt(s), q = s.hero.sex === "f" ? "Queen" : "King", back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`, got = [r.walls.length ? `New walls: ${r.walls.map(HNm).join(", ")}` : "", r.grain.length ? `Bread: ${r.grain.map(HNm).join(", ")}` : "", r.fires ? "The old fires are lit" : "", r.peace ? `The peace holds until ${BL.dateAt(s, s.rdy.p.u)}` : "", r.penny ? `The penny is paid until ${BL.dateAt(s, s.rdy.m + 12)}` : ""].filter(Boolean), cw = BL.candleWhy(s);
   return `<h2>Make the realm ready</h2><p class="small muted" style="margin:0 0 8px">One a season.</p>${got.length ? `<p class="small" style="margin:0 0 8px">${got.map(esc).join(". ")}.</p>` : ""}
     ${Object.keys(C.READY).map(k => { const J = C.READY[k], c = BL.readyCost(s, k), K = J.pick ? BL.readyKeeps(s, k) : [], w = BL.readyGoWhy(s, k), on = V.rdy === k && J.pick && !w, price = c.gold ? `${fmt(c.gold)} gold` : c.food ? `${fmt(c.food)} food` : "", nm = esc(J.name.replace("King", q));
-      return `<button class="btn${on ? " primary" : ""}" data-a="${J.pick ? "rdypick" : "rdygo"}" data-k="${k}" ${w ? "disabled" : ""}><b>${nm}${price ? ` · ${price}` : ""}</b><span>${esc(w || J.d)}</span></button>${on ? `<div class="row" style="margin-bottom:6px">${K.slice(0, 6).map(id => `<button class="btn center" data-a="rdygo" data-k="${k}" data-id="${id}"><b>${esc(HNm(id))}</b></button>`).join("")}</div>` : ""}`; }).join("")}
+      return `<button class="btn${on ? " primary" : ""}" data-a="${J.pick ? "rdypick" : "rdygo"}" data-k="${k}" ${w ? "disabled" : ""}><b>${nm}${price ? ` · ${price}` : ""}</b>${w || !V.rdy || on ? `<span>${esc(w || J.d)}</span>` : ""}</button>${on ? `<div class="row" style="margin-bottom:6px">${K.slice(0, 6).map(id => `<button class="btn center" data-a="rdygo" data-k="${k}" data-id="${id}"><b>${esc(HNm(id))}</b></button>`).join("")}</div>` : ""}`; }).join("")}
     ${s.origin ? `<button class="btn" data-a="candle" ${cw ? "disabled" : ""}><b>Call off the Grey Candle</b><span>${esc(cw || "No witchfinder for five years. The Church −20.")}</span></button>` : ""}${back}`;
 }
 // v8.0.0: an old king who'd say your name (underroad.js)
@@ -55,7 +55,7 @@ function sheetLent(s) {
 // v5.4.0: the other road: standing with this King, and the offices nobody can take by force
 function kfRow(s) {
   if (!BL.kfOn || !BL.kfOn(s)) return ""; const p = BL.protector(s), n = BL.kfN(s), q = /^Queen /.test(s.crown.king.name) ? "Queen" : "King", held = Object.keys(C.KF_POSTS).filter(k => BL.kfHas(s, k));
-  return `<button class="btn" data-a="sheet" data-s="kf" style="margin-top:8px"><b>${p ? "Lord Protector" : `Your standing with the ${q}: ${n}`}</b><span>${p ? `You hold the realm for ${esc(p.king)}` : held.length ? held.map(k => esc(C.KF_POSTS[k].name.replace("King", q))).join(", ") : "What it's made of, and what it opens"}</span></button>`;
+  return `<button class="btn" data-a="sheet" data-s="kf" style="margin-top:8px"><b>${p ? "Lord Protector" : `Your standing with the ${q}: ${n}`}</b><span>${p ? `You hold the realm for ${esc(p.king)}` : held.length ? held.map(k => esc(C.KF_POSTS[k].name.replace("King", q))).join(", ") : "What it's made of"}</span></button>`;
 }
 function sheetKf(s) {
   const back = `<button class="btn center" data-a="close" style="margin-top:12px"><b>Back</b></button>`; if (!BL.kfOn(s)) return `<h2>The King's friend</h2><p class="small muted">There's nobody on the throne to be a friend to.</p>${back}`;
@@ -69,7 +69,7 @@ function sheetKf(s) {
 function keyeRow(s) {
   if (!BL.keyeOn || !BL.keyeOn(s) || !s.keye) return "";
   const K = s.keye, T = C.KEYE_TIERS[BL.keyeTier(s)], col = ["#7a9a6a", "#c9a64a", "#d08a3a", "#c0563f", "#9a2f2f"][BL.keyeTier(s)];
-  return `<button class="btn" data-a="sheet" data-s="keye" style="margin-top:8px"><b>The King's eye: ${T.name}</b><span>${Math.round(K.v)} of 100. Why, and how to ease it</span></button>${bar(K.v, 100, col)}${kfRow(s)}`;
+  return `<button class="btn" data-a="sheet" data-s="keye" style="margin-top:8px"><b>The King's eye: ${T.name}</b><span>${Math.round(K.v)} of 100</span></button>${bar(K.v, 100, col)}${kfRow(s)}`;
 }
 const herPage = (s, t) => BL.crownWord(s, t);   // v5.4.0: a Queen is a she
 const sheetKeye = s => herPage(s, keyePage(s));

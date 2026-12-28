@@ -19,10 +19,10 @@ function tabCourt(s) {
   const B = { council: "", lords: "", family: "", shadows: "", wall: "", crown: "", circle: "" };
   if (s.title >= 4) {
     const L = s.title >= 6 ? null : R.liege;
-    if (L || s.title < 6) B.crown += `<div class="card"${L ? "" : ' data-empty="1"'}><h2>Fealty${L ? "" : " <span class=\"pill\">sworn to no one</span>"}</h2><p class="small muted" style="margin:0">${L ? `Sworn to House ${esc(C.HOUSES[L].name)}. They expect men when they go to war. Attacking their lords breaks the oath.` : "Nobody protects you, and nobody calls on you."}</p>${L ? `<button class="btn" data-a="renounce"><b>Renounce your oath</b><span>House ${esc(C.HOUSES[L].name)} will take it badly.</span></button>` : ""}</div>`;
+    if (L || s.title < 6) B.crown += `<div class="card" data-empty="1"><h2>Fealty <span class="pill">${L ? `House ${esc(C.HOUSES[L].name)}` : "sworn to no one"}</span></h2><p class="small muted" style="margin:0">${L ? `They expect men when they go to war. Attacking their lords breaks the oath.` : "Nobody protects you, and nobody calls on you."}</p>${L ? `<button class="btn" data-a="renounce"><b>Renounce your oath</b><span>House ${esc(C.HOUSES[L].name)} will take it badly.</span></button>` : ""}</div>`;
     B.lords += lordsCard(s); B.council += councilCard(s); B.family += BL.kids(s).length ? familyCard(s) + marriageCard(s) : marriageCard(s) + familyCard(s); B.shadows += heldCard(s) + agentsCard(s) + ledgerCard(s) + prisonersCard(s) + witchCard(s); B.wall += wallCard(s);
     const audience=BL.sealChoices(s).find(o=>/^(swing:|table:)/.test(o.key));
-    if(audience)B.crown=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Court" data-subject="${esc(audience.group)}">${waxOf(s)}<b>${esc(audience.group)}</b></button>`+B.crown;
+    if(audience)B.crown=`<button class="btn writ" data-a="sheet" data-s="seal" data-shelf="Court" data-subject="${esc(audience.group)}">${waxOf(s)}<b>${esc(audience.group.replace(/ wants the seat beside you held by House .*/, " wants a seat"))}</b></button>`+B.crown;
     B.crown = throneCard(s) + wardensCard(s) + B.crown + lawsCard(s);
     const sw = BL.sworn(s);
     B.lords += `<div class="card"><h2>Sworn lords <span class="pill">${sw.length}</span></h2>${sw.length ? (() => { const L = sw.slice().sort((a, b) => R.hold[b].levy - R.hold[a].levy), worry = L.filter(id => R.hold[id].lord.op < 40), top = L.filter((id, i) => i < 4 || worry.indexOf(id) >= 0 && worry.indexOf(id) < 6), more = L.filter(id => !top.includes(id));

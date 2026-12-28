@@ -60,7 +60,7 @@ function sheetKnows(s) {
   const ppl = L.slice().sort((a, b) => b.read.ok - a.read.ok || (b.p.bond || 0) - (a.p.bond || 0)), rows = ppl.map(x => btn(x.ref, `Tell ${x.p.name}`, `${cap1(x.post)}. ${x.read.t}`, !x.read.ok));
   const g = BL.canTellGuard(s) && BL.guardRead(s);
   return `<h2>Who knows</h2>${c.open ? `<p class="small muted">${esc(c.as.t)}. There's nobody left to tell.</p>` : ""}${told}
-  ${g ? btn("guard", "Tell the household guard", g.t, !g.ok) : ""}${BL.canTellArmy(s) ? btn("army", "Tell the whole army", "You stand up and say it. They talk on leave: suspicion +2 a year, or more.") : ""}
+  ${g ? btn("guard", "Tell the household guard", g.t, !g.ok) : ""}${BL.canTellArmy(s) ? btn("army", "Tell the whole army", "They talk on leave: suspicion +2 a year, or more.") : ""}
   ${rows.slice(0, 3).join("")}${rows.length > 3 ? fold("knows-more", `${rows.length - 3} more`, rows.slice(3).join(""), "row-fold") : ""}
   ${BL.canReveal(s) && s.title >= 1 ? btn("all", "Let everybody see", "Once, for the whole family. It can't be taken back.", 0, "hollow") : ""}${close}`;
 }
