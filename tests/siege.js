@@ -57,12 +57,12 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
     // a siege: their food unknown, spirit unknown, the stronghold's trait, terms with odds, a parley
     await ev(() => { const s = window.__BL_UI.S, BL = window.BL, id = "redford", h = s.realm.hold[id].liege; BL.declareWar(s, h); s.queue = [];
       s.siege = { target: id, gar: 220, food: BL.holdout(s, id), seasons: 0, levies: [], supply: "haul", burned: 0, night: 0 }; window.__BL_UI.render(); });
-    await tap('[data-a="tab"][data-t="home"]'); await page.locator(".card", { hasText: "Siege of" }).first().scrollIntoViewIfNeeded(); await shot("03-siege");
-    const sc = await page.locator(".card", { hasText: "Siege of" }).first().innerText();
+    await tap('[data-a="tab"][data-t="home"]'); await tap('.card.siege [data-a="sheet"][data-s="siege"]'); await shot("03-siege");   // v9.0.0: a page of its own
+    const sc = await page.locator(".sgp").innerText();
     if (!/unknown/.test(sc) || !/River crossing/.test(sc) || !/Generous terms/.test(sc)) errors.push(`${tag}: siege card missing unknown food, trait or terms (${sc.slice(0, 120)})`);
     // v1.8.29 (Renzio): the odds of storming and how long waiting takes, on the card and on the actions
-    if (!/Storm it/.test(sc) || !/Starved out in about/.test(sc) || !(await has('.card [data-odds]'))) errors.push(`${tag}: siege card has no storm odds or outlook (${sc.slice(0, 160)})`);
-    { const o = await ev(() => { const s = window.__BL_UI.S, O = window.BL.stormOdds(s), A = window.BL.siegeActions(s); return { win: O.win, st: (A.find(a => a.id === "siege_storm") || {}).desc, sv: (A.find(a => a.id === "siege_starve") || {}).desc, shown: +document.querySelector(".card [data-odds]").dataset.odds }; });
+    if (!/Storm it/.test(sc) || !/Starved out in about/.test(sc) || !(await has('.sgp [data-odds]'))) errors.push(`${tag}: siege card has no storm odds or outlook (${sc.slice(0, 160)})`);
+    { const o = await ev(() => { const s = window.__BL_UI.S, O = window.BL.stormOdds(s), A = window.BL.siegeActions(s); return { win: O.win, st: (A.find(a => a.id === "siege_storm") || {}).desc, sv: (A.find(a => a.id === "siege_starve") || {}).desc, shown: +document.querySelector(".sgp [data-odds]").dataset.odds }; });
       if (o.shown !== o.win || !o.st.includes(`about ${o.win}%`) || !/Starved out/.test(o.sv)) errors.push(`${tag}: storm/starve actions don't show the odds (${JSON.stringify(o)})`); }
     // v1.8.31 (Renzio): seize their source (you take its yield each season) or burn it (they starve faster, it earns half for years)
     { const r = await ev(() => { const s = window.__BL_UI.S, BL = window.BL, S2 = s.siege, A = BL.siegeActions(s), out = {};
@@ -76,10 +76,10 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
         Object.assign(s, JSON.parse(snap)); s.siege.src = "seized"; window.__BL_UI.render(); return out; });
       if (r.acts.length !== 2 || r.seized !== "seized" || !(r.gain > 0) || !r.faster || r.burned !== "burned" || !r.burnt || r.half !== 0.5 || r.after !== 0) errors.push(`${tag}: seize or burn their source is off (${JSON.stringify(r)})`);
       await page.locator(".card", { hasText: "Siege of" }).first().scrollIntoViewIfNeeded(); await shot("03b-seized");
-      if (!(await page.locator('.card [data-siegesrc="seized"]').count())) errors.push(`${tag}: the siege card doesn't say their source is yours`);
+      if (!(await page.locator('.sgp [data-siegesrc="seized"]').count())) errors.push(`${tag}: the siege card doesn't say their source is yours`);
       await ev(() => { window.__BL_UI.S.siege.src = null; window.__BL_UI.render(); }); }
     await page.locator('[data-a="siegemind"][data-p="1"]').first().click(); await page.waitForTimeout(200);
-    if ((await page.locator(".card", { hasText: "Siege of" }).first().innerText()).includes("unknown")) errors.push(`${tag}: parley didn't reveal their stores`);
+    if ((await page.locator(".sgp").innerText()).includes("unknown")) errors.push(`${tag}: parley didn't reveal their stores`);
     // wear them down, then their herald comes; accept, and keep your word
     await ev(() => { const s = window.__BL_UI.S; s.siege.mor = 15; s.queue = ["sg_terms"]; s.flow = "events"; window.BL.settle(s); window.__BL_UI.render(); });
     await page.waitForTimeout(200); await shot("04-herald");

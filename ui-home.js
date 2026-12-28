@@ -11,9 +11,8 @@ function tabHome(s) {
   // v2.7.0 (Renzio, UI redesign): "Needs you" first: one card per thing that wants you, each one line and one button
   const lands = homeAlerts(s);
   const wants = needsYou(s, lands), many = (wants.match(/class="card need/g) || []).length > 3;   // v7.0.0: with four things waiting, the room gives way a little and the chapter waits in the Chronicle
-  let h = homeView(s, many) + wants;
+  let h = homeView(s, many) + (s.siege ? siegeCard(s) : "") + wants;
   h += asksCard(s);
-  if (s.siege) h += siegeCard(s);
   const letters=BL.sealChoices(s),letter=letters[0],urgent=letter&&!/^(ruin|teach|road|wardship|colours|duty|table:|endow|release|store)/.test(letter.key);
   if(urgent)h+=sealLink(s);
   h+=guideCard(s);
@@ -429,16 +428,22 @@ function oddsRows(s) {
   const src = sk ? `<dt>Their source</dt><dd data-siegesrc="${esc(s.siege.src || "")}">${srcPill(sid)} ${s.siege.src === "seized" ? `<span class="small">yours while the siege lasts: +${fmt(TK.gold)} gold, +${fmt(TK.food)} food a season</span>` : s.siege.src === "burned" ? `<span class="small" style="color:var(--bad)">burned: they starve faster</span>` : `<span class="small muted">untouched: seize it or burn it (your army's season)</span>`}</dd>` : "";
   return `${src}<dt>Storm it</dt><dd>${stormPill(O)} <span class="small muted">your choices in the fight move it</span></dd><dt>Wait them out</dt><dd class="small" data-outlook="${W.starve.join("-")}">${esc(BL.outlookText(W))}</dd>`;
 }
+/* v9.0.0 (Renzio): a siege is a fight, so it has a page of its own with every order in view; Home says there's one, first of all, and opens it */
 function siegeCard(s) {
+  const S = s.siege, I = BL.siegeInfo ? BL.siegeInfo(s) : null, Rf = S.relief; return `<div class="card need siege${Rf ? " bad" : ""}"><div class="nrow"><div class="ntx"><b>Siege of ${esc(HNm(S.target))}</b><span>${Rf ? `${esc(BL.reliefWho(Rf))} ${Rf.with && Rf.with.length ? "are" : "is"} coming to break it` : `Season ${S.seasons + 1} · ${fmt(S.gar)} inside${I && I.tier !== "Unknown" ? ` · ${esc(I.tier.toLowerCase())}` : ""}`}</span></div><button class="go" data-a="sheet" data-s="siege">The siege</button></div></div>`;
+}
+function sheetSiege(s) {
   const S = s.siege, id = S.target, H = C.HOLDINGS[id], lev = S.levies.reduce((a, u) => a + u.men, 0), I = BL.siegeInfo ? BL.siegeInfo(s) : null, T = I && C.KEEP_TRAITS[I.trait];
   // v1.8.4 (Renzio): what you know of them, their spirit, the stronghold's trait, terms both ways, the Mind at a parley
   const tc = { Fresh: "var(--bad)", Hungry: "var(--gold)", Desperate: "var(--ok)", Unknown: "var(--dim)" };
   const terms = I ? `<label class="lab" style="margin-top:8px">Offer terms <span class="dim">(free, once a season · your name: ${esc(BL.termsName(s))})</span></label>${["generous", "hard", "yield"].map(k => `<button class="btn" data-a="terms" data-k="${k}" ${S.termT === s.turn ? "disabled" : ""}><b>${k === "generous" ? "Generous terms" : k === "hard" ? "Hard terms" : "Yield, no terms"} · ${chW(BL.termsOdds(s, k) * 100)}</b><span>${esc(S.termT === s.turn ? "You've sent heralds this season." : BL.termsText(s, k))}${k === "generous" && s.realm.hold[id].lord && BL.oathKnown(s, id) ? ` <b>${esc(BL.oathWord(s, id))}</b>` : ""}</span></button>`).join("")}` : "";
   const rk = BL.mindRank(s), mind = I && rk >= 0 ? `<div class="row" style="margin-top:6px"><button class="btn center hollow" data-a="siegemind" data-p="0" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 0) ? "disabled" : ""}><b>Parley: read the lord</b><span>${BL.mindCost(s, 0)} mana · their spirit</span></button>${rk >= 1 ? `<button class="btn center hollow" data-a="siegemind" data-p="1" ${S.mindT === s.turn || s.hero.mana < BL.mindCost(s, 1) ? "disabled" : ""}><b>Parley: his memories</b><span>${BL.mindCost(s, 1)} mana · stores, any hidden gate</span></button>` : ""}</div>` : "";
-  return `<div class="card alert"><h2>Siege of ${esc(HNm(id))} <span class="pill bad">Season ${S.seasons + 1}</span></h2>
+  const A = BL.actions(s).filter(a => /^siege_/.test(a.id)), at = ["siege_storm", "siege_starve", "siege_night", "siege_crypt"], row = A.slice().sort((a, b) => (at.indexOf(a.id) + 9) % 9 - (at.indexOf(b.id) + 9) % 9), short = a => a.id === "siege_storm" ? `${O1 ? `${O1.win}% · ` : ""}bloody, and fast` : a.id === "siege_starve" ? W1 ? `about ${W1.starve.length > 1 ? `${W1.starve[0]}-${W1.starve[1]}` : W1.starve[0]} season${W1.starve[W1.starve.length - 1] === 1 ? "" : "s"}` : "wait them out" : { siege_night: "12 mana · tonight", siege_seize: "theirs works for you", siege_burn: "they starve faster", siege_supply: S.supply === "haul" ? "saves food, loses men" : "saves men, eats food", siege_lift: "march home" }[a.id] || "", O1 = BL.stormOdds && BL.stormOdds(s), W1 = BL.siegeOutlook && BL.siegeOutlook(s);
+  return `<div class="fitf sgp"><div class="bhead"><h2>Siege of ${esc(HNm(id))}</h2><span class="bsub">Season ${S.seasons + 1}</span></div><div class="sgm" data-keepy="siege">
     ${S.relief ? siegeRelief(s) : ''}${siegeAdvice(s)}
     <dl class="kv"><dt>Defenders</dt><dd>${fmt(S.gar)} behind ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}${I && I.sick ? " · sickness inside" : ""}</dd><dt>Their food</dt><dd>${I ? esc(I.foodTxt) : `about ${Math.max(0, S.food)} seasons`}</dd>${I ? `<dt>Their spirit</dt><dd style="color:${tc[I.tier]}">${esc(I.tier)}</dd>` : ""}${T ? `<dt>The place</dt><dd><b>${esc(T.name)}</b> <span class="small muted">${esc(T.desc)}</span>${I.gate ? ` <span class="pill good">Hidden gate known</span>` : ""}</dd>` : ""}<dt>Your army</dt><dd>${fmt(BL.men(s))} men${lev ? ` + ${fmt(lev)} from your banners` : ""}</dd><dt>Supply</dt><dd>${S.supply === "haul" ? `Wagons · +${fmt(BL.campSupply(s).need)} food for banners` : `Foraging · about ${fmt(BL.campSupply(s).menLost)} men lost at current strength`}</dd>${oddsRows(s)}</dl>
-    ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${S.relief ? '' : siegeRelief(s)}${siegeBanners(s)}${mind}${terms}</div>`;
+    ${I && !(I.food && I.mor) ? `<p class="tiny dim" style="margin:4px 0 0">${I.spy ? "" : "A scout or a spy in their house would tell you their stores and spirit (Court → missions). "}Deserters start talking after a few seasons.</p>` : ""}${siegeBanners(s)}${mind}${terms}${S.relief ? '' : siegeRelief(s)}</div>
+    ${(a => a && V.sgAsk ? `<div class="sgq"><b>${esc(a.name)}</b><p class="small">${esc(a.ok ? a.desc : a.why || a.desc)}</p>${a.ok && !PICKS.has(a.id) ? pvSlot(a.id) : ""}<div class="row"><button class="btn center" data-a="sgask" data-id=""><b>Not now</b></button>${a.ok ? `<button class="btn primary center" data-a="act" data-id="${a.id}"><b>${esc(a.name)}</b></button>` : ""}</div></div>` : "")(A.find(a => a.id === V.sgAsk))}<div class="sgo"${A.some(a => a.id === V.sgAsk) ? " hidden" : ""}>${row.map(a => `<button class="btn${/night|crypt/.test(a.id) ? " hollow" : ""}" data-a="sgask" data-id="${a.id}" ${a.ok ? "" : "disabled"}><b>${esc(a.name)}</b><span>${esc(a.ok ? short(a) : a.why || a.desc)}</span></button>`).join("")}<button class="btn center" data-a="close"><b>Back</b></button></div></div>`;
 }
 // v3.0.3 (Renzio): scouts and a warning, the lords at the siege and who could come, the oath he'd swear
 function siegeRelief(s) {
@@ -522,6 +527,6 @@ function siegeAdvice(s){
   const seats=s.court?.seats, labels=[];
   const m=seats?.marshal,t=seats?.treasurer,o=BL.stormOdds(s);
   if(m&&!m.away&&!BL.hurt(s,m)&&o)labels.push(`${m.name} · ${o.win>=80?"Storm before relief arrives.":"Wait for hunger. The walls favour them."} ${o.win}% to take the walls now.`);
-  if(t&&!t.away&&!BL.hurt(s,t))labels.push(`${t.name} · ${BL.foodNeed(s)} food each season before camp costs. ${BL.foodSeasons(s)} full seasons in store.`);
+  if(t&&!t.away&&!BL.hurt(s,t))labels.push(`${t.name} · ${BL.foodNeed(s)} food each season before camp costs. ${BL.foodSeasons(s)} full season${BL.foodSeasons(s) === 1 ? "" : "s"} in store.`);
   return labels.length?`<div class="advice">${labels.map(esc).join("<br>")}</div>`:"";
 }
