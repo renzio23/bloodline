@@ -305,6 +305,7 @@ function renderSheet(name) {
     <label class="lab">When trouble starts in your lands</label><div class="seg">${[["ask", "Leave it to me"], ["lord", "Send a lord"]].map(([v, n]) => `<button data-a="order" data-k="troubles" data-v="${v}" class="${o.troubles === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <label class="lab">A sworn lord with trouble on his own land</label><div class="seg">${[["0", "Waits for your word"], ["1", "Fights it himself"]].map(([v, n]) => `<button data-a="order" data-k="ownFight" data-v="${v}" class="${(o.ownFight ? "1" : "0") === v ? "on" : ""}">${n}</button>`).join("")}</div>
     <p class="tiny dim">"Send a lord" sends your strongest willing sworn lord, with orders to avoid needless risks.</p>` : ""}
+    ${s.origin && BL.hollowCount(s) > 0 ? `<label class="lab">When they run, and they've seen your dead, who gets home?</label>${walkSeg(s)}` : ""}
     <label class="lab">Refuse contracts when outnumbered</label><div class="seg">${[[0, "Never"], [2, "2 to 1"], [3, "3 to 1"]].map(([v, n]) => `<button data-a="order" data-k="retreat" data-v="${v}" class="${o.retreat === v ? "on" : ""}">${n}</button>`).join("")}</div>${close}`;
   } else if (name === "settings") {
     h = `<h2>Menu</h2>
@@ -379,6 +380,7 @@ function renderSheet(name) {
   else if (name === "deadbook") h = sheetDeadBook(s);   // v2.7.3
   else if (name === "dead") h = sheetDead(s);
   else if (name === "hollow") h = sheetHollow(s);   // v8.2.0
+  else if (name === "knows") h = sheetKnows(s);   // v9.0.0
   else if (name === "find") h = sheetFind(s);   // v2.7.12
   else if (name === "wars") h = sheetWars(s);
   else if (name === "region") h = sheetRegion(s);

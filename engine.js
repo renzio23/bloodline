@@ -1340,6 +1340,8 @@ BL.roundChoices = function (s) {
 };
 BL.battleRound = function (s, choice, arg) {
   const b = s.pending; if (!b || b.type !== "battle" || !/^r/.test(b.phase)) return;
+  if (b.phase === "rw") return BL.walkAnswer(s, b, choice);   // v9.0.0: who gets home (seen.js)
+  if (b.phase === "rv") return BL.veilAnswer(s, b, choice);   // v9.0.0: "Let them see"
   if (choice === "duel" && BL.minor(s)) return;
   if (choice === "duel") {
     b.log.push(`You ride out and call ${b.them.champion.name} to single combat.`);
@@ -1359,7 +1361,7 @@ function sideStrength(s, b, side, who) {
   const other = who === "you" ? b.them : b.you, spear = b.round <= 2 ? 1 + 0.25 * Math.min(1, shareOf(other, "cav") / 0.3) : 1, noLine = shareOf(side, "inf") < 0.25 ? 0.8 : 1;
   for (const u of side.units) {
     if (u.hero) { st += u.pow * (b.heroDown ? 0.3 : 1); continue; }
-    if (u.back) continue;   // v5.3.1: held in reserve, behind the hill
+    if (u.back || u.ran) continue;   // v5.3.1: held in reserve, behind the hill. v9.0.0: or gone home, and only your dead left
     const U = C.UNITS[u.type]; let p = u.men * U.power * u.q * (u.vet || 1) * (T[U.cls] || 1);
     if (U.cls === "inf") p *= spear; else if (U.cls === "arch") p *= noLine;
     if (u.plate && T.plate) p *= T.plate;
@@ -1446,7 +1448,8 @@ function resolveRound(s, b, choice) {
   if (b.perks && b.perks.drillmaster && b.tYou !== "line") mY *= 1 + 0.04 * b.perks.drillmaster;   // v1.4: a drillmaster in command
   if (b.att === "them") mY *= T.def; else mT *= T.def;
   mY *= 1 + 0.035 * (b.you.gen - 1); mT *= 1 + 0.035 * (b.them.gen - 1);
-  mY *= 0.6 + 0.4 * clamp(b.morale.you, 0, 100) / 100; mT *= 0.6 + 0.4 * clamp(b.morale.them, 0, 100) / 100;
+  const ds = BL.deadShare ? BL.deadShare(s, b) : 0;   // v9.0.0: how much of your side doesn't lose heart, because it's dead
+  mY *= 0.6 + 0.4 * (clamp(b.morale.you, 0, 100) * (1 - ds) + 100 * ds) / 100; mT *= 0.6 + 0.4 * clamp(b.morale.them, 0, 100) / 100;
   if (has(s, "brave")) mY *= 1.03;
   let sY = sideStrength(s, b, b.you, "you"), sT = sideStrength(s, b, b.them, "them");
   // hold the pass: the attacker can't bring all their numbers to bear
@@ -1468,14 +1471,15 @@ function resolveRound(s, b, choice) {
     uY: b.you.units.filter(u => !u.hero).map(u => u.men), uT: b.them.units.map(u => u.men), ...film });   // v1.1: each unit's men, for replays
   // end conditions
   if (choice === "withdraw") return endBattle(s, b, "withdrew");
-  if (r >= 2 && (b.mom < -2.4 || b.morale.you < 15)) return endBattle(s, b, "lost");
+  if (r >= 2 && b.morale.you < 15 && !b.ran && ds >= 0.5 && b.mom >= -2.4) { b.ran = 1; for (const u of b.you.units) if (!u.hero) u.ran = 1; if (sumMen(b.you)) b.log.push("Your own men have had enough, and go. The dead don't seem to notice."); }   // v9.0.0
+  if (r >= 2 && (b.mom < -2.4 || (b.morale.you < 15 && !b.ran))) return endBattle(s, b, "lost");
   if (r >= 2 && (b.mom > 2.4 || b.morale.them < 15)) return endBattle(s, b, "won", choice === "pursue" || s.orders.pursue);
   if (r === 3) return endBattle(s, b, b.mom > 0 ? "won" : "lost", choice === "pursue");
   b.round++; b.phase = "r" + b.round;
 }
 function avgInfDiscipline(b) { const inf = b.you.units.filter(u => !u.hero && C.UNITS[u.type] && C.UNITS[u.type].cls === "inf"); if (!inf.length) return 1; return inf.reduce((a, u) => a + u.q * u.vet, 0) / inf.length; }
 function avgDiscipline(s, b) { const cav = b.you.units.filter(u => !u.hero && C.UNITS[u.type].cls === "cav"); if (!cav.length) return 1; return cav.reduce((a, u) => a + u.q * u.vet, 0) / cav.length; }
-function lose(side, frac, r) { for (const u of side.units) if (!u.hero && !u.back) u.men = Math.max(0, Math.round(u.men * (1 - Math.min(0.9, frac * (u.van && r <= 2 ? C.VAN_LOSS : 1))))); }
+function lose(side, frac, r) { for (const u of side.units) if (!u.hero && !u.back && !u.ran) u.men = Math.max(0, Math.round(u.men * (1 - Math.min(0.9, frac * (u.van && r <= 2 ? C.VAN_LOSS : 1))))); }
 function endBattle(s, b, res, pursue) {
   b.phase = "done"; b.result = res;
   if (res === "won") {
@@ -1498,6 +1502,7 @@ function endBattle(s, b, res, pursue) {
 }
 BL._finishBattle = finishBattle;
 function finishBattle(s, b) {
+  if (BL.walkAsk && BL.walkAsk(s, b)) return;   // v9.0.0: they've seen your dead, and they're running: who gets home? (seen.js)
   const dT = Math.max(0, b.start.them + (b.turnMen || 0) - sumMen(b.them)), won = b.result === "won", c = b.contract;
   if (c && b.result !== "declined" && BL.jobDone) BL.jobDone(s, c, won);
   if (won && !b.led && c && b.start.them >= 40 && BL.knightDeed) BL.knightDeed(s, 1, "battle");   // v1.5.9: fighting well under a lord's banner counts toward knighthood
@@ -1545,14 +1550,9 @@ function finishBattle(s, b) {
     lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }
   }
   if (b.wHeld || b.wDied) lines.push(b.wHeld ? `${fmt(b.wHeld)} of the fallen ${b.wHeld === 1 ? "is only wounded and lies" : "are only wounded and lie"} in your healers' tents${b.wDied ? `; ${fmt(b.wDied)} more found no room and died` : ""}.` : `${fmt(b.wDied)} wounded found no room in your tents and died.`);   // v1.7.3
-  // the dead walked: who saw?
+  // the dead walked: who saw? v9.0.0: seen.js says what it costs. Nobody deserts, and nobody hates you, only because they looked
+  if (BL.whoSaw) lines.push(...BL.whoSaw(s, b));
   if (b.summoned || b.aro) {
-    const survivors = b.hollowHost ? 0 : won && b.pursued && sumMen(b.them) < 250 && chance(s, 0.5) ? 0 : sumMen(b.them);   // v1.6.8: nothing in the Hollow lives to talk
-    const ownMen = BL.men(s);
-    const seen = b.aro ? 1.3 : b.summonSel ? clamp(BL.summonDom(s, b.summonSel) / 300, b.bst && BL.isGreatBeast && b.bst.some(e => BL.isGreatBeast({ key: e.k })) ? 0.9 : 0.4, 1.3) : 1;   // v8.2.1: nobody takes a great beast for a trick of the light
-    const g = Math.round((15 + Math.min(40, survivors / 25) + Math.min(15, ownMen / 100)) * seen);
-    if (b.hollowHost) lines.push("Nothing living saw."); else if (!survivors && !sumMen(b.you)) lines.push("Nobody living got away to say what they saw."); else lines.push(survivors ? `${fmt(survivors)} of the enemy got away and will talk about what they saw. ${gain(s, { suspicion: g, infamy: 3 })}.` : `None of them got away. Only your own men saw. ${gain(s, { suspicion: 6 + Math.min(15, ownMen / 100) })}.`);
-    if (!b.hollowHost && s.infamy < 30 && ownMen > 0) { const frac = rf(s, 0.05, 0.12); for (const co of s.companies) co.men = Math.round(co.men * (1 - frac)); lines.push(`Some of your own men deserted after seeing the dead walk (${Math.round(frac * 100)}%).`); }
     if (b.aro) { lines.push("At sunset the fallen lay down again, each where he fell."); chron(s, `Said one word at ${C.PLACES[b.place].name}, and the fallen stood up.`, true); }
     if (b.summoned) {
     const sel = b.summonSel || { skeleton: s.hollow.skeleton, ghoul: s.hollow.ghoul, deathknight: s.hollow.deathknight, creatures: s.hollow.creatures.map((c, i) => i) };
@@ -1757,7 +1757,7 @@ function endSeason(s) {
       // v5.7.0: short is short, not nothing: the rents on the road pay what they can (the season's meals first), and men leave in proportion. It counted only the gold in the chest
       const I = s.title >= 4 && s.realm && BL.realmIncome ? BL.realmIncome(s) : null, meals = I && s.orders.autobuy ? Math.ceil(Math.max(0, BL.foodNeed(s) - s.food) * BL.foodPrice(s)) : 0;
       const paid = Math.max(Math.max(0, s.gold), Math.min(w, Math.floor(s.gold + (I ? I.gold - I.wages - meals : 0)))), frac = 1 - paid / w; s.gold -= paid; if (s.gold < 0) s.owedRents = 1;
-      const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
+      s.unp = s.turn; const desert = clamp(0.04 + frac * 0.22, 0.05, 0.26) * (BL.desertMult ? BL.desertMult(s) : 1);   // v0.6.7: feared men stay unpaid
       for (const c of s.companies) c.men = Math.floor(c.men * (1 - desert * (c.house ? 0.5 : 1)));
       s.companies = s.companies.filter(c => c.men > 0);
       say(s, `You couldn't pay full wages (${fmt(paid)} of ${fmt(w)}). ${Math.round(desert * 100)}% of your men deserted. ${gain(s, { renown: -2 })}.`); s.stop = s.stop || "money";

@@ -61,7 +61,7 @@ B.battleRound = function (s, choice) { const b = s.pending; if (choice !== "last
 B.eldMult = b => b && b.eld ? 1.08 : 1;
 B.eldAfter = function (s, b) { if (!b.eld) return; const e = down(s); if (!e || e.name !== b.eld.n) return; e.dead = 1; e.lich = 0; e.stood = s.turn; const P = pro(e), won = b.result === "won", f = first(e.name), pl = C.PLACES[b.place] ? C.PLACES[b.place].name : "the field";
   chron(s, `${e.name} ${e.title} stood beside ${B.heroName(s)} at ${pl}, one last time.`, true); let to = `${e.name} is gone for good. The crypt's empty.`;
-  if (!open(s) && !b.gloam && !b.soulless) to += ` There were people there who'd been to the funeral. ${gain(s, { suspicion: 14 })}.`; else if (open(s) && B.openly && !b.gloam) B.openly(s, 1);
+  if (!open(s) && !b.gloam && !b.soulless) to += ` There were people there who'd been to the funeral. ${gain(s, { suspicion: 14 })}.`;
   B.tellPage(s, { k: "dead", big: 1, t: `${f}, at ${pl}`, x: won ? `You find ${P.him} when it's over, sitting against a cart, with ${P.his} hat on ${P.his} knee. "Well, that went better than mine," ${P.he} says. You sit down as well. When you look round again there's a hat, and some very old armour, and it's all still warm from the sun.` : `${cap(P.he)} stayed when the rest of you went. You could hear ${P.him}, for longer than you'd have thought, telling somebody on the other side that they were holding it wrong. Then you couldn't.`, to }); };
 
 /* ---------- each season ---------- */

@@ -366,7 +366,7 @@ BL.causeParts = function (s) {
   if (K.caseN) add("The case your agents have made", K.caseN);
   const ch = BL.churchOp ? BL.churchOp(s) : 0; if (ch >= 30) add("The Church thinks well of you", 8); else if (ch <= -30) add("The Church thinks ill of you", -8);
   add("Your infamy", -Math.min(20, (s.infamy || 0) / 3));
-  if (K.revealed) add("The realm knows what you are", -30);
+  if (K.revealed) { const r = BL.repute ? BL.repute(s) : 0; add(r >= 15 ? "The realm knows what you are, and what you've done with it" : "The realm knows what you are", Math.round(-20 + r * 0.6)); }
   return out;
 };
 BL.cause = s => { const P = BL.causeParts(s), n = P.reduce((a, p) => a + p[1], 0); return { n, word: n >= 40 ? "Righteous" : n >= 10 ? "Arguable" : "Naked ambition", parts: P }; };

@@ -268,7 +268,7 @@ BL.battleRound = function (s, choice, arg) {
     let killed = 0; for (const u of b.them.units) { const k = Math.round(u.men * frac); u.men -= k; killed += k; }
     b.morale.them -= b.gloam ? 12 : 22; b.mom = (b.mom || 0) + 0.3; addFire(s, 8);
     b.log.push(`You raise your hands and the sky over their line catches fire. ${fmt(killed)} of them burn${b.gloam ? ", and the Gloamed burn like tallow" : ""}.${b.gloam ? "" : " The rest scream and break ranks."}`);
-    if (!(s.crown && s.crown.revealed)) b.log.push(gain(s, { suspicion: b.gloam ? 5 : 10 }) + ".");
+    if (!(s.crown && s.crown.revealed) && !b.unv) b.log.push(gain(s, { suspicion: b.gloam ? 5 : 10 }) + ".");
     return;
   }
   return _br(s, choice, arg);
@@ -442,19 +442,6 @@ const _fm2 = BL.foodMult;
 if (_fm2) BL.foodMult = function (s, id) { return BL.isFallen(s, id) ? 0 : _fm2(s, id); };
 const _lm = BL.levyMult;
 if (_lm) BL.levyMult = function (s, id) { return BL.isFallen(s, id) ? 0 : _lm(s, id); };
-// reveal while the Gloam is at the gates: the realm needs you more than it hates you
-const _rv = BL.reveal;
-BL.reveal = function (s, why) {
-  const atGates = BL.gloamActive(s) && s.dark.credit >= 10;
-  const before = atGates ? Object.keys(C.HOUSES).filter(h => s.realm.houses[h] && !s.realm.houses[h].war) : [];
-  const t = _rv(s, why);
-  if (!atGates || !t) return t;
-  const stood = [];
-  for (const h of before) { const W = s.realm.houses[h]; if (W.war && chance(s, 0.65)) { BL.endWar(W); W.truce = s.turn + 8; W.op = Math.max(W.op, -20); stood.push(HN(h)); } }
-  s.crown.church.op = -60;
-  return `${t} But ${C.DARK_NAME} is at the gates.${stood.length ? ` House${stood.length > 1 ? "s" : ""} ${stood.join(", ")} won't fight you while it is.` : ""} Even the Hierarch only preaches against you; there's no crusade yet.`;
-};
-
 /* ================= each season ================= */
 function darkSeason(s) {
   initDark(s);
@@ -534,7 +521,7 @@ ev({ id: "gloam_assault", valid: s => BL.gloamActive(s) && s.realm.hold[arg(s)] 
         s2.dark.host -= Math.round(att * 0.3); const w = BL.gcMark ? BL.gcMark(s2, id, 1) : ""; return `${hm(id)}'s walls hold. ${cap(C.DARK_NAME)} leaves its dead under them and goes looking for something softer.${w}`; } }]; } });
 ev({ id: "gloam_reveal", valid: s => BL.gloamActive(s) && BL.canReveal && BL.canReveal(s), title: "They saw your dead save them",
   text: s => `Everyone on that field saw your dead fight ${C.DARK_NAME}, and everyone knows whose they are. The men are saying it at every fire: the dead fought for us. This is the moment, if there is one. While ${C.DARK_NAME} is at the gates, most houses won't turn on you for it.`,
-  choices: [{ t: "Reveal yourself now", hint: "The Church still hates you, but it won't call a crusade while the Gloam lives. Most houses stand down.", go(s) { return BL.reveal(s, "gloam"); } },
+  choices: [{ t: "Say it: they're mine", hint: "Everybody knows, from today. While the Gloam is here, hardly anybody will turn on you for it. You can never take it back.", go(s) { return BL.unveil(s, "gloam"); } },
     { t: "Let it be a rumour", go(s, h) { return `Your captains tell the men they saw a miracle. Some believe it. ${h.gain(s, { suspicion: 6 })}.`; } }] });
 ev({ id: "gloam_broken", valid: s => !!(s.dark && s.dark.broken), title: s => `${cap(BL.tideOf(s).name)} is broken`,
   text: s => `The host comes apart. What's left of it walks back into the north and lies down in the snow, and the dead in it are only dead again. ${s.dark.fallen.length ? `${s.dark.fallen.length} holding${s.dark.fallen.length > 1 ? "s" : ""} still lie empty and grey; they'll come back slowly.` : ""} ${s.dark.warden ? `The realm knows who led it.` : s.dark.credit >= 20 ? "The realm knows who fought it." : "The great houses claim the victory."}${BL.nthAfter ? BL.nthAfter(s) : ""}`,
