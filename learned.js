@@ -35,7 +35,7 @@ function old(s) { const z = { v: 1, H: {} }; if (!s.realm) return z; const put =
 K.state = (s, h, k) => { if (!h) return 0; const r = peek(s, h), t = s.turn; if (!r) return open(s) && k === "sk" && heard(s) ? 1 : 0; const knows = L => L && L.includes(k); if (r.w && knows(r.w.k) && r.w.n >= 40) return 2; if (r.e > t && (r.b && knows(r.b.k) || (r.c || r.ac >= AT.sure) && r.k[k])) return 2; if (r.k[k] || r.b && knows(r.b.k)) return 1; return open(s) && k === "sk" && heard(s) ? 1 : 0; };
 // once it's out, it takes a year for the whole realm to have heard there are dead men walking. Nobody hears what they're like
 const heard = s => !!(s.kn && s.kn.at != null && s.turn - s.kn.at >= 4) || open(s) && !s.kn;
-K.house = (s, b) => { const w = b.war || {}; if (/crusade|holy|church/.test(w.kind || "")) return "church"; const h = w.house || w.h || (w.id && s.realm ? b._liege || (s.realm.hold[w.id] || {}).liege : null); return C.HOUSES[h] ? h : null; };
+K.house = (s, b) => { if (b.foeH) return b.foeH; const w = b.war || {}; if (/crusade|holy|church/.test(w.kind || "")) return "church"; const h = w.house || w.h || (w.id && s.realm ? b._liege || (s.realm.hold[w.id] || {}).liege : null); return C.HOUSES[h] ? h : null; };
 const people = b => !b.gloam && !b.soulless && !b.hollowHost;
 // how ready the men in front of you are. A small lord's own men are never better than frightened, unless help reached them
 K.at = (s, b, k) => b.kF != null ? b.kF : (b.kw && b.kw[k]) || 0; K.force = (b, n) => { b.kF = n; };
