@@ -68,7 +68,7 @@ K.cure = (s, h, f) => { const r = H(s, h); r.f = f || pick(s, Object.keys(C.CURE
 
 /* ---------- a year of it ---------- */
 // what their stories have to add up to: before anybody writes it down, before old soldiers know what to buy without a book, before anybody trains for nothing else
-const AT = { book: 1.8, sure: 3, men: 5 };
+const AT = { book: 1.7, sure: 2.8, men: 4.5 };
 // what it costs to be ready (gear for the front of a whole host), and what a house can put by in a year. A house at war with somebody else, or with half its men gone, has other things to buy
 K.price = (s, h) => h === "church" ? 26000 : Math.round(6500 + 0.75 * B.houseStrength(s, h)); K.puts = (s, h) => { if (h === "church") return 6000; const I = B.houseHoldings(s, h).reduce((a, id) => a + B.holdingGold(s, id), 0), L = B.houseHoldings(s, h), full = L.reduce((a, id) => a + C.HOLDINGS[id].levy, 0), busy = (s.realm.aiwars || []).some(w => w.includes(h)) || B.houseStrength(s, h) < full * 0.55; return Math.round(4 * I * (busy ? 0.025 : 0.08)); };
 const YEARLY = s => { if (!s.realm || !s.origin && !s.kw) return; const z = Z(s), now = s.turn, was = {}; for (const h in z.H) was[h] = Object.keys(z.H[h].k).slice();
@@ -79,7 +79,7 @@ const YEARLY = s => { if (!s.realm || !s.origin && !s.kw) return; const z = Z(s)
     const seen = Object.keys(r.k).filter(k => r.k[k][0]), w = W(s, h), foe = h === "church" ? open(s) && s.crown.church.op < -20 : !!w && (w.war || w.op < 0) && !B.bound(s, h), money = rich(s, h), lately = Object.keys(r.k).some(k => now - r.k[k][1] < 80);
     // written down: once there's enough of it to fill a book, in a house with a clerk. The Church has a great many clerks
     if (r.ac) r.ac = Math.round(r.ac * 97) / 100;
-    if (!r.b && (r.ac || 0) >= AT.book && money && chance(s, clamp((h === "church" ? 0.09 : 0.045) * r.ac / 2, 0, 0.3))) { r.b = { t: now, k: Object.keys(r.k) }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
+    if (!r.b && (r.ac || 0) >= AT.book && money && chance(s, clamp((h === "church" ? 0.09 : 0.055) * r.ac / 2, 0, 0.3))) { r.b = { t: now, k: Object.keys(r.k) }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
     else if (r.b && foe && Object.keys(r.k).some(k => !r.b.k.includes(k)) && chance(s, 0.15)) r.b.k = [...new Set(r.b.k.concat(Object.keys(r.k)))];
     // the wrong thing: anybody who's only heard
     if (!r.f && !r.b && !(r.e > now) && (r.ac || 0) < AT.book && r.k.sk && foe && !(r.nft > now) && chance(s, 0.2)) { K.cure(s, h); for (const id of h === "church" ? [] : B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.98); } if (K.eyes(s, h)) say(s, `${cap(HN(h))} has spent a great deal of money on ${C.CURES[r.f].n}.`); }
@@ -87,8 +87,8 @@ const YEARLY = s => { if (!s.realm || !s.origin && !s.kw) return; const z = Z(s)
     // the right thing: somebody who knows, a reason, and the money. It's put by a year at a time, and it's a year with fewer spears in it
     const sure = r.b || r.c || (r.ac || 0) >= AT.sure;
     if (foe && sure && !r.f && !(r.no > now) && !(r.e > now + 4)) { const v = r.sv || 0; r.sv = Math.round((v + (r.hd ? 2.2 : 1) * K.puts(s, h) / K.price(s, h)) * 100) / 100; /* mending costs less than buying */ if (h !== "church") for (const id of B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.975); }
-      if (!v && !r.hd && K.eyes(s, h)) say(s, `${cap(HN(h))} is putting money by, and hiring fewer men. Somebody's asking what nets cost.`); if (r.sv >= 1) { const again = r.hd; r.e = now + 24; r.sv = 0; r.hd = 1; if (!again && K.eyes(s, h)) say(s, `There's a long shed behind ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)}, and nobody's allowed in it. ${cap(HN(h))} has got ready for your dead.`); } }
-    else if (r.sv && !foe) { r.sv = Math.round(r.sv * 70) / 100; if (r.sv < 0.05) delete r.sv; }
+      if (!v && !r.hd && K.eyes(s, h)) say(s, `${cap(HN(h))} is putting money by, and hiring fewer men. Somebody's asking what nets cost.`); if (r.sv >= 1) { const again = r.hd; r.e = now + 36; r.sv = 0; r.hd = 1; if (!again && K.eyes(s, h)) say(s, `There's a long shed behind ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)}, and nobody's allowed in it. ${cap(HN(h))} has got ready for your dead.`); } }
+    else if (r.sv && !foe) { r.sv = Math.round(r.sv * 94) / 100; if (r.sv < 0.05) delete r.sv; }
     // men who do nothing else: they've got the book, the gear and a long list of stories, and somebody pays them every year
     if (!r.w && foe && r.b && r.e > now && (r.ac || 0) >= AT.men && lately && !(r.no > now) && chance(s, 0.05)) { r.w = { t: now, n: h === "church" ? 400 : clamp(Math.round(B.houseStrength(s, h) * 0.02 / 10) * 10, 60, 900), k: r.b.k.slice() }; if (K.eyes(s, h)) say(s, `${cap(HN(h))} has ${fmt(r.w.n)} men who don't do anything now except practise for your dead.`); }
     else if (r.w && (!money || !lately && chance(s, 0.12) || !foe && chance(s, 0.25))) delete r.w;
