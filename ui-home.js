@@ -469,7 +469,7 @@ function siegeBanners(s) {
 function nightCard(s) {
   if (BL.minor(s) || !BL.nightLights) return ""; const n = BL.nightLights(s).length, N = s.night, m = BL.nightOpen(s), says = m && BL.maskSays ? BL.maskSays(s) : [];
   const go = `<button class="btn hollow" data-a="nightopen"${m ? ` style="margin-top:8px"` : ""}><b>The realm, at night</b><span>${n ? `${n === 1 ? "One light" : `${cap1(["", "one", "two", "three", "four", "five", "six"][n] || String(n))} lights`}.` : "No lights. It's only dark."}</span></button>`;
-  return m ? `<div class="card night"><h2>${esc(cap1(N.name))}</h2><div class="nightrow">${armourPic(s, 92, 110, { down: 1 })}<div class="grow">${says.map(t => `<p class="small" style="margin:0 0 6px">${esc(t)}</p>`).join("")}</div></div>${go}</div>` : `<div class="card night">${go}</div>`;
+  return m ? `<div class="card night"><h2>${esc(cap1(N.name))}</h2><div class="nightrow">${armourPic(s, 92, 110, { down: 1 })}<div class="grow">${says.map(t => `<p class="small" style="margin:0 0 6px">${esc(t)}</p>`).join("")}</div></div>${go}</div>` : go;
 }
 
 /* v2.8.18 (Renzio: "there should also be a season so far in the night home section, separate from the day one, and show the
