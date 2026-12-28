@@ -134,7 +134,7 @@ function summonPanel(s, where) {
     ${!one && (H.armSk || H.armGh) ? `<p class="tiny dim" style="margin:0">In mail, and they go first: ${[H.armSk ? `${fmt(Math.min(H.armSk, sel.skeleton || 0))} skeletons` : "", H.armGh ? `${fmt(Math.min(H.armGh, sel.ghoul || 0))} ghouls` : ""].filter(Boolean).join(", ")}.</p>` : ""}${step("deathknight", "Death knights", H.deathknight)}
     ${cmdSlots(s, sel)}
     ${cap && !one ? `<p class="tiny" style="margin:6px 0 0">Command <b id="sumcmd" style="color:${dom >= cap ? "var(--warn)" : "var(--ink)"}">${fmt(dom)}/${fmt(cap)}</b> <span class="dim">(skeleton 1, ghoul 2, death knight 10). It grows with your necromancy rank. Beasts don't count.</span></p>` : ""}
-    ${where === "battle" && s.pending && s.pending.rdy ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">They're ready for a great beast. It does less here, and it may not come back.</p>` : ""}
+    ${where === "battle" && s.pending && BL.wk && (BL.wk.line(s, s.pending) || {}).v === 2 ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">${esc(BL.wk.line(s, s.pending).t)} What they're ready for does much less here.</p>` : ""}
     ${creLines(s, sel, free, one)}${pin ? "</div>" : ""}${cmdPicker(s, sel, free, one)}
     <div class="row" style="margin-top:8px"><button class="btn hollow primary center" id="sumgo" data-a="sumgo" data-w="${where}" ${ok ? "" : "disabled"}>${sumGoInner(s, sel, where)}</button><button class="btn center" data-a="sumcancel"><b>Cancel</b></button></div></div>`;
 }

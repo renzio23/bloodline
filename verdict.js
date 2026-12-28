@@ -24,6 +24,8 @@ BL.battleReasons = function (s, b) {
   const mY = b.morale.you, mT = b.morale.them; add((mY - mT) / 180, "their nerve broke first", "your men's nerve broke first");
   if (b.summoned) add(Math.log(1 + (b.hollowShare || 0)) * 1.4, "the dead came out of the Hollow", "even the dead weren't enough");
   if (b.brk && b.bst && BL.isGreatBeast) { const g = b.bst.find(e => BL.isGreatBeast({ key: e.k })); if (g) add(-Math.log(b.brk.inf) * 1.4, `${g.n} broke their line`, `even ${g.n} wasn't enough`); }   // v8.2.1
+  if (b.brk && b.summoned && !(b.bst && BL.isGreatBeast && b.bst.some(e => BL.isGreatBeast({ key: e.k }))) && b.summonSel && b.summonSel.deathknight && b.brk.inf < 0.85) add(-Math.log(b.brk.inf) * 1.2, `${b.hRole && b.hRole.lead ? `${b.hRole.lead} and the dead` : "your dead"} broke their line`, "even your dead couldn't break them");   // v9.0.0
+  if (b.summoned && BL.wk && BL.wk.worst(s, b, BL.wk.shown(s, b)) === 2) add(-0.3, "", "they were ready for your dead");
   if (b.champDead) add(0.25, "their champion fell", "");
   if (b.heroDown) add(-0.25, "", "you went down on the field");
   if (b.turned && b.turned.length) add(-0.3 * b.turned.length, "", "allies turned on you");
