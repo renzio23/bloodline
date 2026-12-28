@@ -24,7 +24,7 @@ B.houseMem = (s, h) => Z0(s).mem.filter(m => m.h === h);
 /* ================= the stories =================
    find(s): who, or null. t1: how it's first heard. t2: what's heard in between. door: { title, text, ch: [{t, h, go(s, t, c) → text, v}] }. end(s, t): → { t: news, hist, peace } and does it */
 const ends = { wed: (s, t, why) => { const p = real(s, t.a, t.p), q = real(s, t.b, t.q); if (p) p.wed = t.b; if (q) q.wed = t.a; return pals(s, t.a, t.b, why); } };
-const war = (s, a, b, t) => { if (R(s).aiwars.length >= 3 || !free(s, a) || !free(s, b) || ally(s, a, b)) return false; R(s).aiwars.push([a, b, ri(s, 3, 7), { k: "story", by: a, t }]); if (R(s).liege === a || R(s).liege === b) s.queue.push(`liege_call:${R(s).liege}:${R(s).liege === a ? b : a}`); return true; };
+const war = (s, a, b, t) => { if (B.realmPeace && B.realmPeace(s) || R(s).aiwars.length >= 3 || !free(s, a) || !free(s, b) || ally(s, a, b)) return false; R(s).aiwars.push([a, b, ri(s, 3, 7), { k: "story", by: a, t }]); if (R(s).liege === a || R(s).liege === b) s.queue.push(`liege_call:${R(s).liege}:${R(s).liege === a ? b : a}`); return true; };
 const K = {
   ran: {
     find: s => { const L = []; for (const a of houses(s)) for (const b of houses(s)) if (a !== b && near(a, b) && !ally(s, a, b)) for (const p of fam(s, a).filter(p => open(p) && age(s, p) >= 18 && age(s, p) < 34 && !betrothed(s, p))) for (const q of fam(s, b).filter(q => open(q) && q.sex !== p.sex && age(s, q) >= 18 && age(s, q) < 34 && !betrothed(s, q))) if (p.role !== "heir" || q.role !== "heir") L.push({ a, b, p, q }); return L.length ? pick(s, L) : null; },
