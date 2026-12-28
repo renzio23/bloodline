@@ -34,7 +34,7 @@ const lean = s => !!(trouble(s) || {}).lean, weave = s => lean(s) ? "" : WV[Z(s)
 function cast(s) {
   const z = Z(s), R = parts(s), q = z.p && R ? R.ppl[z.p.k] : null, p = P(q && q.sx === "f"), L = lordNow(s), ol = z.ov && R && L ? R.lords[z.ov.k] : null, op = P(L && L.sex === "f"), H = B.home(s), K = s.crown && s.crown.king, kq = K && /^Queen /.test(K.name), kp = P(kq), F = B.theFirst && B.theFirst(s), al = !!(z.p && !z.p.lost && !z.p.gone);
   const c = { H, p: q ? B.given(q.n) : "", P: q ? q.n : "", what: q ? q.what : "", he: p[0], him: p[1], his: p[2], He: p[3], al, lost: !!(z.p && z.p.lost), o: L ? H.patronShort.replace(/^(Lord|Lady) .* (\S+)$/, "$1 $2") : "", oh: op[0], om: op[1], os: op[2], OH: op[3], k: K ? K.name.split(" ").slice(0, 2).join(" ") : "the King", kh: kp[0], km: kp[1], ks: kp[2], KH: kp[3], sire: kq ? "ma'am" : "sire", f: F && B.firstGiven ? B.firstGiven(F) : "", grave: !!s.origin, you: gen(s) === (z.by || 0) };
-  c.by = c.you ? "you" : s.dyn && s.dyn.rulers[z.by || 0] ? B.given(s.dyn.rulers[z.by || 0].name) : "you"; c.note = t => c.o ? `\n\n${c.o} has sent you a note. "${t}"` : "";
+  c.by = c.you ? "you" : s.dyn && s.dyn.rulers[z.by || 0] ? B.given(s.dyn.rulers[z.by || 0].name) : "you"; c.note = t => c.o ? `\n\n${c.o} has ${lean(s) ? "written" : "sent you a note"}. "${t}"` : "";
   const line = (o, k) => { const v = o && o[k]; return typeof v === "function" ? v(c) : v || ""; }; c.ov = line(ol, 2); c.ov4 = line(ol, 4); c.ov5 = line(ol, 5); c.p1 = line(q, 1); c.p3 = line(q, 3); c.p4 = al ? line(q, 4) : ""; c.why = (T3 => T3 && T3.why && z.did[1] && c.you ? val((T3.why || {})[z.did[1].c], c) || "" : "")((trouble(s) || {})[3]); c.p5 = al ? line(q, 5) : line(q, "gone"); return c;
 }
 B.openCast = cast;
