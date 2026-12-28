@@ -92,7 +92,7 @@ const chron = (s, t, big) => { s.chronicle.push({ d: BL.date(s), n: s.turn, age:
 function gain(s, g) {
   const out = [];
   const add = (k, label, v, round = true) => {
-    if (!v) return;
+    if (!v || s._mask && (k === "renown" || k === "infamy")) return;
     const target = ["hp", "mana", "sword", "necro", "gen"].includes(k) ? s.hero : s;
     const before = k==="lore"?s.hero.lorePts:target[k] || 0;
     let n = round ? Math.round(v) : v;
@@ -1530,7 +1530,7 @@ function finishBattle(s, b) {
     s.siege.witness=s.court?.wall.find(w=>b.wallsworn?.includes(w.id))?.name;
   if (b.result === "declined") { if (c) say(s, `You turned down ${lcName(c.name)} at the last moment. ${gain(s, { renown: -2 })}.`); b.summary = "Declined"; return closeBattle(s, b, 0); }
   if (s.tactics[b.tYou]) { s.tactics[b.tYou].uses++; if (s.tactics[b.tYou].uses >= 3 && !s.tactics[b.tYou].m) { s.tactics[b.tYou].m = 1; sys(s, `[SYSTEM] Tactic mastered: ${C.TACTICS[b.tYou].name}.`); } }
-  const lines = [];
+  const lines = []; if (b.mask) s._mask = 1;   // v9.1.0: the name, good or bad, goes to whoever was in the mask (nightmap.js)
   if (won) {
     s.wins++;
     const HH = b.hollowHost;   // v1.6.8: in the Hollow there's no loot, no prisoners, and nobody living to make your name
@@ -1555,6 +1555,7 @@ function finishBattle(s, b) {
     lines.push(`${b.led ? `${b.led.name} was beaten` : b.result === "withdrew" ? "Retreat" : "Defeat"} at ${C.PLACES[b.place].name}. ${b.led ? "The company" : "You"} lost ${fmt(dY)} ${dY === 1 ? "man" : "men"}; they lost ${fmt(dT)}.`);
     lines.push(gain(s, b.led ? { renown: -2 } : { renown: b.result === "withdrew" ? -1 : -3, gen: 5 + Math.min(40, b.start.them / 40) }) + "."); }
   }
+  if (b.mask) { delete s._mask; lines.forEach((l, i) => { lines[i] = l.replace(/\. \.$/, "."); }); }
   if (b.wHeld || b.wDied) lines.push(b.wHeld ? `${fmt(b.wHeld)} of the fallen ${b.wHeld === 1 ? "is only wounded and lies" : "are only wounded and lie"} in your healers' tents${b.wDied ? `; ${fmt(b.wDied)} more found no room and died` : ""}.` : `${fmt(b.wDied)} wounded found no room in your tents and died.`);   // v1.7.3
   // the dead walked: who saw? v9.0.0: seen.js says what it costs. Nobody deserts, and nobody hates you, only because they looked
   if (BL.whoSaw) lines.push(...BL.whoSaw(s, b));

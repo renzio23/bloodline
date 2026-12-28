@@ -1,19 +1,17 @@
-/* v8.0.0 (Renzio: where the gold comes from). A lord with the art who's far richer than others of his rank gets asked about it. If he keeps enough of the
-   common dead, that's the answer: they dig by night, under his own hills, and always have. It explains the gold in the chest; it never adds any.
-   He chooses what to say it is. How long that holds depends on what's true in this life (a silver keep, battles won, trade routes, a rich wife's house).
-   Then people notice, in order: whoever keeps his books, a jealous neighbour, the king's men (the Hierarch's clerks, for a king). What gives it away is
-   real: a mine with no miners buys no bread and no candles.
-   s.hd = { rich: seasons in a row, st: { k, at, hold }, step: 0 nobody, 1 the books, 2 the neighbour, 3 the king's men, true: the treasurer's name if told, h: who's counting, rest } */
+/* v8.0.0 (Renzio: where the gold comes from), changed in v9.1.0 (Renzio: "wealth isn't witchcraft"). Nobody asks about the gold in your chest, whatever you're called.
+   People ask about what they can see (showy.js), and the only answer that leads anywhere near the dark arts is a lie that can be checked: "a lucky vein". A mine with
+   no miners buys no bread and no candles. Say that, and somebody counts the loaves; then the king's men come to look at the hole. Say anything else and that's the end of it.
+   A story that was under way in an older save ends quietly.
+   s.hd = { st: { k, at, hold, v: 1 since 9.1 }, step: 1 said, 2 the neighbour, 3 the king's men, true: the treasurer's name if told, h: who's counting, rest } */
 (function (root) {
 "use strict";
-const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chance, chron, cap, fmt } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
-C.RICH = { 4: 8000, 5: 20000, 6: 55000 };   // far more than most lords of that rank ever hold (the old saves: 3,200, 9,000 and 32,000 in the middle)
+const B = root.BL || require("./engine.js"), X = B._, { C, clamp, chance, chron, cap, fmt, say } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
 C.TALES = { vein: "a lucky vein", ransom: "ransoms", trade: "trade", dowry: "the dowry", barrow: "an old king's barrow", rents: "good rents" };
 const Z = s => s.hd || (s.hd = { rich: 0, step: 0 }), peek = s => s.hd || { rich: 0, step: 0 }, hm = id => C.HOLDINGS[id].name.replace(/^The /, "the "), HN = h => C.HOUSES[h].name, vary = (s, id, L) => L[(((s.seen || {})[id] || 1) - 1) % L.length], cun = s => s.hero.stats.cunning, first = n => B.given(n);
 const secret = s => !!(s.origin && s.realm && s.title >= 4 && s.hollow && !(s.crown && s.crown.revealed)), books = s => { const c = s.court && s.court.seats && s.court.seats.treasurer; return c && !c.away && !c.held ? c : null; }, king = s => s.title >= 6;
+const vein = z => !!(z.st && z.st.k === "vein" && z.st.v);
 const digs = s => (s.hollow.skeleton || 0) + (s.hollow.ghoul || 0) >= 20;   // enough of them to dig
 const place = s => { const d = B.direct(s), R = C.HOLDING_RES; return d.find(id => R[id] === "silver") || d.find(id => R[id] === "iron") || B.seatOf(s) || d[0]; };
-B.richFor = s => C.RICH[Math.min(6, s.title)] || Infinity;
 const wife = s => { const p = B.spouse(s), h = B.spouseHouse ? B.spouseHouse(s) : null; return p && !p.away && h && C.HOUSES[h] && s.realm.houses[h] ? { name: p.name, house: h } : null; };
 // what he could say, and how many seasons it holds: only what this life could bear out
 B.goldTales = function (s) { const d = B.direct(s), R = C.HOLDING_RES, routes = Object.keys((s.dep && s.dep.routes) || {}).length, at = place(s), p = wife(s), out = []; if (!at) return out;
@@ -23,20 +21,23 @@ B.goldTales = function (s) { const d = B.direct(s), R = C.HOLDING_RES, routes = 
   if (p) out.push({ k: "dowry", t: `${first(p.name)}'s dowry`, why: s.realm.houses[p.house].op >= 20 ? `House ${HN(p.house)} won't argue.` : `House ${HN(p.house)} may laugh.`, n: s.realm.houses[p.house].op >= 20 ? 13 : 4 });
   if (!digs(s)) out.push({ k: "rents", t: "Good rents", why: "It's true, too.", n: 14 });
   out.push({ k: "barrow", t: "An old king's barrow", why: `The best of them. But found gold is taxed: ${fmt(Math.round(s.gold * 0.03 / 10) * 10)} gold.`, n: 20, cost: Math.round(s.gold * 0.03 / 10) * 10 }); return out; };
-const tell = (s, t, less) => { const z = Z(s); if (t.cost) s.gold -= t.cost; z.st = { k: t.k, at: s.turn, hold: Math.max(3, Math.round(t.n * (less || 1)) + (z.true ? 4 : 0)) }; };
-B.goldLine = s => { const z = peek(s); if (!secret(s) || !z.st) return ""; const left = z.st.at + z.st.hold - s.turn; return `You say it's ${C.TALES[z.st.k]}. ${z.step >= 3 ? "The king's men have been, and gone." : left > 8 ? "Nobody's asking." : left > 3 ? "Somebody's counting." : "It's wearing thin."}`.replace("The king's men have", king(s) ? "The Hierarch's clerks have" : "The king's men have"); };
+const tell = (s, t, less) => { const z = Z(s); if (t.cost) s.gold -= t.cost; z.st = { k: t.k, v: 1, at: s.turn, hold: Math.max(3, Math.round(t.n * (less || 1)) + (z.true ? 4 : 0)) }; };
+B.goldLine = s => { const z = peek(s); if (!secret(s) || !vein(z)) return ""; const left = z.st.at + z.st.hold - s.turn; return `You say it's ${C.TALES[z.st.k]}. ${z.step >= 3 ? "The king's men have been, and gone." : left > 8 ? "Nobody's asking." : left > 3 ? "Somebody's counting." : "It's wearing thin."}`.replace("The king's men have", king(s) ? "The Hierarch's clerks have" : "The king's men have"); };
 
 /* ---------- each season ---------- */
 const watcher = s => { const L = Object.keys(s.realm.houses).filter(h => C.HOUSES[h] && B.houseHeadP(s, h) && !s.realm.houses[h].war && !B.houseSworn(s, h) && B.houseHeadP(s, h).name && !B.houseHeadP(s, h).dead && !s.realm.houses[h].gone && !B.isAlly(s, h)); return L.sort((a, b) => s.realm.houses[a].op - s.realm.houses[b].op)[0] || null; };
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); goldSeason(s); return r; };
-function goldSeason(s) { if (!secret(s) || s.dead) return; const z = peek(s), top = B.richFor(s); if (!s.hd && s.gold < top) return; if (s.gold >= top) Z(s).rich++; else if (s.gold < top * 0.6 && z.rich > 0) Z(s).rich--; else if (s.gold < top) return; if (Z(s).rich > 8) s.hd.rich = 8;
-  if (s.hd.rich < 3 || s.turn < (s.hd.rest || 0) || !B.doorFree(s) || s.queue.some(q => /^hd_/.test(q)) || s.siege) return; const q = !s.hd.st ? "hd_books" : s.turn >= s.hd.st.at + s.hd.st.hold ? s.hd.step < 2 ? (s.hd.h = watcher(s)) ? "hd_near" : "hd_crown" : "hd_crown" : null; if (q) { B.doorTake(s); s.queue.push(q); } }
+function goldSeason(s) { const z = s.hd; if (!z || s.dead) return; s.queue = s.queue.filter(q => q !== "hd_books" && q !== "hd_say" && (vein(z) || !/^hd_/.test(q)));
+  if (z.rich || z.st && !vein(z)) { if (z.st && secret(s)) say(s, "Nobody's asked about the money for a good while. They've found something else to talk about. It's a pig."); s.hd = { step: 0, ...(z.true ? { true: z.true } : {}) }; return; }
+  if (!secret(s) || !vein(z) || !digs(s) && z.step < 2 && !(delete z.st) || !z.st || s.turn < (z.rest || 0) || s.turn < z.st.at + z.st.hold || !B.doorFree(s) || s.queue.some(q => /^hd_/.test(q)) || s.siege) return; const q = z.step < 2 ? (z.h = watcher(s)) ? "hd_near" : "hd_crown" : "hd_crown"; B.doorTake(s); s.queue.push(q); }
+// what you say when somebody's asked to your face. The tale costs what it costs; only the vein is ever checked
+B.sayGold = function (s, k) { const t = B.goldTales(s).find(t => t.k === k); if (!t) return ""; tell(s, t); Z(s).step = 1; return t.k; };
 const done = (s, step, n) => { const z = Z(s); z.step = step; if (z.st) z.st.hold = Math.max(3, s.turn - z.st.at + n); }, finish = s => { const z = Z(s); z.step = 0; z.rest = s.turn + 72; delete z.st; };
 const CLUE = { vein: ["It buys no bread, your mine, and no candles. He asked at the bakery.", "Two hundred men down a hole ought to eat something. He's found out what they eat."], ransom: ["He's written to four men you're supposed to have ransomed. Two of them were never caught.", "He asked for the names. Then he asked the names."], trade: ["The toll-keepers have never seen your carts. He's asked what's in them, and they've asked what carts.", "He's added up the tolls. They come to eleven gold."], dowry: ["He's spoken to somebody who was at the wedding, and carried the chest. It was a light chest.", "He asked her family about the dowry. They said they were hoping to hear about it themselves."], barrow: ["He's had a man walk over every hill you own. There isn't one that's been opened.", "He'd like to know which king. So would the Church."], rents: ["He doesn't believe in good rents. He's never had any.", "He's counted your sheep. He says there can't be that much wool in the world."] };
 const clue = s => vary(s, "hd_near", CLUE[(peek(s).st || {}).k] || CLUE.rents);
 
-/* ---------- 1: whoever keeps the books ---------- */
-ev({ id: "hd_books", valid: s => secret(s) && !peek(s).st && !!place(s), title: s => "What the books don't say",
+/* ---------- 1: whoever keeps the books ---------- only for a save that was shut in the middle of it: nobody starts here any more */
+ev({ id: "hd_books", valid: s => !!(s.pending && s.pending.id === "hd_books") && secret(s) && !!place(s), title: s => "What the books don't say",
   text: s => { const c = books(s), who = c ? c.name : "Your clerk", f = c ? first(c.name) : "the clerk", he = c && c.sex === "f" ? "she" : "he", at = hm(place(s)); return `${who} has put the ledger down in front of you, open, and turned it round so you can read it. "This is what came in," ${he} says. "And this is what's in the chest. They aren't related."
 
 ${digs(s) ? vary(s, "hd_books", [`They wouldn't be. There's an old working under ${at}, and every night for years your dead have gone down it. They don't need a light. They don't stop for the water. They come up before the cocks with silver in their pockets, those who have pockets.`, `You've never told anybody about the old working under ${at}. The dead go down when the lamps are out, and they've never once asked what it's for.`]) : `It's honest, is the odd thing. You're good at this.`} But it's ${fmt(s.gold)} gold, and ${f} would like something to write in the column.`; },
@@ -55,7 +56,7 @@ There's nothing in the letter you could call a question. It only says how intere
     { t: vein ? "Buy the bread, and the candles" : "Make it true, a little", hint: `${fmt(c1)} gold. It holds another three years or so.`, req: s2 => s2.gold < c1 ? "Not enough gold." : null, go: s2 => { s2.gold -= c1; done(s2, 2, 12); return vein ? "Two hundred loaves a day go into the hill, and two pounds of candles. The dead don't know what to do with them. They've started stacking them, quite neatly, by size." : "You pay some people to remember it. By spring they really do."; } },
     { t: "\"Come and see.\"", hint: `About ${Math.round(p * 100)}%, on your cunning: House ${HN(h)} +10, and no more letters for years. If not, suspicion +8.`, go: (s2, hh) => { const W = s2.realm.houses[h]; if (hh.chance(s2, p)) { W.op = clamp(W.op + 10, -100, 100); done(s2, 2, 18); return vein ? "You go down first, with a lamp, and put forty of your own men where the dead stand, with dirt on their faces. One of them sings. It's a very convincing song." : "You give them lunch, and let them see just enough to be bored by. They go home before dark."; } done(s2, 2, 7); return `It goes quite well, until the stables. Nobody's told the groom. ${hh.gain(s2, { suspicion: 8 })}.`; } },
     { t: "Send a present", hint: `${fmt(c2)} gold. House ${HN(h)} +20, and the counting stops.`, req: s2 => s2.gold < c2 ? "Not enough gold." : null, go: s2 => { const W = s2.realm.houses[h]; s2.gold -= c2; W.op = clamp(W.op + 20, -100, 100); done(s2, 2, 20); return "It's a very handsome present. There's no more arithmetic after that. People don't count a thing they've got some of."; } },
-    { t: "Change the story", hint: "The new one won't hold as long, and people do compare notes.", go: s2 => { Z(s2).step = 2; s2.then = "hd_say"; return ""; } },
+    { t: "“It's run dry”", hint: "Nobody can count the bread in a hole that's shut. That's the end of it.", go: s2 => { finish(s2); return "You have some boards put over it. Somebody from the village puts flowers on the boards. They'd liked having a mine."; } },
     { t: "Let them count", hint: "Suspicion +6.", go: (s2, hh) => { done(s2, 2, 6); return `The letter gets copied, and the copies get copied. ${hh.gain(s2, { suspicion: 6 })}.`; } }]; } });
 
 /* ---------- 3: the king's men ---------- */

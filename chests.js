@@ -5,7 +5,7 @@
 (function (root) {
 "use strict";
 const B = root.BL || require("./engine.js"), X = B._, { C, chron, say, cap, clamp, fmt, chance, gain } = X, E = root.BLE || (typeof require !== "undefined" ? require("./events.js") : []), ev = o => { o.manual = 1; E.push(o); };
-const HD = id => C.HOLDINGS[id], PL = id => HD(id) || C.PLACES[id], nm = id => PL(id) ? PL(id).name.replace(/^The /, "the ") : "the road", hold = (s, id) => s.realm && s.realm.hold[id], open = s => !!(s.crown && s.crown.revealed), Z = s => s.nm || (B.nightLook(s, 1), s.nm), tally = (s, k, n) => { const t = Z(s).st = Z(s).st || {}; t[k] = (t[k] || 0) + n; };
+const HD = id => C.HOLDINGS[id], PL = id => HD(id) || C.PLACES[id], nm = id => PL(id) ? PL(id).name.replace(/^The /, "the ") : "the road", hold = (s, id) => s.realm && s.realm.hold[id], open = s => !!(s.crown && s.crown.revealed), Z = s => s.nm || (B.nightLook(s, 1), s.nm) || (s.nm = { L: [], n: 0, mem: [], roads: [], done: {}, st: {} }), tally = (s, k, n) => { const t = Z(s).st = Z(s).st || {}; t[k] = (t[k] || 0) + n; };
 const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, after = (s, q) => { if (s.then && s.then !== q) { if (!s.queue.includes(q)) s.queue.unshift(q); } else s.then = q; }, five = n => Math.max(5, Math.round(n / 5) * 5);
 const Pr = f => f ? { he: "she", him: "her", his: "her", He: "She" } : { he: "he", him: "him", his: "his", He: "He" };
 
@@ -15,10 +15,10 @@ B.corranOwes = s => { let n = (s.thr && s.thr.paid) || 0; for (const c of s.chro
 B.corranChest = s => Math.round((8000 + hash("corran" + s.seed) * 3000 + s.turn * 130) / 10) * 10 + B.corranOwes(s);
 B.chestOf = function (s, l) { const h = hash(l.key + (s.seed || 0)), v = HD(l.at) ? HD(l.at).levy : 1500; switch (l.k) {
   case "road": return five(5 + h * 35);
-  case "gang": { const t = hold(s, l.at).trouble, n = Math.max(1, s.turn - (t ? t.since : s.turn)); return five(l.n * (0.8 + h) + v * 0.045 * n * (0.8 + h * 0.4) * (((hold(s, l.at) || {}).pros || 50) / 50)); }   // what the roads round there carry, for as long as they've been on them; two fifths has gone on onions
+  case "gang": { const t = hold(s, l.at).trouble, n = Math.max(1, s.turn - (t ? t.since : s.turn)); return five(l.n * (0.8 + h) + Math.sqrt(v) * 0.95 * n * (0.8 + h * 0.4) * (((hold(s, l.at) || {}).pros || 50) / 50)); }   // what the roads round there carry, for as long as they've been on them, less what's gone on onions
   case "board": return five(l.n < 20 ? 12 + h * 40 : l.n * (2.2 + h * 2.4));
-  case "reeve": return five(Math.max(450, v * (0.22 + h * 0.2)));
-  case "wagon": return five(Math.max(160, v * (0.1 + h * 0.05)));
+  case "reeve": return five(Math.max(450, Math.sqrt(v) * (9 + h * 6)));
+  case "wagon": return five(Math.max(160, Math.sqrt(v) * (4 + h * 2)));
   case "rout": return five(42 * Math.sqrt(l.m || 1000) * (0.85 + h * 0.3));
   case "host": return five(55 * Math.sqrt(Math.max(200, l.n)) * (0.85 + h * 0.3));
   case "corran": return B.corranChest(s);
