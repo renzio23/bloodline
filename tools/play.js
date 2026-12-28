@@ -410,7 +410,7 @@ function botDynasty(s, smart) {
   if (!smart && kids.length && Math.random() < 0.03) BL.nameHeir(s, pickR(kids).id);
   // v9.0.0: tell a king about the north; order it, once you are one; call the grey ones off
   if (BL.tellKing && s.title >= 4 && !s.pending && !s.dead && s.flow === "act") {
-    if (s.title < 6 && !process.env.NOTELL && BL.tellWhy(s) === "" && Math.random() < (smart ? 0.5 : 0.2)) BL.tellKing(s);
+    if (s.title < 6 && !process.env.NOTELL && BL.kingTellWhy(s) === "" && Math.random() < (smart ? 0.5 : 0.2)) BL.tellKing(s);
     if (s.title >= 6 && Math.random() < 0.5) for (const k of ["wall", "grain", "fires", "peace", "penny"]) { const id = C.READY[k].pick ? BL.readyKeeps(s, k)[0] : null, g = BL.readyCost(s, k); if (C.READY[k].pick && !id || s.gold < g.gold * (smart ? 3 : 1)) continue; if (BL.readyGoWhy(s, k, id) === "") { BL.readyGo(s, k, id); break; } }
     if (!s.pending && BL.candleWhy(s) === "" && s.wf && s.wf.on && Math.random() < 0.3) BL.candleGo(s);
   }
