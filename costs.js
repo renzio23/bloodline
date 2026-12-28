@@ -50,7 +50,7 @@ function stakes(f) {
 const near = s => { const out = BL.awayCompanies ? BL.awayCompanies(s) : []; return (s.companies || []).filter(c => c.captain && !c.band && c.men > 0 && !c.captain.held && !out.includes(c.id) && !(BL.hurt && BL.hurt(s, c.captain))); };
 function options(s, f) {
   const o = [], beast = mindless(f), may = stakes(f), can = k => may.includes(k);
-  if (can("captain") && near(s).length) o.push(["captain", 35]);
+  if (can("captain") && near(s).length && !(f.ctx.kind === "hunt" && s.nm && s.nm.now && s.nm.now.lair && s.nm.now.t === s.turn)) o.push(["captain", 35]);
   if (can("blade") && !beast && s.hero.blade && s.crown && s.crown.blades && s.crown.blades[s.hero.blade] && !L(s).blade) o.push(["blade", 30]);
   else if (can("steel") && s.hero.weapon > 0 && !s.hero.blade) o.push(["steel", 20]);   // the sword in your hand, never the one at home
   if (can("kin") && !beast && !L(s).kin && (kinPick(s))) o.push(["kin", 20]);
@@ -64,6 +64,7 @@ BL.fightSays = function (s, id, t) {
   const o = options(s, { foe: { key: "" }, ctx: { kind: "event", data: { ev: id } } }).map(x => x[0]), w = { captain: "a captain", blade: s.hero.blade ? BL.bladeName ? BL.bladeName(s.hero.blade) : C.BLADES[s.hero.blade].name : "", steel: BL.steelCalled(s), kin: "one of your family", purse: "some gold" }, l = o.map(k => w[k]);
   return l.length ? `Lose, and it could cost you ${l.length > 1 ? `${l.slice(0, -1).join(", ")} or ${l[l.length - 1]}` : l[0]}.` : "";
 };
+BL.loneStakes = s => s.hero.weapon > 0 && !s.hero.blade ? "your sword, or some gold" : "some gold";   // v9.1.0: a beast at night, by yourself: nobody was there to die for you
 function kinPick(s) {
   const K = ((s.dyn && s.dyn.kids) || []).filter(k => k.alive && !k.held && !k.ward && !k.taken && !k.out && BL.kidAge(s, k) >= 3);
   const p = BL.spouse && BL.spouse(s);
