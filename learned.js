@@ -1,11 +1,12 @@
 /* v9.0.0 (Renzio): what people know about your dead, and who holds it. It's always somebody or something real: the men who ran, a captain who stood, a book, a
    company that was trained for it. It belongs to a house, or to the Church. It covers only what was seen. It goes from people to people (an ally, a wife's family,
-   a chapel), and it's lost with them: the old men die, the book burns, the company goes home when nobody pays it. There's no counting of generations anywhere. One
-   lifetime of open war leaves frightened people; two leave books; three leave trained men, in houses that can pay. A family that hid for a century is up against nobody.
+   a chapel), and it's lost with them: the old men die, the book burns, the company goes home when nobody pays it. There's no counting of generations anywhere, and no
+   least number of years. v9.1.0: it adds up (r.ac: how much of a story they've got between them). One big battle that a lot of people walked home from is enough to
+   start. The Church hears it from everybody. Then it takes money, and every year of putting it by is a year with fewer spears (r.sv). A family that hid is up against nobody.
    Three states, for an army and a kind of threat: 0 they don't know, 1 they've heard something, 2 they're ready. Being ready takes the right gear, and people who
    know how to use it. It makes your dead worth less. It never makes them worth nothing.
    s.kw = { v, H: { [house or "church"]: { k: { kind: [times, last turn] }, m: last turn anybody of theirs lived through it, c: { n, x, t, b } somebody who knows,
-     b: { t, k: [kinds] } a book, w: { t, n, k: [kinds] } a trained company, e: turn their gear is good until, f: a false cure, ft: since } }, hp: help on the road }
+     b: { t, k: [kinds] } a book, w: { t, n, k: [kinds] } a trained company, ac: what all their stories add up to, sv: the share of the money they've put by, hd: they've bought it once, e: turn their gear is good until, f: a false cure, ft: since } }, hp: help on the road }
    In a battle: b.kh whose men they are, b.kw { kind: 1 or 2 } (only what isn't 0), b.kf their false cure. */
 (function (root) {
 "use strict";
@@ -31,7 +32,7 @@ function old(s) { const z = { v: 1, H: {} }; if (!s.realm) return z; const put =
   for (const b of s.battles || []) { const a = b.arts || []; if (!b.summoned && !a.some(e => /fire|wraith|arise/.test(e.k))) continue; if (b.night && !b.foe || /hollow|gloam/i.test(b.foe || "")) continue; const h = b.coats && C.HOUSES[b.coats.e] ? b.coats.e : Object.keys(C.HOUSES).find(h => new RegExp(`House ${C.HOUSES[h].name}\\b`).test(b.foe || "")); if (!h || !(b.end && b.end.them > 0)) continue; const d = b.dead || {}; if (d.sk || d.gh) put(h, "sk", at(b)); if (d.dk) put(h, "dk", at(b)); for (const e of a) { if (e.k === "beast" && e.key) put(h, oneK({ key: e.key }), at(b)); if (e.k === "fire") put(h, "fire", at(b)); if (e.k === "wraith") put(h, "wr", at(b)); if (e.k === "arise") put(h, "ar", at(b)); } }
   const q = s.bst; if (q && q.k) { const L = Object.keys(z.H).length ? Object.keys(z.H) : Object.keys(C.HOUSES).filter(h => W(s, h) && (W(s, h).war || W(s, h).last)); for (const h of L) for (const k in q.k) if (!(z.H[h] && z.H[h].k["b:" + k])) put(h, "b:" + k, q.t, Math.min(3, q.k[k])); } return z; }
 /* 0, 1 or 2: what one house (or the Church) can do about one kind of thing */
-K.state = (s, h, k) => { if (!h) return 0; const r = peek(s, h), t = s.turn; if (!r) return open(s) && k === "sk" && heard(s) ? 1 : 0; const knows = L => L && L.includes(k); if (r.w && knows(r.w.k) && r.w.n >= 40) return 2; if (r.e > t && (r.b && knows(r.b.k) || r.c && r.k[k])) return 2; if (r.k[k] || r.b && knows(r.b.k)) return 1; return open(s) && k === "sk" && heard(s) ? 1 : 0; };
+K.state = (s, h, k) => { if (!h) return 0; const r = peek(s, h), t = s.turn; if (!r) return open(s) && k === "sk" && heard(s) ? 1 : 0; const knows = L => L && L.includes(k); if (r.w && knows(r.w.k) && r.w.n >= 40) return 2; if (r.e > t && (r.b && knows(r.b.k) || (r.c || r.ac >= AT.sure) && r.k[k])) return 2; if (r.k[k] || r.b && knows(r.b.k)) return 1; return open(s) && k === "sk" && heard(s) ? 1 : 0; };
 // once it's out, it takes a year for the whole realm to have heard there are dead men walking. Nobody hears what they're like
 const heard = s => !!(s.kn && s.kn.at != null && s.turn - s.kn.at >= 4) || open(s) && !s.kn;
 K.house = (s, b) => { const w = b.war || {}; if (/crusade|holy|church/.test(w.kind || "")) return "church"; const h = w.house || w.h || (w.id && s.realm ? b._liege || (s.realm.hold[w.id] || {}).liege : null); return C.HOUSES[h] ? h : null; };
@@ -54,10 +55,11 @@ const yr = t => Math.floor(t / 4) + 1;
 
 /* ---------- how it's learned: somebody lived ---------- */
 // n of them got away having seen these. A house that has seen it often has people who can teach it
-K.saw = function (s, h, L, n) { if (!h || !L.length || n < 1 || !s.realm) return; const r = H(s, h); for (const k of L) { const x = r.k[k] || [0, 0]; r.k[k] = [Math.min(9, x[0] + 1), s.turn]; } r.m = s.turn;
-  if (!r.c && h !== "church" && n >= 60 && chance(s, 0.12)) { const x = chance(s, 0.2) ? "f" : "m"; r.c = { n: B.unlike ? B.unlike(s, `${x === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[x])} ${pick(s, C.MINOR_SURNAMES)}`, x) : `Ser ${pick(s, C.NAMES.m)}`, x, t: s.turn, b: s.turn - 4 * ri(s, 20, 38) }; }
+K.saw = function (s, h, L, n) { if (!h || !L.length || n < 1 || !s.realm) return; const r = H(s, h); add(r, clamp(n / 300, 0.4, 2.5)); for (const k of L) { const x = r.k[k] || [0, 0]; r.k[k] = [Math.min(9, x[0] + 1), s.turn]; } r.m = s.turn;
+  if (!r.c && h !== "church" && n >= 60 && chance(s, clamp(0.08 + n / 5000, 0.08, 0.3))) { const x = chance(s, 0.2) ? "f" : "m"; r.c = { n: B.unlike ? B.unlike(s, `${x === "f" ? "Dame" : "Ser"} ${pick(s, C.NAMES[x])} ${pick(s, C.MINOR_SURNAMES)}`, x) : `Ser ${pick(s, C.NAMES.m)}`, x, t: s.turn, b: s.turn - 4 * ri(s, 20, 38) }; }
   if (r.f && L.includes("sk") && chance(s, 0.4)) { const f = r.f; delete r.f; delete r.ft; r.nf = f; say(s, `${cap(HN(h))} has stopped buying ${C.CURES[f].n}. According to the men who got home, ${C.CURES[f].over}.`); } };
-const hear = (s, h, L) => { if (!L.length) return 0; const r = H(s, h); let n = 0; for (const k of L) if (!r.k[k]) { r.k[k] = [0, s.turn]; n++; } return n; };
+const add = (r, n) => { r.ac = Math.round(Math.min(12, (r.ac || 0) + n) * 100) / 100; };
+const hear = (s, h, L, w) => { if (!L.length) return 0; const r = H(s, h); add(r, w == null ? 0.3 : w); let n = 0; for (const k of L) if (!r.k[k]) { r.k[k] = [0, s.turn]; n++; } return n; };
 K.tell = hear;
 // how frightened they are of you, for two years or so: one man's story does more than a thousand
 K.awe = (s, h, n) => { const r = H(s, h), a = r.a && r.a[1] > s.turn - 8 ? r.a[0] : 0; r.a = [Math.min(3, Math.max(a, n)), s.turn]; }; K.afraidOf = (s, h) => { const r = peek(s, h); return r && r.a && r.a[1] > s.turn - 8 ? r.a[0] : 0; };
@@ -65,25 +67,34 @@ K.awe = (s, h, n) => { const r = H(s, h), a = r.a && r.a[1] > s.turn - 8 ? r.a[0
 K.cure = (s, h, f) => { const r = H(s, h); r.f = f || pick(s, Object.keys(C.CURES).filter(x => x !== r.nf)); r.ft = s.turn; delete r.e; return r.f; };
 
 /* ---------- a year of it ---------- */
+// what their stories have to add up to: before anybody writes it down, before old soldiers know what to buy without a book, before anybody trains for nothing else
+const AT = { book: 1.8, sure: 3, men: 5 };
+// what it costs to be ready (gear for the front of a whole host), and what a house can put by in a year. A house at war with somebody else, or with half its men gone, has other things to buy
+K.price = (s, h) => h === "church" ? 26000 : Math.round(6500 + 0.75 * B.houseStrength(s, h)); K.puts = (s, h) => { if (h === "church") return 6000; const I = B.houseHoldings(s, h).reduce((a, id) => a + B.holdingGold(s, id), 0), L = B.houseHoldings(s, h), full = L.reduce((a, id) => a + C.HOLDINGS[id].levy, 0), busy = (s.realm.aiwars || []).some(w => w.includes(h)) || B.houseStrength(s, h) < full * 0.55; return Math.round(4 * I * (busy ? 0.025 : 0.08)); };
 const YEARLY = s => { if (!s.realm || !s.origin && !s.kw) return; const z = Z(s), now = s.turn, was = {}; for (const h in z.H) was[h] = Object.keys(z.H[h].k).slice();
   for (const h in z.H) { const r = z.H[h]; if (!live(s, h)) { delete z.H[h]; continue; }
     // lost with the people who had it
     if (r.c && now - r.c.b > 4 * 62 && chance(s, 0.2)) delete r.c; if (r.b && chance(s, 0.004)) delete r.b;
     for (const k in r.k) if (now - r.k[k][1] > (r.k[k][0] ? FADE.m : FADE.k) && !(r.c && r.c.t <= r.k[k][1] + 4)) delete r.k[k];
-    const seen = Object.keys(r.k).filter(k => r.k[k][0]), times = seen.reduce((a, k) => Math.max(a, r.k[k][0]), 0), w = W(s, h), foe = h === "church" ? open(s) && (s.crown.church.op < -20) : !!w && (w.war || w.op < 0) && !B.bound(s, h), money = rich(s, h), lately = seen.length && now - Math.max(...seen.map(k => r.k[k][1])) < 80;
-    // written down: by people who've seen it more than once, in a house with a library, once they've had years to think about it
-    if (!r.b && times >= 2 && money && r.m && chance(s, h === "church" ? 0.1 : 0.08)) { r.b = { t: now, k: seen.slice() }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
-    else if (r.b && foe && seen.some(k => !r.b.k.includes(k)) && chance(s, 0.15)) r.b.k = [...new Set(r.b.k.concat(seen))];
+    const seen = Object.keys(r.k).filter(k => r.k[k][0]), w = W(s, h), foe = h === "church" ? open(s) && s.crown.church.op < -20 : !!w && (w.war || w.op < 0) && !B.bound(s, h), money = rich(s, h), lately = Object.keys(r.k).some(k => now - r.k[k][1] < 80);
+    // written down: once there's enough of it to fill a book, in a house with a clerk. The Church has a great many clerks
+    if (r.ac) r.ac = Math.round(r.ac * 97) / 100;
+    if (!r.b && (r.ac || 0) >= AT.book && money && chance(s, clamp((h === "church" ? 0.09 : 0.045) * r.ac / 2, 0, 0.3))) { r.b = { t: now, k: Object.keys(r.k) }; if (K.eyes(s, h)) say(s, `Somebody at ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)} is writing it all down.`); }
+    else if (r.b && foe && Object.keys(r.k).some(k => !r.b.k.includes(k)) && chance(s, 0.15)) r.b.k = [...new Set(r.b.k.concat(Object.keys(r.k)))];
     // the wrong thing: anybody who's only heard
-    if (!r.f && !r.b && !(r.e > now) && r.k.sk && foe && !(r.nft > now) && chance(s, 0.2)) { K.cure(s, h); for (const id of h === "church" ? [] : B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.98); } if (K.eyes(s, h)) say(s, `${cap(HN(h))} has spent a great deal of money on ${C.CURES[r.f].n}.`); }
-    if (r.f && now - r.ft > 32) delete r.f;
-    // the right thing: the money, somebody who knows, and a reason
-    if (foe && money && !r.f && (r.b || r.c) && !(r.e > now + 4) && !(r.no > now) && chance(s, (w && w.war ? 0.3 : 0.12) * (r.b && r.c ? 1.5 : 1))) r.e = now + 12;
-    if (!r.w && foe && money && r.b && now - r.b.t >= 60 && times >= 3 && lately && !(r.no > now) && chance(s, 0.06)) r.w = { t: now, n: h === "church" ? 400 : clamp(Math.round(B.houseStrength(s, h) * 0.02 / 10) * 10, 60, 900), k: r.b.k.slice() };
+    if (!r.f && !r.b && !(r.e > now) && (r.ac || 0) < AT.book && r.k.sk && foe && !(r.nft > now) && chance(s, 0.2)) { K.cure(s, h); for (const id of h === "church" ? [] : B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.98); } if (K.eyes(s, h)) say(s, `${cap(HN(h))} has spent a great deal of money on ${C.CURES[r.f].n}.`); }
+    if (r.f && now - r.ft > ((r.ac || 0) >= AT.book ? 12 : 32)) delete r.f;
+    // the right thing: somebody who knows, a reason, and the money. It's put by a year at a time, and it's a year with fewer spears in it
+    const sure = r.b || r.c || (r.ac || 0) >= AT.sure;
+    if (foe && sure && !r.f && !(r.no > now) && !(r.e > now + 4)) { const v = r.sv || 0; r.sv = Math.round((v + (r.hd ? 2.2 : 1) * K.puts(s, h) / K.price(s, h)) * 100) / 100; /* mending costs less than buying */ if (h !== "church") for (const id of B.houseHoldings(s, h)) { const q = s.realm.hold[id]; q.levy = Math.round(q.levy * 0.975); }
+      if (!v && !r.hd && K.eyes(s, h)) say(s, `${cap(HN(h))} is putting money by, and hiring fewer men. Somebody's asking what nets cost.`); if (r.sv >= 1) { const again = r.hd; r.e = now + 16; r.sv = 0; r.hd = 1; if (!again && K.eyes(s, h)) say(s, `There's a long shed behind ${h === "church" ? C.CHURCH.seat : hm(C.HOUSES[h].seat)}, and nobody's allowed in it. ${cap(HN(h))} has got ready for your dead.`); } }
+    else if (r.sv && !foe) { r.sv = Math.round(r.sv * 70) / 100; if (r.sv < 0.05) delete r.sv; }
+    // men who do nothing else: they've got the book, the gear and a long list of stories, and somebody pays them every year
+    if (!r.w && foe && r.b && r.e > now && (r.ac || 0) >= AT.men && lately && !(r.no > now) && chance(s, 0.05)) { r.w = { t: now, n: h === "church" ? 400 : clamp(Math.round(B.houseStrength(s, h) * 0.02 / 10) * 10, 60, 900), k: r.b.k.slice() }; if (K.eyes(s, h)) say(s, `${cap(HN(h))} has ${fmt(r.w.n)} men who don't do anything now except practise for your dead.`); }
     else if (r.w && (!money || !lately && chance(s, 0.12) || !foe && chance(s, 0.25))) delete r.w;
     if (!Object.keys(r.k).length && !r.b && !r.c && !r.w) delete z.H[h]; }
   // and it goes to whoever they'd tell
-  for (const h in was) { const L = was[h]; if (!L.length || !z.H[h]) continue; const r = z.H[h], full = L.filter(k => z.H[h].k[k]); if (h !== "church") { for (const a of B.alliesOf ? B.alliesOf(s, h) : []) if (C.HOUSES[a] && live(s, a) && chance(s, 0.25)) hear(s, a, full); if (r.k.sk && chance(s, 0.12)) hear(s, "church", full); }
+  for (const h in was) { const L = was[h]; if (!L.length || !z.H[h]) continue; const r = z.H[h], full = L.filter(k => z.H[h].k[k]); if (h !== "church") { for (const a of B.alliesOf ? B.alliesOf(s, h) : []) if (C.HOUSES[a] && live(s, a) && chance(s, 0.25) && (r.ac || 0) > (peek(s, a) && peek(s, a).ac || 0)) hear(s, a, full, 0.4); if (chance(s, open(s) ? 0.3 : 0.12)) hear(s, "church", full, clamp((r.ac || 0) / 6, 0.1, 0.6)); }
     else if (open(s) && s.crown.church.op < 0) for (const a in C.HOUSES) if (live(s, a) && W(s, a).war && chance(s, 0.12)) { hear(s, a, full); if (r.b && !(H(s, a).b) && chance(s, 0.25)) H(s, a).b = { t: now, k: r.b.k.slice(), copy: 1 }; } } };
 K.year = YEARLY;
 const _rs = B.realmSeason; B.realmSeason = function (s) { const r = _rs.apply(this, arguments); if (s.realm && s.season === 0) YEARLY(s); if (s.realm && s.kw && s.kw.hp) road(s); return r; };
@@ -98,7 +109,7 @@ Object.assign(C.MISSIONS, {
 const HAS = { e: (s, r) => r.e > s.turn || r.w, b: (s, r) => r.b, c: (s, r) => r.c, k: (s, r) => r.k.sk && !r.f };
 const _mt = B.missionTargets; B.missionTargets = function (s, type) { const M = C.MISSIONS[type]; if (!M || M.tgt !== "known") return _mt.apply(this, arguments); return Object.keys((s.kw || { H: {} }).H).filter(h => live(s, h) && h !== "church" && K.eyes(s, h) && HAS[M.need](s, s.kw.H[h]) && !(B.houseSworn && B.houseSworn(s, h))).map(h => { const r = s.kw.H[h]; return { key: "h:" + h, name: M.need === "c" ? `${r.c.n}, at ${HN(h)}` : HN(h), house: h }; }); };
 const _me = B.missionEffect; B.missionEffect = function (s, m, h, nm) { const M = C.MISSIONS[m.type]; if (!M || M.tgt !== "known") return _me ? _me.apply(this, arguments) : ""; const r = H(s, h);
-  if (m.type === "kgear") { const w = r.w; delete r.e; delete r.w; r.no = s.turn + 12; return `${nm} burned the long shed behind ${hm(C.HOUSES[h].seat)}. Nets, hooks, oil, all of it.${w ? ` The ${fmt(w.n)} men who'd trained with it have been sent home until somebody finds the money.` : " It went up very well, because of the oil."}`; }
+  if (m.type === "kgear") { const w = r.w; delete r.e; delete r.w; delete r.hd; delete r.sv; r.no = s.turn + 12; return `${nm} burned the long shed behind ${hm(C.HOUSES[h].seat)}. Nets, hooks, oil, all of it.${w ? ` The ${fmt(w.n)} men who'd trained with it have been sent home until somebody finds the money.` : " It went up very well, because of the oil."}`; }
   if (m.type === "kbook") { delete r.b; if (r.e) r.e = Math.min(r.e, s.turn + 4); return `${nm} has brought you their book. It's mostly right. Somebody has drawn you in the margin, and they've been unkind about the nose.`; }
   if (m.type === "kman") { const c = r.c; delete r.c; if (!c) return ""; if (s.infamy >= 40 || chance(s, 0.35)) { s.infamy += 2; return `${c.n} fell down some stairs at ${hm(C.HOUSES[h].seat)}. ${nm} was at the top of them. +2 infamy.`; } return `${nm} found out what ${c.n} wanted, and it was a small farm a long way from here. It'll do well. It's got a stream.`; }
   if (m.type === "kcure") { const f = K.cure(s, h); return `${nm} knows a man who sells ${C.CURES[f].n}. By the end of the season ${HN(h)} has bought all of ${f === "elbow" ? "it" : f === "garlic" || f === "salt" ? "it, and sent for more" : "them"}.`; }
