@@ -27,6 +27,7 @@ What moved, and why: kings come later because the empty throne of the Gloam come
 **What enemies know** (houses unaware / warned / ready): open family, year 10 5/289/0, 25 4/402/0, 50 19/60/0, 80 1/12/0; hidden, year 10 98/0/0, 25 92/6/0, 50 63/5/0, 80 7/4/0. Ready is rare on purpose: it takes knowledge, gold and time, and dies with whoever held it.
 **Gloam year**: Own time 45 to 74 (middle 59 to 65), Sooner 13.5 to 17, Later 85 to 114.
 **Men who leave after the first unveiling** (59 old realms, plain words / "go and be paid"): a loved commander 0 / 0; ordinary 0 / 0, or 3.5% / 7.8% with half the companies new; hated captains 0.1% / 0.7%, or 15.6% / 20% with new men; hated, harsh and unpaid 43% / 45%.
+**The full gate** (28 Dec, once, on `1935a1d`, with every story choice): 60 of 61 phone tests, 8.3.0 to 9.0.0 online and then offline, 118 of 120 rule tests, 240 lives, the 66 old saves, `truthcheck`, `talecheck`: no other fault. `hierarch` and `friends` were tests out of date (the coronation's answers are a function now; the old save's king no longer has an overlord, so the test's search met a lord with a rising at home): mended, no check dropped. `painter` fails on drawing speed (armour, land, wedding), as 8.3.0 does on the same machine, run alone.
 **On a phone slowed four times**: a season 111 to 218 ms against 137 to 204; tabs, loading and saving the same. **Words heard before** in 80 years: 41% against 45%.
 **Words**: every new scene and answer at 120 or under (were up to 200), The throne at 80 to 105 (was 170 to 203).
 
