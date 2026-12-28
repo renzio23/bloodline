@@ -26,69 +26,69 @@
 ## 9.0.0 (in development; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (after milestone 5 only).
 **M1 The battle screen**
-- S1 order on screen: built
-- S2 no scrolling, the field gets the rest: built
-- S3 powers in two taps: built
-- S4 steady buttons, warnings readable: built
-- S5 summoning: built
-- S6 the plan page: built
-- S7 duels and pits: built
-- S8 every other fight: built (hunts, trials, the pit, melees, the Gloam, results, delves on one screen; a siege has its own one-screen page, opened from one line on Home)
-- S9 the strip at the bottom: built (a real iPhone has to say)
-- S10 nothing else changed: built (every power and action is still there; what has a price takes two taps)
+- S1 order on screen: checked
+- S2 no scrolling, the field gets the rest: checked
+- S3 powers in two taps: checked
+- S4 steady buttons, warnings readable: checked
+- S5 summoning: checked
+- S6 the plan page: checked
+- S7 duels and pits: checked
+- S8 every other fight: checked (hunts, trials, the pit, melees, the Gloam, results, delves on one screen; a siege has its own one-screen page, opened from one line on Home)
+- S9 the strip at the bottom: checked on a pretended iPhone only (a real one has to say)
+- S10 nothing else changed: checked (every power and action is still there; what has a price takes two taps)
 
 **M2 Let them see**
-- D1 old rules removed: built
-- D2 knowledge people hold: built (`learned.js`, `s.kw`)
-- D3 three states: built
-- D4 false cures: built (three cures)
-- D5 finding out and acting: built (one line before a battle, a house's page, four missions)
-- D6 lesser houses, help on the road: built
-- D7 battle numbers: built (`tools/deadsim.js`; every number within a few points of the brief)
-- D8 the dead don't break: built
-- D9 death knights and gifts: built (`gifts.js`)
-- D10 army's name, arrival, famous servants: built (`gifts.js`)
-- D11 who walks away: built (`seen.js`)
-- D12 the unveiling: built (`seen.js`; `B.openBook` is K6)
-- D13 the speech: built
-- D14 veterans remember: built
-- D15 telling people: built
-- D16 four circles: built
-- D17 judged by deeds: built
-- D18 the realm's answer: built (`answers.js`)
-- D19 people come to me: built
-- D20 the law: built
-- D21 names: built
+- D1 old rules removed: checked
+- D2 knowledge people hold: checked (`learned.js`, `s.kw`)
+- D3 three states: checked
+- D4 false cures: checked (three cures)
+- D5 finding out and acting: checked (one line before a battle, a house's page, four missions)
+- D6 lesser houses, help on the road: checked
+- D7 battle numbers: checked (`tools/deadsim.js`; every number within a few points of the brief)
+- D8 the dead don't break: checked
+- D9 death knights and gifts: checked (`gifts.js`)
+- D10 army's name, arrival, famous servants: checked (`gifts.js`)
+- D11 who walks away: checked (`seen.js`)
+- D12 the unveiling: checked (`seen.js`; `B.openBook` is K6)
+- D13 the speech: checked
+- D14 veterans remember: checked
+- D15 telling people: checked
+- D16 four circles: checked
+- D17 judged by deeds: checked
+- D18 the realm's answer: checked (`answers.js`)
+- D19 people come to me: checked
+- D20 the law: checked
+- D21 names: checked
 
 **M3 Still owed**
-- O1 lesson: built (`lesson.js`)
-- O2 signature: built (`signed.js`)
-- O3 haunted castle: built (`haunt.js`)
-- O4 dying house: built (`lastname.js`; lesser houses only: a great house always finds a cousin, so its name never dies)
-- O5 two checks: built. Talking a high lord down was hard, not hidden (half of what holds him up is enough now); a third opening trouble in every region (`openmore.js`), and the ones this phone has had come last
+- O1 lesson: checked (`lesson.js`)
+- O2 signature: checked (`signed.js`)
+- O3 haunted castle: checked (`haunt.js`)
+- O4 dying house: checked (`lastname.js`; lesser houses only: a great house always finds a cousin, so its name never dies)
+- O5 two checks: checked. Talking a high lord down was hard, not hidden (half of what holds him up is enough now); a third opening trouble in every region (`openmore.js`), and the ones this phone has had come last
 
 **M4 Crown and dark**
-- K1 kings: built (`kings.js`)
-- K2 a king's powers: built (`ready.js`)
-- K3 the dilemma returns: built (`twoletters.js`)
-- K4 the Gloam's time: built (`years.js`, `s.gt`)
-- K5 full years before it: built (`years.js`, `s.yb`)
-- K6 the book opened: built (`opened.js`)
-- K7 history becomes legend: built (`songs.js`)
-- K8 ruling openly: built (`ruling.js`)
-- K9 the Gloam frightening: built (`doors.js`, `darkness.js`)
-- K10 optional: built (`B.trained` in `doors.js`)
+- K1 kings: checked (`kings.js`)
+- K2 a king's powers: checked (`ready.js`)
+- K3 the dilemma returns: checked (`twoletters.js`)
+- K4 the Gloam's time: checked (`years.js`, `s.gt`)
+- K5 full years before it: checked (`years.js`, `s.yb`)
+- K6 the book opened: checked (`opened.js`)
+- K7 history becomes legend: checked (`songs.js`)
+- K8 ruling openly: checked (`ruling.js`)
+- K9 the Gloam frightening: checked (`doors.js`, `darkness.js`)
+- K10 optional: checked (`B.trained` in `doors.js`)
 
 **M5 Finish**
-- F1 full gate: not started
-- F2 figures: not started
-- F3 fullest battle screen: not started
-- F4 whole lives: not started
-- F5 old saves: not started
-- F6 repetition: not started
-- F7 update and offline: not started
-- F8 overnight sweep: not started
-- F9 independent review: not started
+- F1 full gate: run once on `1935a1d`: 60 of 61 phone tests, 118 of 120 rule tests, 240 lives, 66 old saves, truthcheck, talecheck. The two rule tests (`hierarch`, `friends`) were out of date, not the game: the tests mended, no check dropped. `painter` fails on drawing speed alone, and 8.3.0 fails it the same way on the same machine: open
+- F2 figures: checked (`HANDOFF.md`, top)
+- F3 fullest battle screen: checked (478 checks at seven sizes; a power that moved when another appeared, mended)
+- F4 whole lives: checked by script (13 lives, 40 to 110 years; two read in full, the rest in part), their late saves played on by taps on real screens
+- F5 old saves: checked (66 open and play on; every new scene with the game shut before and after each answer, and a death before, during and after it)
+- F6 repetition: checked (80 years: 41% word for word, 45% in 8.3.0)
+- F7 update and offline: checked (`upgrade`: 8.3.0 to 9.0.0, save kept, old cache gone, opens offline)
+- F8 overnight sweep: checked
+- F9 independent review: checked (16 findings, 15 mended; a ruling scene can come back word for word decades later)
 
 ## 8.3.0 Whose realm it is (live 28 Dec 2026, `fc47903`)
 - [x] One answer each to who leads, holds, is sworn and commands; High Lord from your own keep (`tests/whose.js`)
