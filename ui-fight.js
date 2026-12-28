@@ -217,7 +217,7 @@ function pBattle(s, b) {
 // v5.3.1: who has the van, who waits. Naming nobody is the battle as it always was.
 /* v9.0.0 (Renzio): the battle on one screen, nothing to scroll. The two armies, the field with all the room that's left, how it's going, your health and
    mana, what just happened, then the orders and the powers under your thumb. Tap an army for who's in it, More for everything that's been said */
-const ORDER_AT = { advance: 0, commit: 0, pursue_feint: 0, press: 0, hold: 1, reserve: 1, hold_line: 1, pursue: 1, loose: 2, feign: 2, duel: 3, withdraw: 3 }, PW_AT = ["firestorm", "burninghost", "wraiths", "arise", "summon", "unveil", "laststand"];
+const ORDER_AT = { advance: 0, commit: 0, pursue_feint: 0, press: 0, hold: 1, reserve: 1, hold_line: 1, pursue: 1, loose: 2, feign: 2, duel: 3, withdraw: 3 }, PW_AT = ["firestorm", "burninghost", "wraiths", "arise", "summon", "laststand", "unveil"];   // unveil comes and goes with how the day is, so it's last: nothing moves when it does
 function battlePowers(s, b, L) {
   const out = L.filter(m => priced(m.id)), has = id => out.some(m => m.id === id), put = (id, name, price, desc) => { if (!has(id)) out.push({ id, name, price, desc: desc || price, ok: false }); };
   if (!b.led && BL.fireRank && BL.fireRank(s) >= 1 && !has("firestorm") && !has("burninghost")) put(BL.fireRank(s) >= 4 ? "burninghost" : "firestorm", "Fire", "Used");
