@@ -354,7 +354,7 @@ function seeTalent(s, q) { if (q.talSeen) return; q.talSeen = 1; const T = C.SQ_
 BL.wardSource = (s, id) => { const H = s.realm && s.realm.hold[id], L = H && H.lord; if (!L) return null;
   const k = Object.keys(C.HOUSES).find(h => (BL.houseSworn(s, h) ? BL.headSits(s, h) : BL.houseHoldings(s, h)[0]) === id && s.realm.houses[h] && s.realm.houses[h].fam); return k ? { from: "house:" + k, k, L } : { from: "lord:" + id, id, L }; };
 BL.wardCost = (s, id) => { const W = BL.wardSource(s, id); return W && W.k ? 200 : 100; };
-BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) return "No lord there."; if (s.title < 4 || !s.court) return "Only a lord can foster a ward.";
+BL.canAskWard = function (s, id) { const W = BL.wardSource(s, id); if (!W) return "No lord there."; { const r = s.realm.hold[id]; if (r.liege === "you" && r.trouble && r.trouble.kind === "rebel") return "In revolt against you."; } if (s.title < 4 || !s.court) return "Only a lord can foster a ward.";
   if (s.realm.hold[id].liege === "you" && !W.k && false) return ""; if (BL.squires(s).filter(q => !q.kept).length >= BL.squireCap(s)) return `Your squires are full (${BL.squireCap(s)}): each of your Pillars can take one, and you.`;
   s.wardAsk = s.wardAsk || {}; if (s.wardAsk[W.from] != null && s.turn - s.wardAsk[W.from] < 4) return "You asked them this year.";
   if (W.k) { const Wh = s.realm.houses[W.k]; if (Wh.war) return "You're at war with them."; if (Wh.op < 40) return `House ${HN(W.k)} would need to like you more (opinion ${Math.round(Wh.op)} of 40).`;

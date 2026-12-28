@@ -6,7 +6,7 @@ export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers} NO
 node tools/modcheck.js || exit 1   # v2.8.0: index.html, sw.js and modules.js agree
 run() { for t in "$@"; do node tests/$t.js /tmp/shots >/tmp/g_$t.log 2>&1; echo "$t $? $(tail -n1 /tmp/g_$t.log)"; done; }
 run ui crown intrigue darkness tales forge siege worldmap living painter steelart homeart ceremony polish maplabels battlebars treeside nozoom swordhand arms words told played graveside winover castles mapsize swords claimpages lesserpage people treaty deadliving battlefit glass showing owedpages crownpages alonepages nightpages wardenpages keeping > /tmp/gA.log &
-run realm court dynasty depth replay fealty bonds length estate roster politics legacy mapspeed armies kinseats comfort closeout-phone frozen friendpages hollow overpages holdpages > /tmp/gB.log &
+run realm court dynasty depth replay fealty bonds length estate roster politics legacy mapspeed armies kinseats comfort closeout-phone frozen friendpages hollow overpages holdpages rideout > /tmp/gB.log &
 wait
 # v7.12.1: the live version takes this one: the save kept, the old cache gone, opens offline
 UP=$(mktemp -d); if git archive origin/main 2>/dev/null | tar -x -C "$UP" 2>/dev/null && [ -f "$UP/sw.js" ]; then node tests/upgrade.js "$UP" > /tmp/g_upgrade.log 2>&1; echo "upgrade $? $(tail -n1 /tmp/g_upgrade.log)" >> /tmp/gB.log; else echo "upgrade NOT RUN: no copy of the live version here (git fetch origin main)" >> /tmp/gB.log; fi

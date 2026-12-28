@@ -359,7 +359,7 @@ BL.sendPlan = function (s) {
 };
 BL.sendAll = function (s) { const P = BL.sendPlan(s); for (const p of P) BL.sendCampaign(s, { lord: p.lord, target: p.target, orders: "careful" }); return P.length ? `${P.length === 1 ? "One lord rides" : `${P.length} lords ride`} out. They'll write.` : "Nobody you could spare is likely to win."; };
 BL.autoSend = function (s, target) {
-  const R = s.realm, id = BL.sworn(s).filter(x => R.hold[x].lord.op >= 25 && !R.campaigns.some(c => c.lord === x)).sort((a, b) => R.hold[b].levy - R.hold[a].levy)[0];
+  const R = s.realm, id = BL.sworn(s).filter(x => R.hold[x].lord.op >= 25 && !(R.hold[x].trouble && R.hold[x].trouble.kind === "rebel") /* v9.1.0: he was sent to put himself down */ && !R.campaigns.some(c => c.lord === x)).sort((a, b) => R.hold[b].levy - R.hold[a].levy)[0];
   if (!id) return false;
   const t = BL.sendCampaign(s, { lord: id, target, orders: "careful" }); say(s, `Standing orders: ${t}`); return true;
 };

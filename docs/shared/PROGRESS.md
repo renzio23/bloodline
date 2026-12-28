@@ -75,17 +75,18 @@ States: not started, in progress, built (works, light checks pass), checked (see
 - H2 the sealed chest: checked
 - H3 lost and found: checked
 **M5 Finish**
-- full gate: not started
+- full gate: in progress
 - figures: checked (HANDOFF.md)
 - phone: checked (six sizes)
-- whole lives: in progress
+- whole lives: checked (eight, on real screens, no faults)
 - going down: checked
 - old saves: checked (66, and every new scene shut halfway)
 - exploits: checked
 - repetition: checked (46% of scenes heard before for a bot that rides four times a season; 39% in 9.0.0)
-- update and offline: not started
-- overnight sweep: in progress
+- update and offline: in progress (in the gate)
+- overnight sweep: checked
 - independent review: checked (18 findings, all mended: tests/review91.js)
+- [x] Renzio, 28 Dec: when a lord of yours rebels, "Ride against him" on his page, at Court and on Home, with the banners; "in revolt against you"; nothing offered that needs him to be loyal; the button stays and says why when you can't. The same for bandits and raiders (`tests/rideout.js`)
 
 ## 9.0.0 (released 28 Dec 2026; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (after milestone 5 only).
