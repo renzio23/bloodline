@@ -3,6 +3,15 @@
 One line each, newest at the bottom of its section. Older rulings: search `docs/DESIGN.md`. Changing one needs Renzio.
 
 ## Creative freedom (Renzio, 22 Dec 2026, for the whole Ultimate Update)
+- 28 Dec 2026 (9.1.0, Renzio): nobody is sized to you, and your title never decides how rich you may be. Suspicion needs somebody who saw, or something to find. Nothing at night is compulsory, has an upkeep or punishes staying in.
+- 28 Dec 2026 (9.1.0, Renzio): the name is the Warden of the Night, always in full. Three secrets, kept apart: that he exists, that he commands the dead, that he's you. Only a real thing leads to you, and the game says what it was.
+- 28 Dec 2026 (9.1.0, Renzio): no warning, no death. `B.danger` is what the button says and what the rules allow; going down alone is a list of facts, and only somebody who wants you dead, where it said so, can kill you.
+- 28 Dec 2026 (9.1.0, Renzio): a masked man never changes who owns a castle. Cheering isn't a deed of ownership.
+- 28 Dec 2026 (9.1.0, Renzio): a sealed chest isn't counted, spent, taxed or robbed, and whoever sealed it can't have it back. An heir who doesn't know never hears of it.
+- 28 Dec 2026 (9.1.0): a house gets ready on evidence that adds up, and by giving something else up; what it has bought and learned lasts between wars (gear nine years). No timer and no minimum year.
+- 28 Dec 2026 (9.1.0): the lights are chosen once the season has turned, so everything on the map is still there when you look.
+- 28 Dec 2026 (9.1.0): small fights at night aren't written in the Chronicle, only what they led to. Two a season for eighty years buried everything else, and made the save a sixth bigger.
+- 28 Dec 2026 (9.1.0, Renzio): replaces 8.0.0's gold questions: nobody asks a rich lord where it came from. The only silver story left is about a mine with no miners in it; ones already under way end quietly.
 - 27 Dec 2026 (8.3.0, Renzio): one answer each to who leads a region, who holds its capital, who a lord is sworn to and who commands in war (`whose.js`). Ask those, never work it out again. Loading an old save changes nobody's lord, title, agreement or war; anything new waits to be asked for.
 - 27 Dec 2026 (8.3.0, Renzio): what holds a high lord up is read from what's really happened (`B.holdsUp`): four plain lines, never a meter, nothing to look after. One plan at a time; he's never brought down by himself, and there's always war. The same four hold you up.
 - 27 Dec 2026 (8.3.0): a great house gives an heir's hand only to somebody they'd want (`B.heirOffered`), and never by luck. This replaces the one year in five of 7.10.
