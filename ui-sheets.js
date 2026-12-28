@@ -477,6 +477,7 @@ function pickWar(s) {
   // v3.0.2 (Renzio): your army can't march while it sits before a castle; say so here, not after the picking
   if (s.siege) return `<h2>March to war</h2><p class="small">Your army is besieging ${esc(HNm(s.siege.target))} (season ${s.siege.seasons + 1}). Take it or lift the siege before you march again. Your lords can still ride out for you.</p>
     <button class="btn" data-a="keep" data-id="${s.siege.target}"><b>To the siege</b><span>Starve, storm, offer terms or lift it.</span></button>${t && BL.sworn(s).length ? `<button class="btn" data-a="sendopen" data-target="holding:${t}"><b>Send a lord against ${esc(HNm(t))}</b><span>With their own levies. Doesn't use your season.</span></button>` : ""}${close}`;
+  if (BL.comeWays && !BL.minor(s) && (V.warLone || !BL.men(s))) return pickLone(s);   // v9.1.0
   if (!t) {
     // v1.6.3: your strength against each target; province seats marked and listed first
     const own = BL.men(s), ban = BL.muster(s).reduce((a, m) => a + (m.answer === "comes" || m.answer === "half" ? m.men : 0), 0), you = own + ban;
@@ -486,7 +487,7 @@ function pickWar(s) {
       const row = id => { const r = s.realm.hold[id], D = BL.defenders(s, id), [ol, oc] = odds(id); return `<button class="btn" data-a="warpick" data-id="${id}"><b>${esc(HNm(id))} ${BL.keepTrait && C.KEEP_TRAITS[BL.keepTrait(id)] ? `<span class="pill">${esc(C.KEEP_TRAITS[BL.keepTrait(id)].name)}</span> ` : ""}${isProvSeat(id) ? `<span class="pill" style="border-color:var(--gold);color:var(--gold)">Province seat</span> ` : ""}${oneHouse ? `<span class="pill">House ${esc(C.HOUSES[r.liege].name)}</span>` : ""}</b><span><i style="font-style:normal;font-weight:600;color:${oc}">${ol}</i> · ~${fmt(D.field)} in the field, then ${fmt(D.gar)} on ${esc(C.WALLS[BL.wallsOf(s, id)].name.toLowerCase())}.</span></button>`; };
       // v1.8.34: one house at a time (tabs); the seats-first, easiest-first order stays inside each
       const hs = [...new Set(L.map(id => s.realm.hold[id].liege))];
-      return ptabs("war", hs.map(h => { const M2 = L.filter(id => s.realm.hold[id].liege === h); return [h, C.HOUSES[h] ? C.HOUSES[h].name : h, M2.slice(0, 6).map(row).join("") + (M2.length > 6 ? fold("war-more-" + h, `<span class="small">${M2.length - 6} more</span>`, M2.slice(6).map(row).join(""), "row-fold") : ""), M2.length]; })); })()}${close}`;
+      return ptabs("war", hs.map(h => { const M2 = L.filter(id => s.realm.hold[id].liege === h); return [h, C.HOUSES[h] ? C.HOUSES[h].name : h, M2.slice(0, 6).map(row).join("") + (M2.length > 6 ? fold("war-more-" + h, `<span class="small">${M2.length - 6} more</span>`, M2.slice(6).map(row).join(""), "row-fold") : ""), M2.length]; })); })()}${BL.comeWays && !BL.minor(s) ? `<button class="btn" data-a="warlone" data-v="1"><b>Go by yourself</b><span>Ride up to a gate, and see what they say.</span></button>` : ""}${close}`;
   }
   const STAY = BL.swordsStay ? BL.swordsStay(s, s.realm.hold[t].liege) : [], SK = (V.warSkip || []).concat(STAY), r = s.realm.hold[t], D = BL.defenders(s, t), M = BL.muster(s), price = M.filter(m => m.answer === "price" && !SK.includes(m.from)).reduce((a, m) => a + m.cost, 0);
   const oath = s.realm.liege === r.liege, night = tonightCard(s, t);
@@ -778,6 +779,7 @@ function nightRow(s, sel, id) {
     ${tags.length ? `<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${tags.map(([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`).join("")}</span>` : ""}</button>`;
 }
 function leadNote(s) {
+  if (BL.comeWays && !BL.minor(s) && noMen(s)) return comeCard(s);   // v9.1.0
   const k = selCos(s).filter(c => c.captain).sort((a, b) => (b.captain.skill || 1) - (a.captain.skill || 1))[0], left = BL.slotsLeft(s);
   return `${coPicker(s)}<p class="tiny dim" style="margin:0 0 8px">${BL.ledThisSeason(s) ? "You've already led a job this season, so a captain must lead." : !left ? "You've used your season, so a captain must lead." : "Lead it yourself (a short job takes one action, a long one both: full renown, generalship, and you can use the dead), or send a captain (your actions stay free: half the renown, no generalship, nobody raised)."}${k ? ` Your best captain: ${esc(k.captain.name)}, command ${k.captain.skill || 1}.` : ""}</p>`;
 }
@@ -787,9 +789,9 @@ const allNone = (k, L, SK, more) => { const g = L.length > 2 ? `<div class="seg 
 function leadButtons(s, id, o) {
   // v1.3.9 (Renzio): choose which captain leads (household or sellsword); the best one is picked until you choose
   const caps = selCos(s).filter(c => c.captain).sort(BL.capCmp), k = caps.find(c => c.id === V.leadCap) || caps[0];
-  const n = BL.leadSlots(s, id, { id: o });
+  const n = BL.leadSlots(s, id, { id: o }), lone = id === "trouble" && BL.comeWays && !BL.minor(s) ? `<button class="btn center" data-a="go" data-id="trouble" data-o="${esc(o)}" data-al="1"><b>Go alone</b>${noMen(s) ? "" : `<span>${esc(BL.comeText(s))}</span>`}</button>` : ""; if (lone && noMen(s)) return lone;
   const pick = caps.length > 1 ? `<label class="lab" style="margin-top:6px">Who leads if you don't</label><div class="row" style="flex-wrap:wrap">${caps.slice(0, 8).map(c => `<button class="chip${c === k ? " on" : ""}" data-a="leadpick" data-id="${c.id}">${esc(BL.given(c.captain.name))} · ${c.captain.skill || 1}${c.house ? " · household" : ""}</button>`).join("")}</div>` : "";
-  return `${pick}<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Two actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(BL.given(k.captain.name))}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${["contracts", "gloam"].includes(id) && (k || selCos(s)[0]) ? seatLeadButtons(s, id, o, k || selCos(s)[0]) : ""}`;   // v1.8.18: a Pillar or the Marshal can lead a company with no captain
+  return `${pick}<div class="row">${BL.canLead(s, id, { id: o }) ? "" : `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}"><b>Lead it</b><span>${n > 1 ? "Two actions" : "One action"}</span></button>`}${k ? `<button class="btn center" data-a="go" data-id="${id}" data-o="${esc(o)}" data-cap="${k.id}"><b>Send ${esc(BL.given(k.captain.name))}</b><span>Command ${k.captain.skill || 1}</span></button>` : ""}</div>${["contracts", "gloam"].includes(id) && (k || selCos(s)[0]) ? seatLeadButtons(s, id, o, k || selCos(s)[0]) : ""}${lone}`;   // v1.8.18: a Pillar or the Marshal can lead a company with no captain
 }
 // v1.3.1: send your Marshal or your First Pillar in the captain's place (once a season each)
 function seatLeadButtons(s, id, o, k) {
@@ -805,7 +807,7 @@ function prosRow(s, id, mine) {
   return `<dt>Prosperity</dt><dd data-pros="${Math.round(p)}">${Math.round(p)} · ${esc(BL.prosTier(p))} <span class="dim">(rents ×${BL.prosMult(s, id).toFixed(2)})</span>${mine ? `<div class="small muted">${dir === "steady" ? "Steady" : `${cap1(dir)} toward ${Math.round(T)}`}: ${esc(why)}.</div>` : dir !== "steady" ? ` <span class="dim">${dir}</span>` : ""}</dd>`;
 }
 function boardLeaders(s) {
-  const L = [{ k: "you", full: "you", name: BL.minor(s)?"Regency":"You", sub: s.dyn?.regent?.who||s.hero.name }];
+  const L = [{ k: "you", full: "you", name: BL.minor(s)?"Regency":"You", sub: s.dyn?.regent?.who||s.hero.name }]; if (!BL.minor(s) && BL.comeWays && !noMen(s)) L.push({ k: "alone", full: "you", name: "You, alone", sub: "" });   // v9.1.0
   // v1.8.5 (Renzio): one style for every leader chip: the name first, then their post
   for (const p of (BL.seatLeaders ? BL.seatLeaders(s) : [])) { const post = lab2(p.by); L.push({ k: "by:" + p.by, full: p.name, name: short(p.name), sub: /Pillar/.test(post) ? post : post.charAt(0).toLowerCase() + post.slice(1), skill: p.skill, sword: p.sword, traits: [], build: BL.buildOf(p), who: p }); }
   for (const c of freeC(s).filter(c => c.captain && !BL.hurt(s, c.captain)).sort(BL.capCmp))
@@ -822,7 +824,7 @@ function boardLead(s) {
 function boardArmy(s) {
   const lead = boardLead(s), actLt = lead.co && lead.co.captain && lead.co.captain.acting;
   // a lieutenant standing in leads only when no captain rides: any captain or seat holder outranks them
-  const all = boardLeaders(s).filter(x => x.k !== "you" && x.k !== lead.k && (!actLt || (x.co && x.co.captain.acting))).concat(boardLts(s)), co2 = all.filter(x => (V.co2 || []).includes(x.k));
+  const all = boardLeaders(s).filter(x => x.k !== "you" && x.k !== "alone" && x.k !== lead.k && (!actLt || (x.co && x.co.captain.acting))).concat(boardLts(s)), co2 = all.filter(x => (V.co2 || []).includes(x.k));
   const W = {}; const add = (traits, w) => { for (const t of traits || []) W[t] = Math.min(1.5, (W[t] || 0) + w); };
   if (lead.k !== "you") add(lead.traits, 1); for (const x of co2) add(x.traits, 0.5);
   const champs = (lead.k !== "you" ? BL.champWorth(lead) : 0) + co2.reduce((a, x) => a + BL.champWorth(x), 0);
@@ -892,8 +894,9 @@ function contractBoard(s) {
   mh += rosterRow(s);
   mh += `<div id="fchips">${fchips(s, A.send)}</div>`;
   const nCo = A.on.length;
-  h += fold("bd-lead", `<span>Led by <b>${esc(lead.name)}</b>${nCo ? ` <span class="dim">+ ${nCo} beside</span>` : ""}</span>`, lh, "bdfold");
-  h += fold("bd-men", `<span>Who goes: <b id="sndtot">${fmt(men)} men</b></span>`, mh, "bdfold");
+  const solo = BL.comeWays && !BL.minor(s) && (lead.k === "alone" || lead.k === "you" && noMen(s));   // v9.1.0: nobody but you
+  if (solo) h += (noMen(s) ? "" : `<div class="row" style="flex-wrap:wrap">${leaders.map(x => chip(x, x.k === lead.k, "blead")).join("")}${moreChip}</div>`) + comeCard(s); else h += fold("bd-lead", `<span>Led by <b>${esc(lead.name)}</b>${nCo ? ` <span class="dim">+ ${nCo} beside</span>` : ""}</span>`, lh, "bdfold");
+  if (!solo) h += fold("bd-men", `<span>Who goes: <b id="sndtot">${fmt(men)} men</b></span>`, mh, "bdfold");
   const sent = Object.keys(A.send).filter(k => A.send[k] > 0).map(Number), dSent = sent.filter(id => drilledFree(s, { id }));
   const jobs = s.contracts.map(c => { const long = !BL.shortJob(s, "contracts", { id: c.id }), rest = long ? sent.filter(id => !dSent.includes(id)) : sent, seatCo = rest[0] || ((long ? F.filter(x => !drilledFree(s, x)) : F)[0] || {}).id;
     const attr = lead.co ? `data-cap="${lead.co.id}"` : lead.who ? `data-cap="${seatCo}" data-by="${lead.k.slice(3)}"` : "";
@@ -903,8 +906,9 @@ function contractBoard(s) {
     const stay = long ? dSent.reduce((a, id) => a + (+A.send[id] || 0), 0) : 0;   // v2.6.2: say how many really go
     const note = long && stay && !dr ? `<br><b style="color:var(--warn)">Only ${fmt(men - stay)} of ${fmt(men)} go: your drilled men can't take a long job this season.</b>` : "";
     // v7.8.0: the job, how it looks, what it pays and what it's likely to cost. Where it is and why are under its name
-    return `<div class="co job">${fold("job-" + c.id, `<b>${esc(c.name)}</b>`, `<p class="small muted" style="margin:0 0 4px">${esc(c.desc)}${c.deed ? ` ${esc(BL.deedAlso(s, c))}` : ""}</p><p class="small muted" style="margin:0">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())}.${c.hirer ? ` ${esc(BL.hirerLine(s, c))}` : ""}</p>`, "row-fold")}<p class="small" style="margin:2px 0 8px">${boardOdds(s, c, A)} <span class="muted">${fmt(c.est)} of them ·</span> <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold` : "loot only") : `${fmt(c.pay)} gold`}</b><br><span class="small" data-jobf="${esc(c.id)}">${jobForecast(s, c, A)}</span></p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
-      <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why || lead.k !== "you" || n < 2 ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${n} actions</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`; });   // v2.8.23: one line unless there's a reason it can't go
+    const lone = solo && aloneJob(s, c);
+    return `<div class="co job">${fold("job-" + c.id, `<b>${esc(c.name)}</b>`, `<p class="small muted" style="margin:0 0 4px">${esc(c.desc)}${c.deed ? ` ${esc(BL.deedAlso(s, c))}` : ""}</p><p class="small muted" style="margin:0">${esc(C.PLACES[c.place].name.replace(/^the /, "The "))}, ${esc(C.TERRAIN[c.terrain].name.toLowerCase())}.${c.hirer ? ` ${esc(BL.hirerLine(s, c))}` : ""}</p>`, "row-fold")}${lone ? `<p class="small" style="margin:2px 0 8px">${lone.odds}</p>${lone.go}</div>` : `<p class="small" style="margin:2px 0 8px">${boardOdds(s, c, A)} <span class="muted">${fmt(c.est)} of them ·</span> <b style="color:var(--gold)">${c.deed ? (c.pay ? `${fmt(c.pay)} gold` : "loot only") : `${fmt(c.pay)} gold`}</b><br><span class="small" data-jobf="${esc(c.id)}">${jobForecast(s, c, A)}</span></p>${note ? `<p class="small" style="margin:0 0 6px">${note.slice(4)}</p>` : ""}
+      <button class="btn center${why ? "" : " primary"}" data-a="go" data-id="contracts" data-o="${esc(c.id)}" ${attr} ${why || !men ? "disabled" : ""}><b>${lead.k === "you" ? "Lead it" : `Send ${esc(lead.name)}`}${why || lead.k !== "you" || n < 2 ? "" : ` <i style="font-style:normal;font-weight:500;opacity:.8">· ${n} actions</i>`}</b>${why ? `<span>${esc(why)}</span>` : ""}</button></div>`}`; });   // v2.8.23: one line unless there's a reason it can't go
   h += more("jobs", jobs, 4, 0);
   return h;
 }

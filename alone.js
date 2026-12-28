@@ -46,9 +46,9 @@ B.foeKind = (s, o) => { if (o.k) return o.k; const h = o.h; if (o.gloam) return 
 const mineNow = (s, n) => { const c = B.comeWith(s), sel = s.origin && s.hollow && B.hollowCount(s) ? B.clampSummon(s, B.summonPreset(s, "all", "battle"), "battle") : null, ok = sel && B.summonCount(sel) && B.summonCost(s, sel, "battle") <= s.hero.mana; return { bare: B.heroWorth(s) * B.oneMan(s, n) + c.pow, full: B.heroWorth(s) * B.oneMan(s, n) + c.pow + (ok ? B.summonPower(s, sel) * 0.85 : 0) }; };
 // { r: how you compare with everything you've got, sure, k, t: the line (null when there's nothing to say) }
 B.danger = function (s, o) { const n = Math.max(1, Math.round(o.n)), th = n * (o.q || 1), m = mineNow(s, n), r = m.full / th, k = B.foeKind(s, o), a = `About ${fmt(o.about ? Math.round(n / 10) * 10 || n : n)} of them, and one of you.`; let t = null;
-  if (r < 1.5) t = k === "kill" ? `${a} ${o.who ? cap(o.who) : "They"} would like you dead, and could do it.` : k === "take" ? `${a} If it goes wrong, ${o.who || "they"} will keep you.` : k === "gloam" ? `${a} It doesn't take prisoners. You could die there.` : `${a} If it goes wrong, they'll have your purse.`;
+  if (r < 1.5) t = k === "kill" ? `${a} ${o.who ? cap(o.who) : "They"} would like you dead.` : k === "take" ? `${a} If it goes wrong, ${o.who || "they"} will keep you.` : k === "gloam" ? `${a} It doesn't take prisoners. You could die there.` : `${a} If it goes wrong, they'll have your purse.`;
   return { r, bare: m.bare / th, sure: m.bare / th >= B.SURE && n <= 600, k, t, dead: r < 1.5 && (k === "kill" || k === "gloam") }; };
-const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }, TR = [[0.2, 2], [0.4, 8], [0.6, 20], [0.8, 34], [1, 48], [1.3, 64], [1.7, 80], [2.2, 90], [2.8, 95], [3.3, 99]];
+const PPM = { bandits: 0.78, raiders: 1.05, clansmen: 1, host: 0.95 }, TR = [[0.2, 1], [0.35, 7], [0.45, 17], [0.6, 24], [0.8, 48], [1, 62], [1.3, 76], [1.7, 87], [2.2, 95], [2.8, 98], [3.3, 99]];
 B.aloneWin = r => Math.round(at(TR, Math.max(0.01, r)));
 B.jobDanger = (s, c) => B.danger(s, { n: c.est, about: 1, q: PPM[c.enemy.kind] || 1, k: c.enemy.kind === "host" ? "take" : "rob" });
 B.jobAlone = (s, c) => { const d = B.jobDanger(s, c); return { ...d, win: B.aloneWin(d.bare) }; };
