@@ -2,6 +2,13 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
+## v9.0.0 (in development): what 8.3.0 measured, before anything changed
+`tools/nine.js`, the automatic player, 24 lives a region of 30 years and 5 a region of 120 years.
+- 30 years: Lord after 28 seasons (78 of 96), High Lord after 65 (59 of 96; kess 47, winter 49, dusk 79, sun 91), 22 kings, 1 before the Gloam. The Gloam at year 15 (9.8 to 21.5). At the end 5 keeps, 2 friends, 3,855 gold; 344 wars, 85.4% of battles won; 21 lives ended.
+- Death knights: 0 at Lord, 2 at year 10, 5 at year 15, 12 at year 25.
+- A question about the throne by High Lord: 15 of 59. By year 30: 41 of 96 (succession 29, empty throne 29, rising 14).
+- 120 years (20 lives): 15 kings, 3 before the Gloam; 43 keeps; nobody who hid ever came out by themselves; a save 642 KB at year 80, 813 KB at year 120.
+
 ## v8.3.0 • Whose realm it is (live 28 Dec 2026, `fc47903`, with 8.2.0 and 8.2.1 in it)
 **Whose** (`whose.js`): one answer each to who leads a region, who holds its capital, who a lord is sworn to, who commands in war; every page asks the same place. High Lord from your own keep, and friends there who swear when you ask them. **The lord above you** (`liege.js`, `s.ovl`) is a person on the Court page: what he's like is found out by going; what he asks, once a year at most; ways of not being his man. **Living houses** (`houses.js`, `s.hs`): five stories (a runaway match, two who can't share, a hostage who won't go home, a debt, a pie), one or two at a time, sometimes at your door; what a house remembers of you shows in its Past and its next ruler starts from it. **What holds him up** (`holds.js`, `s.hup`): on a high lord's own page; one plan at a time; "Turn him against his lord" on the page for winning somebody over; "Ask for a hand" under a house's people; the same four for you under Court, Lords. **The world notices, and what gold's for** (`noticed.js`, `s.ntc`; four new groups in What lasts).
 Changed rule: an heir's hand is given to somebody the house would want, not one year in five (`B.heirOffered`; `tests/claim.js` says the new rule).

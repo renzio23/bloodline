@@ -23,6 +23,73 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
+## 9.0.0 (in development; the brief is private: ask Renzio)
+States: not started, in progress, built (works, light checks pass), checked (after milestone 5 only).
+**M1 The battle screen**
+- S1 order on screen: built
+- S2 no scrolling, the field gets the rest: built
+- S3 powers in two taps: built
+- S4 steady buttons, warnings readable: built
+- S5 summoning: built
+- S6 the plan page: built
+- S7 duels and pits: built
+- S8 every other fight: in progress
+- S9 the strip at the bottom: built (a real iPhone has to say)
+- S10 nothing else changed: in progress
+
+**M2 Let them see**
+- D1 old rules removed: not started
+- D2 knowledge people hold: not started
+- D3 three states: not started
+- D4 false cures: not started
+- D5 finding out and acting: not started
+- D6 lesser houses, help on the road: not started
+- D7 battle numbers: not started
+- D8 the dead don't break: not started
+- D9 death knights and gifts: not started
+- D10 army's name, arrival, famous servants: not started
+- D11 who walks away: not started
+- D12 the unveiling: not started
+- D13 the speech: not started
+- D14 veterans remember: not started
+- D15 telling people: not started
+- D16 four circles: not started
+- D17 judged by deeds: not started
+- D18 the realm's answer: not started
+- D19 people come to me: not started
+- D20 the law: not started
+- D21 names: not started
+
+**M3 Still owed**
+- O1 lesson: not started
+- O2 signature: not started
+- O3 haunted castle: not started
+- O4 dying house: not started
+- O5 two checks: not started
+
+**M4 Crown and dark**
+- K1 kings: not started
+- K2 a king's powers: not started
+- K3 the dilemma returns: not started
+- K4 the Gloam's time: not started
+- K5 full years before it: not started
+- K6 the book opened: not started
+- K7 history becomes legend: not started
+- K8 ruling openly: not started
+- K9 the Gloam frightening: not started
+- K10 optional: not started
+
+**M5 Finish**
+- F1 full gate: not started
+- F2 figures: not started
+- F3 fullest battle screen: not started
+- F4 whole lives: not started
+- F5 old saves: not started
+- F6 repetition: not started
+- F7 update and offline: not started
+- F8 overnight sweep: not started
+- F9 independent review: not started
+
 ## 8.3.0 Whose realm it is (live 28 Dec 2026, `fc47903`)
 - [x] One answer each to who leads, holds, is sworn and commands; High Lord from your own keep (`tests/whose.js`)
 - [x] Your overlord as a person (`tests/liege.js`, `tests/overpages.js`)

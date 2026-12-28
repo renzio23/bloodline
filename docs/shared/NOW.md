@@ -13,7 +13,11 @@ since: 2026-12-28T01:35Z
 
 
 ## Exact next task
-**Nothing. Stand by for Renzio.** Part C of his plan isn't started and mustn't be until he says so (the brief is private: ask him).
+**9.0.0, on Renzio's word (28 Dec 2026): five milestones in order, no waiting between them, nothing live without his "push it".** The checklist, with states, is in `PROGRESS.md` ("9.0.0"). The brief is private: ask him.
+- **Now: milestone 1, the battle screen.** Built: a battle, a duel and summoning on one screen (`ui-fight.js` `fitBattle`, `pFight`, `summonPanel`; `stage.js` `view`/`size`: the picture takes any shape, the table keeps 390 by 316 and the ground goes on past it; `--gap` in `ui.js` for the strip on an iPhone). **Next:** S8, measure every other fight and mend the ones that scroll; then the end of milestone 1 (rules.sh, old saves, 8 lives).
+- **Decided:** anything with a price (mana or momentum) takes two taps and keeps its place when it's used up; a power of milestone 2 goes in `PWN` and `PW_AT`. Tests that press one press again (`tests/phone.js`).
+- **Tests:** `tests/battlefit.js` and `tests/glass.js` are new, both clean. Owed: `armies` ONLY=ways alone (three speed checks were too slow with three other tests running), `length`, `words`, `frozen`, `played`, `arms`, `swordhand`.
+- **Measuring:** `tools/nine.js` (whole lives; 8.3.0's figures are in HANDOFF.md).
 
 **8.3.0 is live, with 8.2.0 (`158591a`) and 8.2.1 (`70bba7b`) in it.** Checked on the live site, 28 Dec: all 181 root files and the icons match the commit; four old saves (v3.2.9, v2.1.1, v1.8.32, v1.1.0) open there with the same people, land, wars, gold and Pillars as under 8.1.0; a new life starts; a phone on 8.1.0 takes it, keeps its save and opens offline. Not tested: a real iPhone. In 192 test lives only 5 high lords were talked round, so that road is the least known.
 8.3.0 (the full gate ran once, on `5ef7219`, with `talecheck`: 55 phone tests, the live 8.1.0 to 8.3.0 online and offline, 109 rule tests, 480 lives, the 66 old saves, three parts of talecheck, all clean; `truthcheck` found one thing. A legend kept serving a house that had just knelt to your host and had no land left, until the next season (a 6.0 rule, not new). Mended after the gate in `cause.js`, one line, with a check in `tests/cause.js` that fails without it; that truthcheck, `cause`, ten neighbouring rule tests and the 66 old saves ran again, clean).
