@@ -5,7 +5,7 @@ since: 2026-12-28T10:34Z
 
 # Now
 
-**Live game: v9.0.0** (`main` at `66eb023`; Renzio said "push it", 28 Dec 2026). Before it: v8.3.0, `fc47903`. Save schema 2.
+**Live game: v9.1.0** (`main` at `3489fd7`; Renzio said "push it", 29 Dec 2026). Before it: v9.0.0, `66eb023`. Checked on the live site: 210 files match the commit; saves from v1.1.0, v1.8.32, v2.1.1 and v3.2.9 open with the same name, gold, season and keeps; it opens offline. Not tested: a real iPhone. Save schema 2.
 
 **Test from a copy.** Phone tests read the files on disk, so an edit while they run fails them for no reason. `git ls-files -co --exclude-standard | tar c -T - | tar x -C DIR` and run them there.
 
@@ -19,7 +19,7 @@ since: 2026-12-28T10:34Z
 - **Milestone 2, the night: built.** `nightmap.js` (the lights `C.LIGHT`, `s.nm`, one ride free and the rest an action, camps `nm_in`), `chests.js` (whose gold it is, `ch_gold`), `showy.js` (people see spending, not chests), `silver.js` (only the mine that isn't there is ever asked about), `atlas.js` `A.night`, `ui-night.js`. Tests: `tests/nightmap.js`, `tests/silver.js`, phone `tests/nightpages.js`.
 - **Milestone 3, the mask: built.** `warden.js` (`s.wd`: what leads to you `C`/`B.maskLeads`, found out `unmasked`, the hollow tree `B.TREE_NOTES`, the one you saved `wd_back`, the double, the King's errand, the box). Old numbers stay under it (`s.night`), never shown. Tests: `tests/warden.js`, phone `tests/wardenpages.js`.
 - **Milestone 4, castles and what we keep: built.** `nobodys.js` (`s.nc`, `s.ncl`: a castle taken by nobody, and saved from him by day), `shelves.js` (`B.shelf`, the sealed chest `s.seal`, lost and found `s.nm.fg`), `oddjobs.js` (three more lights: a child kept as a hostage, a debt, your own lost sword). Tests: `tests/nobodys.js`, `tests/shelves.js`, `tests/oddjobs.js`, phone `tests/keeping.js`. The bot plays all of it (`NOCASTLE=1` leaves castles alone).
-- **Milestone 5: done.** Version 9.1.0 is finished and waits for Renzio's "push it" for the exact commit; his director checks that commit first. **Next: nothing, until he answers.** Don't add to it unasked. Then: release steps in `CLAUDE.md`.
+- **Milestone 5: done.** Version 9.1.0 is live. **Next: nothing asked for yet.** Wait for Renzio.
 - **GATE:** run once, on `2259a18`, with `talecheck`: 65 phone tests, 9.0.0 to 9.1.0 with the save kept and opening offline, 128 rule tests, 480 lives, the 66 old saves, three parts of `talecheck`: clean but for two finds. (1) `length`: a loyal lord's page with trouble at his keep was 56 px too long, from the new ride button; what you'd ask of him goes side by side now (`pairAsks`, `ui-realm.js`). (2) `truthcheck`: a child offered as a squire wasn't counted as named until you'd answered, so a rider met that season could have the same name (older than 9.1; `coming` in `people.js`). Both mended after the gate; `length` (114 screens), `truthcheck` on the 66 saves, `names waiting roles truth repairs region review91` and the phone tests `rideout comfort words realm kinseats overpages castles` rerun, clean.
 - **Renzio, 28 Dec, asked and built before the gate:** a button to ride wherever trouble is shown (`rideBtn`, `rideWhy`, `inRevolt` in `ui-realm.js`; tap `ridetr`), and a lord in revolt isn't treated as yours. `tests/rideout.js`.
 - `tests/quiet.js`: it asks for 4 kinds of news that ask nothing, where it asked for 6: the rider's offerings and the Church's word about him now ask something, and it checks that they do. Tell Renzio.

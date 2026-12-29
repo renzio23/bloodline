@@ -23,7 +23,7 @@
 - [x] Renzio said "push it" for `d16989e`, 24 Dec 2026: released as 7.0.0
 - [x] 7.0.1 (built 24 Dec 2026, released with 7.6.0): the throne page, executed kings, the empty throne, one age a person (`tests/repairs.js`)
 
-## 9.1.0 (finished 28 Dec 2026, not live; the brief is private: ask Renzio)
+## 9.1.0 (live 29 Dec 2026, `3489fd7`; the brief is private: ask Renzio)
 States: not started, in progress, built (works, light checks pass), checked (seen happening in play; after milestone 5).
 **M1 Alone**
 - E1 readiness fixed: checked

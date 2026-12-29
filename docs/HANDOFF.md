@@ -2,7 +2,7 @@
 
 > History of releases. Current status and the next task live in `docs/shared/NOW.md` (v5.1.1, 22 Dec 2026 onward). Search this file; don't read it whole.
 
-## v9.1.0 • Warden of the Night (built 28 Dec 2026; not live until Renzio says "push it")
+## v9.1.0 • Warden of the Night (built 28 Dec 2026; released 29 Dec 2026, `3489fd7`)
 **Alone** (`learned alone onehand`): houses and the Church really get ready, on evidence that adds up and money given up for it; every door that said "you have no men" opens; who comes with you; one good sword against a few; danger said before you go; going down alone as a list of facts; one person at a gate, and who holds it after. **The night** (`nightmap nightwords chests showy oddjobs`): the realm map in the dark with at most six lights, each a real thing in the save; the first ride free, the rest an action; whose gold it was; nobody asks a rich lord where it came from. **The mask** (`warden`): three secrets kept apart, only real things lead to you, no score shown, the double, the hollow tree, the one you saved, the King's errand, who gets it after you. **Castles and what's kept** (`nobodys shelves`): a castle taken by nobody and saved by day; shelves; one sealed chest, lost and found. The bot plays all of it (`tools/play.js` `botNight`).
 
 **Figures** (`tools/wardensim.js`, 80 years, all four regions; 9.0.0 is 40 lives a column, 9.1.0 is 32, 32 and 24)
